@@ -1,7 +1,7 @@
 import {styleMochi,mochiExpression} from './mochi-model.js?v=281';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=280';
-import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=243';
+import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=282';
 import { rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=266';
 import * as T from './vendor/three.module.min.js';
 import { CanvasSceneRenderer } from './canvas3d.js?v=281';
@@ -55,7 +55,7 @@ export class StadiumRenderer {
   this.gl.toneMapping=T.ACESFilmicToneMapping;this.gl.toneMappingExposure=1.10;this.gl.shadowMap.enabled=!hero;this.gl.shadowMap.type=T.PCFSoftShadowMap;
   this.scene=new T.Scene();this.scene.scale.z=-1;this.scene.background=new T.Color(0x081326);this.scene.fog=new T.FogExp2(0x0c1b31,.0036);
   this.envMap=createStadiumEnvMap(this.gl);if(this.envMap)this.scene.environment=this.envMap;
-  this.camera=new T.PerspectiveCamera(hero?52:44,1,.8,450);this.raycaster=new T.Raycaster();this.aimPlane=new T.Plane(new T.Vector3(0,0,1),.6);
+  this.camera=new T.PerspectiveCamera(hero?52:44,1,.8,750);this.raycaster=new T.Raycaster();this.aimPlane=new T.Plane(new T.Vector3(0,0,1),.6);
   this.skyLight=new T.HemisphereLight(0xd7e9ff,0x4d6b47,1.65);this.scene.add(this.skyLight);
   const key=this.keyLight=new T.DirectionalLight(0xfff1d6,3.35);key.position.set(-27,55,-20);key.castShadow=!hero;
   const shadowRes=hero?512:2048;key.shadow.mapSize.set(shadowRes,shadowRes);Object.assign(key.shadow.camera,{left:-34,right:34,top:44,bottom:-22,near:1,far:145});key.shadow.normalBias=.045;key.shadow.bias=-.00035;this.scene.add(key);this.scene.add(key.target);
@@ -158,6 +158,7 @@ export class StadiumRenderer {
   const plateRim=this.flatShape([[-.27,.27],[.27,.27],[.27,-.01],[0,-.285],[-.27,-.01]],baseTrim,.084);plateRim.scale.setScalar(2.2);
   this.homePlate=this.flatShape([[-.25,.25],[.25,.25],[.25,0],[0,-.26],[-.25,0]],white,.09);this.homePlate.scale.setScalar(2.2);
   this.foulLines=[-1,1].map(sign=>this.mesh(this.geometries.box,white));
+  this.foulLineEdges=[-1,1].map(()=>this.mesh(this.geometries.box,this.mat('faceLineEdge',0x404b61,.9)));
   for(const sign of [-1,1]){
    const x=sign*1.65;
    for(const z of [-1.2,.5])this.box(this.scene,[.86,.012,.042],[x,.082,z],white);
@@ -238,6 +239,7 @@ export class StadiumRenderer {
    line.rotation.y=sign*Math.PI/4;
    line.position.set(sign*length/Math.sqrt(8),.068,length/Math.sqrt(8));
    line.scale.set(.07,.014,length);
+   const edge=this.foulLineEdges[i];edge.visible=park.customSpec?.fieldArt==='mochi-face';edge.rotation.copy(line.rotation);edge.position.copy(line.position);edge.position.y=.053;edge.scale.set(.22,.012,length);
   }
   for(let i=0;i<=FENCE_SEGMENTS;i++){const angle=-Math.PI/4+i/FENCE_SEGMENTS*Math.PI/2,r=NightPlayers.wallDistance(park,angle);pts.push({x:Math.sin(angle)*r,z:Math.cos(angle)*r,r,h:NightPlayers.fenceHeight(park,angle)});}
   for(let i=0;i<FENCE_SEGMENTS;i++){
@@ -276,7 +278,7 @@ export class StadiumRenderer {
   const poleMat=this.mat('foulPole',0xf6cf46,.38,.28),screenMat=this.mat('foulScreen',0xe8bf38,.55,.2);
   for(const [idx,point] of [pts[0],pts.at(-1)].entries()){
    const sign=idx===0?-1:1;
-   this.box(this.wallGroup,[.20,14.5,.20],[point.x,7.25,point.z],poleMat);
+   this.box(this.wallGroup,[.20,14.5,.20],[point.x,7.25,point.z],poleMat).name='foul pole';
    const wing=this.box(this.wallGroup,[.46,10.5,.04],[point.x-sign*.24,9.0,point.z+sign*.24],screenMat);
    wing.rotation.y=sign*Math.PI/4;
   }
@@ -1267,7 +1269,7 @@ export class StadiumRenderer {
   this.overviewCamera(g.park);
   const t=g.phaseTime,still=matchMedia('(prefers-reduced-motion: reduce)').matches;if(still&&(t<4000||t>=7000))return;
   const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
-  const overview=this.camera.position.clone(),focus=new T.Vector3(0,1.1,-(g.park.pro?proOverview(g.park):OVERVIEW_FRAMES[g.park.id]||DEFAULT_OVERVIEW).target),fov=this.camera.fov;
+  const overview=this.camera.position.clone(),focus=new T.Vector3(0,1.1,-(globalThis.NightStadium?.mochi(g.park)?(NightStadium.artLayout(g.park).maxZ+NightStadium.artLayout(g.park).minZ)/2:(g.park.pro?proOverview(g.park):OVERVIEW_FRAMES[g.park.id]||DEFAULT_OVERVIEW).target)),fov=this.camera.fov;
   if(t<4000){const p=smooth(t/4000);this.camera.position.x+=-5+10*p;this.camera.position.y*=1-.08*p;this.camera.lookAt(focus);}
   else if(t<7000){const p=still?0:smooth(((t-4000)%1500)/1500),side=t<5500?-1:1;/* The scene reflects local Z: mound +18.4 is world -18.4. */this.camera.position.set(side*(2.1-.65*p),2.1,-12.4-.5*p);this.camera.lookAt(0,1.68,-18.4);this.camera.fov=this.camera.aspect<.85?46:38;}
   else if(t<9000){this.camera.position.x=4*(1-smooth((t-7000)/2000));this.camera.lookAt(focus);}
@@ -1275,6 +1277,11 @@ export class StadiumRenderer {
   this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
  }
  overviewCamera(park){
+  if(globalThis.NightStadium?.mochi(park)){
+   const l=NightStadium.artLayout(park),target=(l.maxZ+l.minZ)/2,aspect=this.camera.aspect;
+   this.camera.fov=62;const d=Math.max((l.width+76)/aspect,l.height+76)/(2*Math.tan(31*Math.PI/180));
+   this.camera.position.set(0,d*.98,-target+d*.20);this.camera.lookAt(0,0,-target);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();return;
+  }
   const frame=park.pro?proOverview(park):OVERVIEW_FRAMES[park.id]||DEFAULT_OVERVIEW;
   this.camera.position.set(.1,frame.height,frame.behind);
   this.camera.lookAt(0,1.1,-frame.target);

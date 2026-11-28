@@ -110,6 +110,6 @@ function drive(parkId){
  const tokyo=NightPlayers.parks.find(p=>p.id==='tokyo-dome');
  assert(near(NightPlayers.wallDistance(tokyo,0),122),'tokyo dome centre unchanged');
  assert.equal(NightPlayers.fenceHeight(tokyo,0),4,'tokyo dome wall height unchanged');
- assert(!NightPlayers.parks.some(p=>p.custom),'no custom parks leak out of the test');
+ assert(!NightPlayers.parks.some(p=>p.custom&&!p.preset),'no user-created custom parks leak out of the test');
 }
 console.log('stadium-v107: all assertions passed');

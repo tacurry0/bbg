@@ -136,7 +136,7 @@ for(const [id,name,corner,center,leftCenter,rightCenter,wallHeight,turf,wall] of
 NightPlayers.schoolPark=(round,variant=0,tryout=false)=>tryout?schoolParks[variant%2][0]:
  round<2?schoolParks[2+(variant+round)%2][0]:'toyama';
 NightPlayers.foulDistance=(x,y)=>Math.abs(x)+y<0?Math.hypot(x,y):Math.max(0,(Math.abs(x)-y)/Math.SQRT2);
-NightPlayers.insideFoul=(park,x,y)=>!park.custom||(NightPlayers.foulDistance(x,y)<=park.foulWidth&&(Math.abs(x)+y)/Math.SQRT2<=NightPlayers.wallDistance(park,Math.sign(x)*Math.PI/4));
+NightPlayers.insideFoul=(park,x,y)=>globalThis.NightStadium?.mochi(park)?Math.hypot(x,y)<=NightStadium.boundary(park,Math.atan2(x,y))+1e-7:!park.custom||(NightPlayers.foulDistance(x,y)<=park.foulWidth&&(Math.abs(x)+y)/Math.SQRT2<=NightPlayers.wallDistance(park,Math.sign(x)*Math.PI/4));
 NightPlayers.roofSurface=(park,x,z)=>{
  if(!park.roofHeight)return Infinity;
  if(park.roofProfile){

@@ -1,4 +1,4 @@
-import { CustomParkPreview } from './custom-park3d.js?v=219';
+import { CustomParkPreview } from './custom-park3d.js?v=282';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
 import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=260';
 import {playoffHTML} from './playoff-view.js?v=77';
@@ -6,8 +6,8 @@ import {buildMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterv
 import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=272';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=263';
-import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=76';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=281';
+import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=282';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=282';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74';
 (()=>{
  'use strict';
@@ -33,6 +33,12 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
  settings.innings=[3,5,9].includes(settings.innings)?settings.innings:5;settings.fieldSpeed=settings.fieldSpeed===2?2:1;settings.pitcher=Math.max(0,Math.min(NightPlayers.homePitchers.length-1,settings.pitcher||0));settings.cursorLift=Math.max(0,Math.min(160,(Number.isFinite(Number(settings.cursorLift))?Number(settings.cursorLift):80)));if(!Array.isArray(settings.order)||settings.order.length!==9||new Set(settings.order).size!==9||settings.order.some(id=>!NightPlayers.rosters.owls.batters.some(p=>p.id===id)))settings.order=NightPlayers.owls.map(p=>p.id);
  if(!NightTeams.matchTeams.some(c=>c.id===settings.matchTeam))settings.matchTeam='owls';
  if(!NightTeams.matchTeams.some(c=>c.id===settings.matchOpponent)||settings.matchOpponent===settings.matchTeam)settings.matchOpponent=NightTeams.matchTeams.find(c=>c.id!==settings.matchTeam).id;
+ // Upgrade the former automatic Samsung home assignment once; keep other park choices.
+ if(settings.mochiParkRevision!==1){
+  const home=NightTeams.get(settings.matchUserHome?settings.matchTeam:settings.matchOpponent);
+  if(home?.id===NightCustomTeams.DEFAULT_ID&&settings.park===NightTeams.get('kbo-ss').park)settings.park=home.park;
+  settings.mochiParkRevision=1;
+ }
  if(!settings.matchLineups||typeof settings.matchLineups!=='object'||Array.isArray(settings.matchLineups))settings.matchLineups={};
  if(settings.openingLineupRevision!==2026){
   const same=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((id,i)=>id===b[i]);
@@ -1611,7 +1617,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
  function parkOptions(selected){
   const option=p=>`<option value="${p.id}" ${p.id===selected?'selected':''}>${p.name}${p.school?' · 両翼 '+p.corner+' m':''}</option>`;
   const groups=[
-   ['台湾',p=>!p.school&&!p.league&&!['toyama','tokyo-dome'].includes(p.id)],
+   ['台湾',p=>!p.custom&&!p.school&&!p.league&&!['toyama','tokyo-dome'].includes(p.id)],
    ['日本',p=>p.league==='npb'||['tokyo-dome','toyama'].includes(p.id)],
    ['韓国',p=>p.league==='kbo'],
    ['高校野球・小型球場',p=>p.school],
@@ -1624,14 +1630,14 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
   return `<dl class="park-dimensions">${dimensions.map(([label,d],i)=>`<div><dt>${label}</dt><dd>${!park.alleysVerified&&i%2?'約':''}${Number(d.toFixed(1))}<small>m</small></dd></div>`).join('')}</dl>`;
  }
  const stadiumSections=[
-  ['shape','フェンス・形状',[['fenceShape','フェンス形状'],['wallHeight','全体の高さ（一括）','m',.1],...NightStadium.DISTANCES.map((k,i)=>[k,['左翼','左翼寄り','左中間','左中堅','中堅','右中堅','右中間','右翼寄り','右翼'][i],'m',.5]),...NightStadium.HEIGHTS.map((k,i)=>[k,['左翼','左翼寄り','左中間','左中堅','中堅','右中堅','右中間','右翼寄り','右翼'][i]+' 高さ','m',.1]),['foulWidth','ファウルグラウンド幅','m',.5],['wallColor','フェンス色'],['railColor','フェンス上部色']]],
+  ['shape','フェンス・形状',[['fieldArt','フィールドデザイン'],['fenceShape','フェンス形状'],['wallHeight','全体の高さ（一括）','m',.1],...NightStadium.DISTANCES.map((k,i)=>[k,['左翼','左翼寄り','左中間','左中堅','中堅','右中堅','右中間','右翼寄り','右翼'][i],'m',.5]),...NightStadium.HEIGHTS.map((k,i)=>[k,['左翼','左翼寄り','左中間','左中堅','中堅','右中堅','右中間','右翼寄り','右翼'][i]+' 高さ','m',.1]),['foulWidth','ファウルグラウンド幅','m',.5],['wallColor','フェンス色'],['railColor','フェンス上部色']]],
   ['ground','グラウンド',[['surface','外野の地面'],['infield','内野の地面'],['mow','芝の模様'],['turfColor','芝の色'],['clayColor','土の色'],['trackColor','ウォーニングトラック色'],['trackWidth','トラック幅','m',.5],['infieldSize','内野土の広さ','m',.5],['bounce','打球の反発倍率','倍',.05],['roll','打球の転がり倍率','倍',.05],['wallRebound','フェンス反発率','',.05]]],
   ['stands','観客席・屋根',[['venue','球場タイプ'],['standLayout','観客席配置'],['standRows','観客席の列数','列',1],['standSlope','観客席の傾斜','°',1],['seatColor','座席の色'],['crowd','観客の入り','%',5],['roofShape','屋根の形'],['roofOpen','開閉式屋根の状態'],['roofHeight','屋根の高さ','m',1],['roofColor','屋根色']]],
   ['facilities','設備',[['boardPosition','スコアボード位置'],['boardStyle','スコアボードデザイン'],['boardWidth','スコアボード幅','m',1],['boardHeight','スコアボード高さ','m',1],['boardElevation','スコアボード設置高さ','m',1],['lightLayout','照明配置'],['lightCount','照明塔の数','基',2],['lightHeight','照明塔の高さ','m',1],['bullpen','ブルペン配置'],['dugoutOffset','ベンチの位置（ラインから）','m',.5],['dugoutSize','ベンチの長さ','m',.5],['dugoutColor','ベンチの色'],['eyeWidth','バックスクリーン幅','m',1],['eyeHeight','バックスクリーン高さ','m',.5],['eyeColor','バックスクリーン色'],['adText','広告の文字'],['adColor','広告背景色']]],
   ['environment','試合環境',[['daylight','時間帯'],['weather','天候'],['windMode','風の設定'],['windSpeed','風速','m/s',.5],['windDirection','風向（中堅方向=0°）','°',1]]],
   ['saved','保存・共有',[]]
  ];
- const stadiumOptionLabels={curve:'曲線',straight:'直線',grass:'天然芝',artificial:'人工芝',dirt:'土',cutouts:'ベース周りのみ土',stripes:'縦縞',checker:'市松模様',diagonal:'斜め縞',plain:'無地',outdoor:'屋外',dome:'ドーム',retractable:'開閉式ドーム',school:'学校・小型球場',full:'全周',outfield:'外野',infield:'内野',left:'左側',right:'右側',none:'なし',arch:'アーチ',gable:'切妻',barrel:'かまぼこ',open:'開く',closed:'閉じる',center:'中央',digital:'デジタル',classic:'クラシック',around:'全周',corners:'四隅',outside:'場外',inside:'場内',auto:'球場標準',day:'デイゲーム',night:'ナイター',random:'ランダム',clear:'晴れ',cloudy:'曇り',rain:'雨',fixed:'固定'};
+ const stadiumOptionLabels={standard:'通常','mochi-face':'もちにゃみ FACE','mochi-logos':'もちにゃみ LIONS',curve:'曲線',straight:'直線',grass:'天然芝',artificial:'人工芝',dirt:'土',cutouts:'ベース周りのみ土',stripes:'縦縞',checker:'市松模様',diagonal:'斜め縞',plain:'無地',outdoor:'屋外',dome:'ドーム',retractable:'開閉式ドーム',school:'学校・小型球場',full:'全周',outfield:'外野',infield:'内野',left:'左側',right:'右側',none:'なし',arch:'アーチ',gable:'切妻',barrel:'かまぼこ',open:'開く',closed:'閉じる',center:'中央',digital:'デジタル',classic:'クラシック',around:'全周',corners:'四隅',outside:'場外',inside:'場内',auto:'球場標準',day:'デイゲーム',night:'ナイター',random:'ランダム',clear:'晴れ',cloudy:'曇り',rain:'雨',fixed:'固定'};
  let stadiumDraft=null,stadiumEditId=null,stadiumSection='shape',stadiumPreview=null,stadiumPreviewTimer=null;
  function disposeStadiumPreview(){clearTimeout(stadiumPreviewTimer);stadiumPreview?.dispose();stadiumPreview=null;}
  function refreshStadiumPreview(){clearTimeout(stadiumPreviewTimer);stadiumPreviewTimer=setTimeout(()=>{if(stadiumPreview&&stadiumDraft){try{stadiumPreview.update(NightStadium.makePark(stadiumDraft,'preview'));}catch(err){console.error('Stadium preview',err);}}},80);}
@@ -1642,7 +1648,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
  }
  function stadiumSavedHTML(){
   const customs=NightPlayers.parks.filter(p=>p.custom);
-  return '<div class="stadium-template"><label>既存の球場をベースに作成<select id="stadium-template" class="field-select"><option value="">球場を選択</option>'+NightPlayers.parks.map(p=>'<option value="'+uiEscape(p.id)+'">'+uiEscape(p.name)+'</option>').join('')+'</select></label><button class="secondary-button" data-action="stadium-template">ベースから新規作成</button></div><h3 class="arcade-section-title">保存済みのカスタム球場</h3>'+(!customs.length?'<p class="modal-note">まだ保存された球場はありません。</p>':'')+customs.map(p=>'<div class="career-list-row stadium-saved-row"><div><b>'+uiEscape(p.name)+'</b><small>'+p.left+' / '+p.center+' / '+p.right+' m</small></div><span class="stadium-list-actions"><button class="stadium-list-button" data-action="stadium-edit" data-park-id="'+uiEscape(p.id)+'">編集</button><button class="stadium-list-button" data-action="stadium-duplicate" data-park-id="'+uiEscape(p.id)+'">複製</button><button class="stadium-list-button" data-action="stadium-share" data-park-id="'+uiEscape(p.id)+'">共有コード</button><button class="stadium-list-button danger" data-action="stadium-delete" data-park-id="'+uiEscape(p.id)+'">削除</button></span></div>').join('')+'<h3 class="arcade-section-title">共有コード</h3><p class="modal-note">旧バージョンのコードも読み込めます。新しいコードにはすべての編集設定が含まれます。</p><textarea id="share-park-code" class="field-select" rows="3" placeholder="NB1.PARK.…"></textarea><button class="secondary-button" data-action="stadium-share-import">コードを読み込む</button>';
+  return '<div class="stadium-template"><label>既存の球場をベースに作成<select id="stadium-template" class="field-select"><option value="">球場を選択</option>'+NightPlayers.parks.map(p=>'<option value="'+uiEscape(p.id)+'">'+uiEscape(p.name)+'</option>').join('')+'</select></label><button class="secondary-button" data-action="stadium-template">ベースから新規作成</button></div><h3 class="arcade-section-title">カスタム球場（標準収録・保存済み）</h3>'+(!customs.length?'<p class="modal-note">まだ保存された球場はありません。</p>':'')+customs.map(p=>'<div class="career-list-row stadium-saved-row"><div><b>'+uiEscape(p.name)+'</b><small>'+p.left+' / '+p.center+' / '+p.right+' m</small></div><span class="stadium-list-actions"><button class="stadium-list-button" data-action="stadium-edit" data-park-id="'+uiEscape(p.id)+'">編集</button><button class="stadium-list-button" data-action="stadium-duplicate" data-park-id="'+uiEscape(p.id)+'">複製</button><button class="stadium-list-button" data-action="stadium-share" data-park-id="'+uiEscape(p.id)+'">共有コード</button>'+(p.preset?'':'<button class="stadium-list-button danger" data-action="stadium-delete" data-park-id="'+uiEscape(p.id)+'">削除</button>')+'</span></div>').join('')+'<h3 class="arcade-section-title">共有コード</h3><p class="modal-note">旧バージョンのコードも読み込めます。新しいコードにはすべての編集設定が含まれます。</p><textarea id="share-park-code" class="field-select" rows="3" placeholder="NB1.PARK.…"></textarea><button class="secondary-button" data-action="stadium-share-import">コードを読み込む</button>';
  }
  function stadiumSectionHTML(){
   const section=stadiumSections.find(s=>s[0]===stadiumSection)||stadiumSections[0];
@@ -1665,7 +1671,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
    if(NightStadium.DISTANCES.includes(key)&&old!==Number(e.target.value))stadiumDraft.detailShape=true;
    if(key==='wallHeight')NightStadium.HEIGHTS.forEach(k=>stadiumDraft[k]=e.target.value);
    stadiumDraft=NightStadium.clampSpec(stadiumDraft);
-   document.querySelectorAll('[data-stadium-field]').forEach(el=>{if(el!==e.target&&el.dataset.stadiumField===key)el.value=stadiumDraft[key];if(key==='wallHeight'&&NightStadium.HEIGHTS.includes(el.dataset.stadiumField))el.value=stadiumDraft[el.dataset.stadiumField];});
+   document.querySelectorAll('[data-stadium-field]').forEach(el=>{if(el.dataset.stadiumField===key&&el!==e.target||el.dataset.stadiumField==='fenceShape')el.value=stadiumDraft[el.dataset.stadiumField];if(key==='wallHeight'&&NightStadium.HEIGHTS.includes(el.dataset.stadiumField))el.value=stadiumDraft[el.dataset.stadiumField];});
    if(e.target.type==='color')e.target.parentElement.querySelector('.stadium-color-value').textContent=stadiumDraft[key];
    refreshStadiumPreview();
   });
@@ -2087,7 +2093,19 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
   return `<div class="weather-forecast" data-weather-forecast data-weather="${forecast.weather}" data-wind="${wind}" role="note" aria-label="天気予報 ${forecast.weatherLabel}、${windText}"><span class="weather-forecast-title">天気予報</span><b>${icon} ${forecast.weatherLabel}</b><span>${windText}</span><small>${note}</small></div>`;
  }
  const uiEscape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let parkMiniSerial=0;
+ function mochiParkMiniSVG(park){
+  const l=NightStadium.artLayout(park),s=park.customSpec,k=Math.min(144/l.width,89/l.height),ox=90-(l.minX+l.maxX)*k/2,oy=55+(l.minZ+l.maxZ)*k/2;
+  const project=(x,z)=>[ox+x*k,oy-z*k],pts=NightStadium.outline(park).map(([x,z])=>project(x,z)),coords=pts.map(q=>q.map(n=>n.toFixed(2)).join(',')).join(' '),clip='mochi-park-'+(++parkMiniSerial);
+  const fair=NightStadium.fairOutline(park),poles=[fair[0],fair.at(-1)].map(([x,z])=>project(x,z)),home=project(0,0),mound=project(0,18.4);
+  const images=l.decals.map(d=>{const [x,y]=project(d.x,d.z);return `<image href="${d.src}" x="${x}" y="${y}" width="${d.w*k}" height="${d.h*k}" preserveAspectRatio="none"/>`;}).join('');
+  const bases=[[0,0],[-19.4,19.4],[19.4,19.4],[0,38.8]].map(([x,z])=>project(x,z)),baseD=bases.map(([x,y])=>`<rect x="${x-1}" y="${y-1}" width="2" height="2" fill="#fff"/>`).join('');
+  const dirt=s.infield==='cutouts'?bases.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.1" fill="${s.clayColor}"/>`).join(''):`<polygon points="${[bases[0],bases[1],bases[3],bases[2]].map(q=>q.join(',')).join(' ')}" fill="${s.clayColor}"/>`;
+  const lines=`M${poles[0].join(' ')} L${home.join(' ')} L${poles[1].join(' ')}`;
+  return `<svg class="ui-park-mini" viewBox="0 0 180 110" aria-hidden="true"><defs><clipPath id="${clip}"><polygon points="${coords}"/></clipPath></defs><rect width="180" height="110" rx="8" fill="#122e48"/><polygon points="${coords}" fill="${s.turfColor}" stroke="#245da3" stroke-width="15" stroke-linejoin="round"/><polygon points="${coords}" fill="${s.turfColor}" stroke="#dbe8ef" stroke-width="8" stroke-linejoin="round"/><g clip-path="url(#${clip})"><polygon points="${coords}" fill="${s.turfColor}"/>${images}${dirt}<circle cx="${mound[0]}" cy="${mound[1]}" r="1.7" fill="${s.clayColor}"/><path d="${lines}" fill="none" stroke="${s.fieldArt==='mochi-face'?'#536075':'#fff'}" stroke-width=".8"/>${baseD}</g><polygon points="${coords}" fill="none" stroke="${s.wallColor}" stroke-width="1.5"/>${poles.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#ffd34f" stroke="#80661f" stroke-width=".4"/>`).join('')}</svg>`;
+ }
  function parkMiniSVG(park){
+  if(NightStadium.mochi(park))return mochiParkMiniSVG(park);
   const scale=Math.min(.55,80/Math.max(park.center,park.left,park.right,...(park.fenceAnchors||[])));
   const points=Array.from({length:31},(_,i)=>{const a=-Math.PI/4+i*Math.PI/60,d=NightPlayers.wallDistance(park,a);return [90+Math.sin(a)*d*scale,98-Math.cos(a)*d*scale];});
   const coords=pts=>pts.map(pt=>pt.map(n=>n.toFixed(1)).join(',')).join(' ');
@@ -2584,7 +2602,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
    <button class="secondary-button" data-action="ct-copy">＋ この設定で新しいチームを作成</button>
    <div class="ct-fields"><label>チーム名<input id="ct-name" maxlength="24" value="${uiEscape(d.name)}"></label><label>略称<input id="ct-short" maxlength="12" value="${uiEscape(d.short)}"></label>
    <label>選手モデル<select id="ct-model">${[['mochi','もちにゃみ'],['mochi-lion','たてがみ付き'],['normal','通常選手']].map(([v,l])=>opt(v,l,d.model)).join('')}</select></label>
-   <label>本拠地<select id="ct-park">${NightPlayers.parks.filter(p=>!p.custom).map(p=>opt(p.id,p.name,d.park)).join('')}</select></label></div>
+   <label>本拠地<select id="ct-park">${NightPlayers.parks.filter(p=>!p.custom||p.preset).map(p=>opt(p.id,p.name,d.park)).join('')}</select></label></div>
    <h3>選手の編集</h3><label>選手<select id="ct-player">${players.map(x=>opt(x.sourcePlayerId,'#'+x.no+' '+x.name+' · '+x.pos,p.sourcePlayerId)).join('')}</select></label><label>名前<input maxlength="24" data-ct-stat="name" value="${uiEscape(p.name)}"></label>
    <div class="ct-fields">${stats.map(k=>`<label>${labels[k]}<input type="number" data-ct-stat="${k}" min="${k==='velocity'?100:1}" max="${k==='velocity'?165:99}" step="1" value="${p[k]}"></label>`).join('')}</div>
    <button class="primary-button" data-action="ct-save">チームを保存</button><button class="secondary-button" data-action="ct-uniform">保存してユニフォーム編集・3Dプレビュー</button>
@@ -3083,7 +3101,7 @@ function start(mode,challengeId=null,fixedPark=null){
    chip.hidden=true;playFeedback.scoreTime=0;
    return;
   }
-  const badge=club=>club.scoreMark?`<span class="scoring-mark" style="--team:${club.color}">${club.scoreMark}</span>`:
+  const badge=club=>club.scoreMark&&!(club.custom&&club.logo)?`<span class="scoring-mark" style="--team:${club.color}">${club.scoreMark}</span>`:
    `<img src="${club.logo}" width="23" height="23" alt="">`;
   chip.innerHTML=`${badge(g.teams.away)}<b>${score.away}</b><span class="score-separator">–</span><b>${score.home}</b>${badge(g.teams.home)}`;
   chip.setAttribute('aria-label',`${g.teams.away.name} ${score.away}対${score.home} ${g.teams.home.name}`);
@@ -3686,7 +3704,7 @@ function start(mode,challengeId=null,fixedPark=null){
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=280,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=282,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -5192,8 +5210,8 @@ function start(mode,challengeId=null,fixedPark=null){
      case'stadium-delete':stadiumDeleteConfirmModal(b.dataset.parkId);break;
      case'stadium-delete-confirm':{NightStadium.remove(b.dataset.parkId);if(settings.park===b.dataset.parkId){settings.park='night';save();}stadiumEditorModal();toast('カスタム球場を削除しました');break;}
      case'stadium-new':stadiumEditorModal();break;
-     case'stadium-camera-reset':if(stadiumPreview){stadiumPreview.angle=.12;stadiumPreview.elev=.83;stadiumPreview.zoom=1;stadiumPreview.render();}break;
-     case'stadium-reset':{const section=stadiumSections.find(s=>s[0]===stadiumSection),defaults=NightStadium.clampSpec();for(const [k] of section[2])stadiumDraft[k]=defaults[k];if(stadiumSection==='shape')stadiumDraft.detailShape=false;stadiumSetSection(stadiumSection);refreshStadiumPreview();break;}
+     case'stadium-camera-reset':if(stadiumPreview){stadiumPreview.angle=NightStadium.mochi(stadiumPreview.park)?0:.12;stadiumPreview.elev=NightStadium.mochi(stadiumPreview.park)?1.35:.83;stadiumPreview.zoom=1;stadiumPreview.render();}break;
+     case'stadium-reset':{const section=stadiumSections.find(s=>s[0]===stadiumSection),defaults=NightStadium.templateSpec(stadiumEditId);for(const [k] of section[2])stadiumDraft[k]=defaults[k];if(stadiumSection==='shape')stadiumDraft.detailShape=defaults.detailShape;stadiumSetSection(stadiumSection);refreshStadiumPreview();break;}
      case'stadium-template':{const p=NightPlayers.parks.find(p=>p.id===$('stadium-template')?.value);if(p)stadiumEditorModal(null,{...NightStadium.fromPark(p),name:p.name.slice(0,20)+' 改'});break;}
      case'stadium-duplicate':{const p=NightPlayers.parks.find(p=>p.id===b.dataset.parkId&&p.custom);if(p)stadiumEditorModal(null,{...p.customSpec,name:p.name.slice(0,20)+' コピー'});break;}
      case'stadium-save':{const park=NightStadium.upsert({id:stadiumEditId||undefined,...stadiumDraft,name:$('stadium-name').value});settings.park=park.id;matchForecast=null;save();stadiumEditorModal(park.id,null,stadiumSection);toast(`球場「${park.name}」を保存しました`);break;}

@@ -7,7 +7,7 @@ const ID=/^custom-team-[a-z0-9-]{1,64}$/, MODELS=['mochi','mochi-lion','normal']
 const fields={b:['contact','power','run','field','arm'],p:['velocity','control','movement','stamina']};
 const base=NightTeams.get(BASE),originalGet=NightTeams.get.bind(NightTeams);
 const cleanText=(v,max)=>typeof v==='string'?v.replace(/[<>&"'\x00-\x1f]/g,'').trim().slice(0,max):'';
-const defaultDef={id:DEFAULT_ID,name:'もちにゃみライオンズ',short:'もちにゃみ',model:'mochi',park:base.park,nameRevision:1,edits:{}};
+const defaultDef={id:DEFAULT_ID,name:'もちにゃみライオンズ',short:'もちにゃみ',model:'mochi',park:globalThis.NightStadium?.MOCHI_FACE_ID||base.park,parkRevision:1,nameRevision:1,edits:{}};
 const MOCHI_NAME='もちにゃみ';
 const mochiDefault=d=>d.id===DEFAULT_ID||d.model==='mochi'||d.model==='mochi-lion';
 const players=[...base.batters,...base.pitchers],byId=new Map(players.map(p=>[p.id,p]));
@@ -26,8 +26,8 @@ function validate(raw){
   }
   if(Object.keys(delta).length)edits[id]=delta;
  }
- return {id:raw.id,name:cleanText(raw.name,24),short:cleanText(raw.short,12)||cleanText(raw.name,12),model:raw.model,nameRevision:1,
-  park:NightPlayers.parks.some(p=>p.id===raw.park&&!p.custom)?raw.park:base.park,edits};
+ return {id:raw.id,name:cleanText(raw.name,24),short:cleanText(raw.short,12)||cleanText(raw.name,12),model:raw.model,nameRevision:1,parkRevision:1,
+  park:raw.id===DEFAULT_ID&&raw.parkRevision!==1&&raw.park===base.park?defaultDef.park:NightPlayers.parks.some(p=>p.id===raw.park&&(!p.custom||p.preset))?raw.park:defaultDef.park,edits};
 }
 const clone=v=>JSON.parse(JSON.stringify(v));
 function make(raw){
@@ -38,7 +38,7 @@ function make(raw){
   return {...clone(p),...d.edits[p.id],name,...(mochiDefault(d)?{romanizedName:name===MOCHI_NAME?'Mochinyami':name}:{}),
    id:pid(p.id),sourcePlayerId:p.id,teamId:d.id,club:d.name};
  };
- return {...base,id:d.id,name:d.name,short:d.short,mark:'SL',scoreMark:'もち',logo:'./assets/clubs/mochi-lions.svg',
+ return {...base,id:d.id,name:d.name,short:d.short,mark:'SL',scoreMark:null,logo:'./assets/clubs/mochi-lions.svg',
   color:'#1259ab',accent:'#ffffff',park:d.park,custom:true,customModel:d.model,uniformBaseId:BASE,customDefinition:d,
   batters:base.batters.map(copy),pitchers:base.pitchers.map(copy),startingOrder:base.startingOrder.map(pid),
   startingFielding:Object.fromEntries(Object.entries(base.startingFielding).map(([pos,id])=>[pos,pid(id)])),
