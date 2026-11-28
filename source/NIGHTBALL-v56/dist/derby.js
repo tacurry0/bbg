@@ -6,7 +6,7 @@
  const drawFirst=()=>Math.random()<.5?0:1;
  window.NightDerby=class NightDerby{
   constructor(club,batter,park,options={}){
-   this.park=park;
+   this.park=park;this.festival=options.festival?NightFestival.create(options.festival):null;
    this.enhanced=!!options.enhanced;this.mode=options.mode||'tournament';this.history=[];this.turnHistory=[];this.streak=0;this.bestStreak=0;this.counted=false;
    if(['record','simulation','online'].includes(this.mode)){this.remaining=120000;this.turnHR=0;this.round=0;this.extra=false;this.rounds=[];this.over=false;return;}
 
@@ -108,7 +108,7 @@
    return 'finish';
   }
   record(result){
-   const item={...result,round:this.round,extra:!!this.extra};this.history.push(item);this.turnHistory.push(item);
+   const fest=this.festival?NightFestival.record(this.festival,result):null;const item={...result,round:this.round,extra:!!this.extra,...(fest?{festival:fest,contacts:result.contacts||[]}: {})};this.history.push(item);this.turnHistory.push(item);
    this.streak=item.hr?this.streak+1:0;this.bestStreak=Math.max(this.bestStreak,this.streak);
    return item;
   }

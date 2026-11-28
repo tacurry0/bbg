@@ -1,3 +1,4 @@
+import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=228';
 import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=243';
 import { rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=266';
@@ -1527,7 +1528,7 @@ export class StadiumRenderer {
    const pulse=hrShow&&time>0?.50+.22*Math.sin(time*.018):.48;
    for(const lg of this.lightGlows)lg.material.opacity=pulse;
   }
-  this.ballHalo.position.copy(this.ball.position);this.gl.render(this.scene,this.camera);if(this.hero)this.heroRendered=true;if(this.hud)this.drawHUD(g);
+  renderFestivalStage(this,g);this.ballHalo.position.copy(this.ball.position);this.gl.render(this.scene,this.camera);if(this.hero)this.heroRendered=true;if(this.hud)this.drawHUD(g);
  }
 }
 

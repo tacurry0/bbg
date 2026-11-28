@@ -64,23 +64,27 @@
   return 'draw';
  }
  // v262 full timed turns (legacy alternating API retained for old saves/tests).
- const VERSION=4;
- function createTimed({host,guest,first=0}={}){
-  return {timed:true,players:[entrant(host),entrant(guest)],round:0,first:first===1?1:0,active:first===1?1:0,turn:0,taken:0,rounds:[[null,null]],done:false,winner:null,walkOff:false};
+ const VERSION=5;
+ function createTimed({host,guest,first=0,festival=null}={}){
+  return {timed:true,players:[entrant(host),entrant(guest)],festival:festival?[NightFestival.create(festival),NightFestival.create(festival)]:null,round:0,first:first===1?1:0,active:first===1?1:0,turn:0,taken:0,rounds:[[null,null]],done:false,winner:null,walkOff:false};
  }
  function duration(c){return c.round?60000:120000;}
- function target(c){return c.active===c.first?null:c.rounds[c.round][c.first];}
+ function target(c){return c.festival?null:c.active===c.first?null:c.rounds[c.round][c.first];}
  function roundHR(c,i){return c.players[i].results.filter(r=>r.round===c.round&&r.hr).length;}
  function recordTimed(c,i,r,turn,seq){
   if(!c?.timed||c.done||i!==c.active||turn!==c.turn||seq!==c.players[i].results.length)return false;
   const n=(v,min,max)=>Math.min(max,Math.max(min,Number(v)||0));
   const kind=['hr','foul','in-play','take','miss','strike'].includes(r?.kind)?r.kind:'in-play';
   const item={hr:kind==='hr',kind,distance:Math.round(n(r?.distance,0,300)),exitKmh:Math.round(n(r?.exitKmh,0,260)),launchAngle:Math.round(n(r?.launchAngle,-90,90)),sprayAngle:Math.round(n(r?.sprayAngle,-180,180)),x:n(r?.x,-300,300),y:n(r?.y,-300,300),round:c.round};
-  const p=c.players[i];p.results.push(item);p.used++;p.hr+=+item.hr;p.maxDistance=Math.max(p.maxDistance,item.hr?item.distance:0);c.taken++;return true;
+  const p=c.players[i];
+  if(c.festival){const fs=c.festival[i];if(fs.used>=fs.total)return false;item.distance=Math.round(n(r?.distance,0,600));item.contacts=Array.isArray(r?.contacts)?r.contacts.slice(0,12):[];item.festival=NightFestival.record(fs,item);item.contacts=item.festival.contacts;}
+  p.results.push(item);p.used++;p.hr+=+item.hr;p.maxDistance=Math.max(p.maxDistance,item.hr?item.distance:0);c.taken++;return true;
  }
  function finishTimed(c,i,turn){
   if(!c?.timed||c.done||i!==c.active||turn!==c.turn)return false;
-  const scores=c.rounds[c.round],hr=roundHR(c,i),t=target(c);scores[i]=hr;
+  const scores=c.rounds[c.round],hr=roundHR(c,i),t=target(c);
+  if(c.festival){const f=c.festival[i];if(f.used!==f.total)return false;scores[i]=f.score;if(i===c.first){c.active=1-i;c.turn++;return true;}c.done=true;c.winner=scores[0]===scores[1]?'draw':scores[0]>scores[1]?0:1;return true;}
+  scores[i]=hr;
   if(i===c.first){c.active=1-i;c.turn++;return true;}
   c.walkOff=Number.isFinite(t)&&hr>t;
   if(scores[0]===scores[1]&&c.round===0){c.round=1;c.first=1-c.first;c.active=c.first;c.turn++;c.rounds.push([null,null]);return true;}
