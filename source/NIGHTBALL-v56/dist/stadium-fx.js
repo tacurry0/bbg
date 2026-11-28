@@ -1058,7 +1058,7 @@ export class StadiumVFX {
 
       // Home Run Stadium Fireworks!
       if (isHR && !g.derby && !g.replayView && !g.park?.roofHeight) {
-        const palettes = [
+        const palettes = globalThis.NightStadium?.mie(g.park)||g.teams?.[g.side]?.uniformBaseId==='npb-l'&&g.teams?.[g.side]?.custom?[[0xff86bd,0xffffff,0xffc9df],[0xf3acd4,0xffffff,0xffe3ef],[0xff68a4,0xffffff,0xffb9d6]]:[
           [0xffdf59, 0xff7b39, 0xffffff],
           [0x6ce8ff, 0x4f9dff, 0xfff5c0],
           [0xff66a3, 0xffe46b, 0x9effb8]

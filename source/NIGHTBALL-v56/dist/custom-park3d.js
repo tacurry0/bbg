@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { CanvasSceneRenderer } from './canvas3d.js?v=71';
+import { CanvasSceneRenderer } from './canvas3d.js?v=283';
 const PI=Math.PI,rad=(a,r,y=0)=>[Math.sin(a)*r,y,Math.cos(a)*r];
 const wall=(p,a)=>NightPlayers.wallDistance(p,a);
 const height=(p,a)=>NightPlayers.fenceHeight(p,a);
@@ -38,7 +38,7 @@ function mochiField(g,p,onArtReady){
  const layout=NightStadium.artLayout(p),s=p.customSpec,c=document.createElement('canvas');c.width=c.height=1024;
  const ctx=c.getContext('2d'),project=(x,z)=>({x:(x-layout.minX)/layout.width*c.width,y:(layout.maxZ-z)/layout.height*c.height});
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
- const mat=material(0xffffff,{map:tex});mat.userData.textureSeams=true;
+ const mat=material(0xffffff,{map:tex});mat.userData.textureSeams=true;if(NightStadium.mie(p))mat.userData.uniformBase=s.turfColor;
  const field=polygon(g,NightStadium.outline(p),.008,mat);field.name='mochi turf atlas';field.userData.disposeTexture=true;
  const pos=field.geometry.attributes.position,uv=field.geometry.attributes.uv;
  for(let i=0;i<pos.count;i++)uv.setXY(i,(pos.getX(i)-layout.minX)/layout.width,(-pos.getY(i)-layout.minZ)/layout.height);
@@ -47,7 +47,7 @@ function mochiField(g,p,onArtReady){
  function paint(){
   if(field.parent!==g)return;
   ctx.fillStyle=s.turfColor;ctx.fillRect(0,0,c.width,c.height);
-  if(s.fieldArt==='mochi-logos'&&s.mow!=='plain'){ctx.fillStyle=new T.Color(s.turfColor).lerp(new T.Color(0xffffff),.075).getStyle();for(let x=0;x<1024;x+=128)ctx.fillRect(x,0,64,1024);}
+  if(!NightStadium.faceArt(p)&&s.mow!=='plain'){ctx.fillStyle=new T.Color(s.turfColor).lerp(new T.Color(0xffffff),.075).getStyle();for(let x=0;x<1024;x+=128)ctx.fillRect(x,0,64,1024);}
   NightStadium.paintArt(ctx,p,project,paint);
   tex.needsUpdate=true;
   let root=g;while(root.parent)root=root.parent;root.userData.staticRevision=(root.userData.staticRevision||0)+1;
@@ -74,7 +74,7 @@ function addField(g,p,preview,onArtReady){
   const w=[],t=[],rail=[];const a=samples(-PI/4,PI/4,96);
   for(let i=0;i<a.length-1;i++){const x=a[i],z=a[i+1],r=wall(p,x),q=wall(p,z),h=height(p,x),j=height(p,z);quad(w,rad(x,r),rad(x,r,h),rad(z,q),rad(z,q,j));quad(t,rad(x,r,.02),rad(x,r-s.trackWidth,.02),rad(z,q,.02),rad(z,q-s.trackWidth,.02));quad(rail,rad(x,r-.14,h),rad(x,r+.14,h),rad(z,q-.14,j),rad(z,q+.14,j));}
   triangles(g,w,material(s.wallColor));triangles(g,t,material(s.trackColor));triangles(g,rail,material(s.railColor));
-  for(const a of [-PI/4,PI/4]){const r=wall(p,a);if(s.fieldArt==='mochi-face')box(g,[.31,.012,r],rad(a,r/2,.046),0x404b61,a);box(g,[.16,.012,r],rad(a,r/2,.068),0xffffff,a);const pole=box(g,[.25,15,.25],rad(a,r,7.5),0xffd34f);pole.name='foul pole';}
+  for(const a of [-PI/4,PI/4]){const r=wall(p,a);if(NightStadium.faceArt(p))box(g,[.31,.012,r],rad(a,r/2,.046),0x404b61,a);box(g,[.16,.012,r],rad(a,r/2,.068),0xffffff,a);const pole=box(g,[.25,15,.25],rad(a,r,7.5),0xffd34f);pole.name='foul pole';}
   for(const [x,z] of [[0,0],[-19.4,19.4],[19.4,19.4],[0,38.8]])box(g,[.65,.12,.65],[x,.09,z],0xffffff,PI/4);
   if(NightStadium.mochi(p)){const m=mesh(g,new T.CircleGeometry(2.8,32),material(s.clayColor));m.rotation.x=-PI/2;m.position.set(0,.04,18.4);}
   box(g,[.6,.12,.2],[0,.1,18.4],0xffffff);
@@ -120,7 +120,7 @@ export function buildCustomPark(g,p,{preview=false,onArtReady}={}){
   box(g,[2.4,2,s.dugoutSize],[x,1,z],s.dugoutColor,a);box(g,[3.2,.25,s.dugoutSize+.8],[x,2.1,z],s.dugoutColor,a);
   if(s.bullpen!=='none'){const c=s.bullpen==='inside'?Math.min(s.foulWidth-1,12):s.foulWidth+5,px=sign*(37+c)/Math.SQRT2,pz=(37-c)/Math.SQRT2;box(g,[3.2,.16,10],[px,.12,pz],s.clayColor,a);box(g,[3.2,.2,1],[px,.22,pz],s.wallColor,a);}
  }
- if(s.adText){const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d');ctx.fillStyle=s.adColor;ctx.fillRect(0,0,512,96);ctx.fillStyle='#fff';ctx.font='bold 52px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s.adText,NightStadium.mochi(p)?295:256,48,NightStadium.mochi(p)?410:488);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;if(NightStadium.mochi(p)){const paintLogo=()=>{const image=NightStadium.artImage(NightStadium.MOCHI_LOGO,paintLogo);if(image){ctx.drawImage(image,4,4,88,88);tex.needsUpdate=true;let root=g;while(root.parent)root=root.parent;root.userData.staticRevision=(root.userData.staticRevision||0)+1;onArtReady?.();}};paintLogo();}for(const a of [-.35,.35]){const r=wall(p,a)-.12,h=height(p,a),m=mesh(g,new T.PlaneGeometry(Math.min(16,r*.13),Math.min(2,h*.76)),material(0xffffff,{map:tex}));m.userData.disposeTexture=true;m.position.set(...rad(a,r,h*.52));m.rotation.y=a;}}
+ if(s.adText){const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d');ctx.fillStyle=s.adColor;ctx.fillRect(0,0,512,96);ctx.fillStyle='#fff';ctx.font='bold 52px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s.adText,NightStadium.mochi(p)?295:256,48,NightStadium.mochi(p)?410:488);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;if(NightStadium.mochi(p)){const paintLogo=()=>{const image=NightStadium.artImage(NightStadium.logoFor(p),paintLogo);if(image){ctx.drawImage(image,4,4,88,88);tex.needsUpdate=true;let root=g;while(root.parent)root=root.parent;root.userData.staticRevision=(root.userData.staticRevision||0)+1;onArtReady?.();}};paintLogo();}for(const a of [-.35,.35]){const r=wall(p,a)-.12,h=height(p,a),m=mesh(g,new T.PlaneGeometry(Math.min(16,r*.13),Math.min(2,h*.76)),material(0xffffff,{map:tex}));m.userData.disposeTexture=true;m.position.set(...rad(a,r,h*.52));m.rotation.y=a;}}
  for(let i=0;i<s.lightCount;i++){
   const a=s.lightLayout==='around'?-PI+(i+.5)*2*PI/s.lightCount:s.lightLayout==='corners'?(i<s.lightCount/2?-1:1)*(.7+(i%(s.lightCount/2))*.17):-.95+(i+.5)*1.9/s.lightCount,r=boundary(p,a)+Math.min(18,s.standRows*.82+4),h=s.lightHeight;
   box(g,[.55,h,.55],rad(a,r,h/2),0x87969e);box(g,[7,3,.6],rad(a,r,h),0x394758,a);for(let j=0;j<4;j++){const pos=rad(a,r-.42,h+(j%2-.5)*1.1);pos[0]+=(Math.floor(j/2)-.5)*2.8;box(g,[2.4,.85,.3],pos,0xfff7dd,a);}

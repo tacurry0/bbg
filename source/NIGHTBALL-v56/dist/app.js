@@ -1,4 +1,4 @@
-import { CustomParkPreview } from './custom-park3d.js?v=282';
+import { CustomParkPreview } from './custom-park3d.js?v=283';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
 import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=260';
 import {playoffHTML} from './playoff-view.js?v=77';
@@ -7,7 +7,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=272';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=263';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=282';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=282';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=283';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74';
 (()=>{
  'use strict';
@@ -1637,7 +1637,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
   ['environment','試合環境',[['daylight','時間帯'],['weather','天候'],['windMode','風の設定'],['windSpeed','風速','m/s',.5],['windDirection','風向（中堅方向=0°）','°',1]]],
   ['saved','保存・共有',[]]
  ];
- const stadiumOptionLabels={standard:'通常','mochi-face':'もちにゃみ FACE','mochi-logos':'もちにゃみ LIONS',curve:'曲線',straight:'直線',grass:'天然芝',artificial:'人工芝',dirt:'土',cutouts:'ベース周りのみ土',stripes:'縦縞',checker:'市松模様',diagonal:'斜め縞',plain:'無地',outdoor:'屋外',dome:'ドーム',retractable:'開閉式ドーム',school:'学校・小型球場',full:'全周',outfield:'外野',infield:'内野',left:'左側',right:'右側',none:'なし',arch:'アーチ',gable:'切妻',barrel:'かまぼこ',open:'開く',closed:'閉じる',center:'中央',digital:'デジタル',classic:'クラシック',around:'全周',corners:'四隅',outside:'場外',inside:'場内',auto:'球場標準',day:'デイゲーム',night:'ナイター',random:'ランダム',clear:'晴れ',cloudy:'曇り',rain:'雨',fixed:'固定'};
+ const stadiumOptionLabels={standard:'通常','mochi-face':'もちにゃみ FACE','mochi-logos':'もちにゃみ LIONS','mie-face':'みーちゃん FACE','mie-logos':'みーちゃん LOGOS',curve:'曲線',straight:'直線',grass:'天然芝',artificial:'人工芝',dirt:'土',cutouts:'ベース周りのみ土',stripes:'縦縞',checker:'市松模様',diagonal:'斜め縞',plain:'無地',outdoor:'屋外',dome:'ドーム',retractable:'開閉式ドーム',school:'学校・小型球場',full:'全周',outfield:'外野',infield:'内野',left:'左側',right:'右側',none:'なし',arch:'アーチ',gable:'切妻',barrel:'かまぼこ',open:'開く',closed:'閉じる',center:'中央',digital:'デジタル',classic:'クラシック',around:'全周',corners:'四隅',outside:'場外',inside:'場内',auto:'球場標準',day:'デイゲーム',night:'ナイター',random:'ランダム',clear:'晴れ',cloudy:'曇り',rain:'雨',fixed:'固定'};
  let stadiumDraft=null,stadiumEditId=null,stadiumSection='shape',stadiumPreview=null,stadiumPreviewTimer=null;
  function disposeStadiumPreview(){clearTimeout(stadiumPreviewTimer);stadiumPreview?.dispose();stadiumPreview=null;}
  function refreshStadiumPreview(){clearTimeout(stadiumPreviewTimer);stadiumPreviewTimer=setTimeout(()=>{if(stadiumPreview&&stadiumDraft){try{stadiumPreview.update(NightStadium.makePark(stadiumDraft,'preview'));}catch(err){console.error('Stadium preview',err);}}},80);}
@@ -1660,7 +1660,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
  function stadiumEditorModal(editId=null,initial=null,section='shape'){
   const editing=NightPlayers.parks.find(p=>p.custom&&p.id===editId)||null;
   stadiumEditId=editing?.id||null;stadiumDraft=NightStadium.clampSpec(initial||editing?.customSpec||{});stadiumSection=section;
-  modal('<div class="stadium-editor-shell">'+modalTitle('','球場エディタ')+'<div class="stadium-name-row"><input id="stadium-name" class="field-select" type="text" maxlength="24" aria-label="球場名" value="'+uiEscape(stadiumDraft.name)+'"><button class="stadium-list-button" data-action="stadium-new">新規</button></div><div class="stadium-preview3d"><canvas id="stadium-preview3d" aria-label="球場の3Dプレビュー"></canvas><div class="stadium-preview-hint">ドラッグで回転 · ピンチ / ホイールで拡大縮小</div><button class="stadium-list-button stadium-camera-reset" data-action="stadium-camera-reset">視点リセット</button></div><div class="stadium-editor-tabs" role="tablist">'+stadiumSections.map(([k,l])=>'<button role="tab" aria-selected="'+(k===section)+'" class="'+(k===section?'active':'')+'" data-stadium-section="'+k+'">'+l+'</button>').join('')+'</div><div id="stadium-fields" class="stadium-fields-scroll">'+stadiumSectionHTML()+'</div><div class="stadium-editor-footer"><button class="secondary-button" data-action="stadium-back">'+(editHubChild==='stadium'?'戻る':'試合設定へ')+'</button><button class="primary-button" data-action="stadium-save">'+(editing?'変更を保存':'球場を保存')+'</button></div></div>','stadium-editor');
+  modal('<div class="stadium-editor-shell">'+modalTitle('','球場エディタ')+'<div class="stadium-name-row"><input id="stadium-name" class="field-select" type="text" maxlength="40" aria-label="球場名" value="'+uiEscape(stadiumDraft.name)+'"><button class="stadium-list-button" data-action="stadium-new">新規</button></div><div class="stadium-preview3d"><canvas id="stadium-preview3d" aria-label="球場の3Dプレビュー"></canvas><div class="stadium-preview-hint">ドラッグで回転 · ピンチ / ホイールで拡大縮小</div><button class="stadium-list-button stadium-camera-reset" data-action="stadium-camera-reset">視点リセット</button></div><div class="stadium-editor-tabs" role="tablist">'+stadiumSections.map(([k,l])=>'<button role="tab" aria-selected="'+(k===section)+'" class="'+(k===section?'active':'')+'" data-stadium-section="'+k+'">'+l+'</button>').join('')+'</div><div id="stadium-fields" class="stadium-fields-scroll">'+stadiumSectionHTML()+'</div><div class="stadium-editor-footer"><button class="secondary-button" data-action="stadium-back">'+(editHubChild==='stadium'?'戻る':'試合設定へ')+'</button><button class="primary-button" data-action="stadium-save">'+(editing?'変更を保存':'球場を保存')+'</button></div></div>','stadium-editor');
   const root=$('modal-content');
   $('stadium-name').addEventListener('input',e=>{stadiumDraft.name=e.target.value;});
   try{stadiumPreview=new CustomParkPreview($('stadium-preview3d'));stadiumPreview.update(NightStadium.makePark(stadiumDraft,'preview'));}catch(err){console.error('Stadium preview unavailable',err);$('stadium-preview3d').hidden=true;}
@@ -2102,7 +2102,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
   const bases=[[0,0],[-19.4,19.4],[19.4,19.4],[0,38.8]].map(([x,z])=>project(x,z)),baseD=bases.map(([x,y])=>`<rect x="${x-1}" y="${y-1}" width="2" height="2" fill="#fff"/>`).join('');
   const dirt=s.infield==='cutouts'?bases.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.1" fill="${s.clayColor}"/>`).join(''):`<polygon points="${[bases[0],bases[1],bases[3],bases[2]].map(q=>q.join(',')).join(' ')}" fill="${s.clayColor}"/>`;
   const lines=`M${poles[0].join(' ')} L${home.join(' ')} L${poles[1].join(' ')}`;
-  return `<svg class="ui-park-mini" viewBox="0 0 180 110" aria-hidden="true"><defs><clipPath id="${clip}"><polygon points="${coords}"/></clipPath></defs><rect width="180" height="110" rx="8" fill="#122e48"/><polygon points="${coords}" fill="${s.turfColor}" stroke="#245da3" stroke-width="15" stroke-linejoin="round"/><polygon points="${coords}" fill="${s.turfColor}" stroke="#dbe8ef" stroke-width="8" stroke-linejoin="round"/><g clip-path="url(#${clip})"><polygon points="${coords}" fill="${s.turfColor}"/>${images}${dirt}<circle cx="${mound[0]}" cy="${mound[1]}" r="1.7" fill="${s.clayColor}"/><path d="${lines}" fill="none" stroke="${s.fieldArt==='mochi-face'?'#536075':'#fff'}" stroke-width=".8"/>${baseD}</g><polygon points="${coords}" fill="none" stroke="${s.wallColor}" stroke-width="1.5"/>${poles.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#ffd34f" stroke="#80661f" stroke-width=".4"/>`).join('')}</svg>`;
+  return `<svg class="ui-park-mini" viewBox="0 0 180 110" aria-hidden="true"><defs><clipPath id="${clip}"><polygon points="${coords}"/></clipPath></defs><rect width="180" height="110" rx="8" fill="#122e48"/><polygon points="${coords}" fill="${s.turfColor}" stroke="${s.seatColor}" stroke-width="15" stroke-linejoin="round"/><polygon points="${coords}" fill="${s.turfColor}" stroke="${s.railColor}" stroke-width="8" stroke-linejoin="round"/><g clip-path="url(#${clip})"><polygon points="${coords}" fill="${s.turfColor}"/>${images}${dirt}<circle cx="${mound[0]}" cy="${mound[1]}" r="1.7" fill="${s.clayColor}"/><path d="${lines}" fill="none" stroke="${NightStadium.faceArt(park)?'#536075':'#fff'}" stroke-width=".8"/>${baseD}</g><polygon points="${coords}" fill="none" stroke="${s.wallColor}" stroke-width="1.5"/>${poles.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#ffd34f" stroke="#80661f" stroke-width=".4"/>`).join('')}</svg>`;
  }
  function parkMiniSVG(park){
   if(NightStadium.mochi(park))return mochiParkMiniSVG(park);
@@ -2597,11 +2597,11 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
   const labels={contact:'ミート',power:'パワー',run:'走力',field:'守備',arm:'肩力',velocity:'球速 (km/h)',control:'制球',movement:'変化球',stamina:'スタミナ'};
   const opt=(value,label,selected)=>`<option value="${uiEscape(value)}" ${value===selected?'selected':''}>${uiEscape(label)}</option>`;
   modal(`${modalTitle('CUSTOM TEAM','チームエディタ')}<div class="ct-editor">
-   <div class="ct-hero"><img src="./assets/clubs/mochi-lions.svg" alt=""><div><small>MOCHINYAMI × LIONS</small><h3>${uiEscape(c.name)}</h3><p>サムスンの選手データを元にした独立チーム</p></div></div>
+   <div class="ct-hero"><img src="${uiEscape(c.logo)}" alt=""><div><small>${c.uniformBaseId==='npb-l'?'MAINICHI MIICHAN × SEIBU':'MOCHINYAMI × LIONS'}</small><h3>${uiEscape(c.name)}</h3><p>${uiEscape(NightTeams.get(c.uniformBaseId).name)}の選手データを元にした独立チーム</p></div></div>
    <label>チーム<select id="ct-team">${NightCustomTeams.list().map(t=>opt(t.id,t.name,d.id)).join('')}</select></label>
    <button class="secondary-button" data-action="ct-copy">＋ この設定で新しいチームを作成</button>
    <div class="ct-fields"><label>チーム名<input id="ct-name" maxlength="24" value="${uiEscape(d.name)}"></label><label>略称<input id="ct-short" maxlength="12" value="${uiEscape(d.short)}"></label>
-   <label>選手モデル<select id="ct-model">${[['mochi','もちにゃみ'],['mochi-lion','たてがみ付き'],['normal','通常選手']].map(([v,l])=>opt(v,l,d.model)).join('')}</select></label>
+   <label>選手モデル<select id="ct-model">${[['mochi','もちにゃみ'],['mochi-lion','たてがみ付き'],['mie','みーちゃん'],['normal','通常選手']].map(([v,l])=>opt(v,l,d.model)).join('')}</select></label>
    <label>本拠地<select id="ct-park">${NightPlayers.parks.filter(p=>!p.custom||p.preset).map(p=>opt(p.id,p.name,d.park)).join('')}</select></label></div>
    <h3>選手の編集</h3><label>選手<select id="ct-player">${players.map(x=>opt(x.sourcePlayerId,'#'+x.no+' '+x.name+' · '+x.pos,p.sourcePlayerId)).join('')}</select></label><label>名前<input maxlength="24" data-ct-stat="name" value="${uiEscape(p.name)}"></label>
    <div class="ct-fields">${stats.map(k=>`<label>${labels[k]}<input type="number" data-ct-stat="${k}" min="${k==='velocity'?100:1}" max="${k==='velocity'?165:99}" step="1" value="${p[k]}"></label>`).join('')}</div>
@@ -3704,7 +3704,7 @@ function start(mode,challengeId=null,fixedPark=null){
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=282,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=283,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
