@@ -67,8 +67,8 @@ window.NightRenderer=class NightRenderer{
     c.fillStyle=k.visor;const visor=new Path2D('M197 113Q257 99 322 117Q328 131 285 132L214 130Q184 128 197 113Z');c.fill(visor);c.stroke(visor);
     c.fillStyle='#fff';c.font='bold italic 30px Arial';c.textAlign='center';c.fillText('SL',256,106);c.restore();
   }
-  mochiBody(c,s,k,expr,no,helmet=false,step=0){
-    c.save();c.translate(-256*s,-512*s);c.scale(s,s);NightMochiFace.drawBody(c,expr,k,no,helmet,step);c.restore();
+  mochiBody(c,s,k,expr,no,helmet=false,step=0,model='mochi'){
+    c.save();c.translate(-256*s,-512*s);c.scale(s,s);(model==='mie'?NightMieFace:NightMochiFace).drawBody(c,expr,k,no,helmet,step);c.restore();
   }
   pitcher(c,g){
     const k=this.uniformKit(g,g?.side==='home'?'away':'home');
@@ -78,8 +78,8 @@ window.NightRenderer=class NightRenderer{
     const releasing=['pitch','miss'].includes(g?.phase),follow=releasing?Math.min(1,(g.pitch?.progress??0)/.26):0;
     const wind=Math.sin(pose*Math.PI)*(g?.pitch?.fromSet?.42:1),reach=releasing?1:Math.max(0,(pose-.58)/.42);
     const hx=18+(preset?.x??.76)*8*reach,hy=-38-wind*27-((preset?.h??2.10)-1.3)*25*reach+follow*22;
-    if(g?.teams?.[g.side==='home'?'away':'home']?.customModel?.startsWith('mochi')){
-      this.mochiBody(c,.145,k,'neutral',g.pitcher?.no,false,wind);
+    const model=g?.teams?.[g.side==='home'?'away':'home']?.customModel;if(model==='mie'||model?.startsWith('mochi')){
+      this.mochiBody(c,.145,k,'neutral',g.pitcher?.no,false,wind,model);
       this.ellipse(c,hx*.85,hy*.80,7,8,'#fffdfb','#17151a');c.restore();return;
     }
     c.lineCap='round';c.lineWidth=9;c.strokeStyle=k.pants;c.beginPath();c.moveTo(-5,-23);c.lineTo(-9,0);c.moveTo(5,-23);c.lineTo(10+wind*9,-wind*13);c.stroke();
@@ -95,8 +95,8 @@ window.NightRenderer=class NightRenderer{
     const m=window.NightGame.battingMotion(window.NightGame.battingForm(g?.batter),g?.phase==='pitch'?g.pitch?.progress??0:0,swing,active);
     const frontX=23*m.width+m.stance*15+m.step*m.stride*28,backX=-15*m.width,frontY=-m.lift*55;
     this.ellipse(c,0,4,30,9,'#00170f88');
-    const mochi=g?.teams?.[g.side]?.customModel?.startsWith('mochi');if(mochi){
-     this.mochiBody(c,.225,k,g.hit?.kind==='hr'?'happy':g.pitch?.strikeCelebration?'sad':'neutral',g.batter?.no,true,m.step);
+    const model=g?.teams?.[g.side]?.customModel;if(model==='mie'||model?.startsWith('mochi')){
+     this.mochiBody(c,.225,k,g.hit?.kind==='hr'?'happy':g.pitch?.strikeCelebration?'sad':'neutral',g.batter?.no,true,m.step,model);
     }else{
     c.strokeStyle=k.pants;c.lineWidth=13;c.lineCap='round';c.beginPath();c.moveTo(-4,-37);c.lineTo(backX,0);c.moveTo(11,-37);c.lineTo(frontX,frontY);c.stroke();
     c.strokeStyle='#192d24';c.lineWidth=9;c.beginPath();c.moveTo(backX,0);c.lineTo(backX-9,3);c.moveTo(frontX,frontY);c.lineTo(frontX+9,frontY+3);c.stroke();
@@ -126,8 +126,8 @@ window.NightRenderer=class NightRenderer{
     if(action==='dive'||action==='slide'){c.translate(0,3*amount);c.rotate((action==='dive'||m.slide==='head'?1.03:-.79)*amount);}
     if(action==='pickup'||action==='bobble')c.translate(0,6*amount);
     const stride=running?Math.sin(t*.015*pace*m.cadence+m.phase)*9*pace*m.stride:0;
-    if(g?.teams?.[team]?.customModel?.startsWith('mochi')){
-      this.mochiBody(c,.108,k,celebrate?'happy':'neutral','',runner,stride/9);
+    const model=g?.teams?.[team]?.customModel;if(model==='mie'||model?.startsWith('mochi')){
+      this.mochiBody(c,.108,k,celebrate?'happy':action==='bobble'?'worried':'neutral','',runner,stride/9,model);
       if(label){c.fillStyle='#273d2b';c.font='bold 7px Arial';c.textAlign='center';c.fillText(label,0,-8);}c.restore();return;
     }
     c.lineWidth=7;c.lineCap='round';c.strokeStyle=k.pants;c.beginPath();c.moveTo(-4,-18);c.lineTo(-7-stride,0);c.moveTo(4,-18);c.lineTo(7+stride,0);c.stroke();
@@ -144,7 +144,7 @@ window.NightRenderer=class NightRenderer{
     // Outfield wall follows the same dimensions as the physics model.
     const arc=[];for(let i=0;i<=96;i++){const a=-Math.PI/4+i/96*Math.PI/2,r=NightPlayers.wallDistance(g.park,a),p=project(Math.sin(a)*r,Math.cos(a)*r);arc.push([p.x,p.y]);}
     const home=project(0,0),sector=mochi?NightStadium.outline(g.park).map(([x,z])=>{const p=project(x,z);return [p.x,p.y];}):[[240,500],...arc,[240,500]];
-    if(mochi){for(const [w,color] of [[24,'#1c3d65'],[17,'#d5e2f1'],[12,'#245da3']])this.path(c,sector,null,color,w);}
+    if(mochi){for(const [w,color] of [[24,s.wallColor],[17,s.railColor],[12,s.seatColor]])this.path(c,sector,null,color,w);}
 
     this.path(c,sector,s?(s.surface==='dirt'?s.clayColor:s.turfColor):'#2b593b');c.save();this.path(c,sector);c.clip();
     if(!s||s.surface!=='dirt'&&s.mow!=='plain')for(let i=0;i<17;i++){c.fillStyle=s?'#ffffff19':i%2?'#376744':'#2f5c3d';c.fillRect(0,500-i*32,480,16);}
@@ -158,7 +158,7 @@ window.NightRenderer=class NightRenderer{
     const dp=NightGame.BASES.slice(0,4).map(v=>{const p=project(v.x,v.y);return[p.x,p.y];});if(mochi&&s.infield==='cutouts'){for(const [x,y] of dp)this.ellipse(c,x,y,7,8,s.clayColor);}
     else{this.path(c,dp,s?.clayColor||'#a58a5b');const inner=mochi?[[0,3.6],[15.5,19.4],[0,34.6],[-15.5,19.4]].map(([x,z])=>{const p=project(x,z);return [p.x,p.y];}):[[240,484],[274,445],[240,407],[206,445]];this.path(c,inner,mochi?s.turfColor:'#376442');}
     const mound=project(0,18.4);this.ellipse(c,mound.x,mound.y,12,6,'#b79c6b');
-    c.strokeStyle='#edf2c8b8';c.lineWidth=1;c.beginPath();c.moveTo(...arc[0]);c.lineTo(home.x,home.y);c.lineTo(...arc.at(-1));if(s?.fieldArt==='mochi-face'){c.strokeStyle='#404b61';c.lineWidth=2.5;c.stroke();c.strokeStyle='#fff';c.lineWidth=1;}c.stroke();if(mochi){for(const [x,y] of [arc[0],arc.at(-1)]){c.strokeStyle='#ffd34f';c.lineWidth=2.5;c.beginPath();c.moveTo(x,y);c.lineTo(x,y-17);c.stroke();}}
+    c.strokeStyle='#edf2c8b8';c.lineWidth=1;c.beginPath();c.moveTo(...arc[0]);c.lineTo(home.x,home.y);c.lineTo(...arc.at(-1));if(NightStadium.faceArt(g.park)){c.strokeStyle='#404b61';c.lineWidth=2.5;c.stroke();c.strokeStyle='#fff';c.lineWidth=1;}c.stroke();if(mochi){for(const [x,y] of [arc[0],arc.at(-1)]){c.strokeStyle='#ffd34f';c.lineWidth=2.5;c.beginPath();c.moveTo(x,y);c.lineTo(x,y-17);c.stroke();}}
     NightGame.BASES.slice(0,4).forEach((v,i)=>{const p=project(v.x,v.y);this.path(c,[[p.x,p.y-3],[p.x+4,p.y],[p.x,p.y+3],[p.x-4,p.y]],!g.replayView&&g.bases[i-1]?'#d5f36a':'#eeedce');});
     const indicator=g.replayView?null:g.landingIndicator();if(indicator){
      const p=project(indicator.x,indicator.y),ground=indicator.kind==='ground',fly=indicator.kind==='fly';
