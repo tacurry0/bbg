@@ -48,7 +48,7 @@
  // 'custom-', so existing resolution is untouched.
  const customLeagues=new Map();
  const CUSTOM_MIN_CLUBS=4;
- const poolClubs=()=>{const seen=new Map();for(const c of [...clubs,...(NightTeams.npb||[]),...(NightTeams.kbo||[])])if(!seen.has(c.id))seen.set(c.id,c);return [...seen.values()];};
+ const poolClubs=()=>{const seen=new Map();for(const c of [...clubs,...(NightTeams.npb||[]),...(NightTeams.kbo||[]),...(NightTeams.custom||[])])if(!seen.has(c.id))seen.set(c.id,c);return [...seen.values()];};
  function validateCustomLeague(def){
   const errors=[];
   if(!def||typeof def!=='object')return {ok:false,errors:['リーグ定義がありません'],def:null};

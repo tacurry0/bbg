@@ -83,7 +83,7 @@ function apply(clubs,map){
 }
 function defaultKit(club,side){
  const home=side==='home',c=hex(originals[club.id]?.color||club.color,NAVY),a=hex(originals[club.id]?.accent||club.accent,WHITE);
- const d=DATA[club.id]||[c,c,WHITE,c,String(club.mark||club.short||'TEAM'),String(club.mark||club.short||'TEAM'),String(club.mark||'T').slice(0,3),'plain','plain',GREY,c,WHITE];
+ const d=club.custom&&club.uniformBaseId==='kbo-ss'?['#1259ab','#1259ab',WHITE,'#1259ab','Lions','Lions','SL','plain','plain',WHITE,'#1259ab',WHITE]:DATA[club.uniformBaseId||club.id]||[c,c,WHITE,c,String(club.mark||club.short||'TEAM'),String(club.mark||club.short||'TEAM'),String(club.mark||'T').slice(0,3),'plain','plain',GREY,c,WHITE];
  const [cap,trim,hs,as,hw,aw,mark,hp,ap,pants,hl,al,visor]=d;
  const letters=home?hl:al;
  return {shirt:home?hs:as,pants:home?WHITE:pants,cap,visor:visor||cap,helmet:cap,trim,letters,outline:letters===WHITE?trim:(letters===BLACK?GOLD:WHITE),number:letters,stripe:club.id==='npb-t'||club.id==='npb-m'||club.id==='kbo-lg'?BLACK:trim,socks:cap,wordmark:home?hw:aw,capMark:mark,pattern:home?hp:ap,frontNumber:true,font:/[a-z]/.test(home?hw:aw)?'script':'block'};

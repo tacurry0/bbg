@@ -60,6 +60,13 @@ window.NightRenderer=class NightRenderer{
     c.fillStyle='#d6d8bd';c.fillRect(-10,-35,20,24);this.ellipse(c,0,-43,9,9,'#c2996e');c.fillStyle='#e78054';c.fillRect(-10,-51,20,7);c.fillRect(-8,-46,23,3);c.restore();
   }
   uniformKit(g,side){const club=g?.teams?.[side]||window.NightTeams?.get(side==='home'?'owls':'foxes');return club&&window.NightUniforms?.resolvedKit(club,side,g?.uniformKits?.[side])||{shirt:'#f3efdf',pants:'#f3efdf',cap:'#193747',visor:'#193747',helmet:'#193747',trim:'#152e50',letters:'#20324b',number:'#20324b'};}
+  mochiFace(c,x,y,s,k,expr='neutral',helmet=false){
+    c.save();c.translate(x-256*s,y-227*s);c.scale(s,s);NightMochiFace.draw(c,expr,true);
+    // Small cap between the ears.
+    c.fillStyle=helmet?k.helmet:k.cap;c.strokeStyle='#151515';c.lineWidth=7;const cap=new Path2D('M194 112Q191 65 256 64Q320 65 318 110L302 126H207Z');c.fill(cap);c.stroke(cap);
+    c.fillStyle=k.visor;const visor=new Path2D('M197 113Q257 99 322 117Q328 131 285 132L214 130Q184 128 197 113Z');c.fill(visor);c.stroke(visor);
+    c.fillStyle='#fff';c.font='bold italic 30px Arial';c.textAlign='center';c.fillText('SL',256,106);c.restore();
+  }
   pitcher(c,g){
     const k=this.uniformKit(g,g?.side==='home'?'away':'home');
     c.save();c.translate(240,345);c.scale(g?.pitcher.hand==='L'?-1.46:1.46,1.46);this.ellipse(c,0,3,19,7,'#001c1866');
@@ -71,7 +78,7 @@ window.NightRenderer=class NightRenderer{
     c.lineCap='round';c.lineWidth=9;c.strokeStyle=k.pants;c.beginPath();c.moveTo(-5,-23);c.lineTo(-9,0);c.moveTo(5,-23);c.lineTo(10+wind*9,-wind*13);c.stroke();
     this.path(c,[[-12,-56],[11,-56],[13,-23],[-10,-23]],k.shirt);c.fillStyle=k.trim;c.fillRect(-11,-29,24,4);
     c.strokeStyle=k.shirt;c.lineWidth=9;c.beginPath();c.moveTo(-10,-50);c.lineTo(-17,-35-wind*24);c.moveTo(10,-50);c.lineTo(hx,hy);c.stroke();
-    this.ellipse(c,hx,hy,7,8,'#826447');this.ellipse(c,0,-66,9,10,'#c9a078');this.ellipse(c,0,-73,10,5,k.cap);c.fillStyle=k.visor;c.fillRect(-9,-68,24,3);c.fillStyle='#714c37';c.fillRect(-4,-59,8,2);
+    this.ellipse(c,hx,hy,7,8,'#826447');if(g?.teams?.[g.side==='home'?'away':'home']?.customModel?.startsWith('mochi'))this.mochiFace(c,0,-62,.075,k);else{this.ellipse(c,0,-66,9,10,'#c9a078');this.ellipse(c,0,-73,10,5,k.cap);c.fillStyle=k.visor;c.fillRect(-9,-68,24,3);c.fillStyle='#714c37';c.fillRect(-4,-59,8,2);}
     c.restore();
   }
   batter(c,g,t){
@@ -86,7 +93,7 @@ window.NightRenderer=class NightRenderer{
     this.path(c,[[-16,-83],[9,-84],[21,-40],[-7,-35]],k.shirt);this.path(c,[[-16,-83],[-9,-57],[-7,-35],[-17,-46]],k.trim);
     c.save();c.translate(4,-65);c.rotate(-.1);c.fillStyle=k.number;c.font='bold 13px Arial';c.textAlign='center';c.fillText(String(g?.batter.no||9).padStart(2,'0'),0,0);c.restore();
     c.strokeStyle=k.shirt;c.lineWidth=11;c.beginPath();c.moveTo(-10,-73);c.lineTo(7+swing*13,-60);c.lineTo(22+swing*16,-66+swing*8);c.moveTo(9,-75);c.lineTo(21+swing*12,-65+swing*7);c.stroke();
-    this.ellipse(c,-4,-98,13,14,'#c59b70');this.ellipse(c,-5,-106,15,10,k.helmet);c.fillStyle=k.visor;c.fillRect(-7,-105,27,6);c.fillStyle=k.helmet;c.fillRect(6,-103,5,16);c.fillStyle='#e2f3c4';c.fillRect(-7,-112,4,2);
+    if(g?.teams?.[g.side]?.customModel?.startsWith('mochi'))this.mochiFace(c,-4,-95,.107,k,g.hit?.kind==='hr'?'happy':g.pitch?.strikeCelebration?'sad':'neutral',true);else{this.ellipse(c,-4,-98,13,14,'#c59b70');this.ellipse(c,-5,-106,15,10,k.helmet);c.fillStyle=k.visor;c.fillRect(-7,-105,27,6);c.fillStyle=k.helmet;c.fillRect(6,-103,5,16);c.fillStyle='#e2f3c4';c.fillRect(-7,-112,4,2);}
     const hx=23+swing*15,hy=-66-(m.batHeight-.87)*38+swing*8;this.ellipse(c,hx,hy,6,5,'#ecede0');
     const ang=g?.bunt?0:-1.40+m.batTilt+.18+swing*(2.1+m.finish*.35);c.strokeStyle='#d8ba7b';c.lineWidth=7;c.beginPath();c.moveTo(hx,hy);c.lineTo(hx+Math.cos(ang)*75,hy+Math.sin(ang)*75);c.stroke();c.strokeStyle='#eddaad';c.lineWidth=2;c.beginPath();c.moveTo(hx+Math.cos(ang)*30,hy+Math.sin(ang)*30);c.lineTo(hx+Math.cos(ang)*73,hy+Math.sin(ang)*73);c.stroke();
     if(sw<250){c.strokeStyle=`rgba(213,243,106,${.4*(1-sw/250)})`;c.lineWidth=13;c.beginPath();c.arc(hx,hy,76,-1.3,1.1);c.stroke();}
@@ -111,7 +118,7 @@ window.NightRenderer=class NightRenderer{
     c.lineWidth=7;c.lineCap='round';c.strokeStyle=k.pants;c.beginPath();c.moveTo(-4,-18);c.lineTo(-7-stride,0);c.moveTo(4,-18);c.lineTo(7+stride,0);c.stroke();
     const jersey=k.shirt;c.fillStyle=jersey;c.fillRect(-9,-40,18,24);
     c.strokeStyle=jersey;c.lineWidth=6;c.beginPath();c.moveTo(-8,-36);c.lineTo(-14,-25-stride);c.moveTo(8,-36);c.lineTo(14,catching?-25-26*amount:celebrate?-25-25*amount:-25+stride*m.arm);c.stroke();
-    this.ellipse(c,14,catching?-25-26*amount:celebrate?-25-25*amount:-25+stride*m.arm,5,6,'#aa8151');this.ellipse(c,0,-48,8,9,'#ceab81');this.ellipse(c,0,-55,9,5,runner?k.helmet:k.cap);c.fillStyle=k.visor;c.fillRect(-7,-50,20,3);if(runner){c.fillStyle=k.helmet;c.fillRect(5,-53,4,10);}
+    this.ellipse(c,14,catching?-25-26*amount:celebrate?-25-25*amount:-25+stride*m.arm,5,6,'#aa8151');if(g?.teams?.[team]?.customModel?.startsWith('mochi'))this.mochiFace(c,0,-45,.059,k,celebrate?'happy':'neutral',runner);else{this.ellipse(c,0,-48,8,9,'#ceab81');this.ellipse(c,0,-55,9,5,runner?k.helmet:k.cap);c.fillStyle=k.visor;c.fillRect(-7,-50,20,3);if(runner){c.fillStyle=k.helmet;c.fillRect(5,-53,4,10);}}
     if(label){c.fillStyle='#273d2b';c.font='bold 7px Arial';c.textAlign='center';c.fillText(label,0,-26);}c.restore();
   }
   fieldPoint(x,y,z=0){return{x:240+x*2.5,y:500-y*2.8-z*3.4};}

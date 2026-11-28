@@ -1,12 +1,11 @@
 /* Creation share codes (v135, checker item "creation-share-codes"):
-   custom parks and custom leagues can be exported as a single text code
+   custom parks, leagues and teams can be exported as a single text code
    and imported on another device, so creations can be shared with
-   friends. (There is no custom-team editor/store in the game, so teams
-   are out of scope; the save-data backup in settings covers whole-device
-   data and is a different feature.)
+   friends. The save-data backup in settings covers whole-device
+   data and is a different feature.
 
-   Code format:  NB1.PARK.<base64url>  /  NB1.LEAGUE.<base64url>
-   The payload is UTF-8 JSON {v:1, kind:'park'|'league', data:{...}}.
+   Code format:  NB1.PARK.<base64url> / NB1.LEAGUE.<base64url> / NB1.TEAM.<base64url>
+   The payload is UTF-8 JSON {v:1, kind:'park'|'league'|'team', data:{...}}.
    The "NB1" prefix carries the format version and the tag repeats the
    kind, so a code pasted into the wrong place — or written by a newer
    version — is rejected with a message instead of being half-applied.
@@ -24,7 +23,7 @@
 const VERSION=1;
 const MAX_CODE_LENGTH=20000;
 const PARK_FIELDS=['left','leftCenter','center','rightCenter','right','wallHeight'];
-const TAGS={park:'PARK',league:'LEAGUE'};
+const TAGS={park:'PARK',league:'LEAGUE',team:'TEAM'};
 // ---- base64url of UTF-8 text (browser + Node, no dependencies) ----
 function encodeText(text){
  const bytes=new TextEncoder().encode(text);
@@ -65,6 +64,8 @@ function decode(code){
  if(typeof data.name!=='string'||!data.name.trim())return fail('必須項目（名前）が不足しています');
  if(kind==='park'){
   for(const field of PARK_FIELDS)if(!Number.isFinite(Number(data[field]))||data[field]===null||data[field]==='')return fail(`必須項目（${field}）が不足しています`);
+ }else if(kind==='team'){
+  if(!globalThis.NightCustomTeams?.validate(data))return fail('チームデータが不正です');
  }else{
   if(!Array.isArray(data.clubIds)||!data.clubIds.length||data.clubIds.some(c=>typeof c!=='string'))return fail('必須項目（参加球団）が不足しています');
   if(!Number.isInteger(data.gamesPerOpponent))return fail('必須項目（対戦数）が不足しています');
@@ -83,6 +84,7 @@ function leagueData(def){
  return {name:String(def.name??''),clubIds:[...(def.clubIds||[])],gamesPerOpponent:def.gamesPerOpponent,dh:def.dh!==false,playoffs:def.playoffs!==false};
 }
 function encodePark(spec){return spec?encode('park',parkData(spec)):null;}
+function encodeTeam(def,uniforms){const d=globalThis.NightCustomTeams?.validate(def);return d?encode('team',{...d,...(uniforms?{uniforms:uniforms}: {})}):null;}
 function encodeLeague(def){return def?encode('league',leagueData(def)):null;}
 function exportPark(id,storage){
  if(typeof NightStadium==='undefined')return null;
@@ -122,8 +124,14 @@ function freshId(existingIds){
 function importCode(code,storage,expectedKind){
  const dec=decode(code);
  if(!dec.ok)return dec;
- if(expectedKind&&dec.kind!==expectedKind)return fail(expectedKind==='park'?'リーグのコードです。リーグエディタから読み込んでください':'球場のコードです。球場エディタから読み込んでください');
+ if(expectedKind&&dec.kind!==expectedKind)return fail('別の種類の共有コードです。対応するエディタから読み込んでください');
  try{
+  if(dec.kind==='team'){
+   const api=globalThis.NightCustomTeams;if(!api)return fail('チームエディタが読み込まれていません');
+   const name=uniqueName(dec.data.name,new Set(api.list().map(c=>c.name)));const team=api.create({...dec.data,name});
+   const uniforms=dec.data.uniforms&&globalThis.NightUniforms?NightUniforms.cleanOverride(dec.data.uniforms):null;
+   return team?{ok:true,kind:'team',item:team,uniforms,renamed:name!==dec.data.name}:fail('チームを保存できませんでした');
+  }
   if(dec.kind==='park'){
    if(typeof NightStadium==='undefined')return fail('球場エディタが読み込まれていません');
    const specs=NightStadium.loadSpecs(storage);
@@ -145,7 +153,7 @@ function importCode(code,storage,expectedKind){
   return {ok:true,kind:'league',item:saved,renamed:name!==v.def.name};
  }catch{return fail('読み込み中にエラーが発生しました');}
 }
-const api={VERSION,MAX_CODE_LENGTH,PARK_FIELDS,encode,decode,parkData,leagueData,encodePark,encodeLeague,exportPark,exportLeague,uniqueName,importCode};
+const api={VERSION,MAX_CODE_LENGTH,PARK_FIELDS,encode,decode,parkData,leagueData,encodePark,encodeLeague,encodeTeam,exportPark,exportLeague,uniqueName,importCode};
 if(typeof window!=='undefined')window.NightShare=api;
 if(typeof globalThis!=='undefined')globalThis.NightShare=api;
 })();

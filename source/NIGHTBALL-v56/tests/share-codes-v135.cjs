@@ -151,8 +151,9 @@ const leagueDef={name:'共有リーグ',clubIds:CPBL4,gamesPerOpponent:3,dh:fals
  assert(app.includes("case'stadium-share'")&&app.includes("case'stadium-share-import'"),'stadium editor wires share export/import');
  assert(app.includes("case'league-share-export'")&&app.includes("case'league-share-import'"),'league editor wires share export/import');
  assert(app.includes('id="share-park-code"')&&app.includes('id="share-league-code"'),'both editors render a share-code field');
- assert(index.includes('./share-codes.js?v=219'),'index loads share-codes');
- assert(sw.includes('./share-codes.js?v=219'),'SW precaches share-codes');
+ const sharePin=index.match(/\.\/share-codes\.js\?v=\d+/)?.[0];
+ assert(sharePin,'index loads share-codes');
+ assert(sw.includes(sharePin),'SW precaches share-codes');
  const version=fs.readFileSync(__dirname+'/../VERSION','utf8').trim();
  assert(sw.includes('nightball-v'+version+'-'),'SW cache tracks the current release');
  for(const name of ['game.js','app.js']){
