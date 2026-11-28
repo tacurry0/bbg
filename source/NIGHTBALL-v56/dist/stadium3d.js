@@ -1,10 +1,10 @@
-import {styleMochi,mochiExpression} from './mochi-model.js?v=280';
+import {styleMochi,mochiExpression} from './mochi-model.js?v=281';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=280';
 import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=243';
 import { rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=266';
 import * as T from './vendor/three.module.min.js';
-import { CanvasSceneRenderer } from './canvas3d.js?v=280';
+import { CanvasSceneRenderer } from './canvas3d.js?v=281';
 import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=74';
 import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=74';
 import { decorateProStadium, proOverview } from './pro-stadiums.js?v=75';
@@ -828,7 +828,15 @@ export class StadiumRenderer {
 
  chalkFace(head){const pts=[new T.Vector3(-.051,-.151,.374),new T.Vector3(-.026,-.173,.373),new T.Vector3(0,-.181,.365),new T.Vector3(.026,-.173,.373),new T.Vector3(.051,-.151,.374)];const mouth=this.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.008,6,false),this.mat('mouth',0x70463f),head);mouth.castShadow=false;}
  poseArm(player,index,shoulder,hand){
-  const bend=player.role==='batter'?.075:.094,side=index?1:-1;
+  const side=index?1:-1;
+  if(player.isMochi){
+   // Short rounded sleeves emerge at the sides of the lower body.
+   // Arm endpoints still follow the existing grip/release/catch targets.
+   const anchor=[side*.42,.66,hand[2]>.25?.26:.04];
+   this.moveLimb(player.arms[index],anchor,hand,.112);
+   return anchor;
+  }
+  const bend=player.role==='batter'?.075:.094;
   const elbow=[(shoulder[0]+hand[0])*.5+side*bend,(shoulder[1]+hand[1])*.5-.035,(shoulder[2]+hand[2])*.5-.06];
   this.moveLimb(player.arms[index],shoulder,elbow,player.isMochi?.103:.085);
   const cuffStart=[elbow[0]+(shoulder[0]-elbow[0])*.22,elbow[1]+(shoulder[1]-elbow[1])*.22,elbow[2]+(shoulder[2]-elbow[2])*.22];
@@ -844,12 +852,17 @@ export class StadiumRenderer {
   this.moveLimb(player.socks[index],sockTop,foot,.083);
  }
  animatePlayer(p,x,z,angle,time,running=false,pose=0,pace=1){
-  const m=p.motionStyle||window.NightGame.movementStyle({no:p.no}),cycle=time*.012*(.74+.26*pace)*m.cadence+m.phase,sprint=running?Math.sin(cycle)*pace:0;
+  const m=p.motionStyle||window.NightGame.movementStyle({no:p.no}),cycle=time*.012*(p.isMochi?1.6:1)*(.74+.26*pace)*m.cadence+m.phase,sprint=running?Math.sin(cycle)*pace:0;
   p.root.position.set(x,running?Math.abs(Math.sin(cycle))*.065*pace:0,z);p.root.rotation.y=angle;p.root.visible=true;p.shadow.visible=true;p.shadow.position.set(x,.04,z);
   const idle=!running&&time>0?Math.sin(time*.0034+p.no*1.1):0;
   p.body.rotation.set(running?m.lean*pace:0,running?sprint*.12*m.arm:0,running?sprint*.09:0);
   p.body.position.y=running?-.045-Math.abs(sprint)*.025:(p.role!=='pitcher'&&p.role!=='batter'&&time>0?-.010+idle*.010:0);
   p.head.rotation.y=0;
+  if(p.isMochi){
+   const bounce=running?Math.abs(Math.sin(cycle)):.5+.5*idle;
+   p.body.position.y=running?-.02+bounce*.035:idle*.012;
+   p.mochiParts.model.scale.set(1+bounce*.012,1-bounce*.018,1+bounce*.012);
+  }
   if(p.isMochi){const blink=time>0&&(time*.001+p.no*1.37)%3.8<.11;mochiExpression(this,p,blink?'blink':'neutral');}
   if(p.eyes){
    const blinkPhase=time>0?(time*.001+p.no*1.37)%3.8:1;
@@ -860,13 +873,15 @@ export class StadiumRenderer {
    const side=i?1:-1,foot=p.feet[i],hand=p.hands[i],kick=running?Math.max(0,Math.cos(cycle)*side)*pace:0;
    foot.position.set(side*.17,.12+kick*.15,.10+side*sprint*.30*m.stride);
    foot.rotation.x=running?-side*sprint*.30:0;
+   if(p.isMochi)foot.position.set(side*.20,.145+kick*.072,.03+side*sprint*.10);
    this.poseLeg(p,i,[side*.15,.46,0],[foot.position.x,foot.position.y+.035,foot.position.z]);
    hand.position.set(side*(running?.27:.4),.67+(running?.15-side*sprint*.12*m.arm:0),.10-side*sprint*.26*m.arm);
+   if(p.isMochi)hand.position.set(side*.54,.58+(running?.06-side*sprint*.06:0),.07-side*sprint*.09);
    this.poseArm(p,i,[side*.245,.94,0],hand.position.toArray());
   }
   if(p.role==='fielder'&&!running){
    p.body.rotation.x=.14;p.body.position.y=-m.ready;
-   for(let i=0;i<2;i++){const side=i?1:-1;p.feet[i].position.x=side*.23;this.poseLeg(p,i,[side*.15,.46,0],[side*.23,.155,.10]);p.hands[i].position.set(side*.27,.57,.31);this.poseArm(p,i,[side*.245,.94,0],p.hands[i].position.toArray());}
+   for(let i=0;i<2;i++){const side=i?1:-1;p.feet[i].position.x=side*.23;this.poseLeg(p,i,[side*.15,.46,0],[side*.23,.155,.10]);p.hands[i].position.set(side*(p.isMochi?.46:.27),.57,p.isMochi?.36:.31);this.poseArm(p,i,[side*.245,.94,0],p.hands[i].position.toArray());}
   }
   if(p.role==='pitcher'){
    const side=p.throwHand==='L'?-1:1,arm=side===1?1:0,glove=1-arm,lead=glove;
@@ -875,8 +890,9 @@ export class StadiumRenderer {
    const wind=clamp(pose,0,1),lift=Math.sin(wind*Math.PI),reach=clamp((wind-.58)/.42,0,1),follow=p.releaseProgress==null?0:clamp(p.releaseProgress/.26,0,1),release=p.releaseProgress!=null;
    const mix=(a,b,t)=>a+(b-a)*t,quick=p.fromSet?.42:1;
    const step=release?.30:reach*.30;
+   if(p.isMochi)p.body.position.y=0;
    if(wind===0&&!release&&time>0)p.body.position.y=idle*.011;
-   p.feet[lead].position.y=.12+lift*form.lift*quick;p.feet[lead].position.z=-lift*.18*quick+step;this.poseLeg(p,lead,[side*-.15,.46,0],p.feet[lead].position.toArray());
+   p.feet[lead].position.y=.12+lift*form.lift*quick*(p.isMochi?.40:1);p.feet[lead].position.z=-lift*.18*quick+step;this.poseLeg(p,lead,[side*-.15,.46,0],p.feet[lead].position.toArray());
    // At release (root scale 2), the hand matches the flight's initial
    // x/height/z; the remaining motion is a continuous follow-through.
    const handX=release?mix(form.x/2,-.12,follow):mix(mix(p.fromSet?.22:.36,form.cockX,lift),form.x/2,reach);
@@ -884,7 +900,7 @@ export class StadiumRenderer {
    const handZ=release?mix(.30,.46,follow):mix(.08-lift*.35,.30,reach);
    const throwing=[side*handX,handY,handZ];
    p.hands[arm].position.set(...throwing);this.poseArm(p,arm,[side*.245,.94,0],throwing);
-   p.hands[glove].position.set(-side*.22,.88+lift*.08,.30);this.poseArm(p,glove,[-side*.245,.94,0],p.hands[glove].position.toArray());
+   p.hands[glove].position.set(-side*(p.isMochi?.36:.22),.88+lift*.08,p.isMochi?.49:.30);this.poseArm(p,glove,[-side*.245,.94,0],p.hands[glove].position.toArray());
    p.body.rotation.y=side*(release?-.25*follow:lift*.30);
    p.body.rotation.z=side*(release?-form.lean*follow:form.lean*lift);
    p.body.rotation.x=release?.20*follow:0;
@@ -901,7 +917,8 @@ export class StadiumRenderer {
     const foot=p.feet[i],sign=i?1:-1,isFront=i===front;
     foot.position.x=sign*.17*m.width-(isFront?side*m.step*.10:0);
     foot.position.z=.10+(isFront?m.stance*.34+m.step*m.stride-m.load*.08:-m.stance*.12);
-    foot.position.y=.12+(isFront?m.lift:0);
+    foot.position.y=.12+(isFront?m.lift*(p.isMochi?.45:1):0);
+    if(p.isMochi){foot.position.x=sign*.20-(isFront?side*m.step*.06:0);foot.position.z*=.55;}
     this.poseLeg(p,i,[sign*.15,.46,0],[foot.position.x,foot.position.y+.035,foot.position.z]);
    }
    // All styles share the same swing clock. Only the visible stance, load,
@@ -913,6 +930,7 @@ export class StadiumRenderer {
     p.bat.position.set(-side*.05,.82,.42);p.bat.rotation.set(0,0,side*Math.PI/2);
    }
    // Attach both hands to the grip rather than leaving them in a fixed pose.
+   if(p.isMochi)p.bat.position.z+=.20;
    const grip=new T.Vector3(0,1,0).applyEuler(p.bat.rotation);
    for(let i=0;i<2;i++){
     const offset=(i===front?.015:-.135);
@@ -946,7 +964,7 @@ export class StadiumRenderer {
    const indices=kind==='clap'||kind==='mochi-wave'?[0,1]:[1];
    for(const i of indices){
     const side=i?1:-1;
-    const hand=kind==='mochi-wave'?[side*.40,.85+wave*.50,.17]:kind==='clap'?[side*(.12+.09*Math.abs(Math.sin(elapsed*9))),1.01,.35]:[side*.31,.85+wave*(kind==='point'?.57:.36),.20+wave*.15];
+    const hand=kind==='mochi-wave'?[side*.56,.78+wave*.55,.18]:kind==='clap'?[side*(.12+.09*Math.abs(Math.sin(elapsed*9))),1.01,.35]:[side*.31,.85+wave*(kind==='point'?.57:.36),.20+wave*.15];
     player.hands[i].position.set(...hand);this.poseArm(player,i,[side*.245,.94,0],hand);
    }
   }else if(runner.readingFly||runner.needsTag){
