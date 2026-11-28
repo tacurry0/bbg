@@ -7,7 +7,9 @@ const ID=/^custom-team-[a-z0-9-]{1,64}$/, MODELS=['mochi','mochi-lion','normal']
 const fields={b:['contact','power','run','field','arm'],p:['velocity','control','movement','stamina']};
 const base=NightTeams.get(BASE),originalGet=NightTeams.get.bind(NightTeams);
 const cleanText=(v,max)=>typeof v==='string'?v.replace(/[<>&"'\x00-\x1f]/g,'').trim().slice(0,max):'';
-const defaultDef={id:DEFAULT_ID,name:'もちにゃみライオンズ',short:'もちにゃみ',model:'mochi',park:base.park,edits:{}};
+const defaultDef={id:DEFAULT_ID,name:'もちにゃみライオンズ',short:'もちにゃみ',model:'mochi',park:base.park,nameRevision:1,edits:{}};
+const MOCHI_NAME='もちにゃみ';
+const mochiDefault=d=>d.id===DEFAULT_ID||d.model==='mochi'||d.model==='mochi-lion';
 const players=[...base.batters,...base.pitchers],byId=new Map(players.map(p=>[p.id,p]));
 const local=new Map(),remote=new Map();
 function validate(raw){
@@ -15,7 +17,7 @@ function validate(raw){
  const edits={};
  for(const [id,e] of Object.entries(raw.edits&&typeof raw.edits==='object'&&!Array.isArray(raw.edits)?raw.edits:{}).slice(0,players.length+10)){
   const p=byId.get(id);if(!p||!e||typeof e!=='object')continue;
-  const delta={},name=cleanText(e.name,24);if(name&&name!==p.name)delta.name=name;
+  const delta={},name=cleanText(e.name,24);if(name&&name!==(mochiDefault(raw)?MOCHI_NAME:p.name)&&!(raw.id===DEFAULT_ID&&raw.nameRevision!==1))delta.name=name;
   for(const k of fields[p.pos==='P'?'p':'b']){
    const n=e[k];if(typeof n==='number'&&Number.isFinite(n)){
     const v=Math.max(k==='velocity'?100:1,Math.min(k==='velocity'?165:99,Math.round(n)));
@@ -24,14 +26,18 @@ function validate(raw){
   }
   if(Object.keys(delta).length)edits[id]=delta;
  }
- return {id:raw.id,name:cleanText(raw.name,24),short:cleanText(raw.short,12)||cleanText(raw.name,12),model:raw.model,
+ return {id:raw.id,name:cleanText(raw.name,24),short:cleanText(raw.short,12)||cleanText(raw.name,12),model:raw.model,nameRevision:1,
   park:NightPlayers.parks.some(p=>p.id===raw.park&&!p.custom)?raw.park:base.park,edits};
 }
 const clone=v=>JSON.parse(JSON.stringify(v));
 function make(raw){
  const d=validate(raw);if(!d)return null;
  const pid=id=>d.id+'/'+id;
- const copy=p=>({...clone(p),...d.edits[p.id],id:pid(p.id),sourcePlayerId:p.id,teamId:d.id,club:d.name});
+ const copy=p=>{
+  const alias=mochiDefault(d)?MOCHI_NAME:p.name,name=d.edits[p.id]?.name||alias;
+  return {...clone(p),...d.edits[p.id],name,...(mochiDefault(d)?{romanizedName:name===MOCHI_NAME?'Mochinyami':name}:{}),
+   id:pid(p.id),sourcePlayerId:p.id,teamId:d.id,club:d.name};
+ };
  return {...base,id:d.id,name:d.name,short:d.short,mark:'SL',scoreMark:'もち',logo:'./assets/clubs/mochi-lions.svg',
   color:'#1259ab',accent:'#ffffff',park:d.park,custom:true,customModel:d.model,uniformBaseId:BASE,customDefinition:d,
   batters:base.batters.map(copy),pitchers:base.pitchers.map(copy),startingOrder:base.startingOrder.map(pid),

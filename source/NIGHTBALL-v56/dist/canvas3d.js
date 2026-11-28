@@ -66,7 +66,8 @@ export class CanvasSceneRenderer {
     if(kind==='dirt'&&!venueClay)fill=scene.userData.broadcastDome?'#b68167':'#ac805d';
     const ps=vs.map(v=>project(v.p));if(ps.every(p=>p.x<0)||ps.every(p=>p.x>w)||ps.every(p=>p.y<0)||ps.every(p=>p.y>h))continue;
     const depth=-vs.reduce((a,v)=>a+v.p.z,0)/vs.length;
-    const item={type:'poly',ps,vs,fill,depth,opacity,kind,groundColor:color,texture:!kind?mat.map?.image:null,uniformBase:mat.userData?.uniformBase,textureSeams:mat.userData?.textureSeams,serial:serial++,layer:new T.Vector3().setFromMatrixPosition(matrix).y,order:obj.renderOrder||0};(isGround?ground:items).push(item);
+    const mochiLighting=mat.userData?.mochiShade&&norm&&vs.length===3?ids.map(i=>.58+.42*Math.max(0,new T.Vector3().fromBufferAttribute(norm,i).applyMatrix3(normalMatrix).normalize().dot(this.lightDirection))):null;
+    const item={type:'poly',ps,vs,fill,depth,opacity,kind,groundColor:color,texture:!kind?mat.map?.image:null,uniformBase:mat.userData?.mochiShade?null:mat.userData?.uniformBase,textureSeams:mat.userData?.textureSeams,mochiLighting,mochiWrap:mat.userData?.mochiWrap,serial:serial++,layer:new T.Vector3().setFromMatrixPosition(matrix).y,order:obj.renderOrder||0};(isGround?ground:items).push(item);
    }
   };
   scene.traverseVisible(obj=>{
@@ -115,7 +116,20 @@ export class CanvasSceneRenderer {
    }else if(item.type==='poly'){
     c.beginPath();item.ps.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();
     if(item.uniformBase){c.fillStyle=item.uniformBase;c.fill();c.strokeStyle=item.uniformBase;c.lineWidth=.65;c.stroke();}
-    if(item.texture&&item.vs.length===3&&item.texture.width){const a=item.vs[0],b=item.vs[1],d=item.vs[2],tw=item.texture.width,th=item.texture.height;const us=[a.u*tw,b.u*tw,d.u*tw],vs=[(1-a.v)*th,(1-b.v)*th,(1-d.v)*th],ps=item.ps;const den=us[0]*(vs[1]-vs[2])+us[1]*(vs[2]-vs[0])+us[2]*(vs[0]-vs[1]);if(Math.abs(den)>.01){const coeff=values=>[(values[0]*(vs[1]-vs[2])+values[1]*(vs[2]-vs[0])+values[2]*(vs[0]-vs[1]))/den,(values[0]*(us[2]-us[1])+values[1]*(us[0]-us[2])+values[2]*(us[1]-us[0]))/den,(values[0]*(us[1]*vs[2]-us[2]*vs[1])+values[1]*(us[2]*vs[0]-us[0]*vs[2])+values[2]*(us[0]*vs[1]-us[1]*vs[0]))/den];const X=coeff(ps.map(p=>p.x)),Y=coeff(ps.map(p=>p.y));c.save();if(item.textureSeams){const cx=ps.reduce((n,p)=>n+p.x,0)/ps.length,cy=ps.reduce((n,p)=>n+p.y,0)/ps.length;c.beginPath();ps.forEach((p,i)=>{const dx=p.x-cx,dy=p.y-cy,len=Math.max(1,Math.hypot(dx,dy)),x=p.x+dx/len*.85,y=p.y+dy/len*.85;i?c.lineTo(x,y):c.moveTo(x,y);});c.closePath();}c.clip();c.setTransform(X[0],Y[0],X[1],Y[1],X[2],Y[2]);c.drawImage(item.texture,0,0);c.restore();}else{c.fillStyle=item.kind?groundStyle(item):item.fill;c.fill();if(item.opacity>.95){c.strokeStyle=c.fillStyle;c.lineWidth=.55;c.lineJoin='round';c.stroke();}}}
+    if(item.texture&&item.vs.length===3&&item.texture.width){const a=item.vs[0],b=item.vs[1],d=item.vs[2],tw=item.texture.width,th=item.texture.height;const us=[a.u*tw,b.u*tw,d.u*tw],vs=[(1-a.v)*th,(1-b.v)*th,(1-d.v)*th],ps=item.ps;const den=us[0]*(vs[1]-vs[2])+us[1]*(vs[2]-vs[0])+us[2]*(vs[0]-vs[1]);if(Math.abs(den)>.01){const coeff=values=>[(values[0]*(vs[1]-vs[2])+values[1]*(vs[2]-vs[0])+values[2]*(vs[0]-vs[1]))/den,(values[0]*(us[2]-us[1])+values[1]*(us[0]-us[2])+values[2]*(us[1]-us[0]))/den,(values[0]*(us[1]*vs[2]-us[2]*vs[1])+values[1]*(us[2]*vs[0]-us[0]*vs[2])+values[2]*(us[0]*vs[1]-us[1]*vs[0]))/den];const X=coeff(ps.map(p=>p.x)),Y=coeff(ps.map(p=>p.y));c.save();if(item.textureSeams){const cx=ps.reduce((n,p)=>n+p.x,0)/ps.length,cy=ps.reduce((n,p)=>n+p.y,0)/ps.length;c.beginPath();ps.forEach((p,i)=>{const dx=p.x-cx,dy=p.y-cy,len=Math.max(1,Math.hypot(dx,dy)),x=p.x+dx/len*.85,y=p.y+dy/len*.85;i?c.lineTo(x,y):c.moveTo(x,y);});c.closePath();}c.clip();c.setTransform(X[0],Y[0],X[1],Y[1],X[2],Y[2]);c.drawImage(item.texture,0,0);
+     if(item.mochiWrap&&Math.max(...us)>tw)c.drawImage(item.texture,tw,0);
+     if(item.mochiLighting){
+      // Interpolate light across the triangle instead of shading each face
+      // with one flat color. This keeps the round cheeks smooth in Canvas3D.
+      const [l0,l1,l2]=item.mochiLighting,[p0,p1,p2]=ps,dx1=p1.x-p0.x,dy1=p1.y-p0.y,dx2=p2.x-p0.x,dy2=p2.y-p0.y,det=dx1*dy2-dy1*dx2;
+      c.setTransform(1,0,0,1,0,0);
+      const rgba=l=>'rgba(28,34,49,'+(Math.max(0,1-l)*.78)+')';
+      if(Math.abs(det)>.001&&Math.max(l0,l1,l2)-Math.min(l0,l1,l2)>.02){
+       const gx=((l1-l0)*dy2-(l2-l0)*dy1)/det,gy=(dx1*(l2-l0)-dx2*(l1-l0))/det,gg=gx*gx+gy*gy;
+       if(gg>1e-9){const min=Math.min(l0,l1,l2),max=Math.max(l0,l1,l2),a=(min-l0)/gg,b=(max-l0)/gg,grad=c.createLinearGradient(p0.x+gx*a,p0.y+gy*a,p0.x+gx*b,p0.y+gy*b);grad.addColorStop(0,rgba(min));grad.addColorStop(1,rgba(max));c.fillStyle=grad;}else c.fillStyle=rgba(l0);
+      }else c.fillStyle=rgba(l0);
+      const xs=ps.map(p=>p.x),ys=ps.map(p=>p.y);c.fillRect(Math.min(...xs)-2,Math.min(...ys)-2,Math.max(...xs)-Math.min(...xs)+4,Math.max(...ys)-Math.min(...ys)+4);
+     }c.restore();}else{c.fillStyle=item.kind?groundStyle(item):item.fill;c.fill();if(item.opacity>.95){c.strokeStyle=c.fillStyle;c.lineWidth=.55;c.lineJoin='round';c.stroke();}}}
     else{c.fillStyle=item.kind?groundStyle(item):item.fill;c.fill();if(item.opacity>.95){c.strokeStyle=c.fillStyle;c.lineWidth=.55;c.lineJoin='round';c.stroke();}}
     if(item.kind==='grass'&&grain){c.fillStyle=grain;c.fill();}
    }else if(item.type==='sprite'&&item.texture){c.save();c.globalCompositeOperation='screen';c.drawImage(item.texture,item.x-item.r,item.y-(item.ry??item.r),item.r*2,(item.ry??item.r)*2);c.restore();}
