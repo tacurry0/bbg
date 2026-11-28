@@ -12,7 +12,7 @@
 
    const clubs=club.id.startsWith('apbc-')&&this.mode!=='international'
     ?NightTeams.international.map(team=>NightAPBCTournament.club(team.id)):(this.enhanced?(NightTeams.matchTeams||NightTeams.all):NightTeams.all);
-   const leagueOf=c=>c.id.startsWith('npb-')?'npb':c.id.startsWith('kbo-')?'kbo':c.id.startsWith('apbc-')?'apbc':'cpbl';
+   const leagueOf=c=>c.custom?'kbo':c.id.startsWith('npb-')?'npb':c.id.startsWith('kbo-')?'kbo':c.id.startsWith('apbc-')?'apbc':'cpbl';
    const scope=this.enhanced&&this.mode!=='international'?(options.league||leagueOf(club)):'all';
    const eligible=scope==='all'?clubs:clubs.filter(c=>leagueOf(c)===scope);
    const pool=(eligible.length?eligible:clubs).flatMap(team=>team.batters.map(player=>({club:team,player})))

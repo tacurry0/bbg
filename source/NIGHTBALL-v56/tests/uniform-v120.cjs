@@ -45,7 +45,7 @@ assert(app.includes("else if(kind==='uniform')uniformModal();"),'settings entry 
 assert(app.includes("case'uniform-save'"),'save action exists');
 assert(app.includes("case'uniform-reset'"),'reset action exists');
 const html=fs.readFileSync(__dirname+'/../dist/index.html','utf8');
-assert(html.includes('./uniform-editor.js?v=228'),'module is loaded by the page');
+assert(/\.\/uniform-editor\.js\?v=\d+/.test(html),'module is loaded by the page');
 const css=fs.readFileSync(__dirname+'/../dist/style.css','utf8');
 assert(css.includes('.uniform-preview'),'preview styles exist');
 
