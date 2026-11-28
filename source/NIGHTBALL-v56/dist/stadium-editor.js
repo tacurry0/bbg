@@ -17,9 +17,80 @@ const DISTANCES=['left','leftGap','leftCenter','leftDeep','center','rightDeep','
 const HEIGHTS=Array.from({length:9},(_,i)=>'height'+i);
 const LIMITS={left:[55,160],leftGap:[55,180],leftCenter:[60,180],leftDeep:[60,200],center:[70,200],rightDeep:[60,200],rightCenter:[60,180],rightGap:[55,180],right:[55,160],wallHeight:[.5,25],foulWidth:[5,35],trackWidth:[0,12],infieldSize:[24,45],bounce:[.55,1.45],roll:[.5,1.5],wallRebound:[.05,.85],standRows:[3,45],standSlope:[10,38],crowd:[0,100],roofHeight:[30,100],boardWidth:[8,60],boardHeight:[4,24],boardElevation:[4,35],lightCount:[0,8],lightHeight:[15,60],dugoutOffset:[5,30],dugoutSize:[6,20],eyeWidth:[4,40],eyeHeight:[1,15],windSpeed:[0,15],windDirection:[0,359]};
 for(const k of HEIGHTS)LIMITS[k]=LIMITS.wallHeight;
-const OPTIONS={fenceShape:['curve','straight'],surface:['grass','artificial','dirt'],infield:['grass','dirt','cutouts'],mow:['stripes','checker','diagonal','plain'],venue:['outdoor','dome','retractable','school'],standLayout:['full','outfield','infield','left','right','none'],roofShape:['arch','gable','barrel'],roofOpen:['open','closed'],boardPosition:['left','center','right'],boardStyle:['digital','classic'],lightLayout:['around','outfield','corners'],bullpen:['outside','inside','none'],daylight:['auto','day','night'],weather:['random','clear','cloudy','rain'],windMode:['random','fixed']};
+const OPTIONS={fieldArt:['standard','mochi-face','mochi-logos'],fenceShape:['curve','straight'],surface:['grass','artificial','dirt'],infield:['grass','dirt','cutouts'],mow:['stripes','checker','diagonal','plain'],venue:['outdoor','dome','retractable','school'],standLayout:['full','outfield','infield','left','right','none'],roofShape:['arch','gable','barrel'],roofOpen:['open','closed'],boardPosition:['left','center','right'],boardStyle:['digital','classic'],lightLayout:['around','outfield','corners'],bullpen:['outside','inside','none'],daylight:['auto','day','night'],weather:['random','clear','cloudy','rain'],windMode:['random','fixed']};
 const COLORS={turfColor:'#5d8a4a',clayColor:'#c28770',trackColor:'#9e5d4a',wallColor:'#264f54',railColor:'#e5c568',seatColor:'#325e71',roofColor:'#9eafbf',dugoutColor:'#264f54',eyeColor:'#132924',adColor:'#24414c'};
-const DEFAULTS={left:100,leftCenter:110,center:120,rightCenter:110,right:100,wallHeight:2.8,foulWidth:18,trackWidth:3.5,infieldSize:38,bounce:1,roll:1,wallRebound:.25,standRows:18,standSlope:24,crowd:65,roofHeight:62,boardWidth:33,boardHeight:12,boardElevation:16,lightCount:6,lightHeight:32,dugoutOffset:12,dugoutSize:12,eyeWidth:18,eyeHeight:5,windSpeed:0,windDirection:0,fenceShape:'curve',surface:'grass',infield:'grass',mow:'stripes',venue:'outdoor',standLayout:'full',roofShape:'arch',roofOpen:'open',boardPosition:'center',boardStyle:'digital',lightLayout:'outfield',bullpen:'outside',daylight:'auto',weather:'random',windMode:'random',adText:'NIGHTBALL',...COLORS};
+const DEFAULTS={fieldArt:'standard',left:100,leftCenter:110,center:120,rightCenter:110,right:100,wallHeight:2.8,foulWidth:18,trackWidth:3.5,infieldSize:38,bounce:1,roll:1,wallRebound:.25,standRows:18,standSlope:24,crowd:65,roofHeight:62,boardWidth:33,boardHeight:12,boardElevation:16,lightCount:6,lightHeight:32,dugoutOffset:12,dugoutSize:12,eyeWidth:18,eyeHeight:5,windSpeed:0,windDirection:0,fenceShape:'curve',surface:'grass',infield:'grass',mow:'stripes',venue:'outdoor',standLayout:'full',roofShape:'arch',roofOpen:'open',boardPosition:'center',boardStyle:'digital',lightLayout:'outfield',bullpen:'outside',daylight:'auto',weather:'random',windMode:'random',adText:'NIGHTBALL',...COLORS};
+// The two built-in custom parks use exactly the same fair/foul geometry.
+const MOCHI_FACE_ID='custom-mochinyami-face',MOCHI_LIONS_ID='custom-mochinyami-lions';
+const MOCHI_LOGO='./assets/clubs/mochi-lions.svg',MOCHI_FACE_ART='./assets/parks/mochi-face-turf.svg';
+const MOCHI={left:98,leftGap:114,leftCenter:138,leftDeep:116,center:120,rightDeep:116,rightCenter:138,rightGap:114,right:98,
+ detailShape:true,fenceShape:'straight',wallHeight:3,foulWidth:28,trackWidth:2.2,standRows:24,standSlope:23,crowd:100,
+ venue:'outdoor',standLayout:'full',surface:'artificial',railColor:'#e7edf6',seatColor:'#245da3',dugoutColor:'#144982',adColor:'#1259ab',
+ boardWidth:39,boardHeight:15,boardElevation:16,lightCount:6,lightHeight:35,eyeWidth:18,eyeHeight:5,
+ adText:'MOCHINYAMI LIONS',bullpen:'outside',dugoutOffset:17,dugoutSize:16,clayColor:'#bc936e'};
+const PRESETS=[
+ {id:MOCHI_FACE_ID,...MOCHI,name:'もちにゃみスタジアム FACE',fieldArt:'mochi-face',infield:'cutouts',mow:'plain',turfColor:'#fffdf9',trackColor:'#a19d91',wallColor:'#14171c'},
+ {id:MOCHI_LIONS_ID,...MOCHI,name:'もちにゃみスタジアム LIONS',fieldArt:'mochi-logos',infield:'grass',mow:'stripes',turfColor:'#4a8a52',trackColor:'#a38866',wallColor:'#1259ab'}
+];
+const mochi=p=>['mochi-face','mochi-logos'].includes(p?.customSpec?.fieldArt);
+const isPreset=id=>PRESETS.some(p=>p.id===id);
+// Radii at nine fair angles; use Cartesian line intersections across each
+// triangular ear segment, then a rounded crown between the inner ear bases.
+function mochiAnchors(s){
+ const base=DISTANCES.map(k=>s[k]),at=(i,t)=>{const a=base[i],b=base[i+1],step=Math.PI/16;return a*b*Math.sin(step)/(b*Math.sin(step*(1-t))+a*Math.sin(step*t));};
+ const out=[];
+ for(let i=0;i<8;i++)for(let j=0;j<4;j++){const t=j/4;
+  out.push(i===3||i===4?base[i]+(base[i+1]-base[i])*(3*t*t-2*t*t*t):at(i,t));}
+ return [...out,base[8]];
+}
+// Foul-territory cheeks and the backstop form a rounded face, not a wedge.
+// Radius is measured from home. The first point is the ACTUAL foul pole.
+const foulAnchors=new WeakMap();
+function mochiFoulAnchors(p,side){
+ const cached=foulAnchors.get(p)?.[side];if(cached)return cached;
+ const pole=side<0?p.left:p.right,w=p.foulWidth;
+ const base=[[45,pole],[55,110*pole/98],[65,117*pole/98],[80,107*(.75*pole/98+.25*w/28)],
+ [95,88*(.5*pole/98+.5*w/28)],[110,65*(.30*pole/98+.70*w/28)],[130,42*(.12*pole/98+.88*w/28)],[150,30*w/28],[170,28.3*w/28],[180,w]].map(([a,r])=>[a*Math.PI/180,r]);
+ const slopes=base.map(([a,r],i)=>{if(i===base.length-1)return 0;if(i===0)return (base[1][1]-r)/(base[1][0]-a);const before=(r-base[i-1][1])/(a-base[i-1][0]),after=(base[i+1][1]-r)/(base[i+1][0]-a);return before*after>0?2*before*after/(before+after):0;});
+ const anchors=base.flatMap(([a,r],i)=>{if(i===base.length-1)return [[a,r]];const [b,q]=base[i+1],d=b-a;return Array.from({length:4},(_,j)=>{const u=j/4,u2=u*u,u3=u2*u;return [a+d*u,r*(2*u3-3*u2+1)+q*(-2*u3+3*u2)+d*(slopes[i]*(u3-2*u2+u)+slopes[i+1]*(u3-u2))];});});
+ const cache=foulAnchors.get(p)||{};cache[side]=anchors;foulAnchors.set(p,cache);return anchors;
+}
+function boundary(p,a){
+ if(!mochi(p)||Math.abs(a)<=Math.PI/4)return NightPlayers.wallDistance(p,a);
+ const anchors=mochiFoulAnchors(p,Math.sign(a)),angle=Math.min(Math.PI,Math.abs(a));
+ let i=anchors.findIndex((q,i)=>i>0&&angle<=q[0]);if(i<0)i=anchors.length-1;
+ const [a0,r0]=anchors[i-1],[a1,r1]=anchors[i],step=a1-a0,t=angle-a0;
+ return r0*r1*Math.sin(step)/(r1*Math.sin(step-t)+r0*Math.sin(t));
+}
+function point(p,a){const r=boundary(p,a);return [Math.sin(a)*r,Math.cos(a)*r];}
+function fairOutline(p){return Array.from({length:97},(_,i)=>point(p,-Math.PI/4+i*Math.PI/192));}
+function foulOutline(p){
+ // Preserve each corner of the actual foul boundary and sample straight
+ // edges consistently with the radial collision test.
+ const angles=[...mochiFoulAnchors(p,1).map(x=>x[0]),...mochiFoulAnchors(p,-1).slice(0,-1).reverse().map(x=>2*Math.PI-x[0])];
+ return angles.map(a=>point(p,a>Math.PI?a-2*Math.PI:a));
+}
+function outline(p){return [...fairOutline(p),...foulOutline(p).slice(1,-1)];}
+const layouts=new WeakMap();
+function artLayout(p){
+ if(layouts.has(p))return layouts.get(p);
+ const pts=outline(p),xs=pts.map(q=>q[0]),zs=pts.map(q=>q[1]);
+ const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs),width=maxX-minX,height=maxZ-minZ;
+ const decals=p.customSpec.fieldArt==='mochi-face'?[{src:MOCHI_FACE_ART,x:minX,z:maxZ,w:width,h:height}]:
+ [-1,1].map(sign=>{const a=sign*Math.PI/8,r=NightPlayers.wallDistance(p,a)*.73,size=Math.min(27,r*.27);return {src:MOCHI_LOGO,x:Math.sin(a)*r-size/2,z:Math.cos(a)*r+size/2,w:size,h:size};});
+ if(p.customSpec.fieldArt==='mochi-logos'){const size=Math.min(16,p.foulWidth*.7);decals.push({src:MOCHI_LOGO,x:-size/2,z:-p.foulWidth*.50+size/2,w:size,h:size});}
+ const layout={minX,maxX,minZ,maxZ,width,height,decals};layouts.set(p,layout);return layout;
+}
+const images=new Map();
+function artImage(src,ready){
+ if(typeof Image!=='function')return null;
+ let item=images.get(src);if(!item){const img=new Image();item={img,callbacks:new Set()};images.set(src,item);img.onload=()=>{for(const cb of item.callbacks)cb();item.callbacks.clear();};img.onerror=()=>item.callbacks.clear();img.src=src;}
+ if(item.img.complete&&item.img.naturalWidth)return item.img;
+ if(ready)item.callbacks.add(ready);return null;
+}
+function paintArt(c,p,project,ready){
+ for(const d of artLayout(p).decals){const img=artImage(d.src,ready);if(img){const a=project(d.x,d.z),b=project(d.x+d.w,d.z-d.h);c.drawImage(img,a.x,a.y,b.x-a.x,b.y-a.y);}}
+}
 const num=(value,fallback)=>value!==null&&value!==''&&Number.isFinite(Number(value))?Number(value):fallback;
 function clampSpec(spec={}){
  const out={...DEFAULTS};
@@ -33,16 +104,18 @@ function clampSpec(spec={}){
  for(const k of Object.keys(COLORS))if(/^#[0-9a-f]{6}$/i.test(spec[k]))out[k]=spec[k].toLowerCase();
  const clean=(v,n)=>String(v??'').replace(/[<>&"']/g,'').trim().slice(0,n);
  out.name=clean(spec.name,24)||'マイスタジアム';out.adText=clean(spec.adText??DEFAULTS.adText,40);
- out.detailShape=spec.detailShape===true||(spec.detailShape!==false&&DISTANCES.some((k,i)=>i%2&&spec[k]!=null));
+ out.detailShape=out.fieldArt!=='standard'||spec.detailShape===true||(spec.detailShape!==false&&DISTANCES.some((k,i)=>i%2&&spec[k]!=null));
+ if(out.fieldArt!=='standard')out.fenceShape='straight';
  if(!out.detailShape&&typeof NightPlayers!=='undefined')for(let i=1;i<9;i+=2)out[DISTANCES[i]]=Math.round(NightPlayers.wallDistance({...out,straightFence:out.fenceShape==='straight'},-Math.PI/4+i*Math.PI/16)*100)/100;
  return out;
 }
 function makePark(spec,id){
  const s=clampSpec(spec),hex=k=>parseInt(s[k].slice(1),16),feet=m=>Math.round(m*3.28084);
  const indoor=s.venue==='dome'||s.venue==='retractable'&&s.roofOpen==='closed',school=s.venue==='school';
- const p={id:String(id),custom:true,customSpec:s,alleysVerified:true,name:s.name,left:s.left,leftCenter:s.leftCenter,center:s.center,rightCenter:s.rightCenter,right:s.right,corner:Math.min(s.left,s.right),wallHeight:s.wallHeight,
+ const p={id:String(id),custom:true,preset:isPreset(id),customSpec:s,alleysVerified:true,name:s.name,left:s.left,leftCenter:s.leftCenter,center:s.center,rightCenter:s.rightCenter,right:s.right,corner:Math.min(s.left,s.right),wallHeight:s.wallHeight,
   leftFeet:feet(s.left),centerFeet:feet(s.center),rightFeet:feet(s.right),fenceAnchors:s.detailShape?DISTANCES.map(k=>s[k]):null,heightAnchors:HEIGHTS.map(k=>s[k]),straightFence:s.fenceShape==='straight',foulWidth:s.foulWidth,
   theme:indoor?'dome':school?'school-yard':'night',school,daylight:s.daylight==='day',wind:0,turf:hex(s.surface==='dirt'?'clayColor':'turfColor'),clay:hex('clayColor'),track:hex('trackColor'),foulTrack:hex('trackColor'),trackWidth:s.trackWidth,mowing:[s.mow==='diagonal'?1:.5,s.mow==='plain'?0:1],seats:hex('seatColor'),wall:hex('wallColor'),rail:hex('railColor'),infield:s.infield,cutouts:s.infield==='cutouts',stands:[],board:[0,s.boardElevation,s.center+8,s.boardWidth,s.boardHeight]};
+ if(mochi(p)){p.fenceAnchors=mochiAnchors(s);p.straightFence=true;p.capacity=30000;}
  if(indoor){p.roofHeight=s.roofHeight;p.roofProfile={style:s.roofShape,radiusX:Math.max(...DISTANCES.map(k=>s[k]))+s.standRows+18,radiusZ:Math.max(...DISTANCES.map(k=>s[k]))+s.standRows+18,edge:s.roofHeight*.58,height:s.roofHeight};}
  return p;
 }
@@ -68,9 +141,10 @@ function saveSpecs(specs,storage){
 // (Re)register every stored custom park in NightPlayers.parks. Existing
 // custom entries are replaced in place so a game or renderer holding the
 // parks array sees the edited dimensions under the same id.
+function effectiveSpecs(storage){const merged=new Map(PRESETS.map(s=>[s.id,s]));for(const s of loadSpecs(storage))merged.set(s.id,s);return [...merged.values()];}
 function register(storage){
  if(typeof NightPlayers==='undefined'||!Array.isArray(NightPlayers.parks))return [];
- const specs=loadSpecs(storage),parks=specs.map(s=>makePark(s,s.id)),ids=new Set(parks.map(p=>p.id));
+ const specs=effectiveSpecs(storage),parks=specs.map(s=>makePark(s,s.id)),ids=new Set(parks.map(p=>p.id));
  for(let i=NightPlayers.parks.length-1;i>=0;i--)if(NightPlayers.parks[i].custom&&!ids.has(NightPlayers.parks[i].id))NightPlayers.parks.splice(i,1);
  for(const park of parks){const at=NightPlayers.parks.findIndex(p=>p.id===park.id);if(at>=0)NightPlayers.parks[at]=park;else NightPlayers.parks.push(park);}
  return parks;
@@ -88,8 +162,9 @@ function remove(id,storage){
  saveSpecs(specs,storage);register(storage);
  return specs;
 }
-const api={KEY,LIMITS,OPTIONS,COLORS,DEFAULTS,DISTANCES,HEIGHTS,clampSpec,makePark,fromPark,loadSpecs,saveSpecs,register,upsert,remove,
- list:storage=>loadSpecs(storage).map(s=>makePark(s,s.id))};
+const api={KEY,LIMITS,OPTIONS,COLORS,DEFAULTS,DISTANCES,HEIGHTS,MOCHI_FACE_ID,MOCHI_LIONS_ID,MOCHI_LOGO,MOCHI_FACE_ART,mochi,isPreset,mochiAnchors,boundary,fairOutline,foulOutline,outline,artLayout,artImage,paintArt,effectiveSpecs,clampSpec,makePark,fromPark,loadSpecs,saveSpecs,register,upsert,remove,
+ templateSpec:id=>clampSpec(PRESETS.find(s=>s.id===id)),
+ list:storage=>effectiveSpecs(storage).map(s=>makePark(s,s.id))};
 if(typeof window!=='undefined')window.NightStadium=api;
 if(typeof globalThis!=='undefined')globalThis.NightStadium=api;
 register();

@@ -138,22 +138,27 @@ window.NightRenderer=class NightRenderer{
   }
   fieldPoint(x,y,z=0){return{x:240+x*2.5,y:500-y*2.8-z*3.4};}
   fieldView(c,g,t){
-    const f=g.field,b=f.ball,s=g.park.customSpec,scale=s?Math.min(1,130/Math.max(g.park.center,g.park.left,g.park.right,...(g.park.fenceAnchors||[]))):1,project=(x,y,z=0)=>this.fieldPoint(x*scale,y*scale,z);
+    const f=g.field,b=f.ball,s=g.park.customSpec,mochi=globalThis.NightStadium?.mochi(g.park),layout=mochi?NightStadium.artLayout(g.park):null,scale=mochi?Math.min(1,405/(layout.width*2.5),355/(layout.maxZ*2.8),100/(-layout.minZ*2.8)):s?Math.min(1,130/Math.max(g.park.center,g.park.left,g.park.right,...(g.park.fenceAnchors||[]))):1,project=(x,y,z=0)=>mochi?{x:240+x*2.5*scale,y:423-y*2.8*scale-z*3.4}:this.fieldPoint(x*scale,y*scale,z);
     c.fillStyle='#10221e';c.fillRect(0,0,480,540);
     const grad=c.createLinearGradient(0,0,0,540);grad.addColorStop(0,'#0c1b20');grad.addColorStop(1,'#244a32');c.fillStyle=grad;c.fillRect(0,0,480,540);
     // Outfield wall follows the same dimensions as the physics model.
-    const arc=[];for(let i=0;i<=90;i++){const a=-Math.PI/4+i/90*Math.PI/2,r=NightPlayers.wallDistance(g.park,a),p=project(Math.sin(a)*r,Math.cos(a)*r);arc.push([p.x,p.y]);}
-    const sector=[[240,500],...arc,[240,500]];
+    const arc=[];for(let i=0;i<=96;i++){const a=-Math.PI/4+i/96*Math.PI/2,r=NightPlayers.wallDistance(g.park,a),p=project(Math.sin(a)*r,Math.cos(a)*r);arc.push([p.x,p.y]);}
+    const home=project(0,0),sector=mochi?NightStadium.outline(g.park).map(([x,z])=>{const p=project(x,z);return [p.x,p.y];}):[[240,500],...arc,[240,500]];
+    if(mochi){for(const [w,color] of [[24,'#1c3d65'],[17,'#d5e2f1'],[12,'#245da3']])this.path(c,sector,null,color,w);}
+
     this.path(c,sector,s?(s.surface==='dirt'?s.clayColor:s.turfColor):'#2b593b');c.save();this.path(c,sector);c.clip();
-    if(!s||s.surface!=='dirt'&&s.mow!=='plain')for(let i=0;i<13;i++){c.fillStyle=s?'#ffffff19':i%2?'#376744':'#2f5c3d';c.fillRect(0,500-i*32,480,16);}
+    if(!s||s.surface!=='dirt'&&s.mow!=='plain')for(let i=0;i<17;i++){c.fillStyle=s?'#ffffff19':i%2?'#376744':'#2f5c3d';c.fillRect(0,500-i*32,480,16);}
+    if(mochi)NightStadium.paintArt(c,g.park,project);
     c.restore();
-    for(let j=6;j>=0;j--){c.beginPath();arc.forEach(([x,y],i)=>i?c.lineTo(x,y-j*5-5):c.moveTo(x,y-j*5-5));c.strokeStyle=j%2?'#536951':'#284536';c.lineWidth=4;c.stroke();}
+    if(!mochi){for(let j=6;j>=0;j--){c.beginPath();arc.forEach(([x,y],i)=>i?c.lineTo(x,y-j*5-5):c.moveTo(x,y-j*5-5));c.strokeStyle=j%2?'#536951':'#284536';c.lineWidth=4;c.stroke();}
     c.beginPath();arc.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=s?.trackColor||'#ae9168';c.lineWidth=s?Math.max(1,s.trackWidth*2.5*scale):10;c.stroke();c.strokeStyle=s?.wallColor||'#78915d';c.lineWidth=3;c.stroke();
     c.font='bold 7px Arial';c.textAlign='center';c.fillStyle='#d8dfb1';c.fillText(g.park.center+' m',240,500-g.park.center*2.8-10);c.fillText((g.park.left??g.park.corner)+' m',45,277);c.fillText((g.park.right??g.park.corner)+' m',435,277);
-    const dp=NightGame.BASES.slice(0,4).map(v=>{const p=project(v.x,v.y);return[p.x,p.y];});this.path(c,dp,s?.clayColor||'#a58a5b');
-    this.path(c,[[240,484],[274,445],[240,407],[206,445]],'#376442');
+    }else{this.path(c,sector,null,s.trackColor,Math.max(2,s.trackWidth*2.5*scale));this.path(c,sector,null,s.wallColor,3);}
+
+    const dp=NightGame.BASES.slice(0,4).map(v=>{const p=project(v.x,v.y);return[p.x,p.y];});if(mochi&&s.infield==='cutouts'){for(const [x,y] of dp)this.ellipse(c,x,y,7,8,s.clayColor);}
+    else{this.path(c,dp,s?.clayColor||'#a58a5b');const inner=mochi?[[0,3.6],[15.5,19.4],[0,34.6],[-15.5,19.4]].map(([x,z])=>{const p=project(x,z);return [p.x,p.y];}):[[240,484],[274,445],[240,407],[206,445]];this.path(c,inner,mochi?s.turfColor:'#376442');}
     const mound=project(0,18.4);this.ellipse(c,mound.x,mound.y,12,6,'#b79c6b');
-    c.strokeStyle='#edf2c8b8';c.lineWidth=1;c.beginPath();c.moveTo(...arc[0]);c.lineTo(240,500);c.lineTo(...arc.at(-1));c.stroke();
+    c.strokeStyle='#edf2c8b8';c.lineWidth=1;c.beginPath();c.moveTo(...arc[0]);c.lineTo(home.x,home.y);c.lineTo(...arc.at(-1));if(s?.fieldArt==='mochi-face'){c.strokeStyle='#404b61';c.lineWidth=2.5;c.stroke();c.strokeStyle='#fff';c.lineWidth=1;}c.stroke();if(mochi){for(const [x,y] of [arc[0],arc.at(-1)]){c.strokeStyle='#ffd34f';c.lineWidth=2.5;c.beginPath();c.moveTo(x,y);c.lineTo(x,y-17);c.stroke();}}
     NightGame.BASES.slice(0,4).forEach((v,i)=>{const p=project(v.x,v.y);this.path(c,[[p.x,p.y-3],[p.x+4,p.y],[p.x,p.y+3],[p.x-4,p.y]],!g.replayView&&g.bases[i-1]?'#d5f36a':'#eeedce');});
     const indicator=g.replayView?null:g.landingIndicator();if(indicator){
      const p=project(indicator.x,indicator.y),ground=indicator.kind==='ground',fly=indicator.kind==='fly';

@@ -88,7 +88,7 @@ function encodeTeam(def,uniforms){const d=globalThis.NightCustomTeams?.validate(
 function encodeLeague(def){return def?encode('league',leagueData(def)):null;}
 function exportPark(id,storage){
  if(typeof NightStadium==='undefined')return null;
- const spec=NightStadium.loadSpecs(storage).find(s=>s.id===id);
+ const spec=NightStadium.effectiveSpecs(storage).find(s=>s.id===id);
  return spec?encodePark(spec):null;
 }
 function exportLeague(id,storage){
@@ -134,7 +134,7 @@ function importCode(code,storage,expectedKind){
   }
   if(dec.kind==='park'){
    if(typeof NightStadium==='undefined')return fail('球場エディタが読み込まれていません');
-   const specs=NightStadium.loadSpecs(storage);
+   const specs=NightStadium.effectiveSpecs(storage);
    const taken=new Set(specs.map(s=>NightStadium.clampSpec(s).name));
    const name=uniqueName(NightStadium.clampSpec(dec.data).name,taken);
    const park=NightStadium.upsert({id:freshId(new Set(specs.map(s=>s.id))),...parkData(dec.data),name},storage);
