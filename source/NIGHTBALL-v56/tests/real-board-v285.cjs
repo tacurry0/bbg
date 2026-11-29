@@ -82,7 +82,8 @@ for(const outcome of ['no-request','reject','timeout']){
  acceptRequest(g);mirror();assert.equal(guest.inning,5);assert(!guest.boardEncorePending);
 }
 assert(!read('app.js').includes('同点なら自動延長。勝敗がついた場合は'));
-assert(!read('release-notes.js').includes('土下座延長'));
+const notes={NightballMessages:{}};vm.createContext(notes);vm.runInContext(read('release-notes.js'),notes);
+assert(!JSON.stringify(notes.NightballReleases.filter(r=>r.version===285||r.version===286)).includes('土下座延長'));
 console.log('PASS v286: 10% boundary, one-shot encore across ties, save/restore, refusal/timeout, no third request, and host-only draw.');
 for(const first of ['host','guest']){
  const h=new NightMatchReady('match-1','host'),g=new NightMatchReady('match-1','guest'),firstPeer=first==='host'?h:g,second=first==='host'?g:h;

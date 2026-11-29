@@ -4,8 +4,8 @@ const read=f=>fs.readFileSync(__dirname+'/../dist/'+f,'utf8');
 for(const f of ['ratings-data','players','pennant','apbc-data','apbc-candidates','apbc-tournament','derby','real-board','variety','variety-art','game','online-codec'])vm.runInThisContext(read(f+'.js'),{filename:f+'.js'});
 const V=NightVariety;
 function game(config={},options={}){const g=new NightGame('match','standard',()=>{},{userHome:false,innings:3,weather:'clear',variety:{mode:'free',limit:99,...config},...options});g.onlineGame=true;g.beginHalf();return g;}
-const pass=g=>{const w=g.variety.window;if(w){for(const side of ['home','away'])g.varietyReady(side,w.id);g.update(1100);}};
-assert.equal(Object.keys(V.presets).length,5);
+const pass=g=>{const w=g.variety.window;if(w){for(const side of ['home','away'])g.varietyReady(side,w.id);g.update(Math.max(1100,w.revealUntil-g.phaseTime+1));}};
+assert.equal(Object.keys(V.presets).length,6);
 for(const id of V.ids){assert(NightVarietyArt.art(id).includes('<svg'));assert(V.meta[id].timing);}
 assert.equal(new Set(V.ids.map(NightVarietyArt.art)).size,12);
 {

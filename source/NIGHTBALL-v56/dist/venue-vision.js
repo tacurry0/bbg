@@ -1,3 +1,4 @@
+import {drawVarietyVision} from './variety-stage.js?v=289';
 import * as T from './vendor/three.module.min.js';
 
 const faceWidth=1600, faceHeight=840;
@@ -269,6 +270,7 @@ function drawProVision(c,g,images,id,vision){
 
 export function drawVenueVision(renderer,id,game){
  const {canvas,material}=venueVision(renderer,id),c=canvas.getContext('2d'),images=renderer.clubImages;
+ if(drawVarietyVision(c,game,canvas.width,canvas.height)){material.map.needsUpdate=true;return;}
  if(renderer.proVision)drawProVision(c,game,images,id,renderer.proVision);
  else if(id==='tokyo-dome')tokyo(c,game,images);
  else if(id==='river')chengcingPanel(c,game,images);

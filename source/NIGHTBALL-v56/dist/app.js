@@ -3,11 +3,11 @@ import { AbsReview, absActorBounds } from './abs-review.js?v=3';
 import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=260';
 import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,halfBreakScoreHTML} from './results.js?v=222';
-import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=288';
+import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=289';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=263';
-import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=288';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=288';
+import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=289';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=289';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74';
 (()=>{
  'use strict';
@@ -2905,15 +2905,15 @@ function draftCompleteRender(){
  let varietyPrefs={own:settings.matchTeam,opp:settings.matchOpponent,park:settings.park,innings:3,home:true,local:false,deck2:[],preset:'standard',config:NightVariety.config()};
  try{const x=JSON.parse(localStorage.getItem('nightball.varietyPrefs')||'null');if(x)varietyPrefs={...varietyPrefs,...x,preset:x.preset||'custom',config:NightVariety.config(x.config)};}catch{}
  let varietyParam=null,varietyExpanded=null,varietyPage='hub',varietyDeckSide=1,varietyFxKey=null,varietyDealKey=null,varietyPending=null,varietyRequestId=0;
- const varModeLabels={select:'デッキ選択',random:'ランダム配布',draw:'イニングドロー',chaos:'ランダム強制発動',free:'無制限'};
+ const varModeLabels={select:'デッキ選択',random:'ランダム配布',draw:'イニングドロー',roulette:'イニングルーレット',chaos:'ランダム強制発動',free:'無制限'};
  const varCard=id=>NightVariety.cards.find(c=>c.id===id);
  const varOpt=(values,value)=>values.map(([v,l])=>'<option value="'+uiEscape(String(v))+'" '+(String(v)===String(value)?'selected':'')+'>'+uiEscape(String(l))+'</option>').join('');
- const varCardHTML=(c,attributes='',state='',mark='')=>`<button type="button" class="var-card ${state}" data-type="${c.type}" data-card="${c.id}" ${attributes}><small><span>${c.type}</span><span>${String(NightVariety.ids.indexOf(c.id)+1).padStart(2,'0')}</span></small>${NightVarietyArt.art(c.id)}<b>${c.name}</b><span>${c.desc}</span>${mark?'<em>'+mark+'</em>':''}</button>`;
- const varPresetLabels={standard:'スタンダード',strategy:'戦略バトル',party:'パーティー',chaos:'カオス',free:'フリーバトル',custom:'カスタム'};
+ const varCardHTML=(c,attributes='',state='',mark='')=>`<button type="button" class="var-card ${state}" data-rarity="${['bow','rewind','solo'].includes(c.id)?'SP':['four','super','loaded','all'].includes(c.id)?'R':'N'}" data-type="${c.type}" data-card="${c.id}" ${attributes}><small><span>${c.type}</span><span>${['bow','rewind','solo'].includes(c.id)?'SP':String(NightVariety.ids.indexOf(c.id)+1).padStart(2,'0')}</span></small>${NightVarietyArt.art(c.id)}<b>${c.name}</b><span>${c.desc}</span>${mark?'<em>'+mark+'</em>':''}</button>`;
+ const varPresetLabels={standard:'カードバトル',strategy:'デッキ戦略',roulette:'ルーレット',party:'パーティー',chaos:'大乱闘バラエティ',free:'フリーバトル',custom:'カスタム'};
  function varietyRuleControls(c,guest=false){
   const choose=(key,title,values)=>`<label>${title}<select data-var-config="${key}" ${guest?'disabled':''}>${varOpt(values,c[key])}</select></label>`;
   const toggle=(key,label)=>`<label class="var-toggle"><input type="checkbox" data-var-config="${key}" ${c[key]?'checked':''} ${guest?'disabled':''}>${label}</label>`;
-  return `<section class="var-section"><h3>ルールプリセット</h3>${guest?'':`<div class="var-presets">${Object.entries(varPresetLabels).filter(([id])=>id!=='custom').map(([id,l])=>`<button data-var-preset="${id}" class="${varietyPrefs.preset===id?'selected':''}">${l}</button>`).join('')}</div>`}<div class="var-controls">${choose('mode','使用方式',Object.entries(varModeLabels))}${choose('hand','初期手札',[[3,'3枚'],[5,'5枚'],[7,'7枚']])}${choose('limit','半回ごとの使用上限',[[1,'1枚'],[2,'2枚'],[3,'3枚'],[99,'無制限']])}${c.mode==='draw'?choose('drawCount','イニング補充',[[0,'なし'],[1,'1枚'],[2,'2枚'],[3,'3枚']]):''}${c.mode==='chaos'?choose('chance','強制発動確率',[[0,'0%'],[20,'20%'],[35,'35%'],[55,'55%'],[75,'75%'],[100,'100%']])+choose('trigger','抽選タイミング',[['half','攻守開始時'],['all','攻守開始・プレー直後']]):''}${choose('bowRule','延長システム',[['common','共通機能'],['card','カード所持時'],['unlimited','回数制限なし']])}</div>${toggle('duplicate','同じカードの複数所持')}${toggle('combo','カードの組み合わせ')}${toggle('nominate','おかわり：同じ半回でアウトになった打者も指名可能')}${toggle('bow','土下座システムを有効化')}</section>`;
+  return `<section class="var-section"><h3>ルールプリセット</h3>${guest?'':`<div class="var-presets">${Object.entries(varPresetLabels).filter(([id])=>id!=='custom').map(([id,l])=>`<button data-var-preset="${id}" class="${varietyPrefs.preset===id?'selected':''}">${l}</button>`).join('')}</div>`}<div class="var-controls">${choose('mode','使用方式',Object.entries(varModeLabels))}${choose('hand','初期手札',[[3,'3枚'],[5,'5枚'],[7,'7枚']])}${choose('limit','半回ごとの使用上限',[[1,'1枚'],[2,'2枚'],[3,'3枚'],[99,'無制限']])}${c.mode==='draw'?choose('drawCount','イニング補充',[[0,'なし'],[1,'1枚'],[2,'2枚'],[3,'3枚']]):''}${['chaos','roulette'].includes(c.mode)?choose('chance','強制発動確率',[[0,'0%'],[20,'20%'],[35,'35%'],[55,'55%'],[75,'75%'],[100,'100%']])+(c.mode==='chaos'?choose('trigger','抽選タイミング',[['half','攻守開始時'],['all','攻守開始・プレー直後']]):''):''}${choose('betTerm','BETの集計単位',[['plate','1打席'],['half','この半回']])}${choose('bowRule','延長システム',[['common','共通機能'],['card','カード所持時'],['unlimited','回数制限なし']])}</div>${toggle('duplicate','同じカードの複数所持')}${toggle('combo','カードの組み合わせ')}${toggle('nominate','おかわり：同じ半回でアウトになった打者も指名可能')}${toggle('bow','土下座システムを有効化')}</section>`;
  }
  function varietyCardRules(c,guest=false){return `<section class="var-section"><h3>カード別設定</h3><p class="modal-note">各カードの使用可否・抽選の重み・回数などを設定します。重み0は抽選対象外です。</p><div class="var-rule-list">${NightVariety.cards.map(ca=>{const r=c.rules[ca.id],m=NightVariety.meta[ca.id],attr=key=>`data-var-card-rule="${ca.id}:${key}" ${guest?'disabled':''}`,choose=(k,label,opts)=>`<label>${label}<select ${attr(k)}>${varOpt(opts,r[k])}</select></label>`,toggle=(k,label)=>`<label class="var-toggle"><input type="checkbox" ${attr(k)} ${r[k]?'checked':''}>${label}</label>`;return `<details class="var-rule"><summary>${NightVarietyArt.art(ca.id)}<span><b>${ca.name}</b><small>${m.timing} / ${m.duration}</small></span><em>${c.enabled.includes(ca.id)?'ON':'OFF'}</em></summary><div class="var-rule-body"><button class="pf-secondary" data-var-enable="${ca.id}" ${guest?'disabled':''}>${c.enabled.includes(ca.id)?'カードを無効にする':'カードを有効にする'}</button><div class="var-controls">${choose('weight','抽選の重み',Array.from({length:11},(_,i)=>[i,i]))}${choose('max','1試合の上限',[[1,'1回'],[2,'2回'],[3,'3回'],[5,'5回'],[99,'無制限']])}${m.timed?choose('duration','効果時間',[['half','半回'],['plate','1打席']]):''}${m.both?choose('side','発動できる場面',[['any','攻守両方'],['attack','攻撃のみ'],['defense','守備のみ']]):''}</div>${toggle('combo','他カードと併用できる')}${toggle('auto','ランダム強制発動の対象')}</div></details>`}).join('')}</div></section>`;}
  function varietyDeckHTML(c,guest=false){const deck=guest?online?.guestVarietyDeck||[]:varietyDeckSide===2&&!online?varietyPrefs.deck2||[]:c.deck;return `<section class="var-section"><h3>持ち込みデッキ <b class="var-counter">${deck.length} / ${c.hand}</b></h3><p class="modal-note">カードを選択して追加・解除。不足分は抽選で補充します。</p><div class="var-deck-slots">${Array.from({length:c.hand},(_,i)=>deck[i]?`<button data-var-remove="${i}" title="取り除く">${NightVarietyArt.art(deck[i])}<small>×</small></button>`:'<span>＋</span>').join('')}</div><div class="var-grid">${NightVariety.cards.filter(ca=>c.enabled.includes(ca.id)&&(ca.id!=='bow'||c.bow&&c.bowRule==='card')).map(ca=>varCardHTML(ca,'data-var-deck="'+ca.id+'"',deck.includes(ca.id)?'selected':'',deck.includes(ca.id)?'×'+deck.filter(x=>x===ca.id).length:'')).join('')}</div></section>`;}
@@ -2925,7 +2925,7 @@ function draftCompleteRender(){
   let resume=false;try{resume=!!JSON.parse(localStorage.getItem(varietySaveKey)||'null')?.state?.variety;}catch{}
   const btn=(a,title,sub,art)=>`<button class="var-hub-link" data-action="${a}">${NightVarietyArt.art(art)}<span><b>${title}</b><small>${sub}</small></span><i>›</i></button>`;
   const back='variety-hub';
-  if(page==='hub'){pfScreen('バラエティベースボール',`<div class="var-hero"><div><small>NIGHTBALL / CARD BATTLE</small><strong>VARIETY<br>BASEBALL</strong><p>切り札一枚で試合が変わる。</p></div><div class="var-hero-stack">${NightVarietyArt.art('loaded')}${NightVarietyArt.art('rewind')}${NightVarietyArt.art('super')}</div></div><div class="var-summary"><span>${varPresetLabels[varietyPrefs.preset]||'カスタム'}</span><b>${varModeLabels[c.mode]} · ${c.hand}枚</b></div><div class="var-menu-grid">${btn('variety-cpu','CPU対戦','ひとりでカードバトル','straight')}${btn('variety-local','2人交代対戦','同じ端末で交互にプレー','repeat')}${btn('variety-online','オンライン対戦','招待コードで対戦','reverse')}${btn('variety-cup','トーナメント','8チーム勝ち抜き','four')}${btn('variety-deck','デッキ編成','手札を選ぶ','super')}${btn('variety-rules','ルール設定','プリセット・個別設定','all')}${btn('variety-catalog','カード図鑑','全12種の効果と演出','rewind')}</div>`,'variety',resume?'<button class="pf-primary pf-wide" data-action="variety-resume">中断試合を再開</button>':'','close');return;}
+  if(page==='hub'){pfScreen('バラエティベースボール',`<div class="var-hero"><div><small>NIGHTBALL / CARD BATTLE</small><strong>VARIETY<br>BASEBALL</strong><p>切り札一枚で試合が変わる。</p></div><div class="var-hero-stack">${NightVarietyArt.art('loaded')}${NightVarietyArt.art('rewind')}${NightVarietyArt.art('super')}</div></div><div class="var-playstyles">${[['standard','CARD BATTLE','カードバトル','手札を選び、ここぞで発動','loaded'],['roulette','ROULETTE','ルーレット','攻守開始時に抽選','rewind'],['chaos','CHAOS','大乱闘','カードが次々に発動','solo']].map(([id,en,title,sub,art])=>`<button data-var-preset="${id}" class="${varietyPrefs.preset===id?'selected':''}">${NightVarietyArt.art(art)}<small>${en}</small><b>${title}</b><span>${sub}</span></button>`).join('')}</div><div class="var-summary"><span>${varPresetLabels[varietyPrefs.preset]||'カスタム'}</span><b>${varModeLabels[c.mode]} · ${c.hand}枚</b></div><div class="var-menu-grid">${btn('variety-cpu','CPU対戦','ひとりでカードバトル','straight')}${btn('variety-local','2人交代対戦','同じ端末で交互にプレー','repeat')}${btn('variety-online','オンライン対戦','招待コードで対戦','reverse')}${btn('variety-cup','トーナメント','8チーム勝ち抜き','four')}${btn('variety-deck','デッキ編成','手札を選ぶ','super')}${btn('variety-rules','ルール設定','プリセット・個別設定','all')}${btn('variety-catalog','カード図鑑','全12種の効果と演出','rewind')}</div>`,'variety',resume?'<button class="pf-primary pf-wide" data-action="variety-resume">中断試合を再開</button>':'','close');return;}
   if(page==='rules'){pfScreen('ルール設定',varietyRuleControls(c)+varietyCardRules(c),'variety','<button class="pf-primary pf-wide" data-action="variety-hub">設定を保存</button>',back);return;}
   if(page==='deck'){pfScreen('デッキ編成',`<div class="var-summary"><b>${varModeLabels[c.mode]}</b>${c.mode!=='select'?'<button data-action="variety-select-mode">デッキ選択に変更</button>':''}</div><div class="var-presets"><button data-var-deck-side="1" class="${varietyDeckSide===1?'selected':''}">PLAYER 1</button><button data-var-deck-side="2" class="${varietyDeckSide===2?'selected':''}">PLAYER 2</button></div>${varietyDeckHTML(c)}`,'variety','<button class="pf-primary pf-wide" data-action="variety-hub">デッキを保存</button>',back);return;}
   if(page==='catalog'){pfScreen('カード図鑑',`<div class="var-grid var-catalog">${NightVariety.cards.map(ca=>varCardHTML(ca,'data-var-info="'+ca.id+'"')).join('')}</div>`,'variety','',back);return;}
@@ -2944,8 +2944,8 @@ function draftCompleteRender(){
  function resumeVariety(){try{const g=NightGame.restore(JSON.parse(localStorage.getItem(varietySaveKey)||'null'),onEvent);if(!g?.variety)throw Error('invalid');closeModal(false);unlockAudio();game=g;lastMode='variety';saved=false;activateGame();onEvent('clear');if(['pitch','windup'].includes(g.phase)&&g.pitch){g.setPhase('windup');g.pitch.progress=0;g.pitch.swung=false;g.pitch.cpuActed=false;}updateUI();}catch{toast('保存した試合を読み込めませんでした');}}
  function varietyFlash(g,id,title,sub,key){
   const el=$('variety-fx');if(!el)return;
-  el.hidden=false;el.dataset.fx=id;el.dataset.key=key;el.innerHTML=`<div class="var-fx-rays"></div><div class="var-fx-card">${NightVarietyArt.art(id)}</div><div class="var-fx-copy"><small>${uiEscape(sub)}</small><b>${uiEscape(title)}</b><span>${varCard(id)?.name||''}</span></div>`;
-  el.classList.remove('playing');void el.offsetWidth;el.classList.add('playing');setTimeout(()=>{if(el.dataset.key===key)el.hidden=true;},1550);
+  el.hidden=false;el.dataset.fx=id;el.dataset.key=key;el.style?.setProperty('--var-fx-duration',g.variety?.window?.revealDuration?g.variety.window.revealDuration+'ms':'1550ms');el.innerHTML=`${g.variety?.window?.roulette?`<div class="var-roulette-disc" style="--roulette-angle:${1080-NightVariety.ids.indexOf(id)*30-15}deg"></div><b class="var-roulette-pointer">▼</b>`:''}<div class="var-fx-rays"></div><div class="var-fx-card">${NightVarietyArt.art(id)}</div><div class="var-fx-copy"><small>${uiEscape(sub)}</small><b>${uiEscape(title)}</b><span>${varCard(id)?.name||''}</span></div>`;
+  el.classList.remove('playing');void el.offsetWidth;el.classList.add('playing');setTimeout(()=>{if(el.dataset.key===key)el.hidden=true;},g.variety?.window?.revealDuration||1550);
  }
  let varietyFxGame=null,varietyBetKey=null,varietySuperKey=null;
  function varietyEffects(g){
@@ -2953,7 +2953,7 @@ function draftCompleteRender(){
   const deal=v.deal;if(deal&&varietyDealKey!==deal.id&&['intro','change','variety-window'].includes(g.phase)){
    varietyDealKey=deal.id;const n=deal[g.userSide]||0;const bar=$('variety-deal');if(n&&!g.boardLocal){bar.hidden=false;bar.innerHTML=`<div class="var-deal-stack"><i></i><i></i><i></i></div><b>${deal.id?'DRAW':'CARD DEAL'}　+${n}枚</b>`;bar.classList.remove('playing');void bar.offsetWidth;bar.classList.add('playing');setTimeout(()=>bar.hidden=true,1500);}
   }
-  if(v.last&&varietyFxKey!==v.last.serial){varietyFxKey=v.last.serial;const l=v.last,fx=NightVarietyArt.fx[l.id];if(fx&&['variety-window','result'].includes(g.phase)){varietyFlash(g,l.id,fx[0],g.teams[l.side].short+' · CARD ACTIVATED','card:'+l.serial);sound(l.id==='rewind'?'swish':'tap');}}
+  if(v.last&&varietyFxKey!==v.last.serial){varietyFxKey=v.last.serial;const l=v.last,fx=NightVarietyArt.fx[l.id];if(fx&&['variety-window','result'].includes(g.phase)){varietyFlash(g,l.id,l.clash?'相殺！ 通常守備に戻る':l.combo?'COMBO！ '+l.combo:fx[0],v.window?.roulette?'ROULETTE · '+g.teams[l.side].short:g.teams[l.side].short+' · CARD ACTIVATED','card:'+l.serial);sound(l.id==='rewind'?'swish':'tap');}}
   const bet=v.effects.bet,betKey=bet?.settled?g.inning+'/'+g.half+'/'+bet.start+'/'+v.lastBet:null;
   if(betKey&&betKey!==varietyBetKey){varietyBetKey=betKey;varietyFlash(g,'bet',v.lastBet>0?'BET成功！ +'+v.lastBet+'点':'BET失敗 '+v.lastBet+'点','GAMBLE RESULT','bet:'+betKey);}
   const sp=v.effects.super,spKey=sp?.paid?g.inning+'/'+g.half+'/'+sp.id:null;
@@ -2965,32 +2965,35 @@ function draftCompleteRender(){
   varietyEffects(g);
   const openSide=varietyExpanded?.split(':')[1],selected=openSide==='home'||openSide==='away'?openSide:null;
   const sides=g.boardLocal?['away','home']:[g.userSide],side=g.boardLocal?(selected||sides.find(s=>w&&!w.ready[s]&&NightVariety.legalCards(g,s).length)||g.side):g.userSide;
-  const usable=s=>!!w&&!w.ready[s]&&NightVariety.legalCards(g,s).length>0&&v.config.mode!=='chaos';
+  const auto=['chaos','roulette'].includes(v.config.mode),inspect=NightVariety.inspectable(g);
+  const usable=s=>!auto&&(w&&!w.ready[s]||!w&&inspect);
   const remaining=s=>NightVariety.inventory(v,s).length;
   const effects=Object.keys(v.effects).filter(id=>!['rewind','repeat','loaded'].includes(id)&&!(id==='bet'&&v.effects.bet.settled)&&!(id==='super'&&v.effects.super.paid));
-  const barText=`<div class="var-card-buttons">${sides.map(s=>`<button data-var-open="${s}" class="var-hand ${usable(s)?'available':''}" ${usable(s)?'':'disabled'} aria-label="${g.boardLocal?uiEscape(g.teams[s].short):'自分'}のカード"><svg viewBox="0 0 24 24"><path d="M3 6 13 3 17 18 7 21Z M16 5 21 6 21 21 11 21" stroke="currentColor" fill="none" stroke-width="1.7"/></svg><span>${g.boardLocal?uiEscape(g.teams[s].short):'カード'}</span><b>${['free','chaos'].includes(v.config.mode)?'∞':remaining(s)}</b></button>`).join('')}</div>${g.onlineGame?'<small class="var-rival">相手 '+(v.otherCount??v.hands[NightVariety.other(g.userSide)].length)+'枚</small>':''}<div class="var-effects">${effects.map(id=>`<span data-effect="${id}" title="${varCard(id).desc}">${varCard(id).name}${id==='bet'?' '+v.effects.bet.amount+'点':''}</span>`).join('')}</div>`;
+  const armed=v.armed?.[side];
+  const barText=`<div class="var-card-buttons">${auto?`<span class="var-auto-tag">${v.config.mode==='roulette'?'ROULETTE':'CHAOS'}</span>`:sides.map(s=>`<button type="button" data-var-open="${s}" class="var-hand ${usable(s)?'available':''}" ${usable(s)?'':'disabled'} aria-label="${g.boardLocal?uiEscape(g.teams[s].short):'自分'}のカード"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 13 3 17 18 7 21Z M16 5 21 6 21 21 11 21" stroke="currentColor" fill="none" stroke-width="1.7"/></svg><span>${g.boardLocal?uiEscape(g.teams[s].short):'カード'}</span><b>${v.config.mode==='free'?'∞':remaining(s)}</b></button>`).join('')}</div><div class="var-effects">${armed?`<span class="var-armed" title="次の使用可能な場面で自動発動">予約：${varCard(armed).name}</span>`:''}${effects.map(id=>`<span data-effect="${id}" title="${varCard(id).desc}">${varCard(id).name}${id==='bet'?' '+v.effects.bet.amount+'点':''}</span>`).join('')}${!effects.length&&!armed?`<span class="var-idle">${auto?'抽選待ち':w?'カードチャンス':inspect?'手札を確認':'プレー中'}</span>`:''}</div>${g.onlineGame&&!auto?'<small class="var-rival">相手 '+(v.otherCount??v.hands[NightVariety.other(g.userSide)].length)+'枚</small>':''}`;
   if(bar.dataset.key!==barText){bar.dataset.key=barText;bar.innerHTML=barText;}
-  if(!w||w.ready[side]){panel.hidden=true;panel.dataset.key='';varietyParam=null;if(!w){varietyExpanded=null;varietyPending=null;}return;}
+  if(!w||w.ready[side]){panel.hidden=true;panel.dataset.key='';varietyParam=null;if(!w&&!varietyExpanded?.startsWith('request:')){varietyExpanded=null;varietyPending=null;}return;}
+  if(varietyExpanded==='request:'+side&&w.holding?.[side])varietyExpanded=w.id+':'+side;
   const expanded=varietyExpanded===w.id+':'+side;
   const revealing=v.last?.window===w.id&&g.phaseTime<w.revealUntil;panel.hidden=!expanded||revealing;
   if(!expanded||revealing){panel.dataset.key='';return;}
-  if(varietyPending&&varietyPending.window===w.id&&varietyPending.serial!==v.serial){varietyPending=null;varietyParam=null;if(!NightVariety.legalCards(g,side).length){varietyFinishSelection(g,side,w);return;}}
+  if(varietyPending&&varietyPending.window===w.id&&w.ack?.[side]?.request===varietyPending.request){const ok=w.ack[side].ok;varietyPending=null;varietyParam=null;if(!ok){toast('条件が変わり、カードは消費されませんでした');}if(ok&&!NightVariety.legalCards(g,side).length){varietyFinishSelection(g,side,w);return;}}
   if(varietyParam?.window!==w.id||varietyParam?.side!==side)varietyParam=null;
-  const key=[w.id,v.serial,side,w.ready.home,w.ready.away,w.holding?.[side],varietyParam?.id,varietyPending?.id,JSON.stringify(v.hands[side]),g.outs,g.baseIds.join(',')].join('|');
+  const key=[w.id,v.serial,side,w.ready.home,w.ready.away,w.holding?.[side],v.armed?.[side],varietyParam?.id,varietyPending?.id,JSON.stringify(v.hands[side]),g.outs,g.baseIds.join(',')].join('|');
   if(panel.dataset.key!==key){
    panel.dataset.key=key;
    const current=NightVariety.inventory(v,side),legal=id=>!!w.holding?.[side]&&!w.ready[side]&&NightVariety.available(g,side,id)&&!varietyPending;
-   const handCards=current.filter((id,i,a)=>a.indexOf(id)===i).map(id=>varCardHTML(varCard(id),`data-var-play="${id}" title="${uiEscape(NightVariety.reasons(g,side,id)||NightVariety.meta[id].timing)}" ${legal(id)?'':'disabled'}`,legal(id)?'playable':'unavailable',current.filter(x=>x===id).length>1?'×'+current.filter(x=>x===id).length:legal(id)?'使用可':'')).join('');
+   const handCards=current.filter((id,i,a)=>a.indexOf(id)===i).map(id=>varCardHTML(varCard(id),`data-var-play="${id}" title="${uiEscape(NightVariety.reasons(g,side,id)||NightVariety.meta[id].timing)}"`,legal(id)?'playable':'unavailable',v.armed?.[side]===id?'予約中':current.filter(x=>x===id).length>1?'×'+current.filter(x=>x===id).length:legal(id)?'使用可':'')).join('');
    let params='';const ca=varCard(varietyParam?.id);
-   if(ca){const m=NightVariety.meta[ca.id];params=`<div class="var-confirm"><div>${NightVarietyArt.art(ca.id)}<h4>${ca.name}</h4><p>${ca.desc} · ${m.duration}</p></div>`;
-    if(ca.id==='super'){const list=g.teams[side].batters.filter(p=>!g.lineups[side].some(b=>b.id===p.id)&&!g.removedPlayers[side].includes(p.id));params+=`<div class="var-params"><label>対象走者<select id="var-runner">${varOpt(g.baseIds.map((id,i)=>id?[i,(g.variety.effects.reverse?3-i:i+1)+'塁 '+(g.lineups[side].find(p=>p.id===id)?.name||'')]:null).filter(Boolean),g.baseIds.findIndex(Boolean))}</select></label><label>代走<select id="var-player">${varOpt([['','おまかせ'],...list.map(p=>[p.id,p.name+'（走力 '+p.run+'）'])],'')}</select></label></div>`;}
-    if(ca.id==='bet')params+=`<div class="var-params"><label>BET点数<select id="var-bet">${varOpt(Array.from({length:Math.min(3,g[side+'Score'])},(_,i)=>[i+1,(i+1)+'点']),1)}</select></label></div>`;
-    if(ca.id==='repeat')params+=`<div class="var-params"><label>再打席の打者<select id="var-repeat">${varOpt(NightVariety.repeatCandidates(g).map(id=>[id,g.lineups[side].find(p=>p.id===id)?.name||id]),g.batter.id)}</select></label></div>`;
-    if(ca.id==='all'){const roster=NightVariety.extraRoster(g);params+=`<div class="var-params"><div class="var-controls"><label>追加守備人数<select id="var-def-count">${varOpt(Array.from({length:roster.length+1},(_,i)=>[i,i+'人']),roster.length)}</select></label><label>配置<select id="var-def-preset">${varOpt([['spread','全体'],['infield','内野集中'],['outfield','外野集中']],'spread')}</select></label></div><small>青＝既存野手、金＝追加野手。丸をドラッグして移動（投手と捕手は固定）</small><svg id="var-def-map" class="var-map" viewBox="-85 -110 170 114" aria-label="守備配置"><path d="M0 0 L-78 -78 Q0 -145 78 -78 Z" fill="#367d4d" stroke="#fff"/><path d="M0 0 L19 -19 L0 -39 L-19 -19 Z" fill="#b18a58" stroke="#eee"/></svg></div>`;}
-    params+=`<div class="var-ready"><button data-var-cancel="1">戻る</button><button data-var-confirm="${ca.id}" ${legal(ca.id)?'':'disabled'}>カード発動</button></div></div>`;
+   if(ca){const m=NightVariety.meta[ca.id];params=`<div class="var-confirm"><div>${NightVarietyArt.art(ca.id)}<h4>${ca.name}</h4><p>${ca.desc} · ${ca.id==='bet'?(v.config.betTerm==='half'?'この半回':'次の打席'):m.duration}</p></div>`;
+    if(legal(ca.id)&&ca.id==='super'){const list=g.teams[side].batters.filter(p=>!g.lineups[side].some(b=>b.id===p.id)&&!g.removedPlayers[side].includes(p.id));params+=`<div class="var-params"><label>対象走者<select id="var-runner">${varOpt(g.baseIds.map((id,i)=>id?[i,(g.variety.effects.reverse?3-i:i+1)+'塁 '+(g.lineups[side].find(p=>p.id===id)?.name||'')]:null).filter(Boolean),g.baseIds.findIndex(Boolean))}</select></label><label>代走<select id="var-player">${varOpt([['','おまかせ'],...list.map(p=>[p.id,p.name+'（走力 '+p.run+'）'])],'')}</select></label></div>`;}
+    if(legal(ca.id)&&ca.id==='bet')params+=`<div class="var-params"><label>BET点数<select id="var-bet">${varOpt(Array.from({length:Math.min(3,g[side+'Score'])},(_,i)=>[i+1,(i+1)+'点']),1)}</select></label></div>`;
+    if(legal(ca.id)&&ca.id==='repeat')params+=`<div class="var-params"><label>再打席の打者<select id="var-repeat">${varOpt(NightVariety.repeatCandidates(g).map(id=>[id,g.lineups[side].find(p=>p.id===id)?.name||id]),g.batter.id)}</select></label></div>`;
+    if(legal(ca.id)&&ca.id==='all'){const roster=NightVariety.extraRoster(g);params+=`<div class="var-params"><div class="var-controls"><label>追加守備人数<select id="var-def-count">${varOpt(Array.from({length:roster.length+1},(_,i)=>[i,i+'人']),roster.length)}</select></label><label>配置<select id="var-def-preset">${varOpt([['spread','全体'],['infield','内野集中'],['outfield','外野集中']],'spread')}</select></label></div><small>青＝既存野手、金＝追加野手。丸をドラッグして移動（投手と捕手は固定）</small><svg id="var-def-map" class="var-map" viewBox="-85 -110 170 114" aria-label="守備配置"><path d="M0 0 L-78 -78 Q0 -145 78 -78 Z" fill="#367d4d" stroke="#fff"/><path d="M0 0 L19 -19 L0 -39 L-19 -19 Z" fill="#b18a58" stroke="#eee"/></svg></div>`;}
+    params+=`<p class="var-reason">${uiEscape(NightVariety.reasons(g,side,ca.id)||'今すぐ発動できます')}</p><div class="var-ready"><button data-var-cancel="1">戻る</button>${ca.id==='bow'?'':`<button data-var-arm="${ca.id}">${v.armed?.[side]===ca.id?'予約取消':'次の機会に予約'}</button>`}${legal(ca.id)?`<button data-var-confirm="${ca.id}">発動</button>`:''}</div><p class="var-hint">予約時は対象・配置・BET点数を自動選択します。予約だけではカードを消費しません。</p></div>`;
    }
-   panel.innerHTML=`<div class="var-panel"><div class="var-kicker"><span>${w.kind==='half'?'INNING CARD':'CHANCE CARD'} · ${uiEscape(g.teams[side].short)}</span><span id="var-countdown">―</span></div><h3>${g.side===side?'攻撃':'守備'}カード</h3><p>残り使用回数 ${v.config.limit===99?'∞':Math.max(0,v.config.limit-v.used[side])}</p>${!w.holding?.[side]?'<div class="var-wait">カード選択を同期しています…</div>':varietyPending?'<div class="var-wait">発動結果を同期しています…</div>':params||`<div class="var-grid">${handCards||'<p>手札なし</p>'}</div><p class="var-hint">明るいカードは使用可能。暗いカードは条件・回数制限により使用できません。</p>`}<div class="var-ready"><button data-var-ready="${side}">カード選択を終了 ›</button></div></div>`;
-   if(ca?.id==='all')varietyMapReset(g);
+   panel.innerHTML=`<div class="var-panel"><div class="var-kicker"><span>${w.kind==='half'?'INNING CARD':w.kind==='pitch'?'BEFORE PITCH':'CHANCE CARD'} · ${uiEscape(g.teams[side].short)}</span><span id="var-countdown">―</span></div><h3>${g.side===side?'攻撃':'守備'}カード</h3><p>残り使用回数 ${v.config.limit===99?'∞':Math.max(0,v.config.limit-v.used[side])}</p>${!w.holding?.[side]?'<div class="var-wait">カード選択を同期しています…</div>':varietyPending?'<div class="var-wait">発動結果を同期しています…</div>':params||`<div class="var-hand-fan">${handCards||'<p>手札なし</p>'}</div><p class="var-hint">明るいカードは今すぐ使用可。暗いカードも詳細・予約を確認できます。</p>`}<div class="var-ready"><button data-var-ready="${side}">カード選択を終了 ›</button></div></div>`;
+   if(ca?.id==='all'&&legal(ca.id))varietyMapReset(g);
   }
   const timer=$('var-countdown');if(timer)timer.textContent=Math.max(0,Math.ceil((NightVariety.timeout(w,side)-g.phaseTime)/1000))+'秒';
  }
@@ -3003,18 +3006,26 @@ function draftCompleteRender(){
  }
  function varietyFinishSelection(g,side,w){if(g.mirror)onlineSendGameInput({t:'variety-ready',window:w.id});else g.varietyReady(side,w.id);varietyExpanded=null;varietyParam=null;varietyPending=null;if(onlineMatchActive()&&online.role==='host')onlineTick(g,true);varietyRender(g);}
  function varietyApplyInput(g,side,id,params={}){
-  const w=g.variety.window;if(g.mirror){if(!onlineSendGameInput({t:'variety-card',window:w.id,id,params,request:++varietyRequestId})){toast('送信できませんでした');return;}varietyPending={id,window:w.id,serial:g.variety.serial};const pending=varietyPending;setTimeout(()=>{if(varietyPending===pending){varietyPending=null;toast('発動結果を確認してください');if(game===g)varietyRender(g);}},3500);}
+  const w=g.variety.window;if(g.mirror){const request=++varietyRequestId;if(!onlineSendGameInput({t:'variety-card',window:w.id,id,params,request})){toast('送信できませんでした');return;}varietyPending={id,window:w.id,request};const pending=varietyPending;setTimeout(()=>{if(varietyPending===pending){varietyPending=null;toast('発動結果を確認してください');if(game===g)varietyRender(g);}},3500);}
   else if(!g.varietyUse(side,id,params)){toast(NightVariety.reasons(g,side,id)||'現在は使用できません');return;}
   varietyParam=null;if(!g.mirror&&!NightVariety.legalCards(g,side).length){varietyFinishSelection(g,side,w);return;}varietyRender(g);if(onlineMatchActive()&&online.role==='host')onlineTick(g,true);
  }
  $('variety-bar').addEventListener('click',ev=>{
-  const b=ev.target.closest('[data-var-open]'),g=game,w=g?.variety?.window;if(!b||b.disabled||!w||g.startBlocked||onlineInputBlocked())return;const side=b.dataset.varOpen;
-  if(!g.boardLocal&&side!==g.userSide)return;if(!w.holding?.[side]){if(g.mirror){if(!onlineSendGameInput({t:'variety-hold',window:w.id})){toast('カード選択を開始できませんでした');return;}}else if(!g.varietyHold(side,w.id))return;}
+  const b=ev.target.closest('[data-var-open]'),g=game;if(!b||b.disabled||!g?.variety||g.startBlocked||onlineInputBlocked()||g.paused)return;const side=b.dataset.varOpen;
+  if(!g.boardLocal&&side!==g.userSide)return;
+  let w=g.variety.window;
+  if(!w){
+   if(!NightVariety.inspectable(g))return;varietyExpanded='request:'+side;varietyParam=null;
+   if(g.mirror){if(!onlineSendGameInput({t:'variety-inspect',phase:g.phase,atBat:g.plateAppearanceKey})){varietyExpanded=null;return;}const key=varietyExpanded;setTimeout(()=>{if(varietyExpanded===key){varietyExpanded=null;toast('次の投球前にカードを開いてください');}},1800);return;}
+   if(!g.varietyInspect(side)){varietyExpanded=null;return;}w=g.variety.window;
+  }
+  if(!w.holding?.[side]){if(g.mirror){if(!onlineSendGameInput({t:'variety-hold',window:w.id})){toast('カード選択を開始できませんでした');return;}}else if(!g.varietyHold(side,w.id))return;}
   varietyExpanded=w.id+':'+side;varietyParam=null;varietyRender(g);if(onlineMatchActive()&&online.role==='host')onlineTick(g,true);
  });
  $('variety-window').addEventListener('click',ev=>{
   const g=game,w=g?.variety?.window;if(!w||g.startBlocked||onlineInputBlocked())return;const b=ev.target.closest('button');if(!b||b.disabled)return;const side=varietyExpanded?.split(':')[1]||g.userSide;
   if(b.dataset.varReady){varietyFinishSelection(g,side,w);return;}
+  if(b.dataset.varArm){const id=b.dataset.varArm;if(varietyPending)return;if(g.mirror){const request=++varietyRequestId;if(!onlineSendGameInput({t:'variety-arm',window:w.id,id,request})){toast('予約を送信できませんでした');return;}varietyPending={id,window:w.id,request};const pending=varietyPending;setTimeout(()=>{if(varietyPending===pending){varietyPending=null;if(game===g)varietyRender(g);}},3500);}else if(!g.varietyArm(side,id)){toast('予約できないカードです');return;}varietyParam=null;$('variety-window').dataset.key='';varietyRender(g);if(onlineMatchActive()&&online.role==='host')onlineTick(g,true);return;}
   if(b.dataset.varCancel){varietyParam=null;$('variety-window').dataset.key='';varietyRender(g);return;}
   const id=b.dataset.varPlay,confirm=b.dataset.varConfirm;
   if(id){varietyParam={id,window:w.id,side};$('variety-window').dataset.key='';varietyRender(g);return;}
@@ -3676,7 +3687,7 @@ const boardSaveKey='nightball.realBoard';
    hideStageBanner();stageResultKey='';playFeedback.resultTime=0;
  }
  function onEvent(type,data){
-   if(!game?.onlineDerby&&online?.role==='host'&&online.session?.open){if(type==='message')online.session.send({t:'msg',d:data});else if(type==='play-call'||type==='challenge-result')online.session.send({t:type,d:data});else if(type==='clear')online.session.send({t:'clear'});else if(type==='sound')online.session.send({t:'snd',d:data});else if(type==='cue')online.session.send({t:'cue',d:data});else if(type==='music-result')online.session.send({t:'music',d:data});else if(type==='scoring-walk')online.session.send({t:'walk-replay'});else if(type==='end'&&data){online.session.send({t:'end',hs:data.homeScore,as:data.awayScore,hn:data.teams.home.name,an:data.teams.away.name});online.endSent=true;refreshCommunityRoom();if(online.session?.spectators?.size)online.session.broadcastSpectators(globalThis.NightCommunity?.fieldFrame(game),true);}}
+   if(!game?.onlineDerby&&online?.role==='host'&&online.session?.open){if(type==='message')online.session.send({t:'msg',d:data});else if(type==='play-call'||type==='challenge-result')online.session.send({t:type,d:data});else if(type==='clear')online.session.send({t:'clear'});else if(type==='sound')online.session.send({t:'snd',d:data});else if(type==='cue')online.session.send({t:'cue',d:data});else if(type==='music-result')online.session.send({t:'music',d:data});else if(type==='scoring-walk')online.session.send({t:'walk-replay'});else if(type==='end'&&data){online.session.send({t:'end',hs:data.homeScore,as:data.awayScore,hn:data.teams.home.name,an:data.teams.away.name,variety:data.variety?{log:data.variety.log,tally:data.variety.tally}:null});online.endSent=true;refreshCommunityRoom();if(online.session?.spectators?.size)online.session.broadcastSpectators(globalThis.NightCommunity?.fieldFrame(game),true);}}
    if(type==='message'){
      if(game?.derby?.enhanced&&data?.en==='HOME RUN')return;
      // ABS already presented this exact pitch verdict in the review layer.
@@ -3873,7 +3884,7 @@ const boardSaveKey='nightball.realBoard';
    $('action-label').textContent=def?'PITCH':'SWING';$('action-hint').textContent=def?'離して投球':'離してスイング';$('swing-icon').innerHTML=svg(def?'ball':'bat');
    $('pitch-status').textContent=field?(g.realBoard?'ボールの行方で判定':g.field.throw?'ボールが送球されました':'野手が打球を追っています'):g.phase==='aim'?'球種を選び、コースを指定':g.phase==='pitch'?(def?'投球中 · 打者との勝負':'カーソルをボールのコースへ！'):g.phase==='windup'?'投球モーション…':'次の1球へ';
    g.battingAssist=(g.onlineDerby?online?.derbyConfig?.battingAssist:settings.battingAssist)&&g.career?.difficulty!=='expert';$('game').classList.toggle('batting-touch',!def);$('game').classList.toggle('pitching-touch',def);$('game').classList.toggle('in-play',field);$('thumb-hint').hidden=field||halfDone;$('release-label').textContent=def?'離して投げる':'離して打つ';$('game-canvas').setAttribute('aria-label',def?'球場を押したままコースを狙い、指を離して投球':'球場を押したまま狙い、指を離してスイング');
-   const readOnly=!def,showPitchDeck=!field&&!g.broadcastIntro&&!g.umpireMode&&!g.spectate&&!g.derby&&(def?g.phase==='aim'&&!g.autoDefense:['aim','windup','pitch','miss'].includes(g.phase)&&!g.autoBatting);if(showPitchDeck)renderPitchDirections(g);$('pitch-deck').classList.toggle('opponent-repertoire',readOnly);$('pitch-deck').hidden=!showPitchDeck;$('pitch-types').hidden=false;$('pitch-types').style.setProperty('--pitch-count',g.pitcher.pitches.length);$('pitch-deck-status').textContent=g.phase==='aim'?'コースを狙って離す':g.phase==='windup'?'投球モーション中':g.phase==='pitch'?'投球中':'次の1球へ';$('pitch-types').classList.toggle('four',g.pitcher.pitches.length===4);$('bat-options').hidden=!!g.derby||halfDone||def||!!g.umpireMode||!!g.spectate||!!g.autoBatting;$('ibb').hidden=!g.canIntentionalWalk||onlineInputBlocked();$('bat-options').dataset.batterHand=g.battingHand;document.querySelector('.controls').classList.toggle('defending',def);
+   const readOnly=!def,showPitchDeck=!field&&!g.broadcastIntro&&!g.umpireMode&&!g.spectate&&!g.derby&&(def?g.phase==='aim'&&!g.autoDefense:['aim','windup','pitch','miss'].includes(g.phase)&&!g.autoBatting);if(showPitchDeck)renderPitchDirections(g);$('pitch-deck').classList.toggle('opponent-repertoire',readOnly);$('pitch-deck').hidden=!showPitchDeck;$('pitch-types').hidden=false;$('pitch-types').style.setProperty('--pitch-count',g.pitcher.pitches.length);$('pitch-deck-status').textContent=g.variety?.effects.straight?'直球限定 / LOCK':g.phase==='aim'?'コースを狙って離す':g.phase==='windup'?'投球モーション中':g.phase==='pitch'?'投球中':'次の1球へ';$('pitch-types').classList.toggle('four',g.pitcher.pitches.length===4);$('bat-options').hidden=!!g.derby||halfDone||def||!!g.umpireMode||!!g.spectate||!!g.autoBatting;$('ibb').hidden=!g.canIntentionalWalk||onlineInputBlocked();$('bat-options').dataset.batterHand=g.battingHand;document.querySelector('.controls').classList.toggle('defending',def);
    document.querySelectorAll('[data-pitch]').forEach(b=>{b.classList.toggle('active',def&&b.dataset.pitch===g.pitchType);if(def)b.setAttribute('aria-pressed',String(b.dataset.pitch===g.pitchType));else b.removeAttribute('aria-pressed');b.querySelector('small').textContent=Math.round(NightGame.pitchSpec(g.pitcher,b.dataset.pitch).speed)+'km/h';b.disabled=!def||g.phase!=='aim'||!g.pitcher.pitches.includes(b.dataset.pitch)||!!(g.variantRules&&g.variantRules.noBreaking&&b.dataset.pitch!=='fast');b.hidden=def&&!g.pitcher.pitches.includes(b.dataset.pitch);});
    if(g.derby){g.power=true;g.bunt=false;}
    const power=!!g.power,bunt=!!g.bunt;$('bunt').hidden=g.mode==='derby'||g.realBoard;const stealable=!def&&g.stealAvailable;$('steal').hidden=!stealable;$('steal').classList.toggle('selected',!!g.steal);$('steal').setAttribute('aria-pressed',String(!!g.steal));$('bunt').classList.toggle('selected',bunt);$('bunt').setAttribute('aria-pressed',String(bunt));$('contact').classList.toggle('selected',!power&&!bunt);$('power').classList.toggle('selected',power);$('power').classList.toggle('power-mode',power);$('contact').setAttribute('aria-pressed',String(!power&&!bunt));$('power').setAttribute('aria-pressed',String(power));$('swing').classList.toggle('power-active',power&&!def);updatePad();
@@ -3974,7 +3985,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=288,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=289,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -4379,9 +4390,9 @@ const boardSaveKey='nightball.realBoard';
   const o=online,m=o?.lastEnd;if(!o||!m)return;
   const oppId=o.mySide==='home'?o.awayClub:o.homeClub;
   const mine=o.mySide==='home'?m.hs>m.as:m.as>m.hs,draw=m.as===m.hs;
-  const rec=o.realBoard?null:loadOnlineRecord().byOpponent[oppId];
+  const rec=o.realBoard||o.variety?null:loadOnlineRecord().byOpponent[oppId];
   const offer=o.communityMatch?.tournament?null:o.rematchOffer;
-  modal(`${modalTitle('',o.realBoard?'リアル野球盤 試合終了':'試合終了')}<p class="career-status-line">${m.an} ${m.as} - ${m.hs} ${m.hn}</p><p class="career-status-line">${draw?'引き分け':mine?'あなたの勝利！':'あなたの敗戦'}</p>${rec?`<p class="modal-note">この相手との通算 ${rec.w}勝 ${rec.l}敗 ${rec.d}分</p>`:''}${offer?`<p class="career-status-line">ホストから再戦の申し込みが届きました${offer.swap?'（サイド入替）':''}</p><button class="primary-button" data-action="rematch-accept">再戦する</button><button class="secondary-button" data-action="rematch-decline">見送る</button>`:'<button class="primary-button" data-action="online-exit">ホームへ戻る</button>'}`,'online-result');
+  modal(`${modalTitle('',o.variety?'バラエティ野球 試合終了':o.realBoard?'リアル野球盤 試合終了':'試合終了')}<p class="career-status-line">${m.an} ${m.as} - ${m.hs} ${m.hn}</p><p class="career-status-line">${draw?'引き分け':mine?'あなたの勝利！':'あなたの敗戦'}</p>${o.variety&&game?varietySummaryHTML(m.variety||game.variety,game.teams):''}${rec?`<p class="modal-note">この相手との通算 ${rec.w}勝 ${rec.l}敗 ${rec.d}分</p>`:''}${offer?`<p class="career-status-line">ホストから再戦の申し込みが届きました${offer.swap?'（サイド入替）':''}</p><button class="primary-button" data-action="rematch-accept">再戦する</button><button class="secondary-button" data-action="rematch-decline">見送る</button>`:'<button class="primary-button" data-action="online-exit">ホームへ戻る</button>'}`,'online-result');
  }
  // Online pregame shares the normal match screen, player editor and picker.
  function onlineNormalizeLineup(club,wire){
@@ -4599,8 +4610,19 @@ const boardSaveKey='nightball.realBoard';
      if(modalKind==='online-reconnecting')closeModal(false);onlineTick(g,true);updateUI();return;
     }
     if(sync.recovering)return;
-    if(m.t==='variety-card'||m.t==='variety-ready'||m.t==='variety-hold'){
-     const w=g.variety?.window;if(w&&w.id===m.window&&!sync.lock&&!g.startBlocked&&!g.paused){if(m.t==='variety-card'&&typeof m.id==='string'&&Number.isSafeInteger(m.request)&&m.request>0){w.remoteCommands??=[];if(w.remoteCommands.includes(m.request))return;if(w.remoteCommands.length>=64)return;w.remoteCommands.push(m.request);if(w.holding?.[g.opponentSide])g.varietyUse(g.opponentSide,m.id,m.params&&typeof m.params==='object'?m.params:{});}else if(m.t==='variety-ready')g.varietyReady(g.opponentSide,w.id);else if(m.t==='variety-hold')g.varietyHold(g.opponentSide,w.id);onlineTick(g,true);}return;
+    if(m.t==='variety-inspect'){
+     if(g.variety&&!sync.lock&&!g.startBlocked&&!g.paused&&m.pitchSeq===o.pitchSeq&&m.phase===g.phase&&m.atBat===g.plateAppearanceKey){g.varietyInspect(g.opponentSide);onlineTick(g,true);}return;
+    }
+    if(['variety-card','variety-ready','variety-hold','variety-arm'].includes(m.t)){
+     const w=g.variety?.window,side=g.opponentSide;
+     if(w&&w.id===m.window&&!sync.lock&&!g.startBlocked&&!g.paused){
+      if(['variety-card','variety-arm'].includes(m.t)&&typeof m.id==='string'&&Number.isSafeInteger(m.request)&&m.request>0){
+       w.remoteCommands??=[];if(w.remoteCommands.includes(m.request)||w.remoteCommands.length>=64)return;w.remoteCommands.push(m.request);
+       const ok=!!w.holding?.[side]&&(m.t==='variety-arm'?g.varietyArm(side,m.id):g.varietyUse(side,m.id,m.params&&typeof m.params==='object'?m.params:{}));
+       w.ack[side]={request:m.request,ok};
+      }else if(m.t==='variety-ready')g.varietyReady(side,w.id);else if(m.t==='variety-hold')g.varietyHold(side,w.id);
+      onlineTick(g,true);
+     }return;
     }
     if(m.t==='board-extra'){
      const e=g.boardExtension,side=g.opponentSide;
@@ -5047,12 +5069,18 @@ const boardSaveKey='nightball.realBoard';
  }
  function hideOnlineGuest(){const v=$('online-view');if(v)v.hidden=true;}
  let finalResultState=null;
+ function varietySummaryHTML(v,teams){
+  if(!v)return '';const log=v.log||[],tally=v.tally||{},score=x=>x>0?'+'+x:String(x||0),counts={};
+  for(const event of log)counts[event.id]=(counts[event.id]||0)+1;
+  const star=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+  return `<section class="var-result"><div class="var-result-heading"><small>VARIETY REPORT</small><h3>カードバトルの記録</h3></div><div class="var-result-stats">${['away','home'].map(side=>`<div><b>${uiEscape(teams[side].short)}</b><strong>${log.filter(l=>l.side===side).length}<small> 枚発動</small></strong><span>BET ${score(tally[side]?.bet)}点 · スーパー代走 ${score(tally[side]?.super)}点</span><span>巻き戻し ${tally[side]?.rewind||0}回 · 土下座 ${tally[side]?.bow||0}回</span></div>`).join('')}</div>${star?`<div class="var-result-mvp">${NightVarietyArt.art(star[0])}<span><small>MOST PLAYED CARD</small><b>${varCard(star[0]).name}</b><em>${star[1]}回発動</em></span></div>`:''}<details><summary>カード発動履歴（${log.length}）</summary>${log.slice().reverse().map(l=>`<div class="var-history-row">${NightVarietyArt.art(l.id)}<span><b>${varCard(l.id)?.name||''}${l.clash?' · 相殺':l.combo?' · '+uiEscape(l.combo):''}</b><small>${l.inning}回${l.half==='top'?'表':'裏'}　${uiEscape(teams[l.side].short)}</small></span></div>`).join('')||'<p>発動なし</p>'}</details></section>`;
+ }
  function showFinalResult(){
   const s=finalResultState;if(!s||s.g!==game)return;
   const {g,report,title,newDistance,tab}=s;
   const tabs=[['summary','試合結果'],['away',g.teams.away.short],['home',g.teams.home.short]];
-  const body=tab==='summary'?resultHighlightsHTML(report):playerBoxHTML(report,tab);
-  modal(`${modalTitle('',g.realBoard?'リアル野球盤 試合終了':'試合終了',false)}${finalScoreCard(report,g.userSide)}<div class="segmented ui-result-tabs" role="group">${tabs.map(([key,label])=>`<button data-final-tab="${key}" aria-pressed="${tab===key}" class="${tab===key?'active':''}">${label}</button>`).join('')}</div><div class="ui-result-body">${body}</div>${g.umpireMode?umpireResultHTML(g):''}${newDistance?'<div class="new-best">最長飛距離を更新</div>':''}${g.onlineGame&&online?.role==='host'?onlineRematchButtons():''}<div class="ui-action-dock"><button class="secondary-button" data-action="home">ホームへ戻る</button><button class="primary-button" data-action="${g.umpireMode?'umpire-restart':'restart'}">${g.umpireMode?'もう一度審判する':'もう一度プレイ'}</button></div>`,'result');
+  const body=tab==='summary'?varietySummaryHTML(g.variety,g.teams)+resultHighlightsHTML(report):playerBoxHTML(report,tab);
+  modal(`${modalTitle('',g.variety?'バラエティ野球 試合終了':g.realBoard?'リアル野球盤 試合終了':'試合終了',false)}${finalScoreCard(report,g.userSide)}<div class="segmented ui-result-tabs" role="group">${tabs.map(([key,label])=>`<button data-final-tab="${key}" aria-pressed="${tab===key}" class="${tab===key?'active':''}">${label}</button>`).join('')}</div><div class="ui-result-body">${body}</div>${g.umpireMode?umpireResultHTML(g):''}${newDistance?'<div class="new-best">最長飛距離を更新</div>':''}${g.onlineGame&&online?.role==='host'?onlineRematchButtons():''}<div class="ui-action-dock"><button class="secondary-button" data-action="home">ホームへ戻る</button><button class="primary-button" data-action="${g.umpireMode?'umpire-restart':'restart'}">${g.umpireMode?'もう一度審判する':'もう一度プレイ'}</button></div>`,'result');
  }
  function finish(g){
    djFinal(g);
@@ -5106,7 +5134,7 @@ const boardSaveKey='nightball.realBoard';
  }
  const types=NightGame.TYPES;
  function renderPitchDirections(g){
-  const key=(g.realBoard?'board/':'')+NightPlayers.ratingVersion+'/'+g.pitcher.id+'/'+g.pitcher.hand+'/'+g.pitcher.pitches.join(',');if($('pitch-types').dataset.key===key)return;$('pitch-types').dataset.key=key;
+  const key=(g.realBoard?'board/':'')+(g.variety?.effects.straight?'straight/':'')+NightPlayers.ratingVersion+'/'+g.pitcher.id+'/'+g.pitcher.hand+'/'+g.pitcher.pitches.join(',');if($('pitch-types').dataset.key===key)return;$('pitch-types').dataset.key=key;
   // v179: Power Pro style pitch picker, following the reference
   // layout the user supplied. A ball sits at the centre; around it,
   // one chunky blue arrow marker per pitch points in that pitch's
@@ -5139,7 +5167,7 @@ const boardSaveKey='nightball.realBoard';
   // v183: pitchSpec scales every break by 1.3, so the level divisor
   // grows by the same factor (18 -> 23.4) and a level keeps meaning
   // exactly what it meant before the break rebalance.
-  const items=g.pitcher.pitches.map(id=>{const p=NightGame.pitchSpec(g.pitcher,id),dx=p.bx*flip,dy=p.by;return{id,p,dx,dy,level:Math.max(1,Math.min(7,Math.round(Math.hypot(p.bx,p.by)*82/23.4)))};});
+  const items=(g.variety?.effects.straight?['fast']:g.pitcher.pitches).map(id=>{const p=NightGame.pitchSpec(g.pitcher,id),dx=p.bx*flip,dy=p.by;return{id,p,dx,dy,level:Math.max(1,Math.min(7,Math.round(Math.hypot(p.bx,p.by)*82/23.4)))};});
   const fast=items.find(i=>i.id==='fast');
   const breaking=items.filter(i=>i.id!=='fast').sort((a,b)=>orderIds.indexOf(a.id)-orderIds.indexOf(b.id));
   const W=264,CX=W/2,PW=96,PH=38;
