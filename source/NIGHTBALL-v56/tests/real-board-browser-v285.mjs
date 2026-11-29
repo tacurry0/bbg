@@ -51,6 +51,7 @@ try{
  await host.waitForFunction(()=>!!document.querySelector('#game-canvas')?.dataset.graphics,null,{timeout:30000});await observe(host);await host.locator('[data-mode="board"]').tap({timeout:30000});
  await host.locator('[data-action="board-start"]').waitFor();
  assert.equal(await host.locator('.rb-preview svg').count(),1);
+ assert.doesNotMatch(await host.locator('#modal-content').innerText(),/土下座|延長/);
  const preview=await host.locator('.rb-preview svg').boundingBox();assert(preview.width>280&&preview.height>160,JSON.stringify(preview));
  const footer=await host.locator('[data-action="board-start"]').boundingBox();assert(footer.y+footer.height<=844);
  await host.screenshot({path:resolve(shots,'real-board-v285-setup.png')});
@@ -101,6 +102,17 @@ try{
  await Promise.all([host,guest].map(p=>p.waitForFunction(()=>__boardGame.phase==='change'&&__boardGame.boardExtensionUsed&&__boardGame.inning===__boardGame.totalInnings,null,{timeout:90000})));
  assert.equal(await host.evaluate(()=>__boardGame.inning),await guest.evaluate(()=>__boardGame.inning));
  await host.screenshot({path:resolve(shots,'real-board-v285-host.png')});await guest.screenshot({path:resolve(shots,'real-board-v285-guest.png')});
+ // Force the rare roll at a second decisive result, with the guest now losing.
+ const firstExtra=await host.evaluate(()=>__boardGame.inning);
+ await host.evaluate(()=>{const g=__boardGame;g.inning=g.totalInnings;g.half='bottom';g.homeScore=g.userSide==='home'?4:3;g.awayScore=g.userSide==='away'?4:3;const random=Math.random;try{Math.random=()=>0;g.finish();}finally{Math.random=random;}});
+ await guest.locator('[data-extra="request"][data-accept="true"]').click({timeout:30000});
+ await host.locator('[data-extra="respond"][data-accept="true"]:not([disabled])').waitFor({timeout:30000});
+ assert.match(await host.locator('[data-extra="respond"][data-accept="true"]').innerText(),/再延長/);
+ assert.equal(await guest.evaluate(()=>__boardGame.boardExtension.round),2);
+ await host.locator('[data-extra="respond"][data-accept="true"]').click();
+ await Promise.all([host,guest].map(p=>p.waitForFunction(n=>__boardGame.phase==='change'&&__boardGame.inning===n&&!__boardGame.boardEncorePending,firstExtra+1,{timeout:90000})));
+ console.log('PASS v286 rare encore: guest requests, host approves, both enter the next inning.');
+
  assert.deepEqual(errors,[]);console.log('PASS v285 browser: mobile pregame, real load barrier, CPU, online two-peer preparation, dogeza accept and extra inning.');
  await ctx.close();
 }catch(e){for(const ctx of browser?.contexts()||[])for(const [i,p] of ctx.pages().entries()){try{console.error('browser diagnostics',i,await p.evaluate(()=>({status:document.querySelector('.pf-online-status')?.textContent,modal:document.querySelector('#modal-content')?.dataset.kind,load:document.querySelector('#loading-label')?.textContent,game:window.__boardGame&&{phase:__boardGame.phase,blocked:__boardGame.startBlocked,time:__boardGame.phaseTime,ext:__boardGame.boardExtension}})));await p.screenshot({path:resolve(shots,'real-board-v285-error-'+i+'.png')});}catch{}}throw e;}finally{await browser?.close();await new Promise(r=>server.close(r));}

@@ -2,6 +2,7 @@
 (()=>{
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=(a,b)=>a+Math.random()*(b-a);
+const BOARD_ENCORE_CHANCE=.10;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const TYPES=[
  {id:'fast',name:'ストレート',short:'直球',speed:148,bx:0,by:-.10,cost:1.2,spin:2250},
@@ -601,7 +602,10 @@ window.NightGame=class NightGame{
    state=this.migrateForeignMatch(state,options.clubs);
   }else if(!['match','pennant'].includes(state.mode))return null;
   const career=state.career;
-  const g=Object.create(NightGame.prototype);Object.assign(g,state);g.emit=emit;g.paused=false;g.touch=null;g.userHome ??= true;
+  const g=Object.create(NightGame.prototype);Object.assign(g,state);
+  // v285 mid-extension saves predate the one-shot encore flag.
+  if(g.realBoard)g.boardEncorePending??=!!(g.boardExtensionUsed&&!g.boardExtension&&!(['ended','cinematic'].includes(g.phase)));
+  g.emit=emit;g.paused=false;g.touch=null;g.userHome ??= true;
   if(options.worldMusic)g.worldMusic=options.worldMusic;
   if(career)Object.assign(career,{presentation:options.career.presentation??career.presentation,shortIntro:options.career.shortIntro??career.shortIntro,
    weakSchool:career.weakSchool??options.career.weakSchool,teamSeed:career.teamSeed??options.career.teamSeed});
@@ -1536,7 +1540,7 @@ window.NightGame=class NightGame{
   // the visible pitch, while a new phase starts on its authoritative time.
   this._ptBase=samePhase&&!s.lock?Math.max(s.pt,Math.min(this.phaseTime,s.pt+80)):s.pt;this._ptAt=now;
   this.phaseTime=this._ptBase;
-  this.phase=s.phase;this.boardExtension=s.boardExtension||null;this.boardExtensionUsed=!!s.boardExtensionUsed;this.boardScheduledInnings=s.boardScheduledInnings??this.totalInnings;if(Number.isInteger(s.totalInnings))this.totalInnings=s.totalInnings;this.broadcastCut=s.cut||null;this.inning=s.inning;this.half=s.half;
+  this.phase=s.phase;this.boardExtension=s.boardExtension||null;this.boardExtensionUsed=!!s.boardExtensionUsed;this.boardEncorePending=!!s.boardEncorePending;this.boardScheduledInnings=s.boardScheduledInnings??this.totalInnings;if(Number.isInteger(s.totalInnings))this.totalInnings=s.totalInnings;this.broadcastCut=s.cut||null;this.inning=s.inning;this.half=s.half;
   this.outs=s.outs;this.balls=s.balls;this.strikes=s.strikes;
   this.homeScore=s.hs;this.awayScore=s.as;this.home=s.home;this.away=s.away;
   this.homeHits=s.hh;this.awayHits=s.ah;this.homeErrors=s.he;this.awayErrors=s.ae;
@@ -3170,7 +3174,7 @@ window.NightGame=class NightGame{
   this.finish();return true;
  }
  // In a real-board match a decision is provisional until the losing side
- // declines, the winner refuses, or the single permitted extension ends.
+ // declines, the winner refuses, or the extension opportunities are exhausted.
  boardRequest(side,ask){
   const e=this.boardExtension;if(this.mirror||this.startBlocked||this.phase!=='board-extension'||e?.stage!=='offer'||e.loser!==side)return false;
   this.boardExtensionUsed=true;e.stage=ask?'request':'declined';e.reason=ask?null:'no-request';this.phaseTime=0;this.notify();return true;
@@ -3196,6 +3200,8 @@ window.NightGame=class NightGame{
    else if(this.phaseTime>=30000)this.boardRespond(e.winner,false,'timeout');
   }else if(this.phaseTime>=1800){
    if(e.stage==='accepted'){
+    // Only accepting the first request unlocks a single future encore roll.
+    this.boardEncorePending=e.round!==2;
     this.beginBoardExtraInning();
    }else{this.boardExtension=null;this.finish();}
   }
@@ -3209,11 +3215,20 @@ window.NightGame=class NightGame{
     this.boardExtension=null;this.halfBreak={...endedHalf,nextInning:this.inning,nextHalf:'top'};this.seedHalf();this.setPhase('change');
     this.message('EXTENSION',this.inning+'回 表','延長1イニング開始');this.notify();
  }
- finish(){if(this.phase==='ended'||this.phase==='cinematic'||this.boardExtension)return;
+ finish(){if(this.phase==='ended'||this.phase==='cinematic'||this.boardExtension||this.realBoard&&this.mirror)return;
   if(this.realBoard&&this.homeScore===this.awayScore){this.beginBoardExtraInning();return;}
-  if(this.realBoard&&!this.boardExtensionUsed&&this.homeScore!==this.awayScore){
-   const winner=this.homeScore>this.awayScore?'home':'away';
-   this.boardExtension={id:this.inning+':'+this.homeScore+':'+this.awayScore,stage:'offer',winner,loser:winner==='home'?'away':'home'};this.touch=null;this.setPhase('board-extension');this.notify();return;
+  if(this.realBoard){
+   let round=this.boardExtensionUsed?0:1;
+   // Ties were handled above. Roll once, at the next decisive result after
+   // an accepted first request. The host alone decides; mirrors receive it.
+   if(this.boardEncorePending){
+    this.boardEncorePending=false;
+    if(Math.random()<BOARD_ENCORE_CHANCE)round=2;
+   }
+   if(round){
+    const winner=this.homeScore>this.awayScore?'home':'away';
+    this.boardExtension={id:this.inning+':'+this.homeScore+':'+this.awayScore,round,stage:'offer',winner,loser:winner==='home'?'away':'home'};this.touch=null;this.setPhase('board-extension');this.notify();return;
+   }
   }
 if(this.liveCutsEnabled&&this.walkoffWin&&!this._walkoffCutDone&&this.startBroadcastCut('walkoff',{side:'home',playerId:this.batter.id,name:this.batter.name},2200))return;delete this.pendingWorldBatting;this.setPhase('ended');this.emit('end',this);}
 };
