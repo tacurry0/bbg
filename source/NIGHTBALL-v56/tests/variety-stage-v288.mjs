@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.min.js';
+import {renderVarietyStage} from '../dist/variety-stage.js';
+const positions=[['P',0,18.4],['C',0,-1.45],['1B',19,23],['2B',12,45],['SS',-12,45],['3B',-19,23],['LF',-50,65],['CF',0,80],['RF',50,65]];
+const actor=()=>({root:new T.Group(),shadow:new T.Group()});
+const s={scene:new T.Scene(),basePads:[[new T.Object3D()]],varietyDirt:new T.Object3D(),fielders:Array.from({length:11},actor),runners:Array.from({length:4},actor),batter:actor(),animatePlayer(a,x,z){a.root.position.set(x,0,z);a.root.visible=true;}};
+const b=[{x:0,y:0},{x:19.4,y:19.4},{x:0,y:38.8},{x:-19.4,y:19.4},{x:0,y:0}];
+const g={constructor:{positions:()=>positions},phase:'variety-window',phaseTime:475,park:{id:'test'},baseCoords:b,bases:[true,true,true],baseIds:['p1','p2','p3'],varietyFieldPositions:[...positions,['V:a',20,45],['V:b',-20,45]],variety:{effects:{},window:{id:1,revealUntil:950},last:{window:1,id:'loaded'}}};
+renderVarietyStage(s,g,475);assert(s.varietyFx3d.rings.every(r=>r.visible));assert(s.runners[0].root.position.x>0);
+g.variety.effects={far:true};g.variety.last.id='far';g.baseCoords=[b[0],{x:38.8,y:38.8},...b.slice(2)];renderVarietyStage(s,g,475);assert(s.basePads[0][0].position.x>19.4&&s.basePads[0][0].position.x<38.8);assert(s.varietyFx3d.arrows.every(a=>a.visible));
+g.variety.effects={reverse:true};g.variety.last.id='reverse';g.baseCoords=[b[0],b[3],b[2],b[1],b[4]];renderVarietyStage(s,g,475);assert(s.varietyFx3d.arrows.every(a=>a.geometry.attributes.position.count===6));
+g.variety.effects={all:[]};g.variety.last.id='all';renderVarietyStage(s,g,475);assert(s.fielders[9].root.visible);assert(s.fielders[9].root.position.z>4);
+g.variety.effects={super:{id:'p3',paid:false}};g.variety.last.id='super';renderVarietyStage(s,g,475);assert(s.varietyFx3d.halo.visible);assert.equal(s.varietyFx3d.halo.position.x,b[1].x);
+g.variety.last={window:1,id:'rewind',detail:[16,70,2]};renderVarietyStage(s,g,475);assert(s.varietyFx3d.rewind.visible&&s.varietyFx3d.trail.visible);
+renderVarietyStage(s,{variety:null},0);assert(!s.varietyFx3d.group.visible);
+console.log('PASS v288 stadium: card-driven geometry, animated base, route arrows, runner halos, fielders, rewind and normal-mode isolation.');
