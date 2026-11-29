@@ -12,5 +12,6 @@ g.variety.effects={reverse:true};g.variety.last.id='reverse';g.baseCoords=[b[0],
 g.variety.effects={all:[]};g.variety.last.id='all';renderVarietyStage(s,g,475);assert(s.fielders[9].root.visible);assert(s.fielders[9].root.position.z>4);
 g.variety.effects={super:{id:'p3',paid:false}};g.variety.last.id='super';renderVarietyStage(s,g,475);assert(s.varietyFx3d.halo.visible);assert.equal(s.varietyFx3d.halo.position.x,b[1].x);
 g.variety.last={window:1,id:'rewind',detail:[16,70,2]};renderVarietyStage(s,g,475);assert(s.varietyFx3d.rewind.visible&&s.varietyFx3d.trail.visible);
+g.variety.last={window:1,id:'rewind',detail:[[[0,17,2],[[2,10,30]]],[[6,43,5],[[2,14,40]]],[[14,80,3],[[2,20,55]]]]};g.phaseTime=475;renderVarietyStage(s,g,475);assert.equal(s.varietyFx3d.trail.position.x,6);assert.equal(s.varietyFx3d.trail.position.z,43);assert.equal(s.fielders[2].root.position.x,14);
 renderVarietyStage(s,{variety:null},0);assert(!s.varietyFx3d.group.visible);
 console.log('PASS v288 stadium: card-driven geometry, animated base, route arrows, runner halos, fielders, rewind and normal-mode isolation.');

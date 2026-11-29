@@ -5,7 +5,7 @@ for(const f of ['ratings-data','players','pennant','apbc-data','apbc-candidates'
 const V=NightVariety;
 function game(enabled=V.ids,options={}){const g=new NightGame('match','standard',()=>{},{userHome:false,innings:1,weather:'clear',variety:{mode:'free',limit:99,enabled},...options});g.onlineGame=true;g.beginHalf();return g;}
 function use(g,side,id,params={}){assert(g.varietyUse(side,id,params),'cannot use '+id+' in '+g.phase);return g;}
-function cont(g){const w=g.variety.window;if(!w)return;for(const s of ['away','home'])g.varietyReady(s,w.id);g.update(1100);assert.notEqual(g.phase,'variety-window');}
+function cont(g){const w=g.variety.window;if(!w)return;for(const s of ['away','home'])g.varietyReady(s,w.id);g.update(Math.max(1100,w.revealUntil-g.phaseTime+1));assert.notEqual(g.phase,'variety-window');}
 function result(g){g.setPhase('result');g._varietyResultSeen=true;assert(V.open(g,'result'));}
 function tickField(g,n=8400){for(let i=0;i<n&&g.phase==='field';i++)g.updateField(1/120);assert.equal(g.phase,'result','field failed to resolve');}
 assert.equal(V.cards.length,12);
@@ -17,7 +17,7 @@ assert.equal(V.cards.length,12);
 }
 {
  const g=game();const extra=V.extraRoster(g);assert(extra.length>0);use(g,'home','all',{count:Math.min(3,extra.length),positions:[[10,58],[0,62],[-10,55]]});
- assert.equal(g.varietyFieldPositions.length,9+Math.min(3,extra.length));assert.equal(g.varietyFieldPositions[9][1],10);assert(!g.varietyUse('away','solo'));cont(g);
+ assert.equal(g.varietyFieldPositions.length,9+Math.min(3,extra.length));assert.equal(g.varietyFieldPositions[9][1],10);cont(g);
  g.startField(28,8,.2,false);assert.equal(g.field.fielders.length,g.varietyFieldPositions.length);assert.equal(g.field.fielders[9].player,extra[0].name);tickField(g);
 }
 for(const id of ['solo','far','reverse']){

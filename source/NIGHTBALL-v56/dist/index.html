@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="./arcade.css?v=269">
 <link rel="stylesheet" href="./festival.css?v=279">
 <link rel="stylesheet" href="./real-board.css?v=285">
-<link rel="stylesheet" href="./variety.css?v=288">
+<link rel="stylesheet" href="./variety.css?v=289">
   <link rel="stylesheet" href="./player-directory.css?v=1">
   <link rel="stylesheet" href="./career.css?v=56">
   <link rel="stylesheet" href="./career-world.css?v=251">
@@ -162,7 +162,8 @@
   <main id="game" class="game-screen" hidden>
 
     <div class="game-topline"><div id="inning-label">1回ウラ</div><div id="count" class="count"></div><div class="base-display" id="bases" aria-label="走者なし"><i></i><i></i><i></i></div></div>
-    <div class="game-stage" id="stage"><section id="live-cut" class="live-cut" aria-label="試合中の演出" hidden><button type="button">スキップ ›</button><div class="lc-caption"><span class="lc-tag"></span><strong class="lc-name"></strong><small class="lc-detail"></small></div><div class="lc-progress"><i></i></div></section><section id="match-intro" class="match-intro" aria-label="試合開始演出" hidden><div class="mi-top"><span class="mi-kicker"></span><button type="button">スキップ ›</button></div><div class="mi-content"></div><div class="mi-progress"><i></i></div></section><div class="scoreboard" id="scoreboard"></div><div id="variety-bar" hidden></div><div id="variety-deal" hidden aria-hidden="true"></div><div id="variety-fx" hidden aria-hidden="true"></div><section id="variety-window" hidden aria-label="カード選択"></section><canvas id="game-canvas" tabindex="0" aria-label="押したまま狙い、離すとスイングまたは投球"></canvas><canvas id="rain-overlay" class="rain-overlay" aria-hidden="true" hidden></canvas><div id="hr-celebration" class="hr-celebration" hidden aria-hidden="true"><i class="hr-fw f1"></i><i class="hr-fw f2"></i><i class="hr-fw f3"></i><strong>ホームラン！</strong><span id="hr-distance"></span></div>
+    <div id="variety-bar" role="group" aria-label="バラエティのカード操作" hidden></div>
+    <div class="game-stage" id="stage"><section id="live-cut" class="live-cut" aria-label="試合中の演出" hidden><button type="button">スキップ ›</button><div class="lc-caption"><span class="lc-tag"></span><strong class="lc-name"></strong><small class="lc-detail"></small></div><div class="lc-progress"><i></i></div></section><section id="match-intro" class="match-intro" aria-label="試合開始演出" hidden><div class="mi-top"><span class="mi-kicker"></span><button type="button">スキップ ›</button></div><div class="mi-content"></div><div class="mi-progress"><i></i></div></section><div class="scoreboard" id="scoreboard"></div><div id="variety-deal" hidden aria-hidden="true"></div><div id="variety-fx" hidden aria-hidden="true"></div><section id="variety-window" hidden aria-label="カード選択"></section><canvas id="game-canvas" tabindex="0" aria-label="押したまま狙い、離すとスイングまたは投球"></canvas><canvas id="rain-overlay" class="rain-overlay" aria-hidden="true" hidden></canvas><div id="hr-celebration" class="hr-celebration" hidden aria-hidden="true"><i class="hr-fw f1"></i><i class="hr-fw f2"></i><i class="hr-fw f3"></i><strong>ホームラン！</strong><span id="hr-distance"></span></div>
       <button id="player-card" type="button" class="hud-player-card hud-batter" aria-label="打者の能力を見る"></button>
       <button id="pitcher-card" type="button" class="hud-player-card hud-pitcher" aria-label="投手の能力を見る"></button>
       <div class="pitch-meta-hud">
@@ -230,7 +231,7 @@
 </div>
   <button id="replay-skip" class="replay-skip" data-replay-hint="タップで走塁をスキップ" aria-label="リプレイをスキップ" type="button" hidden></button>
 <script defer src="./i18n-catalog.js?v=228"></script>
-<script defer src="./release-notes.js?v=288"></script>
+<script defer src="./release-notes.js?v=289"></script>
 <script defer src="./i18n.js?v=1"></script>
 <script defer src="./ratings-data.js?v=56"></script>
 <script defer src="./pitching-expansion-2026.js?v=196"></script>
@@ -269,9 +270,9 @@
 <script defer src="./derby.js?v=280"></script>
 <script defer src="./match-ready.js?v=285"></script>
 <script defer src="./real-board.js?v=285"></script>
-<script defer src="./variety.js?v=288"></script>
-<script defer src="./variety-art.js?v=288"></script>
-<script defer src="./game.js?v=288"></script>
+<script defer src="./variety.js?v=289"></script>
+<script defer src="./variety-art.js?v=289"></script>
+<script defer src="./game.js?v=289"></script>
 <script defer src="./career-leagues.js?v=56"></script>
 <script defer src="./career-development.js?v=57"></script>
 <script defer src="./career-life.js?v=56"></script>
@@ -288,7 +289,7 @@
 <script defer src="./career-world.js?v=251"></script>
 <script defer src="./career-world-slots.js?v=90"></script>
 <script defer src="./career-world-view.js?v=251"></script>
-<script defer src="./renderer.js?v=288"></script>
+<script defer src="./renderer.js?v=289"></script>
 <script defer src="./squad.js?v=56"></script>
 <script defer src="./pwa-update.js?v=2"></script>
 <script defer src="./online-config.js?v=272"></script>
@@ -298,7 +299,7 @@
 <script defer src="./online-community.js?v=284"></script>
 <script defer src="./online-derby.js?v=285"></script>
 <script defer src="./home-motion.js?v=278"></script>
-<script type="module" src="./app.js?v=288"></script>
+<script type="module" src="./app.js?v=289"></script>
 </body>
 </html>
 

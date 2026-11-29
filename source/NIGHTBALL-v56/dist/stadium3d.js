@@ -1,4 +1,4 @@
-import {renderVarietyStage} from './variety-stage.js?v=288';
+import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=289';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=285';
 import {styleMochi,mochiExpression} from './mochi-model.js?v=283';
 import { renderFestivalStage } from './festival-stage.js?v=279';
@@ -11,7 +11,7 @@ import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v
 import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=74';
 import { decorateProStadium, proOverview } from './pro-stadiums.js?v=75';
 import { applyParkLighting, gameLightingMode, usesDayLight } from './game-lighting.js?v=74';
-import { drawVenueVision } from './venue-vision.js?v=266';
+import { drawVenueVision } from './venue-vision.js?v=289';
 import { loadMatchModel } from './match-models.js?v=56';
 import { buildPremiumPark, decorateChibiPlayer } from './stadium-premium.js?v=261';
 import {
@@ -641,6 +641,7 @@ export class StadiumRenderer {
    return;
   }
   const c=this.boardCanvas.getContext('2d'),w=1024;
+  if(drawVarietyVision(c,g,w,448)){this.boardTexture.needsUpdate=true;return;}
   const label=value=>globalThis.NightI18n?.text(value)??value;
   const bg=c.createLinearGradient(0,0,0,448);
   bg.addColorStop(0,this.customBoardStyle==='classic'?'#4d4637':'#071320');bg.addColorStop(1,this.customBoardStyle==='classic'?'#28291f':'#040b14');
@@ -1482,7 +1483,7 @@ export class StadiumRenderer {
    g.homeHits,g.awayHits,g.homeErrors,g.awayErrors,g.home?.join(','),g.away?.join(','),g.park.id,g.derby?.turnHR,g.derby?.streak,g.derby?.enhanced&&g.phase==='result'&&g.hit?.kind==='hr'?Math.floor(g.phaseTime/200):0,
    ...((g.park.pro||VENUE_VISION_PARKS.has(g.park.id))?[g.balls,g.strikes,g.outs,g.batter.id,g.pitcher.id,
     g.pitchingStats?.[g.pitcher.id]?.pitches,g.lineups.away.map(p=>p.id).join(','),g.lineups.home.map(p=>p.id).join(',')]:[])].join('/'):'hero';
-  const boardCall=g?.phase==='cinematic'?g.broadcastCut?.kind:g?.phase==='result'?(g.pitch?.strikeCelebration?'strikeout':g?.hit?.kind):g?.pitch?.speed?Math.round(g.pitch.speed):null;
+  const boardCall=varietyVisionCard(g)?'variety/'+g.variety.last.serial:g?.phase==='cinematic'?g.broadcastCut?.kind:g?.phase==='result'?(g.pitch?.strikeCelebration?'strikeout':g?.hit?.kind):g?.pitch?.speed?Math.round(g.pitch.speed):null;
   const language=globalThis.NightI18n?.language;
   if(this.boardKey!==boardKey||this.boardCall!==boardCall||this.boardLanguage!==language){
    this.drawBoard(g);this.boardKey=boardKey;this.boardCall=boardCall;this.boardLanguage=language;
@@ -1587,7 +1588,7 @@ export class StadiumRenderer {
   this.vfx?.update(g,time,field);
   if(this.lightGlows?.length&&this.lightsLit){
    const hrShow=g&&(g.hit?.kind==='hr'||g.field?.outcome==='hr');
-   const pulse=hrShow&&time>0?.50+.22*Math.sin(time*.018):.48;
+   const card=varietyVisionCard(g);const pulse=card?.id? .67+.20*Math.sin(time*.018):hrShow&&time>0?.50+.22*Math.sin(time*.018):.48;
    for(const lg of this.lightGlows)lg.material.opacity=pulse;
   }
   if(g?.phase==='result'&&g.pitch?.strikeCelebration)mochiExpression(this,this.batter,'sad');
