@@ -19,6 +19,7 @@
   rect('net-left','groundout',-21,28,9,1.2,3.5),rect('net-short','groundout',-12,42,9,1.2,3.5),
   rect('net-second','groundout',12,42,9,1.2,3.5),rect('net-right','groundout',21,28,9,1.2,3.5)
  ];
+ const machineTarget=rect('pitch-machine','groundout',0,18.4,3.6,2.2,3.1);
  const pitchDetails={fast:{speed:140},twoseam:{speed:160},slowball:{speed:90},curve:{speed:110},fork:{speed:125},slider:{speed:130}};
  for(const [id,d] of Object.entries(pitchDetails)){d.measuredAverage=d.speed;if(id==='twoseam')d.label='高速ストレート';}
  const pitches=Object.keys(pitchDetails);
@@ -46,7 +47,7 @@
  }
  function contact(p,q,stadium,bounced){
   let best=null;
-  for(const r of targets){const t=boxTime(p,q,r);if(t!==null&&(!best||t<best.t))best={...r,t,point:point(p,q,t),source:'target'};}
+  for(const r of [machineTarget,...targets]){const t=boxTime(p,q,r);if(t!==null&&(!best||t<best.t))best={...r,t,point:point(p,q,t),source:r===machineTarget?'machine':'target'};}
   const t=wallTime(p,q,stadium);
   if(t!==null&&(!best||t<best.t)){
    const v=point(p,q,t),a=Math.atan2(v.x,v.y);
@@ -66,5 +67,5 @@
   if(next<=.16){b.vx=b.vy=b.vz=b.z=0;return true;}
   b.vx*=next/v;b.vy*=next/v;return false;
  }
- globalThis.NightRealBoard={kinds,panels,zones,targets,pitches,machine,park,fair,inside,ground,panelAt,contact,stop,settle};
+ globalThis.NightRealBoard={kinds,panels,zones,targets,machineTarget,pitches,machine,park,fair,inside,ground,panelAt,contact,stop,settle};
 })();

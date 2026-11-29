@@ -1,0 +1,32 @@
+name: Real board readiness and extension
+on:
+  pull_request:
+    paths:
+      - 'source/NIGHTBALL-v56/dist/**'
+      - 'source/NIGHTBALL-v56/tests/real-board-*-v28*'
+      - '.github/workflows/real-board-v285.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-board:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: source/NIGHTBALL-v56
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/real-board-v284.cjs && node tests/real-board-v285.cjs
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/real-board-browser-v285.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-board-v285-screenshots
+          path: source/NIGHTBALL-v56/tests/screenshots/real-board-v285-*.png
+          if-no-files-found: ignore
