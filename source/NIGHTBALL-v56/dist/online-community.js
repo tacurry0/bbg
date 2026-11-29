@@ -39,7 +39,7 @@ function ratedResult(p,op,result){
  return {...p,rating:Math.max(100,Math.min(4000,p.rating+Math.round(32*(actual-expected)))),games:p.games+1,w:p.w+(result==='win'),l:p.l+(result==='loss'),d:p.d+(result==='draw'),streak:result==='draw'?0:result==='win'?Math.max(0,p.streak)+1:Math.min(0,p.streak)-1};
 }
 function safeRoom(v,owner){
- if(!v||!validCode(v.code)||!['waiting','full','playing'].includes(v.status)||!['match','derby'].includes(v.mode))return null;
+ if(!v||!validCode(v.code)||!['waiting','full','playing'].includes(v.status)||!['match','derby','board'].includes(v.mode))return null;
  return {code:v.code,owner:owner.id,host:owner.name,guest:cleanName(v.guest),club:cleanName(v.club),mode:v.mode,status:v.status,innings:[3,5,9].includes(v.innings)?v.innings:5,watch:v.watch===true&&v.mode==='match',rated:v.rated===true&&v.mode==='match'};
 }
 function newTournament(owner,name,size,id=token()){
@@ -257,7 +257,7 @@ function button(label,action,id='',kind='',disabled=false){return '<button type=
 function empty(s){return '<p class="cl-empty">'+t(s)+'</p>';}
 function roomRow(r){
  const friend=state().friends.some(f=>f.id===r.owner);
- return '<article class="cl-row"><div><b>'+esc(r.host)+(friend?' ★':'')+'</b><small>'+esc(r.club)+' · '+(r.mode==='derby'?'HR':r.innings+t('回'))+' · '+t(r.status==='playing'?'試合中':r.status==='full'?'準備中':'募集中')+(r.rated?' · '+t('参考レート対象'):'')+'</small></div><div>'+ (r.status==='waiting'?button('参加','join-room',r.code,'primary'):r.watch&&r.status==='playing'?button('観戦','watch',r.code,'primary'):t('対戦中'))+'</div></article>';
+ return '<article class="cl-row"><div><b>'+esc(r.host)+(friend?' ★':'')+'</b><small>'+esc(r.club)+' · '+(r.mode==='derby'?'HR':r.mode==='board'?t('リアル野球盤')+' · '+r.innings+t('回'):r.innings+t('回'))+' · '+t(r.status==='playing'?'試合中':r.status==='full'?'準備中':'募集中')+(r.rated?' · '+t('参考レート対象'):'')+'</small></div><div>'+ (r.status==='waiting'?button('参加','join-room',r.code,'primary'):r.watch&&r.status==='playing'?button('観戦','watch',r.code,'primary'):t('対戦中'))+'</div></article>';
 }
 function renderRooms(){
  const rooms=snapshot.rooms.filter(r=>r.owner!==profile().id);

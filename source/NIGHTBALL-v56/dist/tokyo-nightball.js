@@ -152,7 +152,7 @@ export function tokyoDerbyCrowd(renderer,model){
 export function updateTokyoDerbyCrowd(renderer,g){
   const state=instances.get(renderer);
   if(!state?.model?.visible||renderer.parkKey!=='tokyo-dome')return;
-  if(!g?.derby){if(state.derbyCrowd)state.derbyCrowd.mesh.visible=false;delete renderer.canvas.dataset.spectatorModel;return;}
+  if(!g?.derby&&!g?.realBoard){if(state.derbyCrowd)state.derbyCrowd.mesh.visible=false;delete renderer.canvas.dataset.spectatorModel;return;}
   state.derbyCrowd||=tokyoDerbyCrowd(renderer,state.model);const crowd=state.derbyCrowd;if(!crowd)return;
   crowd.mesh.visible=true;renderer.canvas.dataset.spectators=String(crowd.rows.length);
   renderer.canvas.dataset.spectatorModel='tokyo-dome-real';
