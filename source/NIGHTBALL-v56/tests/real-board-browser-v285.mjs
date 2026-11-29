@@ -45,6 +45,18 @@ try{
  const observe=async(page,hold=false)=>page.evaluate(async hold=>{
    const {StadiumRenderer}=await import('./stadium3d.js?v=285'),original=StadiumRenderer.prototype.prepareMatch;
    StadiumRenderer.prototype.prepareMatch=async function(g,retry){window.__boardGame=g;await original.call(this,g,retry);if(hold)await new Promise(r=>window.__releaseLoad=r);};
+   // Two software-WebGL pages can starve the mock transport on CI. Keep the
+   // actual preparation render and a real frame per ceremony stage, but cap
+   // online redraws after loading so network heartbeat and input stay responsive.
+   const render=StadiumRenderer.prototype.render;
+   StadiumRenderer.prototype.render=function(g,time){
+    if(g?.onlineGame&&g.realBoard&&!g.startBlocked){
+     const now=performance.now(),key=g.phase+'/'+g.boardExtension?.id+'/'+g.boardExtension?.stage;
+     if(this.__qaRenderKey===key&&now-(this.__qaRenderAt||0)<1200)return;
+     this.__qaRenderKey=key;this.__qaRenderAt=now;
+    }
+    return render.call(this,g,time);
+   };
  },hold);
  for(const p of [host,guest])p.on('pageerror',e=>{errors.push(e.message);console.error('page error:',e.message);});
  await host.goto(url,{waitUntil:'domcontentloaded'});
