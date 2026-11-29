@@ -575,7 +575,7 @@ export class DerbyStadiumShow{
   });
  }
  colors(g,plan){
-  const club=g?.teams?.home||{},hsl={h:0,s:0,l:0};
+  const club=(plan.card?g?.teams?.[g.variety.last.side]:g?.teams?.home)||{},hsl={h:0,s:0,l:0};
   const brighten=value=>{const col=new T.Color(value||'#fdaf39');col.getHSL(hsl,T.SRGBColorSpace);return new T.Color().setHSL(hsl.h,hsl.s<.16?.08:Math.max(.66,hsl.s),Math.max(.52,Math.min(.68,hsl.l)),T.SRGBColorSpace).getHex(T.SRGBColorSpace);};
   const primary=brighten(club.color),accent=brighten(club.accent||club.color);
   return plan.theme==='rainbow'?[0xff424b,0xffb43c,0xffff57,0x3cfba6,0x4ccaff,0xa979ff,0xff63c7]:plan.theme==='gold'?[0xffac29,0xffe58a,0xff883a]:[primary,accent,primary,0xfff1ce,primary];
@@ -639,11 +639,16 @@ export class DerbyStadiumShow{
   return {anchors,shells,plan};
  }
  update(g){
-  const f=g?.field,v=g?.derbyVictory,show=!!g?.derby?.enhanced&&(v||g.phase==='result'&&f?.outcome==='hr')&&!g.replayView;
+  const f=g?.field,v=g?.derbyVictory,w=g?.phase==='variety-window'?g.variety?.window:null,l=g?.variety?.last,
+   card=w&&l?.window===w.id&&g.phaseTime<w.revealUntil&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?l:null,
+   show=!!card||!!g?.derby?.enhanced&&(v||g.phase==='result'&&f?.outcome==='hr')&&!g.replayView;
   if(!show){if(this.group)this.group.visible=false;this.last=null;return;}
   if(!this.group)this.init();
-  const park=g.park,indoors=park.theme==='dome'||!!park.roofHeight,age=Math.max(0,(v?.elapsed??g.phaseTime)/1000),layout=this.layout(g),{anchors,shells,plan}=layout,level=plan.level;
-  this.group.visible=age<(v?3:plan.kind==='finale'?2.2:1.8);this.kind=plan.kind;this.anchorSites=anchors.map(a=>a.lane.site);
+  // Use the same 3D gas jets and aerial shells as HR competitions, arranged
+  // around the outfield and vision for a distinct team-colored card reveal.
+  const cardPlan=card?{card:true,kind:'finale',level:3,wide:true,victory:['loaded','all','far','reverse','rewind'].includes(card.id),theme:card.clash?'rainbow':card.id==='bet'||card.id==='super'?'gold':card.id==='reverse'||card.id==='rewind'?'rainbow':'team',lanes:Array.from({length:7},(_,i)=>({angle:(i-3)*.22,delay:Math.abs(i-3)*.032,height:1.38,tilt:(i-3)*.24,pulses:2,site:i===3?'vision':i%2?'stands':'field',fraction:(i-3)/3}))}:null;
+  const park=g.park,indoors=park.theme==='dome'||!!park.roofHeight,age=Math.max(0,(card?g.phaseTime-(w.revealUntil-w.revealDuration):v?.elapsed??g.phaseTime)/1000),layout=this.layout(g,cardPlan||NightGame.derbyShowPlan(g)),{anchors,shells,plan}=layout,level=plan.level;
+  this.group.visible=age<(v?3:plan.kind==='finale'?2.2:1.8);this.kind=card?'variety-'+card.id:plan.kind;this.anchorSites=anchors.map(a=>a.lane.site);
   this.jets.forEach((jet,i)=>{
    const p=anchors[i],lane=p?.lane;jet.root.visible=!!p&&age<(v?2.8:plan.kind==='finale'?2.05:1.55);
    if(!jet.root.visible)return;jet.root.position.set(p.x,p.y,p.z);
