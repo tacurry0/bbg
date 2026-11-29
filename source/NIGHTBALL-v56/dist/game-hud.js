@@ -24,13 +24,13 @@ function cubeHTML(g){
   <path d="M88 46 153 25 153 96 88 117Z" fill="url(#cube-black)" stroke="url(#cube-edge)" stroke-width="2"/>
   <g>${[[1,'M136 25 145 22 153 25 145 28Z'],[2,'M64 5 74 2 86 5 76 9Z'],[3,'M10 25 21 22 33 25 22 29Z']].map(([n,d])=>`<path class="cube-bag" data-bag="${n}" d="${d}"/>`).join('')}</g>
   <text x="82" y="32" text-anchor="middle" fill="white" font-size="20" font-weight="900"><tspan data-inning></tspan><tspan data-half dx="3" font-size="10"></tspan></text>
-  <g transform="translate(95 52) skewY(-18)">${lamps.map(([l,max,color],row)=>`<g transform="translate(0 ${row*20})"><text y="11" fill="white" font-size="13" font-weight="900">${l}</text>${Array.from({length:max},(_,i)=>
-   `<ellipse class="cube-lamp" data-count="${l}" data-count-index="${i}" data-color="${color}" cx="${20+i*12}" cy="6" rx="5" ry="6.4"/>`
+  <g transform="translate(95 52) skewY(-18)">${lamps.map(([l,max,color],row)=>`<g transform="translate(0 ${row*20})"><text y="11" fill="white" font-size="13" font-weight="900">${l}</text>${Array.from({length:l==='O'?g.outsNeeded||3:max},(_,i)=>
+   `<ellipse class="cube-lamp" data-count="${l}" data-count-index="${i}" data-color="${color}" cx="${l==='O'&&g.outsNeeded===4?17+i*10:20+i*12}" cy="6" rx="${l==='O'&&g.outsNeeded===4?4:5}" ry="6.4"/>`
   ).join('')}</g>`).join('')}</g>
  </svg></div>`;
 }
 export function updateScoreCube(board,g){
- const key=JSON.stringify([g.teams.away,g.teams.home].map(({id,logo,scoreMark,color})=>[id,logo,scoreMark,color]));
+ const key=(g.outsNeeded||3)+'/'+!!g.variety?.effects.reverse+'/'+JSON.stringify([g.teams.away,g.teams.home].map(({id,logo,scoreMark,color})=>[id,logo,scoreMark,color]));
  if(board.dataset.cube!==key||!board.firstElementChild?.classList.contains('score-cube')){
   board.innerHTML=cubeHTML(g);board.dataset.cube=key;
  }
@@ -44,7 +44,7 @@ export function updateScoreCube(board,g){
   if(node.textContent!==String(value))node.textContent=value;
  }
 
- for(const path of cube.querySelectorAll('[data-bag]'))path.classList.toggle('lit',!!g.bases[Number(path.dataset.bag)-1]);
+ for(const path of cube.querySelectorAll('[data-bag]'))path.classList.toggle('lit',!!g.bases[g.variety?.effects.reverse?3-Number(path.dataset.bag):Number(path.dataset.bag)-1]);
  const counts={B:g.balls,S:g.strikes,O:g.outs};
  for(const lamp of cube.querySelectorAll('[data-count]'))lamp.classList.toggle('lit',Number(lamp.dataset.countIndex)<counts[lamp.dataset.count]);
 }

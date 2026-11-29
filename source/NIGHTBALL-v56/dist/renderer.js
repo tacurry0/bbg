@@ -181,11 +181,11 @@ window.NightRenderer=class NightRenderer{
     c.font='bold 7px Arial';c.textAlign='center';c.fillStyle='#d8dfb1';c.fillText(g.park.center+' m',240,500-g.park.center*2.8-10);c.fillText((g.park.left??g.park.corner)+' m',45,277);c.fillText((g.park.right??g.park.corner)+' m',435,277);
     }else{this.path(c,sector,null,s.trackColor,Math.max(2,s.trackWidth*2.5*scale));this.path(c,sector,null,s.wallColor,3);}
 
-    const dp=NightGame.BASES.slice(0,4).map(v=>{const p=project(v.x,v.y);return[p.x,p.y];});if(mochi&&s.infield==='cutouts'){for(const [x,y] of dp)this.ellipse(c,x,y,7,8,s.clayColor);}
+    const dp=(g.baseCoords||NightGame.BASES).slice(0,4).map(v=>{const p=project(v.x,v.y);return[p.x,p.y];});if(mochi&&s.infield==='cutouts'){for(const [x,y] of dp)this.ellipse(c,x,y,7,8,s.clayColor);}
     else{this.path(c,dp,s?.clayColor||'#a58a5b');const inner=mochi?[[0,3.6],[15.5,19.4],[0,34.6],[-15.5,19.4]].map(([x,z])=>{const p=project(x,z);return [p.x,p.y];}):[[240,484],[274,445],[240,407],[206,445]];this.path(c,inner,mochi?s.turfColor:'#376442');}
     const mound=project(0,18.4);this.ellipse(c,mound.x,mound.y,12,6,'#b79c6b');
     c.strokeStyle='#edf2c8b8';c.lineWidth=1;c.beginPath();c.moveTo(...arc[0]);c.lineTo(home.x,home.y);c.lineTo(...arc.at(-1));if(NightStadium.faceArt(g.park)){c.strokeStyle='#404b61';c.lineWidth=2.5;c.stroke();c.strokeStyle='#fff';c.lineWidth=1;}c.stroke();if(mochi){for(const [x,y] of [arc[0],arc.at(-1)]){c.strokeStyle='#ffd34f';c.lineWidth=2.5;c.beginPath();c.moveTo(x,y);c.lineTo(x,y-17);c.stroke();}}
-    NightGame.BASES.slice(0,4).forEach((v,i)=>{const p=project(v.x,v.y);this.path(c,[[p.x,p.y-3],[p.x+4,p.y],[p.x,p.y+3],[p.x-4,p.y]],!g.replayView&&g.bases[i-1]?'#d5f36a':'#eeedce');});
+    (g.baseCoords||NightGame.BASES).slice(0,4).forEach((v,i)=>{const p=project(v.x,v.y);this.path(c,[[p.x,p.y-3],[p.x+4,p.y],[p.x,p.y+3],[p.x-4,p.y]],!g.replayView&&g.bases[i-1]?'#d5f36a':'#eeedce');});
     if(g.realBoard){this.boardField(c,g,project);const r=NightRealBoard.machineTarget,v=project(r.x,r.y,r.h),b=project(r.x,r.y);c.fillStyle=f.boardResult?.id===r.id?"#e7b947":"#18242c";c.fillRect(v.x-7,v.y,14,Math.max(8,b.y-v.y));}
     const indicator=g.replayView||g.realBoard?null:g.landingIndicator();if(indicator){
      const p=project(indicator.x,indicator.y),ground=indicator.kind==='ground',fly=indicator.kind==='fly';
@@ -203,7 +203,7 @@ window.NightRenderer=class NightRenderer{
       p.action&&elapsed-p.action.time<.43?p.action.type:'';
      const brake=p.runner?Math.max(.5,Math.min(1,.42+Math.abs((p.target??p.progress)-p.progress)*7)):1;
      const pace=Math.max(.58,Math.min(1.22,(p.speed||7)/(p.runner?7.45:6.65)))*brake;
-     const profile=p.runner?g.lineups[g.side].find(b=>b.id===p.id):g.fielder(NightGame.POS[p.i][0],g.side==='home'?'away':'home');
+     const profile=p.runner?g.lineups[g.side].find(b=>b.id===p.id):g.fielder(p.name||NightGame.POS[p.i]?.[0]||'P',g.side==='home'?'away':'home');
      const style=window.NightGame.movementStyle(profile||p);
      const hr=p.runner&&p.batter&&g.phase==='result'&&f.outcome==='hr'&&!g.derby&&p.progress>=1;
      const amount=hr?window.NightGame.actionEnvelope(p.progress%1,1):action?window.NightGame.actionEnvelope(elapsed-(p.runner?p.slide?.time:p.action?.time),p.runner?.48:.43):0;
