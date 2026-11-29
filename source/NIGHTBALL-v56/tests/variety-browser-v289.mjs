@@ -23,14 +23,14 @@ try{
  await page.waitForFunction(()=>!!document.querySelector('#game-canvas')?.dataset.graphics,null,{timeout:30000});
  await page.evaluate(async()=>{
   const original=NightGame.prototype.setPhase;NightGame.prototype.setPhase=function(phase){if(this.variety)window.__varietyGame=this;return original.call(this,phase);};
-  const {StadiumRenderer}=await import('./stadium3d.js?v=289'),prepare=StadiumRenderer.prototype.prepareMatch,render=StadiumRenderer.prototype.render;
+  const {StadiumRenderer}=await import('./stadium3d.js?v=290'),prepare=StadiumRenderer.prototype.prepareMatch,render=StadiumRenderer.prototype.render;
   StadiumRenderer.prototype.prepareMatch=async function(g,retry){if(g.variety)window.__varietyGame=g;return prepare.call(this,g,retry);};
   // Software WebGL on CI can take seconds per frame. Once the real load
   // barrier finishes, preserve one actual stadium frame per phase/resize
   // and let DOM/input testing run without a continuous GPU workload.
   StadiumRenderer.prototype.render=function(g,time){
    if(g?.variety&&!g.startBlocked){const key=[g.phase,g.variety.serial,innerWidth,innerHeight].join('/');if(this.__qaKey===key&&performance.now()-(this.__qaAt||0)<800)return;this.__qaKey=key;this.__qaAt=performance.now();}
-   return render.call(this,g,time);
+   const result=render.call(this,g,time);if(g?.variety&&g.variety.last?.id==='all'&&g.phase==='variety-window'&&g.phaseTime<g.variety.window?.revealUntil){const n=g.varietyFieldPositions.length;window.__qaAll={n,ordinary:this.fielders[2].root.scale.x,extra:this.fielders[9]?.root.scale.x,normal:!!this.fielders[9]?.jerseyPlaceholder,pyro:this.vfx?.derbyShow?.kind,visible:this.vfx?.derbyShow?.group?.visible};}return result;
   };
  });
  await page.locator('[data-mode="variety"]').tap();
@@ -59,7 +59,26 @@ try{
  await page.locator('[data-var-ready="home"]').tap();
  await ibb.waitFor({state:'visible'});await ibb.tap();
  await page.waitForFunction(()=>__varietyGame.baseIds[0]&&__varietyGame.box[__varietyGame.baseIds[0]]?.bb===1,null,{timeout:15000});
+ // Continue using the actual app/renderer, with a deterministic mid-inning fixture
+ // so all 12 cards, 25 fielders and their actual 3D actors can be tested.
+ await page.evaluate(()=>{const g=__varietyGame;g.variety=NightVariety.create({});NightVariety.begin(g);g.variety.halfStarted=true;g.field=g.pitch=g.hit=null;g.batFinished=false;g.next='pitch';g.outs=1;g.balls=1;g.strikes=1;g.setPhase('aim');g.notify();});
+ await card.tap();await page.locator('#variety-window:not([hidden])').waitFor();
+ assert.match(await page.locator('#variety-window .var-panel').innerText(),/手札 12枚/);
+ assert.equal(await page.locator('[data-var-play]').count(),12);
+ assert.match(await page.locator('[data-var-play="all"]').innerText(),/1打席終了まで/);
+ assert.match(await page.locator('[data-var-play="loaded"]').innerText(),/自分の攻撃中/);
+ assert(await page.locator('#variety-window [data-var-ready]').evaluate(el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight&&r.top>=0&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}));
+ await page.screenshot({path:resolve(shots,'variety-v290-hand.png')});
+ await page.locator('[data-var-play="all"]').tap();
+ assert.match(await page.locator('#variety-window .var-detail-spec').innerText(),/1打席終了まで/);
+ assert.equal(await page.locator('#var-def-count option').last().innerText(),'25人（追加16）');
+ await page.screenshot({path:resolve(shots,'variety-v290-all-confirm.png')});
+ await page.locator('[data-var-confirm="all"]').tap();
+ await page.waitForFunction(()=>window.__qaAll?.n===25,null,{timeout:60000});
+ const model=await page.evaluate(()=>window.__qaAll);assert.equal(model.n,25);assert.equal(model.extra,model.ordinary);assert(model.normal);assert.equal(model.pyro,'variety-all');assert(model.visible);
+ assert.equal(await page.evaluate(()=>__varietyGame.variety.hands.home.length),11);
+ await page.screenshot({path:resolve(shots,'variety-v290-all-reveal.png')});
  assert.deepEqual(errors,[]);
- console.log('PASS mobile 320/360/390/430: separate touch targets, card reserve/cancel and actual intentional walk.');
+ console.log('PASS mobile 320/360/390/430: separate touch targets, reserve/cancel, intentional walk, 12-card hand, sticky exit, 25 full-size 3D players and card pyrotechnics.');
  await ctx.close();
 }catch(e){if(page){try{console.error('VARIETY DIAGNOSTICS',await page.evaluate(()=>({phase:window.__varietyGame?.phase,blocked:window.__varietyGame?.startBlocked,time:window.__varietyGame?.phaseTime,modal:document.querySelector('#modal')?.hidden,loading:document.querySelector('#loading-label')?.textContent,screen:document.querySelector('#game')?.hidden,graphics:document.querySelector('#game-canvas')?.dataset.graphics,bar:document.querySelector('#variety-bar')?.innerText,ibb:document.querySelector('#ibb')?.hidden})));await page.screenshot({path:resolve(shots,'variety-v289-error.png')});}catch{}}throw e;}finally{await browser?.close();await new Promise(r=>server.close(r));}

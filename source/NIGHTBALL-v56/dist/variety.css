@@ -80,3 +80,46 @@
 .var-history-row{display:flex;gap:9px;align-items:center;padding:5px;border-top:1px solid #d8cdee}.var-history-row svg{width:45px;border-radius:5px}.var-history-row span{display:grid;gap:3px}.var-history-row b{font-size:12px}.var-history-row small{font-size:10px;color:#685985}
 @media(max-width:360px){#game>#variety-bar{gap:4px;padding-inline:4px}#game>#variety-bar .var-hand{padding-inline:5px;min-width:56px;font-size:10px}#game>#variety-bar .var-hand svg{width:16px}#game>#variety-bar .var-rival{font-size:8px}.var-playstyles b{font-size:11px}.var-playstyles span{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.var-roulette-disc,.var-roulette-pointer{display:none}.var-hand-fan>.var-card{transform:none!important}}
+
+/* v290 — 12-card hand, readable timing and duration, always-visible close. */
+.var-rule-summary{display:grid;gap:4px;background:#ece3ff;color:#3e2874;border-radius:10px;padding:10px;grid-column:1/-1;font-size:12px}
+.var-rule-summary small{font-size:11px}.var-card .var-card-timing{font-size:10px;color:#fff0c3;line-height:1.35;border-top:1px solid #ffffff35;padding-top:4px;min-height:0}
+#game>#variety-bar .var-hand{min-width:92px;padding:3px 6px;gap:4px}
+#game>#variety-bar .var-hand-label{display:grid;gap:1px;text-align:left;line-height:1.1}
+#game>#variety-bar .var-hand-label strong{white-space:nowrap;font-size:12px}
+#game>#variety-bar .var-hand-label b{border:0;padding:0 2px;background:none;box-shadow:none;font-size:15px}
+#game>#variety-bar .var-hand-label small{font-size:10px;color:#ffdf96;font-weight:800}
+#game>#variety-bar .var-effects span{display:grid;gap:2px;padding:3px 7px;min-width:0}
+#game>#variety-bar .var-effects span strong{font-size:11px}#game>#variety-bar .var-effects span small{font-size:9px;color:#fce4af}
+#variety-window .var-panel{display:flex;flex-direction:column;max-height:100%;overflow:hidden;gap:3px;padding:10px}
+#variety-window .var-panel>h3{margin:2px 0}#variety-window .var-panel>p{margin:2px 0;color:#f3e9ff;font-size:12px}
+.var-hand-scroll,.var-confirm{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1}
+.var-hand-section{margin:8px 0 5px;color:#e7dafc;font-size:12px;display:flex;justify-content:space-between;align-items:center}
+.var-hand-section span{font-variant-numeric:tabular-nums;color:#dfc7ff}
+.var-hand-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.var-hand-item{display:flex;gap:6px;align-items:flex-start;text-align:left;min-width:0;min-height:98px;border:1px solid #8d7fae;border-radius:10px;background:#232f49;color:#f6f3ff;padding:6px;white-space:normal}
+.var-hand-item.playable{background:linear-gradient(145deg,#634095,#362950);border-color:#ffd679;box-shadow:inset 0 0 0 1px #ffdb6e30}
+.var-hand-art{width:42px;flex:0 0 42px;position:relative}.var-hand-art svg{width:100%;display:block;border-radius:5px}
+.var-hand-art b{position:absolute;right:0;bottom:0;background:#2a1d45;border-radius:4px;color:#fff;padding:2px;font-size:10px}
+.var-hand-info{display:grid;gap:3px;flex:1;min-width:0}.var-hand-info>b{font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+.var-hand-info small{font-size:10px;line-height:1.25;color:#e2d9f2;overflow-wrap:anywhere}.var-hand-info .var-hand-term{color:#ffe29c;font-weight:800}
+.var-hand-info em{font-size:10px;font-style:normal;font-weight:800;line-height:1.25;color:#cbd4e7}.var-hand-item.playable em{color:#9df6c6}
+#variety-window .var-panel>.var-ready{flex-shrink:0;margin-top:5px}#variety-window .var-confirm{display:block;overflow:auto}
+.var-detail-spec{display:grid!important;grid-template-columns:1fr 1fr;gap:6px;padding:5px 0;align-items:stretch!important;text-align:left!important}
+.var-detail-spec>span,.var-undo-preview>span,.var-bet-preview-grid>span{display:grid;gap:4px;background:#101d37;border:1px solid #7f6da6;padding:8px;border-radius:8px;font-size:11px}
+.var-detail-spec small{color:#c5b7e3;font-size:10px}.var-detail-spec b{font-size:12px;color:#fff0bf}
+.var-detail-extra p:empty{display:none}.var-undo-preview,.var-bet-preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.var-undo-preview{grid-template-columns:1fr auto 1fr;align-items:center;margin:8px 0}.var-undo-preview b{font-size:14px}.var-undo-preview small{font-size:10px}.var-undo-preview>strong{color:#ffdc7d}
+.var-bet-preview-grid>span:first-child{background:#153f3a;border-color:#49b888;color:#bbffdb}.var-bet-preview-grid>span:last-child{background:#542b3d;border-color:#e194a4;color:#ffcad2}.var-bet-preview-grid b{font-size:22px}
+#variety-fx{top:10%;height:53%;padding:12px 8px;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#14132d78 0%,transparent 72%)}
+#variety-fx .var-fx-card{width:29%;max-width:144px;border:3px solid var(--var-fx-accent,#ffdd7a);box-shadow:0 0 18px var(--var-fx-accent),0 5px 25px #0009;animation-name:var290-card}
+#variety-fx .var-fx-copy{max-width:68%;background:linear-gradient(95deg,#291444f5,#0a1d32f0);border-color:var(--var-fx-accent);box-shadow:0 0 22px #dbb7ff66,0 6px 16px #000b;padding:10px;animation-name:var290-copy}
+#variety-fx .var-fx-copy b{font-size:clamp(19px,5.8vw,36px);font-style:italic;font-weight:950;color:#fff6ce;text-shadow:0 2px 0 #482253,0 0 12px var(--var-fx-accent)}
+.var-reveal-term{display:inline-block!important;padding:4px 6px;margin-top:5px;font-size:11px;background:#f9dc91;color:#251a3b;border-radius:5px;text-shadow:none}
+.var-fx-sparkfield{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.var-fx-sparkfield i{position:absolute;top:50%;left:50%;width:7px;height:7px;background:var(--var-fx-accent,#ffd76a);box-shadow:0 0 14px 3px var(--var-fx-accent,#ffd76a);animation:var290-spark 1.2s ease-out var(--d) both;border-radius:1px}
+@keyframes var290-card{0%{transform:translate(-70%,25%) rotate(-50deg) scale(.2);opacity:0}19%{transform:rotate(-12deg) scale(1.12);opacity:1}30%,80%{transform:rotate(-7deg) scale(1)}100%{transform:translateX(-20px) rotate(-12deg) scale(.95)}}
+@keyframes var290-copy{0%{transform:translateX(100px) skew(-8deg);opacity:0}21%{transform:translateX(-3px) skew(-5deg);opacity:1}30%,83%{transform:translateX(0) skew(-5deg)}100%{transform:translateX(25px) skew(-5deg)}}
+@keyframes var290-spark{0%{transform:rotate(var(--a)) translateX(8px) scale(.2);opacity:0}20%{opacity:1}100%{transform:rotate(var(--a)) translateX(230px) scale(.25);opacity:0}}
+@media(max-width:360px){#game>#variety-bar .var-hand{min-width:72px;padding-inline:4px}#game>#variety-bar .var-hand-label strong{font-size:10px}#game>#variety-bar .var-hand-label small{font-size:9px}.var-hand-item{padding:4px;gap:4px}.var-hand-art{width:32px;flex-basis:32px}.var-hand-info>b{font-size:11px}}
+@media(prefers-reduced-motion:reduce){#variety-fx .var-fx-card,#variety-fx .var-fx-copy,.var-fx-sparkfield i{animation:none!important}.var-fx-sparkfield{display:none}}

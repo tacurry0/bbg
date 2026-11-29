@@ -30,6 +30,8 @@ jobs:
           node tests/variety-v287.cjs
           node tests/variety-v288.cjs
           node tests/variety-v289.cjs
+          node tests/variety-v290.cjs
+          node tests/release-notes.cjs
           node tests/variety-stage-v288.mjs
           node tests/real-board-v285.cjs
           node tests/online-play-v273.cjs
@@ -39,6 +41,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: variety-mobile-v289
-          path: source/NIGHTBALL-v56/tests/screenshots/variety-v289-*.png
+          name: variety-mobile-v290
+          path: source/NIGHTBALL-v56/tests/screenshots/variety-v*.png
           if-no-files-found: ignore

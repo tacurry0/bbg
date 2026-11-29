@@ -1,4 +1,4 @@
-import {drawVarietyVision} from './variety-stage.js?v=289';
+import {drawVarietyVision} from './variety-stage.js?v=290';
 import * as T from './vendor/three.module.min.js';
 
 const faceWidth=1600, faceHeight=840;

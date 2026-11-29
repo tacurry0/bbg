@@ -23,7 +23,7 @@ assert.equal(V.cards.length,12);
 for(const id of ['solo','far','reverse']){
  for(const [speed,angle,spray] of [[21,5,.1],[35,14,-.25],[42,30,.5],[18,25,-.2],[28,-3,.35]]){
   const g=game();use(g,id==='far'?'home':'away',id);if(id==='solo')assert.equal(g.varietyFieldPositions.length,1);
-  if(id==='far'){assert.equal(g.baseCoords[1].x,38.8);assert(!g.varietyUse('away','reverse'));}
+  if(id==='far'){assert.equal(g.baseCoords[1].x,38.8);assert(V.available(g,'away','reverse'));}
   if(id==='reverse'){assert.equal(g.baseCoords[1].x,-19.4);assert.equal(g.baseCoords[3].x,19.4);}
   cont(g);g.startField(speed,angle,spray,false);if(id==='solo')assert.equal(g.field.fielders.length,1);
   if(id==='far')assert(g.field.runners[0].legLengths[0]>54);tickField(g);

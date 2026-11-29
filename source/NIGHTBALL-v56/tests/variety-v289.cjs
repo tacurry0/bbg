@@ -16,8 +16,8 @@ function inspect(g,s){assert(g.varietyInspect(s));assert.equal(g.phase,'variety-
 }
 {
  const g=game({enabled:['rewind']});g.saveVarietyPitch();g.setPhase('result');g.phaseTime=400;
- assert(!V.open(g,'result'),'ordinary result cannot force a rewind-only wait');
- inspect(g,'home');assert(g.varietyArm('home','rewind'));assert(g.varietyArm('home','rewind'));assert.equal(g.variety.armed.home,null);close(g);
+ assert(V.open(g,'result'),'rewind-only result card gets a brief offer');
+ assert(g.varietyHold('home',g.variety.window.id));assert(g.varietyArm('home','rewind'));assert(g.varietyArm('home','rewind'));assert.equal(g.variety.armed.home,null);close(g);
 }
 {
  for(const first of ['all','solo']){
@@ -33,9 +33,9 @@ function inspect(g,s){assert(g.varietyInspect(s));assert.equal(g.phase,'variety-
  assert(g.varietyUse('away','loaded'));close(g);assert.equal(g.variety.last.id,'super');assert.equal(g.variety.armed.away,null);assert.equal(g.variety.hands.away.length,1);assert.equal(g.variety.effects.super.id,g.baseIds[2]);assert(g.variety.last.combo);close(g);
 }
 {
- const g=game({enabled:['bet'],betTerm:'half'});assert.equal(g.phase,'aim');g.awayScore=3;g.away[0]=3;inspect(g,'away');assert(g.varietyUse('away','bet',{bet:2}));close(g);
- g.endAtBat('strikeout');assert.equal(g.awayScore,3);assert(!g.variety.effects.bet.settled);g.run();g.endAtBat('single');assert.equal(g.awayScore,4);g.settleVarietyBet(true);assert.equal(g.awayScore,6);assert.equal(g.variety.tally.away.bet,2);g.settleVarietyBet(true);assert.equal(g.awayScore,6);
- const h=game({enabled:['bet'],betTerm:'half'});h.awayScore=2;h.away[0]=2;inspect(h,'away');assert(h.varietyUse('away','bet',{bet:2}));close(h);h.changeHalf();assert.equal(h.awayScore,0);assert.equal(h.variety.tally.away.bet,-2);
+ const g=game({enabled:['bet'],betTerm:'half'});assert.equal(g.phase,'aim');assert.equal(g.variety.config.betTerm,'plate');g.awayScore=3;g.away[0]=3;inspect(g,'away');assert(g.varietyUse('away','bet',{bet:2}));close(g);
+ g.endAtBat('strikeout');assert.equal(g.awayScore,1);assert(g.variety.effects.bet.settled);g.run();g.endAtBat('single');assert.equal(g.awayScore,2);assert.equal(g.variety.tally.away.bet,-2);
+ const h=game({enabled:['bet']});h.awayScore=2;h.away[0]=2;inspect(h,'away');assert(h.varietyUse('away','bet',{bet:2}));close(h);h.changeHalf();assert.equal(h.awayScore,0);assert.equal(h.variety.tally.away.bet,-2);
 }
 {
  const g=game({enabled:['rewind']});g.balls=1;g.strikes=2;g.saveVarietyPitch();g.createPitch(NightGame.TYPES[0],{x:0,y:0});
