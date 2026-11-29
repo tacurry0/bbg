@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="./online-community.css?v=275">
 <link rel="stylesheet" href="./arcade.css?v=269">
 <link rel="stylesheet" href="./festival.css?v=279">
-<link rel="stylesheet" href="./real-board.css?v=284">
+<link rel="stylesheet" href="./real-board.css?v=285">
   <link rel="stylesheet" href="./player-directory.css?v=1">
   <link rel="stylesheet" href="./career.css?v=56">
   <link rel="stylesheet" href="./career-world.css?v=251">
@@ -224,11 +224,12 @@
 
   <div class="modal-backdrop" id="modal" hidden><section class="modal" id="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-title"></section></div>
   <div class="toast" id="toast" role="status"></div>
-  <div id="loading-overlay" hidden role="status" aria-live="polite"><div class="loading-card"><p id="loading-label">読み込んでいます</p><div class="loading-track"><div id="loading-bar"></div></div><p id="loading-pct"></p></div></div>
+  <div id="loading-overlay" hidden role="status" aria-live="polite"><div class="loading-card"><p id="loading-label">読み込んでいます</p><div class="loading-track"><div id="loading-bar"></div></div><p id="loading-pct"></p><div id="loading-players" hidden></div><button id="loading-retry" class="primary-button" hidden>再読み込み</button><button id="loading-exit" class="secondary-button" hidden>キャンセル</button></div></div>
+  <section id="board-extension-overlay" hidden aria-live="polite"></section>
 </div>
   <button id="replay-skip" class="replay-skip" data-replay-hint="タップで走塁をスキップ" aria-label="リプレイをスキップ" type="button" hidden></button>
 <script defer src="./i18n-catalog.js?v=228"></script>
-<script defer src="./release-notes.js?v=284"></script>
+<script defer src="./release-notes.js?v=285"></script>
 <script defer src="./i18n.js?v=1"></script>
 <script defer src="./ratings-data.js?v=56"></script>
 <script defer src="./pitching-expansion-2026.js?v=196"></script>
@@ -265,8 +266,9 @@
 <script defer src="./audio.js?v=252"></script>
 <script defer src="./festival.js?v=279"></script>
 <script defer src="./derby.js?v=280"></script>
-<script defer src="./real-board.js?v=284"></script>
-<script defer src="./game.js?v=284"></script>
+<script defer src="./match-ready.js?v=285"></script>
+<script defer src="./real-board.js?v=285"></script>
+<script defer src="./game.js?v=285"></script>
 <script defer src="./career-leagues.js?v=56"></script>
 <script defer src="./career-development.js?v=57"></script>
 <script defer src="./career-life.js?v=56"></script>
@@ -283,7 +285,7 @@
 <script defer src="./career-world.js?v=251"></script>
 <script defer src="./career-world-slots.js?v=90"></script>
 <script defer src="./career-world-view.js?v=251"></script>
-<script defer src="./renderer.js?v=284"></script>
+<script defer src="./renderer.js?v=285"></script>
 <script defer src="./squad.js?v=56"></script>
 <script defer src="./pwa-update.js?v=2"></script>
 <script defer src="./online-config.js?v=272"></script>
@@ -291,9 +293,9 @@
 <script defer src="./online-codec.js?v=272"></script>
 <script defer src="./online.js?v=274"></script>
 <script defer src="./online-community.js?v=284"></script>
-<script defer src="./online-derby.js?v=283"></script>
+<script defer src="./online-derby.js?v=285"></script>
 <script defer src="./home-motion.js?v=278"></script>
-<script type="module" src="./app.js?v=284"></script>
+<script type="module" src="./app.js?v=285"></script>
 </body>
 </html>
 

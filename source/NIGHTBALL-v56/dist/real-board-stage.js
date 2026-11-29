@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {CanvasSceneRenderer} from './canvas3d.js?v=283';
 // A standalone overlay: the Tokyo Dome GLB hides the normal wall/ground
 // groups asynchronously, so these objects have their own scene group.
 const ink=0xffffff,cache=new WeakMap();
@@ -26,8 +27,9 @@ function build(renderer,park){
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.computeVertexNormals();
   const face=mesh(group,g,mat(c));labels.set(p.id,{mesh:face,color:c});
+  const edge=NightPlayers.wallDistance(park,p.lo)-.5,h=NightPlayers.fenceHeight(park,p.lo);box(group,Math.sin(p.lo)*edge,h/2,Math.cos(p.lo)*edge,.12,h,.18,0x26313b);
   const r=NightPlayers.wallDistance(park,a)-1.1,span=Math.max(2,(p.hi-p.lo)*r);
-  text(group,p.kind==='groundout'?'OUT':name,Math.sin(a)*r,NightPlayers.fenceHeight(park,a)*.52,Math.cos(a)*r,span*.84,2.2,false,c===0xf3c528?0x29241a:ink,null,a);
+  text(group,p.kind==='groundout'?'OUT':name,Math.sin(a)*r,NightPlayers.fenceHeight(park,a)*.52,Math.cos(a)*r,span*.9,3.1,false,c===0xf3c528?0x29241a:ink,null,a);
  }
  for(const z of B.zones){
   const [name,c]=B.kinds[z.kind],m=mat(c);m.transparent=true;m.opacity=.7;
@@ -49,16 +51,25 @@ function build(renderer,park){
    for(const sign of [-1,1]){box(group,t.x+sign*t.w/2,t.h/2,t.y,.15,t.h,.15,c);box(group,t.x+sign*t.w/2,.09,t.y,.17,.18,t.d+1,c);}
   }
  }
- const machine=new T.Group();machine.position.set(0,0,18.4);group.add(machine);
- box(machine,0,.18,0,2.3,.36,2.1,0x28323b);
- for(const x of [-.85,.85])box(machine,x,.88,0,.22,1.55,.24,0x6b7982);
- box(machine,0,1.5,0,1.9,.65,1.7,0x263747);
- box(machine,0,2.05,0,1.45,.8,.85,0x334c59);
- const axle=new T.CylinderGeometry(.40,.40,.28,24);
- for(const x of [-.52,.52]){const wheel=mesh(machine,axle,new T.MeshStandardMaterial({color:0x161d26}),x,2.10,-.40);wheel.rotation.x=Math.PI/2;}
- text(machine,'PITCH',0,1.48,-.87,1.6,.38,false,0x9de8ff);
- const lamp=box(machine,0,2.52,0,.24,.16,.24,0xe9c930);
- return {group,labels,lamp,active:null};
+ const target=B.machineTarget,machine=new T.Group();machine.position.set(target.x,0,target.y);group.add(machine);
+ const front=-target.d/2,cabinet=box(machine,0,target.h/2,0,target.w,target.h,target.d,0x10161c);labels.set(target.id,{mesh:cabinet,color:0x10161c});
+ box(machine,0,.12,front-.02,target.w,.24,.13,0x343e45);
+ for(const x of [-1.64,1.64]){box(machine,x,1.55,front-.04,.14,2.9,.14,0x414c55);for(let k=0;k<6;k++)box(machine,x*.82,.45+k*.33,front-.025,.52,.055,.04,0x56616b);}
+ box(machine,0,1.62,front-.045,1.81,2.79,.13,0x080c10);
+ const feed=new T.Scene();feed.scale.z=-1;feed.background=new T.Color(0x42634e);
+ feed.add(new T.HemisphereLight(0xe1f0ff,0x566d46,2.5));
+ const light=new T.DirectionalLight(0xfff3dc,2.5);light.position.set(2,4,3);feed.add(light);
+ const turf=mesh(feed,new T.PlaneGeometry(8,10),new T.MeshBasicMaterial({color:0x387845}),0,-.01,0);turf.rotation.x=-Math.PI/2;
+ for(let i=-4;i<=4;i++)box(feed,i*.8,.025,-2.0,.015,.02,5,0x699961);
+ const lens=new T.PerspectiveCamera(38,180/270,.1,30);lens.position.set(0,1.02,3.5);lens.lookAt(0,.96,0);
+ let rt,software,texture;
+ if(renderer.gl.isSoftwareRenderer){const c=document.createElement('canvas');c.width=180;c.height=270;software=new CanvasSceneRenderer({canvas:c});software.setSize(180,270);texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;}
+ else{rt=new T.WebGLRenderTarget(180,270,{depthBuffer:true});texture=rt.texture;texture.colorSpace=T.SRGBColorSpace;}
+ const monitor=mesh(machine,new T.PlaneGeometry(1.63,2.61),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide,toneMapped:false}),0,1.62,front-.117);monitor.rotation.y=Math.PI;monitor.scale.x=-1;monitor.userData.dynamic=true;
+ const port=mesh(machine,new T.CircleGeometry(.15,24),new T.MeshBasicMaterial({color:0x05090b,side:T.DoubleSide}),0,2.1,front-.125);port.rotation.y=Math.PI;
+ text(machine,'LIVE PITCH',0,2.92,front-.13,1.75,.23,false,0x9fd9e7);
+ const lamp=box(machine,1.24,2.86,front-.05,.22,.10,.10,0x77dc8c);
+ return {group,labels,lamp,active:null,feed,lens,rt,software,texture,screenAt:-Infinity,screenKey:null};
 }
 export function renderRealBoard(renderer,g){
  let s=cache.get(renderer);
@@ -67,10 +78,63 @@ export function renderRealBoard(renderer,g){
  if(!s){s=build(renderer,g.park);cache.set(renderer,s);renderer.scene.userData.staticRevision=(renderer.scene.userData.staticRevision||0)+1;}
  if(s.group.visible!==visible){s.group.visible=visible;renderer.scene.userData.staticRevision=(renderer.scene.userData.staticRevision||0)+1;}
  if(!visible)return;
+ updatePitchFeed(renderer,g,s);
  const id=g.phase==='result'?g.field?.boardResult?.id:null;
  if(id!==s.active){
   if(s.active&&s.labels.has(s.active)){const a=s.labels.get(s.active);a.mesh.material.color.setHex(a.color);}
   if(id&&s.labels.has(id)){const a=s.labels.get(id);a.mesh.material.color.setHex(a.color).lerp(new T.Color(0xffffff),.50);}
   s.active=id;renderer.scene.userData.staticRevision=(renderer.scene.userData.staticRevision||0)+1;
  }
+}
+
+
+// Render the actual animated pitcher into the cabinet's screen, using the
+// same pose and release timing as the ball. The actor never appears on field.
+function updatePitchFeed(renderer,g,s){
+ const key=g.phase+'/'+g.side,now=g.time;
+ if(s.screenKey===key&&now-s.screenAt<40)return;
+ s.screenAt=now;s.screenKey=key;
+ const p=renderer.pitcher,root=p.root,parent=root.parent,position=root.position.clone(),rotation=root.rotation.clone(),visible=root.visible;
+ try{
+  s.feed.add(root);root.position.set(0,0,0);root.rotation.set(0,Math.PI,0);root.visible=true;
+  if(s.software){s.software.render(s.feed,s.lens);s.texture.needsUpdate=true;}
+  else{const gl=renderer.gl,prior=gl.getRenderTarget();try{gl.setRenderTarget(s.rt);gl.clear();gl.render(s.feed,s.lens);}finally{gl.setRenderTarget(prior);}}
+ }finally{parent?.add(root);root.position.copy(position);root.rotation.copy(rotation);root.visible=visible;}
+ s.lamp.material.color.setHex(g.phase==='windup'||g.phase==='pitch'?0xf5c34e:0x66d58b);
+}
+const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+export function renderBoardCeremony(renderer,g,expression){
+ const e=g.boardExtension;if(!e||g.phase!=='board-extension')return;
+ for(const p of renderer.players){p.root.visible=p.shadow.visible=false;}
+ renderer.ball.visible=renderer.ballHalo.visible=renderer.ballShadow.visible=renderer.trail.visible=renderer.landing.visible=renderer.landingInner.visible=false;
+ const t=g.phaseTime,ask=e.stage==='request',accept=e.stage==='accepted',refuse=e.stage==='declined'&&e.reason!=='no-request';
+ const club=g.teams[e.loser],roster=g.lineups[e.loser].slice(0,5);
+ for(let i=0;i<roster.length;i++){
+  const p=renderer.fielders[i],profile=roster[i],offset=i*70;
+  renderer.stylePlayer(p,e.loser,profile.no,club,g.uniformKits?.[e.loser]);
+  renderer.animatePlayer(p,(i-2)*1.35,2.2,Math.PI,g.time,false);
+  const kneel=ask?smooth((t-offset)/520):accept?1-smooth((t-offset)/620):refuse?1:0;
+  const bow=ask?smooth((t-offset-480)/650):accept?1-smooth((t-offset)/360):refuse?.6:0;
+  p.body.rotation.set(bow*.93,0,0);
+  const a=p.body.rotation.x,si=Math.sin(a),co=Math.cos(a);
+  const hipY=.46-.22*kneel,hipZ=0;
+  p.body.position.set(0,hipY-co*.46,hipZ-si*.46);
+  const local=(x,y,z)=>[x,(y-p.body.position.y)*co+(z-p.body.position.z)*si,-(y-p.body.position.y)*si+(z-p.body.position.z)*co];
+  for(let j=0;j<2;j++){
+   const sign=j?1:-1;
+   if(kneel>0){
+    const knee=local(sign*.15,.28-.18*kneel,.08+.14*kneel),foot=local(sign*.17,.12,.10-.40*kneel),hip=[sign*.15,.46,0];
+    p.feet[j].position.set(...foot);p.feet[j].rotation.x=-a-.55*kneel;
+    if(!p.isMochi){renderer.moveLimb(p.legs[j],hip,knee,.104);renderer.moveLimb(p.shins[j],knee,foot,.079);}
+    const hand=local(sign*(p.isMochi?.42:.26),.64-.51*bow-.15*kneel*(1-bow),.12+.46*bow);p.hands[j].position.set(...hand);renderer.poseArm(p,j,[sign*.245,.94,0],hand);
+   }else if(accept){
+    const beat=smooth((t-offset-620)/500),hand=[sign*(p.isMochi?.47:.36),.75+.60*beat,.22];
+    p.hands[j].position.set(...hand);renderer.poseArm(p,j,[sign*.245,.94,0],hand);
+   }
+  }
+  if(accept){expression(renderer,p,'happy');p.root.position.y+=Math.max(0,Math.sin((t-offset-650)*.011))*.14*(1-kneel);}
+  else expression(renderer,p,'sad');
+ }
+ const cam=renderer.camera;cam.fov=42;const d=Math.max(6.5,6.9/(2*Math.tan(42*Math.PI/360)*Math.min(1.4,cam.aspect)));
+ cam.position.set(d*.23,2.5+d*.07,d-2.2);cam.lookAt(0,.32,-2.2);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);renderer.canvas.dataset.cameraView='board-extension';
 }

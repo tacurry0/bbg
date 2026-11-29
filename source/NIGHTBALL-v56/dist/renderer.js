@@ -150,9 +150,18 @@ window.NightRenderer=class NightRenderer{
       else{const a=project(r.x-r.w/2,r.y),b=project(r.x+r.w/2,r.y),h=project(r.x,r.y,r.h);this.path(c,[[a.x,a.y],[b.x,b.y],[b.x,h.y],[a.x,h.y]],'#d82e3840',colour(r),1.5);for(let j=1;j<8;j++){const x=a.x+(b.x-a.x)*j/8;c.beginPath();c.moveTo(x,a.y);c.lineTo(x,h.y);c.strokeStyle=colour(r);c.lineWidth=.6;c.stroke();}}}
     for(const x of [-48,0,48]){const v=project(x,x===0?84:61);caption('OUT',v.x,v.y,10);}
   }
-  boardPitchMachine(c){
-    c.fillStyle='#edc229';c.fillRect(223,289,34,5);c.fillStyle='#253840';c.fillRect(218,294,44,39);c.fillStyle='#b1c4c8';c.fillRect(222,333,5,12);c.fillRect(253,333,5,12);c.fillStyle='#374e56';c.fillRect(215,345,50,4);
-    this.ellipse(c,231,305,8,8,'#111b22','#738994');this.ellipse(c,249,305,8,8,'#111b22','#738994');
+  boardPitchMachine(c,g){
+    c.fillStyle='#101923';c.fillRect(211,268,58,79);c.fillStyle='#3b4850';c.fillRect(211,268,58,4);c.fillRect(211,343,58,4);
+    c.fillStyle='#193f48';c.fillRect(224,273,32,65);c.save();c.beginPath();c.rect(224,273,32,65);c.clip();
+    c.fillStyle='#4c8058';c.fillRect(224,313,32,25);
+    const p=g.phase==='windup'?Math.min(1,g.phaseTime/(g.pitch?.windupMs||650)):g.phase==='pitch'?1+Math.min(1,g.pitch?.progress||0):0;
+    this.person(c,240,334,.25,g.side==='home'?'away':'home',false,g.time,'','',1,null,1,g);c.strokeStyle='#eff2e1';c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(240,298);c.lineTo(240+Math.sin(p*2.4)*11,299-Math.sin(p*2.3)*10);c.stroke();
+    c.restore();this.ellipse(c,240,294,3,3,'#090e15');c.fillStyle='#76d895';c.fillRect(260,273,5,3);c.fillStyle='#bbd1d8';c.textAlign='center';c.font='bold 5px Arial';c.fillText('LIVE PITCH',240,343);
+  }
+  boardCeremony(c,g){
+    c.drawImage(this.art,0,0,480,540);const e=g.boardExtension,ask=e.stage==='request'||e.stage==='declined'&&e.reason!=='no-request',stand=e.stage==='accepted'?Math.min(1,g.phaseTime/650):ask?1-Math.min(1,g.phaseTime/750):1;
+    for(let i=0;i<5;i++){const x=90+i*75,y=365,profile=g.lineups[e.loser][i];
+      c.save();c.translate(x,y);c.scale(1,Math.max(.48,stand));this.person(c,0,0,.95,e.loser,false,g.time,profile?.name,profile?.no,1,null,1,g);c.restore();}
   }
   fieldView(c,g,t){
     const f=g.field,b=f.ball,s=g.park.customSpec,mochi=globalThis.NightStadium?.mochi(g.park),layout=mochi?NightStadium.artLayout(g.park):null,scale=mochi?Math.min(1,405/(layout.width*2.5),355/(layout.maxZ*2.8),100/(-layout.minZ*2.8)):s?Math.min(1,130/Math.max(g.park.center,g.park.left,g.park.right,...(g.park.fenceAnchors||[]))):1,project=(x,y,z=0)=>mochi?{x:240+x*2.5*scale,y:423-y*2.8*scale-z*3.4}:this.fieldPoint(x*scale,y*scale,z);
@@ -177,7 +186,7 @@ window.NightRenderer=class NightRenderer{
     const mound=project(0,18.4);this.ellipse(c,mound.x,mound.y,12,6,'#b79c6b');
     c.strokeStyle='#edf2c8b8';c.lineWidth=1;c.beginPath();c.moveTo(...arc[0]);c.lineTo(home.x,home.y);c.lineTo(...arc.at(-1));if(NightStadium.faceArt(g.park)){c.strokeStyle='#404b61';c.lineWidth=2.5;c.stroke();c.strokeStyle='#fff';c.lineWidth=1;}c.stroke();if(mochi){for(const [x,y] of [arc[0],arc.at(-1)]){c.strokeStyle='#ffd34f';c.lineWidth=2.5;c.beginPath();c.moveTo(x,y);c.lineTo(x,y-17);c.stroke();}}
     NightGame.BASES.slice(0,4).forEach((v,i)=>{const p=project(v.x,v.y);this.path(c,[[p.x,p.y-3],[p.x+4,p.y],[p.x,p.y+3],[p.x-4,p.y]],!g.replayView&&g.bases[i-1]?'#d5f36a':'#eeedce');});
-    if(g.realBoard)this.boardField(c,g,project);
+    if(g.realBoard){this.boardField(c,g,project);const r=NightRealBoard.machineTarget,v=project(r.x,r.y,r.h),b=project(r.x,r.y);c.fillStyle=f.boardResult?.id===r.id?"#e7b947":"#18242c";c.fillRect(v.x-7,v.y,14,Math.max(8,b.y-v.y));}
     const indicator=g.replayView||g.realBoard?null:g.landingIndicator();if(indicator){
      const p=project(indicator.x,indicator.y),ground=indicator.kind==='ground',fly=indicator.kind==='fly';
      const radius=ground?6+indicator.scale*5:fly?13+indicator.scale*22:9+indicator.scale*11;
@@ -214,10 +223,11 @@ window.NightRenderer=class NightRenderer{
   }
   render(g,t){
     this.resize();if(!this.width)return;const c=this.ctx;c.setTransform(this.canvas.width/480,0,0,this.canvas.height/540,0,0);c.clearRect(0,0,480,540);c.save();
+    if(g?.realBoard&&g.phase==='board-extension'){this.boardCeremony(c,g);c.restore();return;}
     if(g?.field&&['field','result'].includes(g.phase)){this.fieldView(c,g,t);c.restore();return;}
     c.drawImage(this.art,0,0,480,540);
     if(!g?.realBoard)for(const [x,y]of [[104,288],[375,288],[240,245],[148,326],[329,326],[186,290],[292,290]])this.person(c,x,y,.30,g?.side==='away'?'home':'away',false,t,'','',1,null,1,g);
-    if(g?.realBoard){this.boardField(c,g,(x,y,z=0)=>({x:240+x*(2.8-y*.014),y:345-(y-18.4)*1.24-z*1.8}));this.boardPitchMachine(c);}else this.pitcher(c,g);this.batter(c,g,t);
+    if(g?.realBoard){this.boardField(c,g,(x,y,z=0)=>({x:240+x*(2.8-y*.014),y:345-(y-18.4)*1.24-z*1.8}));this.boardPitchMachine(c,g);}else this.pitcher(c,g);this.batter(c,g,t);
     if(this.hero){const u=(t%5500)/5500;if(u>.6){const p=(u-.6)/.4;this.drawBall(c,244+110*p,405-330*p+120*p*p,5*(1-p)+1,t*.006,true);}c.restore();return;}
     if(g){
       // Umpire mode: same rule as the 3D HUD — no zone frame while a pitch

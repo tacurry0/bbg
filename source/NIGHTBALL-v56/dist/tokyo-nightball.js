@@ -74,7 +74,7 @@ function attachScoreboard(renderer, model) {
 
 export async function showTokyoDome(renderer) {
   const state = instances.get(renderer);
-  if (!state || renderer.gl.isSoftwareRenderer || renderer.parkKey !== 'tokyo-dome') return;
+  if (!state || renderer.gl.isSoftwareRenderer || renderer.parkKey !== 'tokyo-dome') return {ok:true};
   const serial = state.serial;
   try {
     if (!state.pending) {
@@ -102,9 +102,11 @@ export async function showTokyoDome(renderer) {
     renderer.boardKey = null;
     renderer.heroRendered = false;
     renderer.scene.userData.staticRevision = (renderer.scene.userData.staticRevision || 0) + 1;
+    return {ok:true};
   } catch (error) {
-    reportLoading({phase:'done'});
-    console.warn('Tokyo Dome: using the built-in ballpark.', error);
+    reportLoading({phase:'error'});
+    console.warn('Tokyo Dome: load failed; retry available.', error);
+    return {ok:false};
   }
 }
 
