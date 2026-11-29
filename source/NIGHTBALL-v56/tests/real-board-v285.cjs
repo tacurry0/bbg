@@ -22,8 +22,8 @@ function tick(g,n){for(let i=0;i<n/100;i++)g.update(100);}
 {
  const g=game();g.battingIndex={home:5,away:6};g.bases=[true,true,true];g.batFinished=true;g.box={test:{h:2}};final(g,5,2);
  assert.equal(g.phase,'board-extension');assert.equal(g.boardExtension.stage,'offer');assert.equal(ends,0);
- assert(!g.boardRequest('away',true));assert(g.boardRequest('home',true));assert(!g.boardRequest('home',true));assert(!g.boardRespond('home',true));assert(!g.boardRespond('away',true));
- tick(g,1200);assert(g.boardRespond('away',true));assert.equal(g.boardExtension.stage,'accepted');assert.equal(ends,0);tick(g,1800);
+ assert(!g.boardRequest('away',true));assert(g.boardRequest('home',true));assert(!g.boardRequest('home',true));assert(!g.boardRespond('home',true));assert(g.boardRespond('away',true));assert(!g.boardRespond('away',false));assert.equal(g.boardExtension.stage,'request');
+ tick(g,1200);assert.equal(g.boardExtension.stage,'accepted');assert.equal(ends,0);tick(g,1800);
  assert.equal(g.phase,'change');assert.equal(g.inning,4);assert.equal(g.totalInnings,4);assert.equal(g.half,'top');assert.equal(g.outs,0);
  assert.deepEqual(g.bases,[false,false,false]);assert.deepEqual(g.battingIndex,{home:6,away:6});assert.deepEqual(g.box,{test:{h:2}});assert.equal(g.homeScore,2);assert.equal(g.awayScore,5);assert(g.boardExtensionUsed);
  final(g,5,5);assert.equal(g.inning,5);assert.equal(g.phase,'change');assert.equal(ends,0);

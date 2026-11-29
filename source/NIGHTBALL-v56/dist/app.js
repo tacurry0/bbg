@@ -3680,7 +3680,7 @@ const boardSaveKey='nightball.realBoard';
    else{title='試合終了';desc=e.reason==='timeout'?'返答時間を過ぎました。':e.reason==='no-request'?'試合結果を確定します。':'延長は認められませんでした。';}
    panel.innerHTML=`<div class="rb-extra-card"><span class="rb-extra-kicker">REAL BOARD · ${e.stage==='accepted'?'EXTRA INNING':'FINAL DECISION'}</span>${score}<h2>${title}</h2><p>${desc}</p><div class="rb-extra-actions">${actions}</div>${['offer','request'].includes(e.stage)?'<div class="rb-extra-clock"><span>残り</span> <b id="rb-extra-seconds">30</b> 秒</div>':''}</div>`;
   }
-  if(e.stage==='request'&&panel.dataset.sent!=='1')panel.querySelectorAll('button').forEach(b=>b.disabled=g.phaseTime<1100);
+  if(e.stage==='request'&&panel.dataset.sent!=='1')panel.querySelectorAll('button').forEach(b=>b.disabled=g.phaseTime<1100||!!e.response);
   const clock=$('rb-extra-seconds');if(clock)clock.textContent=Math.max(0,Math.ceil((30000-g.phaseTime)/1000));
  }
  $('board-extension-overlay').addEventListener('click',ev=>{
@@ -4626,7 +4626,7 @@ const boardSaveKey='nightball.realBoard';
   if(!o||o.role!=='host'||!o.session?.open||!g||!g.onlineGame||g.onlineDerby||g.startBlocked)return;
   if(g.pitch&&g.pitch!==o.lastPitchObj){o.lastPitchObj=g.pitch;o.pitchSeq=(o.pitchSeq||0)+1;}
   const now=performance.now(),sync=o.sync;
-  const stateKey=[sync?.epoch,!!sync?.recovering,sync?.lock?.id,sync?.lock?.releasing,sync?.decision?.id,g.phase,g.boardExtension?.stage,o.pitchSeq,g.inning,g.half,g.outs,g.balls,g.strikes,g.homeScore,g.awayScore,g.baseIds.join(','),+!!g.steal,g.field?.resolved,g.field?.runners?.map(r=>[r.id,+!!r.out,+!!r.scored,r.base,r.command].join(':')).join(',')].join('|');
+  const stateKey=[sync?.epoch,!!sync?.recovering,sync?.lock?.id,sync?.lock?.releasing,sync?.decision?.id,g.phase,g.boardExtension?.stage,+!!g.boardExtension?.response,o.pitchSeq,g.inning,g.half,g.outs,g.balls,g.strikes,g.homeScore,g.awayScore,g.baseIds.join(','),+!!g.steal,g.field?.resolved,g.field?.runners?.map(r=>[r.id,+!!r.out,+!!r.scored,r.base,r.command].join(':')).join(',')].join('|');
   const changed=stateKey!==o.lastStateKey||g.phase==='field'&&g.field&&o._ofield!==g.field;
   const playing=g.phase==='field',fast=o.session.poseOpen&&!sync?.lock&&!sync?.recovering;
   const congestion=Math.max(o.peerJitter||0,o.session.metrics?.jitter||0);

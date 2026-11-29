@@ -88,6 +88,7 @@ try{
  await host.waitForTimeout(1200);
  for(const p of [host,guest])assert.deepEqual(await p.evaluate(()=>[__boardGame.startBlocked,__boardGame.phase,__boardGame.phaseTime]),[true,'intro',0]);
  await host.screenshot({path:resolve(shots,'real-board-v285-wait.png')});
+ console.log('PASS both clients remain at intro time 0 until guest completes');
  await guest.evaluate(()=>__releaseLoad());
  await Promise.all([host,guest].map(p=>p.waitForFunction(()=>window.__boardGame&&!__boardGame.startBlocked,null,{timeout:30000})));
  assert(await host.locator('#bench-button').isHidden());assert(await guest.locator('#bunt').isHidden());
@@ -95,8 +96,9 @@ try{
  await host.locator('[data-extra="request"][data-accept="true"]').click({timeout:20000});
  await guest.locator('[data-extra="respond"][data-accept="true"]:not([disabled])').waitFor({timeout:20000});
  await guest.screenshot({path:resolve(shots,'real-board-v285-dogeza.png')});
+ console.log('PASS remote loser ceremony and winner response available');
  await guest.locator('[data-extra="respond"][data-accept="true"]').click();
- await Promise.all([host,guest].map(p=>p.waitForFunction(()=>__boardGame.phase==='change'&&__boardGame.boardExtensionUsed&&__boardGame.inning===__boardGame.totalInnings,null,{timeout:20000})));
+ await Promise.all([host,guest].map(p=>p.waitForFunction(()=>__boardGame.phase==='change'&&__boardGame.boardExtensionUsed&&__boardGame.inning===__boardGame.totalInnings,null,{timeout:90000})));
  assert.equal(await host.evaluate(()=>__boardGame.inning),await guest.evaluate(()=>__boardGame.inning));
  await host.screenshot({path:resolve(shots,'real-board-v285-host.png')});await guest.screenshot({path:resolve(shots,'real-board-v285-guest.png')});
  assert.deepEqual(errors,[]);console.log('PASS v285 browser: mobile pregame, real load barrier, CPU, online two-peer preparation, dogeza accept and extra inning.');

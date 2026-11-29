@@ -3176,18 +3176,23 @@ window.NightGame=class NightGame{
   this.boardExtensionUsed=true;e.stage=ask?'request':'declined';e.reason=ask?null:'no-request';this.phaseTime=0;this.notify();return true;
  }
  boardRespond(side,accept,reason=null){
-  const e=this.boardExtension;if(this.mirror||this.startBlocked||this.phase!=='board-extension'||e?.stage!=='request'||e.winner!==side||this.phaseTime<1100)return false;
+  const e=this.boardExtension;if(this.mirror||this.startBlocked||this.phase!=='board-extension'||e?.stage!=='request'||e.winner!==side||e.response)return false;
+  // The guest may see the pose before a slow host has rendered it. Keep
+  // a valid first response and apply it after the minimum bow duration.
+  if(this.phaseTime<1100){e.response={accept,reason};return true;}
   e.stage=accept?'accepted':'declined';e.reason=reason;this.phaseTime=0;this.notify();return true;
  }
  updateBoardExtension(dt){
   const e=this.boardExtension;if(!e)return;
-  dt=Math.min(dt,100);this.phaseTime+=dt;this.time+=dt;
+  // This ceremony has no physics; use elapsed time even on slow renderers.
+  this.phaseTime+=dt;this.time+=dt;
   const cpu=side=>!this.onlineGame&&!this.boardLocal&&side!==this.userSide;
   if(e.stage==='offer'){
    if(cpu(e.loser)&&this.phaseTime>=1500)this.boardRequest(e.loser,Math.random()<.5);
    else if(this.phaseTime>=30000)this.boardRequest(e.loser,false);
   }else if(e.stage==='request'){
-   if(cpu(e.winner)&&this.phaseTime>=2500)this.boardRespond(e.winner,Math.random()<.7);
+   if(e.response&&this.phaseTime>=1100){const r=e.response;delete e.response;this.boardRespond(e.winner,r.accept,r.reason);}
+   else if(cpu(e.winner)&&this.phaseTime>=2500)this.boardRespond(e.winner,Math.random()<.7);
    else if(this.phaseTime>=30000)this.boardRespond(e.winner,false,'timeout');
   }else if(this.phaseTime>=1800){
    if(e.stage==='accepted'){
