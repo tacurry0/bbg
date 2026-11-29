@@ -17,10 +17,11 @@ const url='http://127.0.0.1:'+server.address().port+'/',key='nightball.community
 let browser;
 const shots=resolve(fileURLToPath(new URL('./',import.meta.url)),'screenshots');await mkdir(shots,{recursive:true});
 try{
- browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'});
 
  await ctx.addInitScript(()=>{
+   Object.defineProperty(document,'hidden',{get:()=>false});
    const uid=()=>Math.random().toString(36).slice(2)+Date.now();
    window.Peer=class {
      constructor(id){this.id=typeof id==='string'?id:uid();this.events={};this.channel=new BroadcastChannel('bbg-board-test');this.conns=new Map();
@@ -45,7 +46,7 @@ try{
    const {StadiumRenderer}=await import('./stadium3d.js?v=285'),original=StadiumRenderer.prototype.prepareMatch;
    StadiumRenderer.prototype.prepareMatch=async function(g,retry){window.__boardGame=g;await original.call(this,g,retry);if(hold)await new Promise(r=>window.__releaseLoad=r);};
  },hold);
- for(const p of [host,guest])p.on('pageerror',e=>errors.push(e.message));
+ for(const p of [host,guest])p.on('pageerror',e=>{errors.push(e.message);console.error('page error:',e.message);});
  await host.goto(url,{waitUntil:'domcontentloaded'});
  await host.waitForFunction(()=>!!document.querySelector('#game-canvas')?.dataset.graphics,null,{timeout:30000});await observe(host);await host.locator('[data-mode="board"]').tap({timeout:30000});
  await host.locator('[data-action="board-start"]').waitFor();
@@ -75,7 +76,9 @@ try{
  if(await guest.locator('#online-first-name').count()){await guest.locator('#online-first-name').fill('野球盤ゲスト');await guest.locator('#online-first-name-form button[type=submit]').click();}
  await guest.locator('#online-code-input').fill(code);
  await guest.locator('[data-action="online-join"]').click();
- await guest.locator('[data-action="online-ready"]:not([disabled])').waitFor({timeout:20000});
+ await guest.locator('[data-action="online-teams-open"]').click({timeout:30000});
+ await guest.locator('[data-online-club="foxes"]').click({timeout:30000});
+ await guest.locator('[data-action="online-ready"]:not([disabled])').waitFor({timeout:30000});
  assert.match(await guest.locator('.pf-online-mode').textContent(),/リアル野球盤/);
  await guest.locator('[data-action="online-ready"]').click();
  await host.locator('[data-action="online-start"]:not([disabled])').click();
@@ -98,4 +101,4 @@ try{
  await host.screenshot({path:resolve(shots,'real-board-v285-host.png')});await guest.screenshot({path:resolve(shots,'real-board-v285-guest.png')});
  assert.deepEqual(errors,[]);console.log('PASS v285 browser: mobile pregame, real load barrier, CPU, online two-peer preparation, dogeza accept and extra inning.');
  await ctx.close();
-}finally{await browser?.close();await new Promise(r=>server.close(r));}
+}catch(e){for(const ctx of browser?.contexts()||[])for(const [i,p] of ctx.pages().entries()){try{console.error('browser diagnostics',i,await p.evaluate(()=>({status:document.querySelector('.pf-online-status')?.textContent,modal:document.querySelector('#modal-content')?.dataset.kind,load:document.querySelector('#loading-label')?.textContent,game:window.__boardGame&&{phase:__boardGame.phase,blocked:__boardGame.startBlocked,time:__boardGame.phaseTime,ext:__boardGame.boardExtension}})));await p.screenshot({path:resolve(shots,'real-board-v285-error-'+i+'.png')});}catch{}}throw e;}finally{await browser?.close();await new Promise(r=>server.close(r));}
