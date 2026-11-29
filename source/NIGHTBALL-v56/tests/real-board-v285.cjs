@@ -10,6 +10,9 @@ assert.equal(B.contact({x:5,y:12,z:1},{x:5,y:22,z:1},park,false),null);
 let ends=0;const game=(options={})=>new NightGame('match','standard',event=>{if(event==='end')ends++;},{realBoard:true,boardLocal:true,innings:3,userHome:false,...options});
 function final(g,as,hs){g.inning=g.totalInnings;g.half='bottom';g.awayScore=as;g.homeScore=hs;g.outs=3;g.finish();}
 function tick(g,n){for(let i=0;i<n/100;i++)g.update(100);}
+function withRoll(value,fn){const random=Math.random;try{Math.random=()=>value;return fn();}finally{Math.random=random;}}
+function acceptRequest(g){const e=g.boardExtension;assert(g.boardRequest(e.loser,true));assert(g.boardRespond(e.winner,true));tick(g,1200);tick(g,1800);}
+function resume(g){return NightGame.restore(JSON.parse(JSON.stringify(g.snapshot())),()=>{});}
 {
  const g=game();g.startBlocked=true;g.update(12000);assert.equal(g.phase,'intro');assert.equal(g.phaseTime,0);assert(!g.swing());assert(!g.acknowledgeHalf());assert(!g.throwPitch());g.startBlocked=false;g.update(100);assert(g.phaseTime>0);
  const d=new NightGame('derby','standard',()=>{},{derby:{enhanced:true,mode:'online'}});d.setPhase('aim');const clock=d.derby.remaining;d.startBlocked=true;d.update(5000);assert.equal(d.derby.remaining,clock);assert.equal(d.phaseTime,0);
@@ -27,7 +30,7 @@ function tick(g,n){for(let i=0;i<n/100;i++)g.update(100);}
  assert.equal(g.phase,'change');assert.equal(g.inning,4);assert.equal(g.totalInnings,4);assert.equal(g.half,'top');assert.equal(g.outs,0);
  assert.deepEqual(g.bases,[false,false,false]);assert.deepEqual(g.battingIndex,{home:6,away:6});assert.deepEqual(g.box,{test:{h:2}});assert.equal(g.homeScore,2);assert.equal(g.awayScore,5);assert(g.boardExtensionUsed);
  final(g,5,5);assert.equal(g.inning,5);assert.equal(g.phase,'change');assert.equal(ends,0);
- final(g,6,5);assert.equal(g.phase,'ended');assert.equal(ends,1);
+ withRoll(.10,()=>final(g,6,5));assert.equal(g.phase,'ended');assert.equal(ends,1);
 }
 {
  const g=game();final(g,0,0);assert.equal(g.inning,4);assert.equal(g.phase,'change');assert(!g.boardExtensionUsed);
@@ -47,6 +50,40 @@ function tick(g,n){for(let i=0;i<n/100;i++)g.update(100);}
  mirror();assert.equal(guest.boardExtension.stage,'request');assert(!guest.boardRespond('away',true));
  g.boardRespond('away',true);mirror();assert.equal(guest.boardExtension.stage,'accepted');tick(g,1800);mirror();assert.equal(guest.phase,'change');assert.equal(guest.totalInnings,4);
 }
+// The encore is a single 10% roll at the next decisive result, not on ties.
+{
+ let g=game();final(g,3,1);assert.equal(g.boardExtension.round,1);acceptRequest(g);
+ assert(g.boardEncorePending);g=resume(g);assert(g.boardEncorePending);
+ final(g,3,3);assert.equal(g.inning,5);assert(g.boardEncorePending);
+ final(g,4,4);assert.equal(g.inning,6);assert(g.boardEncorePending);
+ withRoll(.0999,()=>final(g,4,5));
+ assert.equal(g.boardExtension.round,2);assert.equal(g.boardExtension.loser,'away');assert(!g.boardEncorePending);
+ const id=g.boardExtension.id;g=resume(g);assert.equal(g.boardExtension.id,id);assert.equal(g.boardExtension.round,2);
+ acceptRequest(g);assert.equal(g.inning,7);assert(!g.boardEncorePending);
+ g=resume(g);final(g,5,5);assert.equal(g.inning,8);
+ withRoll(0,()=>final(g,6,5));assert.equal(g.phase,'ended');
+}
+for(const outcome of ['no-request','reject','timeout']){
+ const g=game();final(g,3,1);acceptRequest(g);withRoll(0,()=>final(g,4,1));assert.equal(g.boardExtension.round,2);
+ const e=g.boardExtension;assert(g.boardRequest(e.loser,outcome!=='no-request'));
+ if(outcome==='reject'){assert(g.boardRespond(e.winner,false));tick(g,1200);}
+ if(outcome==='timeout')tick(g,30000);
+ withRoll(0,()=>tick(g,1800));assert.equal(g.phase,'ended');assert(!g.boardEncorePending);
+}
+{
+ const g=game();final(g,3,1);acceptRequest(g);const guest=game({clubs:g.teams,onlineMatch:true,userHome:true});guest.mirror=true;
+ const app=read('app.js'),a=app.indexOf(' function onlineState(g,o){'),b=app.indexOf(' function onlineTick(g,force=false){',a),ctx=vm.createContext({NightOnlineCodec});vm.runInContext(app.slice(a,b),ctx);
+ const mirror=()=>guest.applyMirror(structuredClone(ctx.onlineState(g,{pitchSeq:0,sync:{epoch:0}})));
+ mirror();assert(guest.boardEncorePending);
+ // A guest must never run the draw, even if finish() is called on its mirror.
+ withRoll(0,()=>guest.finish());assert(guest.boardEncorePending);assert.equal(guest.phase,'change');
+ withRoll(.01,()=>final(g,1,5));mirror();assert.equal(guest.boardExtension.round,2);assert(!guest.boardEncorePending);
+ assert.equal(guest.boardExtension.id,g.boardExtension.id);assert(!guest.boardRequest('away',true));
+ acceptRequest(g);mirror();assert.equal(guest.inning,5);assert(!guest.boardEncorePending);
+}
+assert(!read('app.js').includes('同点なら自動延長。勝敗がついた場合は'));
+assert(!read('release-notes.js').includes('土下座延長'));
+console.log('PASS v286: 10% boundary, one-shot encore across ties, save/restore, refusal/timeout, no third request, and host-only draw.');
 for(const first of ['host','guest']){
  const h=new NightMatchReady('match-1','host'),g=new NightMatchReady('match-1','guest'),firstPeer=first==='host'?h:g,second=first==='host'?g:h;
  firstPeer.ready();h.receive(g.packet());g.receive(h.packet());

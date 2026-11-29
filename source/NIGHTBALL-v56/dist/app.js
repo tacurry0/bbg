@@ -2913,8 +2913,7 @@ const boardSaveKey='nightball.realBoard';
   pfScreen('リアル野球盤',`<div class="rb-hero"><div class="rb-hero-head"><span>REAL BOARD STADIUM</span><b>狙って打て、勝負の一打。</b></div><div class="rb-preview">${boardMiniSVG()}</div><div class="rb-legend"><span>1BH 単打</span><span>2BH 二塁打</span><span>3BH 三塁打</span><span>DP 併殺</span><span>OUT</span></div><small>守備なし。打球が止まった場所・接触したパネルで結果が決まります。マシン直撃はOUT。</small></div>
   <section class="rb-section"><h3>対戦形式</h3>${pfChoice([['cpu','CPU対戦'],['local','2人交代対戦']],boardPrefs.local?'local':'cpu','data-board-mode')}<div class="rb-mode-links"><button class="pf-secondary" data-action="board-online">オンライン対戦</button><button class="pf-secondary" data-action="board-cup">勝ち抜き大会</button></div></section>
   <section class="rb-section"><h3>対戦チーム</h3><div class="pf-matchup">${card('own',boardPrefs.local?'プレイヤー1':'自チーム',boardPrefs.home?'後攻':'先攻')}<span class="pf-vs">VS</span>${card('opp',boardPrefs.local?'プレイヤー2':'相手チーム',boardPrefs.home?'先攻':'後攻')}</div></section>
-  <div class="pf-conditions rb-section"><div><label>イニング</label>${pfChoice([3,5,9].map(n=>[n,n+'回']),boardPrefs.innings,'data-board-innings')}</div><div><label>自チームの攻撃順</label>${pfChoice([['away','先攻'],['home','後攻']],boardPrefs.home?'home':'away','data-board-side')}</div></div>
-  <p class="rb-rule-note">同点なら自動延長。勝敗がついた場合は、相手の承認で土下座延長（1試合1回）。</p>`,'real-board',`<button class="pf-primary pf-wide" data-action="board-start">${pfIcon('play')} 試合開始</button>${resumable?'<button class="pf-secondary pf-wide" data-action="board-resume">中断した野球盤を再開</button>':''}`,'close');
+  <div class="pf-conditions rb-section"><div><label>イニング</label>${pfChoice([3,5,9].map(n=>[n,n+'回']),boardPrefs.innings,'data-board-innings')}</div><div><label>自チームの攻撃順</label>${pfChoice([['away','先攻'],['home','後攻']],boardPrefs.home?'home':'away','data-board-side')}</div></div>`,'real-board',`<button class="pf-primary pf-wide" data-action="board-start">${pfIcon('play')} 試合開始</button>${resumable?'<button class="pf-secondary pf-wide" data-action="board-resume">中断した野球盤を再開</button>':''}`,'close');
  }
  function boardTeamPicker(){
   const clubs=onlineClubs(),current=clubs.find(c=>c.id===boardPrefs[boardPickSide]);
@@ -3667,16 +3666,16 @@ const boardSaveKey='nightball.realBoard';
   panel.hidden=!e;$('game').classList.toggle('rb-extension-active',!!e);
   if(!e){panel.dataset.key='';return;}
   const owns=side=>g.boardLocal||side===g.userSide;
-  const key=[e.id,e.stage,g.userSide,+!!g.boardLocal,e.reason].join('/');
+  const key=[e.id,e.round,e.stage,g.userSide,+!!g.boardLocal,e.reason].join('/');
   if(panel.dataset.key!==key){
    panel.dataset.key=key;panel.dataset.sent='';hideStageBanner();hideImpact();
    const loser=g.teams[e.loser],winner=g.teams[e.winner];
    const btn=(action,accept,label,primary)=>`<button class="${primary?'rb-extra-primary':'rb-extra-secondary'}" data-extra="${action}" data-accept="${accept}">${label}</button>`;
    const score=`<div class="rb-extra-score">${clubBadge(g.teams.away.id)}<b>${g.awayScore} — ${g.homeScore}</b>${clubBadge(g.teams.home.id)}</div>`;
-   let title,desc,actions='';
-   if(e.stage==='offer'){title='まだ、終われない。';desc=uiEscape(loser.name)+'は延長をお願いしますか？';if(owns(e.loser))actions=btn('request',true,'土下座してお願いする',true)+btn('request',false,'試合終了',false);else desc=uiEscape(loser.name)+'の判断を待っています…';}
-   else if(e.stage==='request'){title='延長1イニングお願いします！';desc=uiEscape(loser.name)+'から '+uiEscape(winner.name)+' へ';if(owns(e.winner))actions=btn('respond',true,'延長を受け入れる',true)+btn('respond',false,'受け入れない',false);else desc+=' · 返事を待っています…';}
-   else if(e.stage==='accepted'){title='延長決定！';desc='もう1イニング、勝負！';}
+   let title,desc,actions='';const encore=e.round===2;
+   if(e.stage==='offer'){title=encore?'もう一度だけ…！':'まだ、終われない。';desc=uiEscape(loser.name)+(encore?'は再延長をお願いしますか？':'は延長をお願いしますか？');if(owns(e.loser))actions=btn('request',true,encore?'もう一度土下座してお願いする':'土下座してお願いする',true)+btn('request',false,'試合終了',false);else desc=uiEscape(loser.name)+'の判断を待っています…';}
+   else if(e.stage==='request'){title=encore?'もう1イニングだけお願いします！':'延長1イニングお願いします！';desc=uiEscape(loser.name)+'から '+uiEscape(winner.name)+' へ';if(owns(e.winner))actions=btn('respond',true,encore?'再延長を受け入れる':'延長を受け入れる',true)+btn('respond',false,'受け入れない',false);else desc+=' · 返事を待っています…';}
+   else if(e.stage==='accepted'){title=encore?'再延長決定！':'延長決定！';desc='もう1イニング、勝負！';}
    else{title='試合終了';desc=e.reason==='timeout'?'返答時間を過ぎました。':e.reason==='no-request'?'試合結果を確定します。':'延長は認められませんでした。';}
    panel.innerHTML=`<div class="rb-extra-card"><span class="rb-extra-kicker">REAL BOARD · ${e.stage==='accepted'?'EXTRA INNING':'FINAL DECISION'}</span>${score}<h2>${title}</h2><p>${desc}</p><div class="rb-extra-actions">${actions}</div>${['offer','request'].includes(e.stage)?'<div class="rb-extra-clock"><span>残り</span> <b id="rb-extra-seconds">30</b> 秒</div>':''}</div>`;
   }
@@ -3837,7 +3836,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=285,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=286,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -4605,7 +4604,7 @@ const boardSaveKey='nightball.realBoard';
    if(fieldPhase)field=NightOnlineCodec.fieldWire(g.field);
    let fsq=0;if(field){if(o._ofield!==g.field){o._ofield=g.field;o._fseq=(o._fseq||0)+1;}fsq=o._fseq;}
    return {
-     epoch:o.sync?.epoch??0,recovering:!!o.sync?.recovering,lock:o.sync?.lock||null,decision:o.sync?.decision?{id:o.sync.decision.id,kind:o.sync.decision.kind,owner:o.sync.decision.owner}:null,removed:g.removedPlayers,substitutions:g.substitutions,phase:g.phase,boardExtension:g.boardExtension||null,boardExtensionUsed:!!g.boardExtensionUsed,boardScheduledInnings:g.boardScheduledInnings??g.totalInnings,totalInnings:g.totalInnings,cut:g.broadcastCut||null,pt:g.phaseTime,inning:g.inning,half:g.half,outs:g.outs,balls:g.balls,strikes:g.strikes,
+     epoch:o.sync?.epoch??0,recovering:!!o.sync?.recovering,lock:o.sync?.lock||null,decision:o.sync?.decision?{id:o.sync.decision.id,kind:o.sync.decision.kind,owner:o.sync.decision.owner}:null,removed:g.removedPlayers,substitutions:g.substitutions,phase:g.phase,boardExtension:g.boardExtension||null,boardExtensionUsed:!!g.boardExtensionUsed,boardEncorePending:!!g.boardEncorePending,boardScheduledInnings:g.boardScheduledInnings??g.totalInnings,totalInnings:g.totalInnings,cut:g.broadcastCut||null,pt:g.phaseTime,inning:g.inning,half:g.half,outs:g.outs,balls:g.balls,strikes:g.strikes,
      hs:g.homeScore,as:g.awayScore,home:g.home.slice(),away:g.away.slice(),hh:g.homeHits,ah:g.awayHits,he:g.homeErrors,ae:g.awayErrors,
      bases:g.bases.map(b=>b?1:0),baseIds:g.baseIds.slice(),steal:!!g.steal,bi:{...g.battingIndex},batFin:g.batFinished?1:0,
      lu:{home:g.lineups.home.map(p=>[p.id,p.fieldPos||p.pos]),away:g.lineups.away.map(p=>[p.id,p.fieldPos||p.pos])},

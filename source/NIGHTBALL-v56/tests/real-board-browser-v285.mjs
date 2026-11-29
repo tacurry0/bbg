@@ -45,12 +45,25 @@ try{
  const observe=async(page,hold=false)=>page.evaluate(async hold=>{
    const {StadiumRenderer}=await import('./stadium3d.js?v=285'),original=StadiumRenderer.prototype.prepareMatch;
    StadiumRenderer.prototype.prepareMatch=async function(g,retry){window.__boardGame=g;await original.call(this,g,retry);if(hold)await new Promise(r=>window.__releaseLoad=r);};
+   // Two software-WebGL pages can starve the mock transport on CI. Keep the
+   // actual preparation render and a real frame per ceremony stage, but cap
+   // online redraws after loading so network heartbeat and input stay responsive.
+   const render=StadiumRenderer.prototype.render;
+   StadiumRenderer.prototype.render=function(g,time){
+    if(g?.onlineGame&&g.realBoard&&!g.startBlocked){
+     const now=performance.now(),key=g.phase+'/'+g.boardExtension?.id+'/'+g.boardExtension?.stage;
+     if(this.__qaRenderKey===key&&now-(this.__qaRenderAt||0)<1200)return;
+     this.__qaRenderKey=key;this.__qaRenderAt=now;
+    }
+    return render.call(this,g,time);
+   };
  },hold);
  for(const p of [host,guest])p.on('pageerror',e=>{errors.push(e.message);console.error('page error:',e.message);});
  await host.goto(url,{waitUntil:'domcontentloaded'});
  await host.waitForFunction(()=>!!document.querySelector('#game-canvas')?.dataset.graphics,null,{timeout:30000});await observe(host);await host.locator('[data-mode="board"]').tap({timeout:30000});
  await host.locator('[data-action="board-start"]').waitFor();
  assert.equal(await host.locator('.rb-preview svg').count(),1);
+ assert.doesNotMatch(await host.locator('#modal-content').innerText(),/土下座|延長/);
  const preview=await host.locator('.rb-preview svg').boundingBox();assert(preview.width>280&&preview.height>160,JSON.stringify(preview));
  const footer=await host.locator('[data-action="board-start"]').boundingBox();assert(footer.y+footer.height<=844);
  await host.screenshot({path:resolve(shots,'real-board-v285-setup.png')});
@@ -101,6 +114,17 @@ try{
  await Promise.all([host,guest].map(p=>p.waitForFunction(()=>__boardGame.phase==='change'&&__boardGame.boardExtensionUsed&&__boardGame.inning===__boardGame.totalInnings,null,{timeout:90000})));
  assert.equal(await host.evaluate(()=>__boardGame.inning),await guest.evaluate(()=>__boardGame.inning));
  await host.screenshot({path:resolve(shots,'real-board-v285-host.png')});await guest.screenshot({path:resolve(shots,'real-board-v285-guest.png')});
+ // Force the rare roll at a second decisive result, with the guest now losing.
+ const firstExtra=await host.evaluate(()=>__boardGame.inning);
+ await host.evaluate(()=>{const g=__boardGame;g.inning=g.totalInnings;g.half='bottom';g.homeScore=g.userSide==='home'?4:3;g.awayScore=g.userSide==='away'?4:3;const random=Math.random;try{Math.random=()=>0;g.finish();}finally{Math.random=random;}});
+ await guest.locator('[data-extra="request"][data-accept="true"]').click({timeout:30000});
+ await host.locator('[data-extra="respond"][data-accept="true"]:not([disabled])').waitFor({timeout:30000});
+ assert.match(await host.locator('[data-extra="respond"][data-accept="true"]').innerText(),/再延長/);
+ assert.equal(await guest.evaluate(()=>__boardGame.boardExtension.round),2);
+ await host.locator('[data-extra="respond"][data-accept="true"]').click();
+ await Promise.all([host,guest].map(p=>p.waitForFunction(n=>__boardGame.phase==='change'&&__boardGame.inning===n&&!__boardGame.boardEncorePending,firstExtra+1,{timeout:90000})));
+ console.log('PASS v286 rare encore: guest requests, host approves, both enter the next inning.');
+
  assert.deepEqual(errors,[]);console.log('PASS v285 browser: mobile pregame, real load barrier, CPU, online two-peer preparation, dogeza accept and extra inning.');
  await ctx.close();
 }catch(e){for(const ctx of browser?.contexts()||[])for(const [i,p] of ctx.pages().entries()){try{console.error('browser diagnostics',i,await p.evaluate(()=>({status:document.querySelector('.pf-online-status')?.textContent,modal:document.querySelector('#modal-content')?.dataset.kind,load:document.querySelector('#loading-label')?.textContent,game:window.__boardGame&&{phase:__boardGame.phase,blocked:__boardGame.startBlocked,time:__boardGame.phaseTime,ext:__boardGame.boardExtension}})));await p.screenshot({path:resolve(shots,'real-board-v285-error-'+i+'.png')});}catch{}}throw e;}finally{await browser?.close();await new Promise(r=>server.close(r));}
