@@ -17,6 +17,9 @@ const HIT_DUCK_GAIN=.10,HIT_DUCK_TIME=.25;
 const MOMONGA_ID='custom-team-momonga',MOMONGA_CHEER='preset:momonga-cheer';
 export const CHARACTER_RUN_DELAY=.45; // Web Audio seconds, independent of game/replay speed.
 export const CHARACTER_SOUNDS=Object.freeze({[MOMONGA_ID]:Object.freeze({run:'preset:momonga-run',success:'preset:momonga-success',out:'preset:momonga-out'})});
+// The two quieter Momonga clips have ample peak headroom; boost only their
+// character-voice playback, without changing the volume slider or other tracks.
+const CHARACTER_GAIN=Object.freeze({"preset:momonga-run":1.6,"preset:momonga-success":1.6});
 const recordings={ [NPB_TAIKO]:'npb-taiko.mp3',[BROTHERS_HIT]:'ctbc-brothers-hit.mp3',[MOMONGA_CHEER]:'momonga-cheer.mp3','preset:momonga-run':'momonga-run.mp3','preset:momonga-success':'momonga-success.mp3','preset:momonga-out':'momonga-out.mp3' };
 export const PRESETS=[{id:NPB_TAIKO,name:'NPB 太鼓応援'},{id:BROTHERS_HIT,name:'我們兄弟（安打）'},{id:MOMONGA_CHEER,name:'モモンガ応援歌'},...brass.map(({id,name})=>({id:'preset:'+id,name}))];
 // No ordinary league or career batting song is assigned automatically. Imported and
@@ -177,7 +180,8 @@ export class BallparkMusic{
    // Preserve Momonga's configured gain throughout PA announcements,
    // character calls and replay. Ordinary music still ducks as before.
    const paDuck=!momonga&&this.announcing?(request.loop||side==='preview'&&battingMusic(this.previewKind)?.35:.5):1;
-   const gain=level*request.factor*paDuck*(duck&&!momonga&&side!=='preview'?.24:1);
+   const voiceBoost=side==='character'?(CHARACTER_GAIN[request.id]??1):1;
+   const gain=level*request.factor*voiceBoost*paDuck*(duck&&!momonga&&side!=='preview'?.24:1);
    if(!request.gain||request.volume===gain)continue;
    request.volume=gain;request.gain.gain.setTargetAtTime(gain,now,ducked&&audible?HIT_DUCK_TIME:.055);
   }
