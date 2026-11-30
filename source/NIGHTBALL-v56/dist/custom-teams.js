@@ -34,7 +34,7 @@ function validate(raw){
  const edits={};
  for(const [id,e] of Object.entries(raw.edits&&typeof raw.edits==='object'&&!Array.isArray(raw.edits)?raw.edits:{}).slice(0,players.length+10)){
   const p=sourceById.get(id);if(!p||!e||typeof e!=='object')continue;
-  const delta={},name=cleanText(e.name,24);if(baseId===YOSI_BASE&&YOSI_TYPES.includes(e.mascot))delta.mascot=e.mascot;if(name&&name!==aliasFor({...raw,baseId},p)&&!(raw.id===DEFAULT_ID&&raw.nameRevision!==1))delta.name=name;
+  const delta={},name=cleanText(e.name,24);if(baseId===YOSI_BASE&&YOSI_TYPES.includes(e.mascot)&&e.mascot!==yosiType(p))delta.mascot=e.mascot;if(name&&name!==(baseId===YOSI_BASE?YOSI_NAMES[YOSI_TYPES.indexOf(delta.mascot||yosiType(p))]:aliasFor({...raw,baseId},p))&&!(raw.id===DEFAULT_ID&&raw.nameRevision!==1))delta.name=name;
   for(const k of fields[p.pos==='P'?'p':'b']){
    const n=e[k];if(typeof n==='number'&&Number.isFinite(n)){
     const v=Math.max(k==='velocity'?100:1,Math.min(k==='velocity'?165:99,Math.round(n)));
