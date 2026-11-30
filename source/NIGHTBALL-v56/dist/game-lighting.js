@@ -11,7 +11,7 @@ export function gameLightingMode(value){
 }
 
 export function usesDayLight(park){
- return !!park.daylight||!!park.school||['sky','brick','toyama','taoyuan'].includes(park.theme||park.id);
+ return !!globalThis.NightStadium?.momonga(park)||!!park.daylight||!!park.school||['sky','brick','toyama','taoyuan'].includes(park.theme||park.id);
 }
 
 const AUTO_SKIES={
@@ -44,7 +44,7 @@ export function applyParkLighting(renderer,park,mode){
  const indoor=park.theme==='dome',tokyo=park.id==='tokyo-dome';
  const auto=mode==='auto',day=auto?usesDayLight(park):mode==='day';
  const named=auto?AUTO_SKIES[park.id]:null;
- const outdoor=auto?named??(park.pro?(day?DAY_SKY:NIGHT_SKY):null):day?DAY_SKY:NIGHT_SKY;
+ const outdoor=auto?named??((park.pro||globalThis.NightStadium?.momonga(park))?(day?DAY_SKY:NIGHT_SKY):null):day?DAY_SKY:NIGHT_SKY;
  applyTurfLighting(renderer,park,mode==='night'||(auto&&!indoor&&!day));
  renderer.lightingMode=mode;
  renderer.canvas.dataset.gameLighting=mode;

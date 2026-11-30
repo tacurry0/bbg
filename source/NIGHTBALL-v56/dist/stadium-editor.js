@@ -37,14 +37,14 @@ const MIE={...MOCHI,leftGap:119,leftCenter:145,leftDeep:124,center:117,rightDeep
  railColor:'#fff4fa',seatColor:'#e5a8c3',dugoutColor:'#af648a',adColor:'#925778',adText:'MAINICHI MIICHAN',clayColor:'#bd937f'};
 // Broad rounded ears and a slightly higher right ear silhouette for the tail.
 const MOMONGA={...MOCHI,leftGap:125,leftCenter:145,leftDeep:127,center:116,rightDeep:130,rightCenter:152,rightGap:130,
- railColor:'#e9f8ff',seatColor:'#91c9dc',dugoutColor:'#427e9c',adColor:'#376f8c',adText:'MOMONGA STADIUM',clayColor:'#b28d70'};
+ standRows:30,standSlope:26,railColor:'#d7ecf5',seatColor:'#6cabc8',dugoutColor:'#427e9c',adColor:'#376f8c',adText:'MOMONGA STADIUM',clayColor:'#9b785f'};
 const PRESETS=[
  {id:MOCHI_FACE_ID,...MOCHI,name:'もちにゃみスタジアム FACE',fieldArt:'mochi-face',infield:'cutouts',mow:'plain',turfColor:'#fffdf9',trackColor:'#a19d91',wallColor:'#14171c'},
  {id:MOCHI_LIONS_ID,...MOCHI,name:'もちにゃみスタジアム LIONS',fieldArt:'mochi-logos',infield:'grass',mow:'stripes',turfColor:'#4a8a52',trackColor:'#a38866',wallColor:'#1259ab'},
  {id:MIE_FACE_ID,...MIE,name:'まいにちみーちゃんスタジアム FACE',fieldArt:'mie-face',infield:'cutouts',mow:'plain',turfColor:'#fffdfd',trackColor:'#ecaac7',wallColor:'#b16f95'},
  {id:MIE_LOGOS_ID,...MIE,name:'まいにちみーちゃんスタジアム LOGOS',fieldArt:'mie-logos',infield:'grass',mow:'stripes',turfColor:'#4a8a52',trackColor:'#d3aebf',wallColor:'#b16f95'},
- {id:MOMONGA_FACE_ID,...MOMONGA,name:'モモンガスタジアム FACE',fieldArt:'momonga-face',infield:'cutouts',mow:'plain',turfColor:'#fffefd',trackColor:'#b7dce9',wallColor:'#376f8c'},
- {id:MOMONGA_LOGOS_ID,...MOMONGA,name:'モモンガスタジアム LOGOS',fieldArt:'momonga-logos',infield:'grass',mow:'stripes',turfColor:'#4a8a52',trackColor:'#b7dce9',wallColor:'#376f8c'}
+ {id:MOMONGA_FACE_ID,...MOMONGA,name:'モモンガスタジアム FACE',fieldArt:'momonga-face',infield:'cutouts',mow:'plain',turfColor:'#d2d9da',trackColor:'#91b8c9',wallColor:'#376f8c'},
+ {id:MOMONGA_LOGOS_ID,...MOMONGA,name:'モモンガスタジアム LOGOS',fieldArt:'momonga-logos',infield:'grass',mow:'stripes',turfColor:'#376f43',trackColor:'#91b8c9',wallColor:'#376f8c'}
 ];
 const mie=p=>['mie-face','mie-logos'].includes(p?.customSpec?.fieldArt);
 const momonga=p=>['momonga-face','momonga-logos'].includes(p?.customSpec?.fieldArt);

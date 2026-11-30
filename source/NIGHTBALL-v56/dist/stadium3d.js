@@ -3,14 +3,14 @@ import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=285';
 import {styleMochi,mochiExpression} from './mochi-model.js?v=291';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=280';
-import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=292';
+import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=293';
 import { rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=285';
 import * as T from './vendor/three.module.min.js';
 import { CanvasSceneRenderer } from './canvas3d.js?v=283';
 import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=74';
 import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=74';
 import { decorateProStadium, proOverview } from './pro-stadiums.js?v=75';
-import { applyParkLighting, gameLightingMode, usesDayLight } from './game-lighting.js?v=74';
+import { applyParkLighting, gameLightingMode, usesDayLight } from './game-lighting.js?v=293';
 import { drawVenueVision } from './venue-vision.js?v=290';
 import { loadMatchModel } from './match-models.js?v=56';
 import { buildPremiumPark, decorateChibiPlayer } from './stadium-premium.js?v=261';
@@ -1308,7 +1308,7 @@ export class StadiumRenderer {
  overviewCamera(park){
   if(globalThis.NightStadium?.mochi(park)){
    const l=NightStadium.artLayout(park),target=(l.maxZ+l.minZ)/2,aspect=this.camera.aspect;
-   this.camera.fov=62;const d=Math.max((l.width+76)/aspect,l.height+76)/(2*Math.tan(31*Math.PI/180));
+   this.camera.fov=62;const d=Math.max((l.width+(NightStadium.momonga(park)?100:76))/aspect,l.height+(NightStadium.momonga(park)?100:76))/(2*Math.tan(31*Math.PI/180));
    this.camera.position.set(0,d*.98,-target+d*.20);this.camera.lookAt(0,0,-target);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();return;
   }
   const frame=park.pro?proOverview(park):OVERVIEW_FRAMES[park.id]||DEFAULT_OVERVIEW;

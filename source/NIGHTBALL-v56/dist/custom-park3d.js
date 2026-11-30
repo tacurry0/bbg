@@ -57,7 +57,7 @@ function mochiField(g,p,onArtReady){
 }
 function addField(g,p,preview,onArtReady){
  const s=p.customSpec;
- if(NightStadium.mochi(p)){const slab=mesh(g,new T.PlaneGeometry(620,620),material(0x34434a));slab.rotation.x=-PI/2;slab.position.set(0,-.05,55);}
+ if(NightStadium.mochi(p)){const slab=mesh(g,new T.PlaneGeometry(620,620),material(NightStadium.momonga(p)?0x647b62:0x34434a));slab.rotation.x=-PI/2;slab.position.set(0,-.05,55);}
  else box(g,[620,.16,620],[0,-.13,55],0x34434a);
  if(NightStadium.mochi(p))mochiField(g,p,onArtReady);
  else{const tex=surfaceTexture(s),field=polygon(g,[...fairOutline(p),...foulOutline(p).slice(1,-1)],.008,material(s.surface==='dirt'?s.clayColor:s.turfColor,{map:tex}));field.userData.disposeTexture=true;}
@@ -87,7 +87,48 @@ function addField(g,p,preview,onArtReady){
 function standSections(layout){
  return ({full:[[-PI,PI]],outfield:[[-.78,.78]],infield:[[-PI,-.92],[.92,PI]],left:[[-PI,0]],right:[[0,PI]],none:[]})[layout]||[];
 }
+// Dedicated mascot stadium grandstand: continuous structural terraces,
+ // alternating seat rows, concrete aisles and an outer retaining facade.
+function addMomongaStands(g,p){
+ const s=p.customSpec,slope=Math.tan(s.standSlope*PI/180),rows=s.standRows,step=.92;
+ const terrace=[],risers=[],blue=[],white=[],aisles=[],outer=[],rail=[],walk=[],crowd=[];
+ const point=(a,off,y)=>rad(a,boundary(p,a)+off,y);
+ for(const [start,end] of standSections(s.standLayout)){
+  const n=Math.max(12,Math.ceil((end-start)*160/(2*PI))),angles=samples(start,end,n);
+  for(let j=0;j<rows;j++){
+   const off=4+j*step,y=1.15+j*step*slope;
+   for(let i=0;i<n;i++){
+    const a=angles[i],b=angles[i+1],a2=a+(b-a)*.07,b2=b-(b-a)*.07,aisle=i%10===0;
+    quad(terrace,point(a,off,y),point(a,off+step,y),point(b,off,y),point(b,off+step,y));
+    quad(risers,point(a,off+step,y),point(a,off+step,y+step*slope),point(b,off+step,y),point(b,off+step,y+step*slope));
+    if(aisle){quad(aisles,point(a,off,y+.035),point(a,off+step,y+.035),point(b,off,y+.035),point(b,off+step,y+.035));continue;}
+    const seats=j%6===0?white:blue;
+    quad(seats,point(a2,off+.18,y+.24),point(a2,off+.72,y+.24),point(b2,off+.18,y+.24),point(b2,off+.72,y+.24));
+    quad(seats,point(a2,off+.72,y+.24),point(a2,off+.72,y+.57),point(b2,off+.72,y+.24),point(b2,off+.72,y+.57));
+    if(j%2===0&&(i*19+j*37)%100<s.crowd)crowd.push(point((a+b)/2,off+.40,y+.56));
+   }
+  }
+  const back=4+rows*step,top=1.15+rows*step*slope;
+  for(let i=0;i<n;i++){
+   const a=angles[i],b=angles[i+1];
+   quad(walk,point(a,back,top),point(a,back+3,top),point(b,back,top),point(b,back+3,top));
+   quad(outer,point(a,back+3,0),point(a,back+3,top+1.1),point(b,back+3,0),point(b,back+3,top+1.1));
+   quad(rail,point(a,back+3,top+.9),point(a,back+3.14,top+.9),point(b,back+3,top+.9),point(b,back+3.14,top+.9));
+   quad(outer,point(a,4,0),point(a,4,1.15),point(b,4,0),point(b,4,1.15));
+  }
+ }
+ for(const [name,verts,color] of [['Momonga stand terraces',terrace,0x85949d],['Momonga stand risers',risers,0xb9c5cc],['Momonga blue seat rows',blue,s.seatColor],['Momonga white seat rows',white,0xe4edf0],['Momonga stairs',aisles,0xb9c2c9],['Momonga upper concourse',walk,0xb3c1c8],['Momonga stand facade',outer,0x647c8e],['Momonga rear rail',rail,0xe1f1f7]]){
+  if(verts.length)triangles(g,verts,material(color)).name=name;
+ }
+ if(crowd.length){
+  const m=new T.InstancedMesh(new T.BoxGeometry(.52,.78,.50),material(0xffffff),crowd.length);
+  m.name='Nightball crowd custom Momonga';m.userData.disposeMaterial=true;
+  const o=new T.Object3D(),colors=[0xe1e7e9,0x8ecbe2,0x546d93,0xe1adbf,0xa4b6c2];
+  crowd.forEach((pos,i)=>{o.position.set(...pos);o.rotation.y=Math.atan2(-pos[0],-pos[2]);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,new T.Color(colors[i%colors.length]));});g.add(m);
+ }
+}
 function addStands(g,p){
+ if(NightStadium.momonga(p)){addMomongaStands(g,p);return;}
  const s=p.customSpec,sections=standSections(s.standLayout),slope=Math.tan(s.standSlope*PI/180),crowd=[];
  for(const [a,b] of sections){
   const angles=samples(a,b,Math.max(12,Math.ceil((b-a)*(NightStadium.mochi(p)?128/(2*PI):12)))),verts=[],rows=[],whiteRows=[];
@@ -138,7 +179,7 @@ export class CustomParkPreview{
   canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(.48,Math.min(2.6,this.zoom*Math.exp(e.deltaY*.001)));this.render();},{passive:false});
   this.observer=new ResizeObserver(()=>this.render());this.observer.observe(canvas);
  }
- update(park){if(NightStadium.mochi(park)&&!NightStadium.mochi(this.park)){this.angle=0;this.elev=1.35;}this.park=park;this.scene.scale.z=NightStadium.mochi(park)?-1:1;this.scene.userData.staticRevision=(this.scene.userData.staticRevision||0)+1;dispose(this.group);buildCustomPark(this.group,park,{preview:true,onArtReady:()=>{if(this.park===park)this.render();}});this.scene.background.setHex(park.customSpec.daylight==='night'?0x081322:0x253c4d);this.render();}
- render(){if(!this.park)return;const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight);if(this.w!==w||this.h!==h){this.renderer.setSize(w,h,false);this.w=w;this.h=h;}this.camera.aspect=w/h;this.camera.updateProjectionMatrix();const r=(Math.max(this.park.center,this.park.left,this.park.right,...(this.park.fenceAnchors||[]))+this.park.customSpec.standRows*.85+45)*1.7*this.zoom,target=45;if(NightStadium.mochi(this.park)){const l=NightStadium.artLayout(this.park),t=(l.maxZ+l.minZ)/2,fit=Math.max((l.width+65)/this.camera.aspect,l.height+65)/(2*Math.tan(43*PI/360))*this.zoom;this.camera.position.set(Math.sin(this.angle)*fit*Math.cos(this.elev),fit*Math.sin(this.elev),-t+Math.cos(this.angle)*fit*Math.cos(this.elev));this.camera.lookAt(0,0,-t);}else{this.camera.position.set(Math.sin(this.angle)*r*Math.cos(this.elev),r*Math.sin(this.elev),target-Math.cos(this.angle)*r*Math.cos(this.elev));this.camera.lookAt(0,0,target);}this.renderer.render(this.scene,this.camera);}
+ update(park){if(NightStadium.mochi(park)&&!NightStadium.mochi(this.park)){this.angle=0;this.elev=1.35;}this.park=park;this.scene.scale.z=NightStadium.mochi(park)?-1:1;this.scene.userData.staticRevision=(this.scene.userData.staticRevision||0)+1;dispose(this.group);buildCustomPark(this.group,park,{preview:true,onArtReady:()=>{if(this.park===park)this.render();}});const momo=NightStadium.momonga(park),day=momo&&park.customSpec.daylight!=='night'&&park.theme!=='dome';this.scene.background.setHex(day?0x91c7ec:park.customSpec.daylight==='night'?0x081322:0x253c4d);if(day)this.scene.userData.outdoorSky=['#3476bd','#72b1de','#d1e7f5'];else delete this.scene.userData.outdoorSky;this.render();}
+ render(){if(!this.park)return;const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight);if(this.w!==w||this.h!==h){this.renderer.setSize(w,h,false);this.w=w;this.h=h;}this.camera.aspect=w/h;this.camera.updateProjectionMatrix();const r=(Math.max(this.park.center,this.park.left,this.park.right,...(this.park.fenceAnchors||[]))+this.park.customSpec.standRows*.85+45)*1.7*this.zoom,target=45;if(NightStadium.mochi(this.park)){const l=NightStadium.artLayout(this.park),t=(l.maxZ+l.minZ)/2,fit=Math.max((l.width+(NightStadium.momonga(this.park)?90:65))/this.camera.aspect,l.height+(NightStadium.momonga(this.park)?90:65))/(2*Math.tan(43*PI/360))*this.zoom;this.camera.position.set(Math.sin(this.angle)*fit*Math.cos(this.elev),fit*Math.sin(this.elev),-t+Math.cos(this.angle)*fit*Math.cos(this.elev));this.camera.lookAt(0,0,-t);}else{this.camera.position.set(Math.sin(this.angle)*r*Math.cos(this.elev),r*Math.sin(this.elev),target-Math.cos(this.angle)*r*Math.cos(this.elev));this.camera.lookAt(0,0,target);}this.renderer.render(this.scene,this.camera);}
  dispose(){this.observer.disconnect();dispose(this.group);this.renderer.dispose?.();}
 }
