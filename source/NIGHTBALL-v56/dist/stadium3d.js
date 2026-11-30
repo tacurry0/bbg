@@ -855,7 +855,7 @@ export class StadiumRenderer {
  chalkFace(head){const pts=[new T.Vector3(-.051,-.151,.374),new T.Vector3(-.026,-.173,.373),new T.Vector3(0,-.181,.365),new T.Vector3(.026,-.173,.373),new T.Vector3(.051,-.151,.374)];const mouth=this.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.008,6,false),this.mat('mouth',0x70463f),head);mouth.castShadow=false;}
  poseArm(player,index,shoulder,hand){
   const side=index?1:-1;
-  if(player.isYosi){const a=player.yosiRig.arm,anchor=[side*a[0],a[1],hand[2]>.25?.18:.025];this.moveLimb(player.arms[index],anchor,hand,a[2]);return anchor;}
+  if(player.isYosi){const a=player.yosiRig.arm,anchor=[side*a[0],a[1],hand[2]>.25?.18:.025];this.moveLimb(player.arms[index],anchor,hand,a[2]);player.arms[index].scale.y*=.58;if(player.yosiType==='chick')player.arms[index].scale.z*=.55;return anchor;}
   if(player.isMochi){
    // Short rounded sleeves emerge at the sides of the lower body.
    // Arm endpoints still follow the existing grip/release/catch targets.
