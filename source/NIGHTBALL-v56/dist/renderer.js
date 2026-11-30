@@ -68,7 +68,7 @@ window.NightRenderer=class NightRenderer{
     c.fillStyle='#fff';c.font='bold italic 30px Arial';c.textAlign='center';c.fillText('SL',256,106);c.restore();
   }
   mochiBody(c,s,k,expr,no,helmet=false,step=0,model='mochi'){
-    c.save();c.translate(-256*s,-512*s);c.scale(s,s);(model==='mie'?NightMieFace:NightMochiFace).drawBody(c,expr,k,no,helmet,step);c.restore();
+    c.save();if(model==='momonga'){const q=s*.8;c.translate(-296*q,-640*q);c.scale(q,q);NightMomongaFace.drawBody(c,expr,k,no,helmet,step);}else{c.translate(-256*s,-512*s);c.scale(s,s);(model==='mie'?NightMieFace:NightMochiFace).drawBody(c,expr,k,no,helmet,step);}c.restore();
   }
   pitcher(c,g){
     const k=this.uniformKit(g,g?.side==='home'?'away':'home');
@@ -78,7 +78,7 @@ window.NightRenderer=class NightRenderer{
     const releasing=['pitch','miss'].includes(g?.phase),follow=releasing?Math.min(1,(g.pitch?.progress??0)/.26):0;
     const wind=Math.sin(pose*Math.PI)*(g?.pitch?.fromSet?.42:1),reach=releasing?1:Math.max(0,(pose-.58)/.42);
     const hx=18+(preset?.x??.76)*8*reach,hy=-38-wind*27-((preset?.h??2.10)-1.3)*25*reach+follow*22;
-    const model=g?.teams?.[g.side==='home'?'away':'home']?.customModel;if(model==='mie'||model?.startsWith('mochi')){
+    const model=g?.teams?.[g.side==='home'?'away':'home']?.customModel;if(model==='momonga'||model==='mie'||model?.startsWith('mochi')){
       this.mochiBody(c,.145,k,'neutral',g.pitcher?.no,false,wind,model);
       this.ellipse(c,hx*.85,hy*.80,7,8,'#fffdfb','#17151a');c.restore();return;
     }
@@ -95,7 +95,7 @@ window.NightRenderer=class NightRenderer{
     const m=window.NightGame.battingMotion(window.NightGame.battingForm(g?.batter),g?.phase==='pitch'?g.pitch?.progress??0:0,swing,active);
     const frontX=23*m.width+m.stance*15+m.step*m.stride*28,backX=-15*m.width,frontY=-m.lift*55;
     this.ellipse(c,0,4,30,9,'#00170f88');
-    const model=g?.teams?.[g.side]?.customModel;if(model==='mie'||model?.startsWith('mochi')){
+    const model=g?.teams?.[g.side]?.customModel;if(model==='momonga'||model==='mie'||model?.startsWith('mochi')){
      this.mochiBody(c,.225,k,g.hit?.kind==='hr'?'happy':g.pitch?.strikeCelebration?'sad':'neutral',g.batter?.no,true,m.step,model);
     }else{
     c.strokeStyle=k.pants;c.lineWidth=13;c.lineCap='round';c.beginPath();c.moveTo(-4,-37);c.lineTo(backX,0);c.moveTo(11,-37);c.lineTo(frontX,frontY);c.stroke();
@@ -126,7 +126,7 @@ window.NightRenderer=class NightRenderer{
     if(action==='dive'||action==='slide'){c.translate(0,3*amount);c.rotate((action==='dive'||m.slide==='head'?1.03:-.79)*amount);}
     if(action==='pickup'||action==='bobble')c.translate(0,6*amount);
     const stride=running?Math.sin(t*.015*pace*m.cadence+m.phase)*9*pace*m.stride:0;
-    const model=g?.teams?.[team]?.customModel;if(model==='mie'||model?.startsWith('mochi')){
+    const model=g?.teams?.[team]?.customModel;if(model==='momonga'||model==='mie'||model?.startsWith('mochi')){
       this.mochiBody(c,.108,k,celebrate?'happy':action==='bobble'?'worried':'neutral','',runner,stride/9,model);
       if(label){c.fillStyle='#273d2b';c.font='bold 7px Arial';c.textAlign='center';c.fillText(label,0,-8);}c.restore();return;
     }

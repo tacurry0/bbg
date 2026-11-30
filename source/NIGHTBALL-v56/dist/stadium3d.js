@@ -1,6 +1,6 @@
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=285';
-import {styleMochi,mochiExpression} from './mochi-model.js?v=283';
+import {styleMochi,mochiExpression} from './mochi-model.js?v=291';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=280';
 import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=283';
@@ -858,8 +858,8 @@ export class StadiumRenderer {
   if(player.isMochi){
    // Short rounded sleeves emerge at the sides of the lower body.
    // Arm endpoints still follow the existing grip/release/catch targets.
-   const anchor=[side*(player.isMie?.31:.42),player.isMie?.61:.66,hand[2]>.25?.26:.04];
-   this.moveLimb(player.arms[index],anchor,hand,player.isMie?.133:.112);if(player.isMie)player.arms[index].scale.y*=.65;
+   const anchor=[side*(player.isMomonga?.43:player.isMie?.31:.42),player.isMomonga?.59:player.isMie?.61:.66,hand[2]>.25?.26:.04];
+   this.moveLimb(player.arms[index],anchor,hand,player.isMomonga?.079:player.isMie?.133:.112);if(player.isMie||player.isMomonga)player.arms[index].scale.y*=.65;
    return anchor;
   }
   const bend=player.role==='batter'?.075:.094;
@@ -890,6 +890,7 @@ export class StadiumRenderer {
    p.body.position.y=running?-.02+bounce*.035:idle*.012;
    p.mochiParts.model.scale.set(1+bounce*.012,1-bounce*.018,1+bounce*.012);
    if(p.isMie)p.mochiParts.tail.rotation.y=(running?sprint*.45:idle*.13);
+   if(p.isMomonga){const tail=p.mochiParts.momonga.tail;tail.rotation.y=running?sprint*.22:idle*.065;tail.rotation.z=running?sprint*.07:idle*.025;}
   }
   if(p.isMochi){const blink=time>0&&(time*.001+p.no*1.37)%3.8<.11;mochiExpression(this,p,blink?'blink':'neutral');}
   if(p.eyes){
@@ -901,10 +902,10 @@ export class StadiumRenderer {
    const side=i?1:-1,foot=p.feet[i],hand=p.hands[i],kick=running?Math.max(0,Math.cos(cycle)*side)*pace:0;
    foot.position.set(side*.17,.12+kick*.15,.10+side*sprint*.30*m.stride);
    foot.rotation.x=running?-side*sprint*.30:0;
-   if(p.isMochi)foot.position.set(side*(p.isMie?.16:.20),.145+kick*.072,.03+side*sprint*.10);
+   if(p.isMochi)foot.position.set(side*(p.isMomonga?.135:p.isMie?.16:.20),(p.isMomonga?.12:.145)+kick*.072,.03+side*sprint*.10);
    this.poseLeg(p,i,[side*.15,.46,0],[foot.position.x,foot.position.y+.035,foot.position.z]);
    hand.position.set(side*(running?.27:.4),.67+(running?.15-side*sprint*.12*m.arm:0),.10-side*sprint*.26*m.arm);
-   if(p.isMochi)hand.position.set(side*(p.isMie?.45:.54),.58+(running?.06-side*sprint*.06:0),.07-side*sprint*.09);
+   if(p.isMochi)hand.position.set(side*(p.isMomonga?.54:p.isMie?.45:.54),(p.isMomonga?.48:.58)+(running?.06-side*sprint*.06:0),.07-side*sprint*.09);
    this.poseArm(p,i,[side*.245,.94,0],hand.position.toArray());
   }
   if(p.role==='fielder'&&!running){
@@ -925,10 +926,10 @@ export class StadiumRenderer {
    // x/height/z; the remaining motion is a continuous follow-through.
    const handX=release?mix(form.x/2,-.12,follow):mix(mix(p.fromSet?.22:.36,form.cockX,lift),form.x/2,reach);
    const handY=release?mix(form.h/2,.60,follow):mix(mix(p.fromSet?.87:.70,form.cockY,lift),form.h/2,reach);
-   const handZ=release?mix(.30,.46,follow):mix(.08-lift*.35,.30,reach);
+   const handZ=release?mix(.30,.46,follow):mix(.08-lift*.35,.30,reach)+(p.isMomonga?.16*(1-reach)*(1-lift):0);
    const throwing=[side*handX,handY,handZ];
    p.hands[arm].position.set(...throwing);this.poseArm(p,arm,[side*.245,.94,0],throwing);
-   p.hands[glove].position.set(-side*(p.isMochi?.36:.22),.88+lift*.08,p.isMochi?.49:.30);this.poseArm(p,glove,[-side*.245,.94,0],p.hands[glove].position.toArray());
+   p.hands[glove].position.set(-side*(p.isMochi?.36:.22),.88+lift*.08,p.isMomonga?.56:p.isMochi?.49:.30);this.poseArm(p,glove,[-side*.245,.94,0],p.hands[glove].position.toArray());
    p.body.rotation.y=side*(release?-.25*follow:lift*.30);
    p.body.rotation.z=side*(release?-form.lean*follow:form.lean*lift);
    p.body.rotation.x=release?.20*follow:0;
@@ -946,7 +947,7 @@ export class StadiumRenderer {
     foot.position.x=sign*.17*m.width-(isFront?side*m.step*.10:0);
     foot.position.z=.10+(isFront?m.stance*.34+m.step*m.stride-m.load*.08:-m.stance*.12);
     foot.position.y=.12+(isFront?m.lift*(p.isMochi?.45:1):0);
-    if(p.isMochi){foot.position.x=sign*.20-(isFront?side*m.step*.06:0);foot.position.z*=.55;}
+    if(p.isMochi){foot.position.x=sign*(p.isMomonga?.135:.20)-(isFront?side*m.step*.06:0);foot.position.z*=.55;}
     this.poseLeg(p,i,[sign*.15,.46,0],[foot.position.x,foot.position.y+.035,foot.position.z]);
    }
    // All styles share the same swing clock. Only the visible stance, load,
@@ -958,7 +959,7 @@ export class StadiumRenderer {
     p.bat.position.set(-side*.05,.82,.42);p.bat.rotation.set(0,0,side*Math.PI/2);
    }
    // Attach both hands to the grip rather than leaving them in a fixed pose.
-   if(p.isMochi)p.bat.position.z+=.20;
+   if(p.isMochi)p.bat.position.z+=p.isMomonga?.28:.20;
    const grip=new T.Vector3(0,1,0).applyEuler(p.bat.rotation);
    for(let i=0;i<2;i++){
     const offset=(i===front?.015:-.135);
@@ -1014,7 +1015,7 @@ export class StadiumRenderer {
   const motion=player.motionStyle||window.NightGame.movementStyle({no:player.no});
   
   if(action&&age>=0&&age<.92&&['jump','dive','wall','robbery','stop','bobble'].includes(action.type)){
-   if(player.isMie&&action.type==='bobble')mochiExpression(this,player,'worried');
+   if((player.isMie||player.isMomonga)&&action.type==='bobble')mochiExpression(this,player,'worried');
    const kind=action.type,jump=['jump','wall','robbery'].includes(kind),dive=['dive','stop'].includes(kind);
    if(jump||dive){
     const t=clamp(age/.92,0,1),launch=Math.min(1,t*5),land=clamp((t-.39)/.61,0,1),extend=launch*(1-land),reach=Math.sin(Math.PI*clamp(t*1.65,0,1));
@@ -1592,7 +1593,7 @@ export class StadiumRenderer {
   }
   if(g?.phase==='result'&&g.pitch?.strikeCelebration)mochiExpression(this,this.batter,'sad');
   if(g?.phase==='result'&&(g.field?.outcome==='hr'||g.hit?.kind==='hr')){mochiExpression(this,this.batter,'happy');for(const a of this.runners)if(a.root.visible)mochiExpression(this,a,'happy');}
-  if(g?.phase==='result'&&['single','double','triple'].includes(g.hit?.kind)&&this.batter.isMie)mochiExpression(this,this.batter,'happy');
+  if(g?.phase==='result'&&['single','double','triple'].includes(g.hit?.kind)&&(this.batter.isMie||this.batter.isMomonga))mochiExpression(this,this.batter,'happy');
   if(victory)mochiExpression(this,this.batter,'happy');
   if(g?.phase==='ended'&&!g.derby&&g.homeScore!==g.awayScore)for(const a of this.players)if(a.root.visible&&a.isMochi){const won=a.team===(g.homeScore>g.awayScore?'home':'away');mochiExpression(this,a,won?'happy':'sad');if(won&&!matchMedia('(prefers-reduced-motion: reduce)').matches)a.root.position.y+=Math.max(0,Math.sin(time*.008+a.no))*.14;}
   if(g?.realBoard){this.pitcher.root.visible=this.pitcher.shadow.visible=this.catcher.root.visible=this.catcher.shadow.visible=false;for(const p of this.fielders){p.root.visible=p.shadow.visible=false;}if(g.phase==='result'&&g.field?.boardResult){this.landing.visible=this.landingInner.visible=false;}}renderRealBoard(this,g);if((g?.realBoard||g?.variety)&&g.phase==='board-extension')renderBoardCeremony(this,g,mochiExpression);renderFestivalStage(this,g);renderVarietyStage(this,g,time);this.ballHalo.position.copy(this.ball.position);this.gl.render(this.scene,this.camera);if(this.hero)this.heroRendered=true;if(this.hud)this.drawHUD(g);
@@ -1637,7 +1638,7 @@ export class UniformPreview {
   if(this.closed)return;
   const w=Math.max(180,this.canvas.clientWidth||300),h=Math.max(180,this.canvas.clientHeight||240),r=this.r;
   if(this.w!==w||this.h!==h){this.w=w;this.h=h;r.gl.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
-  const a=(this.angle||0)*Math.PI/180,d=6.55;this.camera.position.set(Math.sin(a)*d,1.94,-Math.cos(a)*d);this.camera.lookAt(0,1.62,0);r.gl.render(r.scene,this.camera);
+  const a=(this.angle||0)*Math.PI/180,momo=!!this.players[this.role]?.isMomonga,d=momo?Math.max(8.1,7.4/this.camera.aspect):6.55,cx=momo?-.17:0;this.camera.position.set(cx+Math.sin(a)*d,momo?2.10:1.94,-Math.cos(a)*d);this.camera.lookAt(cx,momo?1.78:1.62,0);r.gl.render(r.scene,this.camera);
  }
  dispose(){
   this.closed=true;const r=this.r,geometries=new Set(),materials=new Set(),textures=new Set();

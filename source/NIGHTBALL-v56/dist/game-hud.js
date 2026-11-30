@@ -59,28 +59,29 @@ function face(condition,ident){
   <path d="${condition.mouth}" fill="${condition.label==='絶好調'?'#101124':'none'}" stroke="#101124" stroke-width="1.55" stroke-linecap="round"/>
  </svg>`;
 }
-function card(el,p,pos,order,condition,ratings){
+function card(el,p,pos,order,condition,ratings,club){
  const style=colors[pos]||'infield';
  const grades=ratings.map(([label,value])=>[label,NightPlayers.grade(value)]);
- const key=JSON.stringify([p.id,p.name,pos,order,condition.label,grades]);
+ const shownName=club?.custom&&club.uniformBaseId==='npb-g'?p.name+' #'+p.no:p.name;
+ const key=JSON.stringify([p.id,shownName,pos,order,condition.label,grades]);
  if(el.dataset.key===key)return;
  el.dataset.key=key;
  el.dataset.positionStyle=style;
- el.setAttribute('aria-label',`${p.name}、調子 ${condition.label}、${grades.map(([l,g])=>l+' '+g).join('、')}。選手の能力を見る`);
+ el.setAttribute('aria-label',`${shownName}、調子 ${condition.label}、${grades.map(([l,g])=>l+' '+g).join('、')}。選手の能力を見る`);
  el.innerHTML=`<span class="hud-player-main"><b class="hud-order">${order}</b><strong class="hud-name"><span class="hud-name-text"></span></strong>${face(condition,el.id)}<b class="hud-position">${posLabels[pos]||'野'}</b></span>
   <span class="hud-player-ratings">${grades.map(([l,k])=>`<span>${l}<b data-hud-grade="${k}">${k}</b></span>`).join('')}</span>`;
  const name=el.querySelector('.hud-name-text');
- const units=Array.from(p.name).reduce((width,char)=>width+(/[\u0000-\u007f]/u.test(char) ? .85 : 1),.2);
+ const units=Array.from(shownName).reduce((width,char)=>width+(/[\u0000-\u007f]/u.test(char) ? .85 : 1),.2);
  name.style.setProperty('--hud-name-units',units);
- name.textContent=p.name;
+ name.textContent=shownName;
 }
 export function updatePlayerHUD(batterCard,pitcherCard,g){
  const b=g.batter,p=g.pitcher;
  const match=g.matchup(),fatigue=g.pitchFatigue();
  const battingOrder=g.mode==='career-bat'&&!g.career.continuous?g.lineups[g.side].findIndex(x=>x.id===b.id)+1:(g.battingIndex[g.side]%9)+1;
  const position=g.lineups[g.side].find(x=>x.id===b.id)?.fieldPos||b.pos;
- card(batterCard,b,position,battingOrder||1,NightGame.conditionInfo(g.conditionFor(b)),[['ミート',match.contact],['パワー',match.power],['走力',g.runnerRating(b)]]);
+ card(batterCard,b,position,battingOrder||1,NightGame.conditionInfo(g.conditionFor(b)),[['ミート',match.contact],['パワー',match.power],['走力',g.runnerRating(b)]],g.teams?.[g.side]);
  card(pitcherCard,p,'P','P',NightGame.conditionInfo(g.conditionFor(p)),[
   ['コントロール',p.control+g.conditionFor(p)*3],['スタミナ',p.stamina*(1-fatigue)]
- ]);
+ ],g.teams?.[g.side==='home'?'away':'home']);
 }
