@@ -78,6 +78,7 @@ for(const options of [{normal:true},{mirror:true}]){
  assert.equal(duck.at(-1),false);assert.equal(run.when,1+CHARACTER_RUN_DELAY);assert(!run.loop);
  assert.equal(mixer.slots.home.gain.gain.value,full);
  const voiceGain=mixer.slots.character.gain.gain.value;
+ assert(Math.abs(voiceGain-.8*1.35*1.6)<1e-9,"run voice gain +4dB");
  audio.context.currentTime=run.when;
  mixer.update(g,settings,true,true,true,80,{announcing:true});
  assert.equal(duck.at(-1),true);assert.equal(mixer.slots.home.gain.gain.value,full);assert.equal(mixer.slots.character.gain.gain.value,voiceGain);
@@ -89,7 +90,9 @@ for(const options of [{normal:true},{mirror:true}]){
  assert.equal(mixer.slots.home.source,song);assert.equal(mixer.slots.home.gain.gain.value,full);
  assert.equal(mixer.slots.character.source,run);assert.equal(mixer.slots.character.gain.gain.value,voiceGain);
  run.onended();await tick();assert.equal(mixer.slots.character.id,profile.success);
+ assert.equal(mixer.slots.character.gain.gain.value,voiceGain,"success uses same boost");
  mixer.slots.character.source.onended();await tick();assert.equal(mixer.slots.character.id,profile.out);
+ assert(Math.abs(mixer.slots.character.gain.gain.value-.8*1.35)<1e-9,"sad/out voice unchanged");
  mixer.slots.character.source.onended();await tick();assert(!mixer.slots.character);assert.equal(duck.at(-1),false);assert.equal(mixer.slots.home.gain.gain.value,full);
  g.paused=false;g.phase='result';g.batFinished=true;mixer.update(g,settings,true,true,true,80);assert.equal(mixer.slots.home.source,song,'third-out result retains song until half changes');
  g.outs=0;
@@ -106,5 +109,5 @@ for(const options of [{normal:true},{mirror:true}]){
  mixer.update(ordinary,regularSettings,true,true);await tick();const regularGain=mixer.slots.home.gain.gain.value;
  mixer.update(ordinary,regularSettings,true,true,true,80,{announcing:true});assert(Math.abs(mixer.slots.home.gain.gain.value/regularGain-.35)<1e-6);
  const app=src('app.js');assert(app.includes('playFeedback.pendingReplay||online?.sync?.lock?.kind'));assert(app.includes("t:'character-voice'"));assert(app.includes("m.t==='character-voice'"));assert(app.includes('characterVoiceVolume'));assert(app.includes('playCharacterVoice(view'));
- console.log('PASS v296: Momonga home/away, contact/run/foul, confirmed hit/out/error/strikeout/steal, derby HR, isolated voices, uninterrupted replay/PA audio, 450ms run delay, queued outcomes, setting/mute, online wiring, assets');
+ console.log('PASS v297: Momonga home/away, contact/run/foul, confirmed hit/out/error/strikeout/steal, derby HR, isolated voices, uninterrupted replay/PA audio, 450ms run delay, queued outcomes, setting/mute, per-clip gain, online wiring, assets');
 })().catch(e=>{console.error(e);process.exit(1)});

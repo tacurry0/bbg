@@ -54,3 +54,24 @@
  #home .nb-home-clip,#home .nb-home-notice-art {display:none!important;transition:none;}
  #home .menu-card.nb-home-motion-ready :is(.menu-trophy,.menu-online-art) {visibility:visible;}
 }
+
+/* v297: a cutout of the actual in-game model, in the existing hero banner.
+   Decorative only: never steals a tap, expands the menu or adds WebGL work. */
+#home .menu-hero .nb-home-momonga {
+ position:absolute;right:clamp(6px, 5vw, 48px);bottom:1%;height:94%;width:auto;
+ max-width:34%;object-fit:contain;object-position:bottom center;
+ pointer-events:none;user-select:none;z-index:2;transform-origin:50% 92%;
+ filter:drop-shadow(0 4px 4px #05172b9c);
+}
+@media (prefers-reduced-motion:no-preference) {
+ #home .nb-home-momonga {animation:nb-home-momonga-idle 3.8s ease-in-out infinite;}
+ #home.nb-home-motion-paused .nb-home-momonga {animation-play-state:paused;}
+ @keyframes nb-home-momonga-idle {
+  0%,42%,100%{transform:translateY(0) rotate(0)}
+  14%{transform:translateY(-3%) rotate(-3deg)}
+  27%{transform:translateY(0) rotate(2deg)}
+  54%{transform:translateY(-5%) scale(.99,1.025)}
+  66%{transform:translateY(0) scale(1.035,.97)}
+  77%{transform:translateY(0) scale(1,1)}
+ }
+}
