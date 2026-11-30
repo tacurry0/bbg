@@ -1,6 +1,6 @@
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=300';
-import {styleMochi,mochiExpression} from './mochi-model.js?v=300';
+import {styleMochi,mochiExpression} from './mochi-model.js?v=301';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=280';
 import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=300';
@@ -855,6 +855,7 @@ export class StadiumRenderer {
  chalkFace(head){const pts=[new T.Vector3(-.051,-.151,.374),new T.Vector3(-.026,-.173,.373),new T.Vector3(0,-.181,.365),new T.Vector3(.026,-.173,.373),new T.Vector3(.051,-.151,.374)];const mouth=this.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.008,6,false),this.mat('mouth',0x70463f),head);mouth.castShadow=false;}
  poseArm(player,index,shoulder,hand){
   const side=index?1:-1;
+  if(player.isYosi){const a=player.yosiRig.arm,anchor=[side*a[0],a[1],hand[2]>.25?.18:.025];this.moveLimb(player.arms[index],anchor,hand,a[2]);player.arms[index].scale.y*=.58;if(player.yosiType==='chick')player.arms[index].scale.z*=.55;return anchor;}
   if(player.isMochi){
    // Short rounded sleeves emerge at the sides of the lower body.
    // Arm endpoints still follow the existing grip/release/catch targets.
@@ -890,7 +891,7 @@ export class StadiumRenderer {
    p.body.position.y=running?-.02+bounce*.035:idle*.012;
    p.mochiParts.model.scale.set(1+bounce*.012,1-bounce*.018,1+bounce*.012);
    if(p.isMie)p.mochiParts.tail.rotation.y=(running?sprint*.45:idle*.13);
-   if(p.isYosi){const tail=p.mochiParts.yosiParts[p.yosiType].tail;tail.rotation.y=running?sprint*.28:idle*.07;}
+   if(p.isYosi){const y=p.mochiParts.yosiParts[p.yosiType];y.tail.rotation.y=running?sprint*.28:idle*.07;for(const [i,e] of y.ears.entries()){const sign=i?1:-1;e.rotation.z=e.userData.baseTilt+sign*(running?sprint*.065:idle*.018);e.rotation.x=running?Math.abs(sprint)*.09:idle*.022;}}
    if(p.isMomonga){const tail=p.mochiParts.momonga.tail;tail.rotation.y=running?sprint*.22:idle*.065;tail.rotation.z=running?sprint*.07:idle*.025;}
   }
   if(p.isMochi){const blink=time>0&&(time*.001+p.no*1.37)%3.8<.11;mochiExpression(this,p,blink?'blink':'neutral');}
@@ -903,10 +904,12 @@ export class StadiumRenderer {
    const side=i?1:-1,foot=p.feet[i],hand=p.hands[i],kick=running?Math.max(0,Math.cos(cycle)*side)*pace:0;
    foot.position.set(side*.17,.12+kick*.15,.10+side*sprint*.30*m.stride);
    foot.rotation.x=running?-side*sprint*.30:0;
-   if(p.isMochi)foot.position.set(side*(p.isMomonga?.135:p.isMie?.16:.20),(p.isMomonga?.12:.145)+kick*.072,.03+side*sprint*.10);
+   if(p.isYosi){const a=p.yosiRig.foot;foot.position.set(side*a[0],a[1]+kick*.072,.03+side*sprint*.10);}
+   else if(p.isMochi)foot.position.set(side*(p.isMomonga?.135:p.isMie?.16:.20),(p.isMomonga?.12:.145)+kick*.072,.03+side*sprint*.10);
    this.poseLeg(p,i,[side*.15,.46,0],[foot.position.x,foot.position.y+.035,foot.position.z]);
    hand.position.set(side*(running?.27:.4),.67+(running?.15-side*sprint*.12*m.arm:0),.10-side*sprint*.26*m.arm);
-   if(p.isMochi)hand.position.set(side*(p.isMomonga?.54:p.isMie?.45:.54),(p.isMomonga?.48:.58)+(running?.06-side*sprint*.06:0),.07-side*sprint*.09);
+   if(p.isYosi){const a=p.yosiRig.arm;hand.position.set(side*a[3],a[4]+(running?.04-side*sprint*.07:0),.04-side*sprint*.09);}
+   else if(p.isMochi)hand.position.set(side*(p.isMomonga?.54:p.isMie?.45:.54),(p.isMomonga?.48:.58)+(running?.06-side*sprint*.06:0),.07-side*sprint*.09);
    this.poseArm(p,i,[side*.245,.94,0],hand.position.toArray());
   }
   if(p.role==='fielder'&&!running){
@@ -948,7 +951,7 @@ export class StadiumRenderer {
     foot.position.x=sign*.17*m.width-(isFront?side*m.step*.10:0);
     foot.position.z=.10+(isFront?m.stance*.34+m.step*m.stride-m.load*.08:-m.stance*.12);
     foot.position.y=.12+(isFront?m.lift*(p.isMochi?.45:1):0);
-    if(p.isMochi){foot.position.x=sign*(p.isMomonga?.135:.20)-(isFront?side*m.step*.06:0);foot.position.z*=.55;}
+    if(p.isMochi){foot.position.x=sign*(p.isYosi?p.yosiRig.foot[0]:p.isMomonga?.135:.20)-(isFront?side*m.step*.06:0);foot.position.z*=.55;}
     this.poseLeg(p,i,[sign*.15,.46,0],[foot.position.x,foot.position.y+.035,foot.position.z]);
    }
    // All styles share the same swing clock. Only the visible stance, load,
@@ -1639,7 +1642,7 @@ export class UniformPreview {
   if(this.closed)return;
   const w=Math.max(180,this.canvas.clientWidth||300),h=Math.max(180,this.canvas.clientHeight||240),r=this.r;
   if(this.w!==w||this.h!==h){this.w=w;this.h=h;r.gl.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
-  const a=(this.angle||0)*Math.PI/180,momo=!!this.players[this.role]?.isMomonga,d=momo?Math.max(8.1,7.4/this.camera.aspect):6.55,cx=momo?-.17:0;this.camera.position.set(cx+Math.sin(a)*d,momo?2.10:1.94,-Math.cos(a)*d);this.camera.lookAt(cx,momo?1.78:1.62,0);r.gl.render(r.scene,this.camera);
+  const a=(this.angle||0)*Math.PI/180,momo=!!(this.players[this.role]?.isMomonga||this.players[this.role]?.isYosi),d=momo?Math.max(8.1,7.4/this.camera.aspect):6.55,cx=momo?-.17:0;this.camera.position.set(cx+Math.sin(a)*d,momo?2.10:1.94,-Math.cos(a)*d);this.camera.lookAt(cx,momo?1.78:1.62,0);r.gl.render(r.scene,this.camera);
  }
  dispose(){
   this.closed=true;const r=this.r,geometries=new Set(),materials=new Set(),textures=new Set();
