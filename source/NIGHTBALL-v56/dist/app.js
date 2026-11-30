@@ -5,7 +5,7 @@ import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,halfBreakScoreHTML} from './results.js?v=222';
 import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=290';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
-import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=263';
+import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=295';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=291';
 import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=293';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=293';
@@ -24,7 +24,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
  target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>'
  };
  function svg(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]||icons.ball}</svg>`;}
- const defaults={matchWeather:'auto',crowdAttendance:'full',gameLighting:'auto',hudScale:100,controlsScale:100,manualRunning:true,runningModeChosen:false,difficulty:'standard',sound:true,audioCues:false,soundVolume:78,crowdVolume:50,vibration:true,assist:false,cursorVersion:4,cursorLift:80,cursorShift:64,timingGuide:true,battingAssist:true,timingSound:true,sensitivity:1,releaseSwing:true,leftHanded:false,fieldSpeed:1,innings:5,park:'night',pitcher:NightPlayers.defaultPitcherIndex?.(NightTeams.get('owls'))??0,practiceClub:'owls',practiceBatter:'o1',practicePitch:'random',pitchingClub:'owls',pitchingPlayer:null,bullpenClub:'owls',bullpenPlayer:null,derbyMode:'tournament',derbyEntrants:[],derbyPark:'tokyo-dome',derbyClub:'owls',derbyBatter:'o4',showTrace:true,matchTeam:'owls',matchOpponent:'foxes',matchUserHome:true,randomRoster:false,variantFullCount:false,variantMetalBat:false,variantLowReboundBat:false,variantNoBreaking:false,variantTwoOuts:false,hardcore:false,handicapUserRuns:0,handicapCpuRuns:0,handicapUserOuts:3,handicapCpuOuts:3,taKind:'bat',taSeconds:90,defenseSpeed:1,apbcTeam:'apbc-taipei',apbcOpponent:'apbc-japan',apbcUserHome:true,apbcInnings:5,apbcLineups:{},matchLineups:{},pennantGamesPerOpponent:4,tiebreak:false,injuries:'normal',tts:false,stadiumDJ:true,customDifficulty:{bat:0,pitch:0,field:0,run:0},order:NightPlayers.owls.map(p=>p.id)};
+ const defaults={matchWeather:'auto',crowdAttendance:'full',gameLighting:'auto',hudScale:100,controlsScale:100,manualRunning:true,runningModeChosen:false,difficulty:'standard',sound:true,characterVoice:true,characterVoiceVolume:80,audioCues:false,soundVolume:78,crowdVolume:50,vibration:true,assist:false,cursorVersion:4,cursorLift:80,cursorShift:64,timingGuide:true,battingAssist:true,timingSound:true,sensitivity:1,releaseSwing:true,leftHanded:false,fieldSpeed:1,innings:5,park:'night',pitcher:NightPlayers.defaultPitcherIndex?.(NightTeams.get('owls'))??0,practiceClub:'owls',practiceBatter:'o1',practicePitch:'random',pitchingClub:'owls',pitchingPlayer:null,bullpenClub:'owls',bullpenPlayer:null,derbyMode:'tournament',derbyEntrants:[],derbyPark:'tokyo-dome',derbyClub:'owls',derbyBatter:'o4',showTrace:true,matchTeam:'owls',matchOpponent:'foxes',matchUserHome:true,randomRoster:false,variantFullCount:false,variantMetalBat:false,variantLowReboundBat:false,variantNoBreaking:false,variantTwoOuts:false,hardcore:false,handicapUserRuns:0,handicapCpuRuns:0,handicapUserOuts:3,handicapCpuOuts:3,taKind:'bat',taSeconds:90,defenseSpeed:1,apbcTeam:'apbc-taipei',apbcOpponent:'apbc-japan',apbcUserHome:true,apbcInnings:5,apbcLineups:{},matchLineups:{},pennantGamesPerOpponent:4,tiebreak:false,injuries:'normal',tts:false,stadiumDJ:true,customDifficulty:{bat:0,pitch:0,field:0,run:0},order:NightPlayers.owls.map(p=>p.id)};
  const recordDefaults={games:0,wins:0,draws:0,hr:0,hits:0,maxDistance:0,bestTimedDerby:0,bestTimedDerbyDistance:0,perfect:0,grandSlam:false,ks:0,thrown:0,practicePitches:0,practiceHits:0,practiceHr:0,practiceMaxDistance:0,practiceThrown:0,practiceKs:0,achievements:{},winStreak:0,bestStreak:0};
  let settings,records;
  try{settings={...defaults,...JSON.parse(localStorage.getItem('nightball.settings')||'{}')};records={...recordDefaults,...JSON.parse(localStorage.getItem('nightball.records')||'{}')};}catch{settings={...defaults};records={...recordDefaults};}
@@ -61,6 +61,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
  if(!NightGame.crowdOptions.includes(settings.crowdAttendance))settings.crowdAttendance='full';
  if(!['auto','clear','cloudy','rain'].includes(settings.matchWeather))settings.matchWeather='auto';
  settings.crowdVolume=Math.max(0,Math.min(100,Number.isFinite(Number(settings.crowdVolume))?Number(settings.crowdVolume):50));
+ settings.characterVoice=settings.characterVoice!==false;settings.characterVoiceVolume=Math.max(0,Math.min(100,Number.isFinite(Number(settings.characterVoiceVolume))?Number(settings.characterVoiceVolume):80));
  settings.music=musicSettings(settings.music);
  for(const name of ['hudScale','controlsScale'])settings[name]=Math.max(75,Math.min(120,Number(settings[name])||100));
  settings.gameLighting=gameLightingMode(settings.gameLighting);
@@ -108,7 +109,15 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   const results=screen==='game'&&game?.phase==='ended'&&['result','career-result'].includes(modalKind);
   if(!enabled||!settings.stadiumDJ)stopDJ();
   const music=djSpeaking()?{...settings.music,cheer:Math.round(settings.music.cheer*.35),results:Math.round(settings.music.results*.5)}:settings.music;
-  ballparkMusic.update(playing||results?view:null,music,enabled,active||results);
+  ballparkMusic.update(playing||results?view:null,music,enabled,active||results,settings.characterVoice,settings.characterVoiceVolume);
+ }
+ function playCharacterVoice(view,data){
+  if(!view||!settings.characterVoice||!settings.characterVoiceVolume||review.playback)return;
+  syncAudio();
+  if(ballparkMusic.game!==view||!ballparkMusic.enabled||!ballparkMusic.pageActive||data?.clubId!=='custom-team-momonga'||view.teams[data.side]?.id!==data.clubId)return;
+  // Allow the brief character reaction to be heard over a running PA or TTS.
+  stopDJ();if(settings.tts)try{window.speechSynthesis?.cancel();}catch{}
+  ballparkMusic.characterVoice(view,data);
  }
  function unlockAudio(){stadiumAudio.unlock();if(settings.stadiumDJ&&settings.sound)djLoadAssets();syncAudio();}
  function sound(name){syncAudio();const view=derbyWatch?.game||(game?.onlineDerby?online?.derbySpectator:null)||game;if(view)stadiumAudio.setAtmosphere(NightGame.stadiumAtmosphere(view));stadiumAudio.play(name,{hand:view?.batter?.hand,ballPan:view?.field?.ball?Math.max(-.75,Math.min(.75,view.field.ball.x/75)):0});if(name==='homer')vibrate([30,30,60]);else if(name==='hit'||name==='perfect')vibrate(20);}
@@ -1850,7 +1859,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   const g=game,clips=derbyWatchClips(g);if(!g||!clips.length)return;
   const entry=g.derby.opponent,preview=modalKind==='derby-bracket',duration=g.derby.extra?60000:120000;
   closeModal(false);g.paused=true;
-  const cpu=new NightGame('derby','standard',(type,data)=>{if(type==='sound')sound(data);},{clubs:{home:entry.club,away:g.teams.home},park:g.park.id,parkDefinition:g.park,practiceBatter:entry.player.id,weather:'clear',wind:0,crowdAttendance:'full',derby:{enhanced:true,mode:'simulation'}});
+  const cpu=new NightGame('derby','standard',(type,data)=>{if(type==='sound')sound(data);else if(type==='character-voice')playCharacterVoice(cpu,data);},{clubs:{home:entry.club,away:g.teams.home},park:g.park.id,parkDefinition:g.park,practiceBatter:entry.player.id,weather:'clear',wind:0,crowdAttendance:'full',derby:{enhanced:true,mode:'simulation'}});
   cpu.setPhase('intro');cpu.swingAge=9999;
   derbyWatch={game:cpu,entry,clips,index:0,hr:0,remaining:duration,preview,elapsed:0,started:false,target:g.derby.userBatsSecond?null:g.derby.turnHR};
   const b=$('derby-watch-bar');b.classList.remove('online');b.hidden=false;updateUI();
@@ -2568,7 +2577,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   if(scope!=='online')rows.splice(1,0,['battingAssist','打撃アシスト','手前のボールを少しゆっくりにする']);
   return rows;
  }
- const settingsAudioRows=[['sound','サウンド','録音の打球・捕球音と観客の歓声'],['timingSound','離すタイミングの合図','音と対応端末の短い振動'],['vibration','振動','ミートした手応え'],['stadiumDJ','球場アナウンス','全球団共通の英語スタジアムDJ。打席登場・選手交代・ホームラン・ABSなど'],['tts','実況の音声読み上げ','打席の結果を端末の音声合成で読み上げる'],['audioCues','音響ガイド','判定（ストライク／ボール）と打球結果を音の高さとパターンで知らせる。審判モードでは自分のコール後にだけ鳴る']];
+ const settingsAudioRows=[['sound','サウンド','録音の打球・捕球音と観客の歓声'],['timingSound','離すタイミングの合図','音と対応端末の短い振動'],['vibration','振動','ミートした手応え'],['characterVoice','キャラクター専用ボイス','モモンガの走塁・安打・アウト時の声'],['stadiumDJ','球場アナウンス','全球団共通の英語スタジアムDJ。打席登場・選手交代・ホームラン・ABSなど'],['tts','実況の音声読み上げ','打席の結果を端末の音声合成で読み上げる'],['audioCues','音響ガイド','判定（ストライク／ボール）と打球結果を音の高さとパターンで知らせる。審判モードでは自分のコール後にだけ鳴る']];
  function settingsToggleAllowed(key,scope){
   return settingsControlRows(scope).some(row=>row[0]===key)||settingsAudioRows.some(row=>row[0]===key)||scope==='home'&&key==='tiebreak';
  }
@@ -2606,7 +2615,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   const scaleOptions=[['hudScale','スコア・選手情報'],['controlsScale','操作ボタン']].map(([id,label])=>`<div class="setting-slider"><label for="${id}">${label} <output id="${id}-output">${settings[id]}%</output></label><input id="${id}" data-ui-scale="${id}" type="range" min="75" max="120" step="5" value="${settings[id]}"></div>`).join('');
   const controls=`<div id="thumb-preview-wrap">${thumbPreview()}</div><div class="setting-slider"><label for="cursor-shift">指から横への距離 <output id="shift-output">${settings.cursorShift}px</output></label><input id="cursor-shift" type="range" min="0" max="140" step="4" value="${settings.cursorShift}"></div><div class="setting-slider"><label for="cursor-lift">指から上への距離 <output id="lift-output">${settings.cursorLift}px</output></label><input id="cursor-lift" type="range" min="0" max="160" step="4" value="${settings.cursorLift}"></div>${settingsControlRows(scope).map(settingsToggleRow).join('')}`;
   const display=`<section class="hud-settings"><h3 class="setting-label">試合画面のサイズ</h3>${scaleOptions}</section>`;
-  const audio=`${settingsAudioRows.map(settingsToggleRow).join('')}<div class="audio-settings"><div class="setting-label">音量</div><div class="setting-slider"><label for="sound-volume">全体音量 <output id="sound-volume-output">${settings.soundVolume}%</output></label><input id="sound-volume" type="range" min="0" max="100" step="1" value="${settings.soundVolume}"></div><div class="setting-slider"><label for="crowd-volume">観客・歓声 <output id="crowd-volume-output">${settings.crowdVolume}%</output></label><input id="crowd-volume" type="range" min="0" max="100" step="1" value="${settings.crowdVolume}"></div>${musicVolumeControls()}${inGame?'':`<div class="audio-preview-buttons"><button data-audio-test="perfect">打球音を試す</button><button data-audio-test="catch">捕球音を試す</button><button data-audio-test="homer">歓声を試す</button></div><details class="audio-credits"><summary>サウンド素材</summary><p>録音：martinimeniscus（打球・捕球）、eeease（球場環境）、benfree（歓声）、soundpost（スイッシュ）。CC0 1.0。編集・音量調整済み。</p><a href="./assets/audio/credits.json" target="_blank" rel="noopener">素材の出典・ライセンス一覧 ↗</a></details>`}</div>`;
+  const audio=`${settingsAudioRows.map(settingsToggleRow).join('')}<div class="audio-settings"><div class="setting-label">音量</div><div class="setting-slider"><label for="sound-volume">全体音量 <output id="sound-volume-output">${settings.soundVolume}%</output></label><input id="sound-volume" type="range" min="0" max="100" step="1" value="${settings.soundVolume}"></div><div class="setting-slider"><label for="crowd-volume">観客・歓声 <output id="crowd-volume-output">${settings.crowdVolume}%</output></label><input id="crowd-volume" type="range" min="0" max="100" step="1" value="${settings.crowdVolume}"></div><div class="setting-slider"><label for="character-volume">キャラクターボイス音量 <output id="character-volume-output">${settings.characterVoiceVolume}%</output></label><input id="character-volume" type="range" min="0" max="100" step="1" value="${settings.characterVoiceVolume}"></div>${musicVolumeControls()}${inGame?'':`<div class="audio-preview-buttons"><button data-audio-test="perfect">打球音を試す</button><button data-audio-test="catch">捕球音を試す</button><button data-audio-test="homer">歓声を試す</button></div><details class="audio-credits"><summary>サウンド素材</summary><p>録音：martinimeniscus（打球・捕球）、eeease（球場環境）、benfree（歓声）、soundpost（スイッシュ）。CC0 1.0。編集・音量調整済み。</p><a href="./assets/audio/credits.json" target="_blank" rel="noopener">素材の出典・ライセンス一覧 ↗</a></details>`}</div>`;
   const running=`<div class="setting-label">${activeCareer?'キャリアの走塁':'走塁モード'}</div><div class="segmented">${[[false,'自動','状況に合わせて進塁'],[true,'手動',activeCareer?'自分の走者を操作':'走者をタップして選択・解除']].map(([value,label,sub])=>`<button data-running-mode="${value?'manual':'auto'}" class="${manual===value?'active':''}">${label}<small>${sub}</small></button>`).join('')}</div><p class="modal-note">${activeCareer?'手動では、自分が打った直後の打者走者に進塁・帰塁を指示します。味方走者は自動です。':'手動では走者をタップして複数選択し、進塁・帰塁ボタンで操作します。スワイプも使用できます。'} ${inGame?'プレー中の切り替えは次の投球前に行えます。':''}</p>`;
   const speed=`<div class="setting-label">打球後の速度</div><div class="segmented">${[1,2].map(n=>`<button data-field-speed="${n}" class="${(inGame?game.fieldSpeed:settings.fieldSpeed)===n?'active':''}">×${n}<small>${n===1?'通常':'2倍速'}</small></button>`).join('')}</div>`;
   const gameDefaults=`${lightingField()}${settingsToggleRow(['tiebreak','延長タイブレーク','同点の延長は無死二塁から（最大3回まで）'])}<div class="setting-label">難易度（次のプレイから）</div><div class="segmented">${[['casual','カジュアル'],['standard','標準'],['pro','プロ']].map(([v,l])=>`<button data-difficulty="${v}" class="${settings.difficulty===v?'active':''}">${l}</button>`).join('')}</div><div class="setting-label">CPUの強さ（カスタム）</div>${[['bat','CPU打撃','打者の読みとタイミング'],['pitch','CPU投球','球速と変化のキレ'],['field','CPU守備','守備範囲と送球'],['run','CPU走塁','進塁の積極性と盗塁']].map(([k,l,d])=>`<div class="setting-slider"><label for="cd-${k}">${l}（${d}） <output id="cd-${k}-output">${settings.customDifficulty[k]>0?'+':''}${settings.customDifficulty[k]}</output></label><input id="cd-${k}" data-custom-diff="${k}" type="range" min="-10" max="10" step="1" value="${settings.customDifficulty[k]}"></div>`).join('')}<p class="modal-note">難易度プリセットに上乗せされます。0で無効、+でCPUが強く、−で弱くなります。</p><div class="setting-label">ペナントの故障発生</div><div class="segmented">${[['off','なし','故障は発生しない'],['low','少なめ','たまに離脱'],['normal','ふつう','現実的な頻度']].map(([v,l,d])=>`<button data-injury-rate="${v}" class="${(settings.injuries||'normal')===v?'active':''}">${l}<small>${d}</small></button>`).join('')}</div>${speed}`;
@@ -3548,7 +3557,7 @@ const boardSaveKey='nightball.realBoard';
  }
  function djSpeaking(){return !!djState?.current&&performance.now()<djState.until;}
  function djSay(g,text,priority=1,key=''){
-  if(!djAllowed(g)||!text)return false;
+  if(!djAllowed(g)||!text||(priority<4&&typeof ballparkMusic!=='undefined'&&ballparkMusic.slots.character))return false;
   const d=djSession(g),now=performance.now();
   if(key&&d.keys.has(key))return false;
   if(key)d.keys.add(key);
@@ -3599,7 +3608,7 @@ const boardSaveKey='nightball.realBoard';
  function djFinal(g){if(!djAllowed(g))return;const d=djSession(g);if(d.ended)return;d.ended=true;djSay(g,'That is the ballgame! Thank you for joining us, and have a great day!',4,'final');}
  
  function speakPlay(data){
-   if(!settings.tts||!settings.sound||!('speechSynthesis' in window)||djSpeaking())return;
+   if(!settings.tts||!settings.sound||!('speechSynthesis' in window)||djSpeaking()||(typeof ballparkMusic!=='undefined'&&ballparkMusic.slots.character))return;
    const speakable=['homer','hit','out'].includes(data.kind)||/^(HOME RUN|STRIKEOUT|WALK|HIT BY PITCH|WILD PITCH|PASSED BALL|INTENTIONAL WALK|GAME SET|WALK-OFF)/.test(data.en||'');
    // Display text (data.ja/data.sub) and spoken text are separate since
    // v146: pitch-call banners no longer show the katakana call words, but
@@ -3699,7 +3708,7 @@ const boardSaveKey='nightball.realBoard';
    hideStageBanner();stageResultKey='';playFeedback.resultTime=0;
  }
  function onEvent(type,data){
-   if(!game?.onlineDerby&&online?.role==='host'&&online.session?.open){if(type==='message')online.session.send({t:'msg',d:data});else if(type==='play-call'||type==='challenge-result')online.session.send({t:type,d:data});else if(type==='clear')online.session.send({t:'clear'});else if(type==='sound')online.session.send({t:'snd',d:data});else if(type==='cue')online.session.send({t:'cue',d:data});else if(type==='music-result')online.session.send({t:'music',d:data});else if(type==='scoring-walk')online.session.send({t:'walk-replay'});else if(type==='end'&&data){online.session.send({t:'end',hs:data.homeScore,as:data.awayScore,hn:data.teams.home.name,an:data.teams.away.name,variety:data.variety?{log:data.variety.log,tally:data.variety.tally}:null});online.endSent=true;refreshCommunityRoom();if(online.session?.spectators?.size)online.session.broadcastSpectators(globalThis.NightCommunity?.fieldFrame(game),true);}}
+   if(!game?.onlineDerby&&online?.role==='host'&&online.session?.open){if(type==='message')online.session.send({t:'msg',d:data});else if(type==='play-call'||type==='challenge-result')online.session.send({t:type,d:data});else if(type==='clear')online.session.send({t:'clear'});else if(type==='sound')online.session.send({t:'snd',d:data});else if(type==='cue')online.session.send({t:'cue',d:data});else if(type==='music-result')online.session.send({t:'music',d:data});else if(type==='character-voice')online.session.send({t:'character-voice',d:data});else if(type==='scoring-walk')online.session.send({t:'walk-replay'});else if(type==='end'&&data){online.session.send({t:'end',hs:data.homeScore,as:data.awayScore,hn:data.teams.home.name,an:data.teams.away.name,variety:data.variety?{log:data.variety.log,tally:data.variety.tally}:null});online.endSent=true;refreshCommunityRoom();if(online.session?.spectators?.size)online.session.broadcastSpectators(globalThis.NightCommunity?.fieldFrame(game),true);}}
    if(type==='message'){
      if(game?.derby?.enhanced&&data?.en==='HOME RUN')return;
      // ABS already presented this exact pitch verdict in the review layer.
@@ -3765,6 +3774,7 @@ const boardSaveKey='nightball.realBoard';
    else if(type==='sound')sound(data);
    else if(type==='cue'){syncAudio();stadiumAudio.cue(data);}
    else if(type==='music-result'){syncAudio();if(game)ballparkMusic.result(game,data.kind,data.player,data.side,data.thirdOut);}
+   else if(type==='character-voice')playCharacterVoice(game,data);
    else if(type==='field'){playFeedback.baseVerdicts=[];if(!game?.derby)review.capture(game);updatePlayTools();}
    else if(type==='update')updateUI();
    else if(type==='timing'){
@@ -4920,6 +4930,7 @@ const boardSaveKey='nightball.realBoard';
    else if(m.t==='snd')onEvent('sound',m.d);
    else if(m.t==='cue')onEvent('cue',m.d);
    else if(m.t==='music')onEvent('music-result',m.d);
+   else if(m.t==='character-voice')onEvent('character-voice',m.d);
    else if(m.t==='rematch'){o.rematchOffer={swap:!!m.swap};if(modalKind==='online-result')guestResultModal();else if(modalKind==='online-derby-result')onlineDerbyResultModal();}
    else if(m.t==='end'){
      if(o.ended)return;o.ended=true;
@@ -5047,7 +5058,7 @@ const boardSaveKey='nightball.realBoard';
  function onlineDerbyPeerBall(m){
   const o=online,c=o?.derbyContest;if(!c||m.id!==o.derbyConfig.contestId||!NightOnlineDerby.recordTimed(c,1-o.derbyMyIndex,m.result,m.turn,m.seq))return;
   const r=c.players[1-o.derbyMyIndex].results.at(-1),hr=NightOnlineDerby.roundHR(c,c.active),t=NightOnlineDerby.target(c),win=Number.isFinite(t)&&hr>t;
-  const a=c.players[c.active].results;let streak=0;for(let i=a.length-1;i>=0&&a[i].round===c.round&&a[i].hr;i--)streak++;if(o.derbySpectator){if(c.festival)o.derbySpectator.derby.festival=c.festival[1-o.derbyMyIndex];o.derbySpectator.derby.streak=streak;o.derbySpectator.derby.turnHR=hr;}if(r.hr){derbySpark(r,streak,win);sound('homer');}else derbySpark(r);
+  const a=c.players[c.active].results;let streak=0;for(let i=a.length-1;i>=0&&a[i].round===c.round&&a[i].hr;i--)streak++;if(o.derbySpectator){if(c.festival)o.derbySpectator.derby.festival=c.festival[1-o.derbyMyIndex];o.derbySpectator.derby.streak=streak;o.derbySpectator.derby.turnHR=hr;}if(r.hr){derbySpark(r,streak,win);sound('homer');const view=o.derbySpectator;if(view)playCharacterVoice(view,{side:view.side,clubId:view.teams[view.side]?.id,kinds:['success']});}else derbySpark(r);
   derbyHud(game);
  }
  function onlineDerbyEndTurn(){
@@ -5766,7 +5777,7 @@ const boardSaveKey='nightball.realBoard';
   else if(t.dataset.songSlot){setSongChoice(musicTarget().key,t.dataset.songSlot,t.value);ballparkMusic.stop('preview');drawMusicMenu(t.id);}
   else if(t.dataset.musicUpload&&t.files[0])importSong(t.dataset.musicUpload,t.files[0]);
  });
- $('modal-content').addEventListener('input',e=>{if(e.target.dataset.kitField&&uniformDraft){const f=e.target.dataset.kitField;const v=e.target.type==='checkbox'?e.target.checked:e.target.value;const clean=NightUniforms.cleanKit({[f]:v});if(Object.hasOwn(clean,f)){uniformDraft[uniformSide]={...uniformDraft[uniformSide],[f]:clean[f]};refreshUniformPreview();}return;}if(e.target.id==='uniform-angle'){uniformAngle=Number(e.target.value);refreshUniformPreview();return;}if(e.target.id==='sound-volume'||e.target.id==='crowd-volume'){const master=e.target.id==='sound-volume';settings[master?'soundVolume':'crowdVolume']=Number(e.target.value);$(master?'sound-volume-output':'crowd-volume-output').textContent=e.target.value+'%';save();}if(e.target.id==='cursor-lift'){settings.cursorLift=Number(e.target.value);$('lift-output').textContent=settings.cursorLift+'px';save();$('thumb-preview-wrap').innerHTML=thumbPreview();}if(e.target.id==='cursor-shift'){settings.cursorShift=Number(e.target.value);$('shift-output').textContent=settings.cursorShift+'px';save();$('thumb-preview-wrap').innerHTML=thumbPreview();}});
+ $('modal-content').addEventListener('input',e=>{if(e.target.dataset.kitField&&uniformDraft){const f=e.target.dataset.kitField;const v=e.target.type==='checkbox'?e.target.checked:e.target.value;const clean=NightUniforms.cleanKit({[f]:v});if(Object.hasOwn(clean,f)){uniformDraft[uniformSide]={...uniformDraft[uniformSide],[f]:clean[f]};refreshUniformPreview();}return;}if(e.target.id==='uniform-angle'){uniformAngle=Number(e.target.value);refreshUniformPreview();return;}if(e.target.id==='character-volume'){settings.characterVoiceVolume=Number(e.target.value);$('character-volume-output').textContent=e.target.value+'%';save();}if(e.target.id==='sound-volume'||e.target.id==='crowd-volume'){const master=e.target.id==='sound-volume';settings[master?'soundVolume':'crowdVolume']=Number(e.target.value);$(master?'sound-volume-output':'crowd-volume-output').textContent=e.target.value+'%';save();}if(e.target.id==='cursor-lift'){settings.cursorLift=Number(e.target.value);$('lift-output').textContent=settings.cursorLift+'px';save();$('thumb-preview-wrap').innerHTML=thumbPreview();}if(e.target.id==='cursor-shift'){settings.cursorShift=Number(e.target.value);$('shift-output').textContent=settings.cursorShift+'px';save();$('thumb-preview-wrap').innerHTML=thumbPreview();}});
  $('modal-content').addEventListener('change',e=>{
   if(e.target.id==='training-club'){
    trainingSelection.club=e.target.value;

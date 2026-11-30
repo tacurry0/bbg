@@ -920,6 +920,13 @@ window.NightGame=class NightGame{
  get inMatch(){return this.isFixture||this.mode==='pitching'||!!this.career||!!this.challenge;}
  message(en,ja,sub='',kind='',speech='',homeRunRuns=0,celebration=null){const data={en,ja,sub,kind,speech};if(celebration)data.celebration={...celebration};if(en==='HOME RUN'&&homeRunRuns>=1&&homeRunRuns<=4)data.homeRunRuns=homeRunRuns;if(this.log){this.log.push({inning:this.inning,half:this.half,...data,batter:this.batter?.name||''});if(this.log.length>80)this.log.shift();}this.emit('message',data);}
  notify(){this.emit('update',this);}
+ // Character voices use the *batting* team, never the defensive music owner.
+ // Emit only authoritative live events. Replays render snapshots, not events.
+ characterVoice(...kinds){
+  const side=this.side,club=this.teams[side];
+  if(this.mirror||this.fastForward||club?.id!=='custom-team-momonga'||!kinds.length)return;
+  this.emit('character-voice',{side,clubId:club.id,kinds});
+ }
  setPhase(p){if(p!=='result')this.umpireReveal=null;this.phase=p;this.phaseTime=0;}
  get homeRunRunning(){
   return !this.derby&&this.phase==='result'&&this.field?.outcome==='hr'&&
@@ -2079,7 +2086,7 @@ window.NightGame=class NightGame{
     this.bases[base]=false;this.baseIds[base]=null;this.basePitcherIds[base]=null;
     this.addOut();this.addOut();f.resolved=true;f.outcome='doubleplay';this.hit.kind='doubleplay';
     this.completePitch('doubleplay');this.endAtBat('doubleplay');this.resetCount();this.checkEnd();
-    this.message('DOUBLE PLAY','ダブルプレー','黒パネル命中 · '+this.outs+'アウト','out');this.emit('cue','out');this.emit('sound','out');this.setPhase('result');this.emit('hit',this.hit);this.notify();return;
+    this.message('DOUBLE PLAY','ダブルプレー','黒パネル命中 · '+this.outs+'アウト','out');this.characterVoice('out');this.emit('cue','out');this.emit('sound','out');this.setPhase('result');this.emit('hit',this.hit);this.notify();return;
    }
    f.boardResult.kind='groundout';this.finishBall('groundout');return;
   }
@@ -2090,6 +2097,10 @@ window.NightGame=class NightGame{
   if(this.realBoard){this.updateBoardField(dt);return;}
   const move=(p,target,speed)=>moveFielder(p,target,speed,dt);
   this.updateRunners(dt);
+  // Trigger once when the batter actually starts moving on a fair ball.
+  if(!f.foul&&!f.resolved&&!f.characterRunPlayed&&f.runners.some(r=>r.batter&&!r.out&&r.progress>0)){
+   f.characterRunPlayed=true;this.characterVoice('run');
+  }
   this.updateLiveHitMusic();
   if(f.manual?.secured){this.updateManualDefense(dt,move);return;}
   if(f.throw){
@@ -2318,7 +2329,7 @@ window.NightGame=class NightGame{
   this.hit.kind=kind;
   const label=hit?['BUNT HIT','バントヒット']:dp?['DOUBLE PLAY','ダブルプレー']:force?['FORCE OUT','二塁フォースアウト']:sac?['SACRIFICE BUNT','送りバント']:['BUNT OUT','バント失敗'];
   this.message(label[0],label[1],`${this.outs}アウト${runs?' · '+runs+'点':''}`,hit?'hit':'out');
-  this.emit('cue',hit?'hit':'out');this.emit('sound',hit?'safe':'out');this.setPhase('result');this.emit('hit',this.hit);this.notify();
+  this.characterVoice(hit?'success':'out');this.emit('cue',hit?'hit':'out');this.emit('sound',hit?'safe':'out');this.setPhase('result');this.emit('hit',this.hit);this.notify();
  }
  // Runners are human-commanded when the batting side is a person using
  // manual running. Offline that is the local user while batting. In an
@@ -2807,6 +2818,9 @@ window.NightGame=class NightGame{
   f.resolved=true;f.outcome=kind;this.hit.kind=kind;this.hit.contactType=this.contactType(kind);
   const label=reachedOnError?['ERROR','失策で出塁']:outs>=2?['DOUBLE PLAY','ダブルプレー']:m.fly?[sacFly?'SACRIFICE FLY':'FLY OUT',scorers.length?'タッチアップで生還':'フライアウト']:hit?[kind.toUpperCase(),{single:'ヒット',double:'ツーベース',triple:'スリーベース'}[kind]]:['OUT',m.lastOut?.type==='tag'?'タッチアウト':m.lastOut?.type==='force'?'フォースアウト':'アウト'];
   this.message(label[0],label[1],`${f.fieldingNote?f.fieldingNote+' · ':''}${this.contactType(kind)} · ${distance} m · ${this.outs}アウト${scorers.length?' · '+scorers.length+'点':''}`,reachedOnError?'neutral':hit?'hit':'out');
+  // At this point all close calls have been resolved. An accepted hit can
+  // coexist with a runner out; play each reaction once, in sequence.
+  this.characterVoice(...(hit||reachedOnError?['success']:[]),...(outs||(!hit&&!reachedOnError)?['out']:[]));
   this.emit('cue',hit||reachedOnError?'hit':'out');this.emit('sound',hit||reachedOnError?'safe':'out');this.setPhase('result');this.emit('hit',this.hit);this.notify();
  }
  completePitch(kind){
@@ -2889,7 +2903,7 @@ window.NightGame=class NightGame{
      const walkoff=this.derby.clinched,streak=this.derby.streak,deep=this.hit.distance>=140;
      f.homerCelebration={presentation:NightGame.DERBY_SHOWS[(this.derby.turnHR-1)%NightGame.DERBY_SHOWS.length],level:walkoff||deep||streak>=5?3:streak>=3?2:1,walkoff,streak,distance:this.hit.distance,tag:walkoff?'WALK-OFF HOME RUN':deep?'MONSTER SHOT':streak>=3?streak+' IN A ROW':'HOME RUN'};
     }
-    this.message('HOME RUN','ホームラン！',this.hit.distance+' m','homer');this.emit('sound','homer');
+    this.message('HOME RUN','ホームラン！',this.hit.distance+' m','homer');this.characterVoice('success');this.emit('sound','homer');
   }else if(f.foul)this.emit('sound','foul');
   this.setPhase('result');this.emit('hit',this.hit);
   if(homeRun&&this.derby.clinched){
@@ -2926,7 +2940,7 @@ window.NightGame=class NightGame{
    if(kind==='hr'){const leadAfter=leadBefore+runs,walkoff=!!this.walkoffWin,tag=walkoff?'WALK-OFF HOME RUN':runs===4?'GRAND SLAM':leadBefore<0&&leadAfter>0?'GO-AHEAD HOME RUN':leadBefore<0&&leadAfter===0?'GAME-TYING HOME RUN':null;const level=walkoff||runs===4||leadBefore<0&&leadAfter>0?3:tag||leadBefore===0||distance>=135?2:1;f.homerCelebration={runs,level,tag,distance,variant:distance>=135?'deep':(this.hit?.launchAngle??this.hit?.launch??0)>=32?'tower':(this.hit?.exitKmh??0)>=155?'liner':'standard',walkoff};}
     const label={single:['SINGLE','ヒット'],double:f.groundRule?['GROUND-RULE DOUBLE','エンタイトルツーベース']:['DOUBLE','ツーベース'],triple:['TRIPLE','スリーベース'],hr:['HOME RUN','ホームラン！'],flyout:['FLY OUT','フライをキャッチ！'],groundout:this.realBoard?['OUT','アウト']:['OUT AT FIRST','一塁へ送球、アウト！']}[kind];
    this.message(label[0],label[1],`${f.fieldingNote?f.fieldingNote+' · ':''}${distance} m${runs?' · '+runs+'点':''}${out?' · '+this.outs+'アウト':''}`,kind==='hr'?'homer':out?'out':'hit','',kind==='hr'?runs:0,kind==='hr'?f.homerCelebration:null);
-   this.emit('cue',kind==='hr'?'homer':out?'out':'hit');this.emit('sound',kind==='hr'?'homer':out?'out':'safe');
+   this.characterVoice(out?'out':'success');this.emit('cue',kind==='hr'?'homer':out?'out':'hit');this.emit('sound',kind==='hr'?'homer':out?'out':'safe');
   }
   this.setPhase('result');this.emit('hit',this.hit);this.notify();
  }
@@ -3197,6 +3211,8 @@ window.NightGame=class NightGame{
   this.pitcherRecord().outs++;this.outs++;if(this.outs>=this.outsNeeded)this.next='half';
   const f=this.field,actor=f?.fielders?.[f?.manual?.holder??f?.throw?.receiver??f?.chaser];
   this.emit('music-result',{kind,player:player??(actor?this.fielder(actor.name).id:null),side:this.side==='home'?'away':'home',thirdOut:this.outs===this.outsNeeded});
+  // Batted-ball outs are emitted with the final result, after any review.
+  if(kind==='strikeout'||kind==='caughtstealing')this.characterVoice('out');
  }
  resetCount(){if(this.variantRules?.fullCount){this.balls=2;this.strikes=2;}else{this.balls=0;this.strikes=0;}}
  pitcherForSide(side){return this.pitchingStaff[side][side===this.userSide?this.homePitcherIndex:this.awayPitcherIndex];}

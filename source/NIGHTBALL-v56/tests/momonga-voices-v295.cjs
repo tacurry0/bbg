@@ -1,0 +1,93 @@
+// Momonga's batting-side events, final verdicts, and independent voice mixer.
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=path.join(__dirname,'../dist');
+const src=f=>fs.readFileSync(path.join(root,f),'utf8');
+const store=new Map();
+Object.assign(globalThis,{window:globalThis,localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)}});
+for(const f of ['ratings-data','pitching-expansion-2026','batting-expansion-2026','players','pro-parks','stadium-editor','uniform-editor','pennant','apbc-data','npb-data','npb-rosters','kbo-data','kbo-rosters','opening-lineups-2026','custom-teams','festival','derby','game'])vm.runInThisContext(src(f+'.js'),{filename:f+'.js'});
+const ID=NightCustomTeams.MOMONGA_ID,team=NightCustomTeams.get(ID),other=NightTeams.get('npb-g');
+function make({side='home',mode='match',mirror=false,derby,normal=false}={}){
+ const events=[],g=new NightGame(mode,'standard',(type,data)=>{if(type==='character-voice')events.push(data);},{clubs:{home:normal?other:side==='home'?team:other,away:normal?NightTeams.get('owls'):side==='away'?team:other},park:'tokyo-dome',manualRunning:false,weather:'clear',wind:0,...(derby?{derby}:{})});
+ g.half=side==='home'?'bottom':'top';g.mirror=mirror;
+ const kinds=()=>events.flatMap(e=>e.kinds);
+ return {g,events,kinds};
+}
+for(const side of ['home','away']){
+ const {g,events,kinds}=make({side});
+ g.startField(30,24,.12,false);
+ assert.deepEqual(kinds(),[],'not merely at contact');
+ for(let i=0;i<3;i++)g.updateField(.01);
+ assert.deepEqual(kinds(),['run'],'exactly once once batter moves');
+ g.finishBall('single');
+ assert.deepEqual(kinds(),['run','success']);
+ assert(events.every(e=>e.side===side&&e.clubId===ID));
+ g.finishBall('single');assert.deepEqual(kinds(),['run','success']);
+}
+{
+ const {g,kinds}=make();g.startField(25,23,1.1,false);
+ for(let i=0;i<3;i++)g.updateField(.01);
+ g.finishBall('foul');assert.deepEqual(kinds(),[],'foul no voice');
+}
+for(const kind of ['groundout','flyout','hr','double','triple','buntsingle','buntout','sacrifice','forceout','doubleplay']){
+ const {g,kinds}=make();g.startField(30,17,0,false);g.finishBall(kind);
+ assert.deepEqual(kinds(),[['hr','double','triple','buntsingle'].includes(kind)?'success':'out'],kind);
+}
+{
+ const {g,kinds}=make();g.beginHalf();g.half='bottom';g.strikes=2;g.strike(true);
+ assert.deepEqual(kinds(),['out'],'strikeout');
+ g.addOut('caughtstealing');assert.deepEqual(kinds(),['out','out']);
+}
+{
+ const {g,kinds}=make();g.startField(30,25,0,false);
+ g.field.ball.bounces=1;const r=g.field.runners.find(r=>r.batter);
+ r.furthest=1;r.base=1;r.progress=1;r.command=1;g.field.misplay=true;g.field.errorWouldOut=true;
+ g.finishManualPlay();assert.deepEqual(kinds(),['success'],'reached on error');
+}
+{
+ const {g,kinds}=make();g.bases[0]=true;g.baseIds[0]=g.lineups.home[1].id;g.startField(26,20,0,false);
+ const b=g.field.runners.find(r=>r.batter),lead=g.field.runners.find(r=>!r.batter);
+ b.furthest=1;b.base=1;b.progress=1;g.manualOut(lead,'tag',2);
+ assert.deepEqual(kinds(),[],'no early field-out voice before final result');
+ g.finishManualPlay();assert.deepEqual(kinds(),['success','out']);
+}
+for(const options of [{normal:true},{mirror:true}]){
+ const {g,kinds}=make(options);g.startField(36,20,0,false);g.updateField(.03);g.finishBall('single');assert.deepEqual(kinds(),[]);
+}
+{
+ const {g,kinds}=make({mode:'derby',derby:{enhanced:true,mode:'simulation'}});
+ g.startField(38,32,0,false);g.finishDerbyBall(true);
+ assert.deepEqual(kinds(),['success'],'derby HR only; no runner in derby');
+}
+(async()=>{
+ const {BallparkMusic,defaultTeamCheer,musicSettings,CHARACTER_SOUNDS}=await import('../dist/music.js');
+ const cheer=defaultTeamCheer(ID),profile=CHARACTER_SOUNDS[ID];
+ assert.equal(defaultTeamCheer('npb-g'),null);assert(cheer);
+ class Gain{gain={value:0,setValueAtTime:v=>this.gain.value=v,setTargetAtTime:v=>this.gain.value=v};connect(){}disconnect(){}}
+ class Source{connect(){}disconnect(){}start(){this.started=true;}stop(){this.stopped=true;this.onended?.();}}
+ const buffer={numberOfChannels:1,duration:1,getChannelData:()=>new Float32Array([.1,.1])},duck=[];
+ const audio={master:{},context:{currentTime:1,createGain:()=>new Gain(),createBufferSource:()=>new Source(),decodeAudioData:async()=>buffer},setCharacterDuck:v=>duck.push(v)};
+ const mixer=new BallparkMusic(audio,{});mixer.buffer=async()=>buffer;
+ const tick=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
+ const {g}=make();g.phase='windup';const settings=musicSettings();
+ mixer.update(g,settings,true,true,true,80);await tick();
+ assert.equal(mixer.slots.home.id,cheer);const song=mixer.slots.home.source;assert(song.loop);
+ const full=mixer.slots.home.gain.gain.value;
+ const event=kinds=>({side:'home',clubId:ID,kinds});
+ mixer.characterVoice(g,event(['run']));await tick();assert.equal(mixer.slots.character.id,profile.run);
+ const run=mixer.slots.character.source;
+ assert.equal(duck.at(-1),true);assert(mixer.slots.home.gain.gain.value<full);assert(!run.loop);
+ mixer.characterVoice(g,event(['success','out']));await tick();assert(run.stopped);assert.equal(mixer.slots.character.id,profile.success);
+ mixer.slots.character.source.onended();await tick();assert.equal(mixer.slots.character.id,profile.out);
+ mixer.slots.character.source.onended();await tick();assert(!mixer.slots.character);assert.equal(duck.at(-1),false);assert.equal(mixer.slots.home.gain.gain.value,full);
+ g.phase='result';g.batFinished=true;mixer.update(g,settings,true,true,true,80);assert.equal(mixer.slots.home.source,song);
+ g.phase='windup';g.batFinished=false;g.battingIndex.home++;mixer.update(g,settings,true,true,true,80);await tick();assert.equal(mixer.slots.home.source,song,'loop continues across batters');
+ mixer.characterVoice(g,event(['out']));await tick();mixer.update(g,settings,true,true,false,80);assert(!mixer.slots.character);assert.equal(duck.at(-1),false);
+ mixer.characterVoice(g,event(['success']));await tick();assert(!mixer.slots.character);
+ mixer.update(g,settings,true,true,true,0);mixer.characterVoice(g,event(['out']));await tick();assert(!mixer.slots.character);
+ mixer.update(g,settings,true,true,true,80);mixer.characterVoice(g,{...event(['out']),side:'away'});await tick();assert(!mixer.slots.character);
+ mixer.characterVoice(g,event(['run']));await tick();mixer.update(null,settings,true,false,true,80);assert(!mixer.slots.character);assert(!mixer.slots.home);
+ g.half='top';mixer.update(g,settings,true,true,true,80);await tick();assert(!mixer.slots.home);assert(!mixer.slots.away,'no song while defending');
+ for(const file of ['cheer','run','success','out']){const f='assets/audio/momonga-'+file+'.mp3';assert(fs.statSync(path.join(root,f)).size>1000);assert(src('sw.js').includes('./'+f))}
+ const app=src('app.js');assert(app.includes("t:'character-voice'"));assert(app.includes("m.t==='character-voice'"));assert(app.includes('characterVoiceVolume'));assert(app.includes('playCharacterVoice(view'));
+ console.log('PASS v295: Momonga home/away, contact/run/foul, confirmed hit/out/error/strikeout/steal, derby HR, isolated voices, continuous cheer, ducking, setting/mute, online wiring, assets');
+})().catch(e=>{console.error(e);process.exit(1)});
