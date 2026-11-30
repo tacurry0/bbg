@@ -88,6 +88,33 @@ export function renderRealBoard(renderer,g){
 }
 
 
+// Keep the existing close-up for ordinary pitchers. Character teams have
+// wider silhouettes, ears and tails, so fit the actual visible mesh bounds
+// (including the current windup/release pose) inside the portrait feed.
+const feedBounds=new T.Box3(),meshBounds=new T.Box3(),feedCenter=new T.Vector3(),feedSize=new T.Vector3();
+export function framePitchFeed(lens,p){
+ const root=p.root;
+ if(p.isMochi){
+  root.updateWorldMatrix(true,true);feedBounds.makeEmpty();
+  root.traverseVisible(obj=>{
+   if(!obj.isMesh||!obj.geometry||obj.material?.visible===false)return;
+   const geometry=obj.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();
+   if(geometry.boundingBox&&!geometry.boundingBox.isEmpty())feedBounds.union(meshBounds.copy(geometry.boundingBox).applyMatrix4(obj.matrixWorld));
+  });
+  if(!feedBounds.isEmpty()){
+   feedBounds.getCenter(feedCenter);feedBounds.getSize(feedSize);
+   // The whole bounding box fits even at its nearest edge. Leave 12% of
+   // each half-frame clear for animation, silhouette outlines and display.
+   const frame=.88*Math.tan(T.MathUtils.degToRad(lens.fov/2))/lens.zoom;
+   const distance=Math.max(feedSize.y/(2*frame),feedSize.x/(2*frame*lens.aspect),lens.near+.1);
+   lens.position.set(feedCenter.x,feedCenter.y,feedBounds.max.z+distance);
+   lens.lookAt(feedCenter.x,feedCenter.y,feedCenter.z);
+   lens.updateMatrixWorld(true);return;
+  }
+ }
+ lens.position.set(0,1.02,3.5);lens.lookAt(0,.96,0);lens.updateMatrixWorld(true);
+}
+
 // Render the actual animated pitcher into the cabinet's screen, using the
 // same pose and release timing as the ball. The actor never appears on field.
 function updatePitchFeed(renderer,g,s){
@@ -97,6 +124,7 @@ function updatePitchFeed(renderer,g,s){
  const p=renderer.pitcher,root=p.root,parent=root.parent,position=root.position.clone(),rotation=root.rotation.clone(),visible=root.visible;
  try{
   s.feed.add(root);root.position.set(0,0,0);root.rotation.set(0,Math.PI,0);root.visible=true;
+  framePitchFeed(s.lens,p);
   if(s.software){s.software.render(s.feed,s.lens);s.texture.needsUpdate=true;}
   else{const gl=renderer.gl,prior=gl.getRenderTarget();try{gl.setRenderTarget(s.rt);gl.clear();gl.render(s.feed,s.lens);}finally{gl.setRenderTarget(prior);}}
  }finally{parent?.add(root);root.position.copy(position);root.rotation.copy(rotation);root.visible=visible;}

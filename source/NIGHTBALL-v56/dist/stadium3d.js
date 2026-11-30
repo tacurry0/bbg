@@ -1,5 +1,5 @@
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
-import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=285';
+import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=298';
 import {styleMochi,mochiExpression} from './mochi-model.js?v=291';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=280';
