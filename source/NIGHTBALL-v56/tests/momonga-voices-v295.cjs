@@ -59,11 +59,11 @@ for(const options of [{normal:true},{mirror:true}]){
  assert.deepEqual(kinds(),['success'],'derby HR only; no runner in derby');
 }
 (async()=>{
- const {BallparkMusic,defaultTeamCheer,musicSettings,CHARACTER_SOUNDS}=await import('../dist/music.js');
+ const {BallparkMusic,defaultTeamCheer,musicSettings,CHARACTER_SOUNDS,CHARACTER_RUN_DELAY}=await import('../dist/music.js');
  const cheer=defaultTeamCheer(ID),profile=CHARACTER_SOUNDS[ID];
  assert.equal(defaultTeamCheer('npb-g'),null);assert(cheer);
  class Gain{gain={value:0,setValueAtTime:v=>this.gain.value=v,setTargetAtTime:v=>this.gain.value=v};connect(){}disconnect(){}}
- class Source{connect(){}disconnect(){}start(){this.started=true;}stop(){this.stopped=true;this.onended?.();}}
+ class Source{connect(){}disconnect(){}start(at){this.started=true;this.when=at;}stop(){this.stopped=true;this.onended?.();}}
  const buffer={numberOfChannels:1,duration:1,getChannelData:()=>new Float32Array([.1,.1])},duck=[];
  const audio={master:{},context:{currentTime:1,createGain:()=>new Gain(),createBufferSource:()=>new Source(),decodeAudioData:async()=>buffer},setCharacterDuck:v=>duck.push(v)};
  const mixer=new BallparkMusic(audio,{});mixer.buffer=async()=>buffer;
@@ -75,11 +75,24 @@ for(const options of [{normal:true},{mirror:true}]){
  const event=kinds=>({side:'home',clubId:ID,kinds});
  mixer.characterVoice(g,event(['run']));await tick();assert.equal(mixer.slots.character.id,profile.run);
  const run=mixer.slots.character.source;
- assert.equal(duck.at(-1),true);assert(mixer.slots.home.gain.gain.value<full);assert(!run.loop);
- mixer.characterVoice(g,event(['success','out']));await tick();assert(run.stopped);assert.equal(mixer.slots.character.id,profile.success);
+ assert.equal(duck.at(-1),false);assert.equal(run.when,1+CHARACTER_RUN_DELAY);assert(!run.loop);
+ assert.equal(mixer.slots.home.gain.gain.value,full);
+ const voiceGain=mixer.slots.character.gain.gain.value;
+ audio.context.currentTime=run.when;
+ mixer.update(g,settings,true,true,true,80,{announcing:true});
+ assert.equal(duck.at(-1),true);assert.equal(mixer.slots.home.gain.gain.value,full);assert.equal(mixer.slots.character.gain.gain.value,voiceGain);
+ mixer.characterVoice(g,event(['success','out']));await tick();assert(!run.stopped);assert.equal(mixer.slots.character.id,profile.run);
+ // Online replay can pause the match and show a modal; neither audio node
+ // is restarted, silenced or ducked by PA audio.
+ g.paused=true;g.phase='result';g.batFinished=true;g.outs=g.outsNeeded;
+ mixer.update(g,settings,true,false,true,80,{replay:true,announcing:true});
+ assert.equal(mixer.slots.home.source,song);assert.equal(mixer.slots.home.gain.gain.value,full);
+ assert.equal(mixer.slots.character.source,run);assert.equal(mixer.slots.character.gain.gain.value,voiceGain);
+ run.onended();await tick();assert.equal(mixer.slots.character.id,profile.success);
  mixer.slots.character.source.onended();await tick();assert.equal(mixer.slots.character.id,profile.out);
  mixer.slots.character.source.onended();await tick();assert(!mixer.slots.character);assert.equal(duck.at(-1),false);assert.equal(mixer.slots.home.gain.gain.value,full);
- g.phase='result';g.batFinished=true;mixer.update(g,settings,true,true,true,80);assert.equal(mixer.slots.home.source,song);
+ g.paused=false;g.phase='result';g.batFinished=true;mixer.update(g,settings,true,true,true,80);assert.equal(mixer.slots.home.source,song,'third-out result retains song until half changes');
+ g.outs=0;
  g.phase='windup';g.batFinished=false;g.battingIndex.home++;mixer.update(g,settings,true,true,true,80);await tick();assert.equal(mixer.slots.home.source,song,'loop continues across batters');
  mixer.characterVoice(g,event(['out']));await tick();mixer.update(g,settings,true,true,false,80);assert(!mixer.slots.character);assert.equal(duck.at(-1),false);
  mixer.characterVoice(g,event(['success']));await tick();assert(!mixer.slots.character);
@@ -88,6 +101,10 @@ for(const options of [{normal:true},{mirror:true}]){
  mixer.characterVoice(g,event(['run']));await tick();mixer.update(null,settings,true,false,true,80);assert(!mixer.slots.character);assert(!mixer.slots.home);
  g.half='top';mixer.update(g,settings,true,true,true,80);await tick();assert(!mixer.slots.home);assert(!mixer.slots.away,'no song while defending');
  for(const file of ['cheer','run','success','out']){const f='assets/audio/momonga-'+file+'.mp3';assert(fs.statSync(path.join(root,f)).size>1000);assert(src('sw.js').includes('./'+f))}
- const app=src('app.js');assert(app.includes("t:'character-voice'"));assert(app.includes("m.t==='character-voice'"));assert(app.includes('characterVoiceVolume'));assert(app.includes('playCharacterVoice(view'));
- console.log('PASS v295: Momonga home/away, contact/run/foul, confirmed hit/out/error/strikeout/steal, derby HR, isolated voices, continuous cheer, ducking, setting/mute, online wiring, assets');
+ // Ordinary music still ducks for a stadium announcement.
+ const ordinary=make({normal:true}).g;ordinary.phase='windup';const regularSettings=musicSettings({assignments:{['team:'+ordinary.teams.home.id]:{cheer:'preset:npb-taiko'}}});
+ mixer.update(ordinary,regularSettings,true,true);await tick();const regularGain=mixer.slots.home.gain.gain.value;
+ mixer.update(ordinary,regularSettings,true,true,true,80,{announcing:true});assert(Math.abs(mixer.slots.home.gain.gain.value/regularGain-.35)<1e-6);
+ const app=src('app.js');assert(app.includes('playFeedback.pendingReplay||online?.sync?.lock?.kind'));assert(app.includes("t:'character-voice'"));assert(app.includes("m.t==='character-voice'"));assert(app.includes('characterVoiceVolume'));assert(app.includes('playCharacterVoice(view'));
+ console.log('PASS v296: Momonga home/away, contact/run/foul, confirmed hit/out/error/strikeout/steal, derby HR, isolated voices, uninterrupted replay/PA audio, 450ms run delay, queued outcomes, setting/mute, online wiring, assets');
 })().catch(e=>{console.error(e);process.exit(1)});

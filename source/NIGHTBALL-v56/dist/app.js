@@ -5,7 +5,7 @@ import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,halfBreakScoreHTML} from './results.js?v=222';
 import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=290';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
-import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=295';
+import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=296';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=291';
 import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=293';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=293';
@@ -108,15 +108,14 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   stadiumAudio.update({enabled,active,volume:settings.soundVolume,crowd:settings.crowdVolume,cues:!!settings.audioCues,park:game?.park?.theme||NightPlayers.parks.find(p=>p.id===settings.park)?.theme||'night'});
   const results=screen==='game'&&game?.phase==='ended'&&['result','career-result'].includes(modalKind);
   if(!enabled||!settings.stadiumDJ)stopDJ();
-  const music=djSpeaking()?{...settings.music,cheer:Math.round(settings.music.cheer*.35),results:Math.round(settings.music.results*.5)}:settings.music;
-  ballparkMusic.update(playing||results?view:null,music,enabled,active||results,settings.characterVoice,settings.characterVoiceVolume);
+  const replay=!!playing&&(!!review.playback||playFeedback.pendingReplay||online?.sync?.lock?.kind==='replay');
+  ballparkMusic.update(playing||results?view:null,settings.music,enabled,active||results,settings.characterVoice,settings.characterVoiceVolume,{replay,announcing:djSpeaking()});
  }
  function playCharacterVoice(view,data){
   if(!view||!settings.characterVoice||!settings.characterVoiceVolume||review.playback)return;
   syncAudio();
   if(ballparkMusic.game!==view||!ballparkMusic.enabled||!ballparkMusic.pageActive||data?.clubId!=='custom-team-momonga'||view.teams[data.side]?.id!==data.clubId)return;
-  // Allow the brief character reaction to be heard over a running PA or TTS.
-  stopDJ();if(settings.tts)try{window.speechSynthesis?.cancel();}catch{}
+  // PA and character audio can coexist without interrupting each other.
   ballparkMusic.characterVoice(view,data);
  }
  function unlockAudio(){stadiumAudio.unlock();if(settings.stadiumDJ&&settings.sound)djLoadAssets();syncAudio();}
@@ -3557,7 +3556,7 @@ const boardSaveKey='nightball.realBoard';
  }
  function djSpeaking(){return !!djState?.current&&performance.now()<djState.until;}
  function djSay(g,text,priority=1,key=''){
-  if(!djAllowed(g)||!text||(priority<4&&typeof ballparkMusic!=='undefined'&&ballparkMusic.slots.character))return false;
+  if(!djAllowed(g)||!text)return false;
   const d=djSession(g),now=performance.now();
   if(key&&d.keys.has(key))return false;
   if(key)d.keys.add(key);
@@ -3608,7 +3607,7 @@ const boardSaveKey='nightball.realBoard';
  function djFinal(g){if(!djAllowed(g))return;const d=djSession(g);if(d.ended)return;d.ended=true;djSay(g,'That is the ballgame! Thank you for joining us, and have a great day!',4,'final');}
  
  function speakPlay(data){
-   if(!settings.tts||!settings.sound||!('speechSynthesis' in window)||djSpeaking()||(typeof ballparkMusic!=='undefined'&&ballparkMusic.slots.character))return;
+   if(!settings.tts||!settings.sound||!('speechSynthesis' in window)||djSpeaking())return;
    const speakable=['homer','hit','out'].includes(data.kind)||/^(HOME RUN|STRIKEOUT|WALK|HIT BY PITCH|WILD PITCH|PASSED BALL|INTENTIONAL WALK|GAME SET|WALK-OFF)/.test(data.en||'');
    // Display text (data.ja/data.sub) and spoken text are separate since
    // v146: pitch-call banners no longer show the katakana call words, but
@@ -4007,7 +4006,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=290,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=296,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
