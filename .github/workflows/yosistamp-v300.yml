@@ -20,6 +20,7 @@ jobs:
         working-directory: source/NIGHTBALL-v56
         run: |
           node tests/yosistamp-v300.cjs
+          node tests/yosistamp-v301.cjs
           node tests/momonga-v291.cjs
           node tests/miichan-v283.cjs
           node tests/custom-teams-v280.cjs
