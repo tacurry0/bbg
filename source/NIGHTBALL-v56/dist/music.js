@@ -16,11 +16,11 @@ const BROTHERS_HIT='preset:ctbc-brothers-hit';
 const HIT_DUCK_GAIN=.10,HIT_DUCK_TIME=.25;
 const MOMONGA_ID='custom-team-momonga',MOMONGA_CHEER='preset:momonga-cheer';
 export const CHARACTER_RUN_DELAY=.45; // Web Audio seconds, independent of game/replay speed.
-export const CHARACTER_SOUNDS=Object.freeze({[MOMONGA_ID]:Object.freeze({run:'preset:momonga-run',success:'preset:momonga-success',out:'preset:momonga-out'})});
-// The two quieter Momonga clips have ample peak headroom; boost only their
+export const CHARACTER_SOUNDS=Object.freeze({[MOMONGA_ID]:Object.freeze({run:'preset:momonga-run',success:'preset:momonga-success',out:'preset:momonga-out',ground:'preset:momonga-ground',fly:'preset:momonga-fly',praise:'preset:momonga-praise',score:'preset:momonga-score'})});
+// The quieter Momonga clips have ample peak headroom; boost only their
 // character-voice playback, without changing the volume slider or other tracks.
-const CHARACTER_GAIN=Object.freeze({"preset:momonga-run":1.6,"preset:momonga-success":1.6});
-const recordings={ [NPB_TAIKO]:'npb-taiko.mp3',[BROTHERS_HIT]:'ctbc-brothers-hit.mp3',[MOMONGA_CHEER]:'momonga-cheer.mp3','preset:momonga-run':'momonga-run.mp3','preset:momonga-success':'momonga-success.mp3','preset:momonga-out':'momonga-out.mp3' };
+const CHARACTER_GAIN=Object.freeze({"preset:momonga-run":1.6,"preset:momonga-success":1.6,"preset:momonga-praise":1.6});
+const recordings={ [NPB_TAIKO]:'npb-taiko.mp3',[BROTHERS_HIT]:'ctbc-brothers-hit.mp3',[MOMONGA_CHEER]:'momonga-cheer.mp3','preset:momonga-run':'momonga-run.mp3','preset:momonga-success':'momonga-success.mp3','preset:momonga-out':'momonga-out.mp3','preset:momonga-ground':'momonga-ground.mp3','preset:momonga-fly':'momonga-fly.mp3','preset:momonga-praise':'momonga-praise.mp3','preset:momonga-score':'momonga-score.mp3' };
 export const PRESETS=[{id:NPB_TAIKO,name:'NPB 太鼓応援'},{id:BROTHERS_HIT,name:'我們兄弟（安打）'},{id:MOMONGA_CHEER,name:'モモンガ応援歌'},...brass.map(({id,name})=>({id:'preset:'+id,name}))];
 // No ordinary league or career batting song is assigned automatically. Imported and
 // explicitly assigned songs still work; the ambient crowd and result cues
@@ -129,7 +129,7 @@ export class BallparkMusic{
     return track?await c.decodeAudioData(await track.file.arrayBuffer()):null;
    })();
    this.buffers.set(id,task.catch(()=>{this.buffers.delete(id);return null;}));
-   if(this.buffers.size>10)this.buffers.delete(this.buffers.keys().next().value);
+   if(this.buffers.size>16){const pinned=new Set([MOMONGA_CHEER,...Object.values(CHARACTER_SOUNDS[MOMONGA_ID])]);const oldest=[...this.buffers.keys()].find(key=>!pinned.has(key)&&key!==id);if(oldest)this.buffers.delete(oldest);}
   }
   return this.buffers.get(id);
  }

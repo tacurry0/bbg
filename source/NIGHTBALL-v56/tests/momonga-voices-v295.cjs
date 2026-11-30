@@ -30,7 +30,7 @@ for(const side of ['home','away']){
 }
 for(const kind of ['groundout','flyout','hr','double','triple','buntsingle','buntout','sacrifice','forceout','doubleplay']){
  const {g,kinds}=make();g.startField(30,17,0,false);g.finishBall(kind);
- assert.deepEqual(kinds(),[['hr','double','triple','buntsingle'].includes(kind)?'success':'out'],kind);
+ assert.deepEqual(kinds(),[['hr','double','triple','buntsingle'].includes(kind)?'success':'out',...(kind==='hr'?['score']:[])],kind);
 }
 {
  const {g,kinds}=make();g.beginHalf();g.half='bottom';g.strikes=2;g.strike(true);

@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as T from '../dist/vendor/three.module.min.js';
-import {StadiumRenderer} from '../dist/stadium3d.js?v=298';
+import {StadiumRenderer} from '../dist/stadium3d.js?v=299';
 import {styleMochi} from '../dist/mochi-model.js?v=291';
 import {CanvasSceneRenderer} from '../dist/canvas3d.js?v=283';
-import {renderRealBoard,framePitchFeed} from '../dist/real-board-stage.js?v=298';
+import {renderRealBoard,framePitchFeed} from '../dist/real-board-stage.js?v=299';
 const read=f=>fs.readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
 globalThis.window=globalThis;
 const gradient={addColorStop(){}},ctx=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,measureText:()=>({width:100})},{get:(o,k)=>o[k]||(()=>{})});
@@ -86,6 +86,6 @@ try{
 }finally{CanvasSceneRenderer.prototype.render=originalRender;}
 assert(checks>2000&&renderCalls===8);
 assert.deepEqual([...oldClips].sort(),["mie","mochi","mochi-lion","momonga"]);
-assert(read('stadium3d.js').includes('real-board-stage.js?v=298')&&read('app.js').includes('stadium3d.js?v=298'));
-assert(read('sw.js').includes("'./real-board-stage.js?v=298'")&&read('sw.js').includes("'./stadium3d.js?v=298'"));
+assert(read('stadium3d.js').includes('real-board-stage.js?v=299')&&read('app.js').includes('stadium3d.js?v=299'));
+assert(read('sw.js').includes("'./real-board-stage.js?v=299'")&&read('sw.js').includes("'./stadium3d.js?v=299'"));
 console.log(`PASS v298: ${checks} animated model poses across both graphics paths; max NDC x=${maxX.toFixed(3)}, y=${maxY.toFixed(3)} (limit .88), actual feed rendering, hidden geometry excluded, original normal camera and field transforms restored`);
