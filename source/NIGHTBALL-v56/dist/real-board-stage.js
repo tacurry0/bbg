@@ -137,10 +137,15 @@ export function renderBoardCeremony(renderer,g,expression){
  renderer.ball.visible=renderer.ballHalo.visible=renderer.ballShadow.visible=renderer.trail.visible=renderer.landing.visible=renderer.landingInner.visible=false;
  const t=g.phaseTime,ask=e.stage==='request',accept=e.stage==='accepted',refuse=e.stage==='declined'&&e.reason!=='no-request';
  const club=g.teams[e.loser],roster=g.lineups[e.loser].slice(0,5);
+ // The original 1.35m spacing is narrower than the custom mascot bodies.
+ // Preserve the five-player line, but give the large bodies a fixed wider
+ // lane (especially Momonga's oversized tail) throughout the bow animation.
+ const mascot=['mochi','mochi-lion','mie','momonga'].includes(club.customModel);
+ const spacing=mascot?(club.customModel==='momonga'?5.3:4.4):1.35;
  for(let i=0;i<roster.length;i++){
   const p=renderer.fielders[i],profile=roster[i],offset=i*70;
   renderer.stylePlayer(p,e.loser,profile.no,club,g.uniformKits?.[e.loser]);
-  renderer.animatePlayer(p,(i-2)*1.35,2.2,Math.PI,g.time,false);
+  renderer.animatePlayer(p,(i-(roster.length-1)/2)*spacing,2.2,Math.PI,g.time,false);
   const kneel=ask?smooth((t-offset)/520):accept?1-smooth((t-offset)/620):refuse?1:0;
   const bow=ask?smooth((t-offset-480)/650):accept?1-smooth((t-offset)/360):refuse?.6:0;
   p.body.rotation.set(bow*.93,0,0);
@@ -163,6 +168,16 @@ export function renderBoardCeremony(renderer,g,expression){
   if(accept){expression(renderer,p,'happy');p.root.position.y+=Math.max(0,Math.sin((t-offset-650)*.011))*.14*(1-kneel);}
   else expression(renderer,p,'sad');
  }
- const cam=renderer.camera;cam.fov=42;const d=Math.max(6.5,6.9/(2*Math.tan(42*Math.PI/360)*Math.min(1.4,cam.aspect)));
- cam.position.set(d*.23,2.5+d*.07,d-2.2);cam.lookAt(0,.32,-2.2);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);renderer.canvas.dataset.cameraView='board-extension';
+ const cam=renderer.camera;cam.fov=42;
+ if(mascot){
+  // Centered, slightly elevated camera avoids perspective stacking from
+  // the old oblique angle. Fit the widened line with margin at any aspect.
+  const width=spacing*Math.max(1,roster.length);
+  const d=Math.max(6.5,width/(2*Math.tan(42*Math.PI/360)*Math.min(1.4,cam.aspect))+2.5);
+  cam.position.set(0,1.15+d*.20,d-2.2);cam.lookAt(0,1.15,-2.2);
+ }else{
+  const d=Math.max(6.5,6.9/(2*Math.tan(42*Math.PI/360)*Math.min(1.4,cam.aspect)));
+  cam.position.set(d*.23,2.5+d*.07,d-2.2);cam.lookAt(0,.32,-2.2);
+ }
+ cam.updateProjectionMatrix();cam.updateMatrixWorld(true);renderer.canvas.dataset.cameraView='board-extension';
 }
