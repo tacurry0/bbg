@@ -6,7 +6,7 @@ const {NightCustomTeams:T,NightStadium:S,NightTeams:teams,NightGame:G,NightPlaye
 const momo=T.get(T.MOMONGA_ID),giants=teams.get('npb-g'),mie=T.get(T.MIE_ID),mochi=T.get(T.DEFAULT_ID);
 const original=JSON.stringify(giants),old=[JSON.stringify(mie),JSON.stringify(mochi)];
 assert.equal(momo.id,'custom-team-momonga');assert.equal(momo.name,'モモンガ');assert.equal(momo.short,'モモンガ');
-assert.equal(momo.uniformBaseId,'npb-g');assert.equal(momo.customModel,'momonga');assert.equal(momo.park,'tokyo-dome');assert.equal(momo.scoreMark,null);assert(momo.logo.endsWith('/momonga.svg'));
+assert.equal(momo.uniformBaseId,'npb-g');assert.equal(momo.customModel,'momonga');assert.equal(momo.park,S.MOMONGA_FACE_ID);assert.equal(momo.scoreMark,null);assert(momo.logo.endsWith('/momonga.svg'));
 assert(teams.matchTeams.includes(momo)&&teams.playable.includes(momo));assert(!teams.npb.some(c=>c.custom));
 for(const k of ['batters','pitchers']){
  assert.equal(momo[k].length,giants[k].length);
