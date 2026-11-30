@@ -1,4 +1,4 @@
-import { CustomParkPreview } from './custom-park3d.js?v=293';
+import { CustomParkPreview } from './custom-park3d.js?v=300';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
 import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=260';
 import {playoffHTML} from './playoff-view.js?v=77';
@@ -7,7 +7,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=290';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=299';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=291';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=299';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=300';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=293';
 (()=>{
  'use strict';
@@ -1707,7 +1707,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   ['environment','試合環境',[['daylight','時間帯'],['weather','天候'],['windMode','風の設定'],['windSpeed','風速','m/s',.5],['windDirection','風向（中堅方向=0°）','°',1]]],
   ['saved','保存・共有',[]]
  ];
- const stadiumOptionLabels={standard:'通常','mochi-face':'もちにゃみ FACE','mochi-logos':'もちにゃみ LIONS','mie-face':'みーちゃん FACE','mie-logos':'みーちゃん LOGOS','momonga-face':'モモンガ FACE','momonga-logos':'モモンガ LOGOS',curve:'曲線',straight:'直線',grass:'天然芝',artificial:'人工芝',dirt:'土',cutouts:'ベース周りのみ土',stripes:'縦縞',checker:'市松模様',diagonal:'斜め縞',plain:'無地',outdoor:'屋外',dome:'ドーム',retractable:'開閉式ドーム',school:'学校・小型球場',full:'全周',outfield:'外野',infield:'内野',left:'左側',right:'右側',none:'なし',arch:'アーチ',gable:'切妻',barrel:'かまぼこ',open:'開く',closed:'閉じる',center:'中央',digital:'デジタル',classic:'クラシック',around:'全周',corners:'四隅',outside:'場外',inside:'場内',auto:'球場標準',day:'デイゲーム',night:'ナイター',random:'ランダム',clear:'晴れ',cloudy:'曇り',rain:'雨',fixed:'固定'};
+ const stadiumOptionLabels={standard:'通常','mochi-face':'もちにゃみ FACE','mochi-logos':'もちにゃみ LIONS','mie-face':'みーちゃん FACE','mie-logos':'みーちゃん LOGOS','momonga-face':'モモンガ FACE','momonga-logos':'モモンガ LOGOS','yosi-face':'ヨッシースタンプ FACE','yosi-logos':'ヨッシースタンプ LOGOS',curve:'曲線',straight:'直線',grass:'天然芝',artificial:'人工芝',dirt:'土',cutouts:'ベース周りのみ土',stripes:'縦縞',checker:'市松模様',diagonal:'斜め縞',plain:'無地',outdoor:'屋外',dome:'ドーム',retractable:'開閉式ドーム',school:'学校・小型球場',full:'全周',outfield:'外野',infield:'内野',left:'左側',right:'右側',none:'なし',arch:'アーチ',gable:'切妻',barrel:'かまぼこ',open:'開く',closed:'閉じる',center:'中央',digital:'デジタル',classic:'クラシック',around:'全周',corners:'四隅',outside:'場外',inside:'場内',auto:'球場標準',day:'デイゲーム',night:'ナイター',random:'ランダム',clear:'晴れ',cloudy:'曇り',rain:'雨',fixed:'固定'};
  let stadiumDraft=null,stadiumEditId=null,stadiumSection='shape',stadiumPreview=null,stadiumPreviewTimer=null;
  function disposeStadiumPreview(){clearTimeout(stadiumPreviewTimer);stadiumPreview?.dispose();stadiumPreview=null;}
  function refreshStadiumPreview(){clearTimeout(stadiumPreviewTimer);stadiumPreviewTimer=setTimeout(()=>{if(stadiumPreview&&stadiumDraft){try{stadiumPreview.update(NightStadium.makePark(stadiumDraft,'preview'));}catch(err){console.error('Stadium preview',err);}}},80);}

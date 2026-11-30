@@ -140,7 +140,7 @@ export function renderBoardCeremony(renderer,g,expression){
  // The original 1.35m spacing is narrower than the custom mascot bodies.
  // Preserve the five-player line, but give the large bodies a fixed wider
  // lane (especially Momonga's oversized tail) throughout the bow animation.
- const mascot=['mochi','mochi-lion','mie','momonga'].includes(club.customModel);
+ const mascot=['mochi','mochi-lion','mie','momonga','yosi'].includes(club.customModel);
  const spacing=mascot?(club.customModel==='momonga'?5.3:4.4):1.35;
  for(let i=0;i<roster.length;i++){
   const p=renderer.fielders[i],profile=roster[i],offset=i*70;
