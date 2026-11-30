@@ -774,7 +774,7 @@ window.NightGame=class NightGame{
   }
   return base;
  }
- get batSize(){const scale=.62+this.matchup().contact/150+((this.batter.trait==='勝負強い'||NightGame.clutchFor(this.batter)>0)&&(this.bases[1]||this.bases[2])?.08:0);const boost=this.derby?.festival&&NightFestival.special(this.derby.festival)==='giant'?1.55:1;return {rx:(this.power?.24:.44)*scale*boost,ry:(this.power?.24:.31)*scale*boost};}
+ get batSize(){const scale=.62+this.matchup().contact/150+((this.batter.trait==='勝負強い'||NightGame.clutchFor(this.batter)>0)&&(this.bases[1]||this.bases[2])?.08:0);const boost=this.derby?.festival&&NightFestival.special(this.derby.festival)==='giant'?1.55:1;return {rx:(this.power?.19:.44)*scale*boost,ry:(this.power?.19:.31)*scale*boost};}
  matchup(p=this.batter){
   const condition=this.conditionFor(p);
   const split=p.matchupEvidence?.splits?.[this.pitcher.hand==='L'?'L':'R'];
@@ -1806,8 +1806,11 @@ window.NightGame=class NightGame{
   // Horizontal miss distance signs the side spin: dragging across the ball
   // slices/hooks it in flight (initial spray above stays as modelled).
   const sideMiss=clamp((aim.x-p.targetX)/(rx+.07),-1,1);
-  // A mishit loses at most 2.6 m/s (9.36 km/h). Good contact and derby carry remain unchanged.
-  const mishitLoss=this.derby?0:Math.max(0,.65-quality)*4;
+  // Keep center contact rewarding, but off-center balls lose velocity
+  // smoothly in both swing modes. No extra mishit penalty in HR Derby.
+  // The ball contact margin, timing window and batted-ball physics stay intact.
+  const offCenter=clamp((.82-core)/.82,0,1);
+  const mishitLoss=this.derby?0:Math.max(0,.65-quality)*4+7*offCenter**1.25;
   this.startField(exitSpeed+(this.derby&&power?3:0)-mishitLoss,launch,spray,cpu,perfect,{quality,side:sideMiss});
  }
  startField(speed,launch,spray,cpu,perfect=false,contact=null){
