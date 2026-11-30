@@ -1,0 +1,28 @@
+name: Yosistamp v300 regression
+on:
+  pull_request:
+    paths:
+      - 'source/NIGHTBALL-v56/dist/**'
+      - 'source/NIGHTBALL-v56/tests/yosistamp-v300.cjs'
+      - '.github/workflows/yosistamp-v300.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  yosistamp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Yosistamp and prior mascot teams
+        working-directory: source/NIGHTBALL-v56
+        run: |
+          node tests/yosistamp-v300.cjs
+          node tests/momonga-v291.cjs
+          node tests/miichan-v283.cjs
+          node tests/custom-teams-v280.cjs
+          node --check dist/app.js
+          node --check dist/stadium3d.js
+          node --check dist/yosi-model.js
