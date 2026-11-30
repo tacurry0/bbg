@@ -1,9 +1,9 @@
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
-import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=299';
-import {styleMochi,mochiExpression} from './mochi-model.js?v=291';
+import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=300';
+import {styleMochi,mochiExpression} from './mochi-model.js?v=300';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=280';
-import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=293';
+import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=300';
 import { rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=285';
 import * as T from './vendor/three.module.min.js';
 import { CanvasSceneRenderer } from './canvas3d.js?v=283';
@@ -849,7 +849,7 @@ export class StadiumRenderer {
   // Actual cap lettering rather than the full club badge. Plane already mirrored.
   c.font='900 40px Arial';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3;
   const mark=k.capMark,letter=contrast(helmetOrCap(p.role)==='helmet'?k.helmet:k.cap);c.strokeStyle=letter==='#ffffff'?'#1d2633':'#ffffff';c.strokeText(mark,32,34,58);c.fillStyle=letter;c.fillText(mark,32,34,58);p.logoTex.needsUpdate=true;
-  styleMochi(this,p,club.customModel);
+  styleMochi(this,p,club.customModel==='yosi'?'yosi-'+(club.yosiModels?.[no]||'rabbit'):club.customModel);
  }
 
  chalkFace(head){const pts=[new T.Vector3(-.051,-.151,.374),new T.Vector3(-.026,-.173,.373),new T.Vector3(0,-.181,.365),new T.Vector3(.026,-.173,.373),new T.Vector3(.051,-.151,.374)];const mouth=this.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.008,6,false),this.mat('mouth',0x70463f),head);mouth.castShadow=false;}
@@ -890,6 +890,7 @@ export class StadiumRenderer {
    p.body.position.y=running?-.02+bounce*.035:idle*.012;
    p.mochiParts.model.scale.set(1+bounce*.012,1-bounce*.018,1+bounce*.012);
    if(p.isMie)p.mochiParts.tail.rotation.y=(running?sprint*.45:idle*.13);
+   if(p.isYosi){const tail=p.mochiParts.yosiParts[p.yosiType].tail;tail.rotation.y=running?sprint*.28:idle*.07;}
    if(p.isMomonga){const tail=p.mochiParts.momonga.tail;tail.rotation.y=running?sprint*.22:idle*.065;tail.rotation.z=running?sprint*.07:idle*.025;}
   }
   if(p.isMochi){const blink=time>0&&(time*.001+p.no*1.37)%3.8<.11;mochiExpression(this,p,blink?'blink':'neutral');}
@@ -1015,7 +1016,7 @@ export class StadiumRenderer {
   const motion=player.motionStyle||window.NightGame.movementStyle({no:player.no});
   
   if(action&&age>=0&&age<.92&&['jump','dive','wall','robbery','stop','bobble'].includes(action.type)){
-   if((player.isMie||player.isMomonga)&&action.type==='bobble')mochiExpression(this,player,'worried');
+   if((player.isMie||player.isMomonga||player.isYosi)&&action.type==='bobble')mochiExpression(this,player,'worried');
    const kind=action.type,jump=['jump','wall','robbery'].includes(kind),dive=['dive','stop'].includes(kind);
    if(jump||dive){
     const t=clamp(age/.92,0,1),launch=Math.min(1,t*5),land=clamp((t-.39)/.61,0,1),extend=launch*(1-land),reach=Math.sin(Math.PI*clamp(t*1.65,0,1));
@@ -1593,7 +1594,7 @@ export class StadiumRenderer {
   }
   if(g?.phase==='result'&&g.pitch?.strikeCelebration)mochiExpression(this,this.batter,'sad');
   if(g?.phase==='result'&&(g.field?.outcome==='hr'||g.hit?.kind==='hr')){mochiExpression(this,this.batter,'happy');for(const a of this.runners)if(a.root.visible)mochiExpression(this,a,'happy');}
-  if(g?.phase==='result'&&['single','double','triple'].includes(g.hit?.kind)&&(this.batter.isMie||this.batter.isMomonga))mochiExpression(this,this.batter,'happy');
+  if(g?.phase==='result'&&['single','double','triple'].includes(g.hit?.kind)&&(this.batter.isMie||this.batter.isMomonga||this.batter.isYosi))mochiExpression(this,this.batter,'happy');
   if(victory)mochiExpression(this,this.batter,'happy');
   if(g?.phase==='ended'&&!g.derby&&g.homeScore!==g.awayScore)for(const a of this.players)if(a.root.visible&&a.isMochi){const won=a.team===(g.homeScore>g.awayScore?'home':'away');mochiExpression(this,a,won?'happy':'sad');if(won&&!matchMedia('(prefers-reduced-motion: reduce)').matches)a.root.position.y+=Math.max(0,Math.sin(time*.008+a.no))*.14;}
   if(g?.realBoard){this.pitcher.root.visible=this.pitcher.shadow.visible=this.catcher.root.visible=this.catcher.shadow.visible=false;for(const p of this.fielders){p.root.visible=p.shadow.visible=false;}if(g.phase==='result'&&g.field?.boardResult){this.landing.visible=this.landingInner.visible=false;}}renderRealBoard(this,g);if((g?.realBoard||g?.variety)&&g.phase==='board-extension')renderBoardCeremony(this,g,mochiExpression);renderFestivalStage(this,g);renderVarietyStage(this,g,time);this.ballHalo.position.copy(this.ball.position);this.gl.render(this.scene,this.camera);if(this.hero)this.heroRendered=true;if(this.hud)this.drawHUD(g);

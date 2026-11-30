@@ -75,3 +75,5 @@
   77%{transform:translateY(0) scale(1,1)}
  }
 }
+
+#home .menu-hero .nb-home-yosi{object-fit:contain;object-position:bottom right;}

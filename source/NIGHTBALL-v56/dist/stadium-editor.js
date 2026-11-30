@@ -17,13 +17,14 @@ const DISTANCES=['left','leftGap','leftCenter','leftDeep','center','rightDeep','
 const HEIGHTS=Array.from({length:9},(_,i)=>'height'+i);
 const LIMITS={left:[55,160],leftGap:[55,180],leftCenter:[60,180],leftDeep:[60,200],center:[70,200],rightDeep:[60,200],rightCenter:[60,180],rightGap:[55,180],right:[55,160],wallHeight:[.5,25],foulWidth:[5,35],trackWidth:[0,12],infieldSize:[24,45],bounce:[.55,1.45],roll:[.5,1.5],wallRebound:[.05,.85],standRows:[3,45],standSlope:[10,38],crowd:[0,100],roofHeight:[30,100],boardWidth:[8,60],boardHeight:[4,24],boardElevation:[4,35],lightCount:[0,8],lightHeight:[15,60],dugoutOffset:[5,30],dugoutSize:[6,20],eyeWidth:[4,40],eyeHeight:[1,15],windSpeed:[0,15],windDirection:[0,359]};
 for(const k of HEIGHTS)LIMITS[k]=LIMITS.wallHeight;
-const OPTIONS={fieldArt:['standard','mochi-face','mochi-logos','mie-face','mie-logos','momonga-face','momonga-logos'],fenceShape:['curve','straight'],surface:['grass','artificial','dirt'],infield:['grass','dirt','cutouts'],mow:['stripes','checker','diagonal','plain'],venue:['outdoor','dome','retractable','school'],standLayout:['full','outfield','infield','left','right','none'],roofShape:['arch','gable','barrel'],roofOpen:['open','closed'],boardPosition:['left','center','right'],boardStyle:['digital','classic'],lightLayout:['around','outfield','corners'],bullpen:['outside','inside','none'],daylight:['auto','day','night'],weather:['random','clear','cloudy','rain'],windMode:['random','fixed']};
+const OPTIONS={fieldArt:['standard','mochi-face','mochi-logos','mie-face','mie-logos','momonga-face','momonga-logos','yosi-face','yosi-logos'],fenceShape:['curve','straight'],surface:['grass','artificial','dirt'],infield:['grass','dirt','cutouts'],mow:['stripes','checker','diagonal','plain'],venue:['outdoor','dome','retractable','school'],standLayout:['full','outfield','infield','left','right','none'],roofShape:['arch','gable','barrel'],roofOpen:['open','closed'],boardPosition:['left','center','right'],boardStyle:['digital','classic'],lightLayout:['around','outfield','corners'],bullpen:['outside','inside','none'],daylight:['auto','day','night'],weather:['random','clear','cloudy','rain'],windMode:['random','fixed']};
 const COLORS={turfColor:'#5d8a4a',clayColor:'#c28770',trackColor:'#9e5d4a',wallColor:'#264f54',railColor:'#e5c568',seatColor:'#325e71',roofColor:'#9eafbf',dugoutColor:'#264f54',eyeColor:'#132924',adColor:'#24414c'};
 const DEFAULTS={fieldArt:'standard',left:100,leftCenter:110,center:120,rightCenter:110,right:100,wallHeight:2.8,foulWidth:18,trackWidth:3.5,infieldSize:38,bounce:1,roll:1,wallRebound:.25,standRows:18,standSlope:24,crowd:65,roofHeight:62,boardWidth:33,boardHeight:12,boardElevation:16,lightCount:6,lightHeight:32,dugoutOffset:12,dugoutSize:12,eyeWidth:18,eyeHeight:5,windSpeed:0,windDirection:0,fenceShape:'curve',surface:'grass',infield:'grass',mow:'stripes',venue:'outdoor',standLayout:'full',roofShape:'arch',roofOpen:'open',boardPosition:'center',boardStyle:'digital',lightLayout:'outfield',bullpen:'outside',daylight:'auto',weather:'random',windMode:'random',adText:'NIGHTBALL',...COLORS};
 // Each mascot’s pair of built-in parks shares the same fair/foul geometry.
 const MOCHI_FACE_ID='custom-mochinyami-face',MOCHI_LIONS_ID='custom-mochinyami-lions';
 const MIE_FACE_ID='custom-miichan-face',MIE_LOGOS_ID='custom-miichan-logos';
 const MOMONGA_FACE_ID='custom-momonga-face',MOMONGA_LOGOS_ID='custom-momonga-logos';
+const YOSI_FACE_ID='custom-yosistamp-face',YOSI_LOGOS_ID='custom-yosistamp-logos',YOSI_LOGO='./assets/clubs/yosistamp.svg',YOSI_FACE_ART='./assets/parks/yosistamp-face-turf.svg';
 const MOMONGA_LOGO='./assets/clubs/momonga.svg',MOMONGA_FACE_ART='./assets/parks/momonga-face-turf.svg';
 const MIE_LOGO='./assets/clubs/miichan.svg',MIE_FACE_ART='./assets/parks/miichan-face-turf.svg';
 const MOCHI_LOGO='./assets/clubs/mochi-lions.svg',MOCHI_FACE_ART='./assets/parks/mochi-face-turf.svg';
@@ -38,7 +39,10 @@ const MIE={...MOCHI,leftGap:119,leftCenter:145,leftDeep:124,center:117,rightDeep
 // Broad rounded ears and a slightly higher right ear silhouette for the tail.
 const MOMONGA={...MOCHI,leftGap:125,leftCenter:145,leftDeep:127,center:116,rightDeep:130,rightCenter:152,rightGap:130,
  standRows:30,standSlope:26,railColor:'#d7ecf5',seatColor:'#6cabc8',dugoutColor:'#427e9c',adColor:'#376f8c',adText:'MOMONGA STADIUM',clayColor:'#9b785f'};
+const YOSI={...MIE,leftGap:118,leftCenter:150,leftDeep:125,center:117,rightDeep:125,rightCenter:150,rightGap:118,seatColor:'#e3b8ca',wallColor:'#b6819d',railColor:'#fff8fb',adColor:'#b6819d',dugoutColor:'#c98ba9',adText:'YOSISTAMP STADIUM'};
 const PRESETS=[
+ {id:YOSI_FACE_ID,...YOSI,name:'ヨッシースタンプスタジアム FACE',fieldArt:'yosi-face',infield:'cutouts',mow:'plain',turfColor:'#fffefd',trackColor:'#e6bccd'},
+ {id:YOSI_LOGOS_ID,...YOSI,name:'ヨッシースタンプスタジアム LOGOS',fieldArt:'yosi-logos',infield:'grass',mow:'stripes',turfColor:'#4a8a52',trackColor:'#e6bccd'},
  {id:MOCHI_FACE_ID,...MOCHI,name:'もちにゃみスタジアム FACE',fieldArt:'mochi-face',infield:'cutouts',mow:'plain',turfColor:'#fffdf9',trackColor:'#a19d91',wallColor:'#14171c'},
  {id:MOCHI_LIONS_ID,...MOCHI,name:'もちにゃみスタジアム LIONS',fieldArt:'mochi-logos',infield:'grass',mow:'stripes',turfColor:'#4a8a52',trackColor:'#a38866',wallColor:'#1259ab'},
  {id:MIE_FACE_ID,...MIE,name:'まいにちみーちゃんスタジアム FACE',fieldArt:'mie-face',infield:'cutouts',mow:'plain',turfColor:'#fffdfd',trackColor:'#ecaac7',wallColor:'#b16f95'},
@@ -48,10 +52,11 @@ const PRESETS=[
 ];
 const mie=p=>['mie-face','mie-logos'].includes(p?.customSpec?.fieldArt);
 const momonga=p=>['momonga-face','momonga-logos'].includes(p?.customSpec?.fieldArt);
-const mochi=p=>momonga(p)||['mochi-face','mochi-logos','mie-face','mie-logos'].includes(p?.customSpec?.fieldArt);
-const faceArt=p=>['mochi-face','mie-face','momonga-face'].includes(p?.customSpec?.fieldArt);
-const logoFor=p=>momonga(p)?MOMONGA_LOGO:mie(p)?MIE_LOGO:MOCHI_LOGO;
-const faceFor=p=>momonga(p)?MOMONGA_FACE_ART:mie(p)?MIE_FACE_ART:MOCHI_FACE_ART;
+const yosi=p=>['yosi-face','yosi-logos'].includes(p?.customSpec?.fieldArt);
+const mochi=p=>yosi(p)||momonga(p)||['mochi-face','mochi-logos','mie-face','mie-logos'].includes(p?.customSpec?.fieldArt);
+const faceArt=p=>['mochi-face','mie-face','momonga-face','yosi-face'].includes(p?.customSpec?.fieldArt);
+const logoFor=p=>yosi(p)?YOSI_LOGO:momonga(p)?MOMONGA_LOGO:mie(p)?MIE_LOGO:MOCHI_LOGO;
+const faceFor=p=>yosi(p)?YOSI_FACE_ART:momonga(p)?MOMONGA_FACE_ART:mie(p)?MIE_FACE_ART:MOCHI_FACE_ART;
 const isPreset=id=>PRESETS.some(p=>p.id===id);
 // Radii at nine fair angles. Preserve the original mascot outlines; Momonga
 // uses denser, monotone cubic samples for a softer rounded ear silhouette.
@@ -70,7 +75,7 @@ function mochiAnchors(s){
   return [...out,base[8]];
  }
  for(let i=0;i<8;i++)for(let j=0;j<4;j++){const t=j/4;
-  out.push((s.fieldArt.startsWith('mie-')||i===3||i===4)?base[i]+(base[i+1]-base[i])*(3*t*t-2*t*t*t):at(i,t));}
+  out.push((s.fieldArt.startsWith('mie-')||s.fieldArt.startsWith('yosi-')||i===3||i===4)?base[i]+(base[i+1]-base[i])*(3*t*t-2*t*t*t):at(i,t));}
  return [...out,base[8]];
 }
 // Foul-territory cheeks and the backstop form a rounded face, not a wedge.
@@ -192,7 +197,7 @@ function remove(id,storage){
  saveSpecs(specs,storage);register(storage);
  return specs;
 }
-const api={KEY,LIMITS,OPTIONS,COLORS,DEFAULTS,DISTANCES,HEIGHTS,MOCHI_FACE_ID,MOCHI_LIONS_ID,MOCHI_LOGO,MOCHI_FACE_ART,MIE_FACE_ID,MIE_LOGOS_ID,MIE_LOGO,MIE_FACE_ART,MOMONGA_FACE_ID,MOMONGA_LOGOS_ID,MOMONGA_LOGO,MOMONGA_FACE_ART,momonga,mie,mochi,faceArt,logoFor,isPreset,mochiAnchors,boundary,fairOutline,foulOutline,outline,artLayout,artImage,paintArt,effectiveSpecs,clampSpec,makePark,fromPark,loadSpecs,saveSpecs,register,upsert,remove,
+const api={KEY,LIMITS,OPTIONS,COLORS,DEFAULTS,DISTANCES,HEIGHTS,MOCHI_FACE_ID,MOCHI_LIONS_ID,MOCHI_LOGO,MOCHI_FACE_ART,MIE_FACE_ID,MIE_LOGOS_ID,MIE_LOGO,MIE_FACE_ART,MOMONGA_FACE_ID,MOMONGA_LOGOS_ID,MOMONGA_LOGO,MOMONGA_FACE_ART,YOSI_FACE_ID,YOSI_LOGOS_ID,YOSI_LOGO,YOSI_FACE_ART,yosi,momonga,mie,mochi,faceArt,logoFor,isPreset,mochiAnchors,boundary,fairOutline,foulOutline,outline,artLayout,artImage,paintArt,effectiveSpecs,clampSpec,makePark,fromPark,loadSpecs,saveSpecs,register,upsert,remove,
  templateSpec:id=>clampSpec(PRESETS.find(s=>s.id===id)),
  list:storage=>effectiveSpecs(storage).map(s=>makePark(s,s.id))};
 if(typeof window!=='undefined')window.NightStadium=api;

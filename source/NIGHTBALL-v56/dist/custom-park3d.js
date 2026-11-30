@@ -38,7 +38,7 @@ function mochiField(g,p,onArtReady){
  const layout=NightStadium.artLayout(p),s=p.customSpec,c=document.createElement('canvas');c.width=c.height=1024;
  const ctx=c.getContext('2d'),project=(x,z)=>({x:(x-layout.minX)/layout.width*c.width,y:(layout.maxZ-z)/layout.height*c.height});
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
- const mat=material(0xffffff,{map:tex});mat.userData.textureSeams=true;if(NightStadium.mie(p)||NightStadium.momonga(p))mat.userData.uniformBase=s.turfColor;
+ const mat=material(0xffffff,{map:tex});mat.userData.textureSeams=true;if(NightStadium.mie(p)||NightStadium.momonga(p)||NightStadium.yosi?.(p))mat.userData.uniformBase=s.turfColor;
  const field=polygon(g,NightStadium.outline(p),.008,mat);field.name='mochi turf atlas';field.userData.disposeTexture=true;
  const pos=field.geometry.attributes.position,uv=field.geometry.attributes.uv;
  for(let i=0;i<pos.count;i++)uv.setXY(i,(pos.getX(i)-layout.minX)/layout.width,(-pos.getY(i)-layout.minZ)/layout.height);

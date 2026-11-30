@@ -1,4 +1,4 @@
-import { CustomParkPreview } from './custom-park3d.js?v=293';
+import { CustomParkPreview } from './custom-park3d.js?v=300';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
 import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=260';
 import {playoffHTML} from './playoff-view.js?v=77';
@@ -7,7 +7,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=290';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=299';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=291';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=299';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=300';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=293';
 (()=>{
  'use strict';
@@ -42,6 +42,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
  // Upgrade the v291 Momonga home assignment once, preserving other selected parks.
  if(settings.momongaParkRevision!==2){
   const home=NightTeams.get(settings.matchUserHome?settings.matchTeam:settings.matchOpponent);
+  if(home?.id===NightCustomTeams.YOSI_ID&&settings.park===NightTeams.get('npb-f').park)settings.park=home.park;
   if(home?.id===NightCustomTeams.MOMONGA_ID&&settings.park===NightTeams.get('npb-g').park)settings.park=home.park;
   settings.momongaParkRevision=2;
  }
@@ -1707,7 +1708,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   ['environment','試合環境',[['daylight','時間帯'],['weather','天候'],['windMode','風の設定'],['windSpeed','風速','m/s',.5],['windDirection','風向（中堅方向=0°）','°',1]]],
   ['saved','保存・共有',[]]
  ];
- const stadiumOptionLabels={standard:'通常','mochi-face':'もちにゃみ FACE','mochi-logos':'もちにゃみ LIONS','mie-face':'みーちゃん FACE','mie-logos':'みーちゃん LOGOS','momonga-face':'モモンガ FACE','momonga-logos':'モモンガ LOGOS',curve:'曲線',straight:'直線',grass:'天然芝',artificial:'人工芝',dirt:'土',cutouts:'ベース周りのみ土',stripes:'縦縞',checker:'市松模様',diagonal:'斜め縞',plain:'無地',outdoor:'屋外',dome:'ドーム',retractable:'開閉式ドーム',school:'学校・小型球場',full:'全周',outfield:'外野',infield:'内野',left:'左側',right:'右側',none:'なし',arch:'アーチ',gable:'切妻',barrel:'かまぼこ',open:'開く',closed:'閉じる',center:'中央',digital:'デジタル',classic:'クラシック',around:'全周',corners:'四隅',outside:'場外',inside:'場内',auto:'球場標準',day:'デイゲーム',night:'ナイター',random:'ランダム',clear:'晴れ',cloudy:'曇り',rain:'雨',fixed:'固定'};
+ const stadiumOptionLabels={standard:'通常','mochi-face':'もちにゃみ FACE','mochi-logos':'もちにゃみ LIONS','mie-face':'みーちゃん FACE','mie-logos':'みーちゃん LOGOS','momonga-face':'モモンガ FACE','momonga-logos':'モモンガ LOGOS','yosi-face':'ヨッシースタンプ FACE','yosi-logos':'ヨッシースタンプ LOGOS',curve:'曲線',straight:'直線',grass:'天然芝',artificial:'人工芝',dirt:'土',cutouts:'ベース周りのみ土',stripes:'縦縞',checker:'市松模様',diagonal:'斜め縞',plain:'無地',outdoor:'屋外',dome:'ドーム',retractable:'開閉式ドーム',school:'学校・小型球場',full:'全周',outfield:'外野',infield:'内野',left:'左側',right:'右側',none:'なし',arch:'アーチ',gable:'切妻',barrel:'かまぼこ',open:'開く',closed:'閉じる',center:'中央',digital:'デジタル',classic:'クラシック',around:'全周',corners:'四隅',outside:'場外',inside:'場内',auto:'球場標準',day:'デイゲーム',night:'ナイター',random:'ランダム',clear:'晴れ',cloudy:'曇り',rain:'雨',fixed:'固定'};
  let stadiumDraft=null,stadiumEditId=null,stadiumSection='shape',stadiumPreview=null,stadiumPreviewTimer=null;
  function disposeStadiumPreview(){clearTimeout(stadiumPreviewTimer);stadiumPreview?.dispose();stadiumPreview=null;}
  function refreshStadiumPreview(){clearTimeout(stadiumPreviewTimer);stadiumPreviewTimer=setTimeout(()=>{if(stadiumPreview&&stadiumDraft){try{stadiumPreview.update(NightStadium.makePark(stadiumDraft,'preview'));}catch(err){console.error('Stadium preview',err);}}},80);}
@@ -2657,7 +2658,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   for(const [key,id] of [['name','ct-name'],['short','ct-short'],['model','ct-model'],['park','ct-park']]){const input=$(id);if(input)d[key]=input.value;}
   const sel=$('ct-player')?.value;if(!sel||!NightCustomTeams.original(sel))return;
   const edit={...d.edits[sel]};
-  for(const input of document.querySelectorAll('[data-ct-stat]')){const k=input.dataset.ctStat;edit[k]=k==='name'?input.value:Number(input.value);}
+  for(const input of document.querySelectorAll('[data-ct-stat]')){const k=input.dataset.ctStat;edit[k]=k==='name'||k==='mascot'?input.value:Number(input.value);}
   d.edits[sel]=edit;
  }
  function customTeamEditor(id=NightCustomTeams.DEFAULT_ID,playerId=null,keep=false){
@@ -2667,18 +2668,19 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   const labels={contact:'ミート',power:'パワー',run:'走力',field:'守備',arm:'肩力',velocity:'球速 (km/h)',control:'制球',movement:'変化球',stamina:'スタミナ'};
   const opt=(value,label,selected)=>`<option value="${uiEscape(value)}" ${value===selected?'selected':''}>${uiEscape(label)}</option>`;
   modal(`${modalTitle('CUSTOM TEAM','チームエディタ')}<div class="ct-editor">
-   <div class="ct-hero"><img src="${uiEscape(c.logo)}" alt=""><div><small>${c.uniformBaseId==='npb-g'?'MOMONGA × GIANTS':c.uniformBaseId==='npb-l'?'MAINICHI MIICHAN × SEIBU':'MOCHINYAMI × LIONS'}</small><h3>${uiEscape(c.name)}</h3><p>${uiEscape(NightTeams.get(c.uniformBaseId).name)}の選手データを元にした独立チーム</p></div></div>
+   <div class="ct-hero"><img src="${uiEscape(c.logo)}" alt=""><div><small>${c.uniformBaseId==='npb-f'?'YOSISTAMP × FIGHTERS':c.uniformBaseId==='npb-g'?'MOMONGA × GIANTS':c.uniformBaseId==='npb-l'?'MAINICHI MIICHAN × SEIBU':'MOCHINYAMI × LIONS'}</small><h3>${uiEscape(c.name)}</h3><p>${uiEscape(NightTeams.get(c.uniformBaseId).name)}の選手データを元にした独立チーム</p></div></div>
    <label>チーム<select id="ct-team">${NightCustomTeams.list().map(t=>opt(t.id,t.name,d.id)).join('')}</select></label>
    <button class="secondary-button" data-action="ct-copy">＋ この設定で新しいチームを作成</button>
    <div class="ct-fields"><label>チーム名<input id="ct-name" maxlength="24" value="${uiEscape(d.name)}"></label><label>略称<input id="ct-short" maxlength="12" value="${uiEscape(d.short)}"></label>
-   <label>選手モデル<select id="ct-model">${[['mochi','もちにゃみ'],['mochi-lion','たてがみ付き'],['mie','みーちゃん'],['momonga','モモンガ'],['normal','通常選手']].map(([v,l])=>opt(v,l,d.model)).join('')}</select></label>
+   <label>選手モデル<select id="ct-model">${[['mochi','もちにゃみ'],['mochi-lion','たてがみ付き'],['mie','みーちゃん'],['momonga','モモンガ'],['yosi','ヨッシースタンプ'],['normal','通常選手']].filter(([v])=>d.baseId==='npb-f'?['yosi','normal'].includes(v):v!=='yosi').map(([v,l])=>opt(v,l,d.model)).join('')}</select></label>
    <label>本拠地<select id="ct-park">${NightPlayers.parks.filter(p=>!p.custom||p.preset).map(p=>opt(p.id,p.name,d.park)).join('')}</select></label></div>
-   <h3>選手の編集</h3><label>選手<select id="ct-player">${players.map(x=>opt(x.sourcePlayerId,'#'+x.no+' '+x.name+' · '+x.pos,p.sourcePlayerId)).join('')}</select></label><label>名前<input maxlength="24" data-ct-stat="name" value="${uiEscape(p.name)}"></label>
+   <h3>選手の編集</h3><label>選手<select id="ct-player">${players.map(x=>opt(x.sourcePlayerId,'#'+x.no+' '+x.name+' · '+x.pos,p.sourcePlayerId)).join('')}</select></label>${d.baseId==='npb-f'?`<label>キャラクター<select data-ct-stat="mascot">${NightCustomTeams.YOSI_TYPES.map((v,i)=>opt(v,NightCustomTeams.YOSI_NAMES[i],p.mascot)).join('')}</select></label>`:''}<label>名前<input maxlength="24" data-ct-stat="name" value="${uiEscape(p.name)}"></label>
    <div class="ct-fields">${stats.map(k=>`<label>${labels[k]}<input type="number" data-ct-stat="${k}" min="${k==='velocity'?100:1}" max="${k==='velocity'?165:99}" step="1" value="${p[k]}"></label>`).join('')}</div>
    <button class="primary-button" data-action="ct-save">チームを保存</button><button class="secondary-button" data-action="ct-uniform">保存してユニフォーム編集・3Dプレビュー</button>
    <h3>共有コード</h3><textarea id="ct-share" rows="3" placeholder="NB1.TEAM.…"></textarea><div class="ct-fields"><button class="secondary-button" data-action="ct-export">コード発行</button><button class="secondary-button" data-action="ct-import">読み込む</button></div>
    <p class="modal-note">通常対戦・オンライン・HR競争・カスタムリーグで使えます。カスタムチーム使用時の公開対戦はレート対象外です。</p><button class="secondary-button" data-action="close">戻る</button></div>`,'custom-team');
   const selected=p.sourcePlayerId;
+  const mascotInput=document.querySelector('[data-ct-stat="mascot"]');if(mascotInput)mascotInput.addEventListener('change',()=>{const nameInput=document.querySelector('[data-ct-stat="name"]');if(nameInput)nameInput.value=NightCustomTeams.YOSI_NAMES[NightCustomTeams.YOSI_TYPES.indexOf(mascotInput.value)];});
   $('ct-player').addEventListener('change',e=>{const next=e.target.value;e.target.value=selected;customTeamCapture();customTeamEditor(d.id,next,true);});
   $('ct-team').addEventListener('change',e=>customTeamEditor(e.target.value));
  }
