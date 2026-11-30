@@ -43,7 +43,9 @@ try{
  });
  const host=await ctx.newPage(),guest=await ctx.newPage(),errors=[];
  const observe=async(page,hold=false)=>page.evaluate(async hold=>{
-   const {StadiumRenderer}=await import('./stadium3d.js?v=285'),original=StadiumRenderer.prototype.prepareMatch;
+   const source=await(await fetch(new URL('./app.js',location.href))).text();
+   const modulePath=source.match(/from ['"](\.\/stadium3d\.js\?v=\d+)['"]/)?.[1];
+   const {StadiumRenderer}=await import(modulePath),original=StadiumRenderer.prototype.prepareMatch;
    StadiumRenderer.prototype.prepareMatch=async function(g,retry){window.__boardGame=g;await original.call(this,g,retry);if(hold)await new Promise(r=>window.__releaseLoad=r);};
    // Two software-WebGL pages can starve the mock transport on CI. Keep the
    // actual preparation render and a real frame per ceremony stage, but cap
