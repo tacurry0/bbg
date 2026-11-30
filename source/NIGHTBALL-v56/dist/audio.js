@@ -31,13 +31,18 @@
    for(let ch=0;ch<2;ch++){const a=ir.getChannelData(ch);let smooth=0;for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;smooth=smooth*.58+((seed>>>0)/2147483648-1)*.42;a[i]=smooth*Math.exp(-i/(c.sampleRate*(dome?.26:.11)))*.30;if(i<c.sampleRate*.018)a[i]=0;}}
    this.reverb.buffer=ir;this.wet.gain.setTargetAtTime(dome?.14:.065,c.currentTime,.08);
   }
+  setCharacterDuck(active){
+   if(this.characterDuck===active)return;
+   this.characterDuck=active;
+   const c=this.context;if(c&&this.crowd)this.crowd.gain.setTargetAtTime(Math.max(0,Math.min(100,Number(this.scene.crowd)||0))/100*(active?.28:1),c.currentTime,.06);
+  }
   update(scene){
    this.scene={...this.scene,...scene};const s=this.scene,key=[s.enabled,s.active,s.volume,s.crowd,s.park,s.cues].join('/');if(key===this.sceneKey)return;this.sceneKey=key;
    const c=this.context;if(!c)return;
    if(this.park!==s.park){this.setPark(s.park);this.stopBed();}
    const volume=Math.max(0,Math.min(100,Number(s.volume)||0))/100,crowd=Math.max(0,Math.min(100,Number(s.crowd)||0))/100;
    this.master.gain.cancelScheduledValues(c.currentTime);this.master.gain.setTargetAtTime(s.enabled?volume*.82:0,c.currentTime,.012);
-   this.crowd.gain.setTargetAtTime(crowd,c.currentTime,.06);
+   this.crowd.gain.setTargetAtTime(crowd*(this.characterDuck?.28:1),c.currentTime,.06);
    if(!s.enabled||!s.active){this.stopBed();if(!s.enabled)this.stopEffects();}else this.updateBed();
    this.wasActive=s.active&&s.enabled;
   }
