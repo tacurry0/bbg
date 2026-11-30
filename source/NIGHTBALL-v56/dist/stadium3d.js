@@ -3,7 +3,7 @@ import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=285';
 import {styleMochi,mochiExpression} from './mochi-model.js?v=291';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=280';
-import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=283';
+import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=292';
 import { rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=285';
 import * as T from './vendor/three.module.min.js';
 import { CanvasSceneRenderer } from './canvas3d.js?v=283';

@@ -11,7 +11,7 @@ const defaultDef={id:DEFAULT_ID,name:'もちにゃみライオンズ',short:'も
 const mieBase=originalGet(MIE_BASE);
 const mieDef={id:MIE_ID,baseId:MIE_BASE,name:'まいにちみーちゃん',short:'みーちゃん',model:'mie',park:globalThis.NightStadium?.MIE_FACE_ID||mieBase.park,parkRevision:1,nameRevision:1,edits:{}};
 const momongaBase=originalGet(MOMONGA_BASE);
-const momongaDef={id:MOMONGA_ID,baseId:MOMONGA_BASE,name:'モモンガ',short:'モモンガ',model:'momonga',park:momongaBase.park,parkRevision:1,nameRevision:1,edits:{}};
+const momongaDef={id:MOMONGA_ID,baseId:MOMONGA_BASE,name:'モモンガ',short:'モモンガ',model:'momonga',park:globalThis.NightStadium?.MOMONGA_FACE_ID||momongaBase.park,parkRevision:2,nameRevision:1,edits:{}};
 const MOMONGA_NAME='モモンガ';
 const MOCHI_NAME='もちにゃみ',MIE_NAME='みーちゃん';
 const baseFor=d=>originalGet(d.baseId||BASE);
@@ -38,8 +38,10 @@ function validate(raw){
   }
   if(Object.keys(delta).length)edits[id]=delta;
  }
- return {id:raw.id,baseId,name:cleanText(raw.name,24),short:cleanText(raw.short,12)||cleanText(raw.name,12),model:raw.model,nameRevision:1,parkRevision:1,
-  park:raw.id===DEFAULT_ID&&raw.parkRevision!==1&&raw.park===source.park?template.park:NightPlayers.parks.some(p=>p.id===raw.park&&(!p.custom||p.preset))?raw.park:template.park,edits};
+ const parkRevision=raw.id===MOMONGA_ID?2:1;
+ const migratePark=[DEFAULT_ID,MOMONGA_ID].includes(raw.id)&&raw.parkRevision!==parkRevision&&raw.park===source.park;
+ return {id:raw.id,baseId,name:cleanText(raw.name,24),short:cleanText(raw.short,12)||cleanText(raw.name,12),model:raw.model,nameRevision:1,parkRevision,
+  park:migratePark?template.park:NightPlayers.parks.some(p=>p.id===raw.park&&(!p.custom||p.preset))?raw.park:template.park,edits};
 }
 const clone=v=>JSON.parse(JSON.stringify(v));
 function make(raw){

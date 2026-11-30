@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" preserveAspectRatio="none">
+ <rect width="1024" height="1024" fill="#fffefd"/>
+ <!-- The surrounding tail is painted behind the white face. Both are clipped
+      to the playable field by the shared 2D/3D stadium rendering. -->
+ <path fill="#c3e5ef" d="M657 103C672 19 754-25 838-22C955-8 1007 99 1044 222L1080 740C1017 859 920 955 778 990C708 990 680 979 642 955C764 855 811 718 799 543C791 407 748 323 688 272C647 235 638 168 657 103Z"/>
+ <g stroke="#171717" stroke-width="9" stroke-linecap="round" fill="none">
+  <path d="M782 23q-9 22-8 37M815 117q-12 29-10 45M843 316q-16-1-30 8M873 396q-25-6-43 6M945 483q-29-6-48 5M995 565q-29-12-49-3M986 651q-27-19-50-12M966 736q-25-23-44-19M930 817q-19-28-42-26M870 896q-10-27-32-40"/>
+ </g>
+ <!-- Round white ears and pale blue inner ears. -->
+ <path d="M224 295C205 235 211 101 253 64C293 29 365 68 377 127C389 182 353 220 330 253C390 220 436 207 512 211C580 211 630 220 679 250C649 193 656 111 700 79C745 48 787 83 800 134C815 195 792 255 755 291C781 333 817 375 839 434C892 447 928 477 935 531C957 649 849 802 757 869C697 916 603 945 480 943C352 943 241 910 166 848C83 779 42 675 57 573C65 515 116 469 188 447C197 391 213 347 244 309Z" fill="#fffefd"/>
+ <g fill="#c3e5ef">
+  <path d="M256 127C269 98 303 96 324 114C354 143 333 194 296 211C263 220 241 186 256 127Z"/>
+  <path d="M714 112C743 93 775 115 777 151C783 184 755 216 719 210C687 200 687 140 714 112Z"/>
+  <ellipse cx="480" cy="510" rx="39" ry="40"/>
+ </g>
+ <g fill="none" stroke="#171717" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M292 115Q281 175 328 202M267 188Q294 177 321 202Q296 198 282 213M736 111Q750 172 706 200M761 190Q735 177 713 202Q738 199 750 215"/>
+  <path d="M244 309Q272 260 330 253M330 253Q420 203 512 211Q605 207 679 250M679 250Q655 200 660 171M755 291Q786 328 811 381"/>
+  <path d="M183 423Q196 382 213 352M790 382Q824 434 835 461"/>
+  <path d="M421 453l13 8M527 461l13-8"/>
+ </g>
+ <!-- Wide, glassy black eyes with the double highlights of the team logo. -->
+ <g fill="#141414"><ellipse cx="342" cy="508" rx="62" ry="44"/><ellipse cx="615" cy="508" rx="62" ry="44"/></g>
+ <g fill="#fffefd">
+  <ellipse cx="342" cy="497" rx="38" ry="18"/><ellipse cx="615" cy="497" rx="38" ry="18"/>
+  <path d="M300 523Q342 546 384 523Q342 562 300 523ZM573 523Q615 546 657 523Q615 562 573 523Z"/>
+ </g>
+ <g fill="#f6b8c4"><ellipse cx="224" cy="592" rx="63" ry="37"/><ellipse cx="733" cy="592" rx="63" ry="37"/></g>
+ <g fill="none" stroke="#171717" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M193 577l-10 23M214 578l-10 23M235 579l-10 23M255 580l-10 23M702 577l-10 23M723 578l-10 23M744 579l-10 23M764 580l-10 23"/>
+  <path d="M480 554Q474 578 456 580Q436 581 436 566M480 554Q486 578 504 580Q524 581 524 566M464 609Q480 624 496 609"/>
+  <path d="M65 503Q113 478 167 503M69 566Q110 533 153 532M96 653Q128 618 163 607M128 701Q144 687 162 679M891 505Q850 478 806 503M901 566Q862 533 819 532M864 653Q830 618 796 607M829 701Q813 687 796 679"/>
+ </g>
+</svg>
