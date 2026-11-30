@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {buildMomonga,momongaAssets,momongaExpression} from './momonga-model.js?v=291';
 
 // A single closed, convex-in-depth sculpt from the ear tips to the rounded
 // belly. There is no separate neck, flat facial plate or black side band.
@@ -121,9 +122,11 @@ function build(r,p){
  return p.mochiParts={model,face,rear,torso,mane,hat,tail,edge,pawEdges,headHidden,bodyHidden,rootHidden,footHidden,handHidden,armGeometries:p.arms.map(m=>m.geometry),handMats:p.hands.map(m=>m.material),forearmMats:p.forearms.map(m=>m.material),eyes:p.eyes,mode:'normal'};
 }
 export function styleMochi(r,p,model){
- const mode=['mochi','mochi-lion','mie'].includes(model)?model:'normal';
+ const mode=['mochi','mochi-lion','mie','momonga'].includes(model)?model:'normal';
  if(mode==='normal'&&!p.mochiParts)return;
- const m=p.mochiParts||build(r,p),a=assets(r,mode==='mie'?'mie':'mochi'),on=mode!=='normal',mie=mode==='mie';
+ const m=p.mochiParts||build(r,p),a=assets(r,mode==='mie'?'mie':'mochi'),on=mode!=='normal',mie=mode==='mie',momo=mode==='momonga';
+ if(momo&&!m.momonga)m.momonga=buildMomonga(r,p,m);
+ const fur=momo?momongaAssets(r).fur:a.fur;
  if(m.mode!==mode){
   if(on){
    m.face.geometry=a.parts[0];m.rear.geometry=a.parts[1];m.rear.material=a.rear;m.torso.geometry=a.parts[2];m.torso.material.userData.mieSmooth=mie;
@@ -133,6 +136,8 @@ export function styleMochi(r,p,model){
    m.hat.position.set(0,mie?1.43:1.385,.09);m.hat.scale.set(mie?.45:.56,mie?.48:.53,mie?.58:.66);
   }
   m.tail.visible=mie;
+  if(m.momonga){m.momonga.root.visible=momo;for(const paw of m.momonga.paws)paw.visible=momo;}
+  for(const part of [m.face,m.rear,m.torso,m.edge,m.hat])if(part)part.visible=!momo;
   for(const [obj,visible] of [...m.headHidden,...m.bodyHidden,...m.rootHidden,...m.footHidden,...m.handHidden])obj.visible=on?false:visible;
   for(const edge of m.pawEdges)edge.visible=on;
   p.eyes=on?[]:m.eyes;m.model.visible=on;m.mane.visible=mode==='mochi-lion';
@@ -140,19 +145,20 @@ export function styleMochi(r,p,model){
   p.jerseyPlaceholder.visible=!on&&!p.normalJersey;
   if(p.elbowGuard)p.elbowGuard.visible=!on;
   for(let i=0;i<2;i++){
-   p.arms[i].geometry=mie?r.geometries.sphere:m.armGeometries[i];
-   p.hands[i].material=on?a.fur:m.handMats[i];p.hands[i].scale.set(...(on?(mie?[.143,.113,.135]:[.115,.13,.12]):[.095,.105,.102]));
-   p.forearms[i].material=on?a.fur:m.forearmMats[i];p.forearms[i].visible=!on;p.cuffs[i].visible=!on;
-   p.feet[i].scale.set(...(on?(mie?[.15,.115,.14]:[.112,.096,.125]):[.125,.086,.227]));
+   p.arms[i].geometry=(mie||momo)?r.geometries.sphere:m.armGeometries[i];
+   p.arms[i].material=momo?fur:p.jerseyMat||p.arms[i].material;
+   p.hands[i].material=on?fur:m.handMats[i];p.hands[i].scale.set(...(on?(momo?[.089,.096,.086]:mie?[.143,.113,.135]:[.115,.13,.12]):[.095,.105,.102]));
+   p.forearms[i].material=on?fur:m.forearmMats[i];p.forearms[i].visible=!on;p.cuffs[i].visible=!on;
+   p.feet[i].scale.set(...(on?(momo?[.09,.084,.093]:mie?[.15,.115,.14]:[.112,.096,.125]):[.125,.086,.227]));
    p.legs[i].visible=p.socks[i].visible=p.shins[i].visible=!on;
-   if(on){const side=i?1:-1;p.hands[i].position.set(side*(mie?.44:.54),mie?.61:.58,.07);p.feet[i].position.set(side*(mie?.16:.20),.145,.03);r.moveLimb(p.arms[i],[side*(mie?.30:.42),mie?.61:.66,.04],p.hands[i].position.toArray(),mie?.133:.112);if(mie)p.arms[i].scale.y*=.65;}
+   if(on){const side=i?1:-1;p.hands[i].position.set(side*(momo?.54:mie?.44:.54),momo?.48:mie?.61:.58,.07);p.feet[i].position.set(side*(momo?.135:mie?.16:.20),momo?.12:.145,.03);r.moveLimb(p.arms[i],[side*(momo?.45:mie?.30:.42),momo?.59:mie?.61:.66,.04],p.hands[i].position.toArray(),momo?.079:mie?.133:.112);if(mie||momo)p.arms[i].scale.y*=.65;}
    else {const side=i?1:-1;p.hands[i].position.set(side*.40,.68,.08);p.feet[i].position.set(side*.17,.12,.10);r.moveLimb(p.arms[i],[side*.23,.88,0],[side*.40,.68,.08],.08);}
   }
  }
- m.mode=mode;p.isMochi=on;p.isMie=mie;
- if(on){if(m.torso.material.map!==p.torsoMat.map){m.torso.material.map=p.torsoMat.map;m.torso.material.needsUpdate=true;}for(const f of p.feet)f.material=a.fur;m.face.material=a.face.neutral;m.expression='neutral';}
+ m.mode=mode;p.isMochi=on;p.isMie=mie;p.isMomonga=momo;
+ if(on){if(m.torso.material.map!==p.torsoMat.map){m.torso.material.map=p.torsoMat.map;m.torso.material.needsUpdate=true;}for(const f of p.feet)f.material=fur;if(momo)momongaExpression(r,p,'neutral');else m.face.material=a.face.neutral;m.expression='neutral';}
 }
 export function mochiExpression(r,p,expression){
  const m=p.mochiParts;if(!p.isMochi||m.expression===expression)return;
- m.expression=expression;m.face.material=assets(r,p.isMie?'mie':'mochi').face[expression]||assets(r,p.isMie?'mie':'mochi').face.neutral;
+ m.expression=expression;if(p.isMomonga){momongaExpression(r,p,expression);return;}m.face.material=assets(r,p.isMie?'mie':'mochi').face[expression]||assets(r,p.isMie?'mie':'mochi').face.neutral;
 }

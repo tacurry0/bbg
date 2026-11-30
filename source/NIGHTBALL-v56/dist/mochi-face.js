@@ -110,3 +110,100 @@
  }
  globalThis.NightMieFace={OUTLINE,draw,drawBody};
 })();
+
+// MOMONGA artwork follows the supplied orthographic reference. The same
+// authored path coordinates are used by the silhouette sculpt, projection
+// textures, the 2D fallback and mascot branding; no jersey/cap obscures them.
+(()=>{
+ const W=640,H=640,INK='#121212',WHITE='#fffefd',BLUE='#c3e5ef',PINK='#f6b8c4';
+ const BODY=[
+  ['M',86,294],['Q',100,242,134,213],['C',69,188,49,116,108,79],
+  ['C',136,61,176,57,195,80],['C',218,104,207,141,231,157],
+  ['Q',296,140,366,157],['C',386,141,374,103,394,80],
+  ['C',419,56,460,62,489,79],['C',550,116,522,184,460,212],
+  ['Q',489,243,506,294],['C',543,303,558,323,554,350],
+  ['C',556,390,527,423,494,446],['Q',468,551,378,589],
+  ['Q',330,604,296,602],['Q',251,603,210,589],
+  ['Q',121,548,102,446],['C',68,423,39,391,40,350],
+  ['C',36,323,49,303,86,294]
+ ];
+ const TORSO=[['M',86,294],['Q',100,242,134,213],['Q',166,174,231,157],
+  ['Q',296,140,366,157],['Q',427,174,460,212],...BODY.slice(9)];
+ const EARS=[
+  {cx:155,cy:139,outline:[['M',134,213],['C',69,188,49,116,108,79],['C',136,61,176,57,195,80],['C',218,104,207,141,231,157],['Q',242,190,210,211],['Q',173,232,134,213]]},
+  {cx:440,cy:139,outline:[['M',366,157],['C',386,141,374,103,394,80],['C',419,56,460,62,489,79],['C',550,116,522,184,460,212],['Q',419,236,381,207],['Q',353,194,366,157]]}
+ ];
+ const TAIL=[
+  ['M',283,295],['C',246,226,254,119,298,66],
+  ['C',331,23,390,4,450,7],['C',505,5,559,27,594,75],
+  ['C',625,118,631,188,630,267],['C',634,342,616,429,580,488],
+  ['C',547,544,507,565,460,570],['C',405,578,355,552,328,508],
+  ['C',291,451,273,369,283,295]
+ ];
+ const pathOf=commands=>new Path2D(commands.map(a=>a.join(' ')).join(' ')+' Z');
+ const stroke=(c,d,width=8)=>{c.strokeStyle=INK;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.stroke(new Path2D(d));};
+ const fillPath=(c,d,color)=>{c.fillStyle=color;c.fill(new Path2D(d));};
+ function ellipse(c,x,y,rx,ry,color,rotation=0){c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,rotation,0,Math.PI*2);c.fill();}
+ function draw(c,expression='neutral',outline=false){
+  c.save();c.fillStyle=WHITE;c.fillRect(0,0,W,H);
+  // Blue inner-ear pads and the curled fold, visible from the back as well.
+  fillPath(c,'M124 115 C140 101 167 105 181 126 Q193 147 181 175 Q154 193 132 180 Q108 160 124 115Z',BLUE);
+  fillPath(c,'M425 114 C450 102 470 112 476 140 Q484 172 462 182 Q439 193 415 176 Q408 149 425 114Z',BLUE);
+  if(expression!=='rear'){
+   stroke(c,'M156 111 Q145 154 185 180 M133 170 Q153 162 179 176 Q159 176 154 185 M435 111 Q446 154 407 180 M462 175 Q445 166 414 178 Q436 177 441 187',6.5);
+   for(const x of [207,378]){
+    const closed=expression==='blink'||expression==='happy'||expression==='sad';
+    if(closed){
+     stroke(c,'M'+(x-34)+' 321 Q'+x+' '+(expression==='happy'?281:expression==='sad'?341:326)+' '+(x+34)+' 318',9);
+    }else{
+     ellipse(c,x,317,42,28,INK,-.035);
+     ellipse(c,x,311,25,12,WHITE,-.02);
+     fillPath(c,'M'+(x-27)+' 326 Q'+x+' 342 '+(x+27)+' 326 Q'+x+' 353 '+(x-27)+' 326 Z',WHITE);
+    }
+   }
+   stroke(c,expression==='worried'?'M246 286 L258 299 M345 299 L356 286':'M249 286 L257 291 M335 291 L344 286',6);
+   ellipse(c,296,318,28,26,BLUE);
+   ellipse(c,142,365,43,26,PINK,-.08);ellipse(c,438,367,43,26,PINK,.08);
+   for(const x of [142,438])for(let i=0;i<4;i++)stroke(c,'M'+(x-23+i*15)+' '+(354+i*.8)+' l-9 15',7);
+   if(expression==='happy'){
+    fillPath(c,'M266 358 Q279 368 295 361 Q311 368 324 357 Q322 389 295 391 Q269 387 266 358Z',PINK);
+    stroke(c,'M266 358 Q279 368 295 361 Q311 368 324 357 Q322 389 295 391 Q269 387 266 358Z',7);
+   }else{
+    stroke(c,'M295 348 Q292 359 282 363 Q269 369 270 355 M295 350 Q301 367 313 365 Q324 365 323 354 M285 381 Q295 391 305 381',7);
+   }
+   if(expression==='sad'||expression==='worried'){
+    fillPath(c,'M174 347 Q151 380 174 386 Q191 380 174 347Z',BLUE);
+    if(expression==='sad')fillPath(c,'M405 347 Q385 383 405 386 Q425 381 405 347Z',BLUE);
+   }
+  }
+  // Broken strokes are kept inside the flared cheek edges on both surfaces.
+  if(expression==='rear'){
+   stroke(c,'M78 322 Q87 315 99 321 M77 371 Q85 363 96 362 M93 407 Q98 401 107 399 M513 322 Q503 315 493 321 M515 371 Q506 363 495 362 M499 407 Q494 401 485 399',6.5);
+  }else{
+   stroke(c,'M62 319 Q74 309 94 319 M59 371 Q72 360 87 358 M77 410 Q86 400 100 396 M91 432 Q98 425 105 422 M532 319 Q520 309 500 319 M535 371 Q522 360 507 358 M517 410 Q508 400 494 396 M503 432 Q496 425 489 422',7);
+  }
+  if(outline){c.strokeStyle=INK;c.lineWidth=7;c.lineJoin='round';c.stroke(pathOf(BODY));}
+  c.restore();
+ }
+ function drawTail(c,outline=false){
+  c.fillStyle=BLUE;c.fillRect(0,0,W,H);
+  // These little curved tufts wrap around the oversized blue plume.
+  stroke(c,'M326 63 Q322 77 329 88 M373 25 Q367 40 367 49 M447 12 Q439 26 437 37 M505 42 Q518 29 531 29 M552 96 Q580 81 595 88 M574 163 Q602 153 622 160 M583 230 Q608 222 628 234 M587 296 Q611 299 628 311 M588 364 Q610 376 614 394 M565 432 Q583 445 586 462 M532 489 Q552 506 549 522 M482 538 Q491 548 493 560 M328 495 Q340 514 352 517 M304 436 Q316 447 322 456 M287 368 Q301 379 306 391 M284 296 Q297 306 299 315 M272 226 Q283 236 285 247 M282 149 Q289 162 303 167',7);
+  if(outline){c.strokeStyle=INK;c.lineWidth=7;c.lineJoin='round';c.stroke(pathOf(TAIL));}
+ }
+ function drawBody(c,expression,kit,no,helmet=false,step=0){
+  c.save();c.lineCap='round';c.lineJoin='round';
+  const tail=pathOf(TAIL),body=pathOf(BODY);
+  c.save();c.clip(tail);drawTail(c);c.restore();c.strokeStyle=INK;c.lineWidth=7;
+  for(const sign of [-1,1]){
+   const x=296+sign*50,y=592+step*sign*6;
+   const foot=new Path2D('M'+(x-23)+' '+(y-4)+' q-3 18 -8 29 q-3 13 11 13 q7 10 15 2 q9 10 17 1 q18 5 17 -12 L'+(x+25)+' '+(y-5)+' Z');
+   c.fillStyle=WHITE;c.fill(foot);c.strokeStyle=INK;c.lineWidth=7;c.stroke(foot);
+   const hx=296+sign*206,hy=477+sign*step*10;
+   c.save();c.translate(hx,hy);c.rotate(sign*-.46);const paw=new Path2D('M-23 -31 Q0 -51 23 -31 L25 18 Q29 28 17 31 Q15 43 4 35 Q-3 43 -12 34 Q-27 35 -28 22 Z');c.fillStyle=WHITE;c.fill(paw);c.strokeStyle=INK;c.stroke(paw);c.restore();
+  }
+  c.save();c.clip(body);draw(c,expression);c.restore();c.strokeStyle=INK;c.lineWidth=7;c.stroke(body);
+  c.restore();
+ }
+ globalThis.NightMomongaFace={W,H,BODY,TORSO,EARS,TAIL,INK,WHITE,BLUE,draw,drawTail,drawBody};
+})();

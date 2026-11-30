@@ -23,7 +23,8 @@ try{
  await page.waitForFunction(()=>!!document.querySelector('#game-canvas')?.dataset.graphics,null,{timeout:30000});
  await page.evaluate(async()=>{
   const original=NightGame.prototype.setPhase;NightGame.prototype.setPhase=function(phase){if(this.variety)window.__varietyGame=this;return original.call(this,phase);};
-  const {StadiumRenderer}=await import('./stadium3d.js?v=290'),prepare=StadiumRenderer.prototype.prepareMatch,render=StadiumRenderer.prototype.render;
+  const app=document.querySelector('script[type=module][src*=app]').src,source=await (await fetch(app)).text(),rendererPath=source.match(/from ['"](\.\/stadium3d\.js(?:\?v=\d+)?)['"]/)[1];
+  const {StadiumRenderer}=await import(new URL(rendererPath,app).href),prepare=StadiumRenderer.prototype.prepareMatch,render=StadiumRenderer.prototype.render;
   StadiumRenderer.prototype.prepareMatch=async function(g,retry){if(g.variety)window.__varietyGame=g;return prepare.call(this,g,retry);};
   // Software WebGL on CI can take seconds per frame. Once the real load
   // barrier finishes, preserve one actual stadium frame per phase/resize

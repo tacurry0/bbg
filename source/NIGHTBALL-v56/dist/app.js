@@ -6,8 +6,8 @@ import {buildMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterv
 import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=290';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=263';
-import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=290';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=290';
+import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=291';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=291';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74';
 (()=>{
  'use strict';
@@ -1615,7 +1615,8 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
  function lineupPreview(p,seed,assigned=null){
   const pitcher=p.pos==='P',info=seed==null?null:NightGame.conditionInfo(NightGame.conditionForSeed(seed,p));
   const ratings=pitcher?rankTile('制球',p.control)+rankTile('スタミナ',p.stamina)+rankTile('変化量',p.movement):batRatings(p);
-  return `<section class="editor-preview lineup-live-preview" data-preview-player="${uiEscape(p.id)}" aria-live="polite"><div class="lineup-preview-heading"><span class="lineup-preview-identity">${lineupConditionFace(seed,p)}${fittedName(p.name,'strong','editor-selected-name')}${info?`<small class="lineup-condition-label">${info.label}</small>`:''}</span><small class="lineup-preview-number">#${p.no} · ${p.hand==='S'?'両':p.hand==='L'?'左':'右'}${pitcher?'投':'打'}${pitcher?' '+p.velocity+'km/h':''}</small></div><div class="lineup-pos-strip">${assigned?`<span class="lineup-pos-caption">守備位置</span>${positionBadge(assigned)}`:''}<span class="lineup-pos-caption">${assigned?'本職':'適性'}</span>${positionBadge(p.pos)}${[...new Set(p.positions||[])].filter(pos=>pos!==p.pos&&positionNames[pos]).map(positionBadge).join('')}</div><span class="rating-tiles">${ratings}</span></section>`;
+  const club=NightTeams.get(p.teamId),portrait=club?.customModel==='momonga'?'<img src="'+uiEscape(club.logo)+'" alt="" width="27" height="27" style="object-fit:contain;flex-shrink:0">':'';
+  return `<section class="editor-preview lineup-live-preview" data-preview-player="${uiEscape(p.id)}" aria-live="polite"><div class="lineup-preview-heading"><span class="lineup-preview-identity">${portrait}${lineupConditionFace(seed,p)}${fittedName(p.name,'strong','editor-selected-name')}${info?`<small class="lineup-condition-label">${info.label}</small>`:''}</span><small class="lineup-preview-number">#${p.no} · ${p.hand==='S'?'両':p.hand==='L'?'左':'右'}${pitcher?'投':'打'}${pitcher?' '+p.velocity+'km/h':''}</small></div><div class="lineup-pos-strip">${assigned?`<span class="lineup-pos-caption">守備位置</span>${positionBadge(assigned)}`:''}<span class="lineup-pos-caption">${assigned?'本職':'適性'}</span>${positionBadge(p.pos)}${[...new Set(p.positions||[])].filter(pos=>pos!==p.pos&&positionNames[pos]).map(positionBadge).join('')}</div><span class="rating-tiles">${ratings}</span></section>`;
  }
  let editorSelection=null,editorDetail=null;
  function fittedName(name,tag='span',className='squad-name'){
@@ -1624,8 +1625,8 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
  }
 
  function playerTile(p,{club,slot=null,pos=p.fieldPos||p.pos,selected=false,attrs='',disabled=false,conditionSeed=null}={}){
-  const grade=NightPlayers.grade(NightSquad.overall(p));
-  return `<button class="squad-player tone-${NightSquad.tone(pos)} ${selected?'chosen':''}" ${attrs} ${disabled?'disabled':''} ${selected?'aria-pressed="true"':'aria-pressed="false"'} aria-label="${slot!=null?slot+1+'番 ':''}${p.name} ${NightSquad.label(pos)} 総合${grade}" title="総合ランク ${grade}"><span class="squad-rank grade-${grade}">${grade}</span>${fittedName(p.name)}${lineupConditionFace(conditionSeed,p)}${slot==null?`<small class="squad-number">#${p.no}</small>`:''}</button>`;
+  const grade=NightPlayers.grade(NightSquad.overall(p)),momo=club?.custom&&club.uniformBaseId==='npb-g',displayName=momo?p.name+' #'+p.no:p.name;
+  return `<button class="squad-player tone-${NightSquad.tone(pos)} ${selected?'chosen':''}" ${attrs} ${disabled?'disabled':''} ${selected?'aria-pressed="true"':'aria-pressed="false"'} aria-label="${slot!=null?slot+1+'番 ':''}${uiEscape(displayName)} ${NightSquad.label(pos)} 総合${grade}" title="総合ランク ${grade}"><span class="squad-rank grade-${grade}">${grade}</span>${fittedName(displayName)}${lineupConditionFace(conditionSeed,p)}${slot==null&&!momo?`<small class="squad-number">#${p.no}</small>`:''}</button>`;
  }
  function editorPick(id){
   const {club,config}=lineupConfig(lineupContext),scroll=$('modal-content').scrollTop;
@@ -1755,7 +1756,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
  }
  // v262 tournament setup, per-pitch records, and shared broadcast HUD.
  
- const derbyLeague=c=>c.custom?'KBO':c.id.startsWith('npb-')?'NPB':c.id.startsWith('kbo-')?'KBO':c.id.startsWith('apbc-')?'APBC':'CPBL';
+ const derbyLeague=c=>c.custom&&c.uniformBaseId==='npb-g'?'NPB':c.custom?'KBO':c.id.startsWith('npb-')?'NPB':c.id.startsWith('kbo-')?'KBO':c.id.startsWith('apbc-')?'APBC':'CPBL';
  const derbyModes=[['tournament','国内大会'],['international','国際ダービー'],['record','記録挑戦'],['festival','HOME RUN FESTIVAL']];
  function derbyEligible(club){const list=settings.derbyMode==='international'?arcadeClubs.filter(c=>!c.id.startsWith('apbc-')):arcadeClubs.filter(c=>derbyLeague(c)===derbyLeague(club));return list.length?list:arcadeClubs;}
  function derbyPicks(){return Array.isArray(settings.derbyEntrants)?settings.derbyEntrants:[];}
@@ -1763,7 +1764,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
   const teams=derbyEligible(club),chosen=teams.find(c=>c.id===settings.derbyPickClub)||teams[0];
   if(!chosen)return '';
   const players=chosen.batters.filter(p=>!(chosen.id===club.id&&p.id===settings.derbyBatter));
-  return '<details class="derby-custom" data-ui-section="derby-custom"><summary>出場選手を選ぶ（任意） '+derbyPicks().length+'/7</summary><div class="derby-select-row"><select id="derby-pick-club" class="field-select">'+teams.map(c=>'<option value="'+c.id+'" '+(c.id===chosen.id?'selected':'')+'>'+uiEscape(c.name)+'</option>').join('')+'</select><select id="derby-pick-player" class="field-select">'+players.map(p=>'<option value="'+p.id+'">'+uiEscape(p.name)+' · パワー '+NightPlayers.grade(p.power)+' '+p.power+'</option>').join('')+'</select><button class="secondary-button" data-action="derby-add-entrant">追加</button></div><div class="derby-picked">'+derbyPicks().map((e,i)=>{const c=teams.find(c=>c.id===e.clubId),p=c?.batters.find(p=>p.id===e.playerId);return p?'<button data-derby-remove="'+i+'">'+uiEscape(p.name)+' ×</button>':'';}).join('')+'</div><small>空いている枠は強打者からランダムで選出されます。</small></details>';
+  return '<details class="derby-custom" data-ui-section="derby-custom"><summary>出場選手を選ぶ（任意） '+derbyPicks().length+'/7</summary><div class="derby-select-row"><select id="derby-pick-club" class="field-select">'+teams.map(c=>'<option value="'+c.id+'" '+(c.id===chosen.id?'selected':'')+'>'+uiEscape(c.name)+'</option>').join('')+'</select><select id="derby-pick-player" class="field-select">'+players.map(p=>'<option value="'+p.id+'">'+uiEscape(p.name+(chosen.custom&&chosen.uniformBaseId==='npb-g'?' #'+p.no:''))+' · パワー '+NightPlayers.grade(p.power)+' '+p.power+'</option>').join('')+'</select><button class="secondary-button" data-action="derby-add-entrant">追加</button></div><div class="derby-picked">'+derbyPicks().map((e,i)=>{const c=teams.find(c=>c.id===e.clubId),p=c?.batters.find(p=>p.id===e.playerId);return p?'<button data-derby-remove="'+i+'">'+uiEscape(p.name)+' ×</button>':'';}).join('')+'</div><small>空いている枠は強打者からランダムで選出されます。</small></details>';
  }
  function derbyBestKey(g,mode){return [mode||g.derby.mode,g.teams.home.id,g.batter.id,g.park.id,g.difficulty].join('/');}
  function derbyRecord(g,history,mode){
@@ -2652,11 +2653,11 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=74
   const labels={contact:'ミート',power:'パワー',run:'走力',field:'守備',arm:'肩力',velocity:'球速 (km/h)',control:'制球',movement:'変化球',stamina:'スタミナ'};
   const opt=(value,label,selected)=>`<option value="${uiEscape(value)}" ${value===selected?'selected':''}>${uiEscape(label)}</option>`;
   modal(`${modalTitle('CUSTOM TEAM','チームエディタ')}<div class="ct-editor">
-   <div class="ct-hero"><img src="${uiEscape(c.logo)}" alt=""><div><small>${c.uniformBaseId==='npb-l'?'MAINICHI MIICHAN × SEIBU':'MOCHINYAMI × LIONS'}</small><h3>${uiEscape(c.name)}</h3><p>${uiEscape(NightTeams.get(c.uniformBaseId).name)}の選手データを元にした独立チーム</p></div></div>
+   <div class="ct-hero"><img src="${uiEscape(c.logo)}" alt=""><div><small>${c.uniformBaseId==='npb-g'?'MOMONGA × GIANTS':c.uniformBaseId==='npb-l'?'MAINICHI MIICHAN × SEIBU':'MOCHINYAMI × LIONS'}</small><h3>${uiEscape(c.name)}</h3><p>${uiEscape(NightTeams.get(c.uniformBaseId).name)}の選手データを元にした独立チーム</p></div></div>
    <label>チーム<select id="ct-team">${NightCustomTeams.list().map(t=>opt(t.id,t.name,d.id)).join('')}</select></label>
    <button class="secondary-button" data-action="ct-copy">＋ この設定で新しいチームを作成</button>
    <div class="ct-fields"><label>チーム名<input id="ct-name" maxlength="24" value="${uiEscape(d.name)}"></label><label>略称<input id="ct-short" maxlength="12" value="${uiEscape(d.short)}"></label>
-   <label>選手モデル<select id="ct-model">${[['mochi','もちにゃみ'],['mochi-lion','たてがみ付き'],['mie','みーちゃん'],['normal','通常選手']].map(([v,l])=>opt(v,l,d.model)).join('')}</select></label>
+   <label>選手モデル<select id="ct-model">${[['mochi','もちにゃみ'],['mochi-lion','たてがみ付き'],['mie','みーちゃん'],['momonga','モモンガ'],['normal','通常選手']].map(([v,l])=>opt(v,l,d.model)).join('')}</select></label>
    <label>本拠地<select id="ct-park">${NightPlayers.parks.filter(p=>!p.custom||p.preset).map(p=>opt(p.id,p.name,d.park)).join('')}</select></label></div>
    <h3>選手の編集</h3><label>選手<select id="ct-player">${players.map(x=>opt(x.sourcePlayerId,'#'+x.no+' '+x.name+' · '+x.pos,p.sourcePlayerId)).join('')}</select></label><label>名前<input maxlength="24" data-ct-stat="name" value="${uiEscape(p.name)}"></label>
    <div class="ct-fields">${stats.map(k=>`<label>${labels[k]}<input type="number" data-ct-stat="${k}" min="${k==='velocity'?100:1}" max="${k==='velocity'?165:99}" step="1" value="${p[k]}"></label>`).join('')}</div>

@@ -2,26 +2,29 @@
    Local edits never mutate the league clubs; remote definitions are session-only. */
 (()=>{
 'use strict';
-const KEY='nightball.customTeams',DEFAULT_ID='custom-team-mochinyami',BASE='kbo-ss',MIE_ID='custom-team-miichan',MIE_BASE='npb-l';
-const ID=/^custom-team-[a-z0-9-]{1,64}$/, MODELS=['mochi','mochi-lion','mie','normal'];
+const KEY='nightball.customTeams',DEFAULT_ID='custom-team-mochinyami',BASE='kbo-ss',MIE_ID='custom-team-miichan',MIE_BASE='npb-l',MOMONGA_ID='custom-team-momonga',MOMONGA_BASE='npb-g';
+const ID=/^custom-team-[a-z0-9-]{1,64}$/, MODELS=['mochi','mochi-lion','mie','momonga','normal'];
 const fields={b:['contact','power','run','field','arm'],p:['velocity','control','movement','stamina']};
 const base=NightTeams.get(BASE),originalGet=NightTeams.get.bind(NightTeams);
 const cleanText=(v,max)=>typeof v==='string'?v.replace(/[<>&"'\x00-\x1f]/g,'').trim().slice(0,max):'';
 const defaultDef={id:DEFAULT_ID,name:'もちにゃみライオンズ',short:'もちにゃみ',model:'mochi',park:globalThis.NightStadium?.MOCHI_FACE_ID||base.park,parkRevision:1,nameRevision:1,edits:{}};
 const mieBase=originalGet(MIE_BASE);
 const mieDef={id:MIE_ID,baseId:MIE_BASE,name:'まいにちみーちゃん',short:'みーちゃん',model:'mie',park:globalThis.NightStadium?.MIE_FACE_ID||mieBase.park,parkRevision:1,nameRevision:1,edits:{}};
+const momongaBase=originalGet(MOMONGA_BASE);
+const momongaDef={id:MOMONGA_ID,baseId:MOMONGA_BASE,name:'モモンガ',short:'モモンガ',model:'momonga',park:momongaBase.park,parkRevision:1,nameRevision:1,edits:{}};
+const MOMONGA_NAME='モモンガ';
 const MOCHI_NAME='もちにゃみ',MIE_NAME='みーちゃん';
 const baseFor=d=>originalGet(d.baseId||BASE);
-const defaultsFor=d=>d.baseId===MIE_BASE?mieDef:defaultDef;
-const aliasFor=(d,p)=>d.baseId===MIE_BASE?MIE_NAME:mochiDefault(d)?MOCHI_NAME:p.name;
+const defaultsFor=d=>d.baseId===MOMONGA_BASE?momongaDef:d.baseId===MIE_BASE?mieDef:defaultDef;
+const aliasFor=(d,p)=>d.baseId===MOMONGA_BASE?MOMONGA_NAME:d.baseId===MIE_BASE?MIE_NAME:mochiDefault(d)?MOCHI_NAME:p.name;
 const mochiDefault=d=>d.id===DEFAULT_ID||d.model==='mochi'||d.model==='mochi-lion';
 const roster=b=>[...b.batters,...b.pitchers];
-const byId=new Map([...roster(base),...roster(mieBase)].map(p=>[p.id,p]));
+const byId=new Map([...roster(base),...roster(mieBase),...roster(momongaBase)].map(p=>[p.id,p]));
 const local=new Map(),remote=new Map();
 function validate(raw){
  if(!raw||typeof raw.id!=='string'||!ID.test(raw.id)||!cleanText(raw.name,24)||!MODELS.includes(raw.model))return null;
- const baseId=raw.baseId||(raw.id===MIE_ID?MIE_BASE:BASE);
- if(![BASE,MIE_BASE].includes(baseId)||raw.id===DEFAULT_ID&&baseId!==BASE||raw.id===MIE_ID&&baseId!==MIE_BASE)return null;
+ const baseId=raw.baseId||(raw.id===MOMONGA_ID?MOMONGA_BASE:raw.id===MIE_ID?MIE_BASE:BASE);
+ if(![BASE,MIE_BASE,MOMONGA_BASE].includes(baseId)||raw.id===DEFAULT_ID&&baseId!==BASE||raw.id===MIE_ID&&baseId!==MIE_BASE||raw.id===MOMONGA_ID&&baseId!==MOMONGA_BASE)return null;
  const source=baseFor({baseId}),template=defaultsFor({baseId}),players=roster(source),sourceById=new Map(players.map(p=>[p.id,p]));
  const edits={};
  for(const [id,e] of Object.entries(raw.edits&&typeof raw.edits==='object'&&!Array.isArray(raw.edits)?raw.edits:{}).slice(0,players.length+10)){
@@ -41,23 +44,23 @@ function validate(raw){
 const clone=v=>JSON.parse(JSON.stringify(v));
 function make(raw){
  const d=validate(raw);if(!d)return null;
- const base=baseFor(d),mie=d.baseId===MIE_BASE;
+ const base=baseFor(d),mie=d.baseId===MIE_BASE,momonga=d.baseId===MOMONGA_BASE;
  const pid=id=>d.id+'/'+id;
  const copy=p=>{
   const alias=aliasFor(d,p),name=d.edits[p.id]?.name||alias;
-  return {...clone(p),...d.edits[p.id],name,...(mie||mochiDefault(d)?{romanizedName:name===MIE_NAME?'Miichan':name===MOCHI_NAME?'Mochinyami':name}:{}),
+  return {...clone(p),...d.edits[p.id],name,...(momonga||mie||mochiDefault(d)?{romanizedName:name===MOMONGA_NAME?'Momonga':name===MIE_NAME?'Miichan':name===MOCHI_NAME?'Mochinyami':name}:{}),
    id:pid(p.id),sourcePlayerId:p.id,teamId:d.id,club:d.name};
  };
- return {...base,id:d.id,name:d.name,short:d.short,mark:mie?'MC':'SL',scoreMark:null,logo:mie?'./assets/clubs/miichan.svg':'./assets/clubs/mochi-lions.svg',
-  color:mie?'#e59bb9':'#1259ab',accent:'#ffffff',park:d.park,custom:true,customModel:d.model,uniformBaseId:d.baseId,customDefinition:d,
+ return {...base,id:d.id,name:d.name,short:d.short,mark:momonga?'MM':mie?'MC':'SL',scoreMark:null,logo:momonga?'./assets/clubs/momonga.svg':mie?'./assets/clubs/miichan.svg':'./assets/clubs/mochi-lions.svg',
+  color:momonga?'#94d2e7':mie?'#e59bb9':'#1259ab',accent:'#ffffff',park:d.park,custom:true,customModel:d.model,uniformBaseId:d.baseId,customDefinition:d,
   batters:base.batters.map(copy),pitchers:base.pitchers.map(copy),startingOrder:base.startingOrder.map(pid),
   startingFielding:Object.fromEntries(Object.entries(base.startingFielding).map(([pos,id])=>[pos,pid(id)])),
   startingPitcherId:base.startingPitcherId?pid(base.startingPitcherId):undefined,previousStartingOrder:base.previousStartingOrder?.map(pid)};
 }
 function load(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[];}catch{return [];}}
 function refresh(){
- const defs=[defaultDef,mieDef,...load()];local.clear();
- for(const d of defs.slice(0,34)){const c=make(d);if(c)local.set(c.id,c);}
+ const defs=[defaultDef,mieDef,momongaDef,...load()];local.clear();
+ for(const d of defs.slice(0,35)){const c=make(d);if(c)local.set(c.id,c);}
  NightTeams.custom=[...local.values()];
  for(const key of ['matchTeams','playable']){
   const list=NightTeams[key];if(!list)continue;
@@ -78,7 +81,7 @@ function create(raw=defaultDef){
  let id;do{id='custom-team-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);}while(local.has(id));
  return upsert({...raw,id});
 }
-function reset(id){return [DEFAULT_ID,MIE_ID].includes(id)?persist(load().filter(x=>x?.id!==id)):false;}
+function reset(id){return [DEFAULT_ID,MIE_ID,MOMONGA_ID].includes(id)?persist(load().filter(x=>x?.id!==id)):false;}
 function wire(club){return club?.customDefinition?clone(club.customDefinition):null;}
 function receive(id,def){
  if(!ID.test(String(id)))return (NightTeams.matchTeams||[]).find(c=>c.id===id)||null;
@@ -87,7 +90,7 @@ function receive(id,def){
  return c;
 }
 NightTeams.get=id=>local.get(id)||remote.get(id)||originalGet(id);
-const api={KEY,DEFAULT_ID,MIE_ID,fields,MODELS,validate,make,upsert,create,reset,refresh,wire,receive,clearRemote:()=>remote.clear(),get:id=>local.get(id),list:()=>[...local.values()],original:id=>byId.get(id)};
+const api={KEY,DEFAULT_ID,MIE_ID,MOMONGA_ID,fields,MODELS,validate,make,upsert,create,reset,refresh,wire,receive,clearRemote:()=>remote.clear(),get:id=>local.get(id),list:()=>[...local.values()],original:id=>byId.get(id)};
 globalThis.NightCustomTeams=window.NightCustomTeams=api;
 refresh();
 })();
