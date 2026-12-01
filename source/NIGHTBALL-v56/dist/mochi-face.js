@@ -188,7 +188,7 @@
     // Small closed omega smile, not the pre-existing open pink mouth.
     stroke(c,'M273 355 Q267 370 282 372 Q296 373 296 356 Q296 373 310 372 Q325 371 319 355 M289 387 Q296 391 303 387',7.5);
    }else if(expression==='cry'){
-    stroke(c,'M294 352 Q291 360 280 363 Q289 378 300 381 M294 356 Q307 374 317 362',8);
+    stroke(c,'M275 356 Q269 365 278 370 Q290 375 296 364 Q302 374 315 370 Q323 367 319 357 M296 352 L296 365 Q288 375 300 381',8);
     for(const x of [207,378]){
      const d='M'+(x-22)+' 350 Q'+(x-11)+' 349 '+(x-7)+' 359 Q'+(x-6)+' 386 '+x+' 384 Q'+(x+9)+' 382 '+(x+9)+' 360 Q'+(x+12)+' 349 '+(x+22)+' 350';
      fillPath(c,d+' Z',WHITE);stroke(c,d,7);

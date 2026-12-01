@@ -84,7 +84,31 @@
   });
   s.fallback.addEventListener('error',()=>{s.failed=true;s.fallback.classList.remove('nb-home-clip-show');s.host.classList.remove('nb-home-motion-ready');});
  }
+ // Pre-render actual match reactions; no second game/renderer or audio.
+ const momonga=home.querySelector('.nb-home-momonga'),momongaImage=momonga?.querySelector('img');
+ const reactions={'peace':'peace','victory-smile':'smile','cry':'cry'};
+ const neutral=momongaImage?.getAttribute('src');
+ const reactionUrl=key=>'./assets/menu/momonga-v309-'+reactions[key]+'.webp';
+ let reactionTimer=null,lastReaction=null;
+ const canReact=()=>!disposed&&!document.hidden&&!home.hidden&&(!modal||modal.hidden);
+ function resetMomonga(){
+  clearTimeout(reactionTimer);reactionTimer=null;
+  if(momonga?.dataset.reaction){delete momonga.dataset.reaction;momongaImage.src=neutral;}
+ }
+ if(momongaImage){
+  for(const key of Object.keys(reactions)){const image=new Image();image.src=reactionUrl(key);}
+  momongaImage.addEventListener('error',resetMomonga);
+  momonga.addEventListener('click',()=>{
+   if(!canReact())return;
+   const choices=Object.keys(reactions).filter(key=>key!==lastReaction);
+   const key=choices[Math.floor(Math.random()*choices.length)];
+   lastReaction=key;clearTimeout(reactionTimer);
+   momonga.dataset.reaction=key;momongaImage.src=reactionUrl(key);
+   reactionTimer=setTimeout(resetMomonga,2500);
+  });
+ }
  const sync=()=>{
+  if(!canReact())resetMomonga();
   home.classList.toggle('nb-home-motion-paused',!active());
   for(const s of videoStates)updateOne(s);
  };
@@ -98,6 +122,7 @@
  document.addEventListener('visibilitychange',sync);
  if(reduced.addEventListener)reduced.addEventListener('change',sync);else reduced.addListener?.(sync);
  window.addEventListener('pagehide',e=>{
+  resetMomonga();
   for(const s of videoStates){stopVideo(s);stopImage(s);if(!e.persisted&&s.url)URL.revokeObjectURL(s.url);}
   if(!e.persisted)disposed=true;
  });

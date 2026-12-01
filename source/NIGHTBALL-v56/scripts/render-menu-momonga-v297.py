@@ -68,5 +68,11 @@ image=Image.fromarray(pixels)
 image=image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
 b=image.getbbox();image=image.crop((max(0,b[0]-18),max(0,b[1]-18),min(N,b[2]+18),min(N,b[3]+18)))
 image.thumbnail((440,440),Image.Resampling.LANCZOS)
+# Optional fixed menu canvas keeps reactions aligned with the existing neutral art.
+if '--menu-frame' in sys.argv:
+    image.thumbnail((366,440),Image.Resampling.LANCZOS)
+    framed=Image.new('RGBA',(366,440))
+    framed.paste(image,((366-image.width)//2,440-image.height))
+    image=framed
 image.save(out,format='WEBP',lossless=True,method=6)
 print(out,image.size)
