@@ -84,31 +84,74 @@
   });
   s.fallback.addEventListener('error',()=>{s.failed=true;s.fallback.classList.remove('nb-home-clip-show');s.host.classList.remove('nb-home-motion-ready');});
  }
- // Pre-render actual match reactions; no second game/renderer or audio.
+ // Pre-render the actual match model for expressions and horizontal rotation.
  const momonga=home.querySelector('.nb-home-momonga'),momongaImage=momonga?.querySelector('img');
  const reactions={'peace':'peace','victory-smile':'smile','cry':'cry'};
+ const voices={peace:[['sparkle1',4700],['sparkle2',3300]],'victory-smile':[['success',2500],['praise',2500]],cry:[['conceded',4000],['enboo',2800],['inningEnd',2500]]};
  const neutral=momongaImage?.getAttribute('src');
  const reactionUrl=key=>'./assets/menu/momonga-v309-'+reactions[key]+'.webp';
- let reactionTimer=null,lastReaction=null;
+ let reactionTimer=null,lastReaction=null,angle=0,gesture=null,inertia=0,suppressClick=false,atlasReady=false;
  const canReact=()=>!disposed&&!document.hidden&&!home.hidden&&(!modal||modal.hidden);
+ const emit=(name,detail)=>window.dispatchEvent?.(new CustomEvent(name,{detail}));
  function resetMomonga(){
   clearTimeout(reactionTimer);reactionTimer=null;
   if(momonga?.dataset.reaction){delete momonga.dataset.reaction;momongaImage.src=neutral;}
  }
+ function stopInertia(){if(inertia){cancelAnimationFrame(inertia);inertia=0;}}
+ function resetTurn(){stopInertia();angle=0;gesture=null;if(momonga)delete momonga.dataset.turnFrame;}
+ function turn(delta){
+  if(!atlasReady)return;
+  angle=((angle+delta)%360+360)%360;
+  const frame=Math.round(angle/10)%36;
+  momonga.dataset.turnFrame=String(frame);
+  momonga.style.setProperty('--momonga-turn-x',((frame%6)*20)+'%');
+  momonga.style.setProperty('--momonga-turn-y',(Math.floor(frame/6)*20)+'%');
+ }
  if(momongaImage){
   for(const key of Object.keys(reactions)){const image=new Image();image.src=reactionUrl(key);}
+  const atlas=new Image();atlas.onload=()=>{atlasReady=true;};atlas.src='./assets/menu/momonga-turntable-v312.webp';
   momongaImage.addEventListener('error',resetMomonga);
-  momonga.addEventListener('click',()=>{
+  momonga.addEventListener('pointerdown',e=>{
+   if(!canReact()||e.isPrimary===false||e.button!==0)return;
+   suppressClick=false;stopInertia();gesture={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,t:e.timeStamp,v:0,dragged:false};
+   momonga.setPointerCapture?.(e.pointerId);
+  });
+  momonga.addEventListener('pointermove',e=>{
+   if(!gesture||gesture.id!==e.pointerId||!canReact())return;
+   const g=gesture,dx=e.clientX-g.x,dy=e.clientY-g.y;
+   if(!g.dragged){
+    if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy))return;
+    g.dragged=true;resetMomonga();emit('nightball-momonga-menu-stop');
+   }
+   const dt=Math.max(1,e.timeStamp-g.t),step=(e.clientX-g.lastX)*3;
+   g.v=step/dt;g.t=e.timeStamp;g.lastX=e.clientX;turn(step);
+  });
+  function finishGesture(e,cancelled=false){
+   if(!gesture||gesture.id!==e.pointerId)return;
+   const g=gesture;gesture=null;suppressClick=g.dragged||cancelled;
+   if(!g.dragged||cancelled||reducedNow()||!atlasReady||e.timeStamp-g.t>100)return;
+   let velocity=Math.max(-1.8,Math.min(1.8,g.v)),last=performance.now();
+   const glide=now=>{inertia=0;if(!canReact()||reducedNow())return;const dt=Math.min(40,now-last);last=now;turn(velocity*dt);velocity*=Math.pow(.86,dt/16);if(Math.abs(velocity)>.035)inertia=requestAnimationFrame(glide);};
+   if(Math.abs(velocity)>.035)inertia=requestAnimationFrame(glide);
+  }
+  momonga.addEventListener('pointerup',e=>finishGesture(e));
+  momonga.addEventListener('pointercancel',e=>finishGesture(e,true));
+  momonga.addEventListener('lostpointercapture',e=>{if(gesture)finishGesture(e,true);});
+  momonga.addEventListener('click',e=>{
    if(!canReact())return;
+   if(suppressClick&&e?.detail!==0){suppressClick=false;return;}
+   resetTurn();
    const choices=Object.keys(reactions).filter(key=>key!==lastReaction);
    const key=choices[Math.floor(Math.random()*choices.length)];
+   const choicesVoice=voices[key],voice=choicesVoice[Math.floor(Math.random()*choicesVoice.length)];
    lastReaction=key;clearTimeout(reactionTimer);
    momonga.dataset.reaction=key;momongaImage.src=reactionUrl(key);
-   reactionTimer=setTimeout(resetMomonga,2500);
+   emit('nightball-momonga-menu-voice',voice[0]);
+   reactionTimer=setTimeout(resetMomonga,voice[1]);
   });
  }
  const sync=()=>{
-  if(!canReact())resetMomonga();
+  if(!canReact()){resetMomonga();resetTurn();emit('nightball-momonga-menu-stop');}
   home.classList.toggle('nb-home-motion-paused',!active());
   for(const s of videoStates)updateOne(s);
  };
@@ -122,7 +165,7 @@
  document.addEventListener('visibilitychange',sync);
  if(reduced.addEventListener)reduced.addEventListener('change',sync);else reduced.addListener?.(sync);
  window.addEventListener('pagehide',e=>{
-  resetMomonga();
+  resetMomonga();resetTurn();emit('nightball-momonga-menu-stop');
   for(const s of videoStates){stopVideo(s);stopImage(s);if(!e.persisted&&s.url)URL.revokeObjectURL(s.url);}
   if(!e.persisted)disposed=true;
  });

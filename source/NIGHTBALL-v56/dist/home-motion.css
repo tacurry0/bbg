@@ -59,7 +59,7 @@
 #home .menu-hero .nb-home-momonga {
  position:absolute;right:clamp(6px, 5vw, 48px);bottom:1%;height:94%;width:auto;
  max-width:34%;aspect-ratio:366 / 440; padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;min-height:0;min-width:0;
- pointer-events:auto;cursor:pointer;touch-action:manipulation;user-select:none;z-index:2;transform-origin:50% 92%;
+ pointer-events:auto;cursor:grab;touch-action:none;user-select:none;z-index:2;transform-origin:50% 92%;
  filter:drop-shadow(0 4px 4px #05172b9c);
 }
 #home .menu-hero .nb-home-momonga:is(:active,:hover) {background:transparent;box-shadow:none;border:0;}
@@ -82,3 +82,8 @@
  }
 }
 
+
+/* Rotation is a fixed-size transparent sprite: no additional layout or WebGL. */
+#home .nb-home-momonga[data-turn-frame] {animation:none!important;cursor:grabbing;}
+#home .nb-home-momonga[data-turn-frame] img {visibility:hidden;}
+#home .nb-home-momonga[data-turn-frame]::after {content:"";position:absolute;inset:0;background-image:url("./assets/menu/momonga-turntable-v312.webp");background-repeat:no-repeat;background-size:600% 600%;background-position:var(--momonga-turn-x,0%) var(--momonga-turn-y,0%);pointer-events:none;}

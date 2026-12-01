@@ -16,11 +16,11 @@ const BROTHERS_HIT='preset:ctbc-brothers-hit';
 const HIT_DUCK_GAIN=.10,HIT_DUCK_TIME=.25;
 const MOMONGA_ID='custom-team-momonga',MOMONGA_CHEER='preset:momonga-cheer';
 export const CHARACTER_RUN_DELAY=.45; // Web Audio seconds, independent of game/replay speed.
-export const CHARACTER_SOUNDS=Object.freeze({[MOMONGA_ID]:Object.freeze({run:'preset:momonga-run',success:'preset:momonga-success',out:'preset:momonga-out',ground:'preset:momonga-ground',fly:'preset:momonga-fly',praise:'preset:momonga-praise',score:'preset:momonga-score',oi1:'preset:momonga-oi1',oi2:'preset:momonga-oi2',hitallowed:'preset:momonga-gee',gue:'preset:momonga-gue'})});
+export const CHARACTER_SOUNDS=Object.freeze({[MOMONGA_ID]:Object.freeze({run:'preset:momonga-run',success:'preset:momonga-success',out:'preset:momonga-out',ground:'preset:momonga-ground',fly:'preset:momonga-fly',praise:'preset:momonga-praise',score:'preset:momonga-score',oi1:'preset:momonga-oi1',oi2:'preset:momonga-oi2',hitallowed:'preset:momonga-gee',gue:'preset:momonga-gue',pinch:'preset:momonga-pinch',enboo:'preset:momonga-enboo',conceded:'preset:momonga-conceded',inningEnd:'preset:momonga-inning-end',sparkle1:'preset:momonga-sparkle1',sparkle2:'preset:momonga-sparkle2'})});
 // The quieter Momonga clips have ample peak headroom; boost only their
 // character-voice playback, without changing the volume slider or other tracks.
 const CHARACTER_GAIN=Object.freeze({"preset:momonga-run":1.6,"preset:momonga-success":1.6,"preset:momonga-praise":1.6});
-const recordings={ [NPB_TAIKO]:'npb-taiko.mp3',[BROTHERS_HIT]:'ctbc-brothers-hit.mp3',[MOMONGA_CHEER]:'momonga-cheer.mp3','preset:momonga-run':'momonga-run.mp3','preset:momonga-success':'momonga-success.mp3','preset:momonga-out':'momonga-out.mp3','preset:momonga-ground':'momonga-ground.mp3','preset:momonga-fly':'momonga-fly.mp3','preset:momonga-praise':'momonga-praise.mp3','preset:momonga-score':'momonga-score.mp3','preset:momonga-oi1':'momonga-oi1.mp3','preset:momonga-oi2':'momonga-oi2.mp3','preset:momonga-gee':'momonga-gee.mp3','preset:momonga-gue':'momonga-gue.mp3' };
+const recordings={ [NPB_TAIKO]:'npb-taiko.mp3',[BROTHERS_HIT]:'ctbc-brothers-hit.mp3',[MOMONGA_CHEER]:'momonga-cheer.mp3','preset:momonga-run':'momonga-run.mp3','preset:momonga-success':'momonga-success.mp3','preset:momonga-out':'momonga-out.mp3','preset:momonga-ground':'momonga-ground.mp3','preset:momonga-fly':'momonga-fly.mp3','preset:momonga-praise':'momonga-praise.mp3','preset:momonga-score':'momonga-score.mp3','preset:momonga-oi1':'momonga-oi1.mp3','preset:momonga-oi2':'momonga-oi2.mp3','preset:momonga-gee':'momonga-gee.mp3','preset:momonga-gue':'momonga-gue.mp3','preset:momonga-pinch':'momonga-pinch.mp3','preset:momonga-enboo':'momonga-enboo.mp3','preset:momonga-conceded':'momonga-conceded.mp3','preset:momonga-inning-end':'momonga-inning-end.mp3','preset:momonga-sparkle1':'momonga-sparkle1.mp3','preset:momonga-sparkle2':'momonga-sparkle2.mp3' };
 export const PRESETS=[{id:NPB_TAIKO,name:'NPB 太鼓応援'},{id:BROTHERS_HIT,name:'我們兄弟（安打）'},{id:MOMONGA_CHEER,name:'モモンガ応援歌'},...brass.map(({id,name})=>({id:'preset:'+id,name}))];
 // No ordinary league or career batting song is assigned automatically. Imported and
 // explicitly assigned songs still work; the ambient crowd and result cues
@@ -141,7 +141,7 @@ export class BallparkMusic{
   try{old.source.stop(now+.12);}catch{}
  }
  reset(){
-  this.game=null;this.atBat=null;this.atBatSide=null;this.pageActive=false;this.cheerTrack=null;
+  this.game=null;this.atBat=null;this.atBatSide=null;this.pageActive=false;this.menuActive=false;this.cheerTrack=null;
   this.stop('home');this.stop('away');this.clearCharacterVoice();
  }
  async start(slot,id,loop=false,atBat=null,resultKind=null,onEnd=null,notBefore=0){
@@ -167,7 +167,7 @@ export class BallparkMusic{
  mix(){
   const s=this.settings;if(!s)return;
   const audible=this.enabled&&this.pageActive,now=this.audio.context?.currentTime;
-  const characterAudible=this.enabled&&(this.pageActive||this.replayActive);
+  const characterAudible=this.enabled&&(this.pageActive||this.replayActive||this.menuActive);
   const voice=this.slots.character,duck=!!(characterAudible&&this.characterEnabled&&this.characterVolume>0&&voice?.source&&now>=voice.startAt);
   this.audio.setCharacterDuck?.(duck);
   for(const [side,request] of Object.entries(this.slots)){
@@ -206,10 +206,18 @@ export class BallparkMusic{
   const now=this.audio.context.currentTime;
   this.voiceQueue.push(...valid.map(k=>{
    const variant=variants?.[k];
-   const allowed=((k==='ground'||k==='fly')&&(variant==='oi1'||variant==='oi2'))||(k==='out'&&variant==='gue');
+   const allowed=((k==='ground'||k==='fly')&&(variant==='oi1'||variant==='oi2'))||(k==='out'&&variant==='gue')||(['success','praise'].includes(k)&&['sparkle1','sparkle2'].includes(variant))||(k==='conceded'&&variant==='enboo');
    return {id:profile[allowed?variant:k],notBefore:now+(k==='run'?CHARACTER_RUN_DELAY:0)};
   }));
   if(!this.slots.character)this.nextCharacterVoice(this.voiceEpoch);
+ }
+ menuCharacterVoice(kind){
+  const profile=CHARACTER_SOUNDS[MOMONGA_ID];
+  if(!this.menuActive||!this.enabled||!this.characterEnabled||!this.characterVolume||!this.audio.context||!['sparkle1','sparkle2','success','praise','conceded','enboo','inningEnd'].includes(kind))return;
+  const fading=!!this.slots.character?.source;
+  this.clearCharacterVoice();
+  this.voiceQueue.push({id:profile[kind],notBefore:this.audio.context.currentTime+(fading?.13:0)});
+  this.nextCharacterVoice(this.voiceEpoch);
  }
  async nextCharacterVoice(epoch){
   if(epoch!==this.voiceEpoch)return;
@@ -218,11 +226,11 @@ export class BallparkMusic{
   const started=await this.start('character',next.id,false,null,'character',()=>this.nextCharacterVoice(epoch),next.notBefore);
   if(!started&&epoch===this.voiceEpoch){this.stop('character');this.nextCharacterVoice(epoch);}
  }
- update(game,settings,enabled,active,characterEnabled=true,characterVolume=80,{replay=false,announcing=false}={}){
+ update(game,settings,enabled,active,characterEnabled=true,characterVolume=80,{replay=false,announcing=false,menu=false}={}){
   if(this.game!==game){this.reset();this.game=game;}
-  this.settings=settings;this.enabled=enabled;this.pageActive=active;this.replayActive=!!game&&replay;this.announcing=announcing;
+  this.settings=settings;this.enabled=enabled;this.pageActive=active;this.replayActive=!!game&&replay;this.menuActive=!!menu&&!game;this.announcing=announcing;
   this.characterEnabled=characterEnabled!==false;this.characterVolume=level(characterVolume,80);
-  if(!enabled||(!active&&!this.replayActive)||!this.characterEnabled||!this.characterVolume){if(this.slots.character||this.voiceQueue.length)this.clearCharacterVoice();}
+  if(!enabled||(!active&&!this.replayActive&&!this.menuActive)||!this.characterEnabled||!this.characterVolume){if(this.slots.character||this.voiceQueue.length)this.clearCharacterVoice();}
   if(enabled&&active)this.preloadCharacter(game);
   // The replay renders a snapshot while the live match is paused (including
   // an online replay lock). Keep existing audio nodes, never re-trigger them.
