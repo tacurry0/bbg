@@ -9,9 +9,9 @@ function make({bat='home',mom=other(bat),opts={},mirror=false}={}){
  return {g,events,kinds:()=>events.flatMap(e=>e.kinds)};
 }
 for(const bat of ['home','away'])for(const opts of [{},{realBoard:true,boardLocal:true},{variety:{mode:'free'}}]){
- for(const [angle,outcome,expected] of [[0,'groundout',['ground','praise']],[6,'single',['ground']],[28,'flyout',['fly','praise']],[50,'single',['fly']],[15,'single',[]],[15,'groundout',['praise']]]){
+ for(const [angle,outcome,expected] of [[0,'groundout',['ground','praise']],[6,'single',['ground','hitallowed']],[28,'flyout',['fly','praise']],[50,'single',['fly','hitallowed']],[15,'single',['hitallowed']],[15,'groundout',['praise']]]){
   const {g,events,kinds}=make({bat,opts});g.startField(32,angle,0,false);
-  const contact=kinds().slice();assert.deepEqual(contact,expected.filter(k=>k!=='praise'));
+  const contact=kinds().slice();assert.deepEqual(contact,expected.filter(k=>k!=='praise'&&k!=='hitallowed'));
   g.finishBall(outcome);g.finishBall(outcome);assert.deepEqual(kinds(),expected,angle+'/'+outcome);
   assert(events.every(e=>e.side===other(bat)&&e.clubId===ID));
  }
@@ -26,7 +26,7 @@ for(const bat of ['home','away'])for(const opts of [{},{realBoard:true,boardLoca
  const b=g.field.runners.find(r=>r.batter),lead=g.field.runners.find(r=>!r.batter);
  b.furthest=1;b.base=1;b.progress=1;g.manualOut(lead,'tag',2);
  assert.deepEqual(kinds(),['ground'],'no praise on an unfinalized out');
- g.finishManualPlay();assert.deepEqual(kinds(),['ground','praise'],'runner out even when batter hits');
+ g.finishManualPlay();assert.deepEqual(kinds(),['ground','hitallowed','praise'],'runner out even when batter hits');
 }
 {
  const {g,kinds}=make();g.startField(26,6,0,false);
@@ -34,7 +34,7 @@ for(const bat of ['home','away'])for(const opts of [{},{realBoard:true,boardLoca
  const snapshot={outs:g.outs,pitcherId:p,pitcherOuts:g.pitcherRecord().outs,next:g.next,mOutsLen:0,playEventsLen:0};
  g.manualOut(r,'batter',1);assert.equal(g.outs,1);assert.deepEqual(kinds(),['ground']);
  g.applyPlayOverturn({snapshot,runnerId:r.id,base:1});assert.equal(g.outs,0);
- g.finishManualPlay();assert.deepEqual(kinds(),['ground'],'overturned out does not earn praise');
+ g.finishManualPlay();assert.deepEqual(kinds(),['ground','hitallowed'],'overturned out does not earn praise');
 }
 {
  const {g,kinds}=make({mom:'home'});g.bases[2]=true;g.baseIds[2]=g.lineups.home[1].id;
@@ -86,6 +86,6 @@ for(const opts of [{mom:'away',mirror:true},{mom:'home',mirror:true},{mom:null}]
  mixer.update(g,cfg,true,true,true,80);mixer.characterVoice(g,{side:'away',clubId:ID,kinds:['fly']});await tick();
  assert.equal(mixer.slots.character.id,profile.fly);assert.equal(mixer.slots.character.volume,level);
  mixer.update(g,cfg,true,true,false,80);assert(!mixer.slots.character);
- const a=src('app.js');assert(a.includes("t:'character-voice'")&&a.includes("m.t==='character-voice'")&&a.includes('ONLINE_SYNC_VERSION=299'));
+ const a=src('app.js');assert(a.includes("t:'character-voice'")&&a.includes("m.t==='character-voice'")&&a.includes('ONLINE_SYNC_VERSION='+fs.readFileSync(path.join(root,'../VERSION'),'utf8').trim()));
  console.log('PASS v299: defensive ground/fly/final out, foul/liner, manual outs, double play, strikeout/steal, home/away, board/variety, score and grand-slam batching, mirror/simulation guards, queued audio with replay/PA and cache');
 })().catch(e=>{console.error(e);process.exitCode=1});
