@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {buildYosi,yosiAssets,yosiExpression,yosiRig} from './yosi-model.js?v=301';
+import {buildYosi,yosiAssets,yosiExpression,yosiRig,syncYosiPose} from './yosi-model.js?v=302';
 import {buildMomonga,momongaAssets,momongaExpression} from './momonga-model.js?v=291';
 
 // A single closed, convex-in-depth sculpt from the ear tips to the rounded
@@ -144,15 +144,16 @@ export function styleMochi(r,p,model){
   if(m.momonga){m.momonga.root.visible=momo;for(const paw of m.momonga.paws)paw.visible=momo;}
   for(const part of [m.face,m.rear,m.torso,m.edge,m.hat])if(part)part.visible=!momo&&!yosi;
   for(const [obj,visible] of [...m.headHidden,...m.bodyHidden,...m.rootHidden,...m.footHidden,...m.handHidden])obj.visible=on?false:visible;
-  for(const edge of m.pawEdges)edge.visible=on;
+  for(const edge of m.pawEdges)edge.visible=on&&!yosi;
   p.eyes=on?[]:m.eyes;m.model.visible=on;m.mane.visible=mode==='mochi-lion';
   if(p.normalJersey)p.normalJersey.visible=!on;
   p.jerseyPlaceholder.visible=!on&&!p.normalJersey;
   if(p.elbowGuard)p.elbowGuard.visible=!on;
   for(let i=0;i<2;i++){
+   p.arms[i].visible=!yosi;p.feet[i].visible=!yosi;
    p.arms[i].geometry=(mie||momo||yosi)?r.geometries.sphere:m.armGeometries[i];
    p.arms[i].material=momo||yosi?fur:p.jerseyMat||p.arms[i].material;
-   p.hands[i].material=on?fur:m.handMats[i];p.hands[i].scale.set(...(on?(yosi?(type==='chick'?[.077,.060,.091]:[.093,.113,.100]):momo?[.089,.096,.086]:mie?[.143,.113,.135]:[.115,.13,.12]):[.095,.105,.102]));
+   p.hands[i].material=yosi?yosiAssets(r,type).hidden:on?fur:m.handMats[i];p.hands[i].scale.set(...(on?(yosi?(type==='chick'?[.077,.060,.091]:[.093,.113,.100]):momo?[.089,.096,.086]:mie?[.143,.113,.135]:[.115,.13,.12]):[.095,.105,.102]));
    p.forearms[i].material=on?fur:m.forearmMats[i];p.forearms[i].visible=!on;p.cuffs[i].visible=!on;
    p.feet[i].scale.set(...(on?(yosi?[rig.foot[2],rig.foot[3],rig.foot[4]]:momo?[.09,.084,.093]:mie?[.15,.115,.14]:[.112,.096,.125]):[.125,.086,.227]));
    p.legs[i].visible=p.socks[i].visible=p.shins[i].visible=!on;
@@ -162,7 +163,7 @@ export function styleMochi(r,p,model){
   }
  }
  m.mode=mode;p.isMochi=on;p.isMie=mie;p.isMomonga=momo;p.isYosi=yosi;p.yosiType=type;p.yosiRig=rig;
- if(on){if(m.torso.material.map!==p.torsoMat.map){m.torso.material.map=p.torsoMat.map;m.torso.material.needsUpdate=true;}for(const f of p.feet)f.material=fur;if(yosi)yosiExpression(r,p,'neutral');else if(momo)momongaExpression(r,p,'neutral');else m.face.material=a.face.neutral;m.expression='neutral';}
+ if(on){if(m.torso.material.map!==p.torsoMat.map){m.torso.material.map=p.torsoMat.map;m.torso.material.needsUpdate=true;}for(const f of p.feet)f.material=fur;if(yosi){yosiExpression(r,p,'neutral');syncYosiPose(p);}else if(momo)momongaExpression(r,p,'neutral');else m.face.material=a.face.neutral;m.expression='neutral';}
 }
 export function mochiExpression(r,p,expression){
  const m=p.mochiParts;if(!p.isMochi||m.expression===expression)return;

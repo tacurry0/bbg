@@ -7,7 +7,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=290';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=299';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=291';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=301';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=302';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=293';
 (()=>{
  'use strict';
