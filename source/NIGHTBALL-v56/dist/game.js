@@ -137,12 +137,54 @@ const MAGNUS_LIFT=.000004,MAGNUS_SIDE=.0006;
 // the reference fly: +5 -> +6.2 m, +3 -> +3.7 m, -5 -> -6.2 m, and a weak
 // 25 m/s pop-up drifts 5.5 m at +5 instead of being shoved uniformly.
 const WIND_COUPLING=.2;
+// v302 calibrated effective 3D spin vector and relative-air quadratic drag.
+const AIR_DRAG_V302=.0042,MAGNUS_V302=.000001,BACKSPIN_EFFICIENCY=.68;
+const fairPosition=p=>p.y+1e-7>=Math.abs(p.x);
+function flightForces302(b,step,wind){
+ const ux=b.vx-(typeof wind==='object'?wind.x:0),uy=b.vy-(typeof wind==='object'?wind.y:wind||0),uz=b.vz;
+ const v=Math.hypot(ux,uy,uz),d=AIR_DRAG_V302*v,k=MAGNUS_V302*v;
+ const back=(b.spinBack||0)*BACKSPIN_EFFICIENCY,ox=(b.spinAxisX??1)*back,oy=(b.spinAxisY??0)*back,oz=b.spinSide||0;
+ b.vx+=(-d*ux+k*(oy*uz-oz*uy))*step;
+ b.vy+=(-d*uy+k*(oz*ux-ox*uz))*step;
+ b.vz+=(-13*(b.flightLift??1)*(b.festivalGravity??1)-d*uz+k*(ox*uy-oy*ux))*step;
+}
+function contactSpin302(launch,spray,quality,contact){
+ const fly=clamp((launch-4)/34,0,1),under=clamp((launch-40)/25,0,1)*(1-quality);
+ const back=Math.round(clamp(fly*(750+2050*quality)+under*1300-clamp((8-launch)/20,0,1)*(500+650*quality),-1300,3600));
+ const edge=clamp(Math.abs(spray)/(Math.PI/4),0,1),timing=Math.abs(contact?.timing??0);
+ const outward=-Math.sign(spray)*edge*(650+850*timing);
+ const side=Math.round(clamp((contact?.side??0)*1200+outward,-2200,2200)*clamp((launch+15)/38,.35,1));
+ return {spinBack:back,spinSide:side,spinAxisX:Math.cos(spray),spinAxisY:-Math.sin(spray)};
+}
+function groundFairDecision302(b,baseY){
+ if(!b.bounces)return null;
+ if(b.y>=baseY||Math.hypot(b.vx,b.vy)<.8&&b.z<.1)return fairPosition(b)?'fair':'foul';
+ return null;
+}
+function markFair302(f,status){if(f.fairStatus==='pending'){f.fairStatus=status;f.foul=status==='foul';}}
+function fenceCross302(park,prev,b){
+ const gap=p=>Math.hypot(p.x,p.y)-NightPlayers.wallDistance(park,Math.atan2(p.x,p.y));
+ if(gap(prev)>=0||gap(b)<0)return null;
+ let lo=0,hi=1;for(let i=0;i<12;i++){const t=(lo+hi)/2,p={x:prev.x+(b.x-prev.x)*t,y:prev.y+(b.y-prev.y)*t};if(gap(p)>=0)hi=t;else lo=t;}
+ return {x:prev.x+(b.x-prev.x)*hi,y:prev.y+(b.y-prev.y)*hi,z:prev.z+(b.z-prev.z)*hi};
+}
+function poleContact302(park,a,b){
+ for(const angle of [-Math.PI/4,Math.PI/4]){
+  const r=NightPlayers.wallDistance(park,angle),x=r*Math.sin(angle),y=r*Math.cos(angle);
+  const dx=b.x-a.x,dy=b.y-a.y,q=dx*dx+dy*dy;if(q<1e-10)continue;
+  const t=clamp(((x-a.x)*dx+(y-a.y)*dy)/q,0,1),z=a.z+(b.z-a.z)*t;
+  if(z>=NightPlayers.fenceHeight(park,angle)&&z<=NightPlayers.fenceHeight(park,angle)+12&&Math.hypot(a.x+dx*t-x,a.y+dy*t-y)<.12)return {x,y,z};
+ }
+ return null;
+}
 function moveBattedBall(b,dt,wind,park){
  const spec=park?.customSpec,roll=(spec?.roll??1)*(spec?.surface==='artificial'?1.16:spec?.surface==='dirt'?.84:1),bounce=(spec?.bounce??1)*(spec?.surface==='artificial'?1.14:spec?.surface==='dirt'?.88:1);
  const airborne=!b.bounces&&(b.z>.1||b.vz>0),surface=b.realGround?groundFactors(park,b):null;
  // Compress and lower the first flight, keeping its horizontal carry. Ground
  // rolls, bounces and throws still run at their normal speed.
  const step=airborne?dt*(b.flightRate??1):dt,groundDrag=!airborne&&Math.hypot(b.x,b.y)>54?.32:.85,drag=Math.max(0,1-(airborne?.15:groundDrag/(surface&&!spec?.surface?roll*surface.roll:roll)*(surface?.wet?1.10:1))*step);
+ if(airborne&&b.physicsV302)flightForces302(b,step,wind);
+ else{
  b.vx=(b.vx+(typeof wind==='object'?wind.x:0)*WIND_COUPLING*step)*drag;b.vy=(b.vy+(typeof wind==='object'?wind.y:wind)*WIND_COUPLING*step)*drag;
  b.vz-=(airborne?11.25*(b.flightLift??1)*(b.festivalGravity??1):9.81)*step;
  if(airborne&&b.vz>0)b.vz*=Math.max(0,1-.10*step);
@@ -151,6 +193,7 @@ function moveBattedBall(b,dt,wind,park){
   if(b.spinBack)b.vz+=b.spinBack*MAGNUS_LIFT*step;
   if(b.spinSide){const sp=Math.hypot(b.vx,b.vy);if(sp>1){const acc=b.spinSide*MAGNUS_SIDE*step/sp,ax=-b.vy*acc,ay=b.vx*acc;b.vx+=ax;b.vy+=ay;}}
  }
+ }
  b.x+=b.vx*step;b.y+=b.vy*step;b.z+=b.vz*step;
  if(spec&&park.roofHeight&&b.vz>0){const roof=NightPlayers.roofSurface(park,b.x,b.y);if(b.z>=roof){b.z=roof-.05;b.vz*=-.48;}}
  if(b.z>=0)return false;
@@ -158,7 +201,7 @@ function moveBattedBall(b,dt,wind,park){
  b.z=0;
  if(b.bounces===0||impact)b.bounces++;
  b.vz*= -.37*bounce*(surface&&!spec?.surface?surface.bounce:1)*(surface?.wet?.94:1);
- if(surface&&impact){const speed=Math.hypot(b.vx,b.vy),spin=clamp((b.spinSide||0)/1500,-1,1),kick=spin*Math.min(.65,speed*.018);if(speed>.1){b.vx-=b.vy/speed*kick;b.vy+=b.vx/speed*kick;}const loss=clamp(.985-(b.spinBack||0)*.000007-(surface.wet?.015:0),.94,.99);b.vx*=loss;b.vy*=loss;}
+ if(surface&&impact){const speed=Math.hypot(b.vx,b.vy),spin=clamp((b.spinSide||0)/1500,-1,1),kick=spin*Math.min(.65,speed*.018);if(speed>.1){const vx=b.vx,vy=b.vy;b.vx-=vy/speed*kick;b.vy+=vx/speed*kick;}const loss=clamp(.985-Math.max(0,b.spinBack||0)*.000007-(surface.wet?.015:0),.94,.99);b.vx*=loss;b.vy*=loss;if(b.physicsV302){b.spinSide*=.55;b.spinBack*=.60;}}
  if(b.vz<1.5)b.vz=0;
  return impact;
 }
@@ -1823,7 +1866,7 @@ window.NightGame=class NightGame{
   // The ball contact margin, timing window and batted-ball physics stay intact.
   const offCenter=clamp((.82-core)/.82,0,1);
   const mishitLoss=this.derby?0:Math.max(0,.65-quality)*4+7*offCenter**1.25;
-  this.startField(exitSpeed+(this.derby&&power?3:0)-mishitLoss,launch,spray,cpu,perfect,{quality,side:sideMiss});
+  this.startField(exitSpeed+(this.derby&&power?3:0)-mishitLoss,launch,spray,cpu,perfect,{quality,side:sideMiss,timing:timingOffset});
  }
  startField(speed,launch,spray,cpu,perfect=false,contact=null){
   const fs=this.derby?.festival,eff=fs?NightFestival.special(fs):null;if(fs){if(eff==='rebound')speed*=1.22;if(NightFestival.current(fs).kind==='distance')speed*=1.35;}
@@ -1842,23 +1885,15 @@ window.NightGame=class NightGame{
   if(this.variantRules?.lowReboundBat&&!this.derby)speed*=.97;
   this.playEvents=[];const a=launch*Math.PI/180,flat=speed*Math.cos(a);
   const fly=clamp((launch-12)/30,0,1),flightLift=1-.28*fly;
-  // Batted-ball spin (v107 physics). Backspin grows with fly-ball shape and
-  // contact quality: a squared-up fly carries, while an undercut ball with
-  // poor contact balloons on excess backspin. Side spin comes from the
-  // horizontal miss. Grounders stay near-neutral.
   const quality=contact?clamp(contact.quality,0,1):(perfect?.88:.5);
-  const flyF=clamp((launch-4)/34,0,1),undercut=clamp((launch-40)/25,0,1)*(1-quality);
-  // Derby balls carry no spin effect (v108): a derby is a pure carry contest
-  // judged against fixed fences, so the flight must not depend on contact
-  // spin. spinBack/spinSide are zeroed, which also drops the rpm readout for
-  // derby hits (hit.spinBack below), keeping the display consistent with
-  // the actual flight instead of showing spin that did nothing.
-  const spinBack=this.derby?0:Math.round(clamp(flyF*(750+2050*quality)+undercut*1300,0,3600));
-  const spinSide=this.derby?0:Math.round((contact?clamp(contact.side,-1,1):0)*1500*clamp((launch+12)/42,.3,1));
+  // Real board retains its calibrated target physics. Ordinary modes and
+  // both derby variants use the new shared trajectory.
+  const spin=this.realBoard?{spinBack:Math.round(clamp((launch-4)/34,0,1)*(750+2050*quality)+clamp((launch-40)/25,0,1)*(1-quality)*1300),spinSide:Math.round((contact?.side??0)*1500*clamp((launch+12)/42,.3,1))}:contactSpin302(launch,spray,quality,contact);
+  const {spinBack}=spin;
   const ball={x:0,y:0,z:1,vx:Math.sin(spray)*flat,vy:Math.cos(spray)*flat,
-   vz:Math.sin(a)*speed*flightLift,bounces:0,flightRate:1+.53*fly,flightLift,spinBack,spinSide,irregular:false,realGround:!this.derby||!!this.derby.enhanced,wetField:this.weather==='rain'};
+   vz:Math.sin(a)*speed*flightLift,bounces:0,flightRate:1+.53*fly,flightLift,...spin,physicsV302:!this.realBoard,irregular:false,realGround:!this.derby||!!this.derby.enhanced,wetField:this.weather==='rain'};
   if(fs&&fs.config.theme==='moon')ball.festivalGravity=.62;
-  const landing=this.predictLanding(ball);const foul=Math.abs(spray)>Math.PI/4;
+  const landing=this.predictLanding(ball);const foul=this.realBoard?Math.abs(spray)>Math.PI/4:!fairPosition(landing);
   const fielders=this.derby||this.realBoard?[]:this.varietyFieldPositions.map(([name,x,y],i)=>{const profile=this.fielder(name);
    if((this.defending||this.challenge)&&this.defense==='in')y-=i>=6?9:i>1?5:0;if(this.defending&&this.defense==='deep')y+=i>=6?10:0;
    const fieldRating=profile.field,run=profile.run,outfielder=i>=6,condition=clamp(this.conditionFor(profile),-2,2),catchRating=clamp((profile.catch??profile.catching??fieldRating)+condition*2,20,99);
@@ -1880,21 +1915,21 @@ window.NightGame=class NightGame{
   const candidate=fielders.map((f,i)=>({i,t:dist(f,landing)/(f.pickSpeed||f.speed)})).sort((a,b)=>a.t-b.t)[0]?.i??0;
   const runners=[{id:this.batter.id,start:0,progress:0,x:0,y:0,batter:true,speed:this.runnerSpeed}];this.bases.forEach((b,i)=>{if(b)runners.push({id:this.baseIds[i],start:i+1,progress:i+1,x:this.baseCoords[i+1].x,y:this.baseCoords[i+1].y,batter:false,speed:RUNNER_SPEED(this.runnerRating(this.lineups[this.side].find(p=>p.id===this.baseIds[i])))});});
   if(this.variety){const legs=this.baseCoords.slice(0,4).map((p,i)=>Math.hypot(p.x-this.baseCoords[i+1].x,p.y-this.baseCoords[i+1].y));for(const r of runners)r.legLengths=legs;}
-  this.field={ball,landing,fielders,chaser:candidate,elapsed:0,foul,cpu,perfect,trail:[],runners:this.derby||this.realBoard?[]:runners,outsAtContact:this.outs,throw:null,resolved:false,outcome:null,maxTravel:0,landingTime:landing.time||1, batterName:this.batter.name,runnerSpeed:this.runnerSpeed};
+  this.field={ball,landing,fielders,chaser:candidate,elapsed:0,foul,fairStatus:this.realBoard?undefined:'pending',cpu,perfect,trail:[],runners:this.derby||this.realBoard?[]:runners,outsAtContact:this.outs,throw:null,resolved:false,outcome:null,maxTravel:0,landingTime:landing.time||1, batterName:this.batter.name,runnerSpeed:this.runnerSpeed};
   if(fs){this.field.festivalTargets=NightFestival.targets(fs);this.field.festivalContacts=[];}
-  if(!this.realBoard&&(this.inMatch||this.mode==='practice')&&!foul){this.field.manual={userControlled:(this.isFixture||!!this.challenge||this.mode==='career-bat')&&this.runnersCommanded(),selection:this.mode==='career-bat'?[this.career.playerId]:[],secured:false,holder:null,bag:null,initialBases:this.bases.slice(),initialIds:this.baseIds.slice(),outs:[],lastOut:null,fly:false,recovery:0};for(const r of runners)Object.assign(r,{base:r.start,furthest:r.start,autoTarget:r.batter?1:r.start,command:r.batter?1:r.start,waiting:!r.batter,out:false,scored:false,needsTag:false,chargedPitcherId:r.batter?this.pitcher.id:this.basePitcherIds[r.start-1]||this.pitcher.id,touchedAt:{[r.start]:0}});}
+  if(!this.realBoard&&(this.inMatch||this.mode==='practice')){this.field.manual={userControlled:(this.isFixture||!!this.challenge||this.mode==='career-bat')&&this.runnersCommanded(),selection:this.mode==='career-bat'?[this.career.playerId]:[],secured:false,holder:null,bag:null,initialBases:this.bases.slice(),initialIds:this.baseIds.slice(),outs:[],lastOut:null,fly:false,recovery:0};for(const r of runners)Object.assign(r,{base:r.start,furthest:r.start,autoTarget:r.batter?1:r.start,command:r.batter?1:r.start,waiting:!r.batter,out:false,scored:false,needsTag:false,chargedPitcherId:r.batter?this.pitcher.id:this.basePitcherIds[r.start-1]||this.pitcher.id,touchedAt:{[r.start]:0}});}
   this.field.trajectory=launch<8?'ground':launch<=22?'liner':launch>=36&&Math.hypot(landing.x,landing.y)<75?'blooper':'fly';this.field.wallHit=false;if(!this.realBoard)this.planIntercepts();
   if(this.field.manual)this.startForcedRunners();
-  this.hit={distance:0,kind:'live',perfect,exitKmh:Math.round(speed*3.6),launchAngle:Math.round(launch),sprayAngle:Math.round(spray*180/Math.PI),spinBack};this.setPhase('field');this.emit('clear');this.emit('sound',perfect?'perfect':'hit');
+  this.hit={distance:0,kind:'live',perfect,exitKmh:Math.round(speed*3.6),launchAngle:Math.round(launch),sprayAngle:Math.round(spray*180/Math.PI),spinBack,spinSide:spin.spinSide};this.setPhase('field');this.emit('clear');this.emit('sound',perfect?'perfect':'hit');
   if(!foul){if(this.field.trajectory==='ground')this.characterDefenseVoice('ground');else if(['fly','blooper'].includes(this.field.trajectory))this.characterDefenseVoice('fly');}
   this.emit('field',this.field);this.notify();
  }
  planIntercepts(){
   const f=this.field,b={...f.ball},samples=[];
   for(let t=.025;t<=f.landingTime+.035;t+=.025){
-   moveBattedBall(b,.025,this.windVector(),this.park);
+   if(b.physicsV302){for(let j=0;j<3&&!b.bounces;j++)moveBattedBall(b,1/120,this.windVector(),this.park);}else moveBattedBall(b,.025,this.windVector(),this.park);
    if(b.bounces)break;
-   if(b.vz<0&&(!f.foul||NightPlayers.insideFoul(this.park,b.x,b.y)))samples.push({x:b.x,y:b.y,z:b.z,t});
+   if(b.vz<0&&(fairPosition(b)||NightPlayers.insideFoul(this.park,b.x,b.y)))samples.push({x:b.x,y:b.y,z:b.z,t});
   }
   let routine=null,special=null,fallback=null;
   f.fielders.forEach((p,i)=>{
@@ -1917,9 +1952,10 @@ window.NightGame=class NightGame{
  }
  predictLanding(initial){
   const b={...initial};
-  for(let i=1;i<=1600;i++){
-   moveBattedBall(b,.01,this.windVector(),this.park);
-   if(b.bounces)return{x:b.x,y:b.y,time:i*.01};
+  const step=b.physicsV302?1/120:.01;
+  for(let i=1;i<=Math.round(16/step);i++){
+   moveBattedBall(b,step,this.windVector(),this.park);
+   if(b.bounces)return{x:b.x,y:b.y,time:i*step};
   }
   return{x:b.x,y:b.y,time:16};
  }
@@ -1936,7 +1972,7 @@ window.NightGame=class NightGame{
      if(eta<=t+.04&&(!best||eta<best.eta))best={x:b.x,y:b.y,index,t,eta};
     });
    }
-   if(!best)for(let j=0;j<6;j++)moveBattedBall(b,1/60,wind,this.park);
+   if(!best)for(let j=0;j<(b.physicsV302?12:6);j++)moveBattedBall(b,b.physicsV302?1/120:1/60,wind,this.park);
   }
   if(!best){for(let index=0;index<f.fielders.length;index++){const p=f.fielders[index],eta=fielderETA(p,b,chaseSpeed(p,index,b),p.reach)+Math.max(0,Math.max(p.reaction,p.recoverAt??0)-f.elapsed);if(!best||eta<best.eta)best={x:b.x,y:b.y,index,t:Math.max(3.6,eta),eta};}}
   return f.groundRead={...best,at:f.elapsed+best.t,until:f.elapsed+.12};
@@ -1983,7 +2019,7 @@ window.NightGame=class NightGame{
  }
  updateLiveHitMusic(){
   const f=this.field,m=f.manual;
-  if(!this.inMatch||!m||f.resolved||f.hitMusicPlayed||f.overFence||!f.ball.bounces||m.fly||this.outs>=this.outsNeeded)return;
+  if(!this.inMatch||!m||f.resolved||f.foul||f.fairStatus==='pending'||f.hitMusicPlayed||f.overFence||!f.ball.bounces||m.fly||this.outs>=this.outsNeeded)return;
   if(f.runners.find(r=>r.batter).furthest<1||m.outs.some(o=>o.type==='force'))return;
   // An outstanding force on another runner can still turn safe arrival into a fielder's choice.
   if(f.runners.some(r=>!r.out&&!r.scored&&this.manualForceBase(r)))return;
@@ -2143,6 +2179,7 @@ window.NightGame=class NightGame{
    return;
   }
   if(this.derby?.festival&&!f.foul){const fs=this.derby.festival;f.festivalContacts??=[];NightFestival.scan(fs,f.festivalContacts,b,f.elapsed,f.festivalTargets);if(NightFestival.special(fs)==='multi'){if(!f.festivalGhosts){f.festivalGhosts=[-.22,.22].map(a=>({...b,vx:b.vx*Math.cos(a)+b.vy*Math.sin(a),vy:b.vy*Math.cos(a)-b.vx*Math.sin(a)}));}for(const ghost of f.festivalGhosts){moveBattedBall(ghost,dt,this.windVector(),this.park);if(Math.abs(Math.atan2(ghost.x,ghost.y))<=Math.PI/4)NightFestival.scan(fs,f.festivalContacts,ghost,f.elapsed,f.festivalTargets);}}}
+  const prevBall={x:b.x,y:b.y,z:b.z,bounces:b.bounces};
   if(moveBattedBall(b,dt,this.windVector(),this.park)&&b.bounces<=2){
    // Irregular hop (v107 physics): ~3% of infield grounders kick sideways
    // or hop on their first bounce. Small enough that the fielder's cached
@@ -2154,9 +2191,25 @@ window.NightGame=class NightGame{
    this.emit('sound','bounce');
   }
   const travel=Math.hypot(b.x,b.y);f.maxTravel=Math.max(f.maxTravel,travel);this.hit.distance=Math.round(f.maxTravel);
+  const pending=f.fairStatus==='pending',baseY=19.4;
+  const pole=pending&&!prevBall.bounces?poleContact302(this.park,prevBall,b):null;
+  const crossing=pending&&!pole?fenceCross302(this.park,prevBall,b):null;
+  if(pole){markFair302(f,'fair');f.overFence=true;f.maxTravel=Math.max(f.maxTravel,Math.hypot(pole.x,pole.y));}
+  else if(crossing&&!prevBall.bounces){markFair302(f,fairPosition(crossing)?'fair':'foul');}
+  else if(pending&&b.bounces){const decision=groundFairDecision302(b,baseY);if(decision)markFair302(f,decision);}
+  if(f.fairStatus==='foul'){
+   if(this.derby){f.derbyLanding={x:b.x,y:b.y};this.finishDerbyBall(false);}
+   else this.finishBall('foul');
+   return;
+  }
+  if(f.fairStatus==='pending'&&!fairPosition(b)&&!NightPlayers.insideFoul(this.park,b.x,b.y)){
+   markFair302(f,'foul');if(this.derby)this.finishDerbyBall(false);else this.finishBall('foul');return;
+  }
   const angle=Math.atan2(b.x,b.y),wall=NightPlayers.wallDistance(this.park,angle);
-  if(!f.foul&&!f.overFence&&travel>=wall){
-   const clearsWall=!f.wallHit&&b.z>NightPlayers.fenceHeight(this.park,angle);
+  if(!f.overFence&&(f.fairStatus?fairPosition(crossing||b):!f.foul)&&(crossing||travel>=wall)){
+   if(f.fairStatus==='pending')markFair302(f,'fair');
+   const crossingAngle=crossing?Math.atan2(crossing.x,crossing.y):angle;
+   const clearsWall=!f.wallHit&&(crossing?.z??b.z)>NightPlayers.fenceHeight(this.park,crossingAngle);
    if(clearsWall&&b.bounces&&!this.derby){f.groundRule=true;this.finishBall('double');return;}
    if(clearsWall&&!b.bounces){if(this.tryRobbery(wall,angle))return;f.overFence=true;}
    else{
@@ -2182,7 +2235,7 @@ window.NightGame=class NightGame{
       // during the result, but do not spend seconds watching harmless rolls.
       // Only obviously foul airborne balls may be called before first bounce;
       // use the already-computed physical landing for their spray chart.
-      if(!f.overFence&&f.foul&&!b.bounces&&f.elapsed>=1.15&&Math.abs(Math.atan2(b.x,b.y))>Math.PI/4+.13){
+      if(!f.fairStatus&&!f.overFence&&f.foul&&!b.bounces&&f.elapsed>=1.15&&Math.abs(Math.atan2(b.x,b.y))>Math.PI/4+.13){
        f.derbyLanding={x:f.landing.x,y:f.landing.y};this.finishDerbyBall(false);return;
       }
       if(!f.overFence&&b.bounces>0){
@@ -2193,7 +2246,7 @@ window.NightGame=class NightGame{
     }else if(b.bounces>0)this.finishDerbyBall(f.overFence);
     return;
    }
-  if(f.foul&&(b.bounces>0||(this.park.custom&&!NightPlayers.insideFoul(this.park,b.x,b.y)))){this.finishBall('foul');return;}
+  if(!f.fairStatus&&f.foul&&(b.bounces>0||(this.park.custom&&!NightPlayers.insideFoul(this.park,b.x,b.y)))){this.finishBall('foul');return;}
   if(f.elapsed>FIELD_READ_DELAY){
    const grounded=b.bounces>0||f.wallHit;
    const target=grounded?this.readGroundBall():f.landing;
@@ -2225,6 +2278,7 @@ window.NightGame=class NightGame{
      const gap=NightPlayers.wallDistance(this.park,Math.atan2(b.x,b.y))-Math.hypot(b.x,b.y);
      const special=catchKind!=='catch'?catchKind:!f.foul&&i>=6&&gap>=0&&gap<2.3&&Math.hypot(p.x-p.startX,p.y-p.startY)>10&&(distance>catchReach(p)*.65||b.z>1.65)?'wall':null;
      if(special&&catchKind!=='catch'&&!this.specialAttempt(i,special,1+Math.max(0,distance-catchReach(p))*.6))continue;
+     if(f.fairStatus==='pending')markFair302(f,fairPosition(b)?'fair':'foul');
      if(f.manual&&!f.foul&&this.dropFly(i))return;
      this.fieldingAction(i,special||catchKind);
      if(special)this.markGreat(i,special,true);
@@ -2232,6 +2286,8 @@ window.NightGame=class NightGame{
     }
     const diveStop=grounded&&!normalGround&&target.at-f.elapsed>.15&&!f.buntResult&&!f.foul&&i===f.chaser&&i>=2&&i<6&&b.z<.65&&distance>p.reach&&distance<=p.reach+.65*athleticReach(p)&&Math.hypot(b.vx,b.vy)>13&&this.specialAttempt(i,'stop',1.2);
     if(grounded&&b.z<1.3&&(distance<=p.reach||diveStop)){
+     if(f.fairStatus==='pending')markFair302(f,fairPosition(b)?'fair':'foul');
+     if(f.foul&&f.fairStatus){this.finishBall('foul');return;}
      if(f.manual&&!f.foul){
       if(!this.bobbleGrounder(i)){this.fieldingAction(i,diveStop?'stop':'pickup');if(diveStop)this.markGreat(i,'stop');this.secureManualBall(i);}
       return;
@@ -2256,6 +2312,7 @@ window.NightGame=class NightGame{
    }
   }
   f.trail.push({x:b.x,y:b.y,z:b.z});if(f.trail.length>14)f.trail.shift();
+  if(f.fairStatus==='pending'&&f.elapsed>18){markFair302(f,fairPosition(b)?'fair':'foul');if(f.foul){this.finishBall('foul');return;}}
   if(f.manual){if(f.elapsed>25&&!f.manual.secured&&!f.slowBall){f.slowBall=true;b.vx=0;b.vy=0;b.z=0;b.bounces=Math.max(1,b.bounces);f.groundRead=null;}return;}
   if(f.elapsed>18){if(f.buntResult){this.finishBall(f.buntResult);return;}if(f.foul)this.finishBall('foul');else this.finishBall(travel>90?'triple':travel>55?'double':'single');}
  }
@@ -2362,7 +2419,7 @@ window.NightGame=class NightGame{
   return !!this.field?.manual?.userControlled&&(this.mode!=='career-bat'||id===this.career?.playerId&&this.field.runners.some(r=>r.id===id&&r.batter));
  }
  get manualPlay(){
-  return !!(this.field?.manual?.userControlled&&!this.umpireMode&&!this.field.resolved&&this.phase==='field'&&!this.defending&&
+  return !!(this.field?.manual?.userControlled&&!this.field.foul&&!this.umpireMode&&!this.field.resolved&&this.phase==='field'&&!this.defending&&
    (this.mode!=='career-bat'||this.field.runners.some(r=>!r.out&&!r.scored&&this.canControlRunner(r.id))));
  }
  setRunningMode(manual){
@@ -2942,12 +2999,12 @@ window.NightGame=class NightGame{
   this.derbyTransition=null;this.setPhase('intro');this.notify();return true;
  }
  finishBall(kind){
-  const f=this.field;if(f.resolved)return;if(f.manual&&(kind==='hr'||kind==='foul'||f.groundRule)){f.manual=null;for(const r of f.runners){r.target=undefined;r.out=false;}}if(['sacrifice','buntout','buntsingle','doubleplay','forceout'].includes(kind)){this.finishSmallBall(kind);return;}const originalAdvance={single:1,double:2,triple:3,hr:4}[kind];if(originalAdvance&&originalAdvance<4)kind=['','single','double','triple'][this.hitAdvance(originalAdvance)];if(kind==='flyout')this.emit('sound','catch');f.resolved=true;f.outcome=kind;const advance={single:1,double:2,triple:3,hr:4}[kind]||0;
+  const f=this.field;if(f.resolved)return;if(f.manual&&(kind==='hr'||kind==='foul'||f.groundRule||kind==='flyout'&&f.foul)){f.manual=null;for(const r of f.runners){r.target=undefined;r.out=false;}}if(['sacrifice','buntout','buntsingle','doubleplay','forceout'].includes(kind)){this.finishSmallBall(kind);return;}const originalAdvance={single:1,double:2,triple:3,hr:4}[kind];if(originalAdvance&&originalAdvance<4)kind=['','single','double','triple'][this.hitAdvance(originalAdvance)];if(kind==='flyout')this.emit('sound','catch');f.resolved=true;f.outcome=kind;const advance={single:1,double:2,triple:3,hr:4}[kind]||0;
   const thirdOut=['flyout','groundout'].includes(kind)&&(f.outsAtContact??this.outs)===this.outsNeeded-1;
   f.runners.forEach(r=>{r.target=advance?Math.min(4,r.start+advance):thirdOut?r.progress:r.start;if(!advance&&r.batter)r.out=true;r.running=false;});this.hit.kind=kind;
   const distance=Math.round(f.maxTravel),out=kind==='flyout'||kind==='groundout';let runs=0;const leadBefore=this.battingScore-(this.side==='home'?this.awayScore:this.homeScore);
   if(kind==='foul'){
-   f.foulMotionRemaining=.85;for(const p of f.fielders){p.running=false;p.moveSpeed=0;}
+   f.foul=true;if(f.fairStatus)f.fairStatus='foul';f.foulMotionRemaining=.85;for(const p of f.fielders){p.running=false;p.moveSpeed=0;}
    this.emit('cue','foul');this.emit('sound','foul');this.steal=false;if(this.inMatch)this.strikes=Math.min(2,this.strikes+1);this.completePitch('foul');this.message('FOUL','ファウル',this.strikes===2?'2ストライク。もう一度。':'次の1球へ。');
   }else{
    if(!this.defending){if(!out){this.session.hits++;this.session.maxDistance=Math.max(this.session.maxDistance,distance);}if(kind==='hr')this.session.hr++;}
