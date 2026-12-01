@@ -67,3 +67,39 @@ try{
  assert.equal(sounds,4);g.phase='result';renderRunnerMap(el,g);assert(controls.hidden);
  delete global.document;console.log('PASS v304: diamond touch targets, active selection, replay/network lock and phase cleanup');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+// v306: exercise the actual HUD handler (including switching and deselection)
+// against game state, plus the guest's absolute alignment messages.
+{
+ const source=fs.readFileSync(path.join(root,'dist/app.js'),'utf8'),html=fs.readFileSync(path.join(root,'dist/index.html'),'utf8');
+ const markup=html.match(/<div id="defense-shifts".*?<\/div>/s)[0];
+ const buttons=[...markup.matchAll(/data-alignment="([^"]+)" aria-pressed="([^"]+)">([^<]+)<\/button>/g)].map(([,alignment,pressed,label])=>({dataset:{alignment},pressed,label,setAttribute(k,v){if(k==='aria-pressed')this.pressed=v;}}));
+ assert.deepEqual(buttons.map(b=>b.dataset.alignment),['deep','in','double']);assert.equal(buttons[0].label,'長打警戒');assert(buttons.every(b=>b.pressed==='false'));
+ let handler,blocked=false,taps=0,ticks=0,modalHtml='';
+ const el={hidden:true,querySelectorAll:()=>buttons,addEventListener:(type,fn)=>{assert.equal(type,'click');handler=fn;}};
+ const ctx=vm.createContext({game:game(),$:id=>{assert.equal(id,'defense-shifts');return el;},review:{playback:false},onlineInputBlocked:()=>blocked,sound:()=>taps++,onlineMatchActive:()=>true,online:{role:'host'},onlineTick:()=>ticks++,onlineOwnsMenu:()=>true,modalTitle:()=>'',modal:s=>{modalHtml=s;}});
+ vm.runInContext(source.slice(source.indexOf(' function nextDefenseAlignment('),source.indexOf(' function updateRunningUI(')),ctx);
+ vm.runInContext(source.slice(source.indexOf(' function tacticsModal('),source.indexOf('\n',source.indexOf(' function tacticsModal('))),ctx);
+ const update=()=>ctx.updateDefenseShifts(ctx.game),click=i=>handler({target:{closest:()=>buttons[i]}}),pressed=()=>buttons.map(b=>b.pressed==='true'),normal=ctx.game.defensiveFieldPositions;
+ update();assert(!el.hidden);assert.deepEqual(pressed(),[false,false,false]);
+ click(0);assert.equal(ctx.game.defense,'deep');assert.deepEqual(pressed(),[true,false,false]);
+ for(let i=6;i<9;i++)assert.equal(ctx.game.defensiveFieldPositions[i][2],normal[i][2]+10);
+ assert.deepEqual(ctx.game.defensiveFieldPositions.slice(0,6),normal.slice(0,6));
+ click(0);assert.equal(ctx.game.defense,'normal');assert.deepEqual(pressed(),[false,false,false]);assert.deepEqual(ctx.game.defensiveFieldPositions,normal);
+ click(1);assert.deepEqual(pressed(),[false,true,false]);click(2);assert.deepEqual(pressed(),[false,false,true]);click(2);assert.deepEqual(pressed(),[false,false,false]);
+ assert.equal(taps,5);assert.equal(ticks,5);
+ blocked=true;update();assert(el.hidden);click(0);assert.equal(ctx.game.defense,'normal');blocked=false;
+ ctx.tacticsModal();assert(!modalHtml.includes('data-defense="normal"'));assert.equal((modalHtml.match(/data-defense="[^"]+" aria-pressed="false"/g)||[]).length,3);
+ ctx.game.defense=ctx.nextDefenseAlignment(ctx.game,'deep');ctx.tacticsModal();assert(modalHtml.includes('data-defense="deep" aria-pressed="true"'));
+ ctx.game.defense=ctx.nextDefenseAlignment(ctx.game,'deep');ctx.tacticsModal();assert.equal((modalHtml.match(/data-defense="[^"]+" aria-pressed="false"/g)||[]).length,3);
+ // Guest clicks send explicit values, which can safely be applied repeatedly
+ // by the host without toggling the host state a second time.
+ ctx.game=game();ctx.game.mirror=true;ctx.online.role='guest';const packets=[];ctx.game.mirrorSend=m=>{packets.push(m);return true;};
+ update();click(0);click(0);click(1);click(2);click(2);
+ assert.deepEqual(packets.map(p=>p.alignment),['deep','normal','in','double','normal']);
+ const host=game({remoteSide:'away'});host.half='bottom';host.remotePitching=true;
+ for(const p of packets){assert(host.setDefenseAlignment(p.alignment,true));assert(host.setDefenseAlignment(p.alignment,true));assert.equal(host.activeDefenseAlignment,p.alignment);}
+ assert.equal(host.activeDefenseAlignment,'normal');
+ ctx.game.mirrorSend=()=>false;click(0);assert.equal(ctx.game.defense,'normal');assert.deepEqual(pressed(),[false,false,false]);
+ console.log('PASS v306: initial unselected, deep placement, toggle/switch, tactics menu, input lock and idempotent guest-to-host alignment');
+}
