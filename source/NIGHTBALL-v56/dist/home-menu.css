@@ -678,3 +678,275 @@ body:has(.stadium-menu:not([hidden])) {
   border-radius: 50%;
   background: #f64a5c;
 }
+
+/* Home only: use the visible viewport rather than stacking width-based
+   minimum heights. The grids share the available height, including when
+   a saved match adds the resume button. Other screens keep their scrolling. */
+html:has(#home:not([hidden])),
+body:has(#home:not([hidden])) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body:has(#home:not([hidden])) {
+  height: 100vh;
+  height: 100dvh;
+  padding: 0;
+}
+
+.app:has(> #home:not([hidden])) {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  --home-header: clamp(32px, 6dvh, 48px);
+}
+
+.app:has(> #home:not([hidden])) > .topbar {
+  flex: 0 0 auto;
+  padding-left: max(clamp(12px, 4vw, 25px), env(safe-area-inset-left));
+  padding-right: max(clamp(12px, 4vw, 25px), env(safe-area-inset-right));
+}
+
+.app:has(> #home:not([hidden])) .topbar .icon-button {
+  width: min(40px, var(--home-header));
+  height: min(40px, var(--home-header));
+}
+
+.app #home:not([hidden]) {
+  --home-unit: min(1vw, 5.4px, .54dvh);
+  --home-gap: clamp(3px, calc(var(--home-unit) * 1.8), 12px);
+  flex: 1 1 0;
+  min-height: 0;
+  height: 0;
+}
+
+.app #home .menu-hero {
+  flex: 0 1 clamp(48px, 15dvh, 173px);
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app #home .menu-hero h1 {
+  height: 86%;
+  display: flex;
+  align-items: center;
+}
+
+.app #home .menu-hero h1 .nightball-logo {
+  max-height: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.app #home .menu-content {
+  flex: 1 1 0;
+  height: 0;
+  min-height: 0;
+  margin: 0 auto;
+  justify-content: space-between;
+  gap: var(--home-gap);
+  padding: var(--home-gap) max(var(--home-gap), env(safe-area-inset-right))
+    max(var(--home-gap), env(safe-area-inset-bottom)) max(var(--home-gap), env(safe-area-inset-left));
+}
+
+.app #home .menu-content > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+.app #home .menu-resume {
+  flex: 0 1 clamp(26px, calc(var(--home-unit) * 10.8), 42px);
+  min-height: 0;
+  margin: 0 auto;
+  padding-block: 2px;
+}
+
+.app #home .menu-modes {
+  flex: 2.65 1 0;
+  max-height: calc(min(50vw, 270px) + var(--home-gap));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--home-gap);
+}
+
+.app #home .menu-card {
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.app #home .menu-card strong {
+  font-size: clamp(11px, calc(var(--home-unit) * 5.45), 38px);
+}
+
+.app #home .menu-match strong {
+  font-size: clamp(16px, calc(var(--home-unit) * 7.7), 49px);
+}
+
+.app #home .menu-online strong {
+  font-size: clamp(9px, calc(var(--home-unit) * 4.2), 27px);
+}
+
+.app #home .menu-career strong {
+  font-size: clamp(10px, calc(var(--home-unit) * 4.6), 31px);
+}
+
+.app #home .menu-chevron {
+  width: clamp(12px, calc(var(--home-unit) * 5.2), 31px);
+}
+
+.app #home .menu-training {
+  flex: 1 1 0;
+  max-height: 100px;
+  gap: calc(var(--home-gap) * .65);
+  padding: calc(var(--home-gap) * .65);
+}
+
+.app #home .menu-training-label {
+  font-size: clamp(7px, calc(var(--home-unit) * 3), 20px);
+}
+
+.app #home .menu-mini {
+  height: 100%;
+  min-height: 0;
+  gap: clamp(0px, calc(var(--home-unit) * .5), 3px);
+  padding: 1px;
+}
+
+.app #home :is(.menu-mini, .menu-utilities) svg {
+  width: clamp(11px, calc(var(--home-unit) * 5.05), 31px);
+  height: clamp(11px, calc(var(--home-unit) * 5.05), 31px);
+  max-height: 55%;
+  flex-shrink: 1;
+}
+
+.app #home .menu-mini strong {
+  font-size: clamp(7px, calc(var(--home-unit) * 2.55), 16px);
+  line-height: 1.08;
+}
+
+.app #home .menu-other {
+  flex: 2.55 1 0;
+  max-height: 230px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 2px 3px 1px;
+}
+
+.app #home .menu-other h2 {
+  font-size: clamp(8px, calc(var(--home-unit) * 3), 17px);
+  margin-bottom: calc(var(--home-gap) * .5);
+}
+
+.app #home .menu-other-grid {
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: calc(var(--home-gap) * .72);
+}
+
+.app #home .menu-other-grid .menu-mini {
+  height: 100%;
+}
+
+.app #home .menu-notices {
+  flex: .93 1 0;
+  max-height: 86px;
+  margin: 0;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) clamp(8px, calc(var(--home-unit) * 3.5), 19px);
+}
+
+.app #home .notice-card {
+  min-height: 0;
+  padding-block: 1px;
+}
+
+.app #home .notice-label {
+  font-size: clamp(6px, calc(var(--home-unit) * 1.62), 10px);
+}
+
+.app #home .notice-card strong {
+  font-size: clamp(8px, calc(var(--home-unit) * 2.95), 18px);
+}
+
+.app #home .notice-card small {
+  font-size: clamp(6px, calc(var(--home-unit) * 2.15), 12px);
+}
+
+.app #home .notice-pages button {
+  min-height: 0;
+}
+
+.app #home #utility-nav-home {
+  flex: .97 1 0;
+  max-height: 89px;
+  min-height: 0;
+}
+
+.app #home .menu-utilities {
+  height: 100%;
+  min-height: 0;
+  gap: calc(var(--home-gap) * .6);
+  padding: calc(var(--home-gap) * .6);
+}
+
+.app #home .menu-utilities > button {
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1px;
+  padding: 1px;
+}
+
+.app #home .menu-utilities svg {
+  max-height: 100%;
+}
+
+.app #home .menu-utilities span {
+  font-size: clamp(7px, calc(var(--home-unit) * 2.55), 16px);
+}
+
+/* Wide, short viewports (landscape phones, tablets and small desktop
+   windows): use the horizontal space instead of crushing the portrait stack. */
+@media (orientation: landscape) and (min-width: 480px) {
+  .app:has(> #home:not([hidden])) {
+    width: min(100%, 920px);
+  }
+
+  .app #home:not([hidden]) {
+    --home-unit: min(.5vw, 4.6px, 1dvh);
+  }
+
+  .app #home .menu-hero {
+    flex-basis: clamp(36px, 14dvh, 130px);
+  }
+
+  .app #home .menu-content {
+    display: grid;
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, .36fr) minmax(0, .33fr);
+    grid-template-areas: "modes other" "training notices" "utilities utilities";
+  }
+
+  .app #home .menu-content:has(> .menu-resume:not([hidden])) {
+    grid-template-rows: minmax(0, .25fr) minmax(0, 1fr) minmax(0, .36fr) minmax(0, .33fr);
+    grid-template-areas: "resume resume" "modes other" "training notices" "utilities utilities";
+  }
+
+  .app #home .menu-resume { grid-area: resume; height: 100%; }
+  .app #home .menu-modes { grid-area: modes; }
+  .app #home .menu-training { grid-area: training; }
+  .app #home .menu-other { grid-area: other; }
+  .app #home .menu-notices { grid-area: notices; }
+  .app #home #utility-nav-home { grid-area: utilities; }
+
+  .app #home .menu-content > * {
+    max-height: none;
+  }
+
+  .app #home .menu-hero h1 {
+    width: min(40%, 300px);
+  }
+}
