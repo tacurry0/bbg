@@ -16,11 +16,11 @@ const BROTHERS_HIT='preset:ctbc-brothers-hit';
 const HIT_DUCK_GAIN=.10,HIT_DUCK_TIME=.25;
 const MOMONGA_ID='custom-team-momonga',MOMONGA_CHEER='preset:momonga-cheer';
 export const CHARACTER_RUN_DELAY=.45; // Web Audio seconds, independent of game/replay speed.
-export const CHARACTER_SOUNDS=Object.freeze({[MOMONGA_ID]:Object.freeze({run:'preset:momonga-run',success:'preset:momonga-success',out:'preset:momonga-out',ground:'preset:momonga-ground',fly:'preset:momonga-fly',praise:'preset:momonga-praise',score:'preset:momonga-score'})});
+export const CHARACTER_SOUNDS=Object.freeze({[MOMONGA_ID]:Object.freeze({run:'preset:momonga-run',success:'preset:momonga-success',out:'preset:momonga-out',ground:'preset:momonga-ground',fly:'preset:momonga-fly',praise:'preset:momonga-praise',score:'preset:momonga-score',oi1:'preset:momonga-oi1',oi2:'preset:momonga-oi2',hitallowed:'preset:momonga-gee',gue:'preset:momonga-gue'})});
 // The quieter Momonga clips have ample peak headroom; boost only their
 // character-voice playback, without changing the volume slider or other tracks.
 const CHARACTER_GAIN=Object.freeze({"preset:momonga-run":1.6,"preset:momonga-success":1.6,"preset:momonga-praise":1.6});
-const recordings={ [NPB_TAIKO]:'npb-taiko.mp3',[BROTHERS_HIT]:'ctbc-brothers-hit.mp3',[MOMONGA_CHEER]:'momonga-cheer.mp3','preset:momonga-run':'momonga-run.mp3','preset:momonga-success':'momonga-success.mp3','preset:momonga-out':'momonga-out.mp3','preset:momonga-ground':'momonga-ground.mp3','preset:momonga-fly':'momonga-fly.mp3','preset:momonga-praise':'momonga-praise.mp3','preset:momonga-score':'momonga-score.mp3' };
+const recordings={ [NPB_TAIKO]:'npb-taiko.mp3',[BROTHERS_HIT]:'ctbc-brothers-hit.mp3',[MOMONGA_CHEER]:'momonga-cheer.mp3','preset:momonga-run':'momonga-run.mp3','preset:momonga-success':'momonga-success.mp3','preset:momonga-out':'momonga-out.mp3','preset:momonga-ground':'momonga-ground.mp3','preset:momonga-fly':'momonga-fly.mp3','preset:momonga-praise':'momonga-praise.mp3','preset:momonga-score':'momonga-score.mp3','preset:momonga-oi1':'momonga-oi1.mp3','preset:momonga-oi2':'momonga-oi2.mp3','preset:momonga-gee':'momonga-gee.mp3','preset:momonga-gue':'momonga-gue.mp3' };
 export const PRESETS=[{id:NPB_TAIKO,name:'NPB 太鼓応援'},{id:BROTHERS_HIT,name:'我們兄弟（安打）'},{id:MOMONGA_CHEER,name:'モモンガ応援歌'},...brass.map(({id,name})=>({id:'preset:'+id,name}))];
 // No ordinary league or career batting song is assigned automatically. Imported and
 // explicitly assigned songs still work; the ambient crowd and result cues
@@ -196,7 +196,7 @@ export class BallparkMusic{
    this.preloadedCharacter.add(id);for(const track of [defaultTeamCheer(id),...Object.values(CHARACTER_SOUNDS[id])])if(track&&!this.buffers.has(track))void this.buffer(track);
   }
  }
- characterVoice(game,{side,clubId,kinds}={}){
+ characterVoice(game,{side,clubId,kinds,variants}={}){
   const profile=CHARACTER_SOUNDS[clubId];
   if(!profile||game!==this.game||game.teams[side]?.id!==clubId||!this.enabled||!this.pageActive||!this.characterEnabled||!this.characterVolume||!Array.isArray(kinds)||!this.audio.context)return;
   const valid=[...new Set(kinds)].filter(k=>Object.hasOwn(profile,k));
@@ -204,7 +204,11 @@ export class BallparkMusic{
   // Never cut off a character call already playing (or scheduled).
   // Delaying the running call by one beat also leaves the bat crack clear.
   const now=this.audio.context.currentTime;
-  this.voiceQueue.push(...valid.map(k=>({id:profile[k],notBefore:now+(k==='run'?CHARACTER_RUN_DELAY:0)})));
+  this.voiceQueue.push(...valid.map(k=>{
+   const variant=variants?.[k];
+   const allowed=((k==='ground'||k==='fly')&&(variant==='oi1'||variant==='oi2'))||(k==='out'&&variant==='gue');
+   return {id:profile[allowed?variant:k],notBefore:now+(k==='run'?CHARACTER_RUN_DELAY:0)};
+  }));
   if(!this.slots.character)this.nextCharacterVoice(this.voiceEpoch);
  }
  async nextCharacterVoice(epoch){

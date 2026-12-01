@@ -1099,10 +1099,34 @@ window.NightGame=class NightGame{
  notify(){this.emit('update',this);}
  // Emit only authoritative live events. Replays render snapshots, not events.
  // Explicit ownership keeps the attacking and defending reactions separate.
+ // Voice choices have their own RNG, so they never change pitch/fielding odds.
+ characterVoiceRoll(){
+  let seed=this._characterVoiceSeed;
+  if(!seed){
+   seed=2166136261;
+   for(const c of String(this.conditionSeed||'momonga'))seed=Math.imul(seed^c.charCodeAt(0),16777619);
+   if(!seed)seed=0x6d2b79f5;
+  }
+  seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;
+  this._characterVoiceSeed=seed>>>0;
+  return this._characterVoiceSeed/4294967296;
+ }
  characterVoiceFor(side,...kinds){
   const club=this.teams[side];
   if(this.mirror||this.fastForward||club?.id!=='custom-team-momonga'||!kinds.length)return;
-  this.emit('character-voice',{side,clubId:club.id,kinds});
+  // Choose clips once on the authoritative game; guests replay the same choice.
+  // Retain semantic kinds for consumers and default/legacy events.
+  const variants={},semantic=[...new Set(kinds)].map(kind=>{
+   if(kind==='ground'||kind==='fly'){
+    const roll=this.characterVoiceRoll();
+    if(roll>=.6)variants[kind]=roll<.8?'oi1':'oi2';
+   }else if(kind==='strikeout'||kind==='doubleplay'){
+    if(this.characterVoiceRoll()<.5)variants.out='gue';
+    return 'out';
+   }
+   return kind;
+  });
+  this.emit('character-voice',{side,clubId:club.id,kinds:semantic,...(Object.keys(variants).length?{variants}:{})});
  }
  characterVoice(...kinds){this.characterVoiceFor(this.side,...kinds);}
  characterDefenseVoice(...kinds){
@@ -1113,8 +1137,12 @@ window.NightGame=class NightGame{
   // A scoring play is celebrated once, after the hit/out reaction. Review
   // can overturn a provisional call, so only committed outs earn praise.
   if(f?.characterScored)kinds.push('score');
-  this.characterVoice(...kinds);
-  if(f&&this.outs>(f.outsAtContact??this.outs))this.characterDefenseVoice('praise');
+  const fieldOuts=f?this.outs-(f.outsAtContact??this.outs):0;
+  this.characterVoice(...kinds.map(k=>k==='out'&&fieldOuts>=2?'doubleplay':k));
+  const defense=[];
+  if(['single','double','triple','hr','buntsingle'].includes(f?.outcome))defense.push('hitallowed');
+  if(fieldOuts>0)defense.push('praise');
+  if(defense.length)this.characterDefenseVoice(...defense);
  }
  setPhase(p){if(p!=='result')this.umpireReveal=null;this.phase=p;this.phaseTime=0;}
  get homeRunRunning(){
@@ -1676,6 +1704,7 @@ window.NightGame=class NightGame{
   const chance=clamp((74-(this.pitcher.control||70))*.00045,0,.008);
   if(Math.random()>=chance)return false;
   this.completePitch('hbp');
+  this.characterVoice('gue');
   const before=this.battingScore;
   this.walk();this.endAtBat('hbp',this.battingScore-before);this.resetCount();
   this.message('HIT BY PITCH','死球','打者は一塁へ');this.checkEnd();this.emit('sound','ball');this.setPhase('result');this.notify();
@@ -3423,7 +3452,7 @@ window.NightGame=class NightGame{
   const f=this.field,actor=f?.fielders?.[f?.manual?.holder??f?.throw?.receiver??f?.chaser];
   this.emit('music-result',{kind,player:player??(actor?this.fielder(actor.name).id:null),side:this.side==='home'?'away':'home',thirdOut:this.outs===this.outsNeeded});
   // Batted-ball outs are emitted with the final result, after any review.
-  if(kind==='strikeout'||kind==='caughtstealing'){this.characterVoice('out');this.characterDefenseVoice('praise');}
+  if(kind==='strikeout'||kind==='caughtstealing'){this.characterVoice(kind==='strikeout'?'strikeout':'out');this.characterDefenseVoice('praise');}
  }
  resetCount(){if(this.variantRules?.fullCount){this.balls=2;this.strikes=2;}else{this.balls=0;this.strikes=0;}}
  pitcherForSide(side){return this.pitchingStaff[side][side===this.userSide?this.homePitcherIndex:this.awayPitcherIndex];}
