@@ -11,8 +11,8 @@ function geometry(pos,idx,uv){const g=new T.BufferGeometry();g.setAttribute('pos
 // cheek width, limbs and head/body ratio remain fixed.
 function rounded(points){const out=[];for(let i=0;i<points.length;i++){const a=points[(i+points.length-1)%points.length],b=points[i],c=points[(i+1)%points.length];const lerp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];out.push(lerp(b,a,.12),b,lerp(b,c,.12));}return out;}
 export function sculptYosi(type,segments=80,rings=56){
- const d=REFERENCE[type],outline=rounded(parsePoints(d.s)),points=outline.map(p=>new T.Vector2(...p)),n=points.length;
- let tri=T.ShapeUtils.triangulateShape(points,[]);const boundary=new Set(Array.from({length:n},(_,i)=>[Math.min(i,(i+1)%n),Math.max(i,(i+1)%n)].join('/')));
+ const d=REFERENCE[type],outline=parsePoints(d.s),points=outline.map(p=>new T.Vector2(...p));
+ let tri=T.ShapeUtils.triangulateShape(points,[]);const count=new Map();for(const t of tri)for(let i=0;i<3;i++){const a=t[i],b=t[(i+1)%3],k=[Math.min(a,b),Math.max(a,b)].join('/');count.set(k,(count.get(k)||0)+1);}const boundary=new Set([...count].filter(([,v])=>v===1).map(([k])=>k));
  // Refine triangles with shared midpoints, retaining an exact boundary.
  // Recompute thickness from actual distance to the source outline.
  const levels=segments<60?2:3;
@@ -49,7 +49,7 @@ export function buildYosi(r,p,m,type){
  const tail=new T.Group();tail.name='yosi-tail';root.add(tail);
  // Back illustration preserves the exact tail mark; shallow tail volume
  // sits behind the skin instead of changing the front silhouette.
- if(d.tail&&type!=='cat'&&type!=='pig'){const [x,y,w]=d.tail,z=-.12;const q=r.ellipsoid(tail,[Math.max(8,w)*SCALE,Math.max(9,w)*SCALE,.055],[X(x),Y(y),z],a.fur,true);q.name='yosi-rear-tail-volume';q.visible=false;}
+ if(d.tail&&(type==='rabbit'||type==='bear')){const [x,y,w]=d.tail,dist=distance(x,y,a.shape.outline),t=Math.min(1,dist/d.depth),z=-Math.sqrt(t*(2-t))*d.depth*SCALE*.93;const g=new T.SphereGeometry(1,32,20),pos=g.attributes.position;for(let i=0;i<pos.count;i++){const xx=pos.getX(i),yy=pos.getY(i),zz=pos.getZ(i),q=1+.085*Math.cos(7*Math.atan2(yy,xx))*(1-zz*zz);pos.setXYZ(i,xx*q,yy*q,zz);}g.computeVertexNormals();const q=r.mesh(g,a.fur,tail);q.scale.set(w*SCALE,w*SCALE,.055);q.position.set(X(x),Y(y),z-.016);q.name='yosi-rear-tail-volume';q.castShadow=true;if(!r.gl.isSoftwareRenderer){const ink=new T.MeshBasicMaterial({color:0x111111,side:T.BackSide}),edge=r.mesh(g,ink,q);edge.scale.setScalar(1.045);}}
  root.visible=false;return {root,face,rear,tail,ears:[],full,initial,groups,rig,last:null,expressions:{neutral:true}};
 }
 export function syncYosiPose(p){if(!p.isYosi)return;const y=p.mochiParts?.yosiParts?.[p.yosiType];if(!y)return;const a=y.rig.arm,f=y.rig.foot,targets=[...p.hands,...p.feet],delta=targets.map((q,i)=>{const s=i%2?1:-1;return [q.position.x-s*(i<2?a[3]:f[0]),q.position.y-(i<2?a[4]:f[1]),q.position.z-(i<2?.04:.03)].map(v=>clamp(v,-.60,.60));});
