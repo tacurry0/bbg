@@ -1,6 +1,7 @@
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=300';
-import {styleMochi,mochiExpression} from './mochi-model.js?v=301';
+import {syncYosiPose} from './yosi-model.js?v=302';
+import {styleMochi,mochiExpression} from './mochi-model.js?v=302';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=280';
 import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=300';
@@ -855,7 +856,7 @@ export class StadiumRenderer {
  chalkFace(head){const pts=[new T.Vector3(-.051,-.151,.374),new T.Vector3(-.026,-.173,.373),new T.Vector3(0,-.181,.365),new T.Vector3(.026,-.173,.373),new T.Vector3(.051,-.151,.374)];const mouth=this.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.008,6,false),this.mat('mouth',0x70463f),head);mouth.castShadow=false;}
  poseArm(player,index,shoulder,hand){
   const side=index?1:-1;
-  if(player.isYosi){const a=player.yosiRig.arm,anchor=[side*a[0],a[1],hand[2]>.25?.18:.025];this.moveLimb(player.arms[index],anchor,hand,a[2]);player.arms[index].scale.y*=.58;if(player.yosiType==='chick')player.arms[index].scale.z*=.55;return anchor;}
+  if(player.isYosi){const a=player.yosiRig.arm,anchor=[side*a[0],a[1],hand[2]>.25?.18:.025];this.moveLimb(player.arms[index],anchor,hand,a[2]);player.arms[index].scale.y*=.58;if(player.yosiType==='chick')player.arms[index].scale.z*=.55;syncYosiPose(player);return anchor;}
   if(player.isMochi){
    // Short rounded sleeves emerge at the sides of the lower body.
    // Arm endpoints still follow the existing grip/release/catch targets.
@@ -872,6 +873,7 @@ export class StadiumRenderer {
   return elbow;
  }
  poseLeg(player,index,hip,foot){
+  if(player.isYosi)syncYosiPose(player);
   const knee=[(hip[0]+foot[0])*.5,(hip[1]+foot[1])*.5,(hip[2]+foot[2])*.5+.065];
   this.moveLimb(player.legs[index],hip,knee,player.isMochi?.116:.104);
   this.moveLimb(player.shins[index],knee,foot,.079);
@@ -1642,7 +1644,7 @@ export class UniformPreview {
   if(this.closed)return;
   const w=Math.max(180,this.canvas.clientWidth||300),h=Math.max(180,this.canvas.clientHeight||240),r=this.r;
   if(this.w!==w||this.h!==h){this.w=w;this.h=h;r.gl.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
-  const a=(this.angle||0)*Math.PI/180,momo=!!(this.players[this.role]?.isMomonga||this.players[this.role]?.isYosi),d=momo?Math.max(8.1,7.4/this.camera.aspect):6.55,cx=momo?-.17:0;this.camera.position.set(cx+Math.sin(a)*d,momo?2.10:1.94,-Math.cos(a)*d);this.camera.lookAt(cx,momo?1.78:1.62,0);r.gl.render(r.scene,this.camera);
+  const a=(this.angle||0)*Math.PI/180,momo=!!(this.players[this.role]?.isMomonga||this.players[this.role]?.isYosi),d=momo?Math.max(8.1,7.4/this.camera.aspect):6.55,cx=this.players[this.role]?.isYosi?0:momo?-.17:0;this.camera.position.set(cx+Math.sin(a)*d,momo?2.10:1.94,-Math.cos(a)*d);this.camera.lookAt(cx,momo?1.78:1.62,0);r.gl.render(r.scene,this.camera);
  }
  dispose(){
   this.closed=true;const r=this.r,geometries=new Set(),materials=new Set(),textures=new Set();
