@@ -21,9 +21,9 @@ export function sculptYosi(type,segments=80,rings=56){
  const add=(x,y,z)=>{const i=pos.length/3;pos.push(X(x),Y(y),z);uv.push((x+150)/300,1-(y+6)/268);source.push([x,y]);return i;};
  // Ear thickness is deliberately shallow and integrated at the exact
  // front contour. Head and abdomen retain independent rounded volume.
- for(let i=0;i<points.length;i++){const {x,y}=points[i],dist=perimeter.has(i)?0:distance(x,y,outline),limit=d.depth,t=Math.min(1,dist/limit);let z=Math.sqrt(t*(2-t))*limit*SCALE;if(y<40&&type!=='chick')z*=.57+.43*smooth(10,40,y);add(x,y,z);}
- for(let i=0;i<points.length;i++){const {x,y}=points[i];backMap[i]=perimeter.has(i)?i:add(x,y,-pos[i*3+2]*.93);}
- for(const t of tri){const [a,b,c]=t,ax=pos[b*3]-pos[a*3],ay=pos[b*3+1]-pos[a*3+1],bx=pos[c*3]-pos[a*3],by=pos[c*3+1]-pos[a*3+1];const q=ax*by-ay*bx>=0?[a,b,c]:[a,c,b];front.push(...q);rear.push(backMap[q[0]],backMap[q[2]],backMap[q[1]]);}
+ for(let i=0;i<points.length;i++){const {x,y}=points[i],dist=perimeter.has(i)?0:distance(x,y,outline),limit=d.depth,t=Math.min(1,dist/limit);let z=Math.sqrt(t*(2-t))*limit*SCALE;if(y<40&&type!=='chick')z*=.57+.43*smooth(10,40,y);add(x,y,z+(perimeter.has(i)?.002:0));}
+ for(let i=0;i<points.length;i++){const {x,y}=points[i];backMap[i]=add(x,y,-pos[i*3+2]*.93);}
+ for(const t of tri){const [a,b,c]=t,ax=pos[b*3]-pos[a*3],ay=pos[b*3+1]-pos[a*3+1],bx=pos[c*3]-pos[a*3],by=pos[c*3+1]-pos[a*3+1];const q=ax*by-ay*bx>=0?[a,b,c]:[a,c,b];front.push(...q);rear.push(backMap[q[0]],backMap[q[2]],backMap[q[1]]);for(let j=0;j<3;j++){const a=q[j],b=q[(j+1)%3],k=[Math.min(a,b),Math.max(a,b)].join('/');if(boundary.has(k))front.push(b,a,backMap[a],b,backMap[a],backMap[b]);}}
  const full=geometry(pos,[...front,...rear],uv);full.userData.source=source;
  const half=idx=>{const h=new T.BufferGeometry();for(const k of ['position','normal','uv'])h.setAttribute(k,full.attributes[k]);h.setIndex(idx);h.computeBoundingBox();return h;};
  return {full,front:half(front),rear:half(rear),source,frontIndices:front,rearIndices:rear,outline};
@@ -32,7 +32,7 @@ function canvasMaterial(type,rear,expr){
  const c=document.createElement('canvas');c.width=900;c.height=804;const x=c.getContext('2d');x.scale(3,3);x.translate(150,6);drawReference(x,type,rear,expr);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;const m=new T.MeshStandardMaterial({map,roughness:.94,metalness:0});m.userData.mochiShade=true;m.userData.mieSmooth=true;m.userData.textureSeams=true;return m;
 }
-export function yosiAssets(r,type){r.yosiAssets??=new Map();if(r.yosiAssets.has(type))return r.yosiAssets.get(type);const soft=r.gl.isSoftwareRenderer,shape=sculptYosi(type,soft?40:80),fur=new T.MeshStandardMaterial({color:type==='dog'?0xeeeeee:type==='chick'?0xfaf8e7:0xfffefd,roughness:.94}),hidden=new T.MeshBasicMaterial({visible:false}),neutral=canvasMaterial(type,false,'neutral'),blink=canvasMaterial(type,false,'blink'),rear=canvasMaterial(type,true,'neutral');const a={shape,fur,hidden,neutral,blink,rear};r.yosiAssets.set(type,a);return a;}
+export function yosiAssets(r,type){r.yosiAssets??=new Map();if(r.yosiAssets.has(type))return r.yosiAssets.get(type);const soft=r.gl.isSoftwareRenderer,shape=sculptYosi(type,soft?40:80),fur=new T.MeshStandardMaterial({color:type==='dog'?0xeeeeee:type==='chick'?0xfaf8e7:0xfffefd,roughness:.94}),hidden=new T.MeshBasicMaterial({visible:false,opacity:0,transparent:true}),neutral=canvasMaterial(type,false,'neutral'),blink=canvasMaterial(type,false,'blink'),rear=canvasMaterial(type,true,'neutral');const a={shape,fur,hidden,neutral,blink,rear};r.yosiAssets.set(type,a);return a;}
 export function buildYosi(r,p,m,type){
  const a=yosiAssets(r,type),d=REFERENCE[type],root=new T.Group();root.name='yosi-'+type;m.model.add(root);
  const full=a.shape.full.clone(),initial=full.attributes.position.array.slice(),source=a.shape.source;
