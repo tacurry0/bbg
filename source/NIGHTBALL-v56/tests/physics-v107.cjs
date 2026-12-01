@@ -1,6 +1,6 @@
 // v107 physics-overhaul coverage:
 //  - batted-ball spin derivation: squared-up contact spins more than a
-//    mishit at the same launch angle; grounders stay near-neutral.
+//    mishit at the same launch angle; grounders can have topspin.
 //  - side spin curves the ball in flight (landing point shifts sideways,
 //    initial spray untouched).
 //  - pitch spinRpm exists per pitch type with the designed ordering, and
@@ -81,7 +81,7 @@ function resolve(g){
   `squared-up fly spins more (${core.field.ball.spinBack} > ${mishit.field.ball.spinBack})`);
  assert.equal(core.hit.spinBack,core.field.ball.spinBack,'hit readout carries backspin');
  const grounder=match(11);grounder.startField(36,2,0,false,false,{quality:1,side:0});
- assert.equal(grounder.field.ball.spinBack,0,'grounder has no backspin lift');
+ assert(grounder.field.ball.spinBack<0,'grounder has topspin and sinks');
  assert.equal(grounder.field.ball.spinSide,0,'centred contact has no side spin');
  const balloon=match(11);balloon.startField(34,55,0,false,false,{quality:.1,side:0});
  const driven=match(11);driven.startField(34,55,0,false,false,{quality:.1,side:0});
