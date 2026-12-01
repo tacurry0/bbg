@@ -154,17 +154,23 @@
    for(const x of [207,378]){
     const reaction=expression==='peace'||expression==='cry';
     const closed=expression==='blink'||expression==='happy'||expression==='sad';
-    if(reaction){
-     // Glossy, nearly horizontal black eyes, with the two distinct white
-     // highlights of the supplied expressions (wide and narrow reflections).
-     ellipse(c,x,317,44,29,INK,-.025);
+    if(expression==='victory-smile'){
+     // Compact closed, upward-curving eyes, with the nose-side tips raised.
+     stroke(c,x<296?'M171 330 Q190 306 234 305':'M354 305 Q398 306 417 330',11.5);
+    }else if(reaction){
      if(expression==='peace'){
-      fillPath(c,'M'+(x-32)+' 311 Q'+(x-25)+' 286 '+(x+5)+' 291 Q'+(x+30)+' 295 '+(x+34)+' 311 Q'+x+' 327 '+(x-32)+' 311Z',WHITE);
+      // A broad, rounded black eye with a low, nearly level bottom.
+      fillPath(c,'M'+(x-43)+' 326 C'+(x-49)+' 305 '+(x-30)+' 288 '+x+' 288 C'+(x+28)+' 288 '+(x+48)+' 304 '+(x+44)+' 325 Q'+(x+42)+' 343 '+x+' 343 Q'+(x-39)+' 343 '+(x-43)+' 326Z',INK);
+      // Upper reflection is a single wide oval-like patch; lower is a thin crescent.
+      fillPath(c,'M'+(x-34)+' 309 Q'+(x-27)+' 296 '+(x-7)+' 296 Q'+(x+20)+' 294 '+(x+34)+' 310 Q'+(x+25)+' 317 '+x+' 317 Q'+(x-30)+' 317 '+(x-34)+' 309Z',WHITE);
+      fillPath(c,'M'+(x-25)+' 333 Q'+x+' 339 '+(x+24)+' 333 Q'+(x+5)+' 345 '+(x-25)+' 333Z',WHITE);
+      stroke(c,'M'+(x-43)+' 341 Q'+x+' 346 '+(x+44)+' 341',6.5);
      }else{
+      ellipse(c,x,317,44,29,INK,-.025);
       fillPath(c,'M'+(x-27)+' 300 Q'+(x-17)+' 289 '+x+' 298 Q'+(x+21)+' 287 '+(x+30)+' 302 Q'+(x+34)+' 315 '+(x+18)+' 315 Q'+x+' 303 '+(x-13)+' 315 Q'+(x-36)+' 320 '+(x-27)+' 300Z',WHITE);
+      fillPath(c,'M'+(x-25)+' 330 Q'+x+' 337 '+(x+25)+' 328 Q'+x+' 348 '+(x-25)+' 330Z',WHITE);
+      stroke(c,'M'+(x-39)+' 338 Q'+x+' 345 '+(x+39)+' 338',6);
      }
-     fillPath(c,'M'+(x-25)+' 330 Q'+x+' 337 '+(x+25)+' 328 Q'+x+' 348 '+(x-25)+' 330Z',WHITE);
-     stroke(c,'M'+(x-39)+' 338 Q'+x+' 345 '+(x+39)+' 338',6);
     }else if(closed){
      stroke(c,'M'+(x-34)+' 321 Q'+x+' '+(expression==='happy'?281:expression==='sad'?341:326)+' '+(x+34)+' 318',9);
     }else{
@@ -173,12 +179,14 @@
      fillPath(c,'M'+(x-27)+' 326 Q'+x+' 342 '+(x+27)+' 326 Q'+x+' 353 '+(x-27)+' 326 Z',WHITE);
     }
    }
-   stroke(c,expression==='cry'?'M248 289 Q253 283 259 280 M335 280 Q342 283 347 289':expression==='peace'?'M246 284 L258 296 M335 296 L347 284':expression==='worried'?'M246 286 L258 299 M345 299 L356 286':'M249 286 L257 291 M335 291 L344 286',6);
-   ellipse(c,296,318,28,26,BLUE);
-   ellipse(c,142,365,43,26,PINK,-.08);ellipse(c,438,367,43,26,PINK,.08);
-   for(const x of [142,438])for(let i=0;i<4;i++)stroke(c,'M'+(x-23+i*15)+' '+(354+i*.8)+' l-9 15',7);
-   if(expression==='peace'){
-    stroke(c,'M272 357 Q269 375 284 373 Q296 372 296 356 Q296 374 310 374 Q325 373 322 356 M289 392 L302 392',8);
+   const victory=expression==='peace'||expression==='victory-smile';
+   stroke(c,expression==='cry'?'M248 289 Q253 283 259 280 M335 280 Q342 283 347 289':expression==='peace'?'M251 285 L262 295 M330 295 L341 285':expression==='victory-smile'?'M249 286 L257 284 M335 284 L343 286':expression==='worried'?'M246 286 L258 299 M345 299 L356 286':'M249 286 L257 291 M335 291 L344 286',6);
+   ellipse(c,296,318,expression==='victory-smile'?30:28,expression==='victory-smile'?22:26,BLUE);
+   ellipse(c,142,365,43,26,victory?'#f6aebc':PINK,-.08);ellipse(c,438,367,43,26,victory?'#f6aebc':PINK,.08);
+   for(const x of [142,438])for(let i=0;i<(victory?3:4);i++)stroke(c,'M'+(x-(victory?16:23)+i*15)+' '+(354+i*.8)+' l-9 15',7);
+   if(victory){
+    // Small closed omega smile, not the pre-existing open pink mouth.
+    stroke(c,'M273 355 Q267 370 282 372 Q296 373 296 356 Q296 373 310 372 Q325 371 319 355 M289 387 Q296 391 303 387',7.5);
    }else if(expression==='cry'){
     stroke(c,'M294 352 Q291 360 280 363 Q289 378 300 381 M294 356 Q307 374 317 362',8);
     for(const x of [207,378]){

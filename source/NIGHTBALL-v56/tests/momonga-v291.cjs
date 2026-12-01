@@ -68,6 +68,6 @@ for(const festival of [null,{kind:'target',form:'solo'}]){
  }
  // Extra variety fielders use the same actor style and not a simplified human.
  const extra=r.makeVarietyFielder(77);r.stylePlayer(extra,'home',77,momo);assert(extra.isMomonga&&extra.mochiParts.momonga.root.visible);
- const sw=fs.readFileSync(__dirname+'/../dist/sw.js','utf8');for(const file of ['./momonga-model.js?v=291',momo.logo]){assert(sw.includes(file));assert(fs.existsSync(__dirname+'/../dist/'+file.split('?')[0]));}
+ const sw=fs.readFileSync(__dirname+'/../dist/sw.js','utf8'),model=fs.readFileSync(__dirname+'/../dist/mochi-model.js','utf8').match(/\.\/momonga-model\.js\?v=\d+/)?.[0];assert(model);for(const file of [model,momo.logo]){assert(sw.includes(file));assert(fs.existsSync(__dirname+'/../dist/'+file.split('?')[0]));}
  console.log('PASS v291: Giants roster, unique IDs, team isolation, wire/share/restore, league, derby/festival, closed body/ears/tail, expressions, all roles, model switching, variety extras and asset cache');
 })().catch(e=>{console.error(e);process.exitCode=1;});
