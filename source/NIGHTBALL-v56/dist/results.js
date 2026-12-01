@@ -55,6 +55,49 @@ export function buildMatchReport(g){
  report.interview=buildHeroInterview(g,report);
  return report;
 }
+// Online: the host is authoritative for the *completed* box score. The
+// guest's streamed render state can be one frame behind and does not carry
+// all participants or the winning/losing pitcher decision.
+export function buildOnlineMatchEnd(g,matchId){
+ const {interview,...report}=buildMatchReport(g);
+ return {t:'end',matchId,hs:g.homeScore,as:g.awayScore,report:{...report,walkoff:!!g.walkoffWin},
+  variety:g.variety?{log:g.variety.log,tally:g.variety.tally}:null};
+}
+const onlineBatKeys=['pa','ab','h','r','rbi','hr','bb','k','doubles','triples'];
+const onlinePitchKeys=['outs','pitches','h','k','bb','runs','earned'];
+const validCount=v=>Number.isSafeInteger(v)&&v>=0;
+const readStats=(v,keys)=>Object.fromEntries(keys.map(k=>[k,validCount(v?.[k])?v[k]:0]));
+export function readOnlineMatchReport(g,m){
+ const source=m?.report;
+ if(!source?.ended||!Number.isInteger(source.innings)||source.innings<1||source.innings>1000||!validCount(m.hs)||!validCount(m.as))return null;
+ const teams={},rosters={};
+ for(const side of ['away','home']){
+  const t=source.teams?.[side],club=g.teams?.[side],score=side==='home'?m.hs:m.as;
+  if(!club||!t||t.score!==score||!validCount(t.hits)||!Array.isArray(t.line)||t.line.length>1000||!t.line.every(v=>v==null||Number.isSafeInteger(v))||!Array.isArray(t.batters)||!Array.isArray(t.pitchers))return null;
+  rosters[side]=new Map([...club.batters,...club.pitchers].map(p=>[p.id,p]));
+  const rows=(list,roster,keys,batting=false)=>{
+   const known=new Map(roster.map(p=>[p.id,p])),seen=new Set();
+   if(list.length>roster.length)return null;
+   for(const p of list){if(!p||!known.has(p.id)||seen.has(p.id))return null;seen.add(p.id);}
+   return list.map(p=>({id:p.id,name:known.get(p.id).name,...(batting?{removed:p.removed===true}:{}),...readStats(p,keys)}));
+  };
+  const batters=rows(t.batters,club.batters,onlineBatKeys,true),pitchers=rows(t.pitchers,club.pitchers,onlinePitchKeys);
+  if(!batters||!pitchers)return null;
+  teams[side]={name:club.name,logo:club.logo,score,hits:t.hits,line:t.line.map(v=>v??null),batters,pitchers};
+ }
+ const knownPlayer=(p,side)=>{if(side!=='home'&&side!=='away')return null;const found=rosters[side].get(p?.id);return found?{id:found.id,name:found.name,side}:null;};
+ const winner=m.hs===m.as?null:m.hs>m.as?'home':'away',loser=winner==='home'?'away':'home';
+ const decision=winner&&source.decision?{winner:knownPlayer(source.decision.winner,winner),loser:knownPlayer(source.decision.loser,loser)}:null;
+ const heroes=(Array.isArray(source.heroes)?source.heroes.slice(0,3):[]).flatMap(h=>{
+  const side=h?.player?.side,p=knownPlayer(h?.player,side);if(!p)return [];
+  return [{player:p,bat:h.bat?readStats(h.bat,onlineBatKeys):null,pitch:h.pitch?readStats(h.pitch,onlinePitchKeys):null}];
+ });
+ const report={innings:source.innings,ended:true,decision,heroes,teams};
+ // Recompute only the local interview, not any scores or game statistics.
+ const userSide=g.userSide,other=userSide==='home'?'away':'home';
+ report.interview=buildHeroInterview({userSide,userScore:teams[userSide].score,opponentScore:teams[other].score,walkoffWin:source.walkoff===true},report);
+ return report;
+}
 export function lineScoreHTML(report){
  const {teams,highlight,changes=[],hideHits=false}=report;
  const n=Math.max(report.innings,teams.away.line.length,teams.home.line.length);
