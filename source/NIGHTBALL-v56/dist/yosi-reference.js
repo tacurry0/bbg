@@ -49,28 +49,30 @@ chick:{
 export const REFERENCE=data;
 export const parsePoints=s=>s.trim().split(/\s+/).map(p=>p.split(',').map(Number));
 export function polygon(c,points){for(let i=0;i<points.length;i++)c[i?'lineTo':'moveTo'](...points[i]);c.closePath();}
-function paintPolys(c,raw,color){if(!raw)return;c.beginPath();for(const s of raw.split('|'))polygon(c,parsePoints(s));c.fillStyle=color;c.fill('evenodd');}
+function paintPolys(c,raw,color){if(!raw)return;c.beginPath();for(const s of raw.split('|')){const p=parsePoints(s),n=p.length;if(n<4){polygon(c,p);continue;}const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];c.moveTo(...mid(p[n-1],p[0]));for(let i=0;i<n;i++)c.quadraticCurveTo(...p[i],...mid(p[i],p[(i+1)%n]));c.closePath();}c.fillStyle=color;c.fill('evenodd');}
 function stroke(c,raw,width=2){if(!raw)return;const t=raw.split(/\s+/);c.beginPath();for(let i=0;i<t.length;){const k=t[i++],n=k==='M'||k==='L'?2:k==='Q'?4:6;const v=t.slice(i,i+n).map(Number);i+=n;c[k==='M'?'moveTo':k==='L'?'lineTo':k==='Q'?'quadraticCurveTo':'bezierCurveTo'](...v);}c.lineWidth=width;c.strokeStyle='#111111';c.lineJoin=c.lineCap='round';c.stroke();}
 const oval=(c,x,y,rx,ry,color)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();};
-export function drawReference(c,type,rear=false,expression='neutral'){
+export function drawReference(c,type,rear=false,expression='neutral',part='all'){
  const d=data[type];c.fillStyle=type==='chick'?'#faf8e7':type==='dog'&&rear?'#eeeeee':'#fffefd';c.fillRect(-150,-6,300,268);
+ if(part==='ear'){if(type==='dog')c.fillStyle='#eeeeee',c.fillRect(-150,-6,300,268);if(!rear){stroke(c,d.ears,2);if(type==='bear'){oval(c,-69,27,4,4,'#111111');oval(c,73,29,4,4,'#111111');}}return;}
  if(!rear){
   if(d.gray)paintPolys(c,d.gray,'#eeeeee');for(const b of d.blush||[])oval(c,...b,'#f8eaf0');
   if(type==='pig')oval(c,-1,82,32,19,'#f8edf2');if(type==='chick')oval(c,0,67,21,14,'#f2cda8');
-  paintPolys(c,d.k,'#111111');stroke(c,d.ears,2);
+  paintPolys(c,d.k,'#111111');if(part==='all')stroke(c,d.ears,2);
   // Preserve the original face at rest. Blinks only replace the eyes,
   // not the distinctive mouth or head shape.
   if(expression==='blink'){
    const eye=type==='rabbit'?[[-29,81,15,7],[38,80,15,7]]:type==='bear'?[[-35,56,13,13],[41,57,13,13]]:type==='cat'?[[-18,61,17,10],[58,59,17,10]]:type==='pig'?[[-42,66,17,9],[42,66,17,9]]:type==='dog'?[[-35,61,12,12],[42,61,12,12]]:[[-37,57,11,11],[34,52,11,11]];
    for(const [x,y,rx,ry] of eye){oval(c,x,y,rx,ry,type==='dog'?'#eeeeee':type==='chick'?'#faf8e7':'#fffefd');stroke(c,`M ${x-rx*.75} ${y} Q ${x} ${y+3} ${x+rx*.75} ${y}`,2);}
   }
-  stroke(c,d.lines,2);
+  if(part==='all')stroke(c,d.lines,2);
  }else{
+  if(part!=='all')return;
   stroke(c,d.rear,2);
   if(type==='rabbit'||type==='bear'){const [x,y,r]=d.tail;c.beginPath();for(let i=0;i<=56;i++){const t=i/56*Math.PI*2,q=r*(.91+.09*Math.cos(t*7));c[i?'lineTo':'moveTo'](x+q*Math.cos(t),y+q*Math.sin(t));}c.closePath();c.fillStyle='#fffefd';c.fill();c.strokeStyle='#111111';c.lineWidth=2;c.stroke();}
   else if(type==='pig')stroke(c,"M 6 213 Q -13 212 -11 202 Q -8 187 1 191 Q 13 195 8 203 Q 2 207 0 199 M -8 205 Q -19 199 -15 207 Q -11 211 -4 210",2);
   else if(type==='dog')stroke(c,"M -12 201 Q -26 228 -3 239 Q -2 233 8 222 Q 16 214 13 205",2);
   else if(type==='cat')stroke(c,"M -4 203 Q 22 230 63 213 Q 79 208 81 219 Q 82 230 61 235 Q 23 239 -16 216",2);
  }
- c.beginPath();polygon(c,parsePoints(d.s));c.strokeStyle='#111111';c.lineWidth=2.1;c.lineJoin='round';c.stroke();
+ if(part==='all'){c.beginPath();polygon(c,parsePoints(d.s));c.strokeStyle='#111111';c.lineWidth=2.1;c.lineJoin='round';c.stroke();}
 }

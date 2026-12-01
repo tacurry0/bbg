@@ -3,10 +3,6 @@
  'use strict';
  const home=document.getElementById('home'),modal=document.getElementById('modal');
  if(!home)return;
- const mascot=home.querySelector('.nb-home-momonga');
- const yosi=globalThis.NightYosiFace;
- if(mascot&&yosi&&Math.random()<.5){const type=yosi.types[Math.floor(Math.random()*yosi.types.length)];const canvas=document.createElement('canvas');canvas.width=600;canvas.height=640;const ctx=canvas.getContext('2d');if(ctx){yosi.drawBody(ctx,type);mascot.src=canvas.toDataURL('image/png');mascot.classList.add('nb-home-yosi');mascot.dataset.character=type;}}
-
  const root='./assets/menu/motion-v277/';
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const videoStates=[...home.querySelectorAll('video[data-home-clip]')].map(video=>{
