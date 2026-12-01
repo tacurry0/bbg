@@ -1,5 +1,5 @@
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
-import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=300';
+import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=314';
 import {syncYosiPose} from './yosi-model.js?v=303';
 import {styleMochi,mochiExpression} from './mochi-model.js?v=308';
 import { renderFestivalStage } from './festival-stage.js?v=279';

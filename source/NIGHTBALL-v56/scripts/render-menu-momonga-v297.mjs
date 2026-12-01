@@ -15,6 +15,15 @@ const r=Object.create(StadiumRenderer.prototype);
 r.scene=new T.Scene();r.materials=new Map();r.gl={isSoftwareRenderer:true};r.isUniformPreview=true;
 r.geometries={sphere:new T.SphereGeometry(1,24,18),lowSphere:new T.SphereGeometry(1,12,8),box:new T.BoxGeometry(1,1,1),cylinder:new T.CylinderGeometry(1,1,1,12)};
 const reaction=process.argv[3]||'neutral';
+// For a 360-degree view the body outline must follow the silhouette, not
+// be painted onto the front/rear texture equator (which stretches at 90°).
+// Preserve the original static reaction export, and outline the turntable
+// after rasterizing the actual mesh instead.
+if(process.argv.includes('--turntable')){
+ const draw=NightMomongaFace.draw;
+ NightMomongaFace.draw=(ctx,expression)=>draw(ctx,expression,false);
+}
+
 if(!['neutral','peace','victory-smile','cry'].includes(reaction))throw Error('unknown reaction: '+reaction);
 const p=r.makePlayer(reaction==='neutral'?'runner':'pitcher','home',8);
 styleMochi(r,p,'momonga');

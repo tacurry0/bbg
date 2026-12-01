@@ -109,7 +109,7 @@
  }
  if(momongaImage){
   for(const key of Object.keys(reactions)){const image=new Image();image.src=reactionUrl(key);}
-  const atlas=new Image();atlas.onload=()=>{atlasReady=true;};atlas.src='./assets/menu/momonga-turntable-v312.webp';
+  const atlas=new Image();atlas.onload=()=>{atlasReady=true;};atlas.src='./assets/menu/momonga-turntable-v314.webp';
   momongaImage.addEventListener('error',resetMomonga);
   momonga.addEventListener('pointerdown',e=>{
    if(!canReact()||e.isPrimary===false||e.button!==0)return;
