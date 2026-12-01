@@ -75,6 +75,6 @@ for(const bat of ['home','away']){
  mixer.characterVoice(g,{side:'away',clubId:ID,kinds:['out'],variants:{out:'gue'}});await tick();assert.equal(mixer.slots.character.id,profile.gue);mixer.slots.character.source.onended();await tick();
  mixer.characterVoice(g,{side:'away',clubId:ID,kinds:['gue']});await tick();assert.equal(mixer.slots.character.id,profile.gue);
  mixer.update(g,cfg,true,true,false,80);assert(!mixer.slots.character);
- const app=src('app.js');assert(app.includes("t:'character-voice'")&&app.includes("m.t==='character-voice'")&&app.includes('ONLINE_SYNC_VERSION=305'));
+ const app=src('app.js');assert(app.includes("t:'character-voice'")&&app.includes("m.t==='character-voice'")&&app.includes('ONLINE_SYNC_VERSION='+fs.readFileSync(path.join(root,'../VERSION'),'utf8').trim()));
  console.log('PASS v305: 60/20/20 contact, 50/50 strikeout/DP, hit/error/foul, HBP/score order, independent RNG, mirror/simulation, audio queue/replay and assets');
 })().catch(e=>{console.error(e);process.exitCode=1});
