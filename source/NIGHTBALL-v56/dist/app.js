@@ -2,7 +2,7 @@ import { CustomParkPreview } from './custom-park3d.js?v=300';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
 import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=260';
 import {playoffHTML} from './playoff-view.js?v=77';
-import {buildMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,halfBreakScoreHTML} from './results.js?v=222';
+import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,halfBreakScoreHTML} from './results.js?v=313';
 import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=304';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=312';
@@ -3713,7 +3713,11 @@ const boardSaveKey='nightball.realBoard';
    hideStageBanner();stageResultKey='';playFeedback.resultTime=0;
  }
  function onEvent(type,data){
-   if(!game?.onlineDerby&&online?.role==='host'&&online.session?.open){if(type==='message')online.session.send({t:'msg',d:data});else if(type==='play-call'||type==='challenge-result')online.session.send({t:type,d:data});else if(type==='clear')online.session.send({t:'clear'});else if(type==='sound')online.session.send({t:'snd',d:data});else if(type==='cue')online.session.send({t:'cue',d:data});else if(type==='music-result')online.session.send({t:'music',d:data});else if(type==='character-voice')online.session.send({t:'character-voice',d:data});else if(type==='scoring-walk')online.session.send({t:'walk-replay'});else if(type==='end'&&data){online.session.send({t:'end',hs:data.homeScore,as:data.awayScore,hn:data.teams.home.name,an:data.teams.away.name,variety:data.variety?{log:data.variety.log,tally:data.variety.tally}:null});online.endSent=true;refreshCommunityRoom();if(online.session?.spectators?.size)online.session.broadcastSpectators(globalThis.NightCommunity?.fieldFrame(game),true);}}
+   if(type==='end'&&data?.onlineGame&&!data.onlineDerby&&online?.role==='host'){
+    online.lastEnd=buildOnlineMatchEnd(data,online.conditionSeed);online.endSent=!!online.session?.send(online.lastEnd);
+    refreshCommunityRoom();if(online.session?.spectators?.size)online.session.broadcastSpectators(globalThis.NightCommunity?.fieldFrame(game),true);
+   }
+   if(!game?.onlineDerby&&online?.role==='host'&&online.session?.open){if(type==='message')online.session.send({t:'msg',d:data});else if(type==='play-call'||type==='challenge-result')online.session.send({t:type,d:data});else if(type==='clear')online.session.send({t:'clear'});else if(type==='sound')online.session.send({t:'snd',d:data});else if(type==='cue')online.session.send({t:'cue',d:data});else if(type==='music-result')online.session.send({t:'music',d:data});else if(type==='character-voice')online.session.send({t:'character-voice',d:data});else if(type==='scoring-walk')online.session.send({t:'walk-replay'});}
    if(type==='message'){
      if(game?.derby?.enhanced&&data?.en==='HOME RUN')return;
      // ABS already presented this exact pitch verdict in the review layer.
@@ -4032,7 +4036,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=312,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=313,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -4256,7 +4260,7 @@ const boardSaveKey='nightball.realBoard';
  }
  function onlineConnectionResumed(){
   const o=online;if(!o)return;
-  if(!onlineMatchActive()){if(!o.started){o.status='再接続しました';if(o.role==='host')onlineSendLobbyConfig();else if(o.myClub)onlineSendClub();onlineLobbyRefresh();}return;}
+  if(!onlineMatchActive()){if(o.role==='host'&&game?.phase==='ended'&&o.lastEnd&&o.session?.open){o.endSent=o.session.send(o.lastEnd);return;}if(!o.started){o.status='再接続しました';if(o.role==='host')onlineSendLobbyConfig();else if(o.myClub)onlineSendClub();onlineLobbyRefresh();}return;}
   const sync=o.sync;if(sync.disconnected)return;
   if(!sync.recovering)onlineConnectionInterrupted();
   sync.lastRx=performance.now();sync.recoveryAt=performance.now();
@@ -4433,13 +4437,23 @@ const boardSaveKey='nightball.realBoard';
   if(o.rematchState==='declined')return line+'<p class="modal-note">再戦は見送られました。</p>';
   return line+'<button class="secondary-button" data-action="rematch-same">再戦を申し込む（サイドそのまま）</button><button class="secondary-button" data-action="rematch-swap">再戦を申し込む（サイド入替）</button>';
  }
- function guestResultModal(){
-  const o=online,m=o?.lastEnd;if(!o||!m)return;
-  const oppId=o.mySide==='home'?o.awayClub:o.homeClub;
-  const mine=o.mySide==='home'?m.hs>m.as:m.as>m.hs,draw=m.as===m.hs;
-  const rec=o.realBoard||o.variety?null:loadOnlineRecord().byOpponent[oppId];
+ function guestResultActions(o){
+  const oppId=o.mySide==='home'?o.awayClub:o.homeClub,rec=o.realBoard||o.variety?null:loadOnlineRecord().byOpponent[oppId];
   const offer=o.communityMatch?.tournament?null:o.rematchOffer;
-  modal(`${modalTitle('',o.variety?'バラエティ野球 試合終了':o.realBoard?'リアル野球盤 試合終了':'試合終了')}<p class="career-status-line">${m.an} ${m.as} - ${m.hs} ${m.hn}</p><p class="career-status-line">${draw?'引き分け':mine?'あなたの勝利！':'あなたの敗戦'}</p>${o.variety&&game?varietySummaryHTML(m.variety||game.variety,game.teams):''}${rec?`<p class="modal-note">この相手との通算 ${rec.w}勝 ${rec.l}敗 ${rec.d}分</p>`:''}${offer?`<p class="career-status-line">ホストから再戦の申し込みが届きました${offer.swap?'（サイド入替）':''}</p><button class="primary-button" data-action="rematch-accept">再戦する</button><button class="secondary-button" data-action="rematch-decline">見送る</button>`:'<button class="primary-button" data-action="online-exit">ホームへ戻る</button>'}`,'online-result');
+  const record=rec?`<p class="modal-note">この相手との通算 ${rec.w}勝 ${rec.l}敗 ${rec.d}分</p>`:'';
+  return record+(offer?`<p class="career-status-line">ホストから再戦の申し込みが届きました${offer.swap?'（サイド入替）':''}</p><div class="ui-action-dock"><button class="secondary-button" data-action="rematch-decline">見送る</button><button class="primary-button" data-action="rematch-accept">再戦する</button></div>`:'<div class="ui-action-dock"><button class="primary-button" style="grid-column:1/-1" data-action="online-exit">ホームへ戻る</button></div>');
+ }
+ function guestResultModal(){
+  const o=online,m=o?.lastEnd,g=game;if(!o||!m||!g?.mirror)return;
+  if(finalResultState?.g!==g||finalResultState.onlineEnd!==m){
+   const received=readOnlineMatchReport(g,m);
+   if(received){g.inning=received.innings;for(const side of ['home','away']){g[side]=received.teams[side].line.slice();g[side+'Hits']=received.teams[side].hits;}}
+   // The score alone is still trustworthy if a damaged report cannot be
+   // decoded; never invent inning/player totals from stale mirror state.
+   const report=received||{teams:Object.fromEntries(['away','home'].map(side=>[side,{name:g.teams[side].name,logo:g.teams[side].logo,score:side==='home'?m.hs:m.as,hits:null}]))};
+   finalResultState={g,report,onlineEnd:m,variety:m.variety||g.variety,incomplete:!received,newDistance:false,tab:'summary'};
+  }
+  showFinalResult();
  }
  // Online pregame shares the normal match screen, player editor and picker.
  function onlineNormalizeLineup(club,wire){
@@ -4641,7 +4655,7 @@ const boardSaveKey='nightball.realBoard';
    }
    if(m.t==='guest-left'){onlinePeerGone();return;}
    if(m.t==='rematch-yes'&&o.rematchState==='offered'){o.rematchState='';if(o.rematchSwap)o.hostHome=!o.hostHome;startOnlineMatch();return;}
-   if(m.t==='rematch-no'&&o.rematchState==='offered'){o.rematchState='declined';if(game&&modalKind==='result')finish(game);else if(modalKind==='online-derby-result')onlineDerbyResultModal();return;}
+   if(m.t==='rematch-no'&&o.rematchState==='offered'){o.rematchState='declined';if(game&&modalKind==='result')showFinalResult();else if(modalKind==='online-derby-result')onlineDerbyResultModal();return;}
    if(m.t==='derby-view-v2'||m.t==='derby-pose'){onlineDerbyApplyFrame(m);return;}
    if(m.t==='derby-ball-v2'){onlineDerbyPeerBall(m);return;}
    if(m.t==='derby-turn-v2'){onlineDerbyPeerTurn(m);return;}
@@ -4813,7 +4827,7 @@ const boardSaveKey='nightball.realBoard';
    if(game.variety&&o.variety.mode==='select'){
     const temp=NightVariety.create({...o.variety,deck:o.guestVarietyDeck||[]});game.variety.hands[game.opponentSide]=temp.hands[game.opponentSide];game.variety.deal[game.opponentSide]=game.variety.hands[game.opponentSide].length;
    }
-   game.uniformKits=uniforms;game.onlineGame=true;game.onlineRttMs=o.latency?.ewma??180;o.started=true;o.pitchSeq=0;o.lastPitchObj=null;o.lastStateAt=0;o.lastStatePhase='';o.endSent=false;o.rematchState='';o.resultRecorded=false;onlineInitSync(o);refreshCommunityRoom();
+   game.uniformKits=uniforms;game.onlineGame=true;game.onlineRttMs=o.latency?.ewma??180;o.started=true;o.pitchSeq=0;o.lastPitchObj=null;o.lastStateAt=0;o.lastStatePhase='';o.endSent=false;o.lastEnd=null;o.rematchState='';o.resultRecorded=false;onlineInitSync(o);refreshCommunityRoom();
    activateGame();updateStyle();updateUI();
  }
  // Full render state for the guest's mirror game (see NightGame.applyMirror).
@@ -4842,6 +4856,7 @@ const boardSaveKey='nightball.realBoard';
   const o=online;
   if(o?.role==='host'&&g?.onlineGame&&!g.onlineDerby&&o.session?.spectators?.size&&performance.now()-o.session.lastSpectatorAt>=250&&(!o.session.open||o.session.canSendState()))o.session.broadcastSpectators(globalThis.NightCommunity?.fieldFrame(g));
   if(!o||o.role!=='host'||!o.session?.open||!g||!g.onlineGame||g.onlineDerby||g.startBlocked)return;
+  if(g.phase==='ended'&&o.lastEnd&&!o.endSent)o.endSent=o.session.send(o.lastEnd);
   if(g.pitch&&g.pitch!==o.lastPitchObj){o.lastPitchObj=g.pitch;o.pitchSeq=(o.pitchSeq||0)+1;}
   const now=performance.now(),sync=o.sync;
   const stateKey=[sync?.epoch,!!sync?.recovering,sync?.lock?.id,sync?.lock?.releasing,sync?.decision?.id,g.phase,g.variety?.serial,g.variety?.window?.ready.home,g.variety?.window?.ready.away,g.variety?.window?.holding?.home,g.variety?.window?.holding?.away,g.boardExtension?.stage,+!!g.boardExtension?.response,o.pitchSeq,g.inning,g.half,g.outs,g.balls,g.strikes,g.homeScore,g.awayScore,g.baseIds.join(','),+!!g.steal,g.activeDefenseAlignment,g.field?.manual?.defenseTarget,g.field?.manual?.defenseRun?.base,g.field?.throw?.base,g.field?.resolved,g.field?.runners?.map(r=>[r.id,+!!r.out,+!!r.scored,r.base,r.command].join(':')).join(',')].join('|');
@@ -4933,7 +4948,7 @@ const boardSaveKey='nightball.realBoard';
      toast(m.ok?'選手交代を反映しました':'交代できませんでした');return;
    }
    if(m.t==='state'){
-     const g=game;if(!g||!g.mirror||!m.s||m.s.seq<=o.lastRemoteSeq)return;
+     const g=game;if(o.ended||!g||!g.mirror||!m.s||m.s.seq<=o.lastRemoteSeq)return;
       const wire=NightOnline.mergeState(o.remoteState,m.s,m.full);if(!wire)return;
       if(o.sync&&(o.sync.disconnected||wire.epoch<o.sync.epoch||o.sync.awaitResume&&!wire.recovering&&wire.epoch===o.sync.epoch))return;
       if(m.s.fbase){o.remoteFieldBase=m.s.fbase;o.remoteFieldBaseSeq=wire.fsq;}
@@ -4962,14 +4977,19 @@ const boardSaveKey='nightball.realBoard';
    else if(m.t==='cue')onEvent('cue',m.d);
    else if(m.t==='music')onEvent('music-result',m.d);
    else if(m.t==='character-voice')onEvent('character-voice',m.d);
-   else if(m.t==='rematch'){o.rematchOffer={swap:!!m.swap};if(modalKind==='online-result')guestResultModal();else if(modalKind==='online-derby-result')onlineDerbyResultModal();}
+   else if(m.t==='rematch'){o.rematchOffer={swap:!!m.swap};if(modalKind==='result'&&o.ended&&o.lastEnd)guestResultModal();else if(modalKind==='online-derby-result')onlineDerbyResultModal();}
    else if(m.t==='end'){
-     if(o.ended)return;o.ended=true;
+     if(o.ended||!game?.mirror||m.matchId!==o.conditionSeed||!Number.isSafeInteger(m.hs)||m.hs<0||!Number.isSafeInteger(m.as)||m.as<0)return;
+     o.ended=true;o.endSent=true;
+     // End can precede the final streamed state. Freeze the mirror at the
+     // authoritative final score now, so no control or modal can resume play.
+     game.homeScore=m.hs;game.awayScore=m.as;game.setPhase('ended');game.paused=true;game.touch=null;
+     if(review.playback)stopReplay(false);playFeedback.pendingReplay=false;saved=true;$('swing').disabled=true;
      const mine=(o.mySide==='home'?m.hs>m.as:m.as>m.hs),draw=m.as===m.hs;
      if(!o.variety&&!o.realBoard)recordOnlineResult(o.mySide==='home'?o.awayClub:o.homeClub,mine,draw,m.hs,m.as);
     if(!o.variety&&!o.realBoard)NightRecordRoom.recordResult({mode:'online',result:draw?'draw':mine?'win':'loss',rs:o.mySide==='home'?m.hs:m.as,ra:o.mySide==='home'?m.as:m.hs,opp:NightTeams.get(o.mySide==='home'?o.awayClub:o.homeClub)?.name||'',at:new Date().toISOString()});
      o.lastEnd=m;o.rematchOffer=null;
-     djFinal(game);guestResultModal();
+     djFinal(game);guestResultModal();updateUI();
    }
  }
  // The guest's innings come from the host's start message and are kept
@@ -4982,7 +5002,7 @@ const boardSaveKey='nightball.realBoard';
    const guestHome=typeof m.hostHome==='boolean'?!m.hostHome:m.home===o.myClub,mine=guestHome?home:away,other=guestHome?away:home;
    const guestLineup=onlineNormalizeLineup(mine,m.guestLineup||{pitcher:o.myPitcher}),hostLineup=onlineNormalizeLineup(other,m.hostLineup||{pitcher:Number(m.hostPitcher)||0});
    o.conditionSeed=m.conditionSeed;o.realBoard=m.realBoard===true;o.variety=m.variety?NightVariety.config(m.variety):null;o.communityMatch=globalThis.NightCommunity?.acceptMatch(m.community,o.code)||null;
-   o.started=true;o.ended=false;o.lastUiKey='';o.homeClub=m.home;o.awayClub=m.away;o.innings=m.innings;o.mySide=guestHome?'home':'away';o.rematchOffer=null;o.lastEnd=null;
+   o.started=true;o.ended=false;o.endSent=false;o.lastUiKey='';o.homeClub=m.home;o.awayClub=m.away;o.innings=m.innings;o.mySide=guestHome?'home':'away';o.rematchOffer=null;o.lastEnd=null;
    NightOnline.rememberRoom({code:o.code,role:'guest',club:o.myClub,opp:guestHome?m.away:m.home});
    closeModal(false);unlockAudio();lastMode=o.variety?'variety':o.realBoard?'board':'match';saved=false;if(!o.realBoard&&!o.variety)clearCheckpoint();
    game=new NightGame('match',m.difficulty||settings.difficulty,onEvent,{realBoard:!!o.realBoard,variety:o.variety,clubs:{home,away},homeTeamId:m.home,awayTeamId:m.away,userHome:guestHome,innings:m.innings,crowdAttendance:m.crowdAttendance||'full',park:m.park||home.park,parkDefinition:onlineParkDefinition(m.park,m.parkSpec),weather:m.weather,wind:m.wind,pitcher:guestLineup.pitcher,opponentPitcher:hostLineup.pitcher,order:guestLineup.order,fielding:guestLineup.fielding,opponentOrder:hostLineup.order,opponentFielding:hostLineup.fielding,conditionSeed:m.conditionSeed,defenseSpeed:settings.defenseSpeed,manualRunning:settings.manualRunning,fieldSpeed:settings.fieldSpeed,battingAssist:settings.battingAssist,remoteSide:guestHome?'away':'home',variantRules:(m.rules&&typeof m.rules==='object')?m.rules:undefined,handicap:onlineHandicapLocal(m.handicap,guestHome),onlineMatch:true,tiebreak:!!m.tiebreak,hardcore:!!settings.hardcore});
@@ -5131,10 +5151,12 @@ const boardSaveKey='nightball.realBoard';
  }
  function showFinalResult(){
   const s=finalResultState;if(!s||s.g!==game)return;
-  const {g,report,title,newDistance,tab}=s;
+  const {g,report,newDistance,tab,incomplete}=s,guest=!!(s.onlineEnd&&online?.role==='guest');
   const tabs=[['summary','試合結果'],['away',g.teams.away.short],['home',g.teams.home.short]];
-  const body=tab==='summary'?varietySummaryHTML(g.variety,g.teams)+resultHighlightsHTML(report):playerBoxHTML(report,tab);
-  modal(`${modalTitle('',g.variety?'バラエティ野球 試合終了':g.realBoard?'リアル野球盤 試合終了':'試合終了',false)}${finalScoreCard(report,g.userSide)}<div class="segmented ui-result-tabs" role="group">${tabs.map(([key,label])=>`<button data-final-tab="${key}" aria-pressed="${tab===key}" class="${tab===key?'active':''}">${label}</button>`).join('')}</div><div class="ui-result-body">${body}</div>${g.umpireMode?umpireResultHTML(g):''}${newDistance?'<div class="new-best">最長飛距離を更新</div>':''}${g.onlineGame&&online?.role==='host'?onlineRematchButtons():''}<div class="ui-action-dock"><button class="secondary-button" data-action="home">ホームへ戻る</button><button class="primary-button" data-action="${g.umpireMode?'umpire-restart':'restart'}">${g.umpireMode?'もう一度審判する':'もう一度プレイ'}</button></div>`,'result');
+  const navigation=incomplete?'':`<div class="segmented ui-result-tabs" role="group">${tabs.map(([key,label])=>`<button data-final-tab="${key}" aria-pressed="${tab===key}" class="${tab===key?'active':''}">${uiEscape(label)}</button>`).join('')}</div>`;
+  const body=incomplete?'<p class="modal-note">詳細な成績データを受信できませんでした。</p>':tab==='summary'?varietySummaryHTML(guest?s.variety:g.variety,g.teams)+resultHighlightsHTML(report):playerBoxHTML(report,tab);
+  const actions=guest?guestResultActions(online):`${g.onlineGame&&online?.role==='host'?onlineRematchButtons():''}<div class="ui-action-dock"><button class="secondary-button" data-action="home">ホームへ戻る</button><button class="primary-button" data-action="${g.umpireMode?'umpire-restart':'restart'}">${g.umpireMode?'もう一度審判する':'もう一度プレイ'}</button></div>`;
+  modal(`${modalTitle('',g.variety?'バラエティ野球 試合終了':g.realBoard?'リアル野球盤 試合終了':'試合終了',false)}${finalScoreCard(report,g.userSide)}${navigation}<div class="ui-result-body">${body}</div>${g.umpireMode?umpireResultHTML(g):''}${newDistance?'<div class="new-best">最長飛距離を更新</div>':''}${actions}`,'result');
  }
  function finish(g){
    djFinal(g);
@@ -5659,7 +5681,7 @@ const boardSaveKey='nightball.realBoard';
    case'farm-back':closeModal(false);game=null;leagueDashboard();break;
    case'scrimmage-play':startScrimmage();break;
    case'scrimmage-back':{const src=game?.scrimmageSource||scrimmageState?.source;closeModal(false);game=null;if(src==='pennant')leagueDashboard();else home();break;}
-   case'rematch-same':case'rematch-swap':if(online?.role==='host'&&online.session?.open){online.rematchSwap=b.dataset.action==='rematch-swap';online.rematchState='offered';online.session.send({t:'rematch',swap:online.rematchSwap});if(game)finish(game);}break;
+   case'rematch-same':case'rematch-swap':if(online?.role==='host'&&online.session?.open){online.rematchSwap=b.dataset.action==='rematch-swap';online.rematchState='offered';online.session.send({t:'rematch',swap:online.rematchSwap});if(game)showFinalResult();}break;
    case'rematch-accept':if(online?.role==='guest'&&online.rematchOffer){online.session?.send({t:'rematch-yes'});online.rematchOffer=null;closeModal(false);toast('再戦を開始します…');}break;
    case'derby-rematch':if(online?.role==='host'&&online.session?.open&&online.derbyContest){online.rematchSwap=false;online.rematchState='offered';online.session.send({t:'rematch',swap:false});onlineDerbyResultModal();}break;
    case'rematch-decline':if(online?.role==='guest'){online.session?.send({t:'rematch-no'});online.rematchOffer=null;if(online.mode==='derby'&&online.derbyContest)onlineDerbyResultModal();else guestResultModal();}break;
