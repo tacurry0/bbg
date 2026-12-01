@@ -37,7 +37,7 @@ const POS=[['P',0,18.4],['C',0,-2],['1B',23,24],['2B',12,36],['SS',-13,36],['3B'
 const BASES=[{x:0,y:0},{x:19.4,y:19.4},{x:0,y:38.8},{x:-19.4,y:19.4},{x:0,y:0}];
 const COVER=[[],[2,0,3],[3,4,0],[5,4,0],[1,0,2]];
 const BAG_REACH=.48;
-const DEFENSE_ALIGNMENTS=['normal','in','double','deep'];
+const DEFENSE_ALIGNMENTS=['normal','in','double','deep','speed','outfield-in'];
 const defenseAlignment=value=>DEFENSE_ALIGNMENTS.includes(value)?value:'normal';
 const BASE_PATH=27.44;
 // Review only genuinely tight arrivals; error chance falls to zero at 0.16 s.
@@ -723,15 +723,22 @@ window.NightGame=class NightGame{
   const p=base.map(([n,x,y],i)=>e.far&&i===(e.reverse?5:2)?[n,36,40]:e.reverse&&i>=2?[n,-x,y]:[n,x,y]);
   return Array.isArray(e.all)?[...(this.variety.regular||p).map((pos,i)=>e.far&&i===(e.reverse?5:2)?p[i]:pos),...e.all].slice(0,NightVariety.MAX_FIELDERS):p;
  }
+ get situationalDefenseAlignment(){return this.bases[0]?'double':this.bases.some(Boolean)?'outfield-in':'speed';}
+ validDefenseAlignment(value){return DEFENSE_ALIGNMENTS.includes(value)&&(['normal','in','deep'].includes(value)||value===this.situationalDefenseAlignment);}
+ resolveDefenseAlignment(value){return this.validDefenseAlignment(value)?value:'normal';}
+ normalizeDefenseAlignments(){this.defense=this.resolveDefenseAlignment(this.defense);this.remoteDefense=this.resolveDefenseAlignment(this.remoteDefense);}
  get activeDefenseAlignment(){
-  if(this.mirror)return this.defending?defenseAlignment(this.defense):defenseAlignment(this.remoteDefense);
-  return this.remotePitching?defenseAlignment(this.remoteDefense):this.defending||this.challenge?defenseAlignment(this.defense):'normal';
+  if(this.mirror)return this.defending?this.resolveDefenseAlignment(this.defense):this.resolveDefenseAlignment(this.remoteDefense);
+  return this.remotePitching?this.resolveDefenseAlignment(this.remoteDefense):this.defending||this.challenge?this.resolveDefenseAlignment(this.defense):'normal';
  }
  get defensiveFieldPositions(){
   const alignment=this.activeDefenseAlignment;
   return this.varietyFieldPositions.map(([name,x,y],i)=>{
    if(alignment==='in'&&i>=2&&i<6)y-=5;
    else if(alignment==='double'&&(i===3||i===4)){x*=.52;y=Math.min(y,34);}
+   else if(alignment==='speed'&&(i===2||i===5))y-=7;
+   else if(alignment==='speed'&&(i===3||i===4))y-=2;
+   else if(alignment==='outfield-in'&&i>=6&&i<9)y-=10;
    else if(alignment==='deep'&&i>=6&&i<9)y+=10;
    // Do not put a deep outfielder beyond a custom park wall.
    if(alignment==='deep'&&i>=6&&i<9&&this.park.custom){const d=Math.hypot(x,y),limit=NightPlayers.wallDistance(this.park,Math.atan2(x,y))-1;if(d>limit&&limit>0){x*=limit/d;y*=limit/d;}}
@@ -742,7 +749,7 @@ window.NightGame=class NightGame{
   return this.defending&&this.inMatch&&!this.realBoard&&!this.derby&&!this.umpireMode&&!this.spectate&&!this.autoDefense&&!this.paused&&!this.startBlocked&&!this.broadcastIntro&&this.phase==='aim'&&!this._mirrorThrew;
  }
  setDefenseAlignment(alignment,remote=false){
-  if(!DEFENSE_ALIGNMENTS.includes(alignment))return false;
+  if(!this.validDefenseAlignment(alignment))return false;
   if(remote){
    if(this.mirror||!this.remotePitching||this.phase!=='aim'||this.paused||this.startBlocked||this.realBoard)return false;
    this.remoteDefense=alignment;
@@ -884,7 +891,7 @@ window.NightGame=class NightGame{
  get resultCutsEnabled(){return !this.variety&&!this.realBoard&&(this.isFixture||!!this.career)&&!this.derby&&!this.timeAttack&&!this.challenge&&!this.umpireMode&&!this.spectate&&!this.fastForward&&!this.autoDefense&&!this.autoBatting&&!this.replayView;}
  get liveCutsEnabled(){return !this.variety&&!this.realBoard&&this.isFixture&&!this.career&&!this.derby&&!this.timeAttack&&!this.challenge&&!this.umpireMode&&!this.spectate&&!this.fastForward&&!this.autoDefense&&!this.autoBatting&&!this.replayView;}
  startBroadcastCut(kind,data={},duration=1400){
-  if(!(['homer','strikeout','catch'].includes(kind)?this.resultCutsEnabled:this.liveCutsEnabled)||this.mirror||this.phase==='cinematic'||this.phase==='ended')return false;
+  if(!(['homer','strikeout','catch','momonga-conceded'].includes(kind)?this.resultCutsEnabled:this.liveCutsEnabled)||this.mirror||this.phase==='cinematic'||this.phase==='ended')return false;
   this.broadcastCut={...data,kind,duration,resume:this.phase,at:this.phaseTime,id:(this._cutSerial=(this._cutSerial||0)+1)};
   this.phase='cinematic';this.phaseTime=0;this.touch=null;this.notify();return true;
  }
@@ -908,6 +915,10 @@ window.NightGame=class NightGame{
    if(play?.confirmed&&this.resultCutsEnabled){const actor=field.fielders[play.fielder];const profile=actor&&this.fielder(actor.name,fieldSide);
     if(profile)return this.startBroadcastCut('catch',{...play,side:fieldSide,playerId:profile.id,name:profile.name,no:profile.no,pos:actor.name,x:actor.x,z:actor.y},play.type==='robbery'?2400:1850);
    }
+  }
+  if(this.phase==='result'&&this._momongaRunCut){
+   const reaction=this._momongaRunCut;this._momongaRunCut=null;
+   if(this.teams[reaction.side]?.id==='custom-team-momonga')return this.startBroadcastCut('momonga-conceded',reaction,1600);
   }
   if(!['aim','windup'].includes(this.phase))return false;
   const subs=this.substitutions||[],seen=this._cutSubSeen||0;
@@ -1374,7 +1385,7 @@ window.NightGame=class NightGame{
    const key=c.important&&this.inning>=7||this.inning>=7&&Math.abs(this.homeScore-this.awayScore)<=2||
     (this.inning>=5&&(this.bases[1]||this.bases[2]));
    if(live&&(!c.keyOnly||key||c.firstAppearance&&c.completed===0)){this.offerCareerAppearance();return;}
-   this.simulateCareerPlate();
+   this._simulatingCareerPlate=true;try{this.simulateCareerPlate();}finally{this._simulatingCareerPlate=false;}
    this.resetCount();
   }
   // The simulation can yield in a very long extra-inning game instead of leaving the UI blocked.
@@ -1513,7 +1524,7 @@ window.NightGame=class NightGame{
   if(this.derby?.enhanced&&!this.derby.festival&&this.derby.mode!=='simulation'&&!this.derby.remaining){this.finishDerbyTurn();return;}
   if(this.inMatch&&this.outs>=this.outsNeeded){if(this.challenge)return;if(this.career?.continuous){this.advanceCareer();return;}this.changeHalf();return;}
   if(this.batFinished){this.advanceBattingIndex();this.batFinished=false;this.bunt=false;}
-  this.field=null;this.hit=null;this.pitch=null;this.runningDemo=false;this.next='pitch';this.emit('clear');if(this.variety){NightVariety.beforePitch(this);this._varietyResultSeen=false;this._varietyUndo=null;this._varietyReplay=null;}
+  this.field=null;this.hit=null;this.pitch=null;this._momongaRunCut=null;this.normalizeDefenseAlignments();this.runningDemo=false;this.next='pitch';this.emit('clear');if(this.variety){NightVariety.beforePitch(this);this._varietyResultSeen=false;this._varietyUndo=null;this._varietyReplay=null;}
   const fieldSide=this.side==='home'?'away':'home';this.remotePitching=!!this.remoteSide&&fieldSide===this.remoteSide;this.remoteBatter=!!this.remoteSide&&this.side===this.remoteSide;
   if(this.variety){
    this._varietyCpuReady=!this.defending&&!this.remotePitching;this.cpuShiftNow=false;
@@ -1770,7 +1781,7 @@ window.NightGame=class NightGame{
  throwPitch(autoTarget=null){
   if(this.startBlocked)return false;
   if(this.umpireMode&&!autoTarget)return false;
-  if(this.mirror){if(this.paused||!this.defending||this.phase!=='aim'||this._mirrorThrew||this._mirrorIbbPending)return false;this._mirrorThrew=true;if(this.mirrorSend?.({t:'pitch-decision',pitchType:this.pitchType,aim:{x:this.cursor.x,y:this.cursor.y},shift:this.shift==='pull',alignment:defenseAlignment(this.defense)})===false){this._mirrorThrew=false;return false;}return true;}
+  if(this.mirror){if(this.paused||!this.defending||this.phase!=='aim'||this._mirrorThrew||this._mirrorIbbPending)return false;this._mirrorThrew=true;if(this.mirrorSend?.({t:'pitch-decision',pitchType:this.pitchType,aim:{x:this.cursor.x,y:this.cursor.y},shift:this.shift==='pull',alignment:this.resolveDefenseAlignment(this.defense)})===false){this._mirrorThrew=false;return false;}return true;}
   if(this.paused||!this.defending||this.phase!=='aim')return false;
   if(!this.pitcher.pitches.includes(this.pitchType))this.pitchType=this.pitcher.pitches[0];
   if(this.variantRules?.noBreaking&&this.pitchType!=='fast')this.pitchType='fast';
@@ -1830,7 +1841,7 @@ window.NightGame=class NightGame{
   this.outs=s.outs;this.balls=s.balls;this.strikes=s.strikes;
   this.homeScore=s.hs;this.awayScore=s.as;this.home=s.home;this.away=s.away;
   this.homeHits=s.hh;this.awayHits=s.ah;this.homeErrors=s.he;this.awayErrors=s.ae;
-  this.bases=[!!s.bases[0],!!s.bases[1],!!s.bases[2]];this.baseIds=s.baseIds.slice();
+  this.bases=[!!s.bases[0],!!s.bases[1],!!s.bases[2]];this.baseIds=s.baseIds.slice();this.normalizeDefenseAlignments();
   this.battingIndex={home:s.bi.home,away:s.bi.away};this.batFinished=!!s.batFin;
   this.steal=!this.defending&&!!s.steal;
   // Delta decoding keeps unchanged lineups by reference.
@@ -3462,6 +3473,12 @@ window.NightGame=class NightGame{
   if(id){const st=this.box[id] ||= {pa:0,ab:0,h:0,hr:0,rbi:0,k:0,bb:0,r:0};st.r=(st.r||0)+1;}
   const superRun=this.variety?.effects.super,amount=superRun&&!superRun.paid&&superRun.id===id?3:1;if(amount===3){superRun.paid=true;this.variety.tally[side].super+=2;}
   this[side+'Score']+=amount;this[side][this.inning-1]=(this[side][this.inning-1]||0)+amount;
+  // Only committed runs in a live play. Career's simulated plates are excluded,
+  // and a multi-run play is batched into one reaction after the result.
+  if(this.resultCutsEnabled&&!this.mirror&&this.teams[opponent]?.id==='custom-team-momonga'&&['aim','pitch','miss','abs-call','abs-review','field','play-call','play-review'].includes(this.phase)&&!this._simulatingCareerPlate){
+   const p=this.pitcher,previous=this._momongaRunCut;
+   this._momongaRunCut={side:opponent,playerId:p.id,name:p.name,runs:(previous?.side===opponent?previous.runs:0)+amount};
+  }
   // Runs on a live batted ball are batched until its final verdict; walks,
   // wild pitches and other non-batted-ball scores are celebrated immediately.
   if(this.inMatch&&!this.derby&&!this.mirror&&!this.fastForward&&this.teams[side]?.id==='custom-team-momonga'){

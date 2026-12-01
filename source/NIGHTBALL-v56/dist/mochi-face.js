@@ -152,8 +152,20 @@
   if(expression!=='rear'){
    stroke(c,'M156 111 Q145 154 185 180 M133 170 Q153 162 179 176 Q159 176 154 185 M435 111 Q446 154 407 180 M462 175 Q445 166 414 178 Q436 177 441 187',6.5);
    for(const x of [207,378]){
+    const reaction=expression==='peace'||expression==='cry';
     const closed=expression==='blink'||expression==='happy'||expression==='sad';
-    if(closed){
+    if(reaction){
+     // Glossy, nearly horizontal black eyes, with the two distinct white
+     // highlights of the supplied expressions (wide and narrow reflections).
+     ellipse(c,x,317,44,29,INK,-.025);
+     if(expression==='peace'){
+      fillPath(c,'M'+(x-32)+' 311 Q'+(x-25)+' 286 '+(x+5)+' 291 Q'+(x+30)+' 295 '+(x+34)+' 311 Q'+x+' 327 '+(x-32)+' 311Z',WHITE);
+     }else{
+      fillPath(c,'M'+(x-27)+' 300 Q'+(x-17)+' 289 '+x+' 298 Q'+(x+21)+' 287 '+(x+30)+' 302 Q'+(x+34)+' 315 '+(x+18)+' 315 Q'+x+' 303 '+(x-13)+' 315 Q'+(x-36)+' 320 '+(x-27)+' 300Z',WHITE);
+     }
+     fillPath(c,'M'+(x-25)+' 330 Q'+x+' 337 '+(x+25)+' 328 Q'+x+' 348 '+(x-25)+' 330Z',WHITE);
+     stroke(c,'M'+(x-39)+' 338 Q'+x+' 345 '+(x+39)+' 338',6);
+    }else if(closed){
      stroke(c,'M'+(x-34)+' 321 Q'+x+' '+(expression==='happy'?281:expression==='sad'?341:326)+' '+(x+34)+' 318',9);
     }else{
      ellipse(c,x,317,42,28,INK,-.035);
@@ -161,11 +173,19 @@
      fillPath(c,'M'+(x-27)+' 326 Q'+x+' 342 '+(x+27)+' 326 Q'+x+' 353 '+(x-27)+' 326 Z',WHITE);
     }
    }
-   stroke(c,expression==='worried'?'M246 286 L258 299 M345 299 L356 286':'M249 286 L257 291 M335 291 L344 286',6);
+   stroke(c,expression==='cry'?'M248 289 Q253 283 259 280 M335 280 Q342 283 347 289':expression==='peace'?'M246 284 L258 296 M335 296 L347 284':expression==='worried'?'M246 286 L258 299 M345 299 L356 286':'M249 286 L257 291 M335 291 L344 286',6);
    ellipse(c,296,318,28,26,BLUE);
    ellipse(c,142,365,43,26,PINK,-.08);ellipse(c,438,367,43,26,PINK,.08);
    for(const x of [142,438])for(let i=0;i<4;i++)stroke(c,'M'+(x-23+i*15)+' '+(354+i*.8)+' l-9 15',7);
-   if(expression==='happy'){
+   if(expression==='peace'){
+    stroke(c,'M272 357 Q269 375 284 373 Q296 372 296 356 Q296 374 310 374 Q325 373 322 356 M289 392 L302 392',8);
+   }else if(expression==='cry'){
+    stroke(c,'M294 352 Q291 360 280 363 Q289 378 300 381 M294 356 Q307 374 317 362',8);
+    for(const x of [207,378]){
+     const d='M'+(x-22)+' 350 Q'+(x-11)+' 349 '+(x-7)+' 359 Q'+(x-6)+' 386 '+x+' 384 Q'+(x+9)+' 382 '+(x+9)+' 360 Q'+(x+12)+' 349 '+(x+22)+' 350';
+     fillPath(c,d+' Z',WHITE);stroke(c,d,7);
+    }
+   }else if(expression==='happy'){
     fillPath(c,'M266 358 Q279 368 295 361 Q311 368 324 357 Q322 389 295 391 Q269 387 266 358Z',PINK);
     stroke(c,'M266 358 Q279 368 295 361 Q311 368 324 357 Q322 389 295 391 Q269 387 266 358Z',7);
    }else{

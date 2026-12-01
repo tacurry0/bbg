@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {buildYosi,yosiAssets,yosiExpression,yosiRig,syncYosiPose} from './yosi-model.js?v=303';
-import {buildMomonga,momongaAssets,momongaExpression} from './momonga-model.js?v=291';
+import {buildMomonga,momongaAssets,momongaExpression} from './momonga-model.js?v=307';
 
 // A single closed, convex-in-depth sculpt from the ear tips to the rounded
 // belly. There is no separate neck, flat facial plate or black side band.
@@ -141,7 +141,7 @@ export function styleMochi(r,p,model){
   }
   m.tail.visible=mie;
   for(const [k,v] of Object.entries(m.yosiParts||{}))v.root.visible=yosi&&k===type;
-  if(m.momonga){m.momonga.root.visible=momo;for(const paw of m.momonga.paws)paw.visible=momo;}
+  if(m.momonga){m.momonga.root.visible=momo;for(const paw of m.momonga.paws)paw.visible=momo;for(const sign of m.momonga.peace)sign.visible=false;}
   for(const part of [m.face,m.rear,m.torso,m.edge,m.hat])if(part)part.visible=!momo&&!yosi;
   for(const [obj,visible] of [...m.headHidden,...m.bodyHidden,...m.rootHidden,...m.footHidden,...m.handHidden])obj.visible=on?false:visible;
   for(const edge of m.pawEdges)edge.visible=on;
