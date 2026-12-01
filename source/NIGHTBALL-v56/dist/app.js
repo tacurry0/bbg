@@ -2627,8 +2627,9 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   ]:[
    ['game','ゲーム',gameDefaults],['controls','操作',controls+running],['display','画面表示',display],['sound','サウンド',audio],...(globalThis.NightCommunity?[['online-profile','オンライン対戦',onlineNameFields()]]:[]),['system','システム',system]
   ];
-  modal(`${modalTitle('',inGame?'試合中設定':'設定')}<div class="settings-page" data-settings-scope="${scope}">${sections.map(row=>settingsSection(...row)).join('')}</div><button class="primary-button" data-action="close">${inGame?'試合に戻る':'OK'}</button>`,'settings');
-  if(!inGame)bindOnlineNameForm();
+  const updateCard=inGame?'':`<section class="nb-manual-update"><div class="nb-manual-update-row"><div><strong>アプリの更新</strong><small>現在のバージョン <span data-pwa-current data-no-localize>v${Number(globalThis.NightballReleases?.[0]?.version)||'—'}</span></small></div><button type="button" class="secondary-button" data-pwa-check>手動更新</button></div><p data-pwa-status role="status" aria-live="polite"></p></section>`;
+  modal(`${modalTitle('',inGame?'試合中設定':'設定')}${updateCard}<div class="settings-page" data-settings-scope="${scope}">${sections.map(row=>settingsSection(...row)).join('')}</div><button class="primary-button" data-action="close">${inGame?'試合に戻る':'OK'}</button>`,'settings');
+  if(!inGame){bindOnlineNameForm();globalThis.NightballUpdater?.refresh();}
  }
  // The edit hub owns just the entry/return navigation, never the edit data.
  let editHubChild='',leagueEditorFromHub=false;
@@ -4029,7 +4030,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=309,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=310,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -6040,6 +6041,8 @@ window.addEventListener('popstate',()=>{if(screen==='game'&&game?.phase!=='ended
      if(code.length>=4){pendingInviteCode=code;onlineModal();}
    }
  }catch{}
+ // Report the version of the app that actually initialized (not just a downloaded release note).
+ globalThis.NightballAppVersion=ONLINE_SYNC_VERSION;
  // PWA registration and safe update prompts are handled by pwa-update.js.
 })();
 

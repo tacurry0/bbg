@@ -1,6 +1,6 @@
 /* Compact standalone-PWA update notification, shown only outside a match. */
-#nightball-update-banner[hidden] { display: none !important; }
-#nightball-update-banner {
+:is(#nightball-update-banner,#nightball-update-result)[hidden] { display: none !important; }
+:is(#nightball-update-banner,#nightball-update-result) {
   position: fixed;
   z-index: 10010;
   left: max(12px, env(safe-area-inset-left));
@@ -21,15 +21,15 @@
   padding: 13px 14px;
   font: 13px/1.5 system-ui, -apple-system, sans-serif;
 }
-#nightball-update-banner .nightball-update-copy {
+:is(#nightball-update-banner,#nightball-update-result) .nightball-update-copy {
   display: grid;
   gap: 2px;
   flex: 1 1 220px;
 }
-#nightball-update-banner strong { font-weight: 750; font-size: 14px; }
+:is(#nightball-update-banner,#nightball-update-result) strong { font-weight: 750; font-size: 14px; }
 #nightball-update-banner span { color: #c6d9e4; font-size: 12px; }
 #nightball-update-banner .nightball-update-actions { display: flex; gap: 8px; align-items: center; }
-#nightball-update-banner button {
+:is(#nightball-update-banner,#nightball-update-result) button {
   font: inherit;
   font-weight: 700;
   border-radius: 9px;
@@ -43,6 +43,15 @@
 #nightball-update-banner [data-pwa-apply]:disabled { opacity: .6; cursor: wait; }
 #nightball-update-banner [data-pwa-later] { background: transparent; color: #e2eff7; border-color: #587485; }
 @media (max-width: 370px) {
-  #nightball-update-banner { padding: 11px; }
+  :is(#nightball-update-banner,#nightball-update-result) { padding: 11px; }
   #nightball-update-banner .nightball-update-actions { width: 100%; justify-content: flex-end; }
 }
+
+#nightball-update-result [data-pwa-result-close] {background:#d6f3ff;color:#102d3a;}
+.nb-manual-update {margin:0 0 12px;padding:12px;border:1px solid #9ec6da;border-radius:12px;background:#e8f6fb;color:#123a5c;}
+.nb-manual-update-row {display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.nb-manual-update-row > div {display:grid;gap:3px;min-width:0;}
+.nb-manual-update small {font-size:12px;}
+#modal .nb-manual-update [data-pwa-check] {flex:0 0 auto;width:auto;min-height:40px;margin:0;padding:8px 12px;}
+.nb-manual-update [data-pwa-status] {margin:8px 0 0;font-size:12px;line-height:1.5;}
+.nb-manual-update [data-pwa-status]:empty {display:none;}
