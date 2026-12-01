@@ -4564,3 +4564,11 @@ Object.assign(globalThis.NightballMessages,{
 });
 
 Object.assign(globalThis.NightballMessages,{'矢印ライン':['箭頭條紋','화살표 라인']});
+
+Object.assign(globalThis.NightballMessages||={}, {"俊足警戒": ["快腿警戒", "빠른 주자 경계"]});
+
+Object.assign(globalThis.NightballMessages||={}, {"外野前進": ["外野趨前", "외야 전진"]});
+
+Object.assign(globalThis.NightballMessages||={}, {"外野手を浅く配置": ["外野手趨前站位", "외야수를 전진 배치"]});
+
+Object.assign(globalThis.NightballMessages||={}, {"内野手を前に配置": ["內野手趨前站位", "내야수를 전진 배치"]});

@@ -67,7 +67,7 @@ export function momongaAssets(r){
  const body=momongaSculpt(NightMomongaFace.TORSO,296,375,.53,detail,rings);
  const ears=NightMomongaFace.EARS.map(e=>momongaSculpt(e.outline,e.cx,e.cy,.18,software?32:56,software?12:22));
  const tail=momongaSculpt(NightMomongaFace.TAIL,450,285,.31,software?Math.max(36,detail-16):(r.isUniformPreview?100:76),software?(r.isUniformPreview?20:14):24);
- const face={};for(const e of ['neutral','blink','happy','sad','worried'])face[e]=artMaterial(r,(c,outline)=>NightMomongaFace.draw(c,e,outline));
+ const face={};for(const e of ['neutral','blink','happy','sad','worried','peace','cry'])face[e]=artMaterial(r,(c,outline)=>NightMomongaFace.draw(c,e,outline));
  return r.momongaAssets={body,ears,tail,face,rear:artMaterial(r,(c,outline)=>NightMomongaFace.draw(c,'rear',outline)),
   plume:artMaterial(r,(c,outline)=>NightMomongaFace.drawTail(c,false)),
   fur:new T.MeshStandardMaterial({color:0xfffefd,roughness:.87}),
@@ -83,11 +83,16 @@ export function buildMomonga(r,p,m){
  if(!r.gl.isSoftwareRenderer){const hull=add(a.body.hull,a.ink,root,'momonga-outline');hull.castShadow=hull.receiveShadow=false;}
  // Separate rounded ears blend into the torso rather than creating radial
  // pinches from the cheek and ear silhouette all the way to the nose.
+ const earRoots=[];
  for(const [index,ear] of a.ears.entries()){
-  const earRoot=new T.Group();earRoot.name='momonga-ear-'+index;earRoot.position.z=-.025;root.add(earRoot);
-  add(ear.front,a.face.neutral,earRoot,'momonga-ear-front');
-  add(ear.rear,a.rear,earRoot,'momonga-ear-back');
-  if(!r.gl.isSoftwareRenderer){const hull=add(ear.hull,a.ink,earRoot,'momonga-ear-outline');hull.castShadow=hull.receiveShadow=false;}
+  // Place a joint at the ear's own center, leaving the neutral silhouette
+  // unchanged; the sad expression can lower and tilt the ears naturally.
+  const ref=NightMomongaFace.EARS[index],ex=sx(ref.cx),ey=sy(ref.cy),earRoot=new T.Group();
+  earRoot.name='momonga-ear-'+index;earRoot.position.set(ex,ey,-.025);root.add(earRoot);
+  const f=add(ear.front,a.face.neutral,earRoot,'momonga-ear-front'),b=add(ear.rear,a.rear,earRoot,'momonga-ear-back');
+  f.position.set(-ex,-ey,0);b.position.copy(f.position);
+  if(!r.gl.isSoftwareRenderer){const hull=add(ear.hull,a.ink,earRoot,'momonga-ear-outline');hull.position.copy(f.position);hull.castShadow=hull.receiveShadow=false;}
+  earRoots.push({root:earRoot,ey,sign:Math.sign(ex)});
  }
  // The giant pale blue tail is a separate volumetric object rooted at the
  // lower back. Its asymmetry gives the correct front/right and back/left views.
@@ -106,9 +111,25 @@ export function buildMomonga(r,p,m){
   }
   return details;
  });
+ // Two fingers with separate rounded tips on each real 3D paw.
+ // The original round hand supplies the palm; curled lower digits are
+ // hidden only whilst the V-sign is active.
+ const peace=p.hands.map((paw,i)=>{
+  const sign=i?1:-1,group=new T.Group();group.name='momonga-peace-hand-'+i;paw.add(group);
+  group.rotation.z=sign*.63;
+  for(const [offset,tilt] of [[-.48,.30],[.48,-.30]]){
+   const finger=r.ellipsoid(group,[.36,.96,.42],[offset,1.03,.08],a.fur,true);
+   finger.name='momonga-peace-finger';finger.rotation.z=tilt;
+   if(!r.gl.isSoftwareRenderer){const edge=r.mesh(finger.geometry,a.ink,finger);edge.scale.setScalar(1.075);edge.castShadow=edge.receiveShadow=false;}
+  }
+  group.visible=false;return group;
+ });
  root.visible=false;for(const detail of paws)detail.visible=false;
- return {root,face,rear,tail,paws};
+ return {root,face,rear,tail,paws,peace,earRoots};
 }
 export function momongaExpression(r,p,expression){
- const a=momongaAssets(r);p.mochiParts.momonga.face.material=a.face[expression]||a.face.neutral;
+ const a=momongaAssets(r),parts=p.mochiParts.momonga;
+ parts.face.material=a.face[expression]||a.face.neutral;
+ for(let i=0;i<2;i++){parts.peace[i].visible=expression==='peace';parts.paws[i].visible=expression!=='peace';}
+ for(const ear of parts.earRoots){ear.root.rotation.z=expression==='cry'?ear.sign*-.36:0;ear.root.position.y=ear.ey-(expression==='cry'?.065:0);}
 }
