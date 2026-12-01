@@ -1,0 +1,26 @@
+name: Home viewport fit
+on:
+  push:
+    paths:
+      - 'source/NIGHTBALL-v56/dist/*.css'
+      - 'source/NIGHTBALL-v56/dist/index.html'
+      - 'source/NIGHTBALL-v56/tests/home-fit-v311.mjs'
+      - '.github/workflows/home-fit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  viewport-fit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: source/NIGHTBALL-v56
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/home-fit-v311.mjs
