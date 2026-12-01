@@ -14,8 +14,20 @@ const {styleMochi}=await import('../dist/mochi-model.js');
 const r=Object.create(StadiumRenderer.prototype);
 r.scene=new T.Scene();r.materials=new Map();r.gl={isSoftwareRenderer:true};r.isUniformPreview=true;
 r.geometries={sphere:new T.SphereGeometry(1,24,18),lowSphere:new T.SphereGeometry(1,12,8),box:new T.BoxGeometry(1,1,1),cylinder:new T.CylinderGeometry(1,1,1,12)};
-const p=r.makePlayer('runner','home',8);
+const reaction=process.argv[3]||'neutral';
+if(!['neutral','peace','victory-smile','cry'].includes(reaction))throw Error('unknown reaction: '+reaction);
+const p=r.makePlayer(reaction==='neutral'?'runner':'pitcher','home',8);
 styleMochi(r,p,'momonga');
+if(reaction!=='neutral'){
+ // Exercise the exact same pose and face as the match celebration.
+ r.stylePlayer=()=>{};r.pitcher=p;r.players=[p];r.camera=new T.PerspectiveCamera(43,.56,.1,100);
+ for(const key of ['ball','ballHalo','ballShadow','trail','landing','landingInner'])r[key]={visible:false};
+ globalThis.matchMedia=()=>({matches:true});
+ const profile={id:'menu-momonga',no:8,hand:'R'};
+ const cut={kind:reaction==='cry'?'momonga-conceded':'strikeout',side:'home',playerId:profile.id,duration:1600,momongaReaction:reaction};
+ r.renderLiveCut({teams:{home:{pitchers:[profile],batters:[profile]}},phaseTime:800,pitcher:profile,batter:profile},0,cut);
+ p.root.position.set(0,0,0);
+}
 p.root.scale.setScalar(1);
 p.shadow.visible=false;p.bat.visible=false;p.glove.visible=false;
 p.root.rotation.y=-.14;

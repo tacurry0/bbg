@@ -55,17 +55,23 @@
  #home .menu-card.nb-home-motion-ready :is(.menu-trophy,.menu-online-art) {visibility:visible;}
 }
 
-/* v297: a cutout of the actual in-game model, in the existing hero banner.
-   Decorative only: never steals a tap, expands the menu or adds WebGL work. */
+/* v309: tap the cutout of the actual in-game model. No extra WebGL work. */
 #home .menu-hero .nb-home-momonga {
  position:absolute;right:clamp(6px, 5vw, 48px);bottom:1%;height:94%;width:auto;
- max-width:34%;object-fit:contain;object-position:bottom center;
- pointer-events:none;user-select:none;z-index:2;transform-origin:50% 92%;
+ max-width:34%;aspect-ratio:366 / 440; padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;min-height:0;min-width:0;
+ pointer-events:auto;cursor:pointer;touch-action:manipulation;user-select:none;z-index:2;transform-origin:50% 92%;
  filter:drop-shadow(0 4px 4px #05172b9c);
 }
+#home .menu-hero .nb-home-momonga:is(:active,:hover) {background:transparent;box-shadow:none;border:0;}
+#home .nb-home-momonga img {display:block;width:100%;height:100%;object-fit:contain;object-position:bottom center;pointer-events:none;}
+#home .nb-home-momonga:focus-visible {outline:2px solid #9cecff;outline-offset:2px;}
 @media (prefers-reduced-motion:no-preference) {
  #home .nb-home-momonga {animation:nb-home-momonga-idle 3.8s ease-in-out infinite;}
+ #home .nb-home-momonga[data-reaction="peace"],#home .nb-home-momonga[data-reaction="victory-smile"] {animation:nb-home-momonga-joy .60s ease-in-out 2;}
+ #home .nb-home-momonga[data-reaction="cry"] {animation:nb-home-momonga-cry .22s ease-in-out 8;}
  #home.nb-home-motion-paused .nb-home-momonga {animation-play-state:paused;}
+ @keyframes nb-home-momonga-joy {0%,100%{transform:translateY(0)}45%{transform:translateY(-6%) scale(.99,1.035)}75%{transform:translateY(0) scale(1.025,.98)}}
+ @keyframes nb-home-momonga-cry {0%,100%{transform:translateX(0)}25%{transform:translateX(-1.7%) rotate(-1deg)}75%{transform:translateX(1.7%) rotate(1deg)}}
  @keyframes nb-home-momonga-idle {
   0%,42%,100%{transform:translateY(0) rotate(0)}
   14%{transform:translateY(-3%) rotate(-3deg)}

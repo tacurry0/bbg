@@ -857,7 +857,7 @@ window.NightGame=class NightGame{
   if(this.reviewBaseArrival(runner,th,receiver,onBag)){if(this.phase!=='play-call')this.playCall(m.closeCall.called,th.base);return true;}
   if(onBag&&th.appeal&&runner.needsTag&&runner.progress>runner.start+.04)this.manualOut(runner,'appeal',th.base);
   else if(onBag&&this.manualForceBase(runner)===th.base&&runner.progress<th.base+.25)this.manualOut(runner,runner.batter?'batter':'force',th.base);
-  else if((runner.progress<th.base-.03||this.directedDefense&&runner.command===th.base)&&Math.abs(runner.progress-Math.round(runner.progress))>.001&&dist(receiver,runner)<1.35)this.manualOut(runner,'tag',th.base);
+  else if((runner.progress<th.base-.03||runner.command===th.base&&runner.running||this.directedDefense&&runner.command===th.base)&&Math.abs(runner.progress-Math.round(runner.progress))>.001&&dist(receiver,runner)<1.35)this.manualOut(runner,'tag',th.base);
   this.safeOnThrow(runner,th.base);return false;
  }
  varietyUse(side,id,params){return NightVariety.apply(this,side,id,params);}
@@ -2714,7 +2714,7 @@ window.NightGame=class NightGame{
  }
  safeOnThrow(r,base){
   if(!r||r.out||!base)return;
-  if(!r.needsTag&&(r.base===base||r.scored&&base===4)){
+  if(!r.needsTag&&(r.base===base&&!(r.command===base&&r.progress>base+.015)||r.scored&&base===4)){
    this.playCall('safe',base);
    r.contestedBase=null;
   }else r.contestedBase=base;
@@ -2770,57 +2770,116 @@ window.NightGame=class NightGame{
    this.projectRunner(r);
   }
  }
+ // A runner's coach reads the actual throw/relay and pickup, not just hit depth.
+ // A throw to another base still requires a catch, transfer and second throw.
+ autoReturnETA(base,conservative=false){
+  const f=this.field,m=f.manual,th=f.throw,to=this.baseCoords[base];
+  const release=base===4?.72:base===2?.62:.53;
+  const fromHolder=(index,from,delay,releaseTime)=>{
+   const holder=f.fielders[index];
+   if(!holder||!from)return Infinity;
+   const direct=this.baseThrow(index,base,releaseTime,from).duration;
+   return delay+Math.min(direct,dist(from,to)/holder.speed);
+  };
+  if(th&&f.fielders[th.receiver]){
+   const remaining=Math.max(0,th.duration-th.t);
+   if(th.base===base)return remaining;
+   return fromHolder(th.receiver,th.to,remaining+.22,.27);
+  }
+  const read=m.secured?null:this.readGroundBall();
+  const index=m.secured?m.holder:read?.index,pickup=m.secured?f.fielders[index]:read;
+  if(!pickup||!f.fielders[index])return Infinity;
+  const depth=Math.max(f.maxTravel,Math.hypot(pickup.x,pickup.y));
+  const deep=outfieldPickup(index,pickup),beaten=Math.abs(pickup.x-pickup.y*.025)>pickup.y*.23||f.wallHit;
+  const delay=m.secured?Math.max(0,m.recovery):Math.max(0,read.at-f.elapsed)+(deep?(base===2?(Math.hypot(f.landing.x,f.landing.y)>=57&&f.trajectory!=='ground'?2.45:.88):.54):.24);
+  const direct=fromHolder(index,pickup,delay,deep?release:.24);
+  // Before the pickup, anticipate the usual cutoff on a drive in a gap.
+  // After the throw starts, ALWAYS use its real destination and arrival.
+  if(!conservative&&deep&&depth>=57&&(beaten||depth>=68)){
+   const relayPt={x:pickup.x*.39,y:clamp(pickup.y*.60,36,47)};
+   const relay=this.coverThrow(index,relayPt,[3,4,0].filter(i=>i!==index),.38,pickup);
+   if(relay.receiver!=null)return delay+relay.duration+.34+this.baseThrow(relay.receiver,base,.27,relayPt).duration;
+  }
+  return direct;
+ }
  updateAutoTargets(){
   const f=this.field,m=f.manual,b=f.ball;
   if(m.userControlled&&this.mode!=='career-bat')return;
-  const down=b.bounces>0||f.wallHit;
-  const read=!m.secured&&down?this.readGroundBall():null;
-  const pickup=m.secured?f.fielders[m.holder]:read;
-  const pickupIndex=m.secured?m.holder:read?.index;
+  const down=b.bounces>0||f.wallHit,read=!m.secured&&down?this.readGroundBall():null;
+  const pickup=m.secured?f.fielders[m.holder]:read,pickupIndex=m.secured?m.holder:read?.index;
   const depth=pickup?Math.max(f.maxTravel,Math.hypot(pickup.x,pickup.y)):f.maxTravel;
   const deep=pickup&&outfieldPickup(pickupIndex,pickup);
+  const twoOuts=f.outsAtContact>=this.outsNeeded-1;
+  const risk={casual:.23,standard:.08,pro:-.12}[this.difficulty]??.08;
+  const live=r=>!r.out&&!r.scored;
+  const clearAhead=(r,base)=>!f.runners.some(o=>o!==r&&live(o)&&o.start>r.start&&o.progress<=base+.03&&(o.command??o.base)<=base);
+  // The preceding base is not available if a trailing runner already holds
+  // it or is committed to taking it. Never reverse into a force or toward home.
+  const clearBehind=(r,base)=>base>=1&&!f.runners.some(o=>o!==r&&live(o)&&o.start<r.start&&o.progress<=base+.03&&(o.command??o.base)>=base);
+  const readStates=this._autoRunnerReads??=new WeakMap();
+  const cache=new Map(),eta=(base,strict=false)=>{
+   const key=base+':'+strict;
+   if(!cache.has(key))cache.set(key,this.autoReturnETA(base,strict));
+   return cache.get(key);
+  };
+  const command=(r,target)=>{
+   r.command=target;r.target=target;r.waiting=false;
+   if(r.contestedBase!==target)r.contestedBase=null;
+   delete r.requestNext;
+  };
   for(const r of [...f.runners].sort((a,b)=>b.start-a.start)){
-   if(r.out||r.scored||this.canControlRunner(r.id))continue;
-   if(r.needsTag){r.command=r.start;continue;}
-   const enRoute=r.command>r.base;
+   if(!live(r)||this.canControlRunner(r.id))continue;
+   if(r.needsTag){command(r,r.start);continue;}
    const forced=this.manualForceBase(r);
-   if(forced&&(r.batter||down||!f.catchable||this.outs===this.outsNeeded-1)){
-    if(!enRoute||forced>r.command){r.command=forced;continue;}
-    if(forced<r.command)continue;
-   }
-   const next=enRoute?r.command+1:r.base+1;
-   if(next>4||r.batter&&next===4)continue;
-   if(f.runners.some(other=>other.start>r.start&&!other.out&&!other.scored&&other.progress<=next&&(other.command??other.base)<=next))continue;
-   if(m.fly){
-    if(!m.secured||f.outsAtContact>=this.outsNeeded-1||r.didTag)continue;
-    // Decision after retouch: depth, arm and fielder transfer versus runner's ETA.
-    const minimum=r.start===3?54:r.start===2?73:91;
-    if(depth<minimum)continue;
-    const throwTime=Math.max(0,m.recovery)+this.baseThrow(m.holder,next,.38).duration;
-    const margin=r.start===3?-.08:r.start===2?.10:.24;
-    if(throwTime>runTime(r,next)+margin){r.command=next;r.didTag=true;r.waiting=false;}
-    continue;
-   }
-   if(!down||!deep||depth<(r.batter&&next===3?87:next===4?57:51))continue;
-   const returning=f.throw;
-   let returnTime;
-   if(returning&&f.fielders[returning.receiver]){
-    returnTime=Math.max(0,returning.duration-returning.t);
-    if(next!==returning.base)returnTime+=this.baseThrow(returning.receiver,next,.27,returning.to).duration;
-   }else{
-    const pickupDelay=m.secured?Math.max(0,m.recovery):Math.max(0,read.at-f.elapsed)+(next===2?(Math.hypot(f.landing.x,f.landing.y)>=57&&f.trajectory!=='ground'?2.45:.88):.54);
-    returnTime=pickupDelay+this.baseThrow(pickupIndex,next,next===4?.72:next===2?.62:.53,pickup).duration;
-    const beaten=Math.abs(pickup.x-pickup.y*.025)>pickup.y*.23||f.wallHit;
-    if(depth>=57&&(beaten||depth>=68)){
-     const relayPt={x:pickup.x*.39,y:clamp(pickup.y*.60,36,47)};
-     const relay=this.coverThrow(pickupIndex,relayPt,[3,4,0].filter(i=>i!==pickupIndex),.38,pickup);
-     if(relay.receiver!=null)returnTime=pickupDelay+relay.duration+.34+this.baseThrow(relay.receiver,next,.27,relayPt).duration;
+   // Forced runners cannot retreat. Still allow a safe extra base to be
+   // queued, but actually touch every base before issuing the next leg.
+   if(forced&&(r.batter||down||!f.catchable||twoOuts)&&r.command<forced)command(r,forced);
+   const enRoute=r.command>r.progress+.00001,returning=r.command<r.progress-.00001;
+   if(returning){delete r.requestNext;continue;}
+   if(f.foul){delete r.requestNext;continue;}
+   // Re-evaluate at 8 Hz, immediately on a new throw or possession change.
+   const prior=readStates.get(r);
+   if(prior&&prior.until>f.elapsed&&prior.throw===f.throw&&prior.holder===m.holder&&prior.secured===m.secured)continue;
+   readStates.set(r,{until:f.elapsed+.12,throw:f.throw,holder:m.holder,secured:m.secured});
+   if(enRoute&&!forced&&!r.readingFly&&(f.throw||m.secured)&&r.progress>r.base+.015){
+    const forward=r.command,back=Math.floor(r.progress+.00001);
+    const forwardTime=runTime(r,forward),backTime=runTime(r,back);
+    // A visible throw is decisive; a predicted pickup is noisier, so require
+    // a larger margin before turning around. Return only if the route is safe.
+    const danger=eta(forward,true),safeBack=clearBehind(r,back)&&eta(back,true)>backTime+.18;
+    if(forward>back&&safeBack&&forwardTime>danger+(f.throw?.base===forward?.12:.40)){
+     command(r,back);r.autoRetryAt=f.elapsed+1.0;continue;
     }
    }
-   // The coach has less to lose on a clear drive into a gap than on a ball straight to an outfielder.
+   const next=enRoute?r.command+1:r.base+1;
+   delete r.requestNext;
+   if(next>4||r.batter&&next===4||!clearAhead(r,next)||(r.autoRetryAt??0)>f.elapsed)continue;
+   if(m.fly){
+    if(enRoute||!m.secured||twoOuts||r.didTag)continue;
+    const minimum=r.start===3?48:r.start===2?66:82;
+    if(depth<minimum)continue;
+    const margin=(r.start===3?-.08:r.start===2?.10:.24)+risk;
+    if(eta(next,true)>runTime(r,next)+margin){command(r,next);r.didTag=true;}
+    continue;
+   }
+   // With two outs, or a clearly uncatchable ball, read the contact rather
+   // than waiting for the bounce. A catchable fly still uses the lead limit.
+   if(!down&&!m.secured&&!enRoute&&!r.batter&&(twoOuts||!f.catchable)&&f.trajectory!=='ground'){
+    command(r,next);continue;
+   }
+   if(!down||!pickup)continue;
+   const loose=!m.secured&&!f.throw;
+   const minimum=r.batter&&next===3?78:next===4?49:43;
+   // A bobble or overthrown relay can open an extra base even in the infield.
+   if(!deep&&!(loose&&(f.misplay||f.errorWouldOut||f.wallHit||depth>=43)))continue;
+   if(depth<minimum&&!(loose&&(f.misplay||f.errorWouldOut)))continue;
    const onTheRun=Math.abs(pickup.x-pickup.y*.025)>pickup.y*.23||f.wallHit;
-   const margin=next===2?(f.trajectory==='ground'&&!f.wallHit?.75:.15):r.batter&&next===3?.82:next===4?.08:onTheRun&&depth>=68?-1.24:-.28;
-   if(returnTime>runTime(r,next)+margin-(this.side!==this.userSide?this.customAdj('run')*.03:0))r.command=next;
+   const margin=(next===2?(f.trajectory==='ground'&&!f.wallHit?.45:.03):r.batter&&next===3?.60:next===4?-.04:onTheRun&&depth>=68?-1.24:-.28)+risk;
+   const arrival=eta(next),run=runTime(r,next);
+   if(arrival>run+margin-(this.side!==this.userSide?this.customAdj('run')*.03:0)){
+    if(enRoute)r.requestNext=next;
+    else command(r,next);
+   }
   }
  }
  updateManualRunners(dt){
@@ -2857,9 +2916,10 @@ window.NightGame=class NightGame{
     if(r.needsTag&&touched===r.start){r.needsTag=false;r.furthest=r.start;}
     if(touched===4&&!r.needsTag){r.scored=true;r.waiting=false;r.crossedAt=r.touchedAt[4];}
     if(touched===r.contestedBase&&!r.needsTag)this.safeOnThrow(r,touched);
-    if(r.requestNext===touched+1&&this.outs<this.outsNeeded&&!r.needsTag){
-     r.command=r.requestNext;r.target=r.command;r.waiting=false;delete r.requestNext;
+    if(r.requestNext===touched+1&&this.outs<this.outsNeeded&&!r.needsTag&&(this.canControlRunner(r.id)||!f.runners.some(o=>o!==r&&!o.out&&!o.scored&&o.start>r.start&&o.progress<=r.requestNext+.03&&(o.command??o.base)<=r.requestNext))){
+     r.command=r.requestNext;r.target=r.command;r.waiting=false;
     }
+    delete r.requestNext;
    }
    this.projectRunner(r);
   }
@@ -2877,7 +2937,7 @@ window.NightGame=class NightGame{
   if(fly){
    this.emit('sound','catch');this.manualOut(f.runners.find(r=>r.batter),'catch');
    for(const r of f.runners.filter(r=>!r.batter&&!r.out)){
-    r.needsTag=r.progress>r.start+.001;r.scored=false;r.crossedAt=null;
+    r.needsTag=r.progress>r.start+.001;r.scored=false;r.crossedAt=null;delete r.requestNext;
     const autoReturn=r.contactAdvance||!this.canControlRunner(r.id)||this.mode==='career-bat';
     r.readingFly=false;
     if(r.needsTag||Math.abs(r.progress-r.start)<.001){
