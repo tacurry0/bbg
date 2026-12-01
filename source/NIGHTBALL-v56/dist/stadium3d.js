@@ -1,7 +1,7 @@
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=300';
-import {syncYosiPose} from './yosi-model.js?v=302';
-import {styleMochi,mochiExpression} from './mochi-model.js?v=302';
+import {syncYosiPose} from './yosi-model.js?v=303';
+import {styleMochi,mochiExpression} from './mochi-model.js?v=303';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=280';
 import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=300';
@@ -856,7 +856,7 @@ export class StadiumRenderer {
  chalkFace(head){const pts=[new T.Vector3(-.051,-.151,.374),new T.Vector3(-.026,-.173,.373),new T.Vector3(0,-.181,.365),new T.Vector3(.026,-.173,.373),new T.Vector3(.051,-.151,.374)];const mouth=this.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.008,6,false),this.mat('mouth',0x70463f),head);mouth.castShadow=false;}
  poseArm(player,index,shoulder,hand){
   const side=index?1:-1;
-  if(player.isYosi){const a=player.yosiRig.arm,anchor=[side*a[0],a[1],hand[2]>.25?.18:.025];this.moveLimb(player.arms[index],anchor,hand,a[2]);player.arms[index].scale.y*=.58;if(player.yosiType==='chick')player.arms[index].scale.z*=.55;syncYosiPose(player);return anchor;}
+  if(player.isYosi){const a=player.yosiRig.arm,anchor=[side*a[0],a[1],hand[2]>.25?.18:.025];this.moveLimb(player.arms[index],anchor,hand,a[2]);player.arms[index].scale.y*=.60;if(player.yosiType==='chick')player.arms[index].scale.z*=.55;syncYosiPose(player);return anchor;}
   if(player.isMochi){
    // Short rounded sleeves emerge at the sides of the lower body.
    // Arm endpoints still follow the existing grip/release/catch targets.
@@ -927,7 +927,7 @@ export class StadiumRenderer {
    const step=release?.30:reach*.30;
    if(p.isMochi)p.body.position.y=0;
    if(wind===0&&!release&&time>0)p.body.position.y=idle*.011;
-   p.feet[lead].position.y=.12+lift*form.lift*quick*(p.isMochi?.40:1);p.feet[lead].position.z=-lift*.18*quick+step;this.poseLeg(p,lead,[side*-.15,.46,0],p.feet[lead].position.toArray());
+   p.feet[lead].position.y=(p.isYosi?p.yosiRig.foot[1]:.12)+lift*form.lift*quick*(p.isMochi?.40:1);p.feet[lead].position.z=-lift*.18*quick+step;this.poseLeg(p,lead,[side*-.15,.46,0],p.feet[lead].position.toArray());
    // At release (root scale 2), the hand matches the flight's initial
    // x/height/z; the remaining motion is a continuous follow-through.
    const handX=release?mix(form.x/2,-.12,follow):mix(mix(p.fromSet?.22:.36,form.cockX,lift),form.x/2,reach);
@@ -953,6 +953,7 @@ export class StadiumRenderer {
     foot.position.x=sign*.17*m.width-(isFront?side*m.step*.10:0);
     foot.position.z=.10+(isFront?m.stance*.34+m.step*m.stride-m.load*.08:-m.stance*.12);
     foot.position.y=.12+(isFront?m.lift*(p.isMochi?.45:1):0);
+    if(p.isYosi)foot.position.y+=p.yosiRig.foot[1]-.12;
     if(p.isMochi){foot.position.x=sign*(p.isYosi?p.yosiRig.foot[0]:p.isMomonga?.135:.20)-(isFront?side*m.step*.06:0);foot.position.z*=.55;}
     this.poseLeg(p,i,[sign*.15,.46,0],[foot.position.x,foot.position.y+.035,foot.position.z]);
    }

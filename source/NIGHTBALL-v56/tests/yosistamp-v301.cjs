@@ -11,18 +11,19 @@ assert.equal(T.receive(c.id,T.wire(c)).customModel,'yosi');assert.equal(S.yosi(P
  const canvas=()=>({width:320,height:360,clientWidth:320,clientHeight:360,dataset:{},style:{},addEventListener(){},getContext:t=>t==='2d'?context:null});
  globalThis.document={createElement:canvas};globalThis.Path2D=class {};
  for(const f of ['mochi-face','yosi-face'])vm.runInThisContext(fs.readFileSync(__dirname+'/../dist/'+f+'.js','utf8'));
- const {sculptYosi,yosiAssets,syncYosiPose}=await import('../dist/yosi-model.js'),{REFERENCE,parsePoints}=await import('../dist/yosi-reference.js'),{UniformPreview}=await import('../dist/stadium3d.js'),{mochiExpression}=await import('../dist/mochi-model.js');
- for(const k of Object.keys(REFERENCE)){const {full,outline,source}=sculptYosi(k);const b=full.boundingBox;assert(b.max.z-b.min.z>.35);assert([...full.attributes.normal.array].every(Number.isFinite));
- const edges=new Map(),ix=full.index.array;for(let i=0;i<ix.length;i+=3)for(let j=0;j<3;j++){const a=ix[i+j],b=ix[i+(j+1)%3],key=[Math.min(a,b),Math.max(a,b)].join('/');edges.set(key,(edges.get(key)||0)+1);}assert([...edges.values()].every(v=>v===2),'closed manifold');
- const p=full.attributes.position;for(const [x,y] of parsePoints(REFERENCE[k].s)){assert(source.some(([a,b])=>Math.abs(a-x)<.01&&Math.abs(b-y)<.01),'original outline sample retained');}
- for(let i=0;i<source.length;i++){const [x,y]=source[i];assert(Math.abs(p.getX(i)+x*1.64/256)<1e-6);assert(Math.abs(p.getY(i)-((256-y)*1.64/256+.02))<1e-6);}
+ const {sculptYosi,yosiAssets,PROFILES,EAR_PROFILES}=await import('../dist/yosi-model.js'),{REFERENCE,parsePoints}=await import('../dist/yosi-reference.js'),{UniformPreview}=await import('../dist/stadium3d.js'),{mochiExpression}=await import('../dist/mochi-model.js');
+ function closed(full){const edges=new Map(),ix=full.index.array;for(let i=0;i<ix.length;i+=3)for(let j=0;j<3;j++){const a=ix[i+j],b=ix[i+(j+1)%3],k=[Math.min(a,b),Math.max(a,b)].join('/');edges.set(k,(edges.get(k)||0)+1);}assert([...edges.values()].every(v=>v===2),'closed manifold');assert([...full.attributes.normal.array].every(Number.isFinite));}
+ for(const k of Object.keys(REFERENCE)){const {full}=sculptYosi(k);closed(full);const b=full.boundingBox,width=b.max.x-b.min.x,depth=b.max.z-b.min.z;assert(depth/width>.70&&depth/width<1.15,k+' round side view');assert(full.attributes.normal.getY(0)>.90);const src=PROFILES[k];assert(src.length>=12);const max=Math.max(...src.map(p=>p[2]-p[1]));assert(Math.abs(width-max*1.64/256)<.035,k+' reference width');
+ // Equatorial normal continuity (no planar seams or jagged triangulation).
+ const n=full.attributes.normal,segments=72;let min=1;for(let i=1;i<n.count-1;i++){if((i-1)%segments===segments-1)continue;const dot=n.getX(i)*n.getX(i+1)+n.getY(i)*n.getY(i+1)+n.getZ(i)*n.getZ(i+1);min=Math.min(min,dot);}assert(min>.80,k+' smooth normals '+min);
  }
  let preview;const error=console.error;try{console.error=()=>{};preview=new UniformPreview(canvas());}finally{console.error=error;}
  const r=preview.r,profileByType=Object.fromEntries([...c.batters,...c.pitchers].map(p=>[p.mascot,p]));
  for(const type of Object.keys(REFERENCE)){const profile=profileByType[type],p=preview.players.batter;r.stylePlayer(p,'home',profile.no,c);assert(p.isYosi&&p.yosiType===type);
- const y=p.mochiParts.yosiParts[type];assert(y.root.visible&&!p.mochiParts.hat.visible&&!p.feet[0].visible&&!p.arms[0].visible);
- const before=y.full.attributes.position.array.slice();p.hands[0].position.y+=.3;syncYosiPose(p);assert(y.full.attributes.position.array.some((v,i)=>v!==before[i]));
- mochiExpression(r,p,'blink');assert.equal(y.face.material,yosiAssets(r,type).blink);r.stylePlayer(p,'home',21,teams.get('npb-f'));assert(!p.isYosi&&!y.root.visible&&p.feet[0].visible&&p.arms[0].visible);
+ const y=p.mochiParts.yosiParts[type],a=yosiAssets(r,type);assert(y.root.visible&&!p.mochiParts.hat.visible&&p.feet[0].visible&&p.arms[0].visible);assert.equal(y.ears.length,type==='chick'?0:2);for(const e of a.ears){closed(e.full);assert(e.full.boundingBox.max.z-e.full.boundingBox.min.z>.08);}
+ const before=a.shape.full.attributes.position.array.slice();r.animatePlayer(p,0,0,0,1000,true,.5);assert(before.every((v,i)=>v===a.shape.full.attributes.position.array[i]));assert(p.hands.every(h=>h.position.toArray().every(Number.isFinite)));mochiExpression(r,p,'blink');assert.equal(y.face.material,a.blink);
+ r.stylePlayer(p,'home',21,teams.get('npb-f'));assert(!p.isYosi&&!y.root.visible&&p.feet[0].visible&&p.arms[0].visible);
  }
- console.log('PASS v302: original six reference silhouettes, watertight depth, projection coordinates, rig deformation, blink and model switching');
+ const html=fs.readFileSync(__dirname+'/../dist/index.html','utf8'),home=fs.readFileSync(__dirname+'/../dist/home-motion.js','utf8');assert(html.includes('class="nb-home-momonga"')&&html.includes('momonga-v297.webp'));assert(!home.includes('NightYosiFace')&&!home.includes('nb-home-yosi'));
+ console.log('PASS v303: six smooth rounded sculpts, reference widths, closed ears, normal continuity, stable body, moving limbs, Momonga-only menu');
 })().catch(e=>{console.error(e);process.exitCode=1;});
