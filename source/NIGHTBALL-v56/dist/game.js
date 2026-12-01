@@ -138,12 +138,13 @@ const MAGNUS_LIFT=.000004,MAGNUS_SIDE=.0006;
 // 25 m/s pop-up drifts 5.5 m at +5 instead of being shoved uniformly.
 const WIND_COUPLING=.2;
 // v302 calibrated effective 3D spin vector and relative-air quadratic drag.
-const AIR_DRAG_V302=.0042,MAGNUS_V302=.000001,BACKSPIN_EFFICIENCY=.68;
+const AIR_DRAG_V302=.0042,MAGNUS_V302=.000001,BACKSPIN_EFFICIENCY=.68,SIDE_SPIN_GAIN=1.4;
 const fairPosition=p=>p.y+1e-7>=Math.abs(p.x);
 function flightForces302(b,step,wind){
  const ux=b.vx-(typeof wind==='object'?wind.x:0),uy=b.vy-(typeof wind==='object'?wind.y:wind||0),uz=b.vz;
  const v=Math.hypot(ux,uy,uz),d=AIR_DRAG_V302*v,k=MAGNUS_V302*v;
- const back=(b.spinBack||0)*BACKSPIN_EFFICIENCY,ox=(b.spinAxisX??1)*back,oy=(b.spinAxisY??0)*back,oz=b.spinSide||0;
+ // v303: strengthen lateral break only; keep the vertical lift calibration.
+ const back=(b.spinBack||0)*BACKSPIN_EFFICIENCY,ox=(b.spinAxisX??1)*back,oy=(b.spinAxisY??0)*back,oz=(b.spinSide||0)*SIDE_SPIN_GAIN;
  b.vx+=(-d*ux+k*(oy*uz-oz*uy))*step;
  b.vy+=(-d*uy+k*(oz*ux-ox*uz))*step;
  b.vz+=(-13*(b.flightLift??1)*(b.festivalGravity??1)-d*uz+k*(ox*uy-oy*ux))*step;
@@ -152,7 +153,8 @@ function contactSpin302(launch,spray,quality,contact){
  const fly=clamp((launch-4)/34,0,1),under=clamp((launch-40)/25,0,1)*(1-quality);
  const back=Math.round(clamp(fly*(750+2050*quality)+under*1300-clamp((8-launch)/20,0,1)*(500+650*quality),-1300,3600));
  const edge=clamp(Math.abs(spray)/(Math.PI/4),0,1),timing=Math.abs(contact?.timing??0);
- const outward=-Math.sign(spray)*edge*(650+850*timing);
+ // v303: slightly more hook/slice on early or late contact near the lines.
+ const outward=-Math.sign(spray)*edge*(700+1050*timing);
  const side=Math.round(clamp((contact?.side??0)*1200+outward,-2200,2200)*clamp((launch+15)/38,.35,1));
  return {spinBack:back,spinSide:side,spinAxisX:Math.cos(spray),spinAxisY:-Math.sin(spray)};
 }
