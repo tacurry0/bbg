@@ -1,0 +1,69 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=path.resolve(__dirname,'..');global.window=global;
+for(const file of ['ratings-data','players','pennant','game','online-codec'])vm.runInThisContext(fs.readFileSync(path.join(root,'dist',file+'.js'),'utf8'),{filename:file+'.js'});
+function game(opts={}){
+ const g=new NightGame('match','standard',()=>{},{userHome:true,controlDefenders:true,weather:'clear',...opts});
+ g.half='top';g.phase='aim';g.broadcastIntro=null;g.weather='clear';g.wind=0;return g;
+}
+function contact(g,first=false){
+ g.bases=[first,false,false];g.baseIds=[first?g.lineups[g.side][5].id:null,null,null];
+ g.startField(28,0,0,true);g.field.ball.bounces=1;g.field.foul=false;g.field.fairStatus='fair';
+}
+function secure(g,i,x,y){
+ const p=g.field.fielders[i];p.x=x;p.y=y;g.field.ball.x=x;g.field.ball.y=y;g.secureManualBall(i,false);g.field.manual.recovery=0;
+ return p;
+}
+function tick(g,n=1){for(let i=0;i<n&&g.phase==='field'&&!g.field.resolved;i++)g.updateField(.01);}
+const random=Math.random;Math.random=()=>.5;
+try{
+ // Alignment is applied to the same initial positions that the 3D renderer uses.
+ const g=game(),normal=g.defensiveFieldPositions;
+ assert(g.setDefenseAlignment('in'));assert.equal(g.defensiveFieldPositions[2][2],normal[2][2]-5);
+ assert(g.setDefenseAlignment('double'));const dp=g.defensiveFieldPositions;assert(Math.abs(dp[3][1])<Math.abs(normal[3][1]));assert(Math.abs(dp[4][1])<Math.abs(normal[4][1]));
+ contact(g);assert.equal(g.field.fielders[3].startX,dp[3][1]);assert(!g.setDefenseAlignment('normal'));assert(!g.commandDefenseBase(0));assert(!g.commandDefenseBase(5));
+ assert(g.commandDefenseBase(2));assert.equal(g.field.manual.defenseTarget,2);assert(g.commandDefenseBase(1));assert.equal(g.field.manual.defenseTarget,1);
+ // A First-baseman next to the bag takes the ball there, not a needless throw.
+ const run=game();contact(run);const base=run.baseCoords[1];
+ secure(run,2,base.x+1,base.y+1);assert(run.commandDefenseBase(1));
+ assert(run.directedThrowPlan(1).run);tick(run,100);assert.equal(run.outs,1);assert(!run.field.throw);assert.equal(run.field.manual.outs[0].type,'batter');
+ // A shortstop takes the requested first-base throw, not the auto-selected pivot.
+ const direct=game();contact(direct,true);secure(direct,4,-13,36);assert(direct.commandDefenseBase(1));
+ const plan=direct.directedThrowPlan(1);assert(!plan.run);assert.equal(plan.plan.receiver,2);
+ tick(direct);assert.equal(direct.field.throw.base,1);
+ // Queued second throw remains pending until the current ball reaches its receiver.
+ const rel=game();contact(rel,true);secure(rel,5,-22,24);assert(rel.commandDefenseBase(2));tick(rel);
+ assert.equal(rel.field.throw.base,2);assert(rel.commandDefenseBase(1));assert.equal(rel.field.manual.defenseTarget,1);
+ tick(rel,500);assert(rel.field.resolved);const arrivals=rel.playEvents.filter(e=>e.type==='throw-arrival'&&e.caught).map(e=>e.base);assert.deepEqual(arrivals.slice(0,2),[2,1]);assert.equal(rel.outs,2);
+ // Do not invent a force out at an empty base, or allow a command after the play.
+ const safe=game();contact(safe);secure(safe,4,-13,36);assert(safe.commandDefenseBase(3));tick(safe,240);assert(!safe.field.manual.outs.some(o=>o.type==='force'));
+ const auto=game();contact(auto);assert(auto.setAutoDefense(true));assert(!auto.canDirectDefense);assert(!auto.commandDefenseBase(1));tick(auto,3000);assert(auto.field.resolved);
+ const fallback=game();contact(fallback);tick(fallback,3000);assert(fallback.field.resolved);
+ const attack=game();attack.half='bottom';contact(attack);assert(!attack.canDirectDefense);assert(!attack.commandDefenseBase(1));
+ // Host uses the remote defender's own alignment, not its local selection.
+ const host=game({remoteSide:'away'});host.half='bottom';host.remotePitching=true;assert(host.setDefenseAlignment('double',true));assert.equal(host.activeDefenseAlignment,'double');
+ contact(host,true);assert(!host.commandDefenseBase(2));assert(host.commandDefenseBase(2,true));assert.equal(host.field.manual.defenseTarget,2);
+ const mirror=game();mirror.mirror=true;const packets=[];mirror.mirrorSend=m=>{packets.push(m);return true;};
+ assert(mirror.setDefenseAlignment('in'));assert.equal(packets.at(-1).t,'defense-alignment');contact(mirror);assert(mirror.commandDefenseBase(2));assert.equal(packets.at(-1).t,'defense-base');assert.equal(packets.at(-1).base,2);assert.equal(mirror.field.manual.defenseTarget,undefined,'only host mutates physics');
+ mirror.paused=true;assert(!mirror.commandDefenseBase(3));
+ // The field codec carries the pending and active base across pose deltas.
+ const wire=NightOnlineCodec.fieldWire(host.field);assert.equal(wire.manual.defenseTarget,2);
+ const source=fs.readFileSync(path.join(root,'dist/app.js'),'utf8');assert(source.includes("m.t==='defense-base'")&&source.includes('g.commandDefenseBase(m.base,true)'));
+ console.log('PASS v304: alignment preview, base selection, self-run vs throw, queued relay, legality, auto fallback and online authority');
+}finally{Math.random=random;}
+// Browser-independent DOM input check: all four base buttons route the correct
+// base; an input lock prevents the click, and attack mode keeps runner gestures.
+(async()=>{
+ const {renderRunnerMap,bindRunnerMap}=await import('../dist/runner-map.js');
+ const g=game();contact(g);const controls={buttons:[],hidden:false,classList:{},querySelectorAll(){return this.buttons;},set innerHTML(v){this.buttons=[...v.matchAll(/data-defense-base="(\d)"/g)].map(m=>({dataset:{defenseBase:m[1]},attrs:{},classList:{toggle(){}},setAttribute(k,v){this.attrs[k]=v;}}));}};
+ global.document={createElement:()=>controls};let exists=false;
+ const markers={innerHTML:''},guide={innerHTML:''},handlers={},el={dataset:{},hidden:false,classList:{toggle(){}},setAttribute(){},addEventListener(k,fn){handlers[k]=fn;},append(){exists=true;},querySelector(q){return q==='svg'?{}:q==='.runner-map-markers'?markers:q==='.runner-map-guide'?guide:q==='.defense-bases'&&exists?controls:null;}};
+ let allowed=true,sounds=0;bindRunnerMap(el,()=>g,()=>sounds++,()=>allowed);
+ renderRunnerMap(el,g);assert.equal(controls.buttons.length,4);
+ for(const button of controls.buttons){
+  handlers.click({target:{closest:()=>button},preventDefault(){},stopPropagation(){}});renderRunnerMap(el,g);
+  assert.equal(g.field.manual.defenseTarget,Number(button.dataset.defenseBase));assert.equal(button.attrs['aria-pressed'],'true');
+ }
+ allowed=false;handlers.click({target:{closest:()=>controls.buttons[0]},preventDefault(){},stopPropagation(){}});assert.equal(g.field.manual.defenseTarget,4);
+ assert.equal(sounds,4);g.phase='result';renderRunnerMap(el,g);assert(controls.hidden);
+ delete global.document;console.log('PASS v304: diamond touch targets, active selection, replay/network lock and phase cleanup');
+})().catch(e=>{console.error(e);process.exitCode=1;});
