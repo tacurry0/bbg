@@ -19,7 +19,7 @@ for(const bat of ['home','away'])for(const [angle,kind] of [[6,'ground'],[50,'fl
  for(const hit of ['single','double','triple','hr','buntsingle']){
   const {g,clips}=make({bat,roll:.7});g.startField(32,angle,0,false);
   assert.deepEqual(clips(),['oi1'],'contact is not yet a hit');g.finishBall(hit);g.finishBall(hit);
-  assert.deepEqual(clips(),['oi1','hitallowed'],hit+' only once');
+  assert.deepEqual(clips(),['oi1',...(hit==='hr'?['conceded']:hit==='double'?['hitallowed','pinch']:['hitallowed'])],hit+' only once');
  }
 }
 {
@@ -53,9 +53,34 @@ for(const bat of ['home','away']){
  const {g,clips}=make({mirror:true});g.characterDefenseVoice('ground','hitallowed');assert.deepEqual(clips(),[]);
  g.mirror=false;g.fastForward=true;g.characterDefenseVoice('fly','hitallowed');assert.deepEqual(clips(),[]);
 }
+// v312: reactions are attached to committed results, with independent clip choice.
+for(const bat of ['home','away']){
+ for(const roll of [.0,.499999,.5,.99999]){
+  const {g,clips}=make({bat,roll});g.startField(32,30,0,false);g.finishBall('hr');g.finishBall('hr');
+  assert.deepEqual(clips().slice(-1),[roll<.5?'enboo':'conceded']);
+  assert(!clips().includes('hitallowed'),'the conceded voice replaces the generic hitallowed call');
+  g.outs=g.outsNeeded-1;g.addOut('strikeout');g.characterHalfEnd();g.characterHalfEnd();
+  assert.equal(clips().filter(k=>k==='inningEnd').length,1);
+ }
+ for(const [roll,variant] of [[0,null],[.3333334,'sparkle1'],[.6666667,'sparkle2']]){
+  const hit=make({bat,defense:false,roll});hit.g.startField(32,30,0,false);hit.g.finishBall('single');
+  assert.equal(hit.clips().at(-1),variant||'success');
+  const k=make({bat,roll});k.g.addOut('strikeout');assert.deepEqual(k.clips(),[variant||'praise']);
+  k.g.outs=k.g.outsNeeded;k.g.characterHalfEnd();assert(!k.clips().includes('inningEnd'));
+ }
+ const bb=make({bat});bb.g.bases[0]=true;bb.g.baseIds[0]=bb.g.lineups[bat][1].id;bb.g.walk();
+ assert.deepEqual(bb.clips(),['pinch']);bb.g.characterSecondBase(bb.g.baseIds[1]);assert.equal(bb.clips().length,1);
+ for(const defense of [true,false])for(const reviewed of [true,false])for(const overturned of [true,false]){
+  const {g,clips}=make({bat,defense});
+  g.absCall={umpireStrike:!defense,strike:overturned?defense:!defense,cpu:false};
+  g.commitCalledPitch=()=>{};g.resolveAbsCall(reviewed);assert.deepEqual(clips(),reviewed&&!overturned?['enboo']:[]);
+  g.baseCall={challenger:defense?(bat==='home'?'away':'home'):bat,batSide:bat,truth:overturned?'out':'safe',called:'safe',base:2};
+  g.resolvePlayCall(reviewed);assert.equal(clips().length,reviewed&&!overturned?2:0);
+ }
+}
 (async()=>{
  const {BallparkMusic,CHARACTER_SOUNDS,musicSettings}=await import('../dist/music.js'),profile=CHARACTER_SOUNDS[ID];
- for(const [k,name] of [['oi1','oi1'],['oi2','oi2'],['hitallowed','gee'],['gue','gue']]){
+ for(const [k,name] of [['oi1','oi1'],['oi2','oi2'],['hitallowed','gee'],['gue','gue'],['pinch','pinch'],['enboo','enboo'],['conceded','conceded'],['inningEnd','inning-end'],['sparkle1','sparkle1'],['sparkle2','sparkle2']]){
   const file='assets/audio/momonga-'+name+'.mp3';assert(profile[k]);assert(fs.statSync(path.join(root,file)).size>1000);assert(src('sw.js').includes('./'+file));assert(src('music.js').includes('momonga-'+name+'.mp3'));
  }
  class Gain{gain={value:0,setValueAtTime:v=>this.gain.value=v,setTargetAtTime:v=>this.gain.value=v};connect(){}disconnect(){}}
@@ -75,6 +100,17 @@ for(const bat of ['home','away']){
  mixer.characterVoice(g,{side:'away',clubId:ID,kinds:['out'],variants:{out:'gue'}});await tick();assert.equal(mixer.slots.character.id,profile.gue);mixer.slots.character.source.onended();await tick();
  mixer.characterVoice(g,{side:'away',clubId:ID,kinds:['gue']});await tick();assert.equal(mixer.slots.character.id,profile.gue);
  mixer.update(g,cfg,true,true,false,80);assert(!mixer.slots.character);
+ // Menu voices honor the same settings, replace rather than pile up, and stop on departure.
+ mixer.update(null,cfg,true,false,true,80,{menu:true});
+ mixer.menuCharacterVoice('sparkle1');await tick();assert.equal(mixer.slots.character.id,profile.sparkle1);
+ const menuFirst=mixer.slots.character.source;mixer.menuCharacterVoice('enboo');await tick();assert(menuFirst.stopped);assert.equal(mixer.slots.character.id,profile.enboo);assert.equal(mixer.voiceQueue.length,0);
+ mixer.update(null,cfg,true,false,true,80,{menu:false});assert(!mixer.slots.character);
+ mixer.menuCharacterVoice('conceded');await tick();assert(!mixer.slots.character);
+ mixer.update(null,cfg,true,false,false,80,{menu:true});mixer.menuCharacterVoice('sparkle2');await tick();assert(!mixer.slots.character);
+ mixer.update(g,cfg,true,true,true,80);
+ for(const [kind,variant] of [['conceded','enboo'],['praise','sparkle1'],['success','sparkle2']]){
+  mixer.characterVoice(g,{side:'away',clubId:ID,kinds:[kind],variants:{[kind]:variant}});await tick();assert.equal(mixer.slots.character.id,profile[variant]);mixer.slots.character.source.onended();await tick();
+ }
  const app=src('app.js');assert(app.includes("t:'character-voice'")&&app.includes("m.t==='character-voice'")&&app.includes('ONLINE_SYNC_VERSION='+fs.readFileSync(path.join(root,'../VERSION'),'utf8').trim()));
  console.log('PASS v305: 60/20/20 contact, 50/50 strikeout/DP, hit/error/foul, HBP/score order, independent RNG, mirror/simulation, audio queue/replay and assets');
 })().catch(e=>{console.error(e);process.exitCode=1});
