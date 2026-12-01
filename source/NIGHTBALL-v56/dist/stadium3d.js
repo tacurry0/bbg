@@ -1,7 +1,7 @@
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=300';
 import {syncYosiPose} from './yosi-model.js?v=303';
-import {styleMochi,mochiExpression} from './mochi-model.js?v=307';
+import {styleMochi,mochiExpression} from './mochi-model.js?v=308';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=280';
 import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=300';
@@ -1276,19 +1276,27 @@ export class StadiumRenderer {
   }else if(cut.kind==='strikeout'||cut.kind==='momonga-conceded'){
    x=tx=0;z=tz=18.4;const actor=this.pitcher;actor.throwHand=pitcher.hand||'R';actor.releaseProgress=null;actor.fromSet=false;place(actor,pitcher,x,z,Math.PI);
    if(actor.isMomonga){
-    const crying=cut.kind==='momonga-conceded',peace=!crying&&!cut.preview;
-    mochiExpression(this,actor,crying?'cry':peace?'peace':'neutral');
-    if(crying||peace){actor._reactionGlove=actor.glove.visible;actor.glove.visible=false;}
+    const crying=cut.kind==='momonga-conceded',reaction=cut.preview?'neutral':crying?'cry':cut.momongaReaction==='victory-smile'?'victory-smile':'peace';
+    const peace=reaction==='peace',smile=reaction==='victory-smile';
+    mochiExpression(this,actor,reaction);
+    if(crying||peace||smile){actor._reactionGlove=actor.glove.visible;actor.glove.visible=false;}
     if(peace){
-     const bounce=still?0:.018*Math.sin(p*Math.PI*4);
+     const bounce=still?0:.014*Math.sin(p*Math.PI*4);
+     // Palms lie alongside the lower cheeks, forward of the body surface.
+     // Mirror the solid inward-facing V-paws, with the fingers clear of the eyes.
      for(let i=0;i<2;i++){
-      const sign=i?1:-1,hand=[sign*.44,.76+bounce,.49];actor.hands[i].position.set(...hand);
-      this.poseArm(actor,i,[sign*.43,.59,.04],hand);
+      const sign=i?1:-1,hand=[sign*.49,.69+bounce,.52];
+      actor.hands[i].position.set(...hand);this.poseArm(actor,i,[sign*.43,.59,.04],hand);
+      const gesture=actor.mochiParts.momonga.peace[i];gesture.position.copy(actor.hands[i].position);gesture.rotation.set(-.06,sign*-.08,0);
      }
+    }else if(smile){
+     const bounce=still?0:.035*Math.sin(p*Math.PI*2);
+     actor.body.rotation.x=-.025;actor.root.position.y=Math.max(0,bounce);
+     for(let i=0;i<2;i++){const sign=i?1:-1,hand=[sign*.41,.58+bounce,.51];actor.hands[i].position.set(...hand);this.poseArm(actor,i,[sign*.43,.59,.04],hand);}
     }else if(crying){
-     const tremble=still?0:Math.sin(p*Math.PI*14)*.012;
-     actor.root.position.x+=tremble;actor.body.rotation.x=.035;actor.body.rotation.z=tremble;
-     for(let i=0;i<2;i++){const sign=i?1:-1,hand=[sign*.53,.39+tremble*sign,.24];actor.hands[i].position.set(...hand);this.poseArm(actor,i,[sign*.43,.59,.04],hand);}
+     const tremble=still?0:Math.sin(p*Math.PI*14)*.018;
+     actor.root.position.x+=tremble;actor.body.rotation.x=.075;actor.body.rotation.z=tremble;
+     for(let i=0;i<2;i++){const sign=i?1:-1,hand=[sign*.55,.35+tremble*sign,.25];actor.hands[i].position.set(...hand);this.poseArm(actor,i,[sign*.43,.59,.04],hand);}
     }
    }else{
     const i=pitcher.hand==='L'?0:1,sign=i?1:-1,beat=cut.preview?0:Math.sin(Math.PI*clamp(p*1.2,0,1)),lift=cut.level>=3?.73:.43,hand=[sign*(.28+.17*beat),.86+lift*beat,.18+.12*beat];
@@ -1317,17 +1325,33 @@ export class StadiumRenderer {
    const a=cut.kind==='homer'?this.runners[0]:this.batter;
    a.swingActive=false;a.bunting=false;a.batHand=batter.hand||'R';place(a,batter,x,z,cut.kind==='homer'?Math.PI/4:Math.PI,cut.kind==='homer'||cut.kind==='pinch-hit');if(cut.kind==='homer'){const beat=Math.sin(Math.PI*p),i=batter.hand==='L'?0:1,sign=i?1:-1,hand=[sign*.36,.9+(cut.level>=2?.62:.35)*beat,.28];a.hands[i].position.set(...hand);this.poseArm(a,i,[sign*.245,.94,0],hand);a.head.rotation.y=.35*beat;}
   }
-  // The short, wide mascot needs a much lower, front-facing composition
-  // than human pitchers. Keep the ears, paws and oversized tail in frame.
+  // Fit the entire actual visible actor in world space, including the
+  // twofold player scale, tail, ears and either gesture or relaxed paws.
   if((cut.kind==='strikeout'||cut.kind==='momonga-conceded')&&this.pitcher.isMomonga){
-   const fov=43,dist=Math.max(2.58,1.94/(2*Math.tan(fov*Math.PI/360)*Math.max(.35,this.camera.aspect)));
-   this.camera.position.set(tx+.10,1.02,-tz+dist);this.camera.lookAt(tx+.04,.88,-tz);this.camera.fov=fov;
-   this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld(true);return;
+   this.frameMomongaReaction(this.pitcher);return;
   }
   const side=cut.kind==='strikeout'?(pitcher.hand==='L'?-1:1):cut.kind==='homer'&&cut.variant==='liner'?-1:tx>10?-1:1,dist=wide?13:cut.kind==='homer'&&cut.variant==='deep'?8:cut.kind==='catch'?4.5:6.2;
   this.camera.position.set(tx+side*(wide?5:2.4-.8*p),wide?6.2:cut.kind==='strikeout'?1.65:cut.variant==='tower'?3.6:2.6,-tz+(cut.kind==='strikeout'?4.7:dist));
   this.camera.lookAt(tx-(cut.preview?.65:0),wide?1.4:1.65,-tz);this.camera.fov=wide?53:this.camera.aspect<.85?47:38;
   this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld(true);
+ }
+ frameMomongaReaction(actor){
+  const fov=43,tan=Math.tan(fov*Math.PI/360),aspect=Math.max(.2,this.camera.aspect);
+  const bounds=new T.Box3(),part=new T.Box3();actor.root.updateWorldMatrix(true,true);
+  // Exclude invisible human placeholders, glove and folded gesture meshes.
+  actor.root.traverseVisible(mesh=>{
+   if(!mesh.isMesh||!mesh.geometry)return;
+   if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+   part.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);bounds.union(part);
+  });
+  if(bounds.isEmpty())return;
+  const center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());
+  // Keep horizontal breathing room on tall phones and clear the top skip
+  // control / lower result caption, even when the paws or tail move.
+  const distance=Math.max(size.x/(2*tan*aspect*.93),size.y/(2*tan*.72),2.7);
+  const y=center.y-distance*tan*.10;
+  this.camera.position.set(center.x,y,bounds.max.z+distance);this.camera.lookAt(center.x,y,bounds.max.z);
+  this.camera.fov=fov;this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld(true);
  }
  broadcastCamera(g){
   this.overviewCamera(g.park);
@@ -1616,7 +1640,7 @@ export class StadiumRenderer {
    if(victory){this.ball.visible=this.ballHalo.visible=this.ballShadow.visible=this.trail.visible=this.landing.visible=this.landingInner.visible=false;}
    else if(derbyCut){this.renderLiveCut(g,time,{kind:'homer',side:g.side,playerId:g.batter.id,level:celebration.level,variant:'standard',startAt:derbyCutAt,duration:1150});}
   else if(g?.phase==='cinematic'&&!g.replayView)this.renderLiveCut(g,time);
-  else if(g&&!g.replayView&&(g.absCalledStrikeout||g.phase==='result'&&g.pitch?.strikeCelebration)&&!g.fastForward&&!g.spectate&&!g.autoDefense&&!g.autoBatting){const k=g.pitch?.strikeCelebration,side=g.side==='home'?'away':'home';this.renderLiveCut(g,time,{kind:'strikeout',side,playerId:g.pitcher.id,level:k?.level||1,duration:1500,preview:g.phase==='abs-call'});}
+  else if(g&&!g.replayView&&(g.absCalledStrikeout||g.phase==='result'&&g.pitch?.strikeCelebration)&&!g.fastForward&&!g.spectate&&!g.autoDefense&&!g.autoBatting){const k=g.pitch?.strikeCelebration,side=g.side==='home'?'away':'home';this.renderLiveCut(g,time,{kind:'strikeout',side,playerId:g.pitcher.id,level:k?.level||1,momongaReaction:k?.momongaReaction,duration:1500,preview:g.phase==='abs-call'});}
   const wet=window.NightGame.rainLevel(g)/3;
   if(this.grassUniforms?.uWet)this.grassUniforms.uWet.value=wet;
   if(this.dryDirtColor)this.dirt.color.copy(this.dryDirtColor).multiplyScalar(1-wet*.26);

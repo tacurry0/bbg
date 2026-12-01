@@ -5,6 +5,24 @@ import * as T from './vendor/three.module.min.js';
 // Coordinates are shared with the 2D artwork in mochi-face.js.
 const SCALE=.00255, X=296,Y=620,BASE=.12;
 const sx=x=>-(x-X)*SCALE,sy=y=>BASE+(Y-y)*SCALE;
+// Peace paw: palm, curled fingers and two short separated rounded tips share
+// one continuous silhouette. Coordinates point inward when mounted on each side.
+const PEACE_CX=296,PEACE_CY=375;
+const PEACE_PAW=[
+ ['M',263,405],['C',247,391,244,369,253,353],
+ ['C',261,337,277,330,289,335],
+ ['C',301,321,315,308,327,316],['C',339,323,331,338,316,349],
+ ['C',333,340,347,341,351,353],['C',357,366,344,374,328,378],
+ ['C',331,391,324,398,315,403],['Q',325,420,305,424],
+ ['C',286,426,271,419,263,405]
+];
+function peacePawArt(c,outline=false){
+ c.fillStyle='#fffefd';c.fillRect(0,0,640,640);
+ c.strokeStyle='#121212';c.lineWidth=5.5;c.lineCap='round';c.lineJoin='round';
+ c.stroke(new Path2D('M279 385 Q272 374 283 370 Q293 366 297 378 M316 349 Q310 353 306 355 M315 403 Q308 408 314 413'));
+ if(outline){c.lineWidth=6.5;c.stroke(new Path2D(PEACE_PAW.map(a=>a.join(' ')).join(' ')+' Z'));}
+}
+
 function outlineShape(commands){
  const shape=new T.Shape();
  for(const [cmd,...p] of commands){
@@ -67,8 +85,12 @@ export function momongaAssets(r){
  const body=momongaSculpt(NightMomongaFace.TORSO,296,375,.53,detail,rings);
  const ears=NightMomongaFace.EARS.map(e=>momongaSculpt(e.outline,e.cx,e.cy,.18,software?32:56,software?12:22));
  const tail=momongaSculpt(NightMomongaFace.TAIL,450,285,.31,software?Math.max(36,detail-16):(r.isUniformPreview?100:76),software?(r.isUniformPreview?20:14):24);
- const face={};for(const e of ['neutral','blink','happy','sad','worried','peace','cry'])face[e]=artMaterial(r,(c,outline)=>NightMomongaFace.draw(c,e,outline));
- return r.momongaAssets={body,ears,tail,face,rear:artMaterial(r,(c,outline)=>NightMomongaFace.draw(c,'rear',outline)),
+ const face={};for(const e of ['neutral','blink','happy','sad','worried','peace','victory-smile','cry'])face[e]=artMaterial(r,(c,outline)=>NightMomongaFace.draw(c,e,outline));
+ const peace=momongaSculpt(PEACE_PAW,PEACE_CX,PEACE_CY,.093,software?40:84,software?16:28);
+ // All three geometry views share the full position attribute, so translate
+ // just the full mesh and the separately cloned silhouette.
+ peace.full.translate(0,-sy(PEACE_CY),0);peace.hull.translate(0,-sy(PEACE_CY),0);
+ return r.momongaAssets={body,ears,tail,face,peace,peaceArt:artMaterial(r,peacePawArt),rear:artMaterial(r,(c,outline)=>NightMomongaFace.draw(c,'rear',outline)),
   plume:artMaterial(r,(c,outline)=>NightMomongaFace.drawTail(c,false)),
   fur:new T.MeshStandardMaterial({color:0xfffefd,roughness:.87}),
   ink:new T.MeshBasicMaterial({color:0x121212,side:T.BackSide})};
@@ -111,17 +133,14 @@ export function buildMomonga(r,p,m){
   }
   return details;
  });
- // Two fingers with separate rounded tips on each real 3D paw.
- // The original round hand supplies the palm; curled lower digits are
- // hidden only whilst the V-sign is active.
+ // Gesture paws are on independent body-space joints, not children of
+ // the scaled normal hand mesh. This avoids tiny floating fingers.
  const peace=p.hands.map((paw,i)=>{
-  const sign=i?1:-1,group=new T.Group();group.name='momonga-peace-hand-'+i;paw.add(group);
-  group.rotation.z=sign*.63;
-  for(const [offset,tilt] of [[-.48,.30],[.48,-.30]]){
-   const finger=r.ellipsoid(group,[.36,.96,.42],[offset,1.03,.08],a.fur,true);
-   finger.name='momonga-peace-finger';finger.rotation.z=tilt;
-   if(!r.gl.isSoftwareRenderer){const edge=r.mesh(finger.geometry,a.ink,finger);edge.scale.setScalar(1.075);edge.castShadow=edge.receiveShadow=false;}
-  }
+  const sign=i?1:-1,group=new T.Group();group.name='momonga-peace-hand-'+i;
+  (paw.parent||m.model).add(group);group.scale.set(sign,1,1);
+  add(a.peace.front,a.peaceArt,group,'momonga-peace-palm-front');
+  add(a.peace.rear,a.fur,group,'momonga-peace-palm-back');
+  if(!r.gl.isSoftwareRenderer){const edge=add(a.peace.hull,a.ink,group,'momonga-peace-outline');edge.castShadow=edge.receiveShadow=false;}
   group.visible=false;return group;
  });
  root.visible=false;for(const detail of paws)detail.visible=false;
@@ -130,6 +149,6 @@ export function buildMomonga(r,p,m){
 export function momongaExpression(r,p,expression){
  const a=momongaAssets(r),parts=p.mochiParts.momonga;
  parts.face.material=a.face[expression]||a.face.neutral;
- for(let i=0;i<2;i++){parts.peace[i].visible=expression==='peace';parts.paws[i].visible=expression!=='peace';}
+ for(let i=0;i<2;i++){parts.peace[i].visible=expression==='peace';parts.paws[i].visible=expression!=='peace';p.hands[i].visible=expression!=='peace';}
  for(const ear of parts.earRoots){ear.root.rotation.z=expression==='cry'?ear.sign*-.36:0;ear.root.position.y=ear.ey-(expression==='cry'?.065:0);}
 }
