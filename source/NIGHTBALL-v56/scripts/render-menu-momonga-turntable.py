@@ -1,14 +1,16 @@
 """Build a 36-view transparent WebP atlas from the existing in-game mesh export.
-Run render-menu-momonga-v297.mjs <scene-dir> neutral first.
+Run render-menu-momonga-v297.mjs <scene-dir> neutral --turntable first.
 No WebGL context or model download is required at runtime.
 """
 import json, math, os, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
-W,H,COUNT,COLS=160,192,36,6
+FRAME_W,FRAME_H,COUNT,COLS=192,232,36,6
+SS=2
+W,H=FRAME_W*SS,FRAME_H*SS
 d=Path(sys.argv[1])
 s=json.loads((d/'scene.json').read_text())
 center=np.array(s['center'])
@@ -30,7 +32,7 @@ for o in s['meshes']:
     meshes.append((xyz,normals,uv,tex,color,indices))
 vertices=np.concatenate([m[0] for m in meshes])
 extent=max(np.linalg.norm(vertices[:,[0,2]],axis=1))
-scale=min((W-10)/(2*extent),(H-10)/(vertices[:,1].max()-vertices[:,1].min()))
+scale=min((W-10*SS)/(2*extent),(H-10*SS)/(vertices[:,1].max()-vertices[:,1].min()))
 offset_y=H/2+scale*(vertices[:,1].max()+vertices[:,1].min())/2
 
 def render(i):
@@ -74,12 +76,19 @@ def render(i):
             area=pixels[ymin:ymax,xmin:xmax]
             area[mask,:3]=np.clip(rgb*intensity[:,None],0,255).astype(np.uint8)
             area[mask,3]=255
-    return np.ascontiguousarray(pixels[:,::-1])
+    # A thin exterior-only contour follows the visible model silhouette.
+    # It cannot introduce a material seam across the face/back boundary.
+    image=Image.fromarray(np.ascontiguousarray(pixels[:,::-1]))
+    alpha=image.getchannel('A')
+    contour=Image.new('RGBA',image.size,(28,29,32,255))
+    contour.putalpha(alpha.filter(ImageFilter.MaxFilter(2*SS+1)))
+    contour.alpha_composite(image)
+    return contour.resize((FRAME_W,FRAME_H),Image.Resampling.LANCZOS)
 
 if __name__=='__main__':
-    atlas=Image.new('RGBA',(W*COLS,H*(COUNT//COLS)))
+    atlas=Image.new('RGBA',(FRAME_W*COLS,FRAME_H*(COUNT//COLS)))
     with ProcessPoolExecutor(max_workers=min(6,os.cpu_count() or 1)) as pool:
         for i,pixels in enumerate(pool.map(render,range(COUNT))):
-            atlas.paste(Image.fromarray(pixels),((i%COLS)*W,(i//COLS)*H))
-    atlas.save(sys.argv[2],format='WEBP',quality=85,method=6)
+            atlas.paste(pixels,((i%COLS)*FRAME_W,(i//COLS)*FRAME_H))
+    atlas.save(sys.argv[2],format='WEBP',quality=90,method=6)
     print(atlas.size,sys.argv[2])

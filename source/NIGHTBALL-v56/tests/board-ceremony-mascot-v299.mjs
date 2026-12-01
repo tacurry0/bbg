@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import * as T from '../dist/vendor/three.module.min.js';
 import {StadiumRenderer} from '../dist/stadium3d.js?v=299';
 import {styleMochi,mochiExpression} from '../dist/mochi-model.js?v=291';
-import {renderBoardCeremony} from '../dist/real-board-stage.js?v=299';
+import {renderBoardCeremony} from '../dist/real-board-stage.js?v=314';
 const read=f=>fs.readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
 globalThis.window=globalThis;
 const gradient={addColorStop(){}},ctx=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,measureText:()=>({width:100})},{get:(o,k)=>o[k]||(()=>{})});
@@ -39,13 +39,15 @@ function projectedBox(root,camera){
 }
 for(const software of [true,false]){
  const r=make(software);
- for(const model of ['mochi','mochi-lion','mie','momonga'])for(const aspect of [.65,.85,1,1.3,1.65,2.25]){
+ for(const model of ['mochi','mochi-lion','mie','momonga'])for(const aspect of [.35,.5,.65,.85,1,1.3,1.65,2.25]){
   r.camera.aspect=aspect;
   const roster=Array.from({length:5},(_,i)=>({no:i+1}));
   const g={phase:'board-extension',time:1000,phaseTime:0,boardExtension:{loser:'home',stage:'offer'},teams:{home:{customModel:model}},lineups:{home:roster}};
   for(const stage of ['offer','request','accepted','declined'])for(const t of [0,70,200,380,520,760,1050,1500,2500]){
    g.boardExtension.stage=stage;g.phaseTime=t;g.time=1000+t;
    renderBoardCeremony(r,g,mochiExpression);r.scene.updateMatrixWorld(true);
+   assert(r.camera.position.z<=-10&&r.camera.position.z>-52,'camera must remain on the playing field');
+   assert(r.fielders.slice(0,5).every(p=>p.root.position.z===52));
    const boxes=r.fielders.slice(0,5).map(p=>projectedBox(p.root,r.camera)).sort((a,b)=>a.min.x-b.min.x);
    assert(r.fielders.slice(0,5).every(p=>p.root.visible));assert(!r.fielders[5].root.visible);
    for(const [i,b] of boxes.entries()){
@@ -61,6 +63,6 @@ for(const software of [true,false]){
  const g={phase:'board-extension',time:1000,phaseTime:1000,boardExtension:{loser:'home',stage:'request'},teams:{home:{customModel:'normal'}},lineups:{home:Array.from({length:5},(_,i)=>({no:i+1}))}};
  renderBoardCeremony(r,g,mochiExpression);
  assert.equal(r.fielders[0].root.position.x,-2.7);assert.equal(r.fielders[4].root.position.x,2.7);
- assert(r.camera.position.x>0);assert.equal(r.canvas.dataset.cameraView,'board-extension');
+ assert(r.camera.position.x>0);assert.equal(r.fielders[0].root.position.z,2.2);assert.equal(r.canvas.dataset.cameraView,'board-extension');
 }
 console.log(`PASS v299: ${frames} mascot lineups; no projected overlap, gap >= ${minGap.toFixed(3)} NDC; frame <= ${maxAbs.toFixed(3)} NDC; normal pose/camera unchanged`);

@@ -9,12 +9,12 @@ for(const value of ['position:absolute','max-width:34%','pointer-events:auto','z
  assert(css.match(/#home \.menu-hero \.nb-home-momonga \{[^}]+\}/)[0].includes(value),value);
 assert(css.includes('object-fit:contain')&&css.includes('@media (prefers-reduced-motion:no-preference)'));
 assert(css.includes('#home.nb-home-motion-paused .nb-home-momonga {animation-play-state:paused;}'));
-for(const f of ['momonga-v297','momonga-v309-peace','momonga-v309-smile','momonga-v309-cry','momonga-turntable-v312']){
+for(const f of ['momonga-v297','momonga-v309-peace','momonga-v309-smile','momonga-v309-cry','momonga-turntable-v314']){
  const file='assets/menu/'+f+'.webp',img=fs.readFileSync(path.join(root,file));
  assert.equal(img.toString('ascii',0,4),'RIFF');assert.equal(img.toString('ascii',8,12),'WEBP');
- assert(img.length>1000&&img.length<160000);assert(sw.includes("'./"+file+"'"),file);
+ assert(img.length>1000&&img.length<(f.includes("turntable")?260000:160000));assert(sw.includes("'./"+file+"'"),file);
 }
-for(const file of ['home-motion.css','home-motion.js'])assert(markup.includes(file+'?v=312')&&sw.includes(file+'?v=312'));
+for(const file of ['home-motion.css','home-motion.js'])assert(markup.includes(file+'?v=314')&&sw.includes(file+'?v=314'));
 assert(markup.includes('app.js?v='+fs.readFileSync(path.resolve(root,'../VERSION'),'utf8').trim()));
 // Execute the real home controller using a minimal DOM and deterministic clock.
 const events={},imgEvents={},docEvents={},winEvents={},timers=new Map(),voices=[],preloads=[];let token=0,observer;
@@ -36,7 +36,7 @@ doc.hidden=false;events.click();imgEvents.error();assert.equal(image.src,neutral
 assert.equal(timers.size,0);
 assert(voices.some(e=>e.type==='nightball-momonga-menu-voice'&&e.detail==='sparkle1'));
 assert(voices.some(e=>e.type==='nightball-momonga-menu-voice'&&e.detail==='inningEnd'));
-preloads.find(i=>i.src.endsWith('turntable-v312.webp')).onload();
+preloads.find(i=>i.src.endsWith('turntable-v314.webp')).onload();
 const pt=(x,t)=>({isPrimary:true,button:0,pointerId:1,clientX:x,clientY:0,timeStamp:t,detail:1});
 const voiceCount=()=>voices.filter(e=>e.type==='nightball-momonga-menu-voice').length;
 const before=voiceCount();events.pointerdown(pt(0,0));events.pointermove(pt(60,40));

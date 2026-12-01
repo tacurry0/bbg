@@ -3,6 +3,7 @@ import {CanvasSceneRenderer} from './canvas3d.js?v=283';
 // A standalone overlay: the Tokyo Dome GLB hides the normal wall/ground
 // groups asynchronously, so these objects have their own scene group.
 const ink=0xffffff,cache=new WeakMap();
+const ceremonyMascot=club=>['mochi','mochi-lion','mie','momonga','yosi'].includes(club?.customModel);
 function label(text,color=0xffffff,bg=null){
  const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');
  if(bg!=null){ctx.fillStyle='#'+bg.toString(16).padStart(6,'0');ctx.fillRect(0,0,512,128);}
@@ -73,7 +74,8 @@ function build(renderer,park){
 }
 export function renderRealBoard(renderer,g){
  let s=cache.get(renderer);
- const visible=!!g?.realBoard;
+ // Keep the cabinet/targets out of the line of sight during mascot ceremonies.
+ const visible=!!g?.realBoard&&!(g.phase==='board-extension'&&ceremonyMascot(g.teams?.[g.boardExtension?.loser]));
  if(!s&&!visible)return;
  if(!s){s=build(renderer,g.park);cache.set(renderer,s);renderer.scene.userData.staticRevision=(renderer.scene.userData.staticRevision||0)+1;}
  if(s.group.visible!==visible){s.group.visible=visible;renderer.scene.userData.staticRevision=(renderer.scene.userData.staticRevision||0)+1;}
@@ -140,12 +142,15 @@ export function renderBoardCeremony(renderer,g,expression){
  // The original 1.35m spacing is narrower than the custom mascot bodies.
  // Preserve the five-player line, but give the large bodies a fixed wider
  // lane (especially Momonga's oversized tail) throughout the bow animation.
- const mascot=['mochi','mochi-lion','mie','momonga','yosi'].includes(club.customModel);
+ const mascot=ceremonyMascot(club);
+ // Stage wide mascot lineups on the field, rather than pushing the camera
+ // behind the home-plate stands (or even outside the dome) on tall displays.
+ const stageZ=mascot?52:2.2;
  const spacing=mascot?(club.customModel==='momonga'?5.3:4.4):1.35;
  for(let i=0;i<roster.length;i++){
   const p=renderer.fielders[i],profile=roster[i],offset=i*70;
   renderer.stylePlayer(p,e.loser,profile.no,club,g.uniformKits?.[e.loser]);
-  renderer.animatePlayer(p,(i-(roster.length-1)/2)*spacing,2.2,Math.PI,g.time,false);
+  renderer.animatePlayer(p,(i-(roster.length-1)/2)*spacing,stageZ,Math.PI,g.time,false);
   const kneel=ask?smooth((t-offset)/520):accept?1-smooth((t-offset)/620):refuse?1:0;
   const bow=ask?smooth((t-offset-480)/650):accept?1-smooth((t-offset)/360):refuse?.6:0;
   p.body.rotation.set(bow*.93,0,0);
@@ -173,8 +178,12 @@ export function renderBoardCeremony(renderer,g,expression){
   // Centered, slightly elevated camera avoids perspective stacking from
   // the old oblique angle. Fit the widened line with margin at any aspect.
   const width=spacing*Math.max(1,roster.length);
-  const d=Math.max(6.5,width/(2*Math.tan(42*Math.PI/360)*Math.min(1.4,cam.aspect))+2.5);
-  cam.position.set(0,1.15+d*.20,d-2.2);cam.lookAt(0,1.15,-2.2);
+  const aspect=Math.min(1.4,cam.aspect);
+  const d=Math.min(42,Math.max(6.5,width/(2*Math.tan(42*Math.PI/360)*aspect)+2.5));
+  // Widen the lens on narrow screens rather than letting the camera leave
+  // the playable field. Account for the tail at the near edge of the row.
+  cam.fov=Math.max(42,2*Math.atan(width/(2*(d-2.5)*aspect))*180/Math.PI);
+  cam.position.set(0,1.15+d*.15,d-stageZ);cam.lookAt(0,1.15,-stageZ);
  }else{
   const d=Math.max(6.5,6.9/(2*Math.tan(42*Math.PI/360)*Math.min(1.4,cam.aspect)));
   cam.position.set(d*.23,2.5+d*.07,d-2.2);cam.lookAt(0,.32,-2.2);

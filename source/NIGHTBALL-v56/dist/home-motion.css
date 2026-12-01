@@ -86,4 +86,4 @@
 /* Rotation is a fixed-size transparent sprite: no additional layout or WebGL. */
 #home .nb-home-momonga[data-turn-frame] {animation:none!important;cursor:grabbing;}
 #home .nb-home-momonga[data-turn-frame] img {visibility:hidden;}
-#home .nb-home-momonga[data-turn-frame]::after {content:"";position:absolute;inset:0;background-image:url("./assets/menu/momonga-turntable-v312.webp");background-repeat:no-repeat;background-size:600% 600%;background-position:var(--momonga-turn-x,0%) var(--momonga-turn-y,0%);pointer-events:none;}
+#home .nb-home-momonga[data-turn-frame]::after {content:"";position:absolute;inset:0;background-image:url("./assets/menu/momonga-turntable-v314.webp");background-repeat:no-repeat;background-size:600% 600%;background-position:var(--momonga-turn-x,0%) var(--momonga-turn-y,0%);pointer-events:none;}
