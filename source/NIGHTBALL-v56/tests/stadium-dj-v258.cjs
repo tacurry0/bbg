@@ -52,6 +52,9 @@ const code=app.slice(app.indexOf('const DJ_POS='),app.indexOf(' // v159 (result-
  started.at(-1).s.onended();
  run("game={...game,phase:'result'};settings.stadiumDJ=false;settings.tts=true;speakPlay({en:'STRIKEOUT',ja:'三振',kind:'out'})");await settle();await settle();
  assert.equal(started.at(-1).offset,common.clips['result-strikeout'][0],'recorded play result independent of PA toggle');
+ const resultVoice=started.at(-1).s, beforeReplay=started.length;
+ run("review.playback=true;djTick(game);speakPlay({en:'SINGLE',ja:'ヒット',kind:'hit'})");await settle();
+ assert(!stopped.includes(resultVoice),'existing recorded result also continues during replay');assert.equal(started.length,beforeReplay,'do not announce replayed events');
  run("settings.stadiumDJVolume=0;djTick(game)");assert(!run('djSpeaking()'));
  assert(app.includes('stadiumDJ:true')&&app.includes('data-action=')&&app.includes('dj-volume-output'));
  console.log('PASS stadium PA v2: preloading, roster voice, fallback, priority, replay, final, volume & commentary');

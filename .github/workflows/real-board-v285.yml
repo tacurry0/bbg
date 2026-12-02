@@ -23,6 +23,7 @@ jobs:
       - run: node tests/real-board-v284.cjs && node tests/real-board-v285.cjs
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps chromium
+      - run: node tests/stadium-dj-browser-v319.mjs
       - run: node tests/real-board-browser-v285.mjs
       - uses: actions/upload-artifact@v4
         if: always()

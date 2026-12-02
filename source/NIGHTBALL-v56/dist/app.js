@@ -3590,7 +3590,7 @@ const boardSaveKey='nightball.realBoard';
  }
  function djVolume(){return Math.max(0,Math.min(100,Number(settings.stadiumDJVolume??90)))/100;}
  function djAllowed(g){return !!g&&screen==='game'&&settings.stadiumDJ&&settings.sound&&djVolume()>0&&!document.hidden&&!g.fastForward&&!g.spectate&&!g.umpireMode&&!g.timeAttack&&(g.isFixture||g.career||g.derby?.enhanced);}
- function djResultAllowed(g){return !!g&&screen==='game'&&settings.tts&&settings.sound&&djVolume()>0&&!document.hidden&&!g.fastForward&&!g.spectate&&!review.playback;}
+ function djResultAllowed(g){return !!g&&screen==='game'&&settings.tts&&settings.sound&&djVolume()>0&&!document.hidden&&!g.fastForward&&!g.spectate;}
  function djRequestAllowed(g,r){return r?.kind==='result'?djResultAllowed(g):djAllowed(g);}
  function djSession(g){
   if(!djState||djState.game!==g){stopDJ();djState={game:g,plate:'',subs:g?.substitutions?.length||0,welcome:false,ended:false,current:null,priority:0,until:0,pending:null,keys:new Set()};}
@@ -3687,8 +3687,9 @@ const boardSaveKey='nightball.realBoard';
    else if(d.current.gain)d.current.gain.gain.value=djVolume()*1.04;
   }
   if(d.pending&&!djSpeaking()){
-   const p=d.pending;d.pending=null;
-   if(performance.now()<p.expires&&djRequestAllowed(g,p)&&(p.priority===4||(!d.ended&&p.plate===djPlateKey(g)&&['aim','windup','pitch'].includes(g.phase))))djStart(d,p);
+   const p=d.pending,valid=performance.now()<p.expires&&djRequestAllowed(g,p)&&(p.priority===4||(!d.ended&&p.plate===djPlateKey(g)&&['aim','windup','pitch'].includes(g.phase)));
+   if(!valid)d.pending=null;
+   else if(p.priority===4||(!g.paused&&!review.playback&&!g.replayView&&$('modal').hidden)){d.pending=null;djStart(d,p);}
   }
   if(!pa||g.derby||d.ended)return;
   // Pause/replay/overlays suppress new plate announcements, but do not cut
@@ -3718,7 +3719,7 @@ const boardSaveKey='nightball.realBoard';
  }
  function djFinal(g){if(!djAllowed(g))return;const d=djSession(g);if(d.ended)return;d.ended=true;djSay(g,'That is the ballgame! Thank you for joining us, and have a great day!',4,'final');}
  function speakPlay(data){
-   if(!settings.tts||!settings.sound||djSpeaking())return;
+   if(!settings.tts||!settings.sound||djSpeaking()||review.playback||game?.replayView)return;
    const speakable=['homer','hit','out'].includes(data.kind)||/^(HOME RUN|STRIKEOUT|WALK|HIT BY PITCH|WILD PITCH|PASSED BALL|INTENTIONAL WALK|GAME SET|WALK-OFF)/.test(data.en||'');
    // Keep separate speech text for legacy/unmapped play calls; stock calls use
    // the same English recorded voice instead of a second speech engine.
@@ -4180,7 +4181,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=318,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=319,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
