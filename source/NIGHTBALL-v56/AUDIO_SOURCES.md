@@ -22,3 +22,6 @@ Validation: `node tests/audio-v14.cjs`, existing pennant / season / runner check
 ## CTBC Brothers hit cheer (v230)
 
 `dist/assets/audio/ctbc-brothers-hit.mp3` is the user-supplied recording `我們兄弟（安打）.mp3` (2026-11-26), copied unchanged. It is the default non-looping hit cue for CTBC Brothers (team ID `owls`), available in the song editor. Per-player and per-team custom settings, including explicit mute, retain priority. Other teams and result cues are unchanged.
+
+## v317 strike call
+- `dist/assets/audio/strike-call.mp3`: supplied by the game owner for the strike call. Used on ordinary called and swinging strikes only; third-strike audio stays on the strikeout path.

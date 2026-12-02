@@ -70,7 +70,7 @@
 .ui-star{color:#b08314;font-size:20px;margin-left:auto;padding:0 6px}
 .modal[data-kind="result"] .ui-action-dock{--ui-border:#b8dce9}
 .modal .ui-result-body :is(.scoreline-table,.detailed-box) th:first-child{position:sticky;left:0;z-index:1;background:#edf8ff;min-width:68px;max-width:115px;white-space:normal;overflow-wrap:anywhere}
-.modal .ui-result-body :is(.scoreline-table,.detailed-box) thead th:first-child{z-index:2;background:#d2edfa}
+.modal .ui-result-body :is(.scoreline-table,.detailed-box) thead th:first-child{z-index:2;background:#d2edfa;color:#164d79}
 @media(max-width:350px){.ui-final-team img{width:43px;height:43px}.ui-final-score{gap:3px}.ui-final-score b{font-size:29px}}
 
 /* v209: roster browsing and touch lineup editing. */
@@ -201,3 +201,17 @@
 .modal .ui-park-grid>button.selected{border:2px solid #1678b8;background:#e8f5ff;box-shadow:none}
 @media(max-width:350px){.app .modal[data-kind="setup"]{padding:9px}.modal .ui-pregame-club{min-height:123px}.ui-crest{width:54px;height:54px}.modal .ui-crest .club-badge{width:47px;height:47px}.modal .ui-pregame-park{grid-template-columns:72px minmax(0,1fr) 12px}.ui-pregame-pitcher,.modal .ui-pregame-order{grid-template-columns:minmax(0,1fr);padding:7px 5px}.ui-pregame-roster .ui-pregame-icon,.ui-pregame-order i{display:none}}
 @media(prefers-reduced-motion:no-preference){.modal :is(.ui-pregame-club,.ui-pregame-dock button,.ui-premium-team-grid>button,.ui-park-grid>button){transition:filter .12s,transform .12s}.modal :is(.ui-pregame-club,.ui-pregame-dock button,.ui-premium-team-grid>button,.ui-park-grid>button):active{filter:brightness(.92);transform:scale(.985)}}
+
+/* v317: fixed-name columns inherit light backgrounds, not white header text. */
+.modal .ui-result-body :is(.scoreline-table,.detailed-box) tbody th:first-child{color:#164d79;font-weight:800;background:#f4fbff}
+.modal .ui-result-body :is(.scoreline-table,.detailed-box) tbody tr:nth-child(even) th:first-child{background:#d9f4ff}
+.modal .ui-result-body :is(.scoreline-table,.detailed-box) caption{color:#164d79}
+/* CPU strength belongs to match preparation, including board/variety. */
+.pf-cpu{margin:10px 0;padding:12px 10px;border:1px solid #9dcce2;border-radius:12px;background:#eef9ff;color:#164d79}
+.pf-cpu-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;gap:8px}
+.pf-cpu-head small{font-size:11px;color:#2572a0;font-weight:700}
+.pf-cpu .pf-choice{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.pf-cpu .pf-choice button{min-height:44px;padding:4px 2px;font-size:clamp(10px,2.8vw,13px);white-space:normal;line-height:1.2}
+.pf-cpu-detail{margin-top:10px;border-top:1px solid #b6deed;padding-top:9px}
+.pf-cpu-detail summary{cursor:pointer;font-size:12px;font-weight:800;color:#164d79;min-height:25px}
+.pf-cpu-detail .setting-slider label,.pf-cpu-detail .modal-note{color:#164d79}

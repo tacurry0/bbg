@@ -25,10 +25,10 @@
   <link rel="stylesheet" href="./menu-polish.css?v=58">
   <link rel="stylesheet" href="./home-menu.css?v=311">
   <link rel="stylesheet" href="./home-motion.css?v=314">
-  <link rel="stylesheet" href="./pwa-update.css?v=316">
+  <link rel="stylesheet" href="./pwa-update.css?v=317">
   <link rel="stylesheet" href="./abs.css?v=9">
-  <link rel="stylesheet" href="./verdict-vision.css?v=260">
-  <link rel="stylesheet" href="./match-ui.css?v=211">
+  <link rel="stylesheet" href="./verdict-vision.css?v=317">
+  <link rel="stylesheet" href="./match-ui.css?v=317">
   <link rel="stylesheet" href="./pregame.css?v=235">
   <link rel="stylesheet" href="./half-break.css?v=224">
   <link rel="stylesheet" href="./nightball-brand.css?v=236">
@@ -173,7 +173,47 @@
       </div>
       <div class="role-tag" id="role-tag">BATTING</div><button id="bench-button" class="bench-chip" aria-label="選手交代・ベンチ" hidden>ベンチ</button><button id="ibb" class="bench-chip" aria-label="申告敬遠" hidden>申告敬遠</button><button id="field-speed" class="speed-chip" aria-label="打球後の速度を切り替え" aria-pressed="false">打球後 ×1</button><button id="auto-defense" class="auto-defense-chip" aria-pressed="false" hidden>守備を自動で進行</button><button id="running-mode" class="running-mode-chip" aria-pressed="false" hidden>走塁：自動</button><div class="pitch-info"><span id="pitch-label">READY</span><span class="pitch-speed-line"><b id="pitch-speed">—</b><small>km/h</small></span><span id="pitch-detail" class="pitch-detail"></span></div>
       <div id="atbat-chart" class="atbat-chart" hidden><svg id="atbat-chart-svg" viewBox="0 0 84 64" aria-hidden="true"></svg></div>
-      <div class="react-pop" id="react-pop" aria-hidden="true"></div><div id="chat-pop" class="chat-pop" role="status" hidden></div><div id="impact-fx" class="impact-fx" data-no-localize aria-hidden="true" hidden><div class="impact-shade"></div><div class="impact-streaks"><i></i><i></i><i></i><i></i></div><div class="impact-ring" aria-hidden="true"></div><div class="impact-core"><div class="impact-glyph" data-glyph=""></div><div class="impact-title"></div><div class="impact-meta"></div></div><div class="impact-flash"></div></div><div class="stage-message" id="stage-message" aria-live="polite" aria-atomic="true">
+      <div class="react-pop" id="react-pop" aria-hidden="true"></div><div id="chat-pop" class="chat-pop" role="status" hidden></div><div id="impact-fx" class="impact-fx" data-no-localize aria-hidden="true" hidden><div class="impact-shade"></div><div class="impact-streaks"><i></i><i></i><i></i><i></i></div><div class="impact-ring" aria-hidden="true"></div><div class="impact-core"><div class="impact-glyph" data-glyph=""></div><div class="impact-title"></div><div class="impact-meta"></div></div><div class="impact-flash"></div></div><div id="last-count-fx" role="status" aria-live="polite" aria-label="LAST 3" data-no-localize hidden>
+ <div class="last-shade"></div><div class="last-rails" aria-hidden="true"></div>
+ <div class="last-plate">
+  <svg viewBox="0 0 640 238" aria-hidden="true">
+   <defs>
+    <linearGradient id="last-metal" x1="0" y1="0" x2="0.15" y2="1"><stop stop-color="#eefaff"/><stop offset=".21" stop-color="#6584a5"/><stop offset=".32" stop-color="#d7edf7"/><stop offset=".51" stop-color="#142637"/><stop offset=".74" stop-color="#a6c7df"/><stop offset="1" stop-color="#335474"/></linearGradient>
+    <linearGradient id="last-face" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c1faff"/><stop offset=".13" stop-color="#47cfff"/><stop offset=".43" stop-color="#0753d8"/><stop offset=".49" stop-color="#00309d"/><stop offset=".59" stop-color="#13b4ff"/><stop offset=".82" stop-color="#075aff"/><stop offset="1" stop-color="#03265e"/></linearGradient>
+    <linearGradient id="last-number" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff4ad"/><stop offset=".16" stop-color="#ff9b48"/><stop offset=".35" stop-color="#ff343e"/><stop offset=".49" stop-color="#9d0431"/><stop offset=".59" stop-color="#ff7040"/><stop offset=".85" stop-color="#e71130"/><stop offset="1" stop-color="#8b0028"/></linearGradient>
+    <linearGradient id="last-blue-depth" x1="0" x2="1"><stop stop-color="#021837"/><stop offset=".55" stop-color="#104ca0"/><stop offset="1" stop-color="#83d8ff"/></linearGradient>
+    <linearGradient id="last-red-depth" x1="0" x2="1"><stop stop-color="#32081e"/><stop offset=".55" stop-color="#a50d31"/><stop offset="1" stop-color="#ffab81"/></linearGradient>
+    <linearGradient id="last-panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#163752"/><stop offset=".45" stop-color="#061526"/><stop offset="1" stop-color="#321122"/></linearGradient>
+    <radialGradient id="last-flare"><stop stop-color="#fff"/><stop offset=".1" stop-color="#fff3c3"/><stop offset=".28" stop-color="#ff6b3f" stop-opacity=".78"/><stop offset="1" stop-color="#ff202c" stop-opacity="0"/></radialGradient>
+    <pattern id="last-grid" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#8fb3c8" stroke-opacity=".16" stroke-width="1"/></pattern>
+    <clipPath id="last-clip"><path d="M30 32H616L585 210H4Z"/></clipPath>
+   </defs>
+   <path d="M24 19H637L602 224H0Z" fill="#050b17" stroke="#071323" stroke-width="12" stroke-linejoin="round"/>
+   <path d="M27 23H633L600 220H3Z" fill="url(#last-metal)" stroke="#d8f4ff" stroke-width="1.7"/>
+   <path d="M39 35H617L589 208H14Z" fill="url(#last-panel)" stroke="#061422" stroke-width="3"/>
+   <g clip-path="url(#last-clip)"><path d="M0 0H640V238H0Z" fill="url(#last-grid)"/><path d="M0 196L640 34M0 213L640 51" stroke="#5eaeeb" stroke-opacity=".35" stroke-width="2"/><path d="M-60 196L270 0M400 238L720 42" stroke="#71cfff" stroke-opacity=".09" stroke-width="25"/></g>
+   <g font-family="Arial Black, Impact, system-ui, sans-serif" font-weight="1000" font-style="italic" stroke-linejoin="round" paint-order="stroke fill">
+    <g class="last-word" transform="skewX(-7)">
+     <text x="73" y="178" font-size="128" textLength="362" lengthAdjust="spacingAndGlyphs" fill="#010d21" stroke="#000b19" stroke-width="14">LAST</text>
+     <text x="67" y="172" font-size="128" textLength="362" lengthAdjust="spacingAndGlyphs" fill="url(#last-blue-depth)" stroke="#0a3265" stroke-width="10">LAST</text>
+     <text x="57" y="160" font-size="128" textLength="362" lengthAdjust="spacingAndGlyphs" fill="url(#last-face)" stroke="#d5faff" stroke-width="4.5">LAST</text>
+     <text x="57" y="160" font-size="128" textLength="362" lengthAdjust="spacingAndGlyphs" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width=".8">LAST</text>
+    </g>
+    <g class="last-digit" transform="skewX(-7)">
+     <text data-last-number="" x="473" y="196" font-size="190" textLength="142" lengthAdjust="spacingAndGlyphs" fill="#260817" stroke="#05050b" stroke-width="17">3</text>
+     <text data-last-number="" x="465" y="187" font-size="190" textLength="142" lengthAdjust="spacingAndGlyphs" fill="url(#last-red-depth)" stroke="#611828" stroke-width="11">3</text>
+     <text data-last-number="" x="452" y="172" font-size="190" textLength="142" lengthAdjust="spacingAndGlyphs" fill="url(#last-number)" stroke="#ffdab9" stroke-width="5">3</text>
+     <text data-last-number="" x="452" y="172" font-size="190" textLength="142" lengthAdjust="spacingAndGlyphs" fill="none" stroke="#fff2d6" stroke-width=".8">3</text>
+    </g>
+   </g>
+   <path d="M26 31H611M17 211H579" fill="none" stroke="#c5edff" stroke-width="2" stroke-opacity=".8"/>
+   <path d="M21 216H181M454 28H618" stroke="#32d4ff" stroke-width="3"/>
+   <path d="M470 214H587" stroke="#ff4c49" stroke-width="4"/>
+   <g class="last-flare"><ellipse cx="570" cy="40" rx="63" ry="43" fill="url(#last-flare)"/><path d="M517 40H623M570 12V68" stroke="#fff3d0" stroke-width="2" stroke-linecap="round"/></g>
+  </svg>
+  <div class="last-sweep"></div><div class="last-ticker"><span></span> FINAL INNING <span></span></div>
+ </div>
+</div><div class="stage-message" id="stage-message" aria-live="polite" aria-atomic="true">
         <div class="stage-call"><div class="stage-call-head"><span id="message-en"></span></div>
           <div class="stage-call-detail"><strong id="message-ja"></strong><small id="message-sub"></small></div>
         </div>
@@ -233,7 +273,7 @@
 </div>
   <button id="replay-skip" class="replay-skip" data-replay-hint="タップで走塁をスキップ" aria-label="リプレイをスキップ" type="button" hidden></button>
 <script defer src="./i18n-catalog.js?v=308"></script>
-<script defer src="./release-notes.js?v=316"></script>
+<script defer src="./release-notes.js?v=317"></script>
 <script defer src="./i18n.js?v=1"></script>
 <script defer src="./ratings-data.js?v=56"></script>
 <script defer src="./pitching-expansion-2026.js?v=196"></script>
@@ -243,7 +283,7 @@
 <link rel="stylesheet" href="./stadium-editor.css?v=219">
 <script defer src="./stadium-editor.js?v=300"></script>
 <script defer src="./uniform-editor.js?v=300"></script>
-<script defer src="./match-presets.js?v=243"></script>
+<script defer src="./match-presets.js?v=317"></script>
 <script defer src="./random-roster.js?v=1"></script>
 <script defer src="./scrimmage.js?v=1"></script>
 <script defer src="./time-attack.js?v=1"></script>
@@ -268,14 +308,14 @@
 <script defer src="./apbc-candidates.js?v=56"></script>
 <script defer src="./apbc-tournament.js?v=56"></script>
 <script defer src="./matchup-data.js?v=56"></script>
-<script defer src="./audio.js?v=316"></script>
+<script defer src="./audio.js?v=317"></script>
 <script defer src="./festival.js?v=279"></script>
 <script defer src="./derby.js?v=280"></script>
 <script defer src="./match-ready.js?v=285"></script>
-<script defer src="./real-board.js?v=316"></script>
+<script defer src="./real-board.js?v=317"></script>
 <script defer src="./variety.js?v=290"></script>
 <script defer src="./variety-art.js?v=290"></script>
-<script defer src="./game.js?v=316"></script>
+<script defer src="./game.js?v=317"></script>
 <script defer src="./career-leagues.js?v=56"></script>
 <script defer src="./career-development.js?v=57"></script>
 <script defer src="./career-life.js?v=56"></script>
@@ -294,15 +334,15 @@
 <script defer src="./career-world-view.js?v=251"></script>
 <script defer src="./renderer.js?v=300"></script>
 <script defer src="./squad.js?v=56"></script>
-<script defer src="./pwa-update.js?v=316"></script>
+<script defer src="./pwa-update.js?v=317"></script>
 <script defer src="./online-config.js?v=272"></script>
 <script defer src="./online-relay.js?v=272"></script>
 <script defer src="./online-codec.js?v=272"></script>
 <script defer src="./online.js?v=274"></script>
 <script defer src="./online-community.js?v=284"></script>
-<script defer src="./online-derby.js?v=316"></script>
+<script defer src="./online-derby.js?v=317"></script>
 <script defer src="./home-motion.js?v=314"></script>
-<script type="module" src="./app.js?v=316"></script>
+<script type="module" src="./app.js?v=317"></script>
 </body>
 </html>
 
