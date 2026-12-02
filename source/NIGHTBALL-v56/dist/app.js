@@ -3222,14 +3222,14 @@ const boardSaveKey='nightball.realBoard';
   $('hit-readout').textContent='';
   $('play-tools').hidden=true;
  }
- const playFeedback={score:null,scoreTime:0,callTime:0,resultTime:0,pendingReplay:false,baseVerdicts:[],umpireLast:null,umpireShownAt:0};
+ const playFeedback={score:null,scoreTime:0,callTime:0,resultTime:0,pendingReplay:false,baseVerdicts:[],catchLabel:null,umpireLast:null,umpireShownAt:0};
  let absShownCall=null,absShownResult=null,absFrozenCall=null,absTouch=null,absLastTap=null;
  function resetPlayFeedback(){
   hideLastCount();lastFXSeen=new Set();hideImpact();$('stage').dataset.absStrikeout='false';
   absShownCall=absShownResult=absFrozenCall=absTouch=absLastTap=null;
   for(const id of ['abs-actor','abs-count','abs-review','abs-challenge'])$(id).hidden=true;
   playFeedback.score=game?{away:game.awayScore,home:game.homeScore}:null;
-  playFeedback.scoreTime=0;playFeedback.callTime=0;playFeedback.resultTime=0;playFeedback.pendingReplay=false;playFeedback.baseVerdicts=[];playCallSeen=null;playFeedback.umpireLast=null;playFeedback.umpireShownAt=0;
+  playFeedback.scoreTime=0;playFeedback.callTime=0;playFeedback.resultTime=0;playFeedback.pendingReplay=false;playFeedback.baseVerdicts=[];playFeedback.catchLabel=null;playCallSeen=null;playFeedback.umpireLast=null;playFeedback.umpireShownAt=0;
   $('scoring-chip').hidden=true;$('umpire-call').hidden=true;
   $('replay-skip').hidden=true;$('replay-skip').dataset.mode='';
  }
@@ -3255,14 +3255,22 @@ const boardSaveKey='nightball.realBoard';
  function duplicateOutResult(calls,en){
   return ['OUT','OUT AT FIRST','FORCE OUT','BUNT OUT'].includes(en)&&calls.some(c=>c.verdict==='out');
  }
- function showPlayCall({verdict,base,overturn,lastPending}){
-  const panel=$('umpire-call'),label=verdict==='out'?'OUT':'SAFE',reviewed=typeof overturn==='boolean';
-  recordBaseVerdict(playFeedback.baseVerdicts,verdict,base,reviewed);
+ function showPlayCall({verdict,base,overturn,lastPending,catchLabel,lastCount}){
+  const panel=$('umpire-call'),caught=verdict==='out'&&['FLY OUT','LINE OUT'].includes(catchLabel),label=caught?catchLabel:verdict==='out'?'OUT':'SAFE',reviewed=typeof overturn==='boolean';
+  if(caught){
+   if(game?.fastForward||game?.replayView||review.playback)return;
+   if(playFeedback.catchLabel===label)return;
+   playFeedback.catchLabel=label;
+   speakPlay({en:label,ja:label==='LINE OUT'?'ライナーアウト':'フライアウト',kind:'out'});
+   if(lastCount){
+    panel.hidden=true;playFeedback.callTime=0;queueLastCount(lastCount,0);return;
+   }
+  }else recordBaseVerdict(playFeedback.baseVerdicts,verdict,base,reviewed);
   if(lastPending&&!reviewed&&verdict==='out')return;
-  panel.dataset.verdict=verdict;panel.dataset.review=String(reviewed);
+  panel.dataset.verdict=verdict;panel.dataset.review=String(reviewed);panel.dataset.catch=String(caught);
   panel.innerHTML=`<strong>${label}</strong>${reviewed?`<small>${overturn?'判定変更':'判定維持'}</small>`:''}`;
   if(reviewed){hideStageBanner();stageResultKey='';playFeedback.resultTime=0;}
-  panel.hidden=false;playFeedback.callTime=reviewed?2000:verdict==='out'?1800:1500;
+  panel.hidden=false;playFeedback.callTime=caught?1500:reviewed?2000:verdict==='out'?1800:1500;
   if(typeof panel.animate==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    panel.getAnimations().forEach(animation=>animation.cancel());
    panel.animate([{opacity:0,transform:'translateY(7px) scale(.86)'},{opacity:1,transform:'translateY(0) scale(1)'}],
@@ -3684,7 +3692,7 @@ const boardSaveKey='nightball.realBoard';
  function resultSignature(data){
    if(!game||game.derby||!data?.en||RESULT_NON_RESULTS.includes(data.en))return '';
    const isResult=['hit','out','homer'].includes(data.kind)||
-     /^(SINGLE|DOUBLE|TRIPLE|GROUND-RULE DOUBLE|HOME RUN|FLY OUT|OUT|OUT AT FIRST|DOUBLE PLAY|FORCE OUT|BUNT HIT|SACRIFICE FLY|SACRIFICE BUNT|BUNT OUT|HIT BY PITCH|INTENTIONAL WALK|WALK|STEAL OUT|GAME SET|WALK-OFF)/.test(data.en);
+     /^(SINGLE|DOUBLE|TRIPLE|GROUND-RULE DOUBLE|HOME RUN|FLY OUT|LINE OUT|OUT|OUT AT FIRST|DOUBLE PLAY|FORCE OUT|BUNT HIT|SACRIFICE FLY|SACRIFICE BUNT|BUNT OUT|HIT BY PITCH|INTENTIONAL WALK|WALK|STEAL OUT|GAME SET|WALK-OFF)/.test(data.en);
    if(!isResult)return '';
    return [game.inning,game.half,game.batter?.name||'',data.en,data.ja||'',data.sub||'',game.outs,game.homeScore,game.awayScore].join('|');
  }
@@ -3756,6 +3764,10 @@ const boardSaveKey='nightball.realBoard';
    if(!game?.onlineDerby&&online?.role==='host'&&online.session?.open){if(type==='message')online.session.send({t:'msg',d:data});else if(type==='play-call'||type==='challenge-result')online.session.send({t:type,d:data});else if(type==='clear')online.session.send({t:'clear'});else if(type==='sound')online.session.send({t:'snd',d:data});else if(type==='cue')online.session.send({t:'cue',d:data});else if(type==='music-result')online.session.send({t:'music',d:data});else if(type==='character-voice')online.session.send({t:'character-voice',d:data});else if(type==='scoring-walk')online.session.send({t:'walk-replay'});}
    if(type==='message'){
      if(game?.derby?.enhanced&&data?.en==='HOME RUN')return;
+     // The live catch panel already announced this out. Keep the final log
+     // and score, but don't announce it again. A restored game that missed
+     // the live event still gets its normal final banner.
+     if(data.catchPresented&&playFeedback.catchLabel===data.en)return;
      // ABS already presented this exact pitch verdict in the review layer.
      if(game?.phase==='abs-review'&&absShownResult&&['STRIKE','BALL'].includes(data.en))return;
      if(data.en==='CHANGE')hideImpact();
@@ -3771,7 +3783,10 @@ const boardSaveKey='nightball.realBoard';
      if(resultSig&&stageResultShown.has(resultSig))return;
      if(resultSig){stageResultShown.add(resultSig);stageResultKey=resultSig;}
      if(!djAllowed(game)||!djResult(game,data))speakPlay(data);
-     if(data.lastCount&&!game?.fastForward&&!game?.replayView&&!review.playback){
+     // A catch may have displayed LAST already. A subsequent sacrifice
+     // fly is still a new scoring result, not another remaining-out graphic.
+     const catchSacrifice=data.en==='SACRIFICE FLY'&&playFeedback.catchLabel&&data.lastCount&&lastFXSeen.has(data.lastCount.key);
+     if(data.lastCount&&!catchSacrifice&&!game?.fastForward&&!game?.replayView&&!review.playback){
       if(lastFXSeen.has(data.lastCount.key))return;
       // Keep ABS/review decisions intact; replace only the confirmed out's banner.
       $('umpire-call').hidden=true;playFeedback.callTime=0;hideStageBanner();
@@ -3801,7 +3816,7 @@ const boardSaveKey='nightball.realBoard';
      // (even faster with auto-defence). Hold the actual result for 1.5s
      // of readable wall-clock time, without altering pitch/ABS rules.
      const finalOut=kind==='out'&&!['JUMPING CATCH','DIVING CATCH'].includes(data.en);
-     playFeedback.resultTime=game?.fastForward?0:finalOut?1500:visionTone==='homer'&&!game?.derby?2000:0;
+     playFeedback.resultTime=game?.fastForward?0:finalOut?1500+(catchSacrifice?Math.max(0,lastFX?.remaining||0):0):visionTone==='homer'&&!game?.derby?2000:0;
      stage.className='stage-message show '+kind+(pitchCall?' pitch-call pitch-call--'+pitchCall:'')+(resultCompact?' result-compact':'')+(visionTone?' vision-call':'');
      if(special&&showImpact(data))stage.classList.add('impact-replaced');else if($('impact-fx')?.dataset.source!=='cut')hideImpact();
      stage.dataset.visionTone=visionTone;
@@ -3823,7 +3838,7 @@ const boardSaveKey='nightball.realBoard';
        {opacity:1,transform:'none'}
       ],{duration:special?350:pitchCall?245:impact?230:170,easing:'cubic-bezier(.16,1,.3,1)'});
      }
-   }else if(type==='clear'){hideLastCount();hideImpact();playFeedback.baseVerdicts=[];playFeedback.callTime=0;$('umpire-call').hidden=true;stageResultKey='';playFeedback.resultTime=0;hideStageBanner();$('distance').textContent='';$('timing-result').textContent='';$('play-tools').hidden=true;const hrEl=$('hr-celebration');if(hrEl)hrEl.hidden=true;}
+   }else if(type==='clear'){hideLastCount();hideImpact();playFeedback.baseVerdicts=[];playFeedback.catchLabel=null;playFeedback.callTime=0;$('umpire-call').hidden=true;stageResultKey='';playFeedback.resultTime=0;hideStageBanner();$('distance').textContent='';$('timing-result').textContent='';$('play-tools').hidden=true;const hrEl=$('hr-celebration');if(hrEl)hrEl.hidden=true;}
    else if(type==='sound')sound(data);
    else if(type==='cue'){syncAudio();stadiumAudio.cue(data);}
    else if(type==='music-result'){syncAudio();if(game)ballparkMusic.result(game,data.kind,data.player,data.side,data.thirdOut);}
@@ -4080,7 +4095,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=317,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=318,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -6065,7 +6080,8 @@ window.addEventListener('popstate',()=>{if(screen==='game'&&game?.phase!=='ended
     const hold=playFeedback.scoreTime>0||playFeedback.callTime>0||playFeedback.resultTime>0;
     const current=game;
     try{
-     if(!current.mirror&&!current.paused&&$('modal').hidden&&!onlineInputBlocked())current.maybeBroadcastCut();
+     if(!current.mirror&&!current.paused&&$('modal').hidden&&!onlineInputBlocked()&&
+      !(current.phase==='result'&&playFeedback.callTime>0&&$('umpire-call').dataset.catch==='true'))current.maybeBroadcastCut();
      if(current.mirror)current.mirrorTick(activeDt);
      else current.update(activeDt,hold||playFeedback.pendingReplay);
     }catch(error){handleGameError(current,error);return;}
