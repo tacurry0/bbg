@@ -1,0 +1,65 @@
+name: Complete existing Kokoro banks
+on:
+  push:
+    branches: [codex/neural-dj-recovery-v319]
+    paths:
+      - '.github/workflows/complete-dj-banks.yml'
+permissions:
+  actions: read
+  contents: write
+jobs:
+  complete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 46901547361
+          github-token: ${{ github.token }}
+          pattern: dj-bank-*
+          merge-multiple: true
+          path: source/NIGHTBALL-v56/dist/assets/audio/dj-pa-v2
+      - id: check
+        working-directory: source/NIGHTBALL-v56
+        run: |
+          test -s dist/assets/audio/dj-pa-v2/index.json
+          echo "missing=$(test -s dist/assets/audio/dj-pa-v2/npb-db.mp3 && echo false || echo true)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.missing == 'true'
+        with:
+          python-version: '3.12'
+      - name: Install pinned synthesis dependencies only if the DeNA bank is missing
+        if: steps.check.outputs.missing == 'true'
+        run: |
+          python -m pip install kokoro-onnx==0.6.0 pykakasi==2.3.0 pypinyin==0.55.0
+          if ! command -v ffmpeg >/dev/null || ! ldconfig -p | grep -q libseccomp.so.2; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg libseccomp2
+          fi
+      - name: Verify the model and render only missing DeNA bank offline
+        if: steps.check.outputs.missing == 'true'
+        working-directory: source/NIGHTBALL-v56
+        env:
+          DJ_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: |
+          bash scripts/download-dj-model.sh /tmp/dj-model
+          python scripts/build-dj-audio.py dist/assets/audio/dj-pa-v2 /tmp/dj-model --pack npb-db
+      - name: Verify every roster and common clip
+        working-directory: source/NIGHTBALL-v56
+        run: |
+          if ! command -v ffprobe >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
+          python3 scripts/verify-dj-audio.py dist/assets/audio/dj-pa-v2
+      - name: Commit verified banks only to recovery branch
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/codex/neural-dj-recovery-v319 ]]
+          git fetch origin "$GITHUB_REF_NAME"
+          [[ "$(git rev-parse FETCH_HEAD)" == "$GITHUB_SHA" ]]
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source/NIGHTBALL-v56/dist/assets/audio/dj-pa-v2
+          git commit -m "Record complete verified voice banks"
+          git push origin "HEAD:$GITHUB_REF"
