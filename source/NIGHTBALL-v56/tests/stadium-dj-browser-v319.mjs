@@ -21,7 +21,7 @@ const player=index.byName['源田壮亮']?.find(p=>p.no==='6');
 assert(player&&player.spoken==='Sosuke Genda','Real Genda name clip is mandatory');
 const playerId=Object.keys(index.byId).find(id=>index.byId[id].clip===player.clip);
 const rosterPlayer={id:playerId,name:player.name,no:6,pos:'SS'};
-const html='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><button id="start">Start</button><div id="modal" hidden></div><script>'+
+const html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><button id="start">Start</button><div id="modal" hidden></div><script>'+
 "let settings={stadiumDJ:true,tts:true,sound:true,soundVolume:80,stadiumDJVolume:90},screen='game',review={playback:false},stadiumAudio,game,analyser;const $=id=>document.getElementById(id);const localize=x=>x,NightI18n={language:'ja'};window.__native=[];window.__diag=[];Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>[],speak:u=>__native.push(u.text),cancel(){}}});"+
 code+
 "document.getElementById('start').onclick=async()=>{const context=new AudioContext();await context.resume();analyser=context.createAnalyser();analyser.connect(context.destination);stadiumAudio={context,effects:analyser};const player="+JSON.stringify(rosterPlayer)+";game={isFixture:true,phase:'aim',inning:1,half:'top',side:'away',outs:0,outsNeeded:3,battingIndex:{away:0},batter:player,box:{},substitutions:[],teams:{home:{batters:[]},away:{batters:[player]}}};await djPrepare(game);djTick(game);window.__ready=true;};window.__stats=()=>({running:stadiumAudio?.context.state,sources:djState?.current?.sources?.length,active:djSpeaking(),native:__native.length,spoken:__native,diag:__diag,loaded:!!djIndex,request:djState?.current?.request});window.__wave=()=>{const a=new Float32Array(analyser.fftSize);analyser.getFloatTimeDomainData(a);return a.reduce((max,n)=>Math.max(max,Math.abs(n)),0);};window.__replay=()=>{review.playback=true;game.paused=true;djTick(game);return djSpeaking();};</script>";
@@ -31,7 +31,7 @@ const srv=http.createServer((req,res)=>{
   const f=path.resolve(root,'.'+pathname);
   if(!f.startsWith(path.join(root,'assets/audio/dj-pa-v2')+path.sep)||!fs.existsSync(f)){res.writeHead(404);res.end();return;}
   res.setHeader('Content-Type',f.endsWith('.mp3')?'audio/mpeg':'application/json');res.end(fs.readFileSync(f));
- }else{res.setHeader('Content-Type','text/html');res.end(html);}
+ }else{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);}
 });
 await new Promise(r=>srv.listen(0,'127.0.0.1',r));
 let browser;
