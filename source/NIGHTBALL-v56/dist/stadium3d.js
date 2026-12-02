@@ -1484,7 +1484,7 @@ export class StadiumRenderer {
    // result, or hit feedback. Draw in the HUD so they survive different
    // camera distances, turf colours and both GPU/software renderers.
    const live=!field.resolved&&!field.manual?.secured&&!th;
-   if(live&&!g.realBoard&&!g.replayView){
+   if(live&&!g.replayView){
     const color=field.trajectory==='ground'||b.bounces||field.wallHit?'#ffbb64':field.trajectory==='liner'?'#fff0ad':'#b4f4ff';
     const path=field.trail||[];
     if(path.length>1){
@@ -1520,10 +1520,6 @@ export class StadiumRenderer {
       const x=clamp(center.x,18,this.width-18),y=clamp(center.y,18,this.height-18),angle=Math.atan2(center.y-y,center.x-x);
       c.save();c.translate(x,y);c.rotate(angle);c.beginPath();c.moveTo(7,0);c.lineTo(-5,-5);c.lineTo(-2,0);c.lineTo(-5,5);c.closePath();c.fillStyle='#ffe28a';c.fill();c.strokeStyle='#17252d';c.lineWidth=1.5;c.stroke();c.restore();
      }
-    }else if((field.trajectory==='ground'||b.bounces||field.wallHit)&&Math.hypot(b.vx||0,b.vy||0)>1&&visible(shadow,3)){
-     // Short chevron in the instantaneous direction, not a predicted out.
-     const v=Math.max(.001,Math.hypot(b.vx,b.vy)),p=this.project(b.x+b.vx/v*3,.12,b.y+b.vy/v*3);
-     if(visible(p,3)){const angle=Math.atan2(p.y-shadow.y,p.x-shadow.x);c.save();c.translate(p.x,p.y);c.rotate(angle);c.beginPath();c.moveTo(-7,-4);c.lineTo(0,0);c.lineTo(-7,4);c.strokeStyle='#182b24';c.lineWidth=4;c.stroke();c.strokeStyle='#ffbc69';c.lineWidth=2;c.stroke();c.restore();}
     }
     const p=field.fielders?.[field.chaser];
     if(p&&!g.derby)diamond(this.project(p.x,.17,p.y),'#b4f4ff',10);
@@ -1724,7 +1720,7 @@ export class StadiumRenderer {
    this.ballHalo.scale.set(.40*ballSize,.40*ballSize,1);
    this.ballShadow.position.set(f.ball.x,.05,f.ball.y);this.ballShadow.visible=showBall;this.ballShadow.scale.setScalar(1+Math.min(5,f.ball.z*.12));
    const pos=this.trail.geometry.attributes.position;const ps=f.trail;for(let i=0;i<14;i++){const p=ps[Math.max(0,ps.length-14+i)]||f.ball;pos.setXYZ(i,p.x,p.z+.08,p.y);}pos.needsUpdate=true;
-   this.trail.visible=showBall&&ps.length>1&&(this.hud?((g.realBoard||g.replayView)&&this.gl.isSoftwareRenderer):!f.resolved&&!f.manual?.secured&&!f.throw);
+   this.trail.visible=showBall&&ps.length>1&&(this.hud?(g.replayView&&this.gl.isSoftwareRenderer):!f.resolved&&!f.manual?.secured&&!f.throw);
    const indicator=g.replayView||g.realBoard?null:g.landingIndicator();this.landing.visible=!!(!this.hud&&indicator?.kind==='fly');this.landingInner.visible=this.landing.visible;
    if(indicator){
     const ground=indicator.kind==='ground',fly=indicator.kind==='fly';

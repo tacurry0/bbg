@@ -162,7 +162,7 @@ function contactSpin302(launch,spray,quality,contact){
 }
 function groundFairDecision302(b,baseY){
  if(!b.bounces)return null;
- if(b.y>=baseY||Math.hypot(b.vx,b.vy)<.8&&b.z<.1)return fairPosition(b)?'fair':'foul';
+ if(b.y>=baseY||Math.hypot(b.vx,b.vy)<=GROUND_STOP_SPEED&&b.z<.025&&(b.vz??0)<=0)return fairPosition(b)?'fair':'foul';
  return null;
 }
 function markFair302(f,status){if(f.fairStatus==='pending'){f.fairStatus=status;f.foul=status==='foul';}}
@@ -181,33 +181,61 @@ function poleContact302(park,a,b){
  }
  return null;
 }
+// The first flight keeps the v302/v303 carry and lateral-break calibration.
+// After contact use separate hop and roll phases; wind never drives a rolling ball.
+const GROUND_STOP_SPEED=.16;
 function moveBattedBall(b,dt,wind,park){
- const spec=park?.customSpec,roll=(spec?.roll??1)*(spec?.surface==='artificial'?1.16:spec?.surface==='dirt'?.84:1),bounce=(spec?.bounce??1)*(spec?.surface==='artificial'?1.14:spec?.surface==='dirt'?.88:1);
- const airborne=!b.bounces&&(b.z>.1||b.vz>0),surface=b.realGround?groundFactors(park,b):null;
- // Compress and lower the first flight, keeping its horizontal carry. Ground
- // rolls, bounces and throws still run at their normal speed.
- const step=airborne?dt*(b.flightRate??1):dt,groundDrag=!airborne&&Math.hypot(b.x,b.y)>54?.32:.85,drag=Math.max(0,1-(airborne?.15:groundDrag/(surface&&!spec?.surface?roll*surface.roll:roll)*(surface?.wet?1.10:1))*step);
+ const spec=park?.customSpec, surface=groundFactors(park,b);
+ const roll=clamp((spec?.roll??1)*surface.roll,.35,2.5);
+ const bounce=clamp((spec?.bounce??1)*surface.bounce,.35,1.8);
+ const airborne=!b.bounces&&(b.z>.1||b.vz>0);
+ const step=airborne?dt*(b.flightRate??1):dt;
+ if(b.bounces&&b.z<=0&&b.vz<=0){
+  // Both rolling resistance and speed-dependent turf drag. Infield dirt
+  // brakes sooner, artificial turf rolls a little farther, rain slows both.
+  const speed=Math.hypot(b.vx,b.vy),outer=Math.hypot(b.x,b.y)>54;
+  const resistance=(outer?1.65:2.2)*(surface.wet?1.22:1)/roll;
+  const drag=(outer?.52:.65)*(surface.wet?1.12:1)/roll;
+  const next=Math.max(0,speed-(resistance+drag*speed)*step);
+  if(next<=GROUND_STOP_SPEED){b.vx=b.vy=b.vz=b.z=0;return false;}
+  const travel=(speed+next)*.5/speed*step;
+  b.x+=b.vx*travel;b.y+=b.vy*travel;b.vx*=next/speed;b.vy*=next/speed;b.z=b.vz=0;
+  return false;
+ }
  if(airborne&&b.physicsV302)flightForces302(b,step,wind);
- else{
- b.vx=(b.vx+(typeof wind==='object'?wind.x:0)*WIND_COUPLING*step)*drag;b.vy=(b.vy+(typeof wind==='object'?wind.y:wind)*WIND_COUPLING*step)*drag;
- b.vz-=(airborne?11.25*(b.flightLift??1)*(b.festivalGravity??1):9.81)*step;
- if(airborne&&b.vz>0)b.vz*=Math.max(0,1-.10*step);
- if(airborne){
-  // Spin acts only in flight; the contact-time spray model is untouched.
+ else if(airborne){
+  // Legacy saved/replayed balls retain their original first flight.
+  const drag=Math.max(0,1-.15*step);
+  b.vx=(b.vx+(typeof wind==='object'?wind.x:0)*WIND_COUPLING*step)*drag;
+  b.vy=(b.vy+(typeof wind==='object'?wind.y:wind||0)*WIND_COUPLING*step)*drag;
+  b.vz-=11.25*(b.flightLift??1)*(b.festivalGravity??1)*step;
+  if(b.vz>0)b.vz*=Math.max(0,1-.10*step);
   if(b.spinBack)b.vz+=b.spinBack*MAGNUS_LIFT*step;
   if(b.spinSide){const sp=Math.hypot(b.vx,b.vy);if(sp>1){const acc=b.spinSide*MAGNUS_SIDE*step/sp,ax=-b.vy*acc,ay=b.vx*acc;b.vx+=ax;b.vy+=ay;}}
- }
+ }else{
+  // Brief hops after landing are ballistic, not ground rolls.
+  const drag=Math.exp(-.35*step);b.vx*=drag;b.vy*=drag;b.vz-=9.81*step;
  }
  b.x+=b.vx*step;b.y+=b.vy*step;b.z+=b.vz*step;
  if(spec&&park.roofHeight&&b.vz>0){const roof=NightPlayers.roofSurface(park,b.x,b.y);if(b.z>=roof){b.z=roof-.05;b.vz*=-.48;}}
  if(b.z>=0)return false;
- const impact=b.vz<-1.8;
+ const first=!b.bounces,impact=b.vz<-1.8,vertical=Math.abs(b.vz),speed=Math.hypot(b.vx,b.vy);
  b.z=0;
- if(b.bounces===0||impact)b.bounces++;
- b.vz*= -.37*bounce*(surface&&!spec?.surface?surface.bounce:1)*(surface?.wet?.94:1);
- if(surface&&impact){const speed=Math.hypot(b.vx,b.vy),spin=clamp((b.spinSide||0)/1500,-1,1),kick=spin*Math.min(.65,speed*.018);if(speed>.1){const vx=b.vx,vy=b.vy;b.vx-=vy/speed*kick;b.vy+=vx/speed*kick;}const loss=clamp(.985-Math.max(0,b.spinBack||0)*.000007-(surface.wet?.015:0),.94,.99);b.vx*=loss;b.vy*=loss;if(b.physicsV302){b.spinSide*=.55;b.spinBack*=.60;}}
+ if(first||impact)b.bounces=(b.bounces||0)+1;
+ // Steep landings lose more horizontal momentum than skimming grounders.
+ // Spin changes the bounce direction slightly without adding kinetic energy.
+ const steep=vertical/Math.max(.001,Math.hypot(speed,vertical));
+ const spin=clamp(Math.hypot(b.spinBack||0,b.spinSide||0)/3600,0,1);
+ const loss=clamp((first?.91:.94)-(first?.30:.17)*steep-.045*spin+(surface.roll-1)*.18-(surface.wet?.025:0),.53,.96);
+ const turn=clamp((b.spinSide||0)/2200,-1,1)*Math.min(.045,vertical*.003);
+ const vx=b.vx,vy=b.vy;
+ b.vx=(vx*Math.cos(turn)-vy*Math.sin(turn))*loss;
+ b.vy=(vx*Math.sin(turn)+vy*Math.cos(turn))*loss;
+ b.vz=vertical*.37*bounce*(surface.wet?.94:1);
  if(b.vz<1.5)b.vz=0;
- return impact;
+ b.spinSide=(b.spinSide||0)*.55;b.spinBack=(b.spinBack||0)*.60;
+ if(!b.vz&&Math.hypot(b.vx,b.vy)<=GROUND_STOP_SPEED)b.vx=b.vy=0;
+ return first||impact;
 }
 const FLY_LEAD=.045; // Catchable flies: wait nearly on the bag, ready to tag after the catch
 const outfieldPickup=(fielder,point)=>fielder>=6||Math.hypot(point.x,point.y)>54;
@@ -2083,8 +2111,8 @@ window.NightGame=class NightGame{
   const offCenter=clamp((.82-core)/.82,0,1);
   const mishitLoss=this.derby?0:Math.max(0,.65-quality)*4+7*offCenter**1.25;
   // Off-centre contact adds small vertical variation without changing the
-  // centered swing, existing exit-speed model or the calibrated board/derby.
-  if(!this.derby&&!this.realBoard){
+  // centered swing or the existing exit-speed model in any non-derby mode.
+  if(!this.derby){
    const vertical=clamp((aim.y-p.targetY)/(ry+.07),-1,1);
    const edge=offCenter*Math.max(.35,Math.abs(vertical));
    launch=clamp(launch+edge*(vertical*7+timingOffset*2),-8,65);
@@ -2109,14 +2137,13 @@ window.NightGame=class NightGame{
   this.playEvents=[];const a=launch*Math.PI/180,flat=speed*Math.cos(a);
   const fly=clamp((launch-12)/30,0,1),flightLift=1-.28*fly;
   const quality=contact?clamp(contact.quality,0,1):(perfect?.88:.5);
-  // Real board retains its calibrated target physics. Ordinary modes and
-  // both derby variants use the new shared trajectory.
-  const spin=this.realBoard?{spinBack:Math.round(clamp((launch-4)/34,0,1)*(750+2050*quality)+clamp((launch-40)/25,0,1)*(1-quality)*1300),spinSide:Math.round((contact?.side??0)*1500*clamp((launch+12)/42,.3,1))}:contactSpin302(launch,spray,quality,contact);
+  // Every mode, including the board and CPU derby, uses the same flight model.
+  const spin=contactSpin302(launch,spray,quality,contact);
   const {spinBack}=spin;
   const ball={x:0,y:0,z:1,vx:Math.sin(spray)*flat,vy:Math.cos(spray)*flat,
-   vz:Math.sin(a)*speed*flightLift,bounces:0,flightRate:1+.53*fly,flightLift,...spin,physicsV302:!this.realBoard,irregular:false,realGround:!this.derby||!!this.derby.enhanced,wetField:this.weather==='rain'};
+   vz:Math.sin(a)*speed*flightLift,bounces:0,flightRate:1+.53*fly,flightLift,...spin,physicsV302:true,irregular:false,realGround:true,wetField:this.weather==='rain'};
   if(fs&&fs.config.theme==='moon')ball.festivalGravity=.62;
-  const landing=this.predictLanding(ball);const foul=this.realBoard?Math.abs(spray)>Math.PI/4:!fairPosition(landing);
+  const landing=this.predictLanding(ball);const foul=!fairPosition(landing);
   const fielders=this.derby||this.realBoard?[]:this.defensiveFieldPositions.map(([name,x,y],i)=>{const profile=this.fielder(name);
    const fieldRating=profile.field,run=profile.run,outfielder=i>=6,condition=clamp(this.conditionFor(profile),-2,2),catchRating=clamp((profile.catch??profile.catching??fieldRating)+condition*2,20,99);
    let reaction=Math.max(FIELD_READ_DELAY,(outfielder?.58:.22)+(70-fieldRating)*.009-condition*.018);
@@ -2349,7 +2376,7 @@ window.NightGame=class NightGame{
   if(result){Object.assign(b,result.point);f.wallHit=result.source==='wall';f.overFence=result.kind==='hr';f.groundRule=result.source==='over'&&result.kind==='double';if(f.wallHit||result.source==='machine')this.emit('sound','wall');this.finishBoardBall(result);return;}
   f.trail.push({x:b.x,y:b.y,z:b.z});if(f.trail.length>14)f.trail.shift();
   if(b.bounces>0&&!NightRealBoard.fair(b)){f.foul=true;this.finishBoardBall(NightRealBoard.stop(b));return;}
-  if(NightRealBoard.settle(b,dt))this.finishBoardBall(NightRealBoard.stop(b));
+  if(NightRealBoard.settle(b))this.finishBoardBall(NightRealBoard.stop(b));
  }
  finishBoardBall(result){
   const f=this.field;if(f.resolved)return;
@@ -2435,7 +2462,7 @@ window.NightGame=class NightGame{
    if(clearsWall&&b.bounces&&!this.derby){f.groundRule=true;this.finishBall('double');return;}
    if(clearsWall&&!b.bounces){if(this.tryRobbery(wall,angle))return;f.overFence=true;}
    else{
-    this.emit('sound','wall');f.impact={type:'wall',x:b.x,y:b.y,time:f.elapsed};f.wallHit=true;f.groundRead=null;f.wallAt=f.elapsed;const ratio=(wall-.25)/travel;b.x*=ratio;b.y*=ratio;if(this.derby&&!this.derby.enhanced){b.vx*=-(this.park.customSpec?.wallRebound??.25);b.vy*=-(this.park.customSpec?.wallRebound??.25);}else reflectFence(b,this.park,angle,wall);
+    this.emit('sound','wall');f.impact={type:'wall',x:b.x,y:b.y,time:f.elapsed};f.wallHit=true;f.groundRead=null;f.wallAt=f.elapsed;const ratio=(wall-.25)/travel;b.x*=ratio;b.y*=ratio;reflectFence(b,this.park,angle,wall);
     if(this.derby){const landing=this.predictLanding(b);f.landing=landing;f.landingTime=f.elapsed+landing.time;}
     else f.landing={x:b.x,y:b.y};
    }

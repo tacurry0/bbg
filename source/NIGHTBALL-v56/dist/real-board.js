@@ -58,14 +58,10 @@
   return best;
  }
  function stop(p){const r=fair(p)?ground(p):{id:'foul',kind:'foul'};return {...r,point:{x:p.x,y:p.y,z:0},source:'stop'};}
- // Board's roll ends at a genuine near-zero velocity, not an arbitrary
- // elapsed time or its first bounce. Constant rolling resistance is applied
- // in addition to the normal surface/air drag.
- function settle(b,dt){
-  if(b.z>.025||b.vz>.08||!b.bounces)return false;
-  const v=Math.hypot(b.vx,b.vy),next=Math.max(0,v-2.4*dt);
-  if(next<=.16){b.vx=b.vy=b.vz=b.z=0;return true;}
-  b.vx*=next/v;b.vy*=next/v;return false;
+ // The shared batted-ball step now supplies all rolling resistance and
+ // snaps the ball to rest. The board only observes that state for scoring.
+ function settle(b){
+  return !!b.bounces&&b.z===0&&b.vz===0&&b.vx===0&&b.vy===0;
  }
  globalThis.NightRealBoard={kinds,panels,zones,targets,machineTarget,pitches,machine,park,fair,inside,ground,panelAt,contact,stop,settle};
 })();
