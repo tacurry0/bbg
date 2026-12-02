@@ -2,7 +2,7 @@
    Recording credits and CC0 source links: assets/audio/credits.json. */
 (()=>{
  'use strict';
- const FILES=['bat-1','bat-2','mitt-1','mitt-2','crowd-bed','crowd-cheer','swish'];
+ const FILES=['bat-1','bat-2','mitt-1','mitt-2','crowd-bed','crowd-cheer','swish','strike-call'];
  class NightAudio{
   constructor(){
    this.context=null;this.buffers={};this.voices=new Set();this.lastVariant={};this.scene={enabled:true,active:false,volume:78,crowd:50,park:'night',cues:false};this.sceneKey='';this.bed=null;this.lastCheer=-100;this.disposed=false;this.excitement=0;this.bedGain=.26;this.atmosphere={attendance:1,pan:0,tempo:1};
@@ -134,7 +134,7 @@
     case'safe':this.cheer(.44,2.3);break;
     case'foul':this.cheer(Math.abs(detail.ballPan||0)>.35?.25:.12,1.2,detail.ballPan||this.atmosphere.pan,1.12);break;
     case'out':if(this.cheerLevel<.6&&this.cheerVoice){this.stopVoice(this.cheerVoice);this.lastCheer=-100;}this.cheer(.34,1.5,-this.atmosphere.pan,1.04);break;
-    case'strike':this.cheer(.12,1,-this.atmosphere.pan);break;
+    case'strike':this.sample('strike-call',{gain:.90,fade:.035});this.cheer(.12,1,-this.atmosphere.pan);break;
      case'strikeout':if(this.cheerVoice){this.stopVoice(this.cheerVoice);this.lastCheer=-100;}this.cheer(.70,2.1,-this.atmosphere.pan,1.06);break;
     case'ball':break;
     case'homer':this.cheer(1.15,6.5,this.atmosphere.pan,.98);break;

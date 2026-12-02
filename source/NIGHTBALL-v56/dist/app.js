@@ -1,13 +1,13 @@
 import { CustomParkPreview } from './custom-park3d.js?v=300';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
-import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=316';
+import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=317';
 import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,halfBreakScoreHTML} from './results.js?v=313';
-import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=316';
+import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=317';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=312';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=291';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=316';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=317';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=293';
 (()=>{
  'use strict';
@@ -24,11 +24,12 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
  target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>'
  };
  function svg(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]||icons.ball}</svg>`;}
- const defaults={matchWeather:'auto',crowdAttendance:'full',gameLighting:'auto',hudScale:100,controlsScale:100,manualRunning:true,runningModeChosen:false,difficulty:'standard',sound:true,characterVoice:true,characterVoiceVolume:80,audioCues:false,soundVolume:78,crowdVolume:50,vibration:true,assist:false,cursorVersion:4,cursorLift:80,cursorShift:64,timingGuide:true,battingAssist:true,timingSound:true,sensitivity:1,releaseSwing:true,leftHanded:false,fieldSpeed:1,innings:5,park:'night',pitcher:NightPlayers.defaultPitcherIndex?.(NightTeams.get('owls'))??0,practiceClub:'owls',practiceBatter:'o1',practicePitch:'random',pitchingClub:'owls',pitchingPlayer:null,bullpenClub:'owls',bullpenPlayer:null,derbyMode:'tournament',derbyEntrants:[],derbyPark:'tokyo-dome',derbyClub:'owls',derbyBatter:'o4',showTrace:true,matchTeam:'owls',matchOpponent:'foxes',matchUserHome:true,randomRoster:false,variantFullCount:false,variantMetalBat:false,variantLowReboundBat:false,variantNoBreaking:false,variantTwoOuts:false,hardcore:false,handicapUserRuns:0,handicapCpuRuns:0,handicapUserOuts:3,handicapCpuOuts:3,taKind:'bat',taSeconds:90,defenseSpeed:1,apbcTeam:'apbc-taipei',apbcOpponent:'apbc-japan',apbcUserHome:true,apbcInnings:5,apbcLineups:{},matchLineups:{},pennantGamesPerOpponent:4,tiebreak:false,injuries:'normal',tts:false,stadiumDJ:true,customDifficulty:{bat:0,pitch:0,field:0,run:0},order:NightPlayers.owls.map(p=>p.id)};
+ const defaults={matchWeather:'auto',crowdAttendance:'full',gameLighting:'auto',hudScale:100,controlsScale:100,manualRunning:true,runningModeChosen:false,difficulty:'standard',cpuLevel:'strong',sound:true,characterVoice:true,characterVoiceVolume:80,audioCues:false,soundVolume:78,crowdVolume:50,vibration:true,assist:false,cursorVersion:4,cursorLift:80,cursorShift:64,timingGuide:true,battingAssist:true,timingSound:true,sensitivity:1,releaseSwing:true,leftHanded:false,fieldSpeed:1,innings:5,park:'night',pitcher:NightPlayers.defaultPitcherIndex?.(NightTeams.get('owls'))??0,practiceClub:'owls',practiceBatter:'o1',practicePitch:'random',pitchingClub:'owls',pitchingPlayer:null,bullpenClub:'owls',bullpenPlayer:null,derbyMode:'tournament',derbyEntrants:[],derbyPark:'tokyo-dome',derbyClub:'owls',derbyBatter:'o4',showTrace:true,matchTeam:'owls',matchOpponent:'foxes',matchUserHome:true,randomRoster:false,variantFullCount:false,variantMetalBat:false,variantLowReboundBat:false,variantNoBreaking:false,variantTwoOuts:false,hardcore:false,handicapUserRuns:0,handicapCpuRuns:0,handicapUserOuts:3,handicapCpuOuts:3,taKind:'bat',taSeconds:90,defenseSpeed:1,apbcTeam:'apbc-taipei',apbcOpponent:'apbc-japan',apbcUserHome:true,apbcInnings:5,apbcLineups:{},matchLineups:{},pennantGamesPerOpponent:4,tiebreak:false,injuries:'normal',tts:false,stadiumDJ:true,customDifficulty:{bat:0,pitch:0,field:0,run:0},order:NightPlayers.owls.map(p=>p.id)};
  const recordDefaults={games:0,wins:0,draws:0,hr:0,hits:0,maxDistance:0,bestTimedDerby:0,bestTimedDerbyDistance:0,perfect:0,grandSlam:false,ks:0,thrown:0,practicePitches:0,practiceHits:0,practiceHr:0,practiceMaxDistance:0,practiceThrown:0,practiceKs:0,achievements:{},winStreak:0,bestStreak:0};
  let settings,records;
  try{settings={...defaults,...JSON.parse(localStorage.getItem('nightball.settings')||'{}')};records={...recordDefaults,...JSON.parse(localStorage.getItem('nightball.records')||'{}')};}catch{settings={...defaults};records={...recordDefaults};}
  if(!['casual','standard','pro'].includes(settings.difficulty))settings.difficulty='standard';
+ if(!Object.hasOwn(NightGame.CPU_LEVELS,settings.cpuLevel))settings.cpuLevel='strong';
  try{if(!JSON.parse(localStorage.getItem('nightball.settings')||'{}').cursorVersion){settings.difficulty='standard';settings.assist=false;}}catch{}if(settings.cursorVersion<4){settings.cursorLift=80;settings.cursorShift=64;settings.leftHanded=false;}settings.cursorVersion=4;settings.releaseSwing=true;settings.cursorShift=Math.max(0,Math.min(140,Number(settings.cursorShift)||0));
  settings.innings=[3,5,9].includes(settings.innings)?settings.innings:5;settings.fieldSpeed=settings.fieldSpeed===2?2:1;settings.pitcher=Math.max(0,Math.min(NightPlayers.homePitchers.length-1,settings.pitcher||0));settings.cursorLift=Math.max(0,Math.min(160,(Number.isFinite(Number(settings.cursorLift))?Number(settings.cursorLift):80)));if(!Array.isArray(settings.order)||settings.order.length!==9||new Set(settings.order).size!==9||settings.order.some(id=>!NightPlayers.rosters.owls.batters.some(p=>p.id===id)))settings.order=NightPlayers.owls.map(p=>p.id);
  if(!NightTeams.matchTeams.some(c=>c.id===settings.matchTeam))settings.matchTeam='owls';
@@ -876,7 +877,12 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
  var liveCutOwner,liveCutId;
  function renderLiveCut(g){
   const root=$('live-cut'),cut=g?.phase==='cinematic'&&!g.replayView?g.broadcastCut:null;
-  if(!cut){if(liveCutOwner&&$('impact-fx')?.dataset.source==='cut'){if(g?.phase==='result'&&g.pitch?.strikeCelebration){const el=$('impact-fx');el.dataset.source='result';el.dataset.settled='true';el.hidden=false;impactRemaining=Math.max(350,playFeedback.resultTime);}else hideImpact();}root.hidden=true;$('stage').classList.remove('live-cut-active');liveCutOwner=null;liveCutId=null;return;}
+  if(!cut){if(lastFX?.source==='cut')hideLastCount();if(liveCutOwner&&$('impact-fx')?.dataset.source==='cut'){if(g?.phase==='result'&&g.pitch?.strikeCelebration){const el=$('impact-fx');el.dataset.source='result';el.dataset.settled='true';el.hidden=false;impactRemaining=Math.max(350,playFeedback.resultTime);}else hideImpact();}root.hidden=true;$('stage').classList.remove('live-cut-active');liveCutOwner=null;liveCutId=null;return;}
+  if(cut.kind==='last'){
+   root.hidden=true;$('stage').classList.remove('live-cut-active');
+   if(liveCutOwner!==g||liveCutId!==cut.id){liveCutOwner=g;liveCutId=cut.id;lastFXSeen.add(cut.key);showLastCount(cut,Math.max(120,cut.duration-g.phaseTime),'cut');}
+   return;
+  }
   root.hidden=false;$('stage').classList.add('live-cut-active');
   root.style.setProperty('--cut-progress',Math.min(100,g.phaseTime/cut.duration*100)+'%');
   if(liveCutOwner===g&&liveCutId===cut.id)return;
@@ -900,7 +906,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
  }
  $('live-cut').addEventListener('click',skipLiveCut);
  function activateGame(){
-  game.controlDefenders=true;
+  game.batStylePause=true;game.controlDefenders=true;
   derbyWatch=null;derbyCountdown=-1;const oldVictory=$('derby-victory-overlay');if(oldVictory)oldVictory.hidden=true;renderDerbyIntro(null);const fx=$('derby-spectacle');if(fx)fx.hidden=true;$('derby-watch-bar').hidden=true;
   renderMatchIntro(null);renderLiveCut(null);
   stageResultShown=new Set();stageResultKey='';
@@ -2230,6 +2236,11 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   const selected=selectedMatchWeather(park,choice);
   return '<div class="pf-light"><label>天候</label>'+(readonly?'<b>'+uiEscape(MATCH_WEATHER_CHOICES.find(([id])=>id===selected)?.[1]||'おまかせ')+'</b>':pfChoice(MATCH_WEATHER_CHOICES,selected,onlineMode?'data-online-weather':'data-match-weather'))+'</div>';
  }
+ const CPU_LEVEL_CHOICES=[['easy','やさしい'],['normal','ふつう'],['strong','強い'],['expert','かなり強い'],['elite','最強']];
+ function cpuDifficultyHTML(){
+  return `<section class="pf-cpu"><div class="pf-cpu-head"><b>CPUの強さ</b><small>推奨：強い</small></div>${pfChoice(CPU_LEVEL_CHOICES,settings.cpuLevel,'data-cpu-level')}<details class="pf-cpu-detail"><summary>打撃・投球・守備・走塁の個別調整</summary>${[['bat','CPU打撃','選球眼・ミート精度・タイミング'],['pitch','CPU投球','配球・コース・制球'],['field','CPU守備','初動・捕球の精度'],['run','CPU走塁','積極性・帰塁判断']].map(([k,l,d])=>`<div class="setting-slider"><label for="cd-${k}">${l}（${d}） <output id="cd-${k}-output">${settings.customDifficulty[k]>0?'+':''}${settings.customDifficulty[k]}</output></label><input id="cd-${k}" data-custom-diff="${k}" type="range" min="-10" max="10" step="1" value="${settings.customDifficulty[k]}"></div>`).join('')}<p class="modal-note">選択した強さに上乗せします。0は補正なし。</p></details></section>`;
+ }
+ function cpuMatchSettings(){return {cpuLevel:settings.cpuLevel,customDifficulty:{...settings.customDifficulty}};}
  function setupMatch(){
   matchContext='match';pregameRoster=false;
   const pending=$('resume-game').dataset.saveKind==='match',{club,config,players}=lineupConfig('match');
@@ -2238,7 +2249,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   const icon=forecast.weather==='rain'?'🌧':forecast.weather==='cloudy'?'☁':'☀',count=matchRuleCount();
   const pitcherValue=pitcher?`${uiEscape(pitcher.name)} <small class="pf-inline-stat">${pitcher.velocity} km/h</small>`:'—';
   const orderPreview=`<span class="pf-order-preview">${players.map((p,i)=>`<span><i>${i+1}</i><b>${uiEscape(p.name)}</b><small>${NightSquad.label(p.fieldPos||p.pos)}</small></span>`).join('')}</span>`;
-  const body=`${matchTeamsHTML()}<div class="pf-conditions"><div><label>先攻・後攻</label>${pfChoice([[false,'先攻'],[true,'後攻']],settings.matchUserHome,'data-match-home')}</div><div><label>イニング</label>${pfChoice([3,5,9].map(n=>[n,n+'回']),settings.innings,'data-innings')}</div></div>
+  const body=`${matchTeamsHTML()}<div class="pf-conditions"><div><label>先攻・後攻</label>${pfChoice([[false,'先攻'],[true,'後攻']],settings.matchUserHome,'data-match-home')}</div><div><label>イニング</label>${pfChoice([3,5,9].map(n=>[n,n+'回']),settings.innings,'data-innings')}</div></div>${cpuDifficultyHTML()}
   <section class="pf-venue"><button type="button" class="pf-venue-main" data-action="ui-park-open">${parkMiniSVG(park)}<span><b>${uiEscape(park.name)}</b><small>${icon} ${forecast.weatherLabel} · ${windText}</small></span><span class="pf-chevron">${pfIcon('chevron')}</span></button><div class="pf-light"><label>時間帯</label>${pfChoice(GAME_LIGHTING_OPTIONS,settings.gameLighting,'data-ui-light')}</div>${crowdChoice()}${weatherChoice(park)}</section>
   <div class="pf-roster">${pfLink('ball','先発投手',pitcherValue,'ui-pitcher-open')}<button type="button" class="pf-link pf-order-link" data-action="match-lineup"><span class="pf-link-icon">${pfIcon('lineup')}</span><span class="pf-link-copy"><small>オーダー編成</small><b>${players.length}人</b></span><span class="pf-chevron">${pfIcon('chevron')}</span>${orderPreview}</button></div>
   <div class="pf-aux"><button type="button" data-action="ui-options-open">${pfIcon('gear')}<span>詳細設定</span>${count?`<b class="pf-count">${count}</b>`:''}${pfIcon('chevron')}</button><button type="button" data-action="ui-presets-open">${pfIcon('star')}<span>プリセット</span>${pfIcon('chevron')}</button></div>`;
@@ -2621,7 +2632,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   const audio=`${settingsAudioRows.map(settingsToggleRow).join('')}<div class="audio-settings"><div class="setting-label">音量</div><div class="setting-slider"><label for="sound-volume">全体音量 <output id="sound-volume-output">${settings.soundVolume}%</output></label><input id="sound-volume" type="range" min="0" max="100" step="1" value="${settings.soundVolume}"></div><div class="setting-slider"><label for="crowd-volume">観客・歓声 <output id="crowd-volume-output">${settings.crowdVolume}%</output></label><input id="crowd-volume" type="range" min="0" max="100" step="1" value="${settings.crowdVolume}"></div><div class="setting-slider"><label for="character-volume">キャラクターボイス音量 <output id="character-volume-output">${settings.characterVoiceVolume}%</output></label><input id="character-volume" type="range" min="0" max="100" step="1" value="${settings.characterVoiceVolume}"></div>${musicVolumeControls()}${inGame?'':`<div class="audio-preview-buttons"><button data-audio-test="perfect">打球音を試す</button><button data-audio-test="catch">捕球音を試す</button><button data-audio-test="homer">歓声を試す</button></div><details class="audio-credits"><summary>サウンド素材</summary><p>録音：martinimeniscus（打球・捕球）、eeease（球場環境）、benfree（歓声）、soundpost（スイッシュ）。CC0 1.0。編集・音量調整済み。</p><a href="./assets/audio/credits.json" target="_blank" rel="noopener">素材の出典・ライセンス一覧 ↗</a></details>`}</div>`;
   const running=`<div class="setting-label">${activeCareer?'キャリアの走塁':'走塁モード'}</div><div class="segmented">${[[false,'自動','状況に合わせて進塁'],[true,'手動',activeCareer?'自分の走者を操作':'走者をタップして選択・解除']].map(([value,label,sub])=>`<button data-running-mode="${value?'manual':'auto'}" class="${manual===value?'active':''}">${label}<small>${sub}</small></button>`).join('')}</div><p class="modal-note">${activeCareer?'手動では、自分が打った直後の打者走者に進塁・帰塁を指示します。味方走者は自動です。':'手動では走者をタップして複数選択し、進塁・帰塁ボタンで操作します。スワイプも使用できます。'} ${inGame?'プレー中の切り替えは次の投球前に行えます。':''}</p>`;
   const speed=`<div class="setting-label">打球後の速度</div><div class="segmented">${[1,2].map(n=>`<button data-field-speed="${n}" class="${(inGame?game.fieldSpeed:settings.fieldSpeed)===n?'active':''}">×${n}<small>${n===1?'通常':'2倍速'}</small></button>`).join('')}</div>`;
-  const gameDefaults=`${lightingField()}${settingsToggleRow(['tiebreak','延長タイブレーク','同点の延長は無死二塁から（最大3回まで）'])}<div class="setting-label">難易度（次のプレイから）</div><div class="segmented">${[['casual','カジュアル'],['standard','標準'],['pro','プロ']].map(([v,l])=>`<button data-difficulty="${v}" class="${settings.difficulty===v?'active':''}">${l}</button>`).join('')}</div><div class="setting-label">CPUの強さ（カスタム）</div>${[['bat','CPU打撃','打者の読みとタイミング'],['pitch','CPU投球','球速と変化のキレ'],['field','CPU守備','守備範囲と送球'],['run','CPU走塁','進塁の積極性と盗塁']].map(([k,l,d])=>`<div class="setting-slider"><label for="cd-${k}">${l}（${d}） <output id="cd-${k}-output">${settings.customDifficulty[k]>0?'+':''}${settings.customDifficulty[k]}</output></label><input id="cd-${k}" data-custom-diff="${k}" type="range" min="-10" max="10" step="1" value="${settings.customDifficulty[k]}"></div>`).join('')}<p class="modal-note">難易度プリセットに上乗せされます。0で無効、+でCPUが強く、−で弱くなります。</p><div class="setting-label">ペナントの故障発生</div><div class="segmented">${[['off','なし','故障は発生しない'],['low','少なめ','たまに離脱'],['normal','ふつう','現実的な頻度']].map(([v,l,d])=>`<button data-injury-rate="${v}" class="${(settings.injuries||'normal')===v?'active':''}">${l}<small>${d}</small></button>`).join('')}</div>${speed}`;
+  const gameDefaults=`${lightingField()}${settingsToggleRow(['tiebreak','延長タイブレーク','同点の延長は無死二塁から（最大3回まで）'])}<div class="setting-label">ペナントの故障発生</div><div class="segmented">${[['off','なし','故障は発生しない'],['low','少なめ','たまに離脱'],['normal','ふつう','現実的な頻度']].map(([v,l,d])=>`<button data-injury-rate="${v}" class="${(settings.injuries||'normal')===v?'active':''}">${l}<small>${d}</small></button>`).join('')}</div>${speed}`;
   const system=`<div class="setup-section"><label for="game-language">表示言語</label><select id="game-language" class="field-select" data-no-localize>${[['ja','日本語'],['zh-TW','台灣華語（繁體中文）'],['ko','한국어']].map(([code,label])=>`<option value="${code}" lang="${code}"${settings.language===code?' selected':''}>${label}</option>`).join('')}</select></div><button class="secondary-button" data-action="fullscreen">全画面でプレイ</button><button class="secondary-button" data-action="install">ホーム画面への追加方法</button><div class="setting-label">セーブデータ</div><button class="secondary-button" data-action="backup-export">データを書き出す（JSON）</button><button class="secondary-button" data-action="backup-import">データを読み込む</button><p class="modal-note">記録・ペナント・キャリアなど、この端末に保存された全データを1ファイルにまとめます。読み込むと現在のデータに上書きされます。</p>`;
   const sections=inGame?[
    ['controls','操作',controls],['display','画面表示',display],['sound','サウンド',audio],
@@ -2951,14 +2962,14 @@ function draftCompleteRender(){
   if(page==='deck'){pfScreen('デッキ編成',`<div class="var-summary"><b>${varModeLabels[c.mode]}</b>${c.mode!=='select'?'<button data-action="variety-select-mode">デッキ選択に変更</button>':''}</div><div class="var-presets"><button data-var-deck-side="1" class="${varietyDeckSide===1?'selected':''}">PLAYER 1</button><button data-var-deck-side="2" class="${varietyDeckSide===2?'selected':''}">PLAYER 2</button></div>${varietyDeckHTML(c)}`,'variety','<button class="pf-primary pf-wide" data-action="variety-hub">デッキを保存</button>',back);return;}
   if(page==='catalog'){pfScreen('カード図鑑',`<div class="var-grid var-catalog">${NightVariety.cards.map(ca=>varCardHTML(ca,'data-var-info="'+ca.id+'"')).join('')}</div>`,'variety','',back);return;}
   const options=clubs.map(c=>[c.id,c.name]),team=(k,l)=>`<label class="var-team"><span>${clubBadge(varietyPrefs[k])}</span><b>${l}</b><select data-var-pref="${k}" class="var-select">${varOpt(options,varietyPrefs[k])}</select></label>`;
-  pfScreen(varietyPrefs.local?'2人交代対戦':'CPU対戦',`<div class="var-matchup">${team('own',varietyPrefs.local?'PLAYER 1':'自チーム')}<b>VS</b>${team('opp',varietyPrefs.local?'PLAYER 2':'相手チーム')}</div><section class="var-section"><h3>対戦条件</h3><div class="var-controls"><label>球場<select data-var-pref="park" class="var-select">${varOpt(NightPlayers.parks.map(p=>[p.id,p.name]),varietyPrefs.park)}</select></label><label>イニング<select data-var-pref="innings" class="var-select">${varOpt([1,3,5,9].map(n=>[n,n+'回']),varietyPrefs.innings)}</select></label><label>攻撃順<select data-var-pref="home" class="var-select">${varOpt([['true','後攻'],['false','先攻']],varietyPrefs.home)}</select></label></div></section><div class="var-summary"><b>${varModeLabels[c.mode]} · ${c.mode==='full'?c.enabled.filter(id=>id!=='bow'||c.bow&&c.bowRule==='card').length:c.hand}枚 · ${c.limit===99?'使用無制限':'半回'+c.limit+'枚'}</b><button data-action="variety-rules">ルール設定</button></div>${c.mode==='select'?'<button class="pf-secondary pf-wide" data-action="variety-deck">デッキ編成</button>':''}`,'variety',`<button class="pf-primary pf-wide" data-action="variety-start">${pfIcon('play')} 試合開始</button>`,back);
+  pfScreen(varietyPrefs.local?'2人交代対戦':'CPU対戦',`<div class="var-matchup">${team('own',varietyPrefs.local?'PLAYER 1':'自チーム')}<b>VS</b>${team('opp',varietyPrefs.local?'PLAYER 2':'相手チーム')}</div><section class="var-section"><h3>対戦条件</h3><div class="var-controls"><label>球場<select data-var-pref="park" class="var-select">${varOpt(NightPlayers.parks.map(p=>[p.id,p.name]),varietyPrefs.park)}</select></label><label>イニング<select data-var-pref="innings" class="var-select">${varOpt([1,3,5,9].map(n=>[n,n+'回']),varietyPrefs.innings)}</select></label><label>攻撃順<select data-var-pref="home" class="var-select">${varOpt([['true','後攻'],['false','先攻']],varietyPrefs.home)}</select></label></div></section>${varietyPrefs.local?'':cpuDifficultyHTML()}<div class="var-summary"><b>${varModeLabels[c.mode]} · ${c.mode==='full'?c.enabled.filter(id=>id!=='bow'||c.bow&&c.bowRule==='card').length:c.hand}枚 · ${c.limit===99?'使用無制限':'半回'+c.limit+'枚'}</b><button data-action="variety-rules">ルール設定</button></div>${c.mode==='select'?'<button class="pf-secondary pf-wide" data-action="variety-deck">デッキ編成</button>':''}`,'variety',`<button class="pf-primary pf-wide" data-action="variety-start">${pfIcon('play')} 試合開始</button>`,back);
  }
  function varietyDetail(id){const c=varCard(id),m=NightVariety.meta[id];if(!c)return;varietyPage='catalog';if(document.querySelector('.pf-body'))document.querySelector('.pf-body').scrollTop=0;pfScreen(c.name,`<div class="var-detail-art" data-fx="${id}">${NightVarietyArt.art(id)}<b>${NightVarietyArt.fx[id][0]}</b></div><div class="var-detail-copy"><h3>${c.desc}</h3><dl><dt>種類</dt><dd>${c.type}</dd><dt>使用タイミング</dt><dd>${NightVariety.timing(id,varietyPrefs.config)}</dd><dt>有効期間</dt><dd>${NightVariety.duration(id,varietyPrefs.config)}</dd><dt>1試合の上限</dt><dd>${varietyPrefs.config.rules[id].max===99?'無制限':varietyPrefs.config.rules[id].max+'回'}</dd></dl><p class="modal-note">${id==='loaded'?'既にいる走者・アウト数・カウントは維持。空いた塁だけ補充します。':id==='all'?'通常の9人を含めて合計25人まで。投球前なら打席途中でも使用できます。':id==='far'?'走者がいても一塁だけ移動し、半回終了まで継続します。':id==='rewind'?'アウト・走者・得点・カウントと記録が戻ります。カード消費は戻りません。':id==='bow'?'相手の承認が必要です。':id==='bet'?'発動後、その打席が終わるまでに得点すればBET分加算、得点がなければ減算。試合中の点数のみを使用します。':'条件を満たした時にカードボタンから発動できます。'}</p></div>`,'variety','<button class="pf-primary pf-wide" data-action="variety-catalog">カード図鑑に戻る</button>','variety-catalog');}
  function startVariety(){
   const own=NightTeams.get(varietyPrefs.own),opp=NightTeams.get(varietyPrefs.opp);if(!own||!opp||own.id===opp.id){toast('異なる球団を選択してください');return;}
   saveVarietyPrefs();try{localStorage.removeItem(varietySaveKey);}catch{}closeModal(false);unlockAudio();lastMode='variety';saved=false;varietyParam=null;
   const home=varietyPrefs.home?own:opp,away=varietyPrefs.home?opp:own;
-  game=new NightGame('match',settings.difficulty,onEvent,{variety:varietyPrefs.config,boardLocal:varietyPrefs.local,clubs:{home,away},userHome:varietyPrefs.local?false:varietyPrefs.home,innings:varietyPrefs.innings,park:varietyPrefs.park,parkDefinition:NightPlayers.parks.find(p=>p.id===varietyPrefs.park),crowdAttendance:settings.crowdAttendance,manualRunning:settings.manualRunning,battingAssist:settings.battingAssist,fieldSpeed:settings.fieldSpeed,defenseSpeed:settings.defenseSpeed});
+  game=new NightGame('match',settings.difficulty,onEvent,{...(varietyPrefs.local?{}:cpuMatchSettings()),variety:varietyPrefs.config,boardLocal:varietyPrefs.local,clubs:{home,away},userHome:varietyPrefs.local?false:varietyPrefs.home,innings:varietyPrefs.innings,park:varietyPrefs.park,parkDefinition:NightPlayers.parks.find(p=>p.id===varietyPrefs.park),crowdAttendance:settings.crowdAttendance,manualRunning:settings.manualRunning,battingAssist:settings.battingAssist,fieldSpeed:settings.fieldSpeed,defenseSpeed:settings.defenseSpeed});
   if(varietyPrefs.config.mode==='select'){const ownSide=varietyPrefs.home?'home':'away',other=NightVariety.other(ownSide);game.variety.hands[ownSide]=NightVariety.create(varietyPrefs.config).hands[ownSide];game.variety.hands[other]=NightVariety.create({...varietyPrefs.config,mode:varietyPrefs.local?'select':'random',deck:varietyPrefs.deck2}).hands[other];}game.variety.deal={id:0,home:game.variety.hands.home.length,away:game.variety.hands.away.length};
   activateGame();updateStyle();updateUI();
  }
@@ -3088,7 +3099,7 @@ const boardSaveKey='nightball.realBoard';
   pfScreen('リアル野球盤',`<div class="rb-hero"><div class="rb-hero-head"><span>REAL BOARD STADIUM</span><b>狙って打て、勝負の一打。</b></div><div class="rb-preview">${boardMiniSVG()}</div><div class="rb-legend"><span>1BH 単打</span><span>2BH 二塁打</span><span>3BH 三塁打</span><span>DP 併殺</span><span>OUT</span></div><small>守備なし。打球が止まった場所・接触したパネルで結果が決まります。マシン直撃はOUT。</small></div>
   <section class="rb-section"><h3>対戦形式</h3>${pfChoice([['cpu','CPU対戦'],['local','2人交代対戦']],boardPrefs.local?'local':'cpu','data-board-mode')}<div class="rb-mode-links"><button class="pf-secondary" data-action="board-online">オンライン対戦</button><button class="pf-secondary" data-action="board-cup">勝ち抜き大会</button></div></section>
   <section class="rb-section"><h3>対戦チーム</h3><div class="pf-matchup">${card('own',boardPrefs.local?'プレイヤー1':'自チーム',boardPrefs.home?'後攻':'先攻')}<span class="pf-vs">VS</span>${card('opp',boardPrefs.local?'プレイヤー2':'相手チーム',boardPrefs.home?'先攻':'後攻')}</div></section>
-  <div class="pf-conditions rb-section"><div><label>イニング</label>${pfChoice([3,5,9].map(n=>[n,n+'回']),boardPrefs.innings,'data-board-innings')}</div><div><label>自チームの攻撃順</label>${pfChoice([['away','先攻'],['home','後攻']],boardPrefs.home?'home':'away','data-board-side')}</div></div>`,'real-board',`<button class="pf-primary pf-wide" data-action="board-start">${pfIcon('play')} 試合開始</button>${resumable?'<button class="pf-secondary pf-wide" data-action="board-resume">中断した野球盤を再開</button>':''}`,'close');
+  <div class="pf-conditions rb-section"><div><label>イニング</label>${pfChoice([3,5,9].map(n=>[n,n+'回']),boardPrefs.innings,'data-board-innings')}</div><div><label>自チームの攻撃順</label>${pfChoice([['away','先攻'],['home','後攻']],boardPrefs.home?'home':'away','data-board-side')}</div></div>${boardPrefs.local?'':cpuDifficultyHTML()}`,'real-board',`<button class="pf-primary pf-wide" data-action="board-start">${pfIcon('play')} 試合開始</button>${resumable?'<button class="pf-secondary pf-wide" data-action="board-resume">中断した野球盤を再開</button>':''}`,'close');
  }
  function boardTeamPicker(){
   const clubs=onlineClubs(),current=clubs.find(c=>c.id===boardPrefs[boardPickSide]);
@@ -3117,7 +3128,7 @@ const boardSaveKey='nightball.realBoard';
   boardPrefs.own=own.id;boardPrefs.opp=opp.id;try{localStorage.setItem('nightball.boardPrefs',JSON.stringify(boardPrefs));localStorage.removeItem(boardSaveKey);}catch{}
   closeModal(false);unlockAudio();lastMode='board';saved=false;
   const home=boardPrefs.home?own:opp,away=boardPrefs.home?opp:own;
-  game=new NightGame('match',settings.difficulty,onEvent,{realBoard:true,boardLocal:boardPrefs.local,clubs:{home,away},userHome:boardPrefs.local?false:boardPrefs.home,innings:boardPrefs.innings,park:'tokyo-dome',weather:'clear',wind:0,crowdAttendance:'full',pitcher:0,opponentPitcher:0,battingAssist:settings.battingAssist});
+  game=new NightGame('match',settings.difficulty,onEvent,{...(boardPrefs.local?{}:cpuMatchSettings()),realBoard:true,boardLocal:boardPrefs.local,clubs:{home,away},userHome:boardPrefs.local?false:boardPrefs.home,innings:boardPrefs.innings,park:'tokyo-dome',weather:'clear',wind:0,crowdAttendance:'full',pitcher:0,opponentPitcher:0,battingAssist:settings.battingAssist});
   activateGame();updateStyle();updateUI();
  }
  function resumeBoard(){
@@ -3144,7 +3155,7 @@ const boardSaveKey='nightball.realBoard';
   const randomClubs=mode==='match'&&settings.randomRoster&&!pendingUmpire&&!pendingTimeAttack&&!pendingSurvival&&!pendingDraft&&!pendingConquest?(()=>{const rm=ensureRandomMatch();if(!rm)return undefined;const homeId=settings.matchUserHome?settings.matchTeam:settings.matchOpponent,awayId=settings.matchUserHome?settings.matchOpponent:settings.matchTeam;return {home:rm.clubs[homeId],away:rm.clubs[awayId]};})():undefined;
   const draftClubs=pendingDraft&&mode==='match'&&draftState&&NightDraftBattle.isComplete(draftState)?(()=>{const built=NightDraftBattle.buildMatch(draftState,matchClub(settings.matchTeam),matchClub(settings.matchOpponent));return settings.matchUserHome?{home:built.user,away:built.cpu}:{home:built.cpu,away:built.user};})():undefined;
   const draftUserClub=draftClubs?(settings.matchUserHome?draftClubs.home:draftClubs.away):null;
-  game=new NightGame(mode,settings.difficulty,onEvent,{crowdAttendance:mode==='derby'?'full':mode==='match'?settings.crowdAttendance:'auto',derby:mode==='derby'?{enhanced:true,mode:settings.derbyMode==='festival'?'record':settings.derbyMode,festival:settings.derbyMode==='festival'?festivalConfig():null,entrants:derbyPicks().filter(e=>derbyEligible(club).some(c=>c.id===e.clubId))}:undefined,conditionSeed:mode==='match'&&!challengeId&&!pendingUmpire&&!pendingTimeAttack&&!pendingSurvival&&!pendingDraft&&!pendingConquest?lineupConditionSeed('match',true):undefined,wind:matchWind,weather:mode==='derby'?'clear':forecast?forecast.weather:undefined,randomRoster:!!randomClubs,variantRules:mode==='match'&&!challengeId&&!pendingUmpire&&!pendingTimeAttack&&!pendingSurvival&&!pendingDraft&&!pendingConquest?{fullCount:!!settings.variantFullCount,metalBat:!!settings.variantMetalBat,lowReboundBat:!!settings.variantLowReboundBat,noBreaking:!!settings.variantNoBreaking,twoOuts:!!settings.variantTwoOuts}:undefined,handicap:mode==='match'&&!challengeId&&!pendingUmpire&&!pendingTimeAttack&&!pendingSurvival&&!pendingDraft&&!pendingConquest?{userRuns:settings.handicapUserRuns,cpuRuns:settings.handicapCpuRuns,userOuts:settings.handicapUserOuts,cpuOuts:settings.handicapCpuOuts}:undefined,timeAttack:pendingTimeAttack&&mode==='match'?{kind:settings.taKind,seconds:settings.taSeconds}:undefined,survival:survClubs?NightSurvival.gameOption(survRun):undefined,clubs:draftClubs||survClubs||randomClubs||(mode==='match'&&(settings.matchTeam==='dream'||settings.matchOpponent==='dream')?{home:matchClub(settings.matchUserHome?settings.matchTeam:settings.matchOpponent),away:matchClub(settings.matchUserHome?settings.matchOpponent:settings.matchTeam)}:mode==='derby'&&club.alumni?{home:club,away:trainingOpponent(club.id)}:undefined),homeTeamId:survClubs?(settings.matchUserHome?survRun.userTeamId:survRun.opponentId):club.id,arcadeRoster:training||mode==='derby',awayTeamId:survClubs?(settings.matchUserHome?survRun.opponentId:survRun.userTeamId):mode==='match'?(settings.matchUserHome?settings.matchOpponent:settings.matchTeam):trainingOpponent(club.id).id,userHome:mode==='match'?settings.matchUserHome:true,defenseSpeed:settings.defenseSpeed,innings:settings.innings,manualRunning:settings.manualRunning,fieldSpeed:settings.fieldSpeed,park:fixedPark||scenario?.park||(mode==='derby'?settings.derbyPark:settings.park),pitcher:draftClubs?0:matchConfig?matchConfig.pitcher:selectedPitcher>=0?selectedPitcher:settings.pitcher,practicePitch:settings.practicePitch,practiceBatter:mode==='derby'?settings.derbyBatter:settings.practiceBatter,order:draftUserClub?draftUserClub.startingOrder.slice():(matchConfig?.order??(club.id==='owls'?settings.order:undefined)),fielding:draftUserClub?{...draftUserClub.startingFielding}:matchConfig?.fielding,battingAssist:settings.battingAssist,tiebreak:settings.tiebreak,umpire:pendingUmpire&&mode==='match',hardcore:mode==='match'&&!!settings.hardcore});
+  game=new NightGame(mode,settings.difficulty,onEvent,{...(ordinaryMatch?cpuMatchSettings():{}),crowdAttendance:mode==='derby'?'full':mode==='match'?settings.crowdAttendance:'auto',derby:mode==='derby'?{enhanced:true,mode:settings.derbyMode==='festival'?'record':settings.derbyMode,festival:settings.derbyMode==='festival'?festivalConfig():null,entrants:derbyPicks().filter(e=>derbyEligible(club).some(c=>c.id===e.clubId))}:undefined,conditionSeed:mode==='match'&&!challengeId&&!pendingUmpire&&!pendingTimeAttack&&!pendingSurvival&&!pendingDraft&&!pendingConquest?lineupConditionSeed('match',true):undefined,wind:matchWind,weather:mode==='derby'?'clear':forecast?forecast.weather:undefined,randomRoster:!!randomClubs,variantRules:mode==='match'&&!challengeId&&!pendingUmpire&&!pendingTimeAttack&&!pendingSurvival&&!pendingDraft&&!pendingConquest?{fullCount:!!settings.variantFullCount,metalBat:!!settings.variantMetalBat,lowReboundBat:!!settings.variantLowReboundBat,noBreaking:!!settings.variantNoBreaking,twoOuts:!!settings.variantTwoOuts}:undefined,handicap:mode==='match'&&!challengeId&&!pendingUmpire&&!pendingTimeAttack&&!pendingSurvival&&!pendingDraft&&!pendingConquest?{userRuns:settings.handicapUserRuns,cpuRuns:settings.handicapCpuRuns,userOuts:settings.handicapUserOuts,cpuOuts:settings.handicapCpuOuts}:undefined,timeAttack:pendingTimeAttack&&mode==='match'?{kind:settings.taKind,seconds:settings.taSeconds}:undefined,survival:survClubs?NightSurvival.gameOption(survRun):undefined,clubs:draftClubs||survClubs||randomClubs||(mode==='match'&&(settings.matchTeam==='dream'||settings.matchOpponent==='dream')?{home:matchClub(settings.matchUserHome?settings.matchTeam:settings.matchOpponent),away:matchClub(settings.matchUserHome?settings.matchOpponent:settings.matchTeam)}:mode==='derby'&&club.alumni?{home:club,away:trainingOpponent(club.id)}:undefined),homeTeamId:survClubs?(settings.matchUserHome?survRun.userTeamId:survRun.opponentId):club.id,arcadeRoster:training||mode==='derby',awayTeamId:survClubs?(settings.matchUserHome?survRun.opponentId:survRun.userTeamId):mode==='match'?(settings.matchUserHome?settings.matchOpponent:settings.matchTeam):trainingOpponent(club.id).id,userHome:mode==='match'?settings.matchUserHome:true,defenseSpeed:settings.defenseSpeed,innings:settings.innings,manualRunning:settings.manualRunning,fieldSpeed:settings.fieldSpeed,park:fixedPark||scenario?.park||(mode==='derby'?settings.derbyPark:settings.park),pitcher:draftClubs?0:matchConfig?matchConfig.pitcher:selectedPitcher>=0?selectedPitcher:settings.pitcher,practicePitch:settings.practicePitch,practiceBatter:mode==='derby'?settings.derbyBatter:settings.practiceBatter,order:draftUserClub?draftUserClub.startingOrder.slice():(matchConfig?.order??(club.id==='owls'?settings.order:undefined)),fielding:draftUserClub?{...draftUserClub.startingFielding}:matchConfig?.fielding,battingAssist:settings.battingAssist,tiebreak:settings.tiebreak,umpire:pendingUmpire&&mode==='match',hardcore:mode==='match'&&!!settings.hardcore});
   if(randomClubs)randomMatch=null;
   if(forecast)matchForecast=null;
   if(pendingDraft&&mode==='match'){game.draftBattle=true;pendingDraft=false;draftState=null;}
@@ -3214,7 +3225,7 @@ const boardSaveKey='nightball.realBoard';
  const playFeedback={score:null,scoreTime:0,callTime:0,resultTime:0,pendingReplay:false,baseVerdicts:[],umpireLast:null,umpireShownAt:0};
  let absShownCall=null,absShownResult=null,absFrozenCall=null,absTouch=null,absLastTap=null;
  function resetPlayFeedback(){
-  hideImpact();$('stage').dataset.absStrikeout='false';
+  hideLastCount();lastFXSeen=new Set();hideImpact();$('stage').dataset.absStrikeout='false';
   absShownCall=absShownResult=absFrozenCall=absTouch=absLastTap=null;
   for(const id of ['abs-actor','abs-count','abs-review','abs-challenge'])$(id).hidden=true;
   playFeedback.score=game?{away:game.awayScore,home:game.homeScore}:null;
@@ -3224,6 +3235,7 @@ const boardSaveKey='nightball.realBoard';
  }
  function tickPlayFeedback(dt){
   if(impactRemaining>0){impactRemaining=Math.max(0,impactRemaining-dt);if(!impactRemaining&&!['cut','abs'].includes($('impact-fx')?.dataset.source))hideImpact();}
+  tickLastCount(dt);
   playFeedback.scoreTime=Math.max(0,playFeedback.scoreTime-dt);
   // The base OUT/SAFE panel takes visual priority over the result banner.
   // Only count time during which the final result can actually be read.
@@ -3243,9 +3255,10 @@ const boardSaveKey='nightball.realBoard';
  function duplicateOutResult(calls,en){
   return ['OUT','OUT AT FIRST','FORCE OUT','BUNT OUT'].includes(en)&&calls.some(c=>c.verdict==='out');
  }
- function showPlayCall({verdict,base,overturn}){
+ function showPlayCall({verdict,base,overturn,lastPending}){
   const panel=$('umpire-call'),label=verdict==='out'?'OUT':'SAFE',reviewed=typeof overturn==='boolean';
   recordBaseVerdict(playFeedback.baseVerdicts,verdict,base,reviewed);
+  if(lastPending&&!reviewed&&verdict==='out')return;
   panel.dataset.verdict=verdict;panel.dataset.review=String(reviewed);
   panel.innerHTML=`<strong>${label}</strong>${reviewed?`<small>${overturn?'判定変更':'判定維持'}</small>`:''}`;
   if(reviewed){hideStageBanner();stageResultKey='';playFeedback.resultTime=0;}
@@ -3678,6 +3691,29 @@ const boardSaveKey='nightball.realBoard';
  // Keep the current tone and layout until opacity finishes fading out.
  // Resetting every class immediately briefly repaints the legacy banner.
  var impactRemaining=0;
+ var lastFX=null,lastFXSeen=new Set();
+ const LAST_DURATION=1250;
+ function hideLastCount(){lastFX=null;const el=$('last-count-fx');if(el)el.hidden=true;}
+ function showLastCount(info,duration=LAST_DURATION,source='result'){
+  const el=$('last-count-fx');if(!el||!info||!Number.isInteger(info.remaining)||info.remaining<1||info.remaining>4)return false;
+  hideImpact();hideStageBanner();el.hidden=true;
+  el.querySelectorAll('[data-last-number]').forEach(n=>n.textContent=String(info.remaining));
+  el.setAttribute('aria-label','LAST '+info.remaining);
+  el.dataset.side=info.side||'';el.style.setProperty('--last-duration',Math.max(120,duration)+'ms');
+  void el.offsetWidth;el.hidden=false;lastFX={info,remaining:duration,delay:0,source};return true;
+ }
+ function queueLastCount(info,kDelay){
+  if(lastFXSeen.has(info.key))return;
+  lastFXSeen.add(info.key);
+  if(kDelay)lastFX={info,delay:kDelay,remaining:LAST_DURATION,source:'result'};
+  else showLastCount(info);
+  playFeedback.resultTime=kDelay+LAST_DURATION;
+ }
+ function tickLastCount(dt){
+  if(!lastFX||lastFX.source==='cut')return;
+  if(lastFX.delay>0){lastFX.delay-=dt;if(lastFX.delay<=0)showLastCount(lastFX.info);return;}
+  lastFX.remaining-=dt;if(lastFX.remaining<=0)hideLastCount();
+ }
  function hideImpact(){impactRemaining=0;const el=$('impact-fx');if(el){el.hidden=true;delete el.dataset.source;delete el.dataset.settled;}}
  function showGreatPlay(cut){
   const el=$('impact-fx');if(!el)return;
@@ -3727,7 +3763,7 @@ const boardSaveKey='nightball.realBoard';
      // The base ruling has already shown OUT. Suppress only the redundant
      // single-out result; preserve fly outs, strikeouts, sacrifices, hits,
      // double plays and both the initial and reviewed challenge decisions.
-     if(duplicateOutResult(playFeedback.baseVerdicts,data.en))return;
+     if(duplicateOutResult(playFeedback.baseVerdicts,data.en)&&!data.lastCount)return;
      if(data.en==='DOUBLE PLAY'&&$('umpire-call').dataset.review!=='true'){
       $('umpire-call').hidden=true;playFeedback.callTime=0;
      }
@@ -3735,6 +3771,14 @@ const boardSaveKey='nightball.realBoard';
      if(resultSig&&stageResultShown.has(resultSig))return;
      if(resultSig){stageResultShown.add(resultSig);stageResultKey=resultSig;}
      if(!djAllowed(game)||!djResult(game,data))speakPlay(data);
+     if(data.lastCount&&!game?.fastForward&&!game?.replayView&&!review.playback){
+      if(lastFXSeen.has(data.lastCount.key))return;
+      // Keep ABS/review decisions intact; replace only the confirmed out's banner.
+      $('umpire-call').hidden=true;playFeedback.callTime=0;hideStageBanner();
+      const k=data.en==='STRIKEOUT',kDelay=k?Math.round(1370/2):0;
+      if(k)showImpact(data,{duration:kDelay});
+      queueLastCount(data.lastCount,kDelay);return;
+     }
      if(game?.derby?.enhanced&&data.en==='HOME RUN'){hideStageBanner();hideImpact();return;}
      const previousCall=$('stage-message').dataset.visionLabel;
      if(game?.challenge&&data.en==='STRIKEOUT')updateChallenge(true);
@@ -3779,7 +3823,7 @@ const boardSaveKey='nightball.realBoard';
        {opacity:1,transform:'none'}
       ],{duration:special?350:pitchCall?245:impact?230:170,easing:'cubic-bezier(.16,1,.3,1)'});
      }
-   }else if(type==='clear'){hideImpact();playFeedback.baseVerdicts=[];playFeedback.callTime=0;$('umpire-call').hidden=true;stageResultKey='';playFeedback.resultTime=0;hideStageBanner();$('distance').textContent='';$('timing-result').textContent='';$('play-tools').hidden=true;const hrEl=$('hr-celebration');if(hrEl)hrEl.hidden=true;}
+   }else if(type==='clear'){hideLastCount();hideImpact();playFeedback.baseVerdicts=[];playFeedback.callTime=0;$('umpire-call').hidden=true;stageResultKey='';playFeedback.resultTime=0;hideStageBanner();$('distance').textContent='';$('timing-result').textContent='';$('play-tools').hidden=true;const hrEl=$('hr-celebration');if(hrEl)hrEl.hidden=true;}
    else if(type==='sound')sound(data);
    else if(type==='cue'){syncAudio();stadiumAudio.cue(data);}
    else if(type==='music-result'){syncAudio();if(game)ballparkMusic.result(game,data.kind,data.player,data.side,data.thirdOut);}
@@ -3909,7 +3953,7 @@ const boardSaveKey='nightball.realBoard';
    windHUD.setAttribute('aria-label',fixedWind?`風速 ${wind} m/s・風向 ${windAngle}°`:wind?(wind<0?'向かい風 ':'追い風 ')+Math.abs(wind)+' m':'無風');
    $('rain-overlay').hidden=!NightGame.rainLevel(g);
    $('batter-label').innerHTML=`${g.park.name}${wind?' · '+(fixedWind?`風 ${windAngle}°`:wind>0?'追い風':'向かい風'):''}${g.inMatch?' · '+(g.umpireLabel||'ゾーン標準'):''}${g.weather&&g.weather!=='clear'?' · '+g.weatherLabel:''}　${def?g.pitcher.name+' <span class="stamina"><i style="width:'+g.stamina+'%"></i></span> '+g.session.thrown+'球':(g.isFixture?g.pitcher.name+' '+(g.pitchingStats?.[g.pitcher.id]?.pitches||0)+'球':'')}`;
-   $('difficulty-label').textContent=g.difficulty.toUpperCase();
+   $('difficulty-label').textContent=g.cpuLevel?('CPU '+(CPU_LEVEL_CHOICES.find(([v])=>v===g.cpuLevel)?.[1]||'')):g.difficulty.toUpperCase();
    $('control-hint').textContent=g.umpireMode?'判定（ボール／ストライク、セーフ／アウト）だけ操作できます':def?'画面で狙い、離して投げる':'押したまま狙い、離して打つ';
    $('swing').disabled=halfDone||g.paused||!!g.umpireMode||!!g.spectate||(def?g.phase!=='aim':g.phase!=='pitch');
    $('action-label').textContent=def?'PITCH':'SWING';$('action-hint').textContent=def?'離して投球':'離してスイング';$('swing-icon').innerHTML=svg(def?'ball':'bat');
@@ -3918,7 +3962,7 @@ const boardSaveKey='nightball.realBoard';
    const readOnly=!def,showPitchDeck=!field&&!g.broadcastIntro&&!g.umpireMode&&!g.spectate&&!g.derby&&(def?g.phase==='aim'&&!g.autoDefense:['aim','windup','pitch','miss'].includes(g.phase)&&!g.autoBatting);if(showPitchDeck)renderPitchDirections(g);$('pitch-deck').classList.toggle('opponent-repertoire',readOnly);$('pitch-deck').hidden=!showPitchDeck;$('pitch-types').hidden=false;$('pitch-types').style.setProperty('--pitch-count',g.pitcher.pitches.length);$('pitch-deck-status').textContent=g.variety?.effects.straight?'直球限定 / LOCK':g.phase==='aim'?'コースを狙って離す':g.phase==='windup'?'投球モーション中':g.phase==='pitch'?'投球中':'次の1球へ';$('pitch-types').classList.toggle('four',g.pitcher.pitches.length===4);$('bat-options').hidden=!!g.derby||halfDone||def||!!g.umpireMode||!!g.spectate||!!g.autoBatting;$('ibb').hidden=!g.canIntentionalWalk||onlineInputBlocked();$('bat-options').dataset.batterHand=g.battingHand;document.querySelector('.controls').classList.toggle('defending',def);
    document.querySelectorAll('[data-pitch]').forEach(b=>{b.classList.toggle('active',def&&b.dataset.pitch===g.pitchType);if(def)b.setAttribute('aria-pressed',String(b.dataset.pitch===g.pitchType));else b.removeAttribute('aria-pressed');b.querySelector('small').textContent=Math.round(NightGame.pitchSpec(g.pitcher,b.dataset.pitch).speed)+'km/h';b.disabled=!def||g.phase!=='aim'||!g.pitcher.pitches.includes(b.dataset.pitch)||!!(g.variantRules&&g.variantRules.noBreaking&&b.dataset.pitch!=='fast');b.hidden=def&&!g.pitcher.pitches.includes(b.dataset.pitch);});
    if(g.derby){g.power=true;g.bunt=false;}
-   const power=!!g.power,bunt=!!g.bunt;$('bunt').hidden=g.mode==='derby'||g.realBoard;const stealable=!def&&g.stealAvailable;$('steal').hidden=!stealable;$('steal').classList.toggle('selected',!!g.steal);$('steal').setAttribute('aria-pressed',String(!!g.steal));$('bunt').classList.toggle('selected',bunt);$('bunt').setAttribute('aria-pressed',String(bunt));$('contact').classList.toggle('selected',!power&&!bunt);$('power').classList.toggle('selected',power);$('power').classList.toggle('power-mode',power);$('contact').setAttribute('aria-pressed',String(!power&&!bunt));$('power').setAttribute('aria-pressed',String(power));$('swing').classList.toggle('power-active',power&&!def);updatePad();
+   const power=!!g.power,bunt=!!g.bunt,styleLocked=def||g.phase!=='aim';$('contact').hidden=styleLocked;$('power').hidden=styleLocked;$('bunt').hidden=styleLocked||g.mode==='derby'||g.realBoard;for(const id of ['contact','power','bunt'])$(id).disabled=styleLocked;const stealable=!def&&g.stealAvailable;$('steal').hidden=!stealable;$('steal').classList.toggle('selected',!!g.steal);$('steal').setAttribute('aria-pressed',String(!!g.steal));$('bunt').classList.toggle('selected',bunt);$('bunt').setAttribute('aria-pressed',String(bunt));$('contact').classList.toggle('selected',!power&&!bunt);$('power').classList.toggle('selected',power);$('power').classList.toggle('power-mode',power);$('contact').setAttribute('aria-pressed',String(!power&&!bunt));$('power').setAttribute('aria-pressed',String(power));$('swing').classList.toggle('power-active',power&&!def);updatePad();
    updateRunningUI(g);updateDefenseShifts(g);
    const auto=g.autoDefense&&def,speed=auto?g.defenseSpeed:g.fieldSpeed;$('field-speed').hidden=!!g.realBoard||!!g.derby||!!g.umpireMode;$('field-speed').textContent=`${auto?'自動守備':'打球後'} ×${speed}`;$('field-speed').classList.toggle('active',speed===2);$('field-speed').setAttribute('aria-pressed',String(speed===2));$('field-speed').setAttribute('aria-label',auto?'自動守備の速度を切り替え':'打球後の速度を切り替え');$('auto-defense').hidden=!!g.realBoard||!!g.onlineGame||!g.isFixture||!def||g.phase==='ended'||!!g.umpireMode;$('auto-defense').textContent=auto?'手動に戻す':'守備を自動で進行';$('auto-defense').setAttribute('aria-pressed',String(!!auto));$('game').classList.toggle('auto-defense',!!auto);document.querySelector('.controls').classList.toggle('left-handed',settings.leftHanded);
    $('game').classList.toggle('career-running-match',g.mode==='career-bat');
@@ -4036,7 +4080,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=316,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=317,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -5439,10 +5483,10 @@ const boardSaveKey='nightball.realBoard';
   modal(`${modalTitle('','お知らせ')}${homeNotices.map(({title},i)=>`<button class="secondary-button" data-open-notice="${i}">${title}</button>`).join('')}${archiveButton()}`,'home-notices');
  }
  $('bench-button').onclick=requestBench;$('sub').onclick=requestBench;
- $('bunt').onclick=()=>{if(game&&!game.realBoard&&!game.umpireMode&&!game.spectate&&game.mode!=='derby'){game.bunt=true;game.power=false;updateStyle();sound('tap');}};
+ $('bunt').onclick=()=>{if(game?.phase==='aim'&&!game.defending&&!game.realBoard&&!game.umpireMode&&!game.spectate&&game.mode!=='derby'){game.bunt=true;game.power=false;updateStyle();sound('tap');}};
  $('steal').onclick=()=>{if(game&&!onlineInputBlocked()&&game.setStealIntent(!game.steal)){updateStyle();sound('tap');if(onlineMatchActive()&&online.role==='host')onlineTick(game,true);}};
  $('ibb').onclick=()=>{if(game&&!onlineInputBlocked()&&game.intentionalWalk()){sound('tap');updateUI();if(onlineMatchActive()&&online.role==='host')onlineTick(game,true);}};
- $('contact').onclick=()=>{if(game&&!game.derby&&!game.umpireMode&&!game.spectate){game.power=false;game.bunt=false;updateStyle();sound('tap');}};$('power').onclick=()=>{if(game&&!game.derby&&!game.umpireMode&&!game.spectate){game.power=true;game.bunt=false;updateStyle();sound('tap');}};
+ $('contact').onclick=()=>{if(game?.phase==='aim'&&!game.defending&&!game.derby&&!game.umpireMode&&!game.spectate){game.power=false;game.bunt=false;updateStyle();sound('tap');}};$('power').onclick=()=>{if(game?.phase==='aim'&&!game.defending&&!game.derby&&!game.umpireMode&&!game.spectate){game.power=true;game.bunt=false;updateStyle();sound('tap');}};
  $('sound').onclick=()=>{unlockAudio();settings.sound=!settings.sound;save();if(settings.sound)sound('tap');};
  $('settings').onclick=settingsModal;$('pause').onclick=pause;$('react').onclick=()=>{const p=$('react-panel');p.hidden=!p.hidden;};$('react-panel').innerHTML=REACTIONS.map(e=>`<button type="button" data-react="${e}" aria-label="リアクション ${e}">${e}</button>`).join('')+`<div class="chat-list">${NightOnline.QUICK_CHATS.map((t,i)=>`<button type="button" data-chat="${i}">${t}</button>`).join('')}</div>`;$('react-panel').addEventListener('click',ev=>{const b=ev.target.closest('[data-react]');if(b){sendReaction(b.dataset.react);return;}const c=ev.target.closest('[data-chat]');if(c)sendQuickChat(Number(c.dataset.chat));});$('brand').onclick=()=>utilityTab?leaveUtilityPage():screen==='game'?(game?.domeScene?home():pause()):['pennant','apbc-cup','career'].includes(screen)?home():window.scrollTo({top:0,behavior:'smooth'});$('records').onclick=()=>recordModal();$('menu-settings').onclick=settingsModal;
  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='variety'?varietySetup():b.dataset.mode==='board'?boardSetup():b.dataset.mode==='apbc'?apbcHub():b.dataset.mode==='match'?setupMatch():b.dataset.mode==='tournament'?customTourneyHub():b.dataset.mode==='online'?(derbyOnlineIntent=false,onlineModal()):b.dataset.mode==='derby'?setupDerby():b.dataset.mode==='career'?worldDashboard():b.dataset.mode==='umpire'?umpireSetup():b.dataset.mode==='timeattack'?setupTimeAttack():b.dataset.mode==='survival'?survivalSetup():b.dataset.mode==='draft'?draftSetup():b.dataset.mode==='conquest'?conquestSetup():b.dataset.mode==='bullpen'?setupBullpen():b.dataset.mode==='scrimmage'?scrimmageModal('match'):setupTraining(b.dataset.mode));
@@ -5579,7 +5623,7 @@ const boardSaveKey='nightball.realBoard';
    if(b.dataset.learnPitch){if(league){const r=league.trainNewPitch(b.dataset.learnPitch,b.dataset.learnType);saveLeague();toast(r?(r.learned?'新球種を習得しました！':'まだ習得できませんでした。次の節も挑戦できます'):'今節はトレーニング済みです');rosterModal(b.dataset.learnPitch,'home');}return;}
    if(b.dataset.leadersMetric){leadersMetric=b.dataset.leadersMetric;leadersModal();return;}
    if(b.dataset.leadersScope){leadersScope=b.dataset.leadersScope;leadersModal();return;}
-   if(b.dataset.difficulty){if(screen==='game')return;settings.difficulty=b.dataset.difficulty;save();$('modal-content').querySelectorAll('[data-difficulty]').forEach(el=>el.classList.toggle('active',el.dataset.difficulty===settings.difficulty));return;}
+   if(b.dataset.cpuLevel){if(screen==='game'||!Object.hasOwn(NightGame.CPU_LEVELS,b.dataset.cpuLevel))return;settings.cpuLevel=b.dataset.cpuLevel;save();$('modal-content').querySelectorAll('[data-cpu-level]').forEach(el=>{const active=el.dataset.cpuLevel===settings.cpuLevel;el.classList.toggle('active',active);el.setAttribute('aria-pressed',String(active));});return;}
    if(b.dataset.injuryRate){if(screen==='game')return;settings.injuries=b.dataset.injuryRate;save();NightPennant.injuryRate=settings.injuries;$('modal-content').querySelectorAll('[data-injury-rate]').forEach(el=>el.classList.toggle('active',el.dataset.injuryRate===settings.injuries));return;}
    if(b.dataset.handicap){const [k,v]=b.dataset.handicap.split(':');settings['handicap'+k[0].toUpperCase()+k.slice(1)]=Number(v);save();if(modalKind==='match-options')matchOptions();else setupMatch();return;}
    if(b.dataset.innings){settings.innings=Number(b.dataset.innings);save();setupMatch();return;}
@@ -5808,7 +5852,7 @@ const boardSaveKey='nightball.realBoard';
      case'install':toast(/iPhone|iPad/.test(navigator.userAgent)?'Safariの共有 → ホーム画面に追加':'ブラウザのメニュー → ホーム画面に追加');break;
    }
  });
- $('modal-content').addEventListener('input',e=>{if(e.target.dataset?.customDiff){if(screen==='game')return;const k=e.target.dataset.customDiff;settings.customDifficulty[k]=Math.max(-10,Math.min(10,Number(e.target.value)||0));globalThis.NightGameCustomDifficulty=settings.customDifficulty;const o=$('cd-'+k+'-output');if(o)o.textContent=(settings.customDifficulty[k]>0?'+':'')+settings.customDifficulty[k];save();}
+ $('modal-content').addEventListener('input',e=>{if(e.target.dataset?.customDiff){if(screen==='game')return;const k=e.target.dataset.customDiff;if(!['bat','pitch','field','run'].includes(k))return;settings.customDifficulty[k]=Math.max(-10,Math.min(10,Number(e.target.value)||0));globalThis.NightGameCustomDifficulty=settings.customDifficulty;const o=$('cd-'+k+'-output');if(o)o.textContent=(settings.customDifficulty[k]>0?'+':'')+settings.customDifficulty[k];save();}
   const scale=e.target.dataset.uiScale;
   if(scale){
    settings[scale]=Number(e.target.value);
