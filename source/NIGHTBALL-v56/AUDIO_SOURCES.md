@@ -25,3 +25,14 @@ Validation: `node tests/audio-v14.cjs`, existing pennant / season / runner check
 
 ## v317 strike call
 - `dist/assets/audio/strike-call.mp3`: supplied by the game owner for the strike call. Used on ordinary called and swinging strikes only; third-strike audio stays on the strikeout path.
+
+## v319 stadium PA — neural recordings
+
+The English stadium PA voice uses Kokoro-82M v1.0 (`am_michael`), Apache-2.0 model weights, through the MIT-licensed kokoro-onnx wrapper. It is synthetic, not a recording of a real announcer.
+- Model: https://huggingface.co/hexgrad/Kokoro-82M
+- Engine: https://github.com/thewh1teagle/kokoro-onnx
+- Pinned model files and SHA-256 in `scripts/download-dj-model.sh`.
+- `scripts/export-dj-roster.cjs` exports the actual game-registered players. `data/dj-pronunciations.json` contains NPB profile readings and editable pronunciation overrides. Names without authoritative readings are marked approximate in the bank index. Transliterations should not be represented as official names.
+- The model runs only during asset production, with network syscalls blocked and ONNX telemetry disabled. No model, API key, or synthesis server is shipped in the browser. The MP3 banks and clip indexes are verified before publication.
+- Shared calls are cached at install; club banks are fetched and decoded on demand (two active clubs preloaded in normal matches). A player is matched by ID plus name and jersey number, or by matching name/number for transferred/copied players. Unregistered or edited players and unsupported commentary use device speech only as a fallback.
+- To regenerate on a non-main branch, use the Generate Kokoro stadium voice banks workflow. It records verified banks to that branch; merge only after validation. To generate locally on Linux, install `kokoro-onnx==0.6.0 pykakasi==2.3.0 pypinyin==0.55.0`, ffmpeg and libseccomp2, download the pinned model, then run `python scripts/build-dj-audio.py dist/assets/audio/dj-pa-v2 /path/to/model`.
