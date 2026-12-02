@@ -1,13 +1,13 @@
 import { CustomParkPreview } from './custom-park3d.js?v=300';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
-import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=260';
+import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=315';
 import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,halfBreakScoreHTML} from './results.js?v=313';
-import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=304';
+import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=315';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=312';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=291';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=314';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=315';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=293';
 (()=>{
  'use strict';
@@ -106,7 +106,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   const view=derbyWatch?.game||(game?.onlineDerby?online?.derbySpectator:null)||game;
   if(view&&active)stadiumAudio.setAtmosphere(NightGame.stadiumAtmosphere(view));
   syncRainAudio(view,enabled&&active);
-  stadiumAudio.update({enabled,active,volume:settings.soundVolume,crowd:settings.crowdVolume,cues:!!settings.audioCues,park:game?.park?.theme||NightPlayers.parks.find(p=>p.id===settings.park)?.theme||'night'});
+  stadiumAudio.update({enabled,active,volume:settings.soundVolume,crowd:settings.crowdVolume,cues:!!settings.audioCues,park:view?.park?.theme||NightPlayers.parks.find(p=>p.id===settings.park)?.theme||'night',parkId:view?.park?.id||settings.park});
   const results=screen==='game'&&game?.phase==='ended'&&['result','career-result'].includes(modalKind);
   if(!enabled||!settings.stadiumDJ)stopDJ();
   const replay=!!playing&&(!!review.playback||playFeedback.pendingReplay||online?.sync?.lock?.kind==='replay');
@@ -122,7 +122,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
  function unlockAudio(){stadiumAudio.unlock();if(settings.stadiumDJ&&settings.sound)djLoadAssets();syncAudio();}
  window.addEventListener('nightball-momonga-menu-voice',e=>{if(screen==='home'&&!$('home').hidden&&$('modal').hidden){unlockAudio();ballparkMusic.menuCharacterVoice(e.detail);}});
  window.addEventListener('nightball-momonga-menu-stop',()=>{if(ballparkMusic.menuActive)ballparkMusic.clearCharacterVoice();});
- function sound(name){syncAudio();const view=derbyWatch?.game||(game?.onlineDerby?online?.derbySpectator:null)||game;if(view)stadiumAudio.setAtmosphere(NightGame.stadiumAtmosphere(view));stadiumAudio.play(name,{hand:view?.batter?.hand,ballPan:view?.field?.ball?Math.max(-.75,Math.min(.75,view.field.ball.x/75)):0});if(name==='homer')vibrate([30,30,60]);else if(name==='hit'||name==='perfect')vibrate(20);}
+ function sound(name){syncAudio();const view=derbyWatch?.game||(game?.onlineDerby?online?.derbySpectator:null)||game;if(view)stadiumAudio.setAtmosphere(NightGame.stadiumAtmosphere(view));stadiumAudio.play(name,{hand:view?.batter?.hand,contactKind:view?.field?.trajectory,contactKmh:view?.hit?.exitKmh,deepFlight:view?.field?.landing?Math.hypot(view.field.landing.x,view.field.landing.y)>95:false,ballPan:view?.field?.ball?Math.max(-.75,Math.min(.75,view.field.ball.x/75)):0});if(name==='homer')vibrate([30,30,60]);else if(name==='hit'||name==='perfect')vibrate(20);}
  function vibrate(v){if(settings.vibration&&navigator.vibrate)try{navigator.vibrate(v);}catch{}}
  function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').classList.remove('show');$('toast').textContent='';},2500);}
  // Loading progress (v169, checker item loading-progress-display): one shared
@@ -4036,7 +4036,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=314,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=315,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
