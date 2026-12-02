@@ -1,0 +1,2718 @@
+{
+  "source": "https://github.com/wocchi09/npb-data/blob/main/data/masters/player_profiles.json",
+  "asOf": "2026-11-30T14:46:49.477175+09:00",
+  "npb": {
+    "E.ラミレス": {
+      "reading": "エマニュエル・ラミレス (EMMANUEL RAMIREZ)",
+      "url": "https://npb.jp/bis/players/73975150.html"
+    },
+    "アドゥワ誠": {
+      "reading": "あどぅわ・まこと",
+      "url": "https://npb.jp/bis/players/31135134.html"
+    },
+    "イヒネイツア": {
+      "reading": "いひね・いつあ",
+      "url": "https://npb.jp/bis/players/11315157.html"
+    },
+    "エドポロケイン": {
+      "reading": "えどぽろ・けいん",
+      "url": "https://npb.jp/bis/players/01305152.html"
+    },
+    "モイセエフニキータ": {
+      "reading": "もいせえふ・にきーた",
+      "url": "https://npb.jp/bis/players/93195150.html"
+    },
+    "万波中正": {
+      "reading": "まんなみ・ちゅうせい",
+      "url": "https://npb.jp/bis/players/11815138.html"
+    },
+    "三塚琉生": {
+      "reading": "みつか・るい",
+      "url": "https://npb.jp/bis/players/13115157.html"
+    },
+    "三森大貴": {
+      "reading": "みもり・まさき",
+      "url": "https://npb.jp/bis/players/33135134.html"
+    },
+    "三浦瑞樹": {
+      "reading": "みうら・みずき",
+      "url": "https://npb.jp/bis/players/23125155.html"
+    },
+    "上原健太": {
+      "reading": "うえはら・けんた",
+      "url": "https://npb.jp/bis/players/41345132.html"
+    },
+    "上川畑大悟": {
+      "reading": "かみかわばた・だいご",
+      "url": "https://npb.jp/bis/players/01505155.html"
+    },
+    "上林誠知": {
+      "reading": "うえばやし・せいじ",
+      "url": "https://npb.jp/bis/players/91395139.html"
+    },
+    "上沢直之": {
+      "reading": "うわさわ・なおゆき",
+      "url": "https://npb.jp/bis/players/51355135.html"
+    },
+    "上田大河": {
+      "reading": "うえだ・たいが",
+      "url": "https://npb.jp/bis/players/91395159.html"
+    },
+    "上田希由翔": {
+      "reading": "うえだ・きゅうと",
+      "url": "https://npb.jp/bis/players/71375159.html"
+    },
+    "上茶谷大河": {
+      "reading": "かみちゃたに・たいが",
+      "url": "https://npb.jp/bis/players/81585138.html"
+    },
+    "下川隼佑": {
+      "reading": "しもかわ・しゅんすけ",
+      "url": "https://npb.jp/bis/players/77575159.html"
+    },
+    "下村海翔": {
+      "reading": "しもむら・かいと",
+      "url": "https://npb.jp/bis/players/61965159.html"
+    },
+    "並木秀尊": {
+      "reading": "なみき・ひでたか",
+      "url": "https://npb.jp/bis/players/91695153.html"
+    },
+    "中山礼都": {
+      "reading": "なかやま・らいと",
+      "url": "https://npb.jp/bis/players/51655153.html"
+    },
+    "中島大輔": {
+      "reading": "なかしま・だいすけ",
+      "url": "https://npb.jp/bis/players/21425159.html"
+    },
+    "中川勇斗": {
+      "reading": "なかがわ・はやと",
+      "url": "https://npb.jp/bis/players/51455155.html"
+    },
+    "中川圭太": {
+      "reading": "なかがわ・けいた",
+      "url": "https://npb.jp/bis/players/51255138.html"
+    },
+    "中川皓太": {
+      "reading": "なかがわ・こうた",
+      "url": "https://npb.jp/bis/players/81285132.html"
+    },
+    "中川虎大": {
+      "reading": "なかがわ・こお",
+      "url": "https://npb.jp/bis/players/21225136.html"
+    },
+    "中川颯": {
+      "reading": "なかがわ・はやて",
+      "url": "https://npb.jp/bis/players/21425153.html"
+    },
+    "中村優斗": {
+      "reading": "なかむら・ゆうと",
+      "url": "https://npb.jp/bis/players/91695150.html"
+    },
+    "中村剛也": {
+      "reading": "なかむら・たけや",
+      "url": "https://npb.jp/bis/players/81085115.html"
+    },
+    "中村奨吾": {
+      "reading": "なかむら・しょうご",
+      "url": "https://npb.jp/bis/players/51455130.html"
+    },
+    "中村奨成": {
+      "reading": "なかむら・しょうせい",
+      "url": "https://npb.jp/bis/players/81285136.html"
+    },
+    "中村悠平": {
+      "reading": "なかむら・ゆうへい",
+      "url": "https://npb.jp/bis/players/51255118.html"
+    },
+    "中村晃": {
+      "reading": "なかむら・あきら",
+      "url": "https://npb.jp/bis/players/11215116.html"
+    },
+    "中村祐太": {
+      "reading": "なかむら・ゆうた",
+      "url": "https://npb.jp/bis/players/71075139.html"
+    },
+    "中村稔弥": {
+      "reading": "なかむら・としや",
+      "url": "https://npb.jp/bis/players/01205138.html"
+    },
+    "中森俊介": {
+      "reading": "なかもり・しゅんすけ",
+      "url": "https://npb.jp/bis/players/31635153.html"
+    },
+    "中西聖輝": {
+      "reading": "なかにし・まさき",
+      "url": "https://npb.jp/bis/players/51455152.html"
+    },
+    "中込陽翔": {
+      "reading": "なかごみ・はると",
+      "url": "https://npb.jp/bis/players/31635150.html"
+    },
+    "中野拓夢": {
+      "reading": "なかの・たくむ",
+      "url": "https://npb.jp/bis/players/41445153.html"
+    },
+    "中﨑翔太": {
+      "reading": "なかざき・しょうた",
+      "url": "https://npb.jp/bis/players/31235133.html"
+    },
+    "丸佳浩": {
+      "reading": "まる・よしひろ",
+      "url": "https://npb.jp/bis/players/21425116.html"
+    },
+    "丸山和郁": {
+      "reading": "まるやま・かずや",
+      "url": "https://npb.jp/bis/players/93195155.html"
+    },
+    "丸山翔大": {
+      "reading": "まるやま・しょうた",
+      "url": "https://npb.jp/bis/players/43145153.html"
+    },
+    "九谷瑠": {
+      "reading": "くたに・りゅう",
+      "url": "https://npb.jp/bis/players/71775152.html"
+    },
+    "九里亜蓮": {
+      "reading": "くり・あれん",
+      "url": "https://npb.jp/bis/players/71775139.html"
+    },
+    "二俣翔一": {
+      "reading": "ふたまた・しょういち",
+      "url": "https://npb.jp/bis/players/91895153.html"
+    },
+    "五十幡亮汰": {
+      "reading": "いそばた・りょうた",
+      "url": "https://npb.jp/bis/players/11315153.html"
+    },
+    "井上広大": {
+      "reading": "いのうえ・こうた",
+      "url": "https://npb.jp/bis/players/31335151.html"
+    },
+    "井上朋也": {
+      "reading": "いのうえ・ともや",
+      "url": "https://npb.jp/bis/players/01305153.html"
+    },
+    "井上温大": {
+      "reading": "いのうえ・はると",
+      "url": "https://npb.jp/bis/players/51355151.html"
+    },
+    "井上絢登": {
+      "reading": "いのうえ・けんと",
+      "url": "https://npb.jp/bis/players/31335159.html"
+    },
+    "京田陽太": {
+      "reading": "きょうだ・ようた",
+      "url": "https://npb.jp/bis/players/81585134.html"
+    },
+    "今宮健太": {
+      "reading": "いまみや・けんた",
+      "url": "https://npb.jp/bis/players/31335131.html"
+    },
+    "今川優馬": {
+      "reading": "いまがわ・ゆうま",
+      "url": "https://npb.jp/bis/players/21325153.html"
+    },
+    "今朝丸裕喜": {
+      "reading": "けさまる・ゆうき",
+      "url": "https://npb.jp/bis/players/31935150.html"
+    },
+    "今野龍太": {
+      "reading": "こんの・りゅうた",
+      "url": "https://npb.jp/bis/players/21725139.html"
+    },
+    "代木大和": {
+      "reading": "しろき・やまと",
+      "url": "https://npb.jp/bis/players/11015155.html"
+    },
+    "仲三優太": {
+      "reading": "なかみ・ゆうた",
+      "url": "https://npb.jp/bis/players/61465153.html"
+    },
+    "仲地礼亜": {
+      "reading": "なかち・れいあ",
+      "url": "https://npb.jp/bis/players/41245157.html"
+    },
+    "仲田侑仁": {
+      "reading": "なかだ・ゆうと",
+      "url": "https://npb.jp/bis/players/41445159.html"
+    },
+    "仲田慶介": {
+      "reading": "なかた・けいすけ",
+      "url": "https://npb.jp/bis/players/91495155.html"
+    },
+    "伊勢大夢": {
+      "reading": "いせ・ひろむ",
+      "url": "https://npb.jp/bis/players/41145151.html"
+    },
+    "伊原陵人": {
+      "reading": "いはら・たかと",
+      "url": "https://npb.jp/bis/players/71375150.html"
+    },
+    "伊藤優輔": {
+      "reading": "いとう・ゆうすけ",
+      "url": "https://npb.jp/bis/players/91395153.html"
+    },
+    "伊藤光": {
+      "reading": "いとう・ひかる",
+      "url": "https://npb.jp/bis/players/81185116.html"
+    },
+    "伊藤大海": {
+      "reading": "いとう・ひろみ",
+      "url": "https://npb.jp/bis/players/51355153.html"
+    },
+    "伊藤将司": {
+      "reading": "いとう・まさし",
+      "url": "https://npb.jp/bis/players/71375153.html"
+    },
+    "伊藤樹": {
+      "reading": "いとう・たつき",
+      "url": "https://npb.jp/bis/players/31335152.html"
+    },
+    "伊藤琉偉": {
+      "reading": "いとう・りゅうい",
+      "url": "https://npb.jp/bis/players/81185159.html"
+    },
+    "伊藤茉央": {
+      "reading": "いとう・まお",
+      "url": "https://npb.jp/bis/players/61165157.html"
+    },
+    "伊藤裕季也": {
+      "reading": "いとう・ゆきや",
+      "url": "https://npb.jp/bis/players/41145138.html"
+    },
+    "伏見寅威": {
+      "reading": "ふしみ・とらい",
+      "url": "https://npb.jp/bis/players/61065137.html"
+    },
+    "佐々木俊輔": {
+      "reading": "ささき・しゅんすけ",
+      "url": "https://npb.jp/bis/players/51955159.html"
+    },
+    "佐々木千隼": {
+      "reading": "ささき・ちはや",
+      "url": "https://npb.jp/bis/players/71975134.html"
+    },
+    "佐々木泰": {
+      "reading": "ささき・たい",
+      "url": "https://npb.jp/bis/players/11015150.html"
+    },
+    "佐藤一磨": {
+      "reading": "さとう・かずま",
+      "url": "https://npb.jp/bis/players/51055151.html"
+    },
+    "佐藤啓介": {
+      "reading": "さとう・けいすけ",
+      "url": "https://npb.jp/bis/players/71975159.html"
+    },
+    "佐藤太陽": {
+      "reading": "さとう・たいよう",
+      "url": "https://npb.jp/bis/players/51055150.html"
+    },
+    "佐藤柳之介": {
+      "reading": "さとう・りゅうのすけ",
+      "url": "https://npb.jp/bis/players/71075150.html"
+    },
+    "佐藤爽": {
+      "reading": "さとう・そう",
+      "url": "https://npb.jp/bis/players/31035150.html"
+    },
+    "佐藤直樹": {
+      "reading": "さとう・なおき",
+      "url": "https://npb.jp/bis/players/91095151.html"
+    },
+    "佐藤輝明": {
+      "reading": "さとう・てるあき",
+      "url": "https://npb.jp/bis/players/41045153.html"
+    },
+    "佐藤都志也": {
+      "reading": "さとう・としや",
+      "url": "https://npb.jp/bis/players/71075151.html"
+    },
+    "佐藤隼輔": {
+      "reading": "さとう・しゅんすけ",
+      "url": "https://npb.jp/bis/players/41945155.html"
+    },
+    "佐野大陽": {
+      "reading": "さの・たいよう",
+      "url": "https://npb.jp/bis/players/91095150.html"
+    },
+    "佐野恵太": {
+      "reading": "さの・けいた",
+      "url": "https://npb.jp/bis/players/91995134.html"
+    },
+    "元山飛優": {
+      "reading": "もとやま・ひゆう",
+      "url": "https://npb.jp/bis/players/33335153.html"
+    },
+    "入山海斗": {
+      "reading": "いりやま・かいと",
+      "url": "https://npb.jp/bis/players/31335157.html"
+    },
+    "入江大樹": {
+      "reading": "いりえ・だいき",
+      "url": "https://npb.jp/bis/players/41345153.html"
+    },
+    "入江大生": {
+      "reading": "いりえ・たいせい",
+      "url": "https://npb.jp/bis/players/61365153.html"
+    },
+    "八木彬": {
+      "reading": "やぎ・あきら",
+      "url": "https://npb.jp/bis/players/23325155.html"
+    },
+    "内山壮真": {
+      "reading": "うちやま・そうま",
+      "url": "https://npb.jp/bis/players/91595153.html"
+    },
+    "内星龍": {
+      "reading": "うち・せいりゅう",
+      "url": "https://npb.jp/bis/players/51555153.html"
+    },
+    "内藤鵬": {
+      "reading": "ないとう・ほう",
+      "url": "https://npb.jp/bis/players/91295157.html"
+    },
+    "冨士大和": {
+      "reading": "ふじ・やまと",
+      "url": "https://npb.jp/bis/players/91895150.html"
+    },
+    "冨士隼斗": {
+      "reading": "ふじ・はやと",
+      "url": "https://npb.jp/bis/players/01605152.html"
+    },
+    "則本昂大": {
+      "reading": "のりもと・たかひろ",
+      "url": "https://npb.jp/bis/players/51055137.html"
+    },
+    "前川右京": {
+      "reading": "まえがわ・うきょう",
+      "url": "https://npb.jp/bis/players/21825155.html"
+    },
+    "前川誠太": {
+      "reading": "まえかわ・せいた",
+      "url": "https://npb.jp/bis/players/41845155.html"
+    },
+    "前田健太": {
+      "reading": "まえだ・けんた",
+      "url": "https://npb.jp/bis/players/51655114.html"
+    },
+    "前田悠伍": {
+      "reading": "まえだ・ゆうご",
+      "url": "https://npb.jp/bis/players/13115159.html"
+    },
+    "前田純": {
+      "reading": "まえだ・じゅん",
+      "url": "https://npb.jp/bis/players/71875157.html"
+    },
+    "加治屋蓮": {
+      "reading": "かじや・れん",
+      "url": "https://npb.jp/bis/players/21525139.html"
+    },
+    "加藤匠馬": {
+      "reading": "かとう・たくま",
+      "url": "https://npb.jp/bis/players/41545130.html"
+    },
+    "加藤貴之": {
+      "reading": "かとう・たかゆき",
+      "url": "https://npb.jp/bis/players/41545132.html"
+    },
+    "加藤響": {
+      "reading": "かとう・ひびき",
+      "url": "https://npb.jp/bis/players/21525150.html"
+    },
+    "勝又温史": {
+      "reading": "かつまた・あつし",
+      "url": "https://npb.jp/bis/players/41545138.html"
+    },
+    "勝田成": {
+      "reading": "かつだ・なる",
+      "url": "https://npb.jp/bis/players/81585152.html"
+    },
+    "勝野昌慶": {
+      "reading": "かつの・あきよし",
+      "url": "https://npb.jp/bis/players/21525138.html"
+    },
+    "北山亘基": {
+      "reading": "きたやま・こうき",
+      "url": "https://npb.jp/bis/players/51755155.html"
+    },
+    "北村恵吾": {
+      "reading": "きたむら・けいご",
+      "url": "https://npb.jp/bis/players/01505157.html"
+    },
+    "北浦竜次": {
+      "reading": "きたうら・りゅうじ",
+      "url": "https://npb.jp/bis/players/01505136.html"
+    },
+    "又木鉄平": {
+      "reading": "またき・てっぺい",
+      "url": "https://npb.jp/bis/players/33135159.html"
+    },
+    "及川雅貴": {
+      "reading": "およかわ・まさき",
+      "url": "https://npb.jp/bis/players/91795151.html"
+    },
+    "友杉篤輝": {
+      "reading": "ともすぎ・あつき",
+      "url": "https://npb.jp/bis/players/71275157.html"
+    },
+    "古市尊": {
+      "reading": "ふるいち・たける",
+      "url": "https://npb.jp/bis/players/91895155.html"
+    },
+    "古林睿煬": {
+      "reading": "ぐーりん・るぇやん",
+      "url": "https://npb.jp/bis/players/93595150.html"
+    },
+    "古田島成龍": {
+      "reading": "こたじま・せいりゅう",
+      "url": "https://npb.jp/bis/players/41745159.html"
+    },
+    "古謝樹": {
+      "reading": "こじゃ・たつき",
+      "url": "https://npb.jp/bis/players/21725159.html"
+    },
+    "古賀優大": {
+      "reading": "こが・ゆうだい",
+      "url": "https://npb.jp/bis/players/01705134.html"
+    },
+    "古賀康誠": {
+      "reading": "こが・こうせい",
+      "url": "https://npb.jp/bis/players/31735157.html"
+    },
+    "古賀悠斗": {
+      "reading": "こが・ゆうと",
+      "url": "https://npb.jp/bis/players/81785155.html"
+    },
+    "吉川尚輝": {
+      "reading": "よしかわ・なおき",
+      "url": "https://npb.jp/bis/players/73375134.html"
+    },
+    "吉川悠斗": {
+      "reading": "よしかわ・ゆうと",
+      "url": "https://npb.jp/bis/players/83385157.html"
+    },
+    "吉村貢司郎": {
+      "reading": "よしむら・こうじろう",
+      "url": "https://npb.jp/bis/players/53555157.html"
+    },
+    "吉田聖弥": {
+      "reading": "よしだ・せいや",
+      "url": "https://npb.jp/bis/players/93395150.html"
+    },
+    "吉田賢吾": {
+      "reading": "よしだ・けんご",
+      "url": "https://npb.jp/bis/players/13515157.html"
+    },
+    "吉田輝星": {
+      "reading": "よしだ・こうせい",
+      "url": "https://npb.jp/bis/players/13115138.html"
+    },
+    "吉野光樹": {
+      "reading": "よしの・てるき",
+      "url": "https://npb.jp/bis/players/33535157.html"
+    },
+    "吉野創士": {
+      "reading": "よしの・そうし",
+      "url": "https://npb.jp/bis/players/43545155.html"
+    },
+    "名原典彦": {
+      "reading": "なばら・のりひこ",
+      "url": "https://npb.jp/bis/players/11415157.html"
+    },
+    "周東佑京": {
+      "reading": "しゅうとう・うきょう",
+      "url": "https://npb.jp/bis/players/21925136.html"
+    },
+    "和田康士朗": {
+      "reading": "わだ・こうしろう",
+      "url": "https://npb.jp/bis/players/33335136.html"
+    },
+    "唐川侑己": {
+      "reading": "からかわ・ゆうき",
+      "url": "https://npb.jp/bis/players/21525116.html"
+    },
+    "土田龍空": {
+      "reading": "つちだ・りゅうく",
+      "url": "https://npb.jp/bis/players/51455153.html"
+    },
+    "坂倉将吾": {
+      "reading": "さかくら・しょうご",
+      "url": "https://npb.jp/bis/players/11915134.html"
+    },
+    "坂本光士郎": {
+      "reading": "さかもと・こうしろう",
+      "url": "https://npb.jp/bis/players/41745138.html"
+    },
+    "坂本勇人": {
+      "reading": "さかもと・はやと",
+      "url": "https://npb.jp/bis/players/51955114.html"
+    },
+    "坂本裕哉": {
+      "reading": "さかもと・ゆうや",
+      "url": "https://npb.jp/bis/players/11015151.html"
+    },
+    "坂本誠志郎": {
+      "reading": "さかもと・せいしろう",
+      "url": "https://npb.jp/bis/players/11915132.html"
+    },
+    "堀内謙伍": {
+      "reading": "ほりうち・けんご",
+      "url": "https://npb.jp/bis/players/11815132.html"
+    },
+    "堀岡隼人": {
+      "reading": "ほりおか・はやと",
+      "url": "https://npb.jp/bis/players/71875134.html"
+    },
+    "堀柊那": {
+      "reading": "ほり・しゅうな",
+      "url": "https://npb.jp/bis/players/81885159.html"
+    },
+    "堀瑞輝": {
+      "reading": "ほり・みずき",
+      "url": "https://npb.jp/bis/players/51855134.html"
+    },
+    "堀田賢慎": {
+      "reading": "ほった・けんしん",
+      "url": "https://npb.jp/bis/players/21625151.html"
+    },
+    "堀越啓太": {
+      "reading": "ほりこし・けいた",
+      "url": "https://npb.jp/bis/players/31835152.html"
+    },
+    "塩見泰隆": {
+      "reading": "しおみ・やすたか",
+      "url": "https://npb.jp/bis/players/71975136.html"
+    },
+    "塹江敦哉": {
+      "reading": "ほりえ・あつや",
+      "url": "https://npb.jp/bis/players/21625130.html"
+    },
+    "増居翔太": {
+      "reading": "ますい・しょうた",
+      "url": "https://npb.jp/bis/players/01805152.html"
+    },
+    "増田珠": {
+      "reading": "ますだ・しゅう",
+      "url": "https://npb.jp/bis/players/11815136.html"
+    },
+    "増田陸": {
+      "reading": "ますだ・りく",
+      "url": "https://npb.jp/bis/players/01605138.html"
+    },
+    "外崎修汰": {
+      "reading": "とのさき・しゅうた",
+      "url": "https://npb.jp/bis/players/41245130.html"
+    },
+    "大内誠弥": {
+      "reading": "おおうち・せいや",
+      "url": "https://npb.jp/bis/players/41345159.html"
+    },
+    "大城卓三": {
+      "reading": "おおしろ・たくみ",
+      "url": "https://npb.jp/bis/players/21325136.html"
+    },
+    "大城滉二": {
+      "reading": "おおしろ・こうじ",
+      "url": "https://npb.jp/bis/players/11515132.html"
+    },
+    "大塚瑠晏": {
+      "reading": "おおつか・るあん",
+      "url": "https://npb.jp/bis/players/11515152.html"
+    },
+    "大山凌": {
+      "reading": "おおやま・りょう",
+      "url": "https://npb.jp/bis/players/11515159.html"
+    },
+    "大山悠輔": {
+      "reading": "おおやま・ゆうすけ",
+      "url": "https://npb.jp/bis/players/21325134.html"
+    },
+    "大島洋平": {
+      "reading": "おおしま・ようへい",
+      "url": "https://npb.jp/bis/players/01305131.html"
+    },
+    "大川慈英": {
+      "reading": "おおかわ・じぇい",
+      "url": "https://npb.jp/bis/players/61365152.html"
+    },
+    "大江竜聖": {
+      "reading": "おおえ・りゅうせい",
+      "url": "https://npb.jp/bis/players/71375134.html"
+    },
+    "大津亮介": {
+      "reading": "おおつ・りょうすけ",
+      "url": "https://npb.jp/bis/players/01305157.html"
+    },
+    "大瀬良大地": {
+      "reading": "おおせら・だいち",
+      "url": "https://npb.jp/bis/players/61365139.html"
+    },
+    "大盛穂": {
+      "reading": "おおもり・みのる",
+      "url": "https://npb.jp/bis/players/21325138.html"
+    },
+    "大竹耕太郎": {
+      "reading": "おおたけ・こうたろう",
+      "url": "https://npb.jp/bis/players/41345136.html"
+    },
+    "大竹風雅": {
+      "reading": "おおたけ・ふうが",
+      "url": "https://npb.jp/bis/players/21325155.html"
+    },
+    "大西広樹": {
+      "reading": "おおにし・ひろき",
+      "url": "https://npb.jp/bis/players/41545151.html"
+    },
+    "大道温貴": {
+      "reading": "おおみち・はるき",
+      "url": "https://npb.jp/bis/players/41545153.html"
+    },
+    "大野稼頭央": {
+      "reading": "おおの・かずお",
+      "url": "https://npb.jp/bis/players/21325157.html"
+    },
+    "大野雄大": {
+      "reading": "おおの・ゆうだい",
+      "url": "https://npb.jp/bis/players/11515133.html"
+    },
+    "大関友久": {
+      "reading": "おおぜき・ともひさ",
+      "url": "https://npb.jp/bis/players/01505151.html"
+    },
+    "太田光": {
+      "reading": "おおた・ひかる",
+      "url": "https://npb.jp/bis/players/71375138.html"
+    },
+    "太田椋": {
+      "reading": "おおた・りょう",
+      "url": "https://npb.jp/bis/players/91395138.html"
+    },
+    "奈良間大己": {
+      "reading": "ならま・たいき",
+      "url": "https://npb.jp/bis/players/31435157.html"
+    },
+    "奥川恭伸": {
+      "reading": "おくがわ・やすのぶ",
+      "url": "https://npb.jp/bis/players/31735151.html"
+    },
+    "孫易磊": {
+      "reading": "すん・いーれい",
+      "url": "https://npb.jp/bis/players/83785159.html"
+    },
+    "安田尚憲": {
+      "reading": "やすだ・ひさのり",
+      "url": "https://npb.jp/bis/players/81885136.html"
+    },
+    "宋家豪": {
+      "reading": "そん・ちゃーほう",
+      "url": "https://npb.jp/bis/players/73575132.html"
+    },
+    "宗佑磨": {
+      "reading": "むね・ゆうま",
+      "url": "https://npb.jp/bis/players/11815130.html"
+    },
+    "宗山塁": {
+      "reading": "むねやま・るい",
+      "url": "https://npb.jp/bis/players/53155150.html"
+    },
+    "宜保翔": {
+      "reading": "ぎぼ・しょう",
+      "url": "https://npb.jp/bis/players/51755138.html"
+    },
+    "宮下朝陽": {
+      "reading": "みやした・あさひ",
+      "url": "https://npb.jp/bis/players/53155152.html"
+    },
+    "宮内春輝": {
+      "reading": "みやうち・はるき",
+      "url": "https://npb.jp/bis/players/53155157.html"
+    },
+    "宮原駿介": {
+      "reading": "みやはら・しゅんすけ",
+      "url": "https://npb.jp/bis/players/13115150.html"
+    },
+    "宮國凌空": {
+      "reading": "みやぐに・りく",
+      "url": "https://npb.jp/bis/players/63165159.html"
+    },
+    "宮城大弥": {
+      "reading": "みやぎ・ひろや",
+      "url": "https://npb.jp/bis/players/71875151.html"
+    },
+    "宮城滝太": {
+      "reading": "みやぎ・だいた",
+      "url": "https://npb.jp/bis/players/51855138.html"
+    },
+    "宮崎一樹": {
+      "reading": "みやざき・かずき",
+      "url": "https://npb.jp/bis/players/83185159.html"
+    },
+    "宮崎竜成": {
+      "reading": "みやざき・りゅうせい",
+      "url": "https://npb.jp/bis/players/81885150.html"
+    },
+    "宮本丈": {
+      "reading": "みやもと・たけし",
+      "url": "https://npb.jp/bis/players/01805136.html"
+    },
+    "宮西尚生": {
+      "reading": "みやにし・なおき",
+      "url": "https://npb.jp/bis/players/41445116.html"
+    },
+    "宮﨑敏郎": {
+      "reading": "みやざき・としろう",
+      "url": "https://npb.jp/bis/players/51455137.html"
+    },
+    "宮﨑颯": {
+      "reading": "みやざき・はやと",
+      "url": "https://npb.jp/bis/players/73175157.html"
+    },
+    "富山凌雅": {
+      "reading": "とみやま・りょうが",
+      "url": "https://npb.jp/bis/players/61065138.html"
+    },
+    "富田蓮": {
+      "reading": "とみだ・れん",
+      "url": "https://npb.jp/bis/players/51255157.html"
+    },
+    "寺地隆成": {
+      "reading": "てらち・りゅうせい",
+      "url": "https://npb.jp/bis/players/51455159.html"
+    },
+    "寺西成騎": {
+      "reading": "てらにし・なるき",
+      "url": "https://npb.jp/bis/players/61465150.html"
+    },
+    "小園健太": {
+      "reading": "こぞの・けんた",
+      "url": "https://npb.jp/bis/players/31935155.html"
+    },
+    "小園海斗": {
+      "reading": "こぞの・かいと",
+      "url": "https://npb.jp/bis/players/01705138.html"
+    },
+    "小島和哉": {
+      "reading": "おじま・かずや",
+      "url": "https://npb.jp/bis/players/11515138.html"
+    },
+    "小島大河": {
+      "reading": "こじま・たいが",
+      "url": "https://npb.jp/bis/players/41745152.html"
+    },
+    "小川泰弘": {
+      "reading": "おがわ・やすひろ",
+      "url": "https://npb.jp/bis/players/11515137.html"
+    },
+    "小川龍成": {
+      "reading": "おがわ・りゅうせい",
+      "url": "https://npb.jp/bis/players/11715153.html"
+    },
+    "小幡竜平": {
+      "reading": "おばた・りゅうへい",
+      "url": "https://npb.jp/bis/players/31535138.html"
+    },
+    "小林樹斗": {
+      "reading": "こばやし・たつと",
+      "url": "https://npb.jp/bis/players/61965153.html"
+    },
+    "小森航大郎": {
+      "reading": "こもり・こうたろう",
+      "url": "https://npb.jp/bis/players/51955155.html"
+    },
+    "小深田大翔": {
+      "reading": "こぶかた・ひろと",
+      "url": "https://npb.jp/bis/players/61965151.html"
+    },
+    "小澤怜史": {
+      "reading": "こざわ・れいじ",
+      "url": "https://npb.jp/bis/players/01705132.html"
+    },
+    "小濱佑斗": {
+      "reading": "こはま・ゆうと",
+      "url": "https://npb.jp/bis/players/61765152.html"
+    },
+    "小田康一郎": {
+      "reading": "おだ・こういちろう",
+      "url": "https://npb.jp/bis/players/41545152.html"
+    },
+    "小笠原慎之介": {
+      "reading": "おがさわら・しんのすけ",
+      "url": "https://npb.jp/bis/players/71575132.html"
+    },
+    "小郷裕哉": {
+      "reading": "おごう・ゆうや",
+      "url": "https://npb.jp/bis/players/81385138.html"
+    },
+    "小野寺暖": {
+      "reading": "おのでら・だん",
+      "url": "https://npb.jp/bis/players/71775151.html"
+    },
+    "小野郁": {
+      "reading": "おの・ふみや",
+      "url": "https://npb.jp/bis/players/51555130.html"
+    },
+    "尾形崇斗": {
+      "reading": "おがた・しゅうと",
+      "url": "https://npb.jp/bis/players/61365136.html"
+    },
+    "山中稜真": {
+      "reading": "やまなか・りょうま",
+      "url": "https://npb.jp/bis/players/33335150.html"
+    },
+    "山口廉王": {
+      "reading": "やまぐち・れお",
+      "url": "https://npb.jp/bis/players/83185150.html"
+    },
+    "山口航輝": {
+      "reading": "やまぐち・こうき",
+      "url": "https://npb.jp/bis/players/91895138.html"
+    },
+    "山城京平": {
+      "reading": "やましろ・きょうへい",
+      "url": "https://npb.jp/bis/players/43145152.html"
+    },
+    "山岡泰輔": {
+      "reading": "やまおか・たいすけ",
+      "url": "https://npb.jp/bis/players/83185134.html"
+    },
+    "山川穂高": {
+      "reading": "やまかわ・ほたか",
+      "url": "https://npb.jp/bis/players/21425139.html"
+    },
+    "山本大斗": {
+      "reading": "やまもと・だいと",
+      "url": "https://npb.jp/bis/players/33535153.html"
+    },
+    "山本恵大": {
+      "reading": "やまもと・けいた",
+      "url": "https://npb.jp/bis/players/93595155.html"
+    },
+    "山本拓実": {
+      "reading": "やまもと・たくみ",
+      "url": "https://npb.jp/bis/players/03105136.html"
+    },
+    "山本泰寛": {
+      "reading": "やまもと・やすひろ",
+      "url": "https://npb.jp/bis/players/93195132.html"
+    },
+    "山本祐大": {
+      "reading": "やまもと・ゆうだい",
+      "url": "https://npb.jp/bis/players/23125136.html"
+    },
+    "山村崇嘉": {
+      "reading": "やまむら・たかよし",
+      "url": "https://npb.jp/bis/players/83385153.html"
+    },
+    "山瀬慎之助": {
+      "reading": "やませ・しんのすけ",
+      "url": "https://npb.jp/bis/players/03105151.html"
+    },
+    "山田修義": {
+      "reading": "やまだ・のぶよし",
+      "url": "https://npb.jp/bis/players/61465131.html"
+    },
+    "山田哲人": {
+      "reading": "やまだ・てつと",
+      "url": "https://npb.jp/bis/players/91895133.html"
+    },
+    "山田脩也": {
+      "reading": "やまだ・しゅうや",
+      "url": "https://npb.jp/bis/players/63365159.html"
+    },
+    "山田陽翔": {
+      "reading": "やまだ・はると",
+      "url": "https://npb.jp/bis/players/43345157.html"
+    },
+    "山田龍聖": {
+      "reading": "やまだ・りゅうせい",
+      "url": "https://npb.jp/bis/players/53555155.html"
+    },
+    "山縣秀": {
+      "reading": "やまがた・しゅう",
+      "url": "https://npb.jp/bis/players/63165150.html"
+    },
+    "山野太一": {
+      "reading": "やまの・たいち",
+      "url": "https://npb.jp/bis/players/63365153.html"
+    },
+    "山野辺翔": {
+      "reading": "やまのべ・かける",
+      "url": "https://npb.jp/bis/players/21825138.html"
+    },
+    "山﨑伊織": {
+      "reading": "やまさき・いおり",
+      "url": "https://npb.jp/bis/players/03305153.html"
+    },
+    "山﨑剛": {
+      "reading": "やまさき・つよし",
+      "url": "https://npb.jp/bis/players/73175136.html"
+    },
+    "山﨑康晃": {
+      "reading": "やまさき・やすあき",
+      "url": "https://npb.jp/bis/players/41845130.html"
+    },
+    "山﨑福也": {
+      "reading": "やまさき・さちや",
+      "url": "https://npb.jp/bis/players/21825130.html"
+    },
+    "山﨑颯一郎": {
+      "reading": "やまざき・そういちろう",
+      "url": "https://npb.jp/bis/players/33335134.html"
+    },
+    "岡城快生": {
+      "reading": "おかしろ・かいせい",
+      "url": "https://npb.jp/bis/players/91595152.html"
+    },
+    "岡大海": {
+      "reading": "おか・ひろみ",
+      "url": "https://npb.jp/bis/players/11515139.html"
+    },
+    "岡本駿": {
+      "reading": "おかもと・しゅん",
+      "url": "https://npb.jp/bis/players/91595150.html"
+    },
+    "岡村了樹": {
+      "reading": "おかむら・りょうじゅ",
+      "url": "https://npb.jp/bis/players/01505152.html"
+    },
+    "岡林勇希": {
+      "reading": "おかばやし・ゆうき",
+      "url": "https://npb.jp/bis/players/81585151.html"
+    },
+    "岡田悠希": {
+      "reading": "おかだ・ゆうき",
+      "url": "https://npb.jp/bis/players/81385155.html"
+    },
+    "岡留英貴": {
+      "reading": "おかどめ・ひでたか",
+      "url": "https://npb.jp/bis/players/11515155.html"
+    },
+    "岩井俊介": {
+      "reading": "いわい・しゅんすけ",
+      "url": "https://npb.jp/bis/players/51355159.html"
+    },
+    "岩城颯空": {
+      "reading": "いわき・はくあ",
+      "url": "https://npb.jp/bis/players/91395152.html"
+    },
+    "岩崎優": {
+      "reading": "いわざき・すぐる",
+      "url": "https://npb.jp/bis/players/31335139.html"
+    },
+    "岩嵜翔": {
+      "reading": "いわさき・しょう",
+      "url": "https://npb.jp/bis/players/31335116.html"
+    },
+    "岩田将貴": {
+      "reading": "いわた・まさき",
+      "url": "https://npb.jp/bis/players/81385153.html"
+    },
+    "岩田幸宏": {
+      "reading": "いわた・ゆきひろ",
+      "url": "https://npb.jp/bis/players/51355155.html"
+    },
+    "岩貞祐太": {
+      "reading": "いわさだ・ゆうた",
+      "url": "https://npb.jp/bis/players/51355139.html"
+    },
+    "岸孝之": {
+      "reading": "きし・たかゆき",
+      "url": "https://npb.jp/bis/players/91795114.html"
+    },
+    "岸潤一郎": {
+      "reading": "きし・じゅんいちろう",
+      "url": "https://npb.jp/bis/players/51955151.html"
+    },
+    "岸田行倫": {
+      "reading": "きしだ・ゆきのり",
+      "url": "https://npb.jp/bis/players/91595136.html"
+    },
+    "島内颯太郎": {
+      "reading": "しまうち・そうたろう",
+      "url": "https://npb.jp/bis/players/31935138.html"
+    },
+    "島本浩也": {
+      "reading": "しまもと・ひろや",
+      "url": "https://npb.jp/bis/players/51055133.html"
+    },
+    "島田海吏": {
+      "reading": "しまだ・かいり",
+      "url": "https://npb.jp/bis/players/91995136.html"
+    },
+    "島田舜也": {
+      "reading": "しまだ・しゅんや",
+      "url": "https://npb.jp/bis/players/11015152.html"
+    },
+    "嶋村麟士朗": {
+      "reading": "しまむら・りんしろう",
+      "url": "https://npb.jp/bis/players/31235150.html"
+    },
+    "川村友斗": {
+      "reading": "かわむら・ゆうと",
+      "url": "https://npb.jp/bis/players/11715155.html"
+    },
+    "川瀬堅斗": {
+      "reading": "かわせ・けんと",
+      "url": "https://npb.jp/bis/players/41745153.html"
+    },
+    "川瀬晃": {
+      "reading": "かわせ・ひかる",
+      "url": "https://npb.jp/bis/players/11715132.html"
+    },
+    "工藤泰己": {
+      "reading": "くどう・たいき",
+      "url": "https://npb.jp/bis/players/91795152.html"
+    },
+    "工藤泰成": {
+      "reading": "くどう・たいせい",
+      "url": "https://npb.jp/bis/players/81785150.html"
+    },
+    "常廣羽也斗": {
+      "reading": "つねひろ・はやと",
+      "url": "https://npb.jp/bis/players/31435159.html"
+    },
+    "常谷拓輝": {
+      "reading": "つねや・ひろき",
+      "url": "https://npb.jp/bis/players/41245152.html"
+    },
+    "平内龍太": {
+      "reading": "へいない・りゅうた",
+      "url": "https://npb.jp/bis/players/21825153.html"
+    },
+    "平山功太": {
+      "reading": "ひらやま・こうた",
+      "url": "https://npb.jp/bis/players/41645159.html"
+    },
+    "平川蓮": {
+      "reading": "ひらかわ・れん",
+      "url": "https://npb.jp/bis/players/71675152.html"
+    },
+    "平沢大河": {
+      "reading": "ひらさわ・たいが",
+      "url": "https://npb.jp/bis/players/91695132.html"
+    },
+    "平沼翔太": {
+      "reading": "ひらぬま・しょうた",
+      "url": "https://npb.jp/bis/players/01605132.html"
+    },
+    "平良拳太郎": {
+      "reading": "たいら・けんたろう",
+      "url": "https://npb.jp/bis/players/01905139.html"
+    },
+    "平良海馬": {
+      "reading": "たいら・かいま",
+      "url": "https://npb.jp/bis/players/31035136.html"
+    },
+    "平良竜哉": {
+      "reading": "たいら・りゅうや",
+      "url": "https://npb.jp/bis/players/11015157.html"
+    },
+    "平野佳寿": {
+      "reading": "ひらの・よしひさ",
+      "url": "https://npb.jp/bis/players/81285112.html"
+    },
+    "庄司陽斗": {
+      "reading": "しょうじ・はると",
+      "url": "https://npb.jp/bis/players/81985159.html"
+    },
+    "庄子雄大": {
+      "reading": "しょうじ・ゆうだい",
+      "url": "https://npb.jp/bis/players/01205150.html"
+    },
+    "床田寛樹": {
+      "reading": "とこだ・ひろき",
+      "url": "https://npb.jp/bis/players/11415134.html"
+    },
+    "度会隆輝": {
+      "reading": "わたらい・りゅうき",
+      "url": "https://npb.jp/bis/players/33535159.html"
+    },
+    "廣岡大志": {
+      "reading": "ひろおか・たいし",
+      "url": "https://npb.jp/bis/players/21625132.html"
+    },
+    "廣池康志郎": {
+      "reading": "ひろいけ・こうしろう",
+      "url": "https://npb.jp/bis/players/81685150.html"
+    },
+    "廣澤優": {
+      "reading": "ひろさわ・ゆう",
+      "url": "https://npb.jp/bis/players/11815150.html"
+    },
+    "廣瀨隆太": {
+      "reading": "ひろせ・りゅうた",
+      "url": "https://npb.jp/bis/players/61665159.html"
+    },
+    "廣畑敦也": {
+      "reading": "ひろはた・あつや",
+      "url": "https://npb.jp/bis/players/41645155.html"
+    },
+    "徐若熙": {
+      "reading": "しゅー・るおしー",
+      "url": "https://npb.jp/bis/players/23525152.html"
+    },
+    "成瀬脩人": {
+      "reading": "なるせ・しゅうと",
+      "url": "https://npb.jp/bis/players/91495152.html"
+    },
+    "成田晴風": {
+      "reading": "なりた・はるせ",
+      "url": "https://npb.jp/bis/players/81485159.html"
+    },
+    "戸柱恭孝": {
+      "reading": "とばしら・やすたか",
+      "url": "https://npb.jp/bis/players/41245132.html"
+    },
+    "戸郷翔征": {
+      "reading": "とごう・しょうせい",
+      "url": "https://npb.jp/bis/players/41045138.html"
+    },
+    "才木浩人": {
+      "reading": "さいき・ひろと",
+      "url": "https://npb.jp/bis/players/41745134.html"
+    },
+    "才木海翔": {
+      "reading": "さいき・かいと",
+      "url": "https://npb.jp/bis/players/21725157.html"
+    },
+    "持丸泰輝": {
+      "reading": "もちまる・たいき",
+      "url": "https://npb.jp/bis/players/81885151.html"
+    },
+    "斉藤優汰": {
+      "reading": "さいとう・ゆうた",
+      "url": "https://npb.jp/bis/players/61765157.html"
+    },
+    "新保茉良": {
+      "reading": "しんぽ・まお",
+      "url": "https://npb.jp/bis/players/91095152.html"
+    },
+    "日當直喜": {
+      "reading": "ひなた・なおき",
+      "url": "https://npb.jp/bis/players/01605159.html"
+    },
+    "早川太貴": {
+      "reading": "はやかわ・だいき",
+      "url": "https://npb.jp/bis/players/57955159.html"
+    },
+    "早川隆久": {
+      "reading": "はやかわ・たかひさ",
+      "url": "https://npb.jp/bis/players/31835153.html"
+    },
+    "明瀬諒介": {
+      "reading": "みょうせ・りょうすけ",
+      "url": "https://npb.jp/bis/players/53355159.html"
+    },
+    "星知弥": {
+      "reading": "ほし・ともや",
+      "url": "https://npb.jp/bis/players/11815134.html"
+    },
+    "曽谷龍平": {
+      "reading": "そたに・りゅうへい",
+      "url": "https://npb.jp/bis/players/81985157.html"
+    },
+    "有原航平": {
+      "reading": "ありはら・こうへい",
+      "url": "https://npb.jp/bis/players/51155130.html"
+    },
+    "有薗直輝": {
+      "reading": "ありぞの・なおき",
+      "url": "https://npb.jp/bis/players/01105155.html"
+    },
+    "木下拓哉": {
+      "reading": "きのした・たくや",
+      "url": "https://npb.jp/bis/players/31735132.html"
+    },
+    "木下里都": {
+      "reading": "きのした・りと",
+      "url": "https://npb.jp/bis/players/41745150.html"
+    },
+    "木村優人": {
+      "reading": "きむら・ゆうと",
+      "url": "https://npb.jp/bis/players/71775159.html"
+    },
+    "木村光": {
+      "reading": "きむら・ひかる",
+      "url": "https://npb.jp/bis/players/41545157.html"
+    },
+    "木浪聖也": {
+      "reading": "きなみ・せいや",
+      "url": "https://npb.jp/bis/players/31735138.html"
+    },
+    "木澤尚文": {
+      "reading": "きざわ・なおふみ",
+      "url": "https://npb.jp/bis/players/11915153.html"
+    },
+    "末包昇大": {
+      "reading": "すえかね・しょうた",
+      "url": "https://npb.jp/bis/players/51055155.html"
+    },
+    "本田仁海": {
+      "reading": "ほんだ・ひとみ",
+      "url": "https://npb.jp/bis/players/61665136.html"
+    },
+    "杉山一樹": {
+      "reading": "すぎやま・かずき",
+      "url": "https://npb.jp/bis/players/91995138.html"
+    },
+    "杉山遙希": {
+      "reading": "すぎやま・はるき",
+      "url": "https://npb.jp/bis/players/91095159.html"
+    },
+    "杉本裕太郎": {
+      "reading": "すぎもと・ゆうたろう",
+      "url": "https://npb.jp/bis/players/61965132.html"
+    },
+    "杉浦稔大": {
+      "reading": "すぎうら・としひろ",
+      "url": "https://npb.jp/bis/players/61765139.html"
+    },
+    "杉澤龍": {
+      "reading": "すぎさわ・りゅう",
+      "url": "https://npb.jp/bis/players/61965157.html"
+    },
+    "杉田健": {
+      "reading": "すぎた・たける",
+      "url": "https://npb.jp/bis/players/51055159.html"
+    },
+    "村上泰斗": {
+      "reading": "むらかみ・たいと",
+      "url": "https://npb.jp/bis/players/73175150.html"
+    },
+    "村上頌樹": {
+      "reading": "むらかみ・しょうき",
+      "url": "https://npb.jp/bis/players/13315153.html"
+    },
+    "村松開人": {
+      "reading": "むらまつ・かいと",
+      "url": "https://npb.jp/bis/players/03105157.html"
+    },
+    "村林一輝": {
+      "reading": "むらばやし・いつき",
+      "url": "https://npb.jp/bis/players/41845132.html"
+    },
+    "村田怜音": {
+      "reading": "むらた・れおん",
+      "url": "https://npb.jp/bis/players/93395159.html"
+    },
+    "来田涼斗": {
+      "reading": "きた・りょうと",
+      "url": "https://npb.jp/bis/players/51955153.html"
+    },
+    "東克樹": {
+      "reading": "あずま・かつき",
+      "url": "https://npb.jp/bis/players/51155136.html"
+    },
+    "東妻勇輔": {
+      "reading": "あづま・ゆうすけ",
+      "url": "https://npb.jp/bis/players/31135138.html"
+    },
+    "東山玲士": {
+      "reading": "ひがしやま・れいじ",
+      "url": "https://npb.jp/bis/players/61665150.html"
+    },
+    "東松快征": {
+      "reading": "とうまつ・かいせい",
+      "url": "https://npb.jp/bis/players/71475159.html"
+    },
+    "松下歩叶": {
+      "reading": "まつした・あゆと",
+      "url": "https://npb.jp/bis/players/61865152.html"
+    },
+    "松尾汐恩": {
+      "reading": "まつお・しおん",
+      "url": "https://npb.jp/bis/players/21825157.html"
+    },
+    "松山晋也": {
+      "reading": "まつやま・しんや",
+      "url": "https://npb.jp/bis/players/61865157.html"
+    },
+    "松岡洸希": {
+      "reading": "まつおか・こうき",
+      "url": "https://npb.jp/bis/players/61665151.html"
+    },
+    "松川虎生": {
+      "reading": "まつかわ・こう",
+      "url": "https://npb.jp/bis/players/53155155.html"
+    },
+    "松木平優太": {
+      "reading": "まつきひら・ゆうた",
+      "url": "https://npb.jp/bis/players/73175153.html"
+    },
+    "松本健吾": {
+      "reading": "まつもと・けんご",
+      "url": "https://npb.jp/bis/players/03105159.html"
+    },
+    "松本凌人": {
+      "reading": "まつもと・りょうと",
+      "url": "https://npb.jp/bis/players/23125159.html"
+    },
+    "松本剛": {
+      "reading": "まつもと・ごう",
+      "url": "https://npb.jp/bis/players/21625135.html"
+    },
+    "松本晴": {
+      "reading": "まつもと・はる",
+      "url": "https://npb.jp/bis/players/41845157.html"
+    },
+    "松本直樹": {
+      "reading": "まつもと・なおき",
+      "url": "https://npb.jp/bis/players/51855136.html"
+    },
+    "松本竜也": {
+      "reading": "まつもと・りゅうや",
+      "url": "https://npb.jp/bis/players/73175155.html"
+    },
+    "松本航": {
+      "reading": "まつもと・わたる",
+      "url": "https://npb.jp/bis/players/81685138.html"
+    },
+    "松本裕樹": {
+      "reading": "まつもと・ゆうき",
+      "url": "https://npb.jp/bis/players/61665130.html"
+    },
+    "松浦慶斗": {
+      "reading": "まつうら・けいと",
+      "url": "https://npb.jp/bis/players/33135155.html"
+    },
+    "松葉貴大": {
+      "reading": "まつば・たかひろ",
+      "url": "https://npb.jp/bis/players/21225137.html"
+    },
+    "板山祐太郎": {
+      "reading": "いたやま・ゆうたろう",
+      "url": "https://npb.jp/bis/players/91395132.html"
+    },
+    "林安可": {
+      "reading": "りん・あんこー",
+      "url": "https://npb.jp/bis/players/33935152.html"
+    },
+    "林晃汰": {
+      "reading": "はやし・こうた",
+      "url": "https://npb.jp/bis/players/01405138.html"
+    },
+    "林琢真": {
+      "reading": "はやし・たくま",
+      "url": "https://npb.jp/bis/players/91695157.html"
+    },
+    "柘植世那": {
+      "reading": "つげ・せな",
+      "url": "https://npb.jp/bis/players/61265151.html"
+    },
+    "柳川大晟": {
+      "reading": "やながわ・たいせい",
+      "url": "https://npb.jp/bis/players/63365155.html"
+    },
+    "柳田悠岐": {
+      "reading": "やなぎた・ゆうき",
+      "url": "https://npb.jp/bis/players/31835133.html"
+    },
+    "柳町達": {
+      "reading": "やなぎまち・たつる",
+      "url": "https://npb.jp/bis/players/73175151.html"
+    },
+    "柳裕也": {
+      "reading": "やなぎ・ゆうや",
+      "url": "https://npb.jp/bis/players/63165134.html"
+    },
+    "柴田大地": {
+      "reading": "しばた・だいち",
+      "url": "https://npb.jp/bis/players/81985155.html"
+    },
+    "柴田獅子": {
+      "reading": "しばた・れお",
+      "url": "https://npb.jp/bis/players/81085150.html"
+    },
+    "柴田竜拓": {
+      "reading": "しばた・たつひろ",
+      "url": "https://npb.jp/bis/players/41945132.html"
+    },
+    "栗原陵矢": {
+      "reading": "くりはら・りょうや",
+      "url": "https://npb.jp/bis/players/01705130.html"
+    },
+    "栗林良吏": {
+      "reading": "くりばやし・りょうじ",
+      "url": "https://npb.jp/bis/players/91995153.html"
+    },
+    "根尾昂": {
+      "reading": "ねお・あきら",
+      "url": "https://npb.jp/bis/players/81285138.html"
+    },
+    "桐敷拓馬": {
+      "reading": "きりしき・たくま",
+      "url": "https://npb.jp/bis/players/01705155.html"
+    },
+    "桑原将志": {
+      "reading": "くわはら・まさゆき",
+      "url": "https://npb.jp/bis/players/51755135.html"
+    },
+    "梅野隆太郎": {
+      "reading": "うめの・りゅうたろう",
+      "url": "https://npb.jp/bis/players/21325139.html"
+    },
+    "梅野雄吾": {
+      "reading": "うめの・ゆうご",
+      "url": "https://npb.jp/bis/players/51355134.html"
+    },
+    "梶原昂希": {
+      "reading": "かじわら・こうき",
+      "url": "https://npb.jp/bis/players/51555155.html"
+    },
+    "森下暢仁": {
+      "reading": "もりした・まさと",
+      "url": "https://npb.jp/bis/players/53155151.html"
+    },
+    "森下翔太": {
+      "reading": "もりした・しょうた",
+      "url": "https://npb.jp/bis/players/43145157.html"
+    },
+    "森博人": {
+      "reading": "もり・ひろと",
+      "url": "https://npb.jp/bis/players/53355153.html"
+    },
+    "森友哉": {
+      "reading": "もり・ともや",
+      "url": "https://npb.jp/bis/players/91495139.html"
+    },
+    "森敬斗": {
+      "reading": "もり・けいと",
+      "url": "https://npb.jp/bis/players/33135151.html"
+    },
+    "森浦大輔": {
+      "reading": "もりうら・だいすけ",
+      "url": "https://npb.jp/bis/players/73375153.html"
+    },
+    "森田駿哉": {
+      "reading": "もりた・しゅんや",
+      "url": "https://npb.jp/bis/players/43345159.html"
+    },
+    "森翔平": {
+      "reading": "もり・しょうへい",
+      "url": "https://npb.jp/bis/players/93395155.html"
+    },
+    "森脇亮介": {
+      "reading": "もりわき・りょうすけ",
+      "url": "https://npb.jp/bis/players/71875138.html"
+    },
+    "森遼大朗": {
+      "reading": "もり・りょうたろう",
+      "url": "https://npb.jp/bis/players/61865136.html"
+    },
+    "森駿太": {
+      "reading": "もり・しゅんた",
+      "url": "https://npb.jp/bis/players/03105150.html"
+    },
+    "椋木蓮": {
+      "reading": "むくのき・れん",
+      "url": "https://npb.jp/bis/players/33335155.html"
+    },
+    "椎葉剛": {
+      "reading": "しいば・つよし",
+      "url": "https://npb.jp/bis/players/21925159.html"
+    },
+    "権田琉成": {
+      "reading": "ごんだ・りゅうせい",
+      "url": "https://npb.jp/bis/players/61765159.html"
+    },
+    "横山楓": {
+      "reading": "よこやま・かえで",
+      "url": "https://npb.jp/bis/players/03505155.html"
+    },
+    "横山聖哉": {
+      "reading": "よこやま・せいや",
+      "url": "https://npb.jp/bis/players/83385159.html"
+    },
+    "横山陸人": {
+      "reading": "よこやま・りくと",
+      "url": "https://npb.jp/bis/players/23125151.html"
+    },
+    "横田蒼和": {
+      "reading": "よこた・そうわ",
+      "url": "https://npb.jp/bis/players/83185152.html"
+    },
+    "橋本侑樹": {
+      "reading": "はしもと・ゆうき",
+      "url": "https://npb.jp/bis/players/21425151.html"
+    },
+    "橋本星哉": {
+      "reading": "はしもと・せいや",
+      "url": "https://npb.jp/bis/players/11615157.html"
+    },
+    "橋本達弥": {
+      "reading": "はしもと・たつや",
+      "url": "https://npb.jp/bis/players/31635157.html"
+    },
+    "櫻井ユウヤ": {
+      "reading": "さくらい・ゆうや",
+      "url": "https://npb.jp/bis/players/01905152.html"
+    },
+    "櫻井頼之介": {
+      "reading": "さくらい・よりのすけ",
+      "url": "https://npb.jp/bis/players/21925152.html"
+    },
+    "正木智也": {
+      "reading": "まさき・ともや",
+      "url": "https://npb.jp/bis/players/81885155.html"
+    },
+    "武内夏暉": {
+      "reading": "たけうち・なつき",
+      "url": "https://npb.jp/bis/players/51255159.html"
+    },
+    "武岡龍世": {
+      "reading": "たけおか・りゅうせい",
+      "url": "https://npb.jp/bis/players/71275151.html"
+    },
+    "武田陸玖": {
+      "reading": "たけだ・りく",
+      "url": "https://npb.jp/bis/players/91295159.html"
+    },
+    "武藤敦貴": {
+      "reading": "むとう・あつき",
+      "url": "https://npb.jp/bis/players/01805151.html"
+    },
+    "毛利海大": {
+      "reading": "もうり・かいと",
+      "url": "https://npb.jp/bis/players/73175152.html"
+    },
+    "水谷瞬": {
+      "reading": "みずたに・しゅん",
+      "url": "https://npb.jp/bis/players/31835138.html"
+    },
+    "水野達稀": {
+      "reading": "みずの・たつき",
+      "url": "https://npb.jp/bis/players/63165155.html"
+    },
+    "江原雅裕": {
+      "reading": "えはら・まさひろ",
+      "url": "https://npb.jp/bis/players/11515150.html"
+    },
+    "池田来翔": {
+      "reading": "いけだ・らいと",
+      "url": "https://npb.jp/bis/players/21125155.html"
+    },
+    "池田陵真": {
+      "reading": "いけだ・りょうま",
+      "url": "https://npb.jp/bis/players/41145155.html"
+    },
+    "池田隆英": {
+      "reading": "いけだ・たかひで",
+      "url": "https://npb.jp/bis/players/01105134.html"
+    },
+    "河村説人": {
+      "reading": "かわむら・ときと",
+      "url": "https://npb.jp/bis/players/61765153.html"
+    },
+    "河野竜生": {
+      "reading": "かわの・りゅうせい",
+      "url": "https://npb.jp/bis/players/81785151.html"
+    },
+    "沼田翔平": {
+      "reading": "ぬまた・しょうへい",
+      "url": "https://npb.jp/bis/players/61265138.html"
+    },
+    "泉口友汰": {
+      "reading": "いずぐち・ゆうた",
+      "url": "https://npb.jp/bis/players/61165159.html"
+    },
+    "泉圭輔": {
+      "reading": "いずみ・けいすけ",
+      "url": "https://npb.jp/bis/players/01105138.html"
+    },
+    "泰勝利": {
+      "reading": "たい・かつとし",
+      "url": "https://npb.jp/bis/players/61065155.html"
+    },
+    "津森宥紀": {
+      "reading": "つもり・ゆうき",
+      "url": "https://npb.jp/bis/players/81285151.html"
+    },
+    "津田淳哉": {
+      "reading": "つだ・じゅんや",
+      "url": "https://npb.jp/bis/players/11415159.html"
+    },
+    "津留﨑大成": {
+      "reading": "つるさき・たいせい",
+      "url": "https://npb.jp/bis/players/11415151.html"
+    },
+    "浅村栄斗": {
+      "reading": "あさむら・ひでと",
+      "url": "https://npb.jp/bis/players/51155118.html"
+    },
+    "浅野翔吾": {
+      "reading": "あさの・しょうご",
+      "url": "https://npb.jp/bis/players/91195157.html"
+    },
+    "浜地真澄": {
+      "reading": "はまち・ますみ",
+      "url": "https://npb.jp/bis/players/71675134.html"
+    },
+    "浜屋将太": {
+      "reading": "はまや・しょうた",
+      "url": "https://npb.jp/bis/players/61465151.html"
+    },
+    "浦田俊輔": {
+      "reading": "うらた・しゅんすけ",
+      "url": "https://npb.jp/bis/players/81385150.html"
+    },
+    "海野隆司": {
+      "reading": "うみの・たかし",
+      "url": "https://npb.jp/bis/players/81385151.html"
+    },
+    "涌井秀章": {
+      "reading": "わくい・ひであき",
+      "url": "https://npb.jp/bis/players/31635110.html"
+    },
+    "深沢鳳介": {
+      "reading": "ふかざわ・おうすけ",
+      "url": "https://npb.jp/bis/players/61665155.html"
+    },
+    "淺間大基": {
+      "reading": "あさま・だいき",
+      "url": "https://npb.jp/bis/players/31135130.html"
+    },
+    "清宮幸太郎": {
+      "reading": "きよみや・こうたろう",
+      "url": "https://npb.jp/bis/players/41545136.html"
+    },
+    "清宮虎多朗": {
+      "reading": "せいみや・こたろう",
+      "url": "https://npb.jp/bis/players/41945138.html"
+    },
+    "清水優心": {
+      "reading": "しみず・ゆうし",
+      "url": "https://npb.jp/bis/players/61965130.html"
+    },
+    "清水大暉": {
+      "reading": "しみず・だいき",
+      "url": "https://npb.jp/bis/players/51255150.html"
+    },
+    "清水昇": {
+      "reading": "しみず・のぼる",
+      "url": "https://npb.jp/bis/players/51955138.html"
+    },
+    "清水達也": {
+      "reading": "しみず・たつや",
+      "url": "https://npb.jp/bis/players/01905136.html"
+    },
+    "渡辺翔太": {
+      "reading": "わたなべ・しょうた",
+      "url": "https://npb.jp/bis/players/23525157.html"
+    },
+    "渡邉勇太朗": {
+      "reading": "わたなべ・ゆうたろう",
+      "url": "https://npb.jp/bis/players/53155138.html"
+    },
+    "渡邉陸": {
+      "reading": "わたなべ・りく",
+      "url": "https://npb.jp/bis/players/93195138.html"
+    },
+    "渡邊佳明": {
+      "reading": "わたなべ・よしあき",
+      "url": "https://npb.jp/bis/players/73175138.html"
+    },
+    "渡部聖弥": {
+      "reading": "わたなべ・せいや",
+      "url": "https://npb.jp/bis/players/83385150.html"
+    },
+    "渡部遼人": {
+      "reading": "わたなべ・はると",
+      "url": "https://npb.jp/bis/players/63565155.html"
+    },
+    "湯浅京己": {
+      "reading": "ゆあさ・あつき",
+      "url": "https://npb.jp/bis/players/41845138.html"
+    },
+    "源田壮亮": {
+      "reading": "げんだ・そうすけ",
+      "url": "https://npb.jp/bis/players/71775134.html"
+    },
+    "滝澤夏央": {
+      "reading": "たきざわ・なつお",
+      "url": "https://npb.jp/bis/players/51255155.html"
+    },
+    "澤井廉": {
+      "reading": "さわい・れん",
+      "url": "https://npb.jp/bis/players/51955157.html"
+    },
+    "澤田圭佑": {
+      "reading": "さわだ・けいすけ",
+      "url": "https://npb.jp/bis/players/01905134.html"
+    },
+    "濱田太貴": {
+      "reading": "はまだ・たいき",
+      "url": "https://npb.jp/bis/players/91495138.html"
+    },
+    "瀧中瞭太": {
+      "reading": "たきなか・りょうた",
+      "url": "https://npb.jp/bis/players/31235151.html"
+    },
+    "熊谷敬宥": {
+      "reading": "くまがい・たかひろ",
+      "url": "https://npb.jp/bis/players/81585136.html"
+    },
+    "片山楽生": {
+      "reading": "かたやま・らいく",
+      "url": "https://npb.jp/bis/players/01505150.html"
+    },
+    "片山皓心": {
+      "reading": "かたやま・ひろみ",
+      "url": "https://npb.jp/bis/players/61565152.html"
+    },
+    "牧原大成": {
+      "reading": "まきはら・たいせい",
+      "url": "https://npb.jp/bis/players/61465133.html"
+    },
+    "牧秀悟": {
+      "reading": "まき・しゅうご",
+      "url": "https://npb.jp/bis/players/13115153.html"
+    },
+    "牧野憲伸": {
+      "reading": "まきの・けんしん",
+      "url": "https://npb.jp/bis/players/37035159.html"
+    },
+    "玉井大翔": {
+      "reading": "たまい・たいしょう",
+      "url": "https://npb.jp/bis/players/91295134.html"
+    },
+    "玉村昇悟": {
+      "reading": "たまむら・しょうご",
+      "url": "https://npb.jp/bis/players/41245151.html"
+    },
+    "生田目翼": {
+      "reading": "なばため・つばさ",
+      "url": "https://npb.jp/bis/players/41245138.html"
+    },
+    "田中千晴": {
+      "reading": "たなか・ちはる",
+      "url": "https://npb.jp/bis/players/91095157.html"
+    },
+    "田中将大": {
+      "reading": "たなか・まさひろ",
+      "url": "https://npb.jp/bis/players/11215114.html"
+    },
+    "田中幹也": {
+      "reading": "たなか・みきや",
+      "url": "https://npb.jp/bis/players/21025157.html"
+    },
+    "田中晴也": {
+      "reading": "たなか・はるや",
+      "url": "https://npb.jp/bis/players/01005157.html"
+    },
+    "田中正義": {
+      "reading": "たなか・せいぎ",
+      "url": "https://npb.jp/bis/players/31235134.html"
+    },
+    "田中瑛斗": {
+      "reading": "たなか・えいと",
+      "url": "https://npb.jp/bis/players/61065136.html"
+    },
+    "田中陽翔": {
+      "reading": "たなか・はると",
+      "url": "https://npb.jp/bis/players/01405150.html"
+    },
+    "田内真翔": {
+      "reading": "たない・まなと",
+      "url": "https://npb.jp/bis/players/91495150.html"
+    },
+    "田口麗斗": {
+      "reading": "たぐち・かずと",
+      "url": "https://npb.jp/bis/players/41945139.html"
+    },
+    "田和廉": {
+      "reading": "たわ・れん",
+      "url": "https://npb.jp/bis/players/21225152.html"
+    },
+    "田宮裕涼": {
+      "reading": "たみや・ゆあ",
+      "url": "https://npb.jp/bis/players/51055138.html"
+    },
+    "田嶋大樹": {
+      "reading": "たじま・だいき",
+      "url": "https://npb.jp/bis/players/41045136.html"
+    },
+    "田村俊介": {
+      "reading": "たむら・しゅんすけ",
+      "url": "https://npb.jp/bis/players/61265155.html"
+    },
+    "甲斐拓也": {
+      "reading": "かい・たくや",
+      "url": "https://npb.jp/bis/players/91595133.html"
+    },
+    "甲斐野央": {
+      "reading": "かいの・ひろし",
+      "url": "https://npb.jp/bis/players/51555138.html"
+    },
+    "畔柳亨丞": {
+      "reading": "くろやなぎ・きょうすけ",
+      "url": "https://npb.jp/bis/players/61765155.html"
+    },
+    "畠世周": {
+      "reading": "はたけ・せいしゅう",
+      "url": "https://npb.jp/bis/players/31635134.html"
+    },
+    "百﨑蒼生": {
+      "reading": "ももさき・あおい",
+      "url": "https://npb.jp/bis/players/23325159.html"
+    },
+    "皆川岳飛": {
+      "reading": "みなかわ・がくと",
+      "url": "https://npb.jp/bis/players/33135152.html"
+    },
+    "益田武尚": {
+      "reading": "ますだ・たけひさ",
+      "url": "https://npb.jp/bis/players/91895157.html"
+    },
+    "益田直也": {
+      "reading": "ますだ・なおや",
+      "url": "https://npb.jp/bis/players/71675135.html"
+    },
+    "矢澤宏太": {
+      "reading": "やざわ・こうた",
+      "url": "https://npb.jp/bis/players/73375157.html"
+    },
+    "矢野泰二郎": {
+      "reading": "やの・たいじろう",
+      "url": "https://npb.jp/bis/players/43145150.html"
+    },
+    "矢野雅哉": {
+      "reading": "やの・まさや",
+      "url": "https://npb.jp/bis/players/93395153.html"
+    },
+    "知念大成": {
+      "reading": "ちねん・たいせい",
+      "url": "https://npb.jp/bis/players/77775159.html"
+    },
+    "石上泰輝": {
+      "reading": "いしかみ・たいき",
+      "url": "https://npb.jp/bis/players/91195159.html"
+    },
+    "石井一成": {
+      "reading": "いしい・かずなり",
+      "url": "https://npb.jp/bis/players/21125134.html"
+    },
+    "石井大智": {
+      "reading": "いしい・だいち",
+      "url": "https://npb.jp/bis/players/41145153.html"
+    },
+    "石井巧": {
+      "reading": "いしい・たくみ",
+      "url": "https://npb.jp/bis/players/41145152.html"
+    },
+    "石伊雄太": {
+      "reading": "いしい・ゆうた",
+      "url": "https://npb.jp/bis/players/21125150.html"
+    },
+    "石原勇輝": {
+      "reading": "いしはら・ゆうき",
+      "url": "https://npb.jp/bis/players/41145159.html"
+    },
+    "石原貴規": {
+      "reading": "いしはら・ともき",
+      "url": "https://npb.jp/bis/players/21125151.html"
+    },
+    "石垣元気": {
+      "reading": "いしがき・げんき",
+      "url": "https://npb.jp/bis/players/61165152.html"
+    },
+    "石塚綜一郎": {
+      "reading": "いしづか・そういちろう",
+      "url": "https://npb.jp/bis/players/01105151.html"
+    },
+    "石塚裕惺": {
+      "reading": "いしづか・ゆうせい",
+      "url": "https://npb.jp/bis/players/61165150.html"
+    },
+    "石川慎吾": {
+      "reading": "いしかわ・しんご",
+      "url": "https://npb.jp/bis/players/01105135.html"
+    },
+    "石川昂弥": {
+      "reading": "いしかわ・たかや",
+      "url": "https://npb.jp/bis/players/91195151.html"
+    },
+    "石川柊太": {
+      "reading": "いしかわ・しゅうた",
+      "url": "https://npb.jp/bis/players/61165139.html"
+    },
+    "石川達也": {
+      "reading": "いしかわ・たつや",
+      "url": "https://npb.jp/bis/players/61165153.html"
+    },
+    "石川雅規": {
+      "reading": "いしかわ・まさのり",
+      "url": "https://npb.jp/bis/players/11315115.html"
+    },
+    "石田健大": {
+      "reading": "いしだ・けんた",
+      "url": "https://npb.jp/bis/players/11315130.html"
+    },
+    "石田裕太郎": {
+      "reading": "いしだ・ゆうたろう",
+      "url": "https://npb.jp/bis/players/21125159.html"
+    },
+    "石見颯真": {
+      "reading": "いしみ・そうま",
+      "url": "https://npb.jp/bis/players/81185150.html"
+    },
+    "石黒佑弥": {
+      "reading": "いしぐろ・ゆうや",
+      "url": "https://npb.jp/bis/players/01105159.html"
+    },
+    "神宮僚介": {
+      "reading": "じんぐう・りょうすけ",
+      "url": "https://npb.jp/bis/players/71075152.html"
+    },
+    "神里和毅": {
+      "reading": "かみざと・かずき",
+      "url": "https://npb.jp/bis/players/71575136.html"
+    },
+    "福元悠真": {
+      "reading": "ふくもと・ゆうま",
+      "url": "https://npb.jp/bis/players/31835155.html"
+    },
+    "福島圭音": {
+      "reading": "ふくしま・けいん",
+      "url": "https://npb.jp/bis/players/11815159.html"
+    },
+    "福島蓮": {
+      "reading": "ふくしま・れん",
+      "url": "https://npb.jp/bis/players/81685155.html"
+    },
+    "福敬登": {
+      "reading": "ふく・ひろと",
+      "url": "https://npb.jp/bis/players/41645132.html"
+    },
+    "福永奨": {
+      "reading": "ふくなが・しょう",
+      "url": "https://npb.jp/bis/players/11815155.html"
+    },
+    "福永裕基": {
+      "reading": "ふくなが・ひろき",
+      "url": "https://npb.jp/bis/players/81685157.html"
+    },
+    "福田幸之介": {
+      "reading": "ふくだ・こうのすけ",
+      "url": "https://npb.jp/bis/players/31835159.html"
+    },
+    "福谷浩司": {
+      "reading": "ふくたに・こうじ",
+      "url": "https://npb.jp/bis/players/21025137.html"
+    },
+    "秋山俊": {
+      "reading": "あきやま・しゅん",
+      "url": "https://npb.jp/bis/players/51155152.html"
+    },
+    "秋山翔吾": {
+      "reading": "あきやま・しょうご",
+      "url": "https://npb.jp/bis/players/31135133.html"
+    },
+    "秋広優人": {
+      "reading": "あきひろ・ゆうと",
+      "url": "https://npb.jp/bis/players/71175153.html"
+    },
+    "種市篤暉": {
+      "reading": "たねいち・あつき",
+      "url": "https://npb.jp/bis/players/71275134.html"
+    },
+    "稲川竜汰": {
+      "reading": "いながわ・りゅうた",
+      "url": "https://npb.jp/bis/players/51355152.html"
+    },
+    "窪田洋祐": {
+      "reading": "くぼた・ようすけ",
+      "url": "https://npb.jp/bis/players/01705152.html"
+    },
+    "立松由宇": {
+      "reading": "たてまつ・ゆう",
+      "url": "https://npb.jp/bis/players/71475150.html"
+    },
+    "立石正広": {
+      "reading": "たていし・まさひろ",
+      "url": "https://npb.jp/bis/players/91295152.html"
+    },
+    "竹丸和幸": {
+      "reading": "たけまる・かずゆき",
+      "url": "https://npb.jp/bis/players/71275152.html"
+    },
+    "竹田祐": {
+      "reading": "たけだ・ゆう",
+      "url": "https://npb.jp/bis/players/11415150.html"
+    },
+    "笹原操希": {
+      "reading": "ささはら・みさき",
+      "url": "https://npb.jp/bis/players/21925155.html"
+    },
+    "笹川吉康": {
+      "reading": "ささがわ・よしやす",
+      "url": "https://npb.jp/bis/players/91095153.html"
+    },
+    "筒香嘉智": {
+      "reading": "つつごう・よしとも",
+      "url": "https://npb.jp/bis/players/41945131.html"
+    },
+    "篠原響": {
+      "reading": "しのはら・ひびき",
+      "url": "https://npb.jp/bis/players/61065150.html"
+    },
+    "篠木健太郎": {
+      "reading": "しのぎ・けんたろう",
+      "url": "https://npb.jp/bis/players/41045150.html"
+    },
+    "篠﨑国忠": {
+      "reading": "しのざき・くにただ",
+      "url": "https://npb.jp/bis/players/81985152.html"
+    },
+    "糸原健斗": {
+      "reading": "いとはら・けんと",
+      "url": "https://npb.jp/bis/players/81185134.html"
+    },
+    "糸川亮太": {
+      "reading": "いとがわ・りょうた",
+      "url": "https://npb.jp/bis/players/11315159.html"
+    },
+    "紅林弘太郎": {
+      "reading": "くればやし・こうたろう",
+      "url": "https://npb.jp/bis/players/91995151.html"
+    },
+    "細川凌平": {
+      "reading": "ほそかわ・りょうへい",
+      "url": "https://npb.jp/bis/players/61865153.html"
+    },
+    "細川成也": {
+      "reading": "ほそかわ・せいや",
+      "url": "https://npb.jp/bis/players/31835134.html"
+    },
+    "細野晴希": {
+      "reading": "ほその・はるき",
+      "url": "https://npb.jp/bis/players/61865159.html"
+    },
+    "繁永晟": {
+      "reading": "しげなが・あきら",
+      "url": "https://npb.jp/bis/players/61965152.html"
+    },
+    "羽田慎之介": {
+      "reading": "はだ・しんのすけ",
+      "url": "https://npb.jp/bis/players/51655155.html"
+    },
+    "能登嵩都": {
+      "reading": "のと・しゅうと",
+      "url": "https://npb.jp/bis/players/17915159.html"
+    },
+    "船迫大雅": {
+      "reading": "ふなばさま・ひろまさ",
+      "url": "https://npb.jp/bis/players/31835157.html"
+    },
+    "花田旭": {
+      "reading": "はなだ・あさひ",
+      "url": "https://npb.jp/bis/players/61465152.html"
+    },
+    "若月健矢": {
+      "reading": "わかつき・けんや",
+      "url": "https://npb.jp/bis/players/41645139.html"
+    },
+    "若松尚輝": {
+      "reading": "わかまつ・なおき",
+      "url": "https://npb.jp/bis/players/63365150.html"
+    },
+    "若林楽人": {
+      "reading": "わかばやし・がくと",
+      "url": "https://npb.jp/bis/players/53555153.html"
+    },
+    "茂木栄五郎": {
+      "reading": "もぎ・えいごろう",
+      "url": "https://npb.jp/bis/players/61865132.html"
+    },
+    "茨木秀俊": {
+      "reading": "いばらぎ・ひでとし",
+      "url": "https://npb.jp/bis/players/81185157.html"
+    },
+    "草加勝": {
+      "reading": "くさか・しょう",
+      "url": "https://npb.jp/bis/players/91795159.html"
+    },
+    "荒巻悠": {
+      "reading": "あらまき・ゆう",
+      "url": "https://npb.jp/bis/players/71175150.html"
+    },
+    "荘司宏太": {
+      "reading": "しょうじ・こうた",
+      "url": "https://npb.jp/bis/players/91295150.html"
+    },
+    "荘司康誠": {
+      "reading": "しょうじ・こうせい",
+      "url": "https://npb.jp/bis/players/21925157.html"
+    },
+    "菅井信也": {
+      "reading": "すがい・しんや",
+      "url": "https://npb.jp/bis/players/71075155.html"
+    },
+    "菊地ハルン": {
+      "reading": "きくち・はるん",
+      "url": "https://npb.jp/bis/players/91795150.html"
+    },
+    "菊地吏玖": {
+      "reading": "きくち・りく",
+      "url": "https://npb.jp/bis/players/91595157.html"
+    },
+    "菊地大稀": {
+      "reading": "きくち・たいき",
+      "url": "https://npb.jp/bis/players/31735155.html"
+    },
+    "菊池涼介": {
+      "reading": "きくち・りょうすけ",
+      "url": "https://npb.jp/bis/players/61565135.html"
+    },
+    "藤井聖": {
+      "reading": "ふじい・まさる",
+      "url": "https://npb.jp/bis/players/71875153.html"
+    },
+    "藤原大翔": {
+      "reading": "ふじわら・はると",
+      "url": "https://npb.jp/bis/players/01805159.html"
+    },
+    "藤原恭大": {
+      "reading": "ふじわら・きょうた",
+      "url": "https://npb.jp/bis/players/31635138.html"
+    },
+    "藤原聡大": {
+      "reading": "ふじわら・そうた",
+      "url": "https://npb.jp/bis/players/81685152.html"
+    },
+    "藤岡裕大": {
+      "reading": "ふじおか・ゆうだい",
+      "url": "https://npb.jp/bis/players/41645136.html"
+    },
+    "藤嶋健人": {
+      "reading": "ふじしま・けんと",
+      "url": "https://npb.jp/bis/players/21625134.html"
+    },
+    "藤平尚真": {
+      "reading": "ふじひら・しょうま",
+      "url": "https://npb.jp/bis/players/61665134.html"
+    },
+    "藤浪晋太郎": {
+      "reading": "ふじなみ・しんたろう",
+      "url": "https://npb.jp/bis/players/41045137.html"
+    },
+    "蛭間拓哉": {
+      "reading": "ひるま・たくや",
+      "url": "https://npb.jp/bis/players/61665157.html"
+    },
+    "蝦名達夫": {
+      "reading": "えびな・たつお",
+      "url": "https://npb.jp/bis/players/51555151.html"
+    },
+    "西勇輝": {
+      "reading": "にし・ゆうき",
+      "url": "https://npb.jp/bis/players/71275118.html"
+    },
+    "西口直人": {
+      "reading": "にしぐち・なおと",
+      "url": "https://npb.jp/bis/players/41445134.html"
+    },
+    "西垣雅矢": {
+      "reading": "にしがき・まさや",
+      "url": "https://npb.jp/bis/players/61465155.html"
+    },
+    "西川史礁": {
+      "reading": "にしかわ・みしょう",
+      "url": "https://npb.jp/bis/players/21625150.html"
+    },
+    "西川愛也": {
+      "reading": "にしかわ・まなや",
+      "url": "https://npb.jp/bis/players/51455136.html"
+    },
+    "西川遥輝": {
+      "reading": "にしかわ・はるき",
+      "url": "https://npb.jp/bis/players/21225133.html"
+    },
+    "西川龍馬": {
+      "reading": "にしかわ・りょうま",
+      "url": "https://npb.jp/bis/players/71475132.html"
+    },
+    "西村瑠伊斗": {
+      "reading": "にしむら・るいと",
+      "url": "https://npb.jp/bis/players/91495157.html"
+    },
+    "西舘勇陽": {
+      "reading": "にしだて・ゆうひ",
+      "url": "https://npb.jp/bis/players/31635159.html"
+    },
+    "西舘昂汰": {
+      "reading": "にしだて・こうた",
+      "url": "https://npb.jp/bis/players/11615159.html"
+    },
+    "西野勇士": {
+      "reading": "にしの・ゆうじ",
+      "url": "https://npb.jp/bis/players/01205118.html"
+    },
+    "西野真弘": {
+      "reading": "にしの・まさひろ",
+      "url": "https://npb.jp/bis/players/91495130.html"
+    },
+    "谷川原健太": {
+      "reading": "たにがわら・けんた",
+      "url": "https://npb.jp/bis/players/11215132.html"
+    },
+    "谷端将伍": {
+      "reading": "たにはた・しょうご",
+      "url": "https://npb.jp/bis/players/01205152.html"
+    },
+    "豆田泰志": {
+      "reading": "まめだ・たいし",
+      "url": "https://npb.jp/bis/players/23125153.html"
+    },
+    "赤星優志": {
+      "reading": "あかほし・ゆうじ",
+      "url": "https://npb.jp/bis/players/51155155.html"
+    },
+    "赤木晴哉": {
+      "reading": "あかぎ・せいや",
+      "url": "https://npb.jp/bis/players/31135152.html"
+    },
+    "赤羽由紘": {
+      "reading": "あかはね・よしひろ",
+      "url": "https://npb.jp/bis/players/51155153.html"
+    },
+    "辛島航": {
+      "reading": "からしま・わたる",
+      "url": "https://npb.jp/bis/players/01505118.html"
+    },
+    "辰己涼介": {
+      "reading": "たつみ・りょうすけ",
+      "url": "https://npb.jp/bis/players/11015138.html"
+    },
+    "辰見鴻之介": {
+      "reading": "たつみ・こうのすけ",
+      "url": "https://npb.jp/bis/players/71075157.html"
+    },
+    "辻大雅": {
+      "reading": "つじ・たいが",
+      "url": "https://npb.jp/bis/players/81085157.html"
+    },
+    "辻本倫太郎": {
+      "reading": "つじもと・りんたろう",
+      "url": "https://npb.jp/bis/players/61265159.html"
+    },
+    "近本光司": {
+      "reading": "ちかもと・こうじ",
+      "url": "https://npb.jp/bis/players/71075138.html"
+    },
+    "近藤健介": {
+      "reading": "こんどう・けんすけ",
+      "url": "https://npb.jp/bis/players/41745135.html"
+    },
+    "近藤廉": {
+      "reading": "こんどう・れん",
+      "url": "https://npb.jp/bis/players/11015153.html"
+    },
+    "進藤勇也": {
+      "reading": "しんとう・ゆうや",
+      "url": "https://npb.jp/bis/players/11015159.html"
+    },
+    "達孝太": {
+      "reading": "たつ・こうた",
+      "url": "https://npb.jp/bis/players/01205155.html"
+    },
+    "遠藤淳志": {
+      "reading": "えんどう・あつし",
+      "url": "https://npb.jp/bis/players/71375136.html"
+    },
+    "郡司裕也": {
+      "reading": "ぐんじ・ゆうや",
+      "url": "https://npb.jp/bis/players/21925151.html"
+    },
+    "野口智哉": {
+      "reading": "のぐち・ともや",
+      "url": "https://npb.jp/bis/players/81485155.html"
+    },
+    "野村佑希": {
+      "reading": "のむら・ゆうき",
+      "url": "https://npb.jp/bis/players/31435138.html"
+    },
+    "野村勇": {
+      "reading": "のむら・いさみ",
+      "url": "https://npb.jp/bis/players/11615155.html"
+    },
+    "野間峻祥": {
+      "reading": "のま・たかよし",
+      "url": "https://npb.jp/bis/players/01405130.html"
+    },
+    "金丸夢斗": {
+      "reading": "かねまる・ゆめと",
+      "url": "https://npb.jp/bis/players/61565150.html"
+    },
+    "金子京介": {
+      "reading": "かねこ・きょうすけ",
+      "url": "https://npb.jp/bis/players/11715152.html"
+    },
+    "金村尚真": {
+      "reading": "かねむら・しょうま",
+      "url": "https://npb.jp/bis/players/51555157.html"
+    },
+    "鈴木健矢": {
+      "reading": "すずき・けんや",
+      "url": "https://npb.jp/bis/players/61065151.html"
+    },
+    "鈴木叶": {
+      "reading": "すずき・きょう",
+      "url": "https://npb.jp/bis/players/01005159.html"
+    },
+    "鈴木大和": {
+      "reading": "すずき・やまと",
+      "url": "https://npb.jp/bis/players/91095155.html"
+    },
+    "鈴木大地": {
+      "reading": "すずき・だいち",
+      "url": "https://npb.jp/bis/players/81985135.html"
+    },
+    "鈴木昭汰": {
+      "reading": "すずき・しょうた",
+      "url": "https://npb.jp/bis/players/71275153.html"
+    },
+    "鈴木翔天": {
+      "reading": "すずき・そら",
+      "url": "https://npb.jp/bis/players/01905138.html"
+    },
+    "鈴木豪太": {
+      "reading": "すずき・ごうた",
+      "url": "https://npb.jp/bis/players/21025152.html"
+    },
+    "長岡秀樹": {
+      "reading": "ながおか・ひでき",
+      "url": "https://npb.jp/bis/players/51455151.html"
+    },
+    "長谷川信哉": {
+      "reading": "はせがわ・しんや",
+      "url": "https://npb.jp/bis/players/81685153.html"
+    },
+    "門別啓人": {
+      "reading": "もんべつ・けいと",
+      "url": "https://npb.jp/bis/players/53355157.html"
+    },
+    "門脇誠": {
+      "reading": "かどわき・まこと",
+      "url": "https://npb.jp/bis/players/11515157.html"
+    },
+    "関根大気": {
+      "reading": "せきね・たいき",
+      "url": "https://npb.jp/bis/players/31935139.html"
+    },
+    "阪上翔也": {
+      "reading": "さかうえ・しょうや",
+      "url": "https://npb.jp/bis/players/71975152.html"
+    },
+    "阪口樂": {
+      "reading": "さかぐち・うた",
+      "url": "https://npb.jp/bis/players/71975155.html"
+    },
+    "阪口皓亮": {
+      "reading": "さかぐち・こうすけ",
+      "url": "https://npb.jp/bis/players/81785136.html"
+    },
+    "阿部寿樹": {
+      "reading": "あべ・としき",
+      "url": "https://npb.jp/bis/players/61165132.html"
+    },
+    "阿部翔太": {
+      "reading": "あべ・しょうた",
+      "url": "https://npb.jp/bis/players/01105153.html"
+    },
+    "陳睦衡": {
+      "reading": "ちぇん・むーへん",
+      "url": "https://npb.jp/bis/players/43545150.html"
+    },
+    "陽柏翔": {
+      "reading": "よう・ぼうしゃん",
+      "url": "https://npb.jp/bis/players/53355150.html"
+    },
+    "隅田知一郎": {
+      "reading": "すみだ・ちひろ",
+      "url": "https://npb.jp/bis/players/21025155.html"
+    },
+    "青山美夏人": {
+      "reading": "あおやま・みなと",
+      "url": "https://npb.jp/bis/players/51155157.html"
+    },
+    "飯田琉斗": {
+      "reading": "いいだ・りゅうと",
+      "url": "https://npb.jp/bis/players/01105152.html"
+    },
+    "馬場皐輔": {
+      "reading": "ばば・こうすけ",
+      "url": "https://npb.jp/bis/players/41445136.html"
+    },
+    "高梨裕稔": {
+      "reading": "たかなし・ひろとし",
+      "url": "https://npb.jp/bis/players/21925139.html"
+    },
+    "高梨雄平": {
+      "reading": "たかなし・ゆうへい",
+      "url": "https://npb.jp/bis/players/91095134.html"
+    },
+    "高橋周平": {
+      "reading": "たかはし・しゅうへい",
+      "url": "https://npb.jp/bis/players/91095135.html"
+    },
+    "高橋奎二": {
+      "reading": "たかはし・けいじ",
+      "url": "https://npb.jp/bis/players/51055132.html"
+    },
+    "高橋幸佑": {
+      "reading": "たかはし・こうすけ",
+      "url": "https://npb.jp/bis/players/41245150.html"
+    },
+    "高橋昂也": {
+      "reading": "たかはし・こうや",
+      "url": "https://npb.jp/bis/players/01005134.html"
+    },
+    "高見澤郁魅": {
+      "reading": "たかみざわ・いくみ",
+      "url": "https://npb.jp/bis/players/11215159.html"
+    },
+    "高野脩汰": {
+      "reading": "たかの・しゅうた",
+      "url": "https://npb.jp/bis/players/31035157.html"
+    },
+    "髙太一": {
+      "reading": "たか・たいち",
+      "url": "https://npb.jp/bis/players/41045159.html"
+    },
+    "髙寺望夢": {
+      "reading": "たかてら・のぞむ",
+      "url": "https://npb.jp/bis/players/41245153.html"
+    },
+    "髙島泰都": {
+      "reading": "たかしま・たいと",
+      "url": "https://npb.jp/bis/players/61065159.html"
+    },
+    "髙橋光成": {
+      "reading": "たかはし・こうな",
+      "url": "https://npb.jp/bis/players/71075130.html"
+    },
+    "髙橋宏斗": {
+      "reading": "たかはし・ひろと",
+      "url": "https://npb.jp/bis/players/61265153.html"
+    },
+    "髙橋快秀": {
+      "reading": "たかはし・かいしゅう",
+      "url": "https://npb.jp/bis/players/11215152.html"
+    },
+    "髙橋遥人": {
+      "reading": "たかはし・はると",
+      "url": "https://npb.jp/bis/players/91095136.html"
+    },
+    "髙橋隆慶": {
+      "reading": "たかはし・たかのり",
+      "url": "https://npb.jp/bis/players/31235152.html"
+    },
+    "髙谷舟": {
+      "reading": "たかや・しゅう",
+      "url": "https://npb.jp/bis/players/51255152.html"
+    },
+    "髙部瑛斗": {
+      "reading": "たかべ・あきと",
+      "url": "https://npb.jp/bis/players/11215151.html"
+    },
+    "鵜飼航丞": {
+      "reading": "うかい・こうすけ",
+      "url": "https://npb.jp/bis/players/71375155.html"
+    },
+    "麦谷祐介": {
+      "reading": "むぎたに・ゆうすけ",
+      "url": "https://npb.jp/bis/players/33135150.html"
+    },
+    "黒原拓未": {
+      "reading": "くろはら・たくみ",
+      "url": "https://npb.jp/bis/players/41745155.html"
+    },
+    "黒川史陽": {
+      "reading": "くろかわ・ふみや",
+      "url": "https://npb.jp/bis/players/01905151.html"
+    },
+    "黒木優太": {
+      "reading": "くろき・ゆうた",
+      "url": "https://npb.jp/bis/players/51755134.html"
+    },
+    "黒田将矢": {
+      "reading": "くろだ・まさや",
+      "url": "https://npb.jp/bis/players/21725155.html"
+    },
+    "齊藤汰直": {
+      "reading": "さいとう・たいち",
+      "url": "https://npb.jp/bis/players/51955152.html"
+    },
+    "齋藤友貴哉": {
+      "reading": "さいとう・ゆきや",
+      "url": "https://npb.jp/bis/players/21725138.html"
+    },
+    "齋藤大翔": {
+      "reading": "さいとう・ひろと",
+      "url": "https://npb.jp/bis/players/21925150.html"
+    },
+    "齋藤綱記": {
+      "reading": "さいとう・こうき",
+      "url": "https://npb.jp/bis/players/11915130.html"
+    },
+    "齋藤響介": {
+      "reading": "さいとう・きょうすけ",
+      "url": "https://npb.jp/bis/players/41745157.html"
+    }
+  },
+  "overrides": {
+    "源田壮亮": "Sosuke Genda",
+    "大城卓三": "Takumi Oshiro",
+    "松尾汐恩": "Shion Matsuo",
+    "小島大河": "Taiga Ojima",
+    "大勢": "Taisei",
+    "愛斗": "Aito",
+    "拓也": "Takuya",
+    "大聖": "Taisei",
+    "博志": "Hiroshi",
+    "松原快": "Kai Matsubara",
+    "岸本大希": "Daiki Kishimoto",
+    "河野佳": "Kei Kono",
+    "津田啓史": "Hiroshi Tsuda",
+    "川上理偉": "Rii Kawakami",
+    "松本龍之介": "Ryunosuke Matsumoto",
+    "川勝空人": "Sorato Kawakatsu",
+    "福田俊": "Shun Fukuda",
+    "大坪梓恩": "Shion Otsubo",
+    "松田啄磨": "Takuma Matsuda",
+    "松石信八": "Shinpachi Matsuishi",
+    "中村亮太": "Ryota Nakamura",
+    "寺本聖一": "Seiichi Teramoto",
+    "三方陽登": "Haruto Mikata",
+    "河野聡太": "Sota Kono",
+    "高橋礼": "Rei Takahashi",
+    "田中俊太": "Shunta Tanaka",
+    "渡邉諒": "Ryo Watanabe",
+    "髙山俊": "Shun Takayama",
+    "陽岱鋼": "Dai-Kang Yang",
+    "石川直也": "Naoya Ishikawa",
+    "又吉克樹": "Katsuki Matayoshi",
+    "髙田琢登": "Takuto Takada",
+    "ダルベック": "Bobby Dalbec",
+    "キャベッジ": "Trey Cabbage",
+    "ティマ": "Julian Tima",
+    "リチャード": "Richard",
+    "ウィットリー": "Whitley",
+    "マルティネス": "Martinez",
+    "バルドナード": "Baldonado",
+    "ルシアーノ": "Luciano",
+    "ハワード": "Howard",
+    "マタ": "Mata",
+    "エンカーナシオン": "Encarnacion",
+    "ヒュンメル": "Hummel",
+    "ビシエド": "Viciedo",
+    "レイノルズ": "Reynolds",
+    "ルイーズ": "Ruiz",
+    "マルセリーノ": "Marcelino",
+    "デュプランティエ": "Duplantier",
+    "ビド": "Bido",
+    "コックス": "Cox",
+    "ディベイニー": "Devaney",
+    "ガルシア": "Garcia",
+    "ドリス": "Dolis",
+    "モレッタ": "Moreta",
+    "セベリーノ": "Severino",
+    "ルーカス": "Lucas",
+    "ファビアン": "Fabian",
+    "モンテロ": "Montero",
+    "ラミレス": "Ramirez",
+    "ターノック": "Tarnok",
+    "ハーン": "Hearn",
+    "サノー": "Sano",
+    "ボスラー": "Vosler",
+    "ロドリゲス": "Rodriguez",
+    "カリステ": "Calixte",
+    "マラー": "Muller",
+    "アブレウ": "Abreu",
+    "メヒア": "Mejia",
+    "オスナ": "Osuna",
+    "サンタナ": "Santana",
+    "モンテル": "Montel",
+    "セデーニョ": "Cedeno",
+    "キハダ": "Quijada",
+    "リランソ": "Liranzo",
+    "ウォルターズ": "Walters",
+    "モイネロ": "Moinelo",
+    "ヘルナンデス": "Hernandez",
+    "スチュワートジュニア": "Stewart Junior",
+    "アルメンタ": "Armenta",
+    "ラトリッジ": "Rutledge",
+    "レイエス": "Reyes",
+    "カストロ": "Castro",
+    "ラオ": "Rao",
+    "ゴンザレス": "Gonzalez",
+    "マッカスカー": "McCusker",
+    "ボイト": "Voit",
+    "マルテ": "Marte",
+    "ウレーニャ": "Urena",
+    "コントレラス": "Contreras",
+    "ソト": "Soto",
+    "ポランコ": "Polanco",
+    "ジャクソン": "Jackson",
+    "ロング": "Long",
+    "カスティーヨ": "Castillo",
+    "ルケーシー": "Lucchesi",
+    "シーモア": "Seymour",
+    "エスピノーザ": "Espinoza",
+    "ジェリー": "Jerry",
+    "マチャド": "Machado",
+    "マシュー": "Matthew",
+    "ペルドモ": "Perdomo",
+    "ネビン": "Nevin",
+    "カナリオ": "Canario",
+    "ウィンゲンター": "Wingenter",
+    "ワイナンス": "Winans",
+    "ウォーカー": "Walker",
+    "張育成": "Yu Chang",
+    "林子偉": "Tzu-Wei Lin",
+    "王柏融": "Po-Jung Wang",
+    "陳傑憲": "Chieh-Hsien Chen",
+    "江坤宇": "Kun-Yu Chiang",
+    "吉力吉撈鞏冠": "Giljegiljaw Kungkuan",
+    "拿莫伊漾": "Namo Iyang",
+    "吳念庭": "Nien-Ting Wu",
+    "李振昌": "C. C. Lee",
+    "陳晨威": "Chen Chen-Wei",
+    "張仁瑋": "Chang Jen-Wei",
+    "王威晨": "Wang Wei-Chen",
+    "岳東華": "Yueh Tung-Hua",
+    "岳政華": "Yueh Cheng-Hua",
+    "宋晟睿": "Sung Sheng-Jui",
+    "羅戈": "Nivaldo Rodriguez",
+    "德保拉": "Jose De Paula",
+    "鋼龍": "Drew Gagnon",
+    "伍鐸": "Bryan Woodall",
+    "布雷克": "Brock Dykxhoorn",
+    "喬登": "Jordan",
+    "魔鷹": "Steven Moya",
+    "後勁": "Hagens",
+    "威能帝": "Pedro Fernandez",
+    "艾速特": "Eric Stout",
+    "髙塩將樹": "Masaki Takashio",
+    "鈴木駿輔": "Shunsuke Suzuki",
+    "阿部雄大": "Yudai Abe",
+    "永田颯太郎": "Sotaro Nagata",
+    "大瀧幸治": "Koji Otaki",
+    "榊原元稀": "Motoki Sakakibara",
+    "周思齊": "Chou Szu-Chi",
+    "吳東融": "Wu Tung-Jung",
+    "張進德": "Jin-De Jhang",
+    "陳俊秀": "Chen Chun-Hsiu",
+    "林立": "Lin Li",
+    "王勝偉": "Wang Sheng-Wei",
+    "林泓育": "Lin Hung-Yu",
+    "陳鏞基": "Chen Yung-Chi",
+    "高宇杰": "Kao Yu-Chieh",
+    "詹子賢": "Chan Tzu-Hsien",
+    "林安可": "Lin An-Ko"
+  },
+  "notes": "NPB reading/url pairs from the linked profile snapshot; overrides are pronunciation spellings, not certified official English spellings. Unmatched names are generated phonetically and marked approximate."
+}

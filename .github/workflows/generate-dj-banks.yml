@@ -1,0 +1,103 @@
+name: Generate Kokoro stadium voice banks
+on:
+  push:
+    branches: [codex/neural-stadium-dj-v319]
+    paths:
+      - 'source/NIGHTBALL-v56/scripts/build-dj-audio.py'
+      - 'source/NIGHTBALL-v56/data/dj-pronunciations.json'
+      - '.github/workflows/generate-dj-banks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dj-bank-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      packs: ${{ steps.plan.outputs.packs }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pykakasi==2.3.0 pypinyin==0.55.0
+      - id: plan
+        working-directory: source/NIGHTBALL-v56
+        run: |
+          python scripts/build-dj-audio.py /tmp/dj-banks /tmp/dj-model --index-only
+          python scripts/verify-dj-audio.py /tmp/dj-banks --index-only
+          echo "packs=$(python scripts/build-dj-audio.py /tmp/dj-banks /tmp/dj-model --list-packs)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dj-bank-index
+          path: /tmp/dj-banks/index.json
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        pack: ${{ fromJSON(needs.plan.outputs.packs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned synthesis dependencies
+        run: |
+          python -m pip install kokoro-onnx==0.6.0 pykakasi==2.3.0 pypinyin==0.55.0
+          if ! command -v ffmpeg >/dev/null || ! ldconfig -p | grep -q libseccomp.so.2; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg libseccomp2
+          fi
+      - name: Download and verify model (before offline synthesis)
+        working-directory: source/NIGHTBALL-v56
+        run: bash scripts/download-dj-model.sh /tmp/dj-model
+      - name: Render one bank with network system calls blocked
+        working-directory: source/NIGHTBALL-v56
+        env:
+          DJ_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+          PACK: ${{ matrix.pack }}
+        run: python scripts/build-dj-audio.py /tmp/dj-banks /tmp/dj-model --pack "$PACK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dj-bank-${{ matrix.pack }}
+          path: /tmp/dj-banks/
+  record:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dj-bank-*
+          merge-multiple: true
+          path: source/NIGHTBALL-v56/dist/assets/audio/dj-pa-v2
+      - name: Verify all audio before recording assets
+        working-directory: source/NIGHTBALL-v56
+        run: |
+          if ! command -v ffprobe >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
+          python3 scripts/verify-dj-audio.py dist/assets/audio/dj-pa-v2
+      - name: Commit verified bank files to the generating branch only
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/* && "$GITHUB_REF" != refs/heads/main ]]
+          git fetch origin "$GITHUB_REF_NAME"
+          [[ "$(git rev-parse FETCH_HEAD)" == "$GITHUB_SHA" ]] || { echo "Branch moved; refusing to overwrite"; exit 1; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source/NIGHTBALL-v56/dist/assets/audio/dj-pa-v2/
+          if ! git diff --cached --quiet; then
+            git commit -m "Build verified Kokoro voice banks"
+            git push origin "HEAD:$GITHUB_REF"
+          fi

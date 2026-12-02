@@ -99,21 +99,15 @@ jobs:
           echo "Prepared publish directory:"
           ls -la _site | head -40
 
-      - name: Build English stadium PA audio
+      - name: Verify pre-generated Kokoro stadium PA banks
         shell: bash
         run: |
           set -euo pipefail
-          if ! command -v espeak-ng >/dev/null && ! command -v espeak >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends espeak-ng
-          fi
-          if ! command -v ffmpeg >/dev/null; then
+          if ! command -v ffprobe >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
-          python3 source/NIGHTBALL-v56/scripts/build-dj-audio.py _site/assets/audio
-          test -s _site/assets/audio/dj-pa-v1.mp3
-          test -s _site/assets/audio/dj-pa-v1.json
+          python3 source/NIGHTBALL-v56/scripts/verify-dj-audio.py _site/assets/audio/dj-pa-v2
 
       - name: Set up GitHub Pages
         uses: actions/configure-pages@v5
