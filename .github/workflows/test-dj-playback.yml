@@ -1,0 +1,22 @@
+name: Check generated PA with Chromium headless shell
+on:
+  push:
+    branches: [codex/neural-dj-recovery-v319]
+    paths: ['.github/workflows/test-dj-playback.yml', 'source/NIGHTBALL-v56/tests/stadium-dj-browser-v319.mjs', 'source/NIGHTBALL-v56/dist/app.js']
+permissions:
+  contents: read
+jobs:
+  playback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    defaults:
+      run:
+        working-directory: source/NIGHTBALL-v56
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install chromium --only-shell
+      - run: node tests/stadium-dj-browser-v319.mjs
