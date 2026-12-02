@@ -40,7 +40,7 @@ export class PlayReview {
   if(final&&last&&frame.elapsed-last.elapsed<.001)frames[frames.length-1]=frame;
   else frames.push(frame);
   if(frames.length>385)frames.shift();
-  const highlight=final&&game.resultCutsEnabled&&f.greatPlay?.confirmed&&['robbery','laser'].includes(f.greatPlay.type)?f.greatPlay:null;
+  const highlight=final&&game.resultCutsEnabled&&f.greatPlay?.confirmed&&['robbery','laser','jump','dive','wall','stop'].includes(f.greatPlay.type)?f.greatPlay:null;
   if(final&&frames.length>1&&(game.homeScore+game.awayScore>this.record.score||highlight)){
    this.save(game,{frames,hit:{...game.hit},highlight:highlight?{fielder:highlight.fielder,time:highlight.time,type:highlight.type}:null});
   }

@@ -13,7 +13,7 @@ export function runnerMapState(g){
   const next=delta>0?Math.min(4,Math.floor(progress+.000001)+1):Math.max(0,Math.ceil(progress-.000001)-1);
   const angle=moving?Math.atan2(coords[next][1]-y,coords[next][0]-x)*180/Math.PI+90:0;
   const name=g.lineups[g.side].find(p=>p.id===r.id)?.name||(r.batter?'打者':r.start+'塁走者');
-  return {id:r.id,x,y,progress,moving,controllable:g.canControlRunner?.(r.id)??true,own:g.career?.playerId===r.id,waiting:!!r.waiting,blocked:!!r.blocked,angle,name,selected:selected.has(r.id),destination:next,coords};
+  return {id:r.id,x,y,progress,moving,returning:delta<-.001,tag:!!r.needsTag,reading:!!r.readingFly,controllable:g.canControlRunner?.(r.id)??true,own:g.career?.playerId===r.id,waiting:!!r.waiting,blocked:!!r.blocked,angle,name,selected:selected.has(r.id),destination:next,coords};
  });
 }
 export function swipeDestination(marker,dx,dy){
@@ -48,9 +48,9 @@ export function renderRunnerMap(el,g,allowDefense=true){
    b.setAttribute('aria-pressed',String(active));b.classList.toggle('queued',base===queued);
   }
  }
- const markers=runnerMapState(g),markup=markers.map(m=>`<g transform="translate(${m.x.toFixed(2)} ${m.y.toFixed(2)})" data-runner-id="${m.id}" data-own="${m.own}" data-motion="${m.moving?'moving':'stopped'}"><circle r="22" fill="transparent"/>${m.selected?'<circle r="14" fill="none" stroke="white" stroke-width="2"/>':''}${m.moving?`<path transform="rotate(${m.angle.toFixed(1)})" d="M0-11 9 9 0 4-9 9Z" fill="${m.own?'#1dbffe':'#ff8a26'}" stroke="#fff5be" stroke-width="2.8" stroke-linejoin="round"/>`:`<circle r="9" fill="${g.variety?.effects.super?.id===m.id?'#ffe753':m.own?'#32c9ff':'#ffad29'}" stroke="#fff6c6" stroke-width="3"/>`}</g>`).join('');
+ const markers=runnerMapState(g),markup=markers.map(m=>`<g transform="translate(${m.x.toFixed(2)} ${m.y.toFixed(2)})" data-runner-id="${m.id}" data-own="${m.own}" data-motion="${m.moving?'moving':'stopped'}" data-status="${m.tag?'tag':m.reading?'read':m.returning?'return':'normal'}"><circle r="22" fill="transparent"/>${m.selected?'<circle r="14" fill="none" stroke="white" stroke-width="2"/>':''}${m.moving?`<path transform="rotate(${m.angle.toFixed(1)})" d="M0-11 9 9 0 4-9 9Z" fill="${m.tag?'#f26c68':m.returning?'#d4b0ff':m.own?'#1dbffe':'#ff8a26'}" stroke="#fff5be" stroke-width="2.8" stroke-linejoin="round"/>`:`<circle r="9" fill="${g.variety?.effects.super?.id===m.id?'#ffe753':m.own?'#32c9ff':'#ffad29'}" stroke="#fff6c6" stroke-width="3"/>`}${m.tag||m.reading?`<circle r="15" fill="none" stroke="${m.tag?'#ff7777':'#b4f4ff'}" stroke-width="2.5" stroke-dasharray="4 3"/>`:''}</g>`).join('');
  if(el._markers!==markup){el.querySelector('.runner-map-markers').innerHTML=markup;el._markers=markup;}
- const bases=g.variety?.effects.reverse?['本塁','三塁','二塁','一塁','本塁']:['本塁','一塁','二塁','三塁','本塁'];el.setAttribute('aria-label',(defense?'送球先のベースをタップ。':g.manualPlay?'走者をタップして選択・解除。':'走者の位置：')+(markers.map(m=>m.name+' '+(m.moving?(bases[m.destination]+'へ移動中'):m.blocked?'前の走者を待機':'停止中')).join('、')||'走者なし'));
+ const bases=g.variety?.effects.reverse?['本塁','三塁','二塁','一塁','本塁']:['本塁','一塁','二塁','三塁','本塁'];el.setAttribute('aria-label',(defense?'送球先のベースをタップ。':g.manualPlay?'走者をタップして選択・解除。':'走者の位置：')+(markers.map(m=>m.name+' '+(m.tag?'帰塁が必要':m.reading?'捕球を待機':m.moving?(bases[m.destination]+(m.returning?'へ帰塁中':'へ進塁中')):m.blocked?'前の走者を待機':'停止中')).join('、')||'走者なし'));
 }
 export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
  el.addEventListener('click',e=>{

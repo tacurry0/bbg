@@ -18,18 +18,21 @@
      this.master=c.createGain();this.effects=c.createGain();this.crowd=c.createGain();this.compressor=c.createDynamicsCompressor();
      this.compressor.threshold.value=-15;this.compressor.knee.value=12;this.compressor.ratio.value=4;this.compressor.attack.value=.003;this.compressor.release.value=.16;
      this.effects.connect(this.master);this.crowd.connect(this.master);this.master.connect(this.compressor);this.compressor.connect(c.destination);
-     this.reverb=c.createConvolver();this.wet=c.createGain();this.effects.connect(this.reverb);this.reverb.connect(this.wet);this.wet.connect(this.master);
-     this.setPark(this.scene.park);this.sceneKey='';this.update(this.scene);
+     this.reverb=c.createConvolver();this.wet=c.createGain();this.effects.connect(this.reverb);this.crowd.connect(this.reverb);this.reverb.connect(this.wet);this.wet.connect(this.master);
+     this.setPark(this.scene.park,this.scene.parkId);this.sceneKey='';this.update(this.scene);
      this.ready=this.files.then(async files=>{await Promise.all(files.map(async([id,data])=>{if(data)try{this.buffers[id]=await c.decodeAudioData(data);}catch{}}));if(!this.disposed)this.updateBed();});
     }catch{this.context=null;return;}
    }
    if(this.context.state==='suspended')this.context.resume().catch(()=>{});
   }
-  setPark(park){
-   const c=this.context;if(!c)return;this.park=park;
-   const dome=park==='dome',seconds=dome?1.35:.52,n=Math.ceil(c.sampleRate*seconds),ir=c.createBuffer(2,n,c.sampleRate);let seed=7319;
-   for(let ch=0;ch<2;ch++){const a=ir.getChannelData(ch);let smooth=0;for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;smooth=smooth*.58+((seed>>>0)/2147483648-1)*.42;a[i]=smooth*Math.exp(-i/(c.sampleRate*(dome?.26:.11)))*.30;if(i<c.sampleRate*.018)a[i]=0;}}
-   this.reverb.buffer=ir;this.wet.gain.setTargetAtTime(dome?.14:.065,c.currentTime,.08);
+  setPark(park,parkId){
+   const c=this.context;if(!c)return;this.park=park;this.parkId=parkId;
+   const dome=park==='dome'||parkId?.includes('dome'),school=parkId?.startsWith('school-');
+   // Stylized acoustic profiles, not measured architectural impulse responses.
+   const profile=parkId==='taipei-dome'?[1.50,.29,.16]:dome?[1.35,.26,.14]:school?[.36,.075,.04]:park==='pro-outdoor'?[.64,.14,.08]:[.52,.11,.065];
+   const [seconds,decay,mix]=profile,n=Math.ceil(c.sampleRate*seconds),ir=c.createBuffer(2,n,c.sampleRate);let seed=7319;
+   for(let ch=0;ch<2;ch++){const a=ir.getChannelData(ch);let smooth=0;for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;smooth=smooth*.58+((seed>>>0)/2147483648-1)*.42;a[i]=smooth*Math.exp(-i/(c.sampleRate*decay))*.30;if(i<c.sampleRate*.018)a[i]=0;}}
+   this.reverb.buffer=ir;this.wet.gain.setTargetAtTime(mix,c.currentTime,.08);
   }
   setCharacterDuck(active){
    if(this.characterDuck===active)return;
@@ -37,9 +40,9 @@
    const c=this.context;if(c&&this.crowd)this.crowd.gain.setTargetAtTime(Math.max(0,Math.min(100,Number(this.scene.crowd)||0))/100*(active?.28:1),c.currentTime,.06);
   }
   update(scene){
-   this.scene={...this.scene,...scene};const s=this.scene,key=[s.enabled,s.active,s.volume,s.crowd,s.park,s.cues].join('/');if(key===this.sceneKey)return;this.sceneKey=key;
+   this.scene={...this.scene,...scene};const s=this.scene,key=[s.enabled,s.active,s.volume,s.crowd,s.park,s.parkId,s.cues].join('/');if(key===this.sceneKey)return;this.sceneKey=key;
    const c=this.context;if(!c)return;
-   if(this.park!==s.park){this.setPark(s.park);this.stopBed();}
+   if(this.park!==s.park||this.parkId!==s.parkId){this.setPark(s.park,s.parkId);this.stopBed();}
    const volume=Math.max(0,Math.min(100,Number(s.volume)||0))/100,crowd=Math.max(0,Math.min(100,Number(s.crowd)||0))/100;
    this.master.gain.cancelScheduledValues(c.currentTime);this.master.gain.setTargetAtTime(s.enabled?volume*.82:0,c.currentTime,.012);
    this.crowd.gain.setTargetAtTime(crowd*(this.characterDuck?.28:1),c.currentTime,.06);
@@ -114,8 +117,13 @@
    if(!this.context||!this.scene.enabled)return;
    const jitter=()=>.975+Math.random()*.05,pan=detail.hand==='L'?.16:-.16;
    switch(name){
-    case'hit':case'perfect':this.sample(this.variant('bat'),{gain:name==='perfect'?.96:.76,rate:jitter(),pan});this.cheer(name==='perfect'?.30:.15,1.2,this.atmosphere.pan,1.07);break;
-    case'flight':this.cheer(.32,2.1,this.atmosphere.pan,1.04);break;
+    case'hit':case'perfect':{
+     const kind=detail.contactKind,speed=Number(detail.contactKmh)||135,weak=speed<100;
+     const rate=(kind==='ground'?.90:kind==='liner'?1.08:kind==='blooper'?.94:1)*jitter();
+     const gain=(name==='perfect'?.96:.76)*(weak?.70:kind==='liner'?1.04:1);
+     this.sample(this.variant('bat'),{gain,rate,pan});this.cheer(name==='perfect'?.30:weak?.09:.15,1.2,this.atmosphere.pan,1.07);break;
+    }
+    case'flight':this.cheer(detail.deepFlight?.57:.32,detail.deepFlight?3.1:2.1,this.atmosphere.pan,1.04);break;
     case'catch':this.sample(this.variant('mitt'),{gain:.74,rate:jitter(),pan:detail.pan||0});break;
     case'pickup':this.sample(this.variant('mitt'),{gain:.38,rate:.93*jitter(),pan:detail.pan||0});break;
     case'swing':this.sample('swish',{gain:.16,rate:1.75*jitter(),pan});break;
