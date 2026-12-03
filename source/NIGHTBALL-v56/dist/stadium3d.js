@@ -1058,8 +1058,8 @@ export class StadiumRenderer {
     const t=clamp(age/.92,0,1),launch=Math.min(1,t*5),land=clamp((t-.39)/.61,0,1),extend=launch*(1-land),reach=Math.sin(Math.PI*clamp(t*1.65,0,1));
     if(Math.hypot(action.dx||0,action.dy||0)>.03)player.root.rotation.y=Math.atan2(action.dx,action.dy);
     if(jump){player.root.position.y+=(kind==='robbery'?1.0:.72)*reach;player.body.rotation.x=-.16*extend;glove.position.set(-.29,1.14+.86*extend,.26+.18*extend);}
-    else{player.body.rotation.x=1.45*extend;player.body.position.y=-.55*extend;player.root.position.y+=.16*reach;glove.position.set(-.26,.28+.20*(1-extend),.46+.76*extend);const support=player.hands[1];support.position.set(.30,.37,.52*extend);this.poseArm(player,1,[.245,.94,0],support.toArray());}
-    this.poseArm(player,0,[-.245,.94,0],glove.toArray());return;
+    else{player.body.rotation.x=1.45*extend;player.body.position.y=-.55*extend;player.root.position.y+=.16*reach;glove.position.set(-.26,.28+.20*(1-extend),.46+.76*extend);const support=player.hands[1];support.position.set(.30,.37,.52*extend);this.poseArm(player,1,[.245,.94,0],support.position.toArray());}
+    this.poseArm(player,0,[-.245,.94,0],glove.position.toArray());return;
    }
    const extension=window.NightGame.actionEnvelope(age,.43);
    if(action.type==='jump'){
@@ -1069,7 +1069,7 @@ export class StadiumRenderer {
     player.body.rotation.x=(action.type==='dive'?1.25:.62)*extension;
     player.body.position.y=-.40*extension;
     glove.position.set(-.28,.46,.40+.45*extension);
-    const support=player.hands[1];support.position.set(.34,.53,.28+.35*extension);this.poseArm(player,1,[.245,.94,0],support.toArray());
+    const support=player.hands[1];support.position.set(.34,.53,.28+.35*extension);this.poseArm(player,1,[.245,.94,0],support.position.toArray());
    }
    this.poseArm(player,0,[-.245,.94,0],glove.position.toArray());
    return;

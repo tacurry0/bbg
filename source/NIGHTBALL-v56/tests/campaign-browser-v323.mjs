@@ -33,6 +33,16 @@ try{
  const close=()=>tap('#modal-content [data-action="close"]');
  console.log('Browser ready');await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>globalThis.NightballAppVersion===323);
+ const poses=await page.evaluate(async()=>{
+  const {StadiumRenderer}=await import('./stadium3d.js?v=323'),{Group}=await import('./vendor/three.module.min.js');
+  const hands=[new Group(),new Group()],player={hands,body:new Group(),root:new Group(),motionStyle:{}};
+  const points=[],renderer={poseArm(_player,_index,_shoulder,point){points.push(point);}};
+  for(const type of ['jump','dive','wall','robbery','stop','bobble']){
+   StadiumRenderer.prototype.poseFielder.call(renderer,player,0,{ball:{x:1,y:2},fielders:[{action:{type,time:0,dx:1,dy:0}}]},.2);
+  }
+  return points;
+ });
+ assert(poses.length>=6&&poses.every(p=>p.length===3&&p.every(Number.isFinite)));
  await page.evaluate(()=>localStorage.setItem('nightball.match',JSON.stringify({sentinel:1})));
  await open('lab');await page.getByText('記録された投球はありません。').waitFor();await close();
  await open('franchise');await act('create');await act('upgrade');
