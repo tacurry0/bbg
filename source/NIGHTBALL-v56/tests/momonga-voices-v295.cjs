@@ -103,6 +103,15 @@ for(const options of [{normal:true},{mirror:true}]){
  mixer.update(g,settings,true,true,true,80);mixer.characterVoice(g,{...event(['out']),side:'away'});await tick();assert(!mixer.slots.character);
  mixer.characterVoice(g,event(['run']));await tick();mixer.update(null,settings,true,false,true,80);assert(!mixer.slots.character);assert(!mixer.slots.home);
  g.half='top';mixer.update(g,settings,true,true,true,80);await tick();assert(!mixer.slots.home);assert(!mixer.slots.away,'no song while defending');
+ // v321: a conceding run supersedes a playing or queued pinch warning.
+ mixer.characterVoice(g,event(['pinch']));await tick();const pinch=mixer.slots.character.source;
+ mixer.characterVoice(g,event(['pinch','conceded']));await tick();assert(pinch.stopped);assert.equal(mixer.slots.character.id,profile.conceded);assert(!mixer.voiceQueue.some(q=>q.id===profile.pinch));
+ mixer.slots.character.source.onended();await tick();assert(!mixer.slots.character);
+ mixer.characterVoice(g,event(['ground','pinch']));await tick();const ground=mixer.slots.character.source;
+ mixer.characterVoice(g,event(['conceded']));await tick();assert(!ground.stopped);assert(!mixer.voiceQueue.some(q=>q.id===profile.pinch));
+ ground.onended();await tick();assert.equal(mixer.slots.character.id,profile.conceded);
+ mixer.slots.character.source.onended();await tick();assert(!mixer.slots.character);
+
  for(const file of ['cheer','run','success','out']){const f='assets/audio/momonga-'+file+'.mp3';assert(fs.statSync(path.join(root,f)).size>1000);assert(src('sw.js').includes('./'+f))}
  // Ordinary music still ducks for a stadium announcement.
  const ordinary=make({normal:true}).g;ordinary.phase='windup';const regularSettings=musicSettings({assignments:{['team:'+ordinary.teams.home.id]:{cheer:'preset:npb-taiko'}}});

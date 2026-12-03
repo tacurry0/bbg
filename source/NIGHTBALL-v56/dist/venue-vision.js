@@ -1,5 +1,6 @@
 import {drawVarietyVision} from './variety-stage.js?v=290';
 import * as T from './vendor/three.module.min.js';
+import {REFERENCE,parsePoints,polygon,drawReference} from './yosi-reference.js?v=303';
 
 const faceWidth=1600, faceHeight=840;
 const names={
@@ -109,8 +110,40 @@ function count(c,g,theme,x,y,w,h){
  text(c,(theme==='tokyo-dome'?'PITCH ':'NP ')+n,x+w*.91,y+h*.67,h*.44,pal.label,w*.17);
 }
 
+// Use the exact face artwork that textures the existing field models,
+// including the individual YOSISTAMP species assigned by uniform number.
+const portraitCache=new Map();
+function customPortrait(club,player,side,wire,helmet){
+ const model=club?.customModel;
+ if(!model||model==='normal')return null;
+ const type=model==='yosi'?(club.yosiModels?.[player.no]||'rabbit'):null;
+ const kit=globalThis.NightUniforms?.resolvedKit(club,side,wire)||{shirt:side==='home'?'#f5f5f3':club.color,trim:club.accent||'#fff',letters:club.color,number:club.color,cap:club.color,visor:club.color,helmet:club.color,wordmark:club.short,capMark:club.mark};
+ const key=JSON.stringify([model,type,player.no,kit,helmet]);
+ if(portraitCache.has(key))return portraitCache.get(key);
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=640;const c=canvas.getContext('2d');
+ if(type&&REFERENCE[type]){
+  const d=REFERENCE[type],points=parsePoints(d.s);
+  c.save();c.translate(320,28);c.scale(2.25,2.25);c.beginPath();polygon(c,points);c.clip();drawReference(c,type,false,'neutral');c.restore();
+  c.save();c.translate(320,28);c.scale(2.25,2.25);c.beginPath();polygon(c,points);c.strokeStyle='#111';c.lineWidth=2.1;c.stroke();c.restore();
+ }else if(model==='momonga'&&globalThis.NightMomongaFace){
+  NightMomongaFace.drawBody(c,'neutral',kit,player.no,helmet);
+ }else if(['mochi','mochi-lion','mie'].includes(model)&&globalThis.NightMochiFace&&globalThis.NightMieFace){
+  c.save();c.translate(25,0);c.scale(1.15,1.15);
+  if(model==='mochi-lion'){c.fillStyle='#f7c849';for(let i=0;i<13;i++){const a=i*Math.PI*2/13;c.beginPath();c.ellipse(256+194*Math.cos(a),218+165*Math.sin(a),52,55,0,0,Math.PI*2);c.fill();}}
+  (model==='mie'?NightMieFace:NightMochiFace).drawBody(c,'neutral',kit,player.no,helmet);c.restore();
+ }else return null;
+ if(portraitCache.size>=64)portraitCache.delete(portraitCache.keys().next().value);
+ portraitCache.set(key,canvas);return canvas;
+}
 // Render the current game’s player in the same stylized proportions as the field models.
-function portrait(c,club,player,x,y,w,h){
+function portrait(c,club,player,x,y,w,h,side='home',wire=null,helmet=false){
+ const custom=player&&customPortrait(club,player,side,wire,helmet);
+ if(custom){
+  const size=Math.min(w,h*.93);
+  c.drawImage(custom,x+(w-size)/2,y+(h-size)*.28,size,size);
+  if(['momonga','yosi'].includes(club.customModel))text(c,player.no??'',x+w*.5,y+h*.96,h*.10,'#fff',w*.56);
+  return;
+ }
  const color=club?.color||'#465180',skin='#e5af88',dark='#192238';
  const ellipse=(cx,cy,rx,ry,ink)=>{
   c.beginPath();c.ellipse(x+w*cx,y+h*cy,w*rx,h*ry,0,0,Math.PI*2);c.fillStyle=ink;c.fill();
@@ -141,7 +174,7 @@ function presentation(c,g,images,theme,x,y,w,h){
  const tag=event||(g?.derby?'HOME RUN DERBY':g?.mode==='practice'?'BATTING PRACTICE':names[theme]);
  text(c,tag,x+w*.63,y+h*.16,h*.080,'#f4dcff',w*.67);
  if(player){
-  portrait(c,club,player,x+w*.025,y+h*.11,w*.34,h*.88);
+  portrait(c,club,player,x+w*.025,y+h*.11,w*.34,h*.88,g.side,g.uniformKits?.[g.side],true);
   text(c,player.name,x+w*.66,y+h*.39,h*.14,'#fff',w*.55);
   const stats=player.stats??{},live=g.box?.[player.id]??{};
   const avg=stats.ab>0&&Number.isFinite(stats.h)?(stats.h/stats.ab).toFixed(3):'—';
@@ -170,8 +203,8 @@ function tokyo(c,g,images){
  lineup(c,g,'home',images,'tokyo-dome',1745,1,241,253);
  const pitcherSide=g?.side==='home'?'away':'home';
  const left=g?.side==='away'?g.batter:g?.pitcher,right=g?.side==='home'?g.batter:g?.pitcher;
- if(left)portrait(c,g.teams.away,left,568,17,174,235);
- if(right)portrait(c,g.teams.home,right,1564,17,173,235);
+ if(left)portrait(c,g.teams.away,left,568,17,174,235,'away',g.uniformKits?.away,g.side==='away');
+ if(right)portrait(c,g.teams.home,right,1564,17,173,235,'home',g.uniformKits?.home,g.side==='home');
  score(c,g,images,'tokyo-dome',750,3,807,139);
  count(c,g,'tokyo-dome',750,148,807,42);
  rect(c,pal.line,750,191,807,2);

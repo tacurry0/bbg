@@ -199,16 +199,21 @@ export class BallparkMusic{
  characterVoice(game,{side,clubId,kinds,variants}={}){
   const profile=CHARACTER_SOUNDS[clubId];
   if(!profile||game!==this.game||game.teams[side]?.id!==clubId||!this.enabled||!this.pageActive||!this.characterEnabled||!this.characterVolume||!Array.isArray(kinds)||!this.audio.context)return;
-  const valid=[...new Set(kinds)].filter(k=>Object.hasOwn(profile,k));
+  const valid=[...new Set(kinds)].filter(k=>Object.hasOwn(profile,k)&&!(k==='pinch'&&kinds.includes('conceded')));
   if(!valid.length)return;
-  // Never cut off a character call already playing (or scheduled).
+  // A run takes priority over the earlier scoring-position warning.
+  // Other reactions keep the existing sequential playback.
   // Delaying the running call by one beat also leaves the bat crack clear.
   const now=this.audio.context.currentTime;
-  this.voiceQueue.push(...valid.map(k=>{
+  const conceded=valid.includes('conceded'),pinchPlaying=conceded&&this.slots.character?.id===profile.pinch;
+  if(conceded)this.voiceQueue=this.voiceQueue.filter(q=>q.id!==profile.pinch);
+  if(pinchPlaying){this.voiceEpoch++;this.stop('character');}
+  const entries=valid.map(k=>{
    const variant=variants?.[k];
    const allowed=((k==='ground'||k==='fly')&&(variant==='oi1'||variant==='oi2'))||(k==='out'&&variant==='gue')||(['success','praise'].includes(k)&&['sparkle1','sparkle2'].includes(variant))||(k==='conceded'&&variant==='enboo');
    return {id:profile[allowed?variant:k],notBefore:now+(k==='run'?CHARACTER_RUN_DELAY:0)};
-  }));
+  });
+  if(pinchPlaying)this.voiceQueue.unshift(...entries);else this.voiceQueue.push(...entries);
   if(!this.slots.character)this.nextCharacterVoice(this.voiceEpoch);
  }
  menuCharacterVoice(kind){
