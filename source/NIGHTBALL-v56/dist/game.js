@@ -622,7 +622,7 @@ window.NightGame=class NightGame{
   if(options.worldMusic)this.worldMusic=options.worldMusic;
   this.maxInnings=this.npbPostseason?options.maxInnings??null:this.worldFixture?options.worldMaxInnings??null:null;
   this.drawClinches=this.npbPostseason&&options.drawClinches===true||!!this.worldFixture&&options.worldDrawClinches===true;
-  this.totalInnings=(this.variety&&options.innings===1)?1:(mode==='pennant'&&!this.npbPostseason)||(this.apbcFixtureId&&options.innings===1)?1:options.innings===9?9:options.innings===3?3:5;this.userHome=options.userHome!==false;this.teams=options.clubs||{home:this.fixtureClub(options.homeTeamId||'owls'),away:this.fixtureClub(options.awayTeamId||'foxes')};this.pitchingStaff={home:this.teams.home.pitchers,away:this.teams.away.pitchers};this.home=Array(this.totalInnings).fill(null);this.away=Array(this.totalInnings).fill(null);this.homeScore=0;this.awayScore=0;this.homeHits=0;this.awayHits=0;this.homeErrors=0;this.awayErrors=0;
+  this.totalInnings=(mode==='pennant'&&!this.npbPostseason)?1:Number.isInteger(options.innings)&&options.innings>=1&&options.innings<=9?options.innings:5;this.userHome=options.userHome!==false;this.teams=options.clubs||{home:this.fixtureClub(options.homeTeamId||'owls'),away:this.fixtureClub(options.awayTeamId||'foxes')};this.pitchingStaff={home:this.teams.home.pitchers,away:this.teams.away.pitchers};this.home=Array(this.totalInnings).fill(null);this.away=Array(this.totalInnings).fill(null);this.homeScore=0;this.awayScore=0;this.homeHits=0;this.awayHits=0;this.homeErrors=0;this.awayErrors=0;
   this.cursor={x:0,y:0};this.power=mode==='derby';this.bunt=false;this.steal=false;this.pitchType='fast';this.stamina=100;this.pitchHistory=[];this.pitch=null;this.lastPitch=null;this.hit=null;this.field=null;this.swingAge=9999;this.next='pitch';
   this.wind=Number.isFinite(options.wind)?options.wind:null;this.tiebreak=!this.realBoard&&!this.variety&&!!options.tiebreak;this.halfBreak=null;this.autoDefense=false;this.autoBatting=false;this.fastForward=false;this.spectate=false;this.defenseSpeed=options.defenseSpeed===2?2:1;this.manualRunning=options.manualRunning===true;this.fieldSpeed=options.fieldSpeed===2?2:1;this.battingAssist=options.battingAssist!==false;this.park=options.parkDefinition||NightPlayers.parks.find(p=>p.id===options.park)||NightPlayers.parks[0];
   if(this.realBoard){this.park=NightRealBoard.park();this.wind=0;this.manualRunning=false;this.fieldSpeed=1;}
@@ -810,7 +810,7 @@ window.NightGame=class NightGame{
   const p=base.map(([n,x,y],i)=>e.far&&i===(e.reverse?5:2)?[n,36,40]:e.reverse&&i>=2?[n,-x,y]:[n,x,y]);
   return Array.isArray(e.all)?[...(this.variety.regular||p).map((pos,i)=>e.far&&i===(e.reverse?5:2)?p[i]:pos),...e.all].slice(0,NightVariety.MAX_FIELDERS):p;
  }
- get situationalDefenseAlignment(){return this.bases[0]?'double':this.bases.some(Boolean)?'outfield-in':'speed';}
+ get situationalDefenseAlignment(){return this.bases[0]&&this.outs<this.outsNeeded-1?'double':this.bases.some(Boolean)?'outfield-in':'speed';}
  validDefenseAlignment(value){return DEFENSE_ALIGNMENTS.includes(value)&&(['normal','in','deep'].includes(value)||value===this.situationalDefenseAlignment);}
  resolveDefenseAlignment(value){return this.validDefenseAlignment(value)?value:'normal';}
  normalizeDefenseAlignments(){this.defense=this.resolveDefenseAlignment(this.defense);this.remoteDefense=this.resolveDefenseAlignment(this.remoteDefense);}
@@ -3852,7 +3852,7 @@ window.NightGame=class NightGame{
   if(this.phase!=='field')this.setPhase('result');this.notify();
  }
  addOut(kind='out',player){
-  this.pitcherRecord().outs++;this.outs++;if(this.outs>=this.outsNeeded)this.next='half';
+  this.pitcherRecord().outs++;this.outs++;this.normalizeDefenseAlignments();if(this.outs>=this.outsNeeded)this.next='half';
   const f=this.field,actor=f?.fielders?.[f?.manual?.holder??f?.throw?.receiver??f?.chaser];
   this.emit('music-result',{kind,player:player??(actor?this.fielder(actor.name).id:null),side:this.side==='home'?'away':'home',thirdOut:this.outs===this.outsNeeded});
   // Batted-ball outs are emitted with the final result, after any review.
@@ -3933,10 +3933,18 @@ window.NightGame=class NightGame{
    :{kind:'bat',runs:userRuns,hits:this.session.hits,hr:this.session.hr,allowed:oppRuns,halves:ta.halves};
   this.finish();return true;
  }
+ // A secret eight-tap gesture during the final on-field animation is
+ // the only player-facing route to the extension request.
+ boardTap(side){
+  const e=this.boardExtension;if(this.mirror||this.paused||this.startBlocked||this.phase!=='board-extension'||e?.stage!=='offer'||!e.round||e.loser!==side||this.phaseTime>=4500)return false;
+  const now=this.phaseTime;if(e.tapAt!=null&&now-e.tapAt<45)return false;
+  if(e.tapStart==null||now-e.tapStart>2500){e.tapStart=now;e.taps=0;}e.tapAt=now;e.taps=(e.taps||0)+1;
+  return e.taps>=8?this.boardRequest(side,true):true;
+ }
  // In a real-board match a decision is provisional until the losing side
  // declines, the winner refuses, or the extension opportunities are exhausted.
  boardRequest(side,ask){
-  const e=this.boardExtension;if(this.mirror||this.startBlocked||this.phase!=='board-extension'||e?.stage!=='offer'||e.loser!==side)return false;
+  const e=this.boardExtension;if(this.mirror||this.startBlocked||this.phase!=='board-extension'||e?.stage!=='offer'||!e.round||e.loser!==side)return false;
   if(ask&&this.variety?.config.bowRule==='card'){const v=this.variety;if(!v.config.enabled.includes('bow')||(v.usedMatch[side].bow||0)>=v.config.rules.bow.max)return false;const hand=this.variety.hands[side];if(!['free','chaos','roulette'].includes(this.variety.config.mode)){const i=hand.indexOf('bow');if(i<0)return false;hand.splice(i,1);}v.usedMatch[side].bow=(v.usedMatch[side].bow||0)+1;}
   if(ask&&this.variety){const v=this.variety;v.tally[side].bow++;v.last={id:'bow',side,serial:++v.serial,at:this.time,detail:null};v.log.push({...v.last,inning:this.inning,half:this.half});}
   this.boardExtensionUsed=true;e.stage=ask?'request':'declined';e.reason=ask?null:'no-request';this.phaseTime=0;this.notify();return true;
@@ -3952,11 +3960,12 @@ window.NightGame=class NightGame{
   const e=this.boardExtension;if(!e)return;
   // This ceremony has no physics; use elapsed time even on slow renderers.
   this.phaseTime+=dt;this.time+=dt;
-  const cpu=side=>!this.variety&&!this.onlineGame&&!this.boardLocal&&side!==this.userSide;
-  const timeout=!this.variety||this.onlineGame;
+  const cpu=side=>!this.onlineGame&&!this.boardLocal&&side!==this.userSide;
+  const timeout=true;
   if(e.stage==='offer'){
-   if(cpu(e.loser)&&this.phaseTime>=1500)this.boardRequest(e.loser,Math.random()<.5);
-   else if(timeout&&this.phaseTime>=30000)this.boardRequest(e.loser,false);
+   if(this.phaseTime>=4500){this.boardExtension=null;this._finalCeremonyDone=true;this.finish();}
+  }else if(e.stage==='final'){
+   if(this.phaseTime>=4500){this.boardExtension=null;this._finalCeremonyDone=true;this.finish();}
   }else if(e.stage==='request'){
    if(e.response&&this.phaseTime>=1100){const r=e.response;delete e.response;this.boardRespond(e.winner,r.accept,r.reason);}
    else if(cpu(e.winner)&&this.phaseTime>=2500)this.boardRespond(e.winner,Math.random()<.7);
@@ -3966,35 +3975,31 @@ window.NightGame=class NightGame{
     // Only accepting the first request unlocks a single future encore roll.
     this.boardEncorePending=e.round!==2;
     this.beginBoardExtraInning();
-   }else{if(this.variety)this.variety.bowDeclined=true;this.boardExtension=null;this.finish();}
+   }else{if(this.variety)this.variety.bowDeclined=true;this.boardExtension=null;this._finalCeremonyDone=true;this.finish();}
   }
  }
  beginBoardExtraInning(){
   if(this.batFinished){this.advanceBattingIndex();this.batFinished=false;}
     const endedHalf={inning:this.inning,half:this.half};
     this.boardScheduledInnings??=this.totalInnings;this.totalInnings=this.inning+1;this.inning=this.totalInnings;this.half='top';this.home.length=this.away.length=this.inning;this.home[this.inning-1]=this.away[this.inning-1]=null;
-    this.outs=0;this.outsNeeded=3;this.bases=[false,false,false];this.baseIds=[null,null,null];this.basePitcherIds=[null,null,null];this.resetCount();this.cursor={x:0,y:0};this.field=this.hit=this.pitch=null;this.next=null;this.touch=null;this.steal=this.bunt=this.walkoffWin=false;this._walkoffCutDone=false;
+    this.outs=0;this.outsNeeded=3;this.bases=[false,false,false];this.baseIds=[null,null,null];this.basePitcherIds=[null,null,null];this.resetCount();this.cursor={x:0,y:0};this.field=this.hit=this.pitch=null;this.next=null;this.touch=null;this.steal=this.bunt=this.walkoffWin=false;this._walkoffCutDone=false;this._finalCeremonyDone=false;
     if(this.boardLocal)this.userHome=false;
     this.boardExtension=null;this.halfBreak={...endedHalf,nextInning:this.inning,nextHalf:'top'};this.seedHalf();this.setPhase('change');
     this.message('EXTENSION',this.inning+'回 表','延長1イニング開始');this.notify();
  }
- finish(){if(this.phase==='ended'||this.phase==='cinematic'||this.boardExtension||(this.realBoard||this.variety)&&this.mirror)return;
+ finish(){if(this.phase==='ended'||this.phase==='cinematic'||this.boardExtension||this.mirror)return;
   if((this.realBoard||this.variety)&&this.homeScore===this.awayScore){this.beginBoardExtraInning();return;}
-  if(this.realBoard||this.variety?.config.bow&&!this.variety.bowDeclined){
-   let round=this.variety?.config.bowRule==='unlimited'?1:this.boardExtensionUsed?0:1;
-   // Ties were handled above. Roll once, at the next decisive result after
-   // an accepted first request. The host alone decides; mirrors receive it.
-   if(this.boardEncorePending){
-    this.boardEncorePending=false;
-    if(Math.random()<BOARD_ENCORE_CHANCE)round=2;
-   }
+  const normal=this.mode==='match'&&!this.realBoard&&!this.variety&&!this.career&&!this.derby&&!this.challenge&&!this.timeAttack&&!this.apbcFixtureId&&!this.worldFixture&&!this.ctFixture&&!this.conquest&&!this.survival&&!this.umpireMode&&!this.competition&&!this.spectate&&!this.fastForward&&!this.autoDefense&&!this.autoBatting;
+  if(!this._finalCeremonyDone&&(normal||this.realBoard||this.variety)){
+   const draw=this.homeScore===this.awayScore,bow=!draw&&(normal||this.realBoard||this.variety?.config.bow&&!this.variety.bowDeclined);
+   let round=bow?(this.variety?.config.bowRule==='unlimited'?1:this.boardExtensionUsed?0:1):0;
+   if(bow&&this.boardEncorePending){this.boardEncorePending=false;if(Math.random()<BOARD_ENCORE_CHANCE)round=2;}
    if(round&&this.variety?.config.bowRule==='card'){const loser=this.homeScore>this.awayScore?'away':'home';if(!NightVariety.inventory(this.variety,loser).includes('bow')||!this.variety.config.enabled.includes('bow')||(this.variety.usedMatch[loser].bow||0)>=this.variety.config.rules.bow.max)round=0;}
-   if(round){
-    const winner=this.homeScore>this.awayScore?'home':'away';
-    this.boardExtension={id:this.inning+':'+this.homeScore+':'+this.awayScore,round,stage:'offer',winner,loser:winner==='home'?'away':'home'};this.touch=null;this.setPhase('board-extension');this.notify();return;
-   }
+   const winner=this.homeScore>=this.awayScore?'home':'away';
+   this.boardExtension={id:this.inning+':'+this.homeScore+':'+this.awayScore,round,stage:round?'offer':'final',winner,loser:winner==='home'?'away':'home',draw};this.touch=null;this.field=null;this.hit=null;this.pitch=null;this.emit('clear');this.setPhase('board-extension');this.notify();return;
   }
-if(this.liveCutsEnabled&&this.walkoffWin&&!this._walkoffCutDone&&this.startBroadcastCut('walkoff',{side:'home',playerId:this.batter.id,name:this.batter.name},2200))return;delete this.pendingWorldBatting;this.setPhase('ended');this.emit('end',this);}
+  if(!this._finalCeremonyDone&&this.liveCutsEnabled&&this.walkoffWin&&!this._walkoffCutDone&&this.startBroadcastCut('walkoff',{side:'home',playerId:this.batter.id,name:this.batter.name},2200))return;delete this.pendingWorldBatting;this.setPhase('ended');this.emit('end',this);
+ }
 };
 })();
 

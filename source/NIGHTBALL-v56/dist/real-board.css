@@ -22,3 +22,8 @@
 .rb-extra-card{pointer-events:auto;max-width:400px;width:100%;padding:13px 14px 10px;border:1px solid #93bad099;border-radius:15px;background:#0d2133ed;box-shadow:0 8px 35px #0009;color:#fff;text-align:center;backdrop-filter:blur(8px)}
 .rb-extra-kicker{font:800 10px Arial;letter-spacing:.19em;color:#ffc661}.rb-extra-score{display:flex;justify-content:center;align-items:center;gap:13px;margin:6px 0}.rb-extra-score .club-badge{width:32px;height:32px;background:white;border-radius:6px}.rb-extra-score b{font:900 24px Arial;font-variant-numeric:tabular-nums}.rb-extra-card h2{font-size:20px;margin:5px 0}.rb-extra-card p{color:#c5d9e9;font-size:12px;margin:4px 0 9px}.rb-extra-actions{display:flex;gap:7px}.rb-extra-actions button{flex:1;min-height:44px;border-radius:9px;font-size:13px;font-weight:850;padding:6px;box-shadow:none;text-shadow:none}.rb-extra-primary{background:#e9b549;color:#132335;border:1px solid #f6d075}.rb-extra-secondary{background:#273c51;color:#fff;border:1px solid #69829d}.rb-extra-clock{font-size:11px;color:#c8d6e4;margin-top:7px}.rb-extra-clock b{color:#ffd077;font-variant-numeric:tabular-nums}
 .rb-extension-active .controls,.rb-extension-active #half-break,.rb-extension-active #play-tools,.rb-extension-active #play-skip,.rb-extension-active #game-hud{visibility:hidden!important}
+
+/* The normal final screen exposes no extension affordance. */
+#board-extension-overlay.rb-final-only{inset:0;align-items:flex-end;padding:0 12px max(12px,env(safe-area-inset-bottom));pointer-events:auto;touch-action:manipulation}
+#board-extension-overlay.rb-final-only .rb-extra-card{pointer-events:none}
+.preflight .pf-choice.pf-innings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}

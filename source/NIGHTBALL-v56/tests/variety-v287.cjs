@@ -46,7 +46,7 @@ for(const id of ['solo','far','reverse']){
 }
 {
  const g=game();cont(g);g.homeScore=g.awayScore=0;g.finish();assert.equal(g.inning,2);assert.equal(g.phase,'change');g.homeScore=1;g.finish();assert.equal(g.phase,'board-extension');assert(g.boardRequest('away',true));assert(g.boardRespond('home',true));g.update(1200);g.update(1900);assert.equal(g.inning,3);
- const h=game(V.ids,{variety:{mode:'free',bow:false}});cont(h);h.homeScore=1;h.finish();assert.equal(h.phase,'ended');
+ const h=game(V.ids,{variety:{mode:'free',bow:false}});cont(h);h.homeScore=1;h.finish();assert.equal(h.boardExtension.stage,'final');h.update(4500);assert.equal(h.phase,'ended');
 }
 {
  const h=game(V.ids,{variety:{mode:'select',deck:['four','loaded','solo'],hand:3,limit:2},remoteSide:'home',onlineMatch:true});

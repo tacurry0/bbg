@@ -75,7 +75,7 @@ function build(renderer,park){
 export function renderRealBoard(renderer,g){
  let s=cache.get(renderer);
  // Keep the cabinet/targets out of the line of sight during mascot ceremonies.
- const visible=!!g?.realBoard&&!(g.phase==='board-extension'&&ceremonyMascot(g.teams?.[g.boardExtension?.loser]));
+ const visible=!!g?.realBoard&&!(g.phase==='board-extension'&&ceremonyMascot(g.teams?.[['offer','final'].includes(g.boardExtension?.stage)?g.boardExtension?.winner:g.boardExtension?.loser]));
  if(!s&&!visible)return;
  if(!s){s=build(renderer,g.park);cache.set(renderer,s);renderer.scene.userData.staticRevision=(renderer.scene.userData.staticRevision||0)+1;}
  if(s.group.visible!==visible){s.group.visible=visible;renderer.scene.userData.staticRevision=(renderer.scene.userData.staticRevision||0)+1;}
@@ -138,18 +138,18 @@ export function renderBoardCeremony(renderer,g,expression){
  for(const p of renderer.players){p.root.visible=p.shadow.visible=false;}
  renderer.ball.visible=renderer.ballHalo.visible=renderer.ballShadow.visible=renderer.trail.visible=renderer.landing.visible=renderer.landingInner.visible=false;
  const t=g.phaseTime,ask=e.stage==='request',accept=e.stage==='accepted',refuse=e.stage==='declined'&&e.reason!=='no-request';
- const club=g.teams[e.loser],roster=g.lineups[e.loser].slice(0,5);
+ const final=['offer','final'].includes(e.stage),side=final?e.winner:e.loser,club=g.teams[side],roster=g.lineups[side].slice(0,5);
  // The original 1.35m spacing is narrower than the custom mascot bodies.
  // Preserve the five-player line, but give the large bodies a fixed wider
  // lane (especially Momonga's oversized tail) throughout the bow animation.
- const mascot=ceremonyMascot(club);
+ const mascot=ceremonyMascot(club)||club.id==='dream-custom';
  // Stage wide mascot lineups on the field, rather than pushing the camera
  // behind the home-plate stands (or even outside the dome) on tall displays.
  const stageZ=mascot?52:2.2;
- const spacing=mascot?(club.customModel==='momonga'?5.3:4.4):1.35;
+ const spacing=mascot?(club.customModel==='momonga'||club.id==='dream-custom'?5.3:4.4):1.35;
  for(let i=0;i<roster.length;i++){
   const p=renderer.fielders[i],profile=roster[i],offset=i*70;
-  renderer.stylePlayer(p,e.loser,profile.no,club,g.uniformKits?.[e.loser]);
+  renderer.stylePlayer(p,side,profile.no,globalThis.NightDream?.appearance(club,profile)||club,g.uniformKits?.[side]);
   renderer.animatePlayer(p,(i-(roster.length-1)/2)*spacing,stageZ,Math.PI,g.time,false);
   const kneel=ask?smooth((t-offset)/520):accept?1-smooth((t-offset)/620):refuse?1:0;
   const bow=ask?smooth((t-offset-480)/650):accept?1-smooth((t-offset)/360):refuse?.6:0;
@@ -165,13 +165,13 @@ export function renderBoardCeremony(renderer,g,expression){
     p.feet[j].position.set(...foot);p.feet[j].rotation.x=-a-.55*kneel;
     if(!p.isMochi){renderer.moveLimb(p.legs[j],hip,knee,.104);renderer.moveLimb(p.shins[j],knee,foot,.079);}
     const hand=local(sign*(p.isMochi?.42:.26),.64-.51*bow-.15*kneel*(1-bow),.12+.46*bow);p.hands[j].position.set(...hand);renderer.poseArm(p,j,[sign*.245,.94,0],hand);
-   }else if(accept){
+   }else if(accept||final&&!e.draw){
     const beat=smooth((t-offset-620)/500),hand=[sign*(p.isMochi?.47:.36),.75+.60*beat,.22];
     p.hands[j].position.set(...hand);renderer.poseArm(p,j,[sign*.245,.94,0],hand);
    }
   }
-  if(accept){expression(renderer,p,'happy');p.root.position.y+=Math.max(0,Math.sin((t-offset-650)*.011))*.14*(1-kneel);}
-  else expression(renderer,p,'sad');
+  if(accept||final&&!e.draw){expression(renderer,p,'happy');p.root.position.y+=Math.max(0,Math.sin((t-offset-650)*.011))*.14*(1-kneel);}
+  else expression(renderer,p,e.draw?'neutral':'sad');
  }
  const cam=renderer.camera;cam.fov=42;
  if(mascot){

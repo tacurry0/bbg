@@ -1,6 +1,6 @@
 /* v274: best-effort, account-free online community on PeerJS.
  * Separate directory peer; no gameplay input or snapshots pass through it.
- * Active browser coordinates discovery only. Ratings are casual, not verified.
+ * Active browser coordinates discovery only. Ratings are local, account-free and not verified.
  */
 (()=>{
 'use strict';
@@ -19,10 +19,19 @@ function safeProfile(v){
  return {id:v.id,name:cleanName(v.name)||defaultName(v.id),rating:Number.isInteger(v.rating)?int(v.rating,100,4000):1500,games:int(v.games,0,100000),w:int(v.w,0,100000),l:int(v.l,0,100000),d:int(v.d,0,100000),streak:Number.isInteger(v.streak)?int(v.streak,-100000,100000):0};
 }
 let memory;
+const matchMode=v=>['match','board','variety','derby'].includes(v)?v:'match';
+const countKeys=['ab','h','hr','k','outs','earned','rs','ra'];
+const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000):0;
+const blank=()=>({w:0,l:0,d:0,rs:0,ra:0,ab:0,h:0,hr:0,k:0,outs:0,earned:0,boxes:0});
+function playerRecords(raw){
+ const out={};if(!raw||typeof raw!=='object')return out;
+ for(const [id,r] of Object.entries(raw)){if(!validId(id)||!r||typeof r!=='object')continue;out[id]={name:cleanName(r.name)||defaultName(id),...Object.fromEntries([...countKeys,'w','l','d','boxes'].map(k=>[k,count(r[k])]))};}
+ return out;
+}
 function state(){
  if(memory)return memory;
- try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw&&validId(raw.id))memory={...raw,...safeProfile(raw),nameSet:raw.nameSet===true||raw.nameSet!==false&&!!cleanName(raw.name)&&cleanName(raw.name)!==defaultName(raw.id),friends:Array.isArray(raw.friends)?raw.friends.filter(f=>validId(f.id)).slice(0,100):[],seen:Array.isArray(raw.seen)?raw.seen.filter(validId).slice(-500):[],pending:Array.isArray(raw.pending)?raw.pending.slice(-20):[]};}catch{}
- if(!memory){const id=token();memory={id,name:defaultName(id),nameSet:false,rating:1500,games:0,w:0,l:0,d:0,streak:0,friends:[],seen:[],pending:[]};persist();}
+ try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw&&validId(raw.id))memory={...raw,...safeProfile(raw),nameSet:raw.nameSet===true||raw.nameSet!==false&&!!cleanName(raw.name)&&cleanName(raw.name)!==defaultName(raw.id),friends:Array.isArray(raw.friends)?raw.friends.filter(f=>validId(f.id)).slice(0,100):[],seen:Array.isArray(raw.seen)?raw.seen.filter(validId).slice(-1000):[],pending:Array.isArray(raw.pending)?raw.pending.slice(-20):[],byPlayer:playerRecords(raw.byPlayer),results:Array.isArray(raw.results)?raw.results.filter(r=>r&&validId(r.opponentId)&&validId(r.id)).slice(0,200):[]};}catch{}
+ if(!memory){const id=token();memory={id,name:defaultName(id),nameSet:false,rating:1500,games:0,w:0,l:0,d:0,streak:0,friends:[],seen:[],pending:[],byPlayer:{},results:[]};persist();}
  return memory;
 }
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(memory));}catch{}}
@@ -40,7 +49,7 @@ function ratedResult(p,op,result){
 }
 function safeRoom(v,owner){
  if(!v||!validCode(v.code)||!['waiting','full','playing'].includes(v.status)||!['match','derby','board'].includes(v.mode))return null;
- return {code:v.code,owner:owner.id,host:owner.name,guest:cleanName(v.guest),club:cleanName(v.club),mode:v.mode,status:v.status,innings:[3,5,9].includes(v.innings)?v.innings:5,watch:v.watch===true&&v.mode==='match',rated:v.rated===true&&v.mode==='match'};
+ return {code:v.code,owner:owner.id,host:owner.name,guest:cleanName(v.guest),club:cleanName(v.club),mode:v.mode,status:v.status,innings:Number.isInteger(v.innings)&&v.innings>=1&&v.innings<=9?v.innings:5,watch:v.watch===true&&v.mode==='match',rated:v.rated===true&&v.mode==='match'};
 }
 function newTournament(owner,name,size,id=token()){
  return {id,title:cleanName(name)||'NIGHTBALL CUP',owner:owner.id,size:size===8?8:4,players:[{id:owner.id,name:owner.name}],status:'open',matches:[],champion:null,at:Date.now()};
@@ -96,26 +105,45 @@ function validAssignment(v,code,host,guest){
 }
 function beginMatch(code,guest,hostHome,options={}){
  const host=profile(),op=safeProfile(guest);if(!op||op.id===host.id||!validCode(code))return null;
- return {id:token(),code,host,guest:op,hostHome:!!hostHome,rated:options.rated===true,tournament:validAssignment(options.tournament,code,host.id,op.id)};
+ return {id:token(),code,host,guest:op,hostHome:!!hostHome,rated:options.rated===true&&matchMode(options.mode)==='match',mode:matchMode(options.mode),tournament:validAssignment(options.tournament,code,host.id,op.id)};
 }
 function acceptMatch(v,code){
  if(!v||!validId(v.id)||!validCode(code)||v.code!==code)return null;
  const host=safeProfile(v.host),guest=safeProfile(v.guest);if(!host||!guest||host.id===guest.id||guest.id!==profile().id)return null;
- return {id:v.id,code,host,guest,hostHome:v.hostHome===true,rated:v.rated===true,tournament:validAssignment(v.tournament,code,host.id,guest.id)};
+ return {id:v.id,code,host,guest,hostHome:v.hostHome===true,rated:v.rated===true&&matchMode(v.mode)==='match',mode:matchMode(v.mode),tournament:validAssignment(v.tournament,code,host.id,guest.id)};
 }
-function finishMatch(match,hs,as){
- if(!match||!validId(match.id)||!Number.isInteger(hs)||!Number.isInteger(as)||hs<0||as<0||hs>999||as>999)return;
- const st=state(),host=st.id===match.host.id,guest=st.id===match.guest.id;if(!host&&!guest||st.seen.includes(match.id))return;
- st.seen.push(match.id);st.seen=st.seen.slice(-500);
- if(match.rated){
-  const myHome=host===match.hostHome,mine=myHome?hs:as,theirs=myHome?as:hs;
-  Object.assign(st,ratedResult(st,host?match.guest:match.host,mine===theirs?'draw':mine>theirs?'win':'loss'));
- }
+// Store detailed history by stable peer ID, separately from old club-only records.
+// Both peers use the host's completed scoreboard; no pre-extension result is recorded.
+function box(t){
+ if(!Array.isArray(t?.batters)||!Array.isArray(t?.pitchers))return null;
+ const rows=(list,keys)=>list.slice(0,80).map(p=>({name:cleanName(p?.name),...Object.fromEntries(keys.map(k=>[k,count(p?.[k])]))}));
+ return {line:Array.isArray(t.line)?t.line.slice(0,99).map(n=>n==null?null:count(n)):[],batters:rows(t.batters,['ab','h','hr','r','rbi','bb','k']),pitchers:rows(t.pitchers,['outs','k','h','bb','runs','earned'])};
+}
+function friendRecord(id){const st=state();return {summary:st.byPlayer[id]||blank(),history:st.results.filter(r=>r.opponentId===id)};}
+function finishMatch(match,hs,as,detail={}){
+ if(!match||!validId(match.id)||!Number.isInteger(hs)||!Number.isInteger(as)||hs<0||as<0||hs>999||as>999)return null;
+ const hostProfile=safeProfile(match.host),guestProfile=safeProfile(match.guest);if(!hostProfile||!guestProfile||hostProfile.id===guestProfile.id)return null;
+ const st=state(),host=st.id===hostProfile.id,guest=st.id===guestProfile.id;if(!host&&!guest)return null;
+ const op=host?guestProfile:hostProfile,myHome=host===match.hostHome,mine=myHome?hs:as,theirs=myHome?as:hs,result=mine===theirs?'draw':mine>theirs?'win':'loss';
+ if(st.seen.includes(match.id)||st.results.some(r=>r.id===match.id))return null;
+ st.seen.push(match.id);st.seen=st.seen.slice(-1000);
+ const before=st.rating;
+ if(match.rated&&matchMode(match.mode)==='match')Object.assign(st,ratedResult(st,op,result));
+ const after=st.rating,side=myHome?'home':'away',other=myHome?'away':'home';
+ const myBox=box(detail.report?.teams?.[side]),opBox=box(detail.report?.teams?.[other]);
+ const stats=st.byPlayer[op.id]||(st.byPlayer[op.id]=blank());stats.name=op.name;
+ stats[result==='win'?'w':result==='loss'?'l':'d']++;stats.rs+=mine;stats.ra+=theirs;
+ if(myBox){stats.boxes++;for(const b of myBox.batters){stats.ab+=b.ab;stats.h+=b.h;stats.hr+=b.hr;}for(const p of myBox.pitchers){stats.k+=p.k;stats.outs+=p.outs;stats.earned+=p.earned;}}
+ const r={id:match.id,opponentId:op.id,opponent:op.name,at:Date.now(),mode:matchMode(match.mode),result,rs:mine,ra:theirs,side,
+   myClub:cleanName(myHome?detail.homeClub:detail.awayClub),opClub:cleanName(myHome?detail.awayClub:detail.homeClub),innings:count(detail.report?.innings||detail.innings),
+   rated:!!match.rated,before,after,delta:after-before,myBox,opBox};
+ st.results.unshift(r);st.results=st.results.slice(0,200);
  if(match.tournament){
   const v={...match.tournament,game:match.id,aScore:match.hostHome?hs:as,bScore:match.hostHome?as:hs};
   st.pending.push({...v,at:Date.now()});st.pending=st.pending.slice(-20);
  }
  persist();heartbeat();render();
+ return {...r,w:stats.w,l:stats.l,d:stats.d};
 }
 // Discovery leader election. Snapshot replicated to connected clients for best-effort migration.
 let peer=null,link=null,leader=false,opening=false,generation=0,started=false,retry=null,timer=null,snapshot={members:[],rooms:[],tournaments:[]},status='idle',room=null;
@@ -257,22 +285,34 @@ function button(label,action,id='',kind='',disabled=false){return '<button type=
 function empty(s){return '<p class="cl-empty">'+t(s)+'</p>';}
 function roomRow(r){
  const friend=state().friends.some(f=>f.id===r.owner);
- return '<article class="cl-row"><div><b>'+esc(r.host)+(friend?' ★':'')+'</b><small>'+esc(r.club)+' · '+(r.mode==='derby'?'HR':r.mode==='board'?t('リアル野球盤')+' · '+r.innings+t('回'):r.innings+t('回'))+' · '+t(r.status==='playing'?'試合中':r.status==='full'?'準備中':'募集中')+(r.rated?' · '+t('参考レート対象'):'')+'</small></div><div>'+ (r.status==='waiting'?button('参加','join-room',r.code,'primary'):r.watch&&r.status==='playing'?button('観戦','watch',r.code,'primary'):t('対戦中'))+'</div></article>';
+ return '<article class="cl-row"><div><b>'+esc(r.host)+(friend?' ★':'')+'</b><small>'+esc(r.club)+' · '+(r.mode==='derby'?'HR':r.mode==='board'?t('リアル野球盤')+' · '+r.innings+t('回'):r.innings+t('回'))+' · '+t(r.status==='playing'?'試合中':r.status==='full'?'準備中':'募集中')+(r.rated?' · '+t('レート対象'):'')+'</small></div><div>'+ (r.status==='waiting'?button('参加','join-room',r.code,'primary'):r.watch&&r.status==='playing'?button('観戦','watch',r.code,'primary'):t('対戦中'))+'</div></article>';
 }
 function renderRooms(){
  const rooms=snapshot.rooms.filter(r=>r.owner!==profile().id);
  return '<div class="cl-actions">'+button('公開ルーム作成','host-public','','primary')+'<button type="button" class="cl-btn" data-action="online-host">'+t('非公開ルーム作成')+'</button>'+'</div><p class="cl-hint">'+t('公開ルームは一覧に載り、通常対戦は観戦可能です。非公開ルームは合言葉のみ。')+'</p><h3>'+t('対戦ルーム')+' <span>'+rooms.length+'</span></h3>'+(rooms.length?rooms.map(roomRow).join(''):empty(status==='ready'?'公開ルームはまだありません':'接続を確認しています'))+'<h3>'+t('合言葉で参加')+'</h3><div class="cl-inline"><input id="online-code-input" class="online-code-input" placeholder="'+t('合言葉を入力')+'" maxlength="8" autocomplete="off"><button class="cl-btn primary" data-action="online-join">'+t('参加')+'</button>'+'</div>';
 }
+let detailFriend=null;
+function resultHTML(r){
+ const label=r.result==='win'?'勝利':r.result==='loss'?'敗戦':'引分',date=new Date(r.at);
+ const table=(b,pitch)=>!b?'':(''+(pitch?b.pitchers:b.batters).map(p=>'<div class="cl-history-player"><b>'+esc(p.name)+'</b><span>'+(pitch?Math.floor(p.outs/3)+'.'+p.outs%3+'回 / '+p.k+'K / '+p.runs+'失点':p.ab+'打数 '+p.h+'安打 '+p.hr+'本塁打 '+p.rbi+'打点')+'</span></div>').join(''));
+ const boxHTML=(b,name)=>b?'<h4>'+esc(name)+'</h4><p class="cl-hint">イニング別：'+b.line.map(x=>x??'－').join(' | ')+'</p>'+table(b,false)+table(b,true):'';
+ return '<details class="cl-history"><summary><b>'+label+' '+r.rs+' — '+r.ra+'</b><span>'+esc(r.myClub||'—')+' vs '+esc(r.opClub||'—')+' · '+(r.mode==='board'?'野球盤':r.mode==='variety'?'バラエティ':r.mode==='derby'?'HR':'通常')+' · '+(r.innings?r.innings+'回 · ':'')+esc(Number.isFinite(date.getTime())?date.toLocaleString('ja-JP'):'')+'</span></summary><p class="cl-hint">'+(r.rated?'レート '+r.before+' → '+r.after+' ('+(r.delta>=0?'+':'')+r.delta+')':'レート対象外')+'</p>'+boxHTML(r.myBox,r.myClub)+boxHTML(r.opBox,r.opClub)+(r.myBox?'':'<p class="cl-hint">個人成績なし</p>')+'</details>';
+}
+function renderFriendDetail(id){
+ const {summary:s,history}=friendRecord(id),name=state().friends.find(f=>f.id===id)?.name||s.name||defaultName(id),games=s.w+s.l+s.d;
+ return button('フレンド一覧へ戻る','friend-back')+'<h3>'+esc(name)+' との対戦成績</h3><div class="cl-rating"><div><small>通算 '+games+'試合</small><strong>'+s.w+'勝 '+s.l+'敗 '+s.d+'分</strong></div><div><small>勝率（引分除く）</small><b>'+(s.w+s.l?(100*s.w/(s.w+s.l)).toFixed(1)+'%':'—')+'</b></div></div><div class="cl-history-stats"><span>得点 / 失点 <b>'+s.rs+' / '+s.ra+'</b></span><span>打率 <b>'+(s.ab?(s.h/s.ab).toFixed(3):'—')+'</b></span><span>本塁打 <b>'+s.hr+'</b></span><span>奪三振 <b>'+s.k+'</b></span><span>防御率 <b>'+(s.outs?(s.earned*27/s.outs).toFixed(2):'—')+'</b></span></div><h3>試合履歴</h3>'+(history.length?history.map(resultHTML).join(''):empty('まだこのプレイヤーとの対戦履歴はありません'));
+}
 function renderFriends(){
+ if(detailFriend)return renderFriendDetail(detailFriend);
  const me=state(),onlineMap=new Map(snapshot.members.map(p=>[p.id,p]));
- const list=me.friends.map(f=>{const p=onlineMap.get(f.id),r=snapshot.rooms.find(r=>r.owner===f.id);return '<article class="cl-row"><div><b>'+esc(p?.name||f.name)+'</b><small>'+t(p?'オンライン':'オフライン')+' · '+esc(f.id)+'</small></div><div class="cl-actions">'+(r&&r.status==='waiting'?button('参加','join-room',r.code,'primary'):r?.watch&&r.status==='playing'?button('観戦','watch',r.code,'primary'):'')+button('解除','remove-friend',f.id)+'</div></article>';}).join('');
+ const list=me.friends.map(f=>{const p=onlineMap.get(f.id),r=snapshot.rooms.find(r=>r.owner===f.id);return '<article class="cl-row"><div><b>'+esc(p?.name||f.name)+'</b><small>'+t(p?'オンライン':'オフライン')+' · '+esc(f.id)+'</small></div><div class="cl-actions">'+(r&&r.status==='waiting'?button('参加','join-room',r.code,'primary'):r?.watch&&r.status==='playing'?button('観戦','watch',r.code,'primary'):'') +button('戦績','friend-detail',f.id)+button('解除','remove-friend',f.id)+'</div></article>';}).join('');
  const others=snapshot.members.filter(p=>p.id!==me.id&&!me.friends.some(f=>f.id===p.id));
  return '<div class="cl-id"><small>'+t('あなたのフレンドコード')+'</small><b>'+esc(me.id)+'</b>'+button('コピー','copy-id')+'</div><div class="cl-inline"><input id="cl-friend" placeholder="'+t('フレンドコード')+'" maxlength="20" autocomplete="off">'+button('登録','add-by-code','','primary')+'</div><h3>'+t('フレンド')+'</h3>'+(list||empty('フレンドがいません'))+'<h3>'+t('オンラインのプレイヤー')+'</h3>'+(others.length?others.map(p=>'<article class="cl-row"><div><b>'+esc(p.name)+'</b><small>'+esc(p.id)+'</small></div>'+button('登録','add-friend',p.id)+'</article>').join(''):empty('他のプレイヤーはまだいません'));
 }
 function renderRanking(){
  const me=profile(),rows=[...snapshot.members];if(!rows.some(p=>p.id===me.id))rows.push(me);
  rows.sort((a,b)=>b.rating-a.rating||b.games-a.games||a.id.localeCompare(b.id));
- return '<div class="cl-rating"><div><small>'+t('あなたの参考レート')+'</small><strong>'+me.rating+'</strong></div><div><small>'+t('勝 / 敗 / 分')+'</small><b>'+me.w+' / '+me.l+' / '+me.d+'</b><small>'+t('連勝')+' '+Math.max(0,me.streak)+'</small></div></div><p class="cl-hint">'+t('ハンデなしの公開通常対戦のElo参考値。現在接続中のプレイヤーのみ集計し、改変防止済みの公式ランキングではありません。')+'</p><h3>'+t('オンラインランキング')+'</h3>'+rows.map((p,i)=>'<article class="cl-row"><div><b>'+ (i+1)+'. '+esc(p.name)+(p.id===me.id?' (YOU)':'')+'</b><small>'+p.w+' W · '+p.l+' L · '+p.d+' D</small></div><strong>'+p.rating+'</strong></article>').join('');
+ return '<div class="cl-rating"><div><small>'+t('あなたのレート')+'</small><strong>'+me.rating+'</strong></div><div><small>'+t('勝 / 敗 / 分')+'</small><b>'+me.w+' / '+me.l+' / '+me.d+'</b><small>'+t('連勝')+' '+Math.max(0,me.streak)+'</small></div></div><p class="cl-hint">'+t('公開・非公開・フレンドの通常対戦のEloレート。戦績は端末に保存されます。ランキングは現在接続中のプレイヤーのみで、公式の認証付きランキングではありません。')+'</p><h3>'+t('オンラインランキング')+'</h3>'+rows.map((p,i)=>'<article class="cl-row"><div><b>'+ (i+1)+'. '+esc(p.name)+(p.id===me.id?' (YOU)':'')+'</b><small>'+p.w+' W · '+p.l+' L · '+p.d+' D</small></div><strong>'+p.rating+'</strong></article>').join('');
 }
 function renderCups(){
  const me=profile().id,cups=snapshot.tournaments;
@@ -301,14 +341,16 @@ function render(force=false){
  if(!force&&root.contains(document.activeElement)&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))return;
  const code=root.querySelector('#online-code-input')?.value||handlers?.invite||'';
  const tabs=[['rooms','ルーム'],['friends','フレンド'],['cups','大会'],['ranking','ランキング']];
- root.innerHTML='<section class="cl-shell"><header class="cl-header"><span>'+t('ONLINE COMMUNITY')+'</span><small class="'+(status==='ready'?'connected':'')+'">'+t(status==='ready'?'ロビー接続済み':status==='idle'?'未接続':status==='retry'?'再接続中':'接続準備中')+'</small></header>'+(tab==='watch'?renderWatch():'<div class="cl-profile-summary"><small>'+t('ニックネーム')+'</small><b data-no-localize>'+esc(profile().name)+'</b></div><nav class="cl-tabs">'+tabs.map(([id,label])=>button(label,'tab',id,tab===id?'selected':'')).join('')+'</nav>'+(message?'<p class="cl-message" role="status">'+t(message)+'</p>':'')+(tab==='friends'?renderFriends():tab==='cups'?renderCups():tab==='ranking'?renderRanking():renderRooms())+'<p class="cl-hint">'+t('ニックネーム・参考レートはオンライン中のみ公開。ロビーは接続中の端末が管理するため、全員の退出や通信状態により一覧・大会が消えることがあります。')+'</p>')+'</section>';
+ root.innerHTML='<section class="cl-shell"><header class="cl-header"><span>'+t('ONLINE COMMUNITY')+'</span><small class="'+(status==='ready'?'connected':'')+'">'+t(status==='ready'?'ロビー接続済み':status==='idle'?'未接続':status==='retry'?'再接続中':'接続準備中')+'</small></header>'+(tab==='watch'?renderWatch():'<div class="cl-profile-summary"><small>'+t('ニックネーム')+'</small><b data-no-localize>'+esc(profile().name)+'</b><small>RATE '+profile().rating+' · '+profile().w+'勝 '+profile().l+'敗 '+profile().d+'分</small></div><nav class="cl-tabs">'+tabs.map(([id,label])=>button(label,'tab',id,tab===id?'selected':'')).join('')+'</nav>'+(message?'<p class="cl-message" role="status">'+t(message)+'</p>':'')+(tab==='friends'?renderFriends():tab==='cups'?renderCups():tab==='ranking'?renderRanking():renderRooms())+'<p class="cl-hint">'+t('ニックネーム・レートはオンライン中のみ公開。ロビーは接続中の端末が管理するため、全員の退出や通信状態により一覧・大会が消えることがあります。')+'</p>')+'</section>';
  const el=root.querySelector('#online-code-input');if(el&&code)el.value=code;
 }
 function mount(el,callbacks){
  if(!el||!hasName())return;root=el;handlers=callbacks;message='';if(tab==='watch'||callbacks.invite)tab='rooms';start();
  el.addEventListener('click',e=>{
   const b=e.target.closest('[data-cl-action]');if(!b)return;e.stopPropagation();const action=b.dataset.clAction,id=b.dataset.id,read=k=>el.querySelector('#'+k)?.value||'';
-  if(action==='tab'){tab=id;message='';endWatch();}
+  if(action==='tab'){tab=id;detailFriend=null;message='';endWatch();}
+  else if(action==='friend-detail'&&validId(id)){detailFriend=id;}
+  else if(action==='friend-back'){detailFriend=null;}
   else if(action==='host-public'||action==='host-private'){handlers.host(action==='host-public');return;}
   else if(action==='join-room'){handlers.join(id);return;}
   else if(action==='code-join'){const code=read('online-code-input').trim().toUpperCase();if(!validCode(code)){message='合言葉を確認してください';render(true);return;}handlers.join(code);return;}
@@ -326,5 +368,5 @@ function mount(el,callbacks){
  render(true);
 }
 function unmount(){root=null;handlers=null;endWatch();if(tab==='watch')tab='rooms';}
-G.NightCommunity={profile,hasName,setName,safeProfile,safeRoom,safeTournament,ratedResult,newTournament,enroll,drawBracket,reportTournament,assignment,beginMatch,acceptMatch,finishMatch,findAssignmentFor,fieldFrame,start,stop,setRoom,mount,unmount,render,leaveIfIdle,getSnapshot:()=>JSON.parse(JSON.stringify(snapshot)),command:transmit};
+G.NightCommunity={profile,friendRecord,hasName,setName,safeProfile,safeRoom,safeTournament,ratedResult,newTournament,enroll,drawBracket,reportTournament,assignment,beginMatch,acceptMatch,finishMatch,findAssignmentFor,fieldFrame,start,stop,setRoom,mount,unmount,render,leaveIfIdle,getSnapshot:()=>JSON.parse(JSON.stringify(snapshot)),command:transmit};
 })();

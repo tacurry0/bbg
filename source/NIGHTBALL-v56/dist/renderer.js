@@ -159,9 +159,9 @@ window.NightRenderer=class NightRenderer{
     c.restore();this.ellipse(c,240,294,3,3,'#090e15');c.fillStyle='#76d895';c.fillRect(260,273,5,3);c.fillStyle='#bbd1d8';c.textAlign='center';c.font='bold 5px Arial';c.fillText('LIVE PITCH',240,343);
   }
   boardCeremony(c,g){
-    c.drawImage(this.art,0,0,480,540);const e=g.boardExtension,ask=e.stage==='request'||e.stage==='declined'&&e.reason!=='no-request',stand=e.stage==='accepted'?Math.min(1,g.phaseTime/650):ask?1-Math.min(1,g.phaseTime/750):1;
-    for(let i=0;i<5;i++){const x=90+i*75,y=365,profile=g.lineups[e.loser][i];
-      c.save();c.translate(x,y);c.scale(1,Math.max(.48,stand));this.person(c,0,0,.95,e.loser,false,g.time,profile?.name,profile?.no,1,null,1,g);c.restore();}
+    c.drawImage(this.art,0,0,480,540);const e=g.boardExtension,final=['offer','final'].includes(e.stage),side=final?e.winner:e.loser,ask=e.stage==='request'||e.stage==='declined'&&e.reason!=='no-request',stand=e.stage==='accepted'?Math.min(1,g.phaseTime/650):ask?1-Math.min(1,g.phaseTime/750):1;
+    for(let i=0;i<5;i++){const x=90+i*75,y=365-(final&&!e.draw?Math.max(0,Math.sin(g.phaseTime*.009+i))*10:0),profile=g.lineups[side][i];
+      c.save();c.translate(x,y);c.scale(1,Math.max(.48,stand));this.person(c,0,0,.95,side,false,g.time,profile?.name,profile?.no,1,null,1,g);c.restore();}
   }
   fieldView(c,g,t){
     const f=g.field,b=f.ball,s=g.park.customSpec,mochi=globalThis.NightStadium?.mochi(g.park),layout=mochi?NightStadium.artLayout(g.park):null,scale=mochi?Math.min(1,405/(layout.width*2.5),355/(layout.maxZ*2.8),100/(-layout.minZ*2.8)):s?Math.min(1,130/Math.max(g.park.center,g.park.left,g.park.right,...(g.park.fenceAnchors||[]))):1,project=(x,y,z=0)=>mochi?{x:240+x*2.5*scale,y:423-y*2.8*scale-z*3.4}:this.fieldPoint(x*scale,y*scale,z);
@@ -223,7 +223,7 @@ window.NightRenderer=class NightRenderer{
   }
   render(g,t){
     this.resize();if(!this.width)return;const c=this.ctx;c.setTransform(this.canvas.width/480,0,0,this.canvas.height/540,0,0);c.clearRect(0,0,480,540);c.save();
-    if(g?.realBoard&&g.phase==='board-extension'){this.boardCeremony(c,g);c.restore();return;}
+    if(g?.phase==='board-extension'){this.boardCeremony(c,g);c.restore();return;}
     if(g?.field&&['field','result'].includes(g.phase)){this.fieldView(c,g,t);c.restore();return;}
     c.drawImage(this.art,0,0,480,540);
     if(!g?.realBoard)for(const [x,y]of [[104,288],[375,288],[240,245],[148,326],[329,326],[186,290],[292,290]])this.person(c,x,y,.30,g?.side==='away'?'home':'away',false,t,'','',1,null,1,g);

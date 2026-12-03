@@ -19,3 +19,11 @@
 .cl-cup{background:white;border:1px solid #c3d9ee;border-radius:11px;padding:9px;display:grid;gap:8px}.cl-entrants{display:flex;flex-wrap:wrap;gap:4px}.cl-entrants span{background:#e7f1fc;border-radius:5px;padding:6px;font-size:12px}.cl-round{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.cl-round>small{grid-column:1/-1;font-weight:800;color:#536d86}.cl-bracket{border:1px solid #bfd7ed;border-radius:6px;overflow:hidden;font-size:12px}.cl-bracket div{padding:7px;display:flex;justify-content:space-between;gap:2px;overflow-wrap:anywhere}.cl-bracket div+div{border-top:1px solid #dce7ef}.cl-bracket .winner{background:#cfeeda;color:#154f2d;font-weight:850}.cl-bracket>small{display:block;background:#fff0c7;padding:4px}.cl-next{background:#e3f0ff;border-radius:8px;padding:9px;display:grid;gap:5px}.cl-next b,.cl-next small{display:block}.cl-win{font-size:18px;font-weight:850;text-align:center;color:#8b5d09;margin:4px}
 .cl-watch-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.cl-score{grid-template-columns:1fr .85fr 1fr}.cl-score>div{min-width:0}.cl-score small{overflow-wrap:anywhere}.cl-score span,.cl-score b{display:block}.cl-field{display:block;width:100%;height:auto;max-height:260px;background:#14354a;border-radius:10px}.cl-count{display:flex;gap:8px;justify-content:center}.cl-count b{background:#173e68;color:#fff;padding:6px 16px;border-radius:6px}
 @media(max-width:360px){.cl-shell{padding:7px}.cl-row{padding:7px}.cl-btn{padding:8px}.cl-tabs>.cl-btn{font-size:11px}.cl-rating strong,.cl-score strong{font-size:26px}}
+
+.cl-history{padding:9px 10px;border:1px solid #9bb8cb77;border-radius:10px;margin:6px 0}
+.cl-history summary{cursor:pointer;display:grid;gap:4px}
+.cl-history summary span{font-size:11px;overflow-wrap:anywhere}
+.cl-history-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px 0}
+.cl-history-stats span,.cl-history-player{display:flex;justify-content:space-between;gap:8px;font-size:12px;overflow-wrap:anywhere}
+.cl-history-player{padding:4px 0;border-bottom:1px solid #9bb8cb33}
+.cl-history h4{margin:8px 0 5px}

@@ -54,7 +54,7 @@ function make(raw){
  const base=baseFor(d),mie=d.baseId===MIE_BASE,momonga=d.baseId===MOMONGA_BASE,yosi=d.baseId===YOSI_BASE;
  const pid=id=>d.id+'/'+id;
  const copy=p=>{
-  const mascot=yosi?(d.edits[p.id]?.mascot||yosiType(p)):undefined,alias=yosi?YOSI_NAMES[YOSI_TYPES.indexOf(mascot)]:aliasFor(d,p),name=d.edits[p.id]?.name||alias;
+  const mascot=yosi?(d.edits[p.id]?.mascot||yosiType(p)):undefined,alias=yosi?YOSI_NAMES[YOSI_TYPES.indexOf(mascot)]:aliasFor(d,p),name=momonga?MOMONGA_NAME:d.edits[p.id]?.name||alias;
   return {...clone(p),...d.edits[p.id],name,...(momonga||mie||mochiDefault(d)?{romanizedName:name===MOMONGA_NAME?'Momonga':name===MIE_NAME?'Miichan':name===MOCHI_NAME?'Mochinyami':name}:{}),
    ...(yosi?{mascot,romanizedName:YOSI_ROMAN[YOSI_TYPES.indexOf(mascot)]}:{}),id:pid(p.id),sourcePlayerId:p.id,teamId:d.id,club:d.name};
  };

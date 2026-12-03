@@ -28,6 +28,12 @@
    if(r.position!=='P'){p.positions=[...new Set([p.pos,...(p.positions||[]),r.position])];}
   }
   if(order.length!==9||new Set(order).size!==9||Object.keys(fielding).length!==9){unresolved.push(c.id+'/lineup');continue;}
+  // Keep the source lineup intact for reference; use the best bench hitter as the game's DH.
+  const pitcherSlot=order.findIndex(id=>c.batters.find(p=>p.id===id)?.openingPitcherBatter);
+  if(pitcherSlot>=0){const strength=p=>p.contact*.28+p.power*.22+p.run*.16+p.field*.18+p.arm*.16;
+   const replacement=c.batters.filter(p=>!order.includes(p.id)&&p.pos!=='P'&&!p.openingPitcherBatter).sort((a,b)=>strength(b)-strength(a))[0];
+   if(replacement){const former=order[pitcherSlot];order[pitcherSlot]=replacement.id;for(const pos of Object.keys(fielding))if(fielding[pos]===former)fielding[pos]=replacement.id;}
+  }
   c.previousStartingOrder=old;c.startingOrder=order;c.startingFielding=fielding;c.startingPitcherId=starter.id;c.lineupDate=o.date;c.openingLineup={date:o.date,source:o.source,starterSource:o.starterSource||o.source,starterId:starter.id,starterName:starter.name,order:official,dh:o.lineup.every(r=>r.position!=='P'),sourceNote:o.sourceNote||null};
   if(NightPlayers.rosters[c.id])Object.assign(NightPlayers.rosters[c.id],{previousStartingOrder:old,startingOrder:order,startingFielding:fielding,startingPitcherId:starter.id,lineupDate:o.date,openingLineup:c.openingLineup});
   applied.push(c.id);
