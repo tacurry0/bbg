@@ -1,3 +1,4 @@
+import { campaignHub } from './campaign-view.js?v=323';
 import { CustomParkPreview } from './custom-park3d.js?v=300';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
 import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=321';
@@ -555,8 +556,8 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   }
   $('distance').textContent='';$('timing-result').textContent='';activateGame();onEvent('clear');if(game.phase==='intro')game.message('PENNANT PLAY BALL',`${pre?'オープン戦 第'+(league.preseason.index+1)+'戦':league.postseason?(league.isNPB?NightNPBPostseason.title(league.activeSeries):league.activeSeries.id==='qualifier'?'準決勝':'決勝')+' 第'+f.game+'戦':league.interleagueActive?'交流戦 第'+(league.interleague.index+1)+'戦':'第'+(league.played+1)+'戦'} · ${game.userHome?'後攻':'先攻'}でプレイ`,game.loadedStart?'1回制 / 毎回2アウト満塁 / 同点は延長':f.maxInnings?'9回制 / 延長12回まで':'9回制 / 延長無制限');else if(['result','change'].includes(game.phase)){const last=game.log.at(-1);if(last)onEvent('message',last);}updateUI();
  }
- function foldLeagueStats(g){
-  const stats=league.playerStats||={};
+ function foldLeagueStats(g,season=league){
+  const stats=season.playerStats||={};
   const clubOf=id=>{for(const side of ['home','away']){const club=g.teams[side];if([...club.batters,...club.pitchers].some(p=>p.id===id))return club;}return null;};
   const row=(id,club)=>stats[club.id+'/'+id]||={name:([...club.batters,...club.pitchers].find(p=>p.id===id)?.name||id),clubId:club.id,pos:([...club.batters,...club.pitchers].find(p=>p.id===id)?.pos||'DH'),pa:0,ab:0,h:0,hr:0,rbi:0,outs:0,k:0,runs:0,pitches:0,bb:0,doubles:0,triples:0};
   for(const [id,s] of Object.entries(g.box||{})){const club=clubOf(id);if(!club)continue;const r=row(id,club);r.pa+=s.pa||0;r.ab+=s.ab||0;r.h+=s.h||0;r.hr+=s.hr||0;r.rbi+=s.rbi||0;r.bb+=s.bb||0;r.doubles+=s.doubles||0;r.triples+=s.triples||0;}
@@ -823,6 +824,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
   else if(kind==='legacy-career')careerDashboard();
  }
  function checkpoint(){
+  if(game?.campaign){if(!saved&&screen==='game')campaigns.checkpoint(game);return;}
   if(game?.variety){if(!game.onlineGame&&!game.ctFixture&&!saved&&game.phase!=='ended'&&screen==='game')try{localStorage.setItem(varietySaveKey,JSON.stringify(game.snapshot()));}catch{}return;}
   if(game?.realBoard){if(!game.onlineGame&&!game.ctFixture&&!saved&&game.phase!=='ended'&&screen==='game')try{localStorage.setItem(boardSaveKey,JSON.stringify(game.snapshot()));}catch{}return;}
   if(screen==='game'&&game?.worldFixture&&game.worldFixture===world?.active?.id&&game.phase!=='ended'){
@@ -2792,7 +2794,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
  function canSwitchWorldBatting(g){
   return !!g?.worldFixture&&g.worldFixture===world?.active?.id&&!world.pitching&&g.canSwitchWorldBatting(world.player.id);
  }
- function pause(){if(derbyWatch){endDerbyWatch();return;}if(game?.onlineDerby&&!onlineDerbyMyTurn()){if(!online?.ended)toast('相手の打撃を観戦中です');return;}if(review.playback){if(onlineMatchActive())onlineSkipReplay();else stopReplay();return;}if(onlineMatchActive()&&!onlineOwnsMenu()){onlineRequestMenu('pause');return;}if(game?.phase==='career-pregame'){navPop=true;careerDashboard();navPop=false;return;}if(!game||['ended','derby-break'].includes(game.phase))return;game.paused=true;try{checkpoint();}catch{}modal(`${modalTitle('TIME OUT','ひと休み。',false)}<div class="match-summary"><span>${game.derby?game.derby.label:`${game.inning}回${game.half==='top'?'表':'裏'} / ${game.loadedStart?'毎回2アウト満塁':game.totalInnings+'回制'}`}</span><span>${game.derby?game.derby.turnHR+' 本':`${game.teams.away.short} ${game.awayScore} - ${game.homeScore} ${game.teams.home.short}`}</span></div><button class="primary-button" data-action="close">プレイを再開</button>${canSwitchWorldBatting(game)?'<button class="secondary-button" data-action="world-batting-only">自分の打席だけに切り替え</button>':''}${canSimulateWorldRemainder(game)?'<button class="secondary-button" data-action="world-finish-auto">残りを自動進行</button>':''}${game.isFixture&&!game.realBoard&&!game.onlineGame&&!game.umpireMode&&!game.career&&!game.worldFixture&&!game.apbcFixtureId?(game.fastForward||game.spectate?'<button class="secondary-button" data-action="auto-off">自動進行を止めて操作に戻る</button>':'<button class="secondary-button" data-action="fast-forward">残りを自動で高速進行</button>'):''}<button class="secondary-button" data-action="settings">試合中設定</button><button class="secondary-button" data-action="howto">遊び方</button>${game.isFixture&&!game.realBoard&&!game.umpireMode?'<button class="secondary-button" data-action="bench">選手交代・ベンチ</button>':''}<button class="secondary-button" data-action="roster">選手・打順</button><button class="secondary-button" data-action="history">投球履歴・成績</button>${game.inMatch&&!game.realBoard&&!game.umpireMode?'<button class="secondary-button" data-action="tactics">守備の作戦</button>':''}${['practice','pitching'].includes(game.mode)?'<button class="secondary-button" data-action="practice-options">練習設定</button>':''}<button class="secondary-button" data-action="leave">${game.career||game.worldFixture?'保存してキャリアへ':game.apbcFixtureId?'保存して大会へ':game.mode==='pennant'?'保存してペナントへ': ['practice','pitching'].includes(game.mode)?'練習を終えて結果を見る':'中断してホームへ'}</button>${game.onlineGame||game.mode==='pennant'||game.apbcFixtureId||game.career||game.worldFixture?'':'<button class="secondary-button danger-button" data-action="restart">最初からやり直す</button>'}`,'pause');}
+ function pause(){if(derbyWatch){endDerbyWatch();return;}if(game?.onlineDerby&&!onlineDerbyMyTurn()){if(!online?.ended)toast('相手の打撃を観戦中です');return;}if(review.playback){if(onlineMatchActive())onlineSkipReplay();else stopReplay();return;}if(onlineMatchActive()&&!onlineOwnsMenu()){onlineRequestMenu('pause');return;}if(game?.phase==='career-pregame'){navPop=true;careerDashboard();navPop=false;return;}if(!game||['ended','derby-break'].includes(game.phase))return;game.paused=true;try{checkpoint();}catch{}modal(`${modalTitle('TIME OUT','ひと休み。',false)}<div class="match-summary"><span>${game.derby?game.derby.label:`${game.inning}回${game.half==='top'?'表':'裏'} / ${game.loadedStart?'毎回2アウト満塁':game.totalInnings+'回制'}`}</span><span>${game.derby?game.derby.turnHR+' 本':`${game.teams.away.short} ${game.awayScore} - ${game.homeScore} ${game.teams.home.short}`}</span></div><button class="primary-button" data-action="close">プレイを再開</button>${canSwitchWorldBatting(game)?'<button class="secondary-button" data-action="world-batting-only">自分の打席だけに切り替え</button>':''}${canSimulateWorldRemainder(game)?'<button class="secondary-button" data-action="world-finish-auto">残りを自動進行</button>':''}${game.isFixture&&!game.realBoard&&!game.onlineGame&&!game.umpireMode&&!game.career&&!game.worldFixture&&!game.apbcFixtureId?(game.fastForward||game.spectate?'<button class="secondary-button" data-action="auto-off">自動進行を止めて操作に戻る</button>':'<button class="secondary-button" data-action="fast-forward">残りを自動で高速進行</button>'):''}<button class="secondary-button" data-action="settings">試合中設定</button><button class="secondary-button" data-action="howto">遊び方</button>${game.isFixture&&!game.realBoard&&!game.umpireMode?'<button class="secondary-button" data-action="bench">選手交代・ベンチ</button>':''}<button class="secondary-button" data-action="roster">選手・打順</button><button class="secondary-button" data-action="history">投球履歴・成績</button>${game.inMatch&&!game.realBoard&&!game.umpireMode?'<button class="secondary-button" data-action="tactics">守備の作戦</button>':''}${['practice','pitching'].includes(game.mode)?'<button class="secondary-button" data-action="practice-options">練習設定</button>':''}<button class="secondary-button" data-action="leave">${game.campaign?'保存してホームへ':game.career||game.worldFixture?'保存してキャリアへ':game.apbcFixtureId?'保存して大会へ':game.mode==='pennant'?'保存してペナントへ': ['practice','pitching'].includes(game.mode)?'練習を終えて結果を見る':'中断してホームへ'}</button>${game.campaign||game.onlineGame||game.mode==='pennant'||game.apbcFixtureId||game.career||game.worldFixture?'':'<button class="secondary-button danger-button" data-action="restart">最初からやり直す</button>'}`,'pause');}
  function umpireSetup(){
   modal(`${modalTitle('UMPIRE MODE','審判モード')}<div class="umpire-howto"><p>両チーム自動の試合を、主審として裁くモードです。あなたの判定が、そのままコールとして試合に反映されます。</p><ul><li>見送られた投球ごとに、ボール／ストライクを判定します。</li><li>投球中はストライクゾーンが表示されません。ボールの行方だけを目で追って判定してください。</li><li>判定後にゾーンと実際の通過位置が表示され、答え合わせができます。</li><li>接戦の塁プレーでは、セーフ／アウトの判定も求められます。</li></ul><table class="umpire-points"><caption>得点（正解したときだけ入ります）</caption><tbody><tr><th>投球判定</th><td>ゾーンの縁から1インチ以内の際どい球：50点／2インチ以内：35点／3インチ以内：25点／5インチ以内：15点／それ以外：10点</td></tr><tr><th>塁上判定</th><td>セーフ／アウト正解で30点</td></tr></tbody></table><p class="modal-note">試合の長さは対戦設定のイニング数（現在 ${settings.innings} イニング）、対戦カードと球場も対戦設定に準じます。</p></div><button class="primary-button" data-action="umpire-start">審判として開始</button><button class="secondary-button" data-action="close">戻る</button>`,'umpire-setup');
  }
@@ -4177,7 +4179,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=322,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=323,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -5312,6 +5314,11 @@ const boardSaveKey='nightball.realBoard';
  }
  function finish(g){
    djFinal(g);
+   if(g.campaign){
+    try{campaigns.finish(g,foldLeagueStats);saved=true;}
+    catch{modal(modalTitle('','保存できません。端末の空き容量を確認してください。',false)+'<button class="primary-button" data-action="campaign-retry">再試行</button>','result');return;}
+    modal(modalTitle('','試合結果',false)+finalScoreCard(buildMatchReport(g),g.userSide)+'<button class="primary-button" data-action="campaign-return">'+localize(g.campaign.mode==='franchise'?'球団事務所':'攻略マップ')+'</button>','result');return;
+   }
    if(!g.variety&&!g.realBoard&&(g.mode==='match'||g.mode==='pennant'||g.apbcFixtureId))foldCareerTotals(g);
    if(g.timeAttack){finishTimeAttackResult(g);return;}
    if(g.survival){finishSurvivalResult(g);return;}
@@ -5597,6 +5604,22 @@ const boardSaveKey='nightball.realBoard';
  $('contact').onclick=()=>{if(game?.phase==='aim'&&!game.defending&&!game.derby&&!game.umpireMode&&!game.spectate){game.power=false;game.bunt=false;updateStyle();sound('tap');}};$('power').onclick=()=>{if(game?.phase==='aim'&&!game.defending&&!game.derby&&!game.umpireMode&&!game.spectate){game.power=true;game.bunt=false;updateStyle();sound('tap');}};
  $('sound').onclick=()=>{unlockAudio();settings.sound=!settings.sound;save();if(settings.sound)sound('tap');};
  $('settings').onclick=settingsModal;$('pause').onclick=pause;$('react').onclick=()=>{const p=$('react-panel');p.hidden=!p.hidden;};$('react-panel').innerHTML=REACTIONS.map(e=>`<button type="button" data-react="${e}" aria-label="リアクション ${e}">${e}</button>`).join('')+`<div class="chat-list">${NightOnline.QUICK_CHATS.map((t,i)=>`<button type="button" data-chat="${i}">${t}</button>`).join('')}</div>`;$('react-panel').addEventListener('click',ev=>{const b=ev.target.closest('[data-react]');if(b){sendReaction(b.dataset.react);return;}const c=ev.target.closest('[data-chat]');if(c)sendQuickChat(Number(c.dataset.chat));});$('brand').onclick=()=>utilityTab?leaveUtilityPage():screen==='game'?(game?.domeScene?home():pause()):['pennant','apbc-cup','career'].includes(screen)?home():window.scrollTo({top:0,behavior:'smooth'});$('records').onclick=()=>recordModal();$('menu-settings').onclick=settingsModal;
+ const campaigns=campaignHub({modal,title:modalTitle,notice:toast,isOpen:kind=>modalKind===kind,
+  play(context,snapshot,clubs,options){
+   const restored=snapshot&&NightGame.restore(snapshot,onEvent,{clubs});
+   if(snapshot&&!restored){toast('保存データを読み込めませんでした');return;}
+   closeModal(false);unlockAudio();saved=false;lastMode='match';
+   game=restored||new NightGame(context.mode==='franchise'?'pennant':'match',options.difficulty||settings.difficulty,onEvent,{
+    ...options,clubs,manualRunning:settings.manualRunning,fieldSpeed:settings.fieldSpeed,battingAssist:settings.battingAssist,
+    tiebreak:true,defenseSpeed:settings.defenseSpeed
+   });
+   game.campaign=context;
+   $('distance').textContent='';$('timing-result').textContent='';
+   activateGame();updateStyle();updateUI();
+  }});
+ document.querySelectorAll('[data-campaign-open]').forEach(b=>b.onclick=()=>campaigns.open(b.dataset.campaignOpen));
+ $('modal-content').addEventListener('click',e=>{const b=e.target.closest('button[data-campaign]');if(b&&!b.disabled)campaigns.act(b.dataset.campaign);});
+ $('modal-content').addEventListener('change',e=>{if(e.target.id.startsWith('nbx-'))campaigns.change(e.target.id.slice(4),e.target.value);});
  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='variety'?varietySetup():b.dataset.mode==='board'?boardSetup():b.dataset.mode==='apbc'?apbcHub():b.dataset.mode==='match'?setupMatch():b.dataset.mode==='tournament'?customTourneyHub():b.dataset.mode==='online'?(derbyOnlineIntent=false,onlineModal()):b.dataset.mode==='derby'?setupDerby():b.dataset.mode==='career'?worldDashboard():b.dataset.mode==='umpire'?umpireSetup():b.dataset.mode==='timeattack'?setupTimeAttack():b.dataset.mode==='survival'?survivalSetup():b.dataset.mode==='draft'?draftSetup():b.dataset.mode==='conquest'?conquestSetup():b.dataset.mode==='bullpen'?setupBullpen():b.dataset.mode==='scrimmage'?scrimmageModal('match'):setupTraining(b.dataset.mode));
  $('clubhouse').onclick=directoryTeams;
  $('menu-team-edit').onclick=editHubModal;
@@ -5796,6 +5819,8 @@ const boardSaveKey='nightball.realBoard';
      case'board-resume':resumeBoard();break;
      case'board-online':derbyOnlineIntent='board';onlineModal();break;
      case'board-cup':customTourneyHub(true);break;
+     case'campaign-retry':if(game?.campaign)finish(game);break;
+     case'campaign-return':if(game?.campaign){const m=game.campaign.mode;home();campaigns.open(m);}break;
      case'record-room':recordRoomModal();break;
     case'bullpen-type':if(bullpenSel){bullpenSel.type=b.dataset.type;bullpenModal();}break;
     case'bullpen-throw':bullpenThrow();break;
@@ -5888,7 +5913,7 @@ const boardSaveKey='nightball.realBoard';
      case'umpire-restart':
       pendingUmpire=true;start('match');
       break;
-     case'leave':if(game?.worldFixture){checkpoint();worldDashboard();}else if(game?.career){checkpoint();careerDashboard();}else if(game?.apbcFixtureId){checkpoint();game.paused=true;apbcDashboard();}else if(game?.mode==='pennant'){checkpoint();game.paused=true;leagueDashboard();}else if(['practice','pitching'].includes(game?.mode)){closeModal(false);game.paused=false;game.finish();}else home();break;
+     case'leave':if(game?.campaign){const m=game.campaign.mode;home();campaigns.open(m);}else if(game?.worldFixture){checkpoint();worldDashboard();}else if(game?.career){checkpoint();careerDashboard();}else if(game?.apbcFixtureId){checkpoint();game.paused=true;apbcDashboard();}else if(game?.mode==='pennant'){checkpoint();game.paused=true;leagueDashboard();}else if(['practice','pitching'].includes(game?.mode)){closeModal(false);game.paused=false;game.finish();}else home();break;
      case'home-notices':homeNoticesModal();break;
      case'release-archive':releaseHistory();break;
      case'howto':howto();break;
@@ -6097,7 +6122,7 @@ const boardSaveKey='nightball.realBoard';
 // app's popstate handling instead of leaving it; a further Back still
 // exits, as the platform expects.
 try{history.pushState({nightball:'home'},'',location.href);}catch{}
-window.addEventListener('popstate',()=>{if(screen==='game'&&game?.phase!=='ended'){try{history.pushState({nightball:'game'},'',location.href);}catch{}if(game?.phase==='career-pregame'){navPop=true;careerDashboard();navPop=false;return;}try{pause();}catch{if(game){try{game.paused=true;modal(`${modalTitle('TIME OUT','ひと休み。',false)}<p class="modal-note">戻る操作がありました。試合を中断してホームに戻りますか？</p><button class="primary-button" data-action="close">試合に戻る</button><button class="secondary-button danger-button" data-action="leave">${game.career||game.worldFixture?'保存してキャリアへ':game.apbcFixtureId?'保存して大会へ':game.mode==='pennant'?'保存してペナントへ':['practice','pitching'].includes(game.mode)?'練習を終えて結果を見る':'中断してホームへ'}</button>`,'pause');}catch{}}}}else if(screen==='game'&&game?.worldFixture){navPop=true;worldDashboard();navPop=false;}else if(screen==='game'&&game?.career){navPop=true;careerDashboard();navPop=false;}else if(screen==='game')home();else backToPreviousScreen();});
+window.addEventListener('popstate',()=>{if(screen==='game'&&game?.phase!=='ended'){try{history.pushState({nightball:'game'},'',location.href);}catch{}if(game?.phase==='career-pregame'){navPop=true;careerDashboard();navPop=false;return;}try{pause();}catch{if(game){try{game.paused=true;modal(`${modalTitle('TIME OUT','ひと休み。',false)}<p class="modal-note">戻る操作がありました。試合を中断してホームに戻りますか？</p><button class="primary-button" data-action="close">試合に戻る</button><button class="secondary-button danger-button" data-action="leave">${game.campaign?'保存してホームへ':game.career||game.worldFixture?'保存してキャリアへ':game.apbcFixtureId?'保存して大会へ':game.mode==='pennant'?'保存してペナントへ':['practice','pitching'].includes(game.mode)?'練習を終えて結果を見る':'中断してホームへ'}</button>`,'pause');}catch{}}}}else if(screen==='game'&&game?.worldFixture){navPop=true;worldDashboard();navPop=false;}else if(screen==='game'&&game?.career){navPop=true;careerDashboard();navPop=false;}else if(screen==='game')home();else backToPreviousScreen();});
  document.addEventListener('pointerdown',unlockAudio,{once:true});
  $('settings').innerHTML=svg('settings');$('pause').innerHTML=svg('pause');$('swing-icon').innerHTML=svg('bat');
  save();updateResume();history.replaceState({nightball:'home'},'',location.href);
