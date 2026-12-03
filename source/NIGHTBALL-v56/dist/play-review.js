@@ -4,7 +4,7 @@ const copyField=f=>({
  throw:f.throw?{...f.throw,to:{...f.throw.to}}:null,
  manual:f.manual?{secured:f.manual.secured,holder:f.manual.holder,selection:null,userControlled:false}:null,
  trail:f.trail.slice(-14),foul:f.foul,resolved:f.resolved,wallHit:f.wallHit,trajectory:f.trajectory,
- maxTravel:f.maxTravel,landing:f.landing,landingTime:f.landingTime,elapsed:f.elapsed,impact:f.impact,reviewMoment:f.reviewMoment?{...f.reviewMoment}:null
+ pitchLoose:f.pitchLoose,looseBall:f.looseBall,maxTravel:f.maxTravel,landing:f.landing,landingTime:f.landingTime,elapsed:f.elapsed,impact:f.impact,reviewMoment:f.reviewMoment?{...f.reviewMoment}:null
 });
 const mix=(a,b,u)=>a+(b-a)*u;
 // Map wall time to recording time with the same slow-motion segment on

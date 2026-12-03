@@ -5,14 +5,14 @@ import {styleMochi,mochiExpression} from './mochi-model.js?v=308';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=280';
 import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=300';
-import { rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=285';
+import { rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=321';
 import * as T from './vendor/three.module.min.js';
 import { CanvasSceneRenderer } from './canvas3d.js?v=283';
-import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=74';
-import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=74';
-import { decorateProStadium, proOverview } from './pro-stadiums.js?v=75';
+import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=321';
+import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=321';
+import { decorateProStadium, proOverview } from './pro-stadiums.js?v=321';
 import { applyParkLighting, gameLightingMode, usesDayLight } from './game-lighting.js?v=293';
-import { drawVenueVision } from './venue-vision.js?v=290';
+import { drawVenueVision } from './venue-vision.js?v=321';
 import { loadMatchModel } from './match-models.js?v=56';
 import { buildPremiumPark, decorateChibiPlayer } from './stadium-premium.js?v=261';
 import {
@@ -1140,9 +1140,9 @@ export class StadiumRenderer {
   }
   if(this.closeReplay){this.closeReplay=false;this.cameraPlay=null;}
   const th=trot?null:f.throw,manual=f.manual;
-  const selected=manual?.selection;
+  const selected=Array.isArray(manual?.selection)?manual.selection[0]:manual?.selection;
   const runner=f.runners.find(r=>r.id===selected&&!r.out&&!r.scored)
-   ||f.runners.find(r=>r.batter&&!r.out&&!r.scored&&r.progress<3.999);
+   ||f.runners.find(r=>r.batter&&!r.out&&!r.scored&&r.progress<3.999)||f.runners.find(r=>!r.out&&!r.scored&&r.running);
   const b=trot?{x:runner?.x??0,y:runner?.y??0,z:0,bounces:1}:f.ball;
   const returning=!!th||!!manual?.secured||b.bounces>0||f.wallHit;
   // Keep the ball as the primary subject, especially on long outfield plays.
@@ -1169,7 +1169,7 @@ export class StadiumRenderer {
    const landingGap=aimLanding?Math.hypot(f.landing.x-b.x,f.landing.y-b.y):0;
    if(aimLanding&&landingGap<55)bias(f.landing.x,f.landing.y,.26,12);
    const height=clamp((infield?16:29)+span*(portrait?.57:.37)+b.z*(outfield?.76:.20)+(aimLanding?Math.min(13,landingGap*.19):0),infield?15:28,68);
-  const centerZ=outfield?z+clamp((b.vy||0)*.07,-2,3):clamp(z+Math.min(5,Math.max(0,b.vy||0)*.12),2,g.derby?140:park.center+3);
+  const centerZ=outfield?z+clamp((b.vy||0)*.07,-2,3):clamp(z+Math.min(5,Math.max(0,b.vy||0)*.12),f.pitchLoose||f.looseBall?-Math.max(18,park.foulWidth||18):2,g.derby?140:park.center+3);
   const highFly=!returning&&b.z>5&&(f.trajectory==='fly'||f.trajectory==='blooper');
   const aerial=broadcast?!returning&&!infield&&b.z>5:highFly;
   let baseSide=0;
@@ -1650,7 +1650,7 @@ export class StadiumRenderer {
   const score=g?.displayScore?.();
   const boardKey=g?[g.teams.home.name,g.teams.away.name,g.inning,g.half,score?.home,score?.away,
    g.homeHits,g.awayHits,g.homeErrors,g.awayErrors,g.home?.join(','),g.away?.join(','),g.park.id,g.derby?.turnHR,g.derby?.streak,g.derby?.enhanced&&g.phase==='result'&&g.hit?.kind==='hr'?Math.floor(g.phaseTime/200):0,
-   ...((g.park.pro||VENUE_VISION_PARKS.has(g.park.id))?[g.balls,g.strikes,g.outs,g.batter.id,g.pitcher.id,
+   ...((g.park.pro||VENUE_VISION_PARKS.has(g.park.id))?[g.balls,g.strikes,g.outs,g.batter.id,g.pitcher.id,g.batter.no,g.pitcher.no,g.teams.home.customModel,g.teams.away.customModel,globalThis.NightUniforms?.revision(),
     g.pitchingStats?.[g.pitcher.id]?.pitches,g.lineups.away.map(p=>p.id).join(','),g.lineups.home.map(p=>p.id).join(',')]:[])].join('/'):'hero';
   const boardCall=varietyVisionCard(g)?'variety/'+g.variety.last.serial:g?.phase==='cinematic'?g.broadcastCut?.kind:g?.phase==='result'?(g.pitch?.strikeCelebration?'strikeout':g?.hit?.kind):g?.pitch?.speed?Math.round(g.pitch.speed):null;
   const language=globalThis.NightI18n?.language;
@@ -1679,7 +1679,7 @@ export class StadiumRenderer {
   for(const p of this.players){p.root.visible=false;p.shadow.visible=false;}
   if(field){
    const f=g.field,elapsed=f.elapsed+(g.phase==='result'?g.phaseTime/1000:0);
-   const contact=!g.replayView&&g.phase==='field'&&f.elapsed<.15&&!f.foul;
+   const contact=!g.replayView&&g.phase==='field'&&f.elapsed<.15&&!f.foul&&!f.pitchLoose;
    f.fielders.forEach((p,i)=>{
     const actor=this.fielders[i],dx=p.x-actor.lastX,dz=p.y-actor.lastZ;
     const focus=f.throw?.fromIndex===i?f.throw.to:f.ball;
@@ -1693,9 +1693,9 @@ export class StadiumRenderer {
     }
     this.poseFielder(actor,i,f,elapsed);actor.lastX=p.x;actor.lastZ=p.y;
    });
-   if(contact){
-    const left=g.battingHand==='L';this.batter.batHand=g.battingHand;this.batter.pitchProgress=0;this.batter.batForm=window.NightGame.battingForm(g.batter);this.batter.swingActive=true;this.batter.bunting=!!g.bunt;
-    this.animatePlayer(this.batter,left?1.65:-1.65,-.25,left?-.65:.65,time,false,.12+f.elapsed);
+   if(contact||f.pitchLoose){
+    const left=g.battingHand==='L';this.batter.batHand=g.battingHand;this.batter.pitchProgress=0;this.batter.batForm=window.NightGame.battingForm(g.batter);this.batter.swingActive=!f.pitchLoose;this.batter.bunting=!f.pitchLoose&&!!g.bunt;
+    this.animatePlayer(this.batter,left?1.65:-1.65,f.pitchLoose?1.2:-.25,left?-.65:.65,time,false,f.pitchLoose?0:.12+f.elapsed);
    }
    if(!f.foul)f.runners.forEach((r,i)=>{
     const actor=this.runners[i],profile=g.lineups[g.side].find(b=>b.id===(r.id||(r.batter?g.batter.id:g.baseIds[r.start-1])));
