@@ -1,0 +1,26 @@
+name: Franchise, LAB and expedition regression
+on:
+  pull_request:
+    paths:
+      - 'source/NIGHTBALL-v56/dist/**'
+      - 'source/NIGHTBALL-v56/tests/campaign-*'
+      - '.github/workflows/campaign-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  campaigns:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: source/NIGHTBALL-v56
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/campaign-v323.cjs && node tests/release-notes.cjs
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/campaign-browser-v323.mjs

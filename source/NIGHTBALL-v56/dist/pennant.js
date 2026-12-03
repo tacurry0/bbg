@@ -416,7 +416,7 @@
     for(const p of src.pitchers||[])if((moves[p.id]||src.id)===clubId&&!gone.has(p.id))pitchers.push(p);
    }
    for(const p of Object.values(custom))if(p.clubId===clubId&&!gone.has(p.id))(p.pos==='P'?pitchers:batters).push(p);
-   const adj=p=>{const m=mods[p.id],learned=(this.learnedPitches||{})[p.id];if(!m&&!learned?.length)return p;const o={...p};if(m)for(const k of Object.keys(m))o[k]=Math.max(20,Math.min(99,(o[k]||60)+m[k]));if(learned?.length&&(p.pos==='P'||p.velocity))o.pitches=[...(p.pitches||['fast']),...learned.filter(id=>!(p.pitches||[]).includes(id))];return o;};
+   const adj=p=>{const m=mods[p.id],learned=(this.learnedPitches||{})[p.id];if(!m&&!learned?.length)return p;const o={...p};if(m)for(const k of Object.keys(m))o[k]=k==='velocity'?Math.max(100,Math.min(170,(o[k]||140)+m[k])):Math.max(20,Math.min(99,(o[k]||60)+m[k]));if(learned?.length&&(p.pos==='P'||p.velocity))o.pitches=[...(p.pitches||['fast']),...learned.filter(id=>!(p.pitches||[]).includes(id))];return o;};
    const out={...club,batters:batters.map(adj),pitchers:pitchers.map(adj)};
    const avail=new Set(out.batters.map(p=>p.id));
    out.startingOrder=(club.startingOrder||[]).filter(id=>avail.has(id));
@@ -579,10 +579,17 @@
      if(age>=37&&rand()<.35&&!this.departed.includes(p.id))this.departed.push(p.id);
     }
    }
-   for(const club of this.clubs){
+   // Use numeric prospect indices so replacement pitchers receive a real
+   // pitch repertoire. Each club/year has a disjoint range from the draft.
+   for(const [index,club] of this.clubs.entries()){
     const roster=this.clubRoster(club.id);
-    if(roster.batters.length<12){const f=this.makeRookie((this.season||1)+1,club.id+'-f1');this.customPlayers[f.id]={...f,clubId:club.id};this.ages[f.id]=20;}
-    if(roster.pitchers.length<8){const f=this.makeRookie((this.season||1)+1,club.id+'-f2');this.customPlayers[f.id]={...f,clubId:club.id};this.ages[f.id]=20;}
+    const base=3000+index*300;
+    for(const [count,target,position] of [[roster.batters.length,12,0],[roster.pitchers.length,8,2]]){
+     for(let n=count;n<target;n++){
+      const player=this.makeRookie((this.season||1)+1,base+n*3+position);
+      this.customPlayers[player.id]={...player,no:60+n,clubId:club.id};this.ages[player.id]=20;
+     }
+    }
    }
   }
   startNextSeason(){
