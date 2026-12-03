@@ -210,7 +210,7 @@
 .pf-cpu{margin:10px 0;padding:12px 10px;border:1px solid #9dcce2;border-radius:12px;background:#eef9ff;color:#164d79}
 .pf-cpu-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;gap:8px}
 .pf-cpu-head small{font-size:11px;color:#2572a0;font-weight:700}
-.pf-cpu .pf-choice{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.pf-cpu .pf-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .pf-cpu .pf-choice button{min-height:44px;padding:4px 2px;font-size:clamp(10px,2.8vw,13px);white-space:normal;line-height:1.2}
 .pf-cpu-detail{margin-top:10px;border-top:1px solid #b6deed;padding-top:9px}
 .pf-cpu-detail summary{cursor:pointer;font-size:12px;font-weight:800;color:#164d79;min-height:25px}

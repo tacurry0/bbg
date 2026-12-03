@@ -50,11 +50,19 @@ const code=app.slice(app.indexOf('const DJ_POS='),app.indexOf(' // v159 (result-
  run("game.phase='ended';djFinal(game);djTick(game)");assert.equal(started.length,hrCount,'final waits for HR');
  hr.onended();run('djTick(game)');await settle();await settle();assert(started.length>hrCount,'queued final plays');
  started.at(-1).s.onended();
- run("game={...game,phase:'result'};settings.stadiumDJ=false;settings.tts=true;speakPlay({en:'STRIKEOUT',ja:'三振',kind:'out'})");await settle();await settle();
- assert.equal(started.at(-1).offset,common.clips['result-strikeout'][0],'recorded play result independent of PA toggle');
+ const beforeVerdicts=started.length,beforeNative=spoken.length;
+ run("game={...game,phase:'result'};settings.stadiumDJ=false;settings.tts=true");
+ for(const en of ['STRIKEOUT','STRIKE','BALL','OUT','SAFE','FLY OUT','GROUND OUT','DOUBLE PLAY','SINGLE','WALK','HIT BY PITCH','STEAL OUT']){
+  run('speakPlay('+JSON.stringify({en,ja:'判定',kind:'out'})+')');
+ }
+ await settle();await settle();
+ assert.equal(started.length,beforeVerdicts,'no PA sound for play verdicts, even with old TTS setting');
+ assert.equal(spoken.length,beforeNative,'no native fallback for verdicts');
+ run("speakPlay({en:'HOME RUN',ja:'ホームラン',kind:'homer'})");await settle();await settle();
+ assert(['hr','hr-2','hr-3'].some(k=>started.at(-1).offset===common.clips[k][0]),'HR fallback still plays without PA');
  const resultVoice=started.at(-1).s, beforeReplay=started.length;
- run("review.playback=true;djTick(game);speakPlay({en:'SINGLE',ja:'ヒット',kind:'hit'})");await settle();
- assert(!stopped.includes(resultVoice),'existing recorded result also continues during replay');assert.equal(started.length,beforeReplay,'do not announce replayed events');
+ run("review.playback=true;djTick(game);speakPlay({en:'HOME RUN',kind:'homer'})");await settle();
+ assert(!stopped.includes(resultVoice),'existing HR audio continues during replay');assert.equal(started.length,beforeReplay,'do not announce replayed events');
  run("settings.stadiumDJVolume=0;djTick(game)");assert(!run('djSpeaking()'));
  assert(app.includes('stadiumDJ:true')&&app.includes('data-action=')&&app.includes('dj-volume-output'));
  console.log('PASS stadium PA v2: preloading, roster voice, fallback, priority, replay, final, volume & commentary');
