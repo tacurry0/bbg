@@ -137,11 +137,12 @@ function customPortrait(club,player,side,wire,helmet){
 }
 // Render the current game’s player in the same stylized proportions as the field models.
 function portrait(c,club,player,x,y,w,h,side='home',wire=null,helmet=false){
+ club=globalThis.NightDream?.appearance(club,player)||club;
  const custom=player&&customPortrait(club,player,side,wire,helmet);
  if(custom){
   const size=Math.min(w,h*.93);
   c.drawImage(custom,x+(w-size)/2,y+(h-size)*.28,size,size);
-  if(['momonga','yosi'].includes(club.customModel))text(c,player.no??'',x+w*.5,y+h*.96,h*.10,'#fff',w*.56);
+  if(club.customModel==='yosi')text(c,player.no??'',x+w*.5,y+h*.96,h*.10,'#fff',w*.56);
   return;
  }
  const color=club?.color||'#465180',skin='#e5af88',dark='#192238';

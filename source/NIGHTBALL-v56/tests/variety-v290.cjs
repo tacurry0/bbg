@@ -63,11 +63,12 @@ assert.equal(V.config({mode:'free',betTerm:'half'}).betTerm,'plate');
  next(g);assert(!g.variety.effects.all&&!g.variety.effects.straight);assert.equal(g.awayScore,1);
 }
 {
- // No automatic request OR decision even on the CPU side/auto defense.
- const g=make({}, {userHome:true});close(g);g.onlineGame=false;g.autoDefense=true;g.fastForward=true;g.awayScore=1;g.homeScore=3;g.finish();
- assert.equal(g.boardExtension.loser,'away');g.update(100000);assert.equal(g.boardExtension.stage,'offer');assert(g.variety.hands.away.includes('bow'));
- assert(g.boardRequest('away',true));assert(!g.variety.hands.away.includes('bow'));g.update(100000);assert.equal(g.boardExtension.stage,'request');assert(g.boardRespond('home',true));g.update(2000);assert.equal(g.phase,'change');assert.equal(g.variety.usedMatch.away.bow,1);
- const h=make();close(h);h.onlineGame=false;h.autoDefense=true;h.awayScore=3;h.homeScore=1;h.finish();h.update(100000);assert.equal(h.boardExtension.stage,'offer');assert(h.boardRequest('home',false));h.update(2000);assert.equal(h.phase,'ended');
+ // The losing side must discover the gesture; the final result is automatic without input.
+ const g=make({}, {userHome:true});close(g);g.onlineGame=false;g.boardLocal=true;g.awayScore=1;g.homeScore=3;g.finish();
+ assert.equal(g.boardExtension.loser,'away');assert(g.variety.hands.away.includes('bow'));
+ for(let i=0;i<8;i++){assert(g.boardTap('away'));g.update(100);}
+ assert.equal(g.boardExtension.stage,'request');assert(!g.variety.hands.away.includes('bow'));g.update(1200);assert(g.boardRespond('home',true));g.update(2000);assert.equal(g.phase,'change');assert.equal(g.variety.usedMatch.away.bow,1);
+ const h=make();close(h);h.onlineGame=false;h.awayScore=3;h.homeScore=1;h.finish();h.update(4500);assert.equal(h.phase,'ended');
 }
 {
  const g=make();close(g);g.variety.halfStarted=true;g.balls=1;g.saveVarietyPitch();g.createPitch(NightGame.TYPES[0],{x:0,y:0});g.balls=2;g.setPhase('result');g.phaseTime=300;assert(g.varietyInspect('away'));

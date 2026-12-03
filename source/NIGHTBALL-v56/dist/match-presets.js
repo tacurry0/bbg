@@ -29,7 +29,7 @@
 const KEY='nightball.matchPresets';
 const DIFFICULTIES=['casual','standard','pro'];
 const LIGHTING=['auto','day','night'];
-const INNINGS=[3,5,9];
+const INNINGS=Array.from({length:9},(_,i)=>i+1);
 const CD_KEYS=['bat','pitch','field','run'];
 const VARIANT_KEYS=['variantFullCount','variantMetalBat','variantLowReboundBat','variantNoBreaking','variantTwoOuts'];
 const OPTIONAL_BOOL_KEYS=['randomRoster',...VARIANT_KEYS];

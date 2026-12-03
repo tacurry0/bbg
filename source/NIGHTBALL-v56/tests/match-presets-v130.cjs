@@ -64,7 +64,7 @@ assert.equal(withCustom.park,custom.id,'existing custom park survives sanitizing
 // …and once it is deleted, only the park field falls back.
 NightStadium.remove(custom.id,parkStorage);
 assert(!NightPlayers.parks.some(p=>p.id===custom.id),'custom park unregisters');
-const stale=P.sanitizeValues({matchTeam:'gone-club',matchOpponent:'gone-club',matchUserHome:false,innings:7,park:custom.id,gameLighting:'sunset',pitcher:-3,difficulty:'ultra',customDifficulty:{bat:99,pitch:'x',field:-99,run:2},defenseSpeed:9,fieldSpeed:2,manualRunning:false,battingAssist:false,tiebreak:true},ctx());
+const stale=P.sanitizeValues({matchTeam:'gone-club',matchOpponent:'gone-club',matchUserHome:false,innings:10,park:custom.id,gameLighting:'sunset',pitcher:-3,difficulty:'ultra',customDifficulty:{bat:99,pitch:'x',field:-99,run:2},defenseSpeed:9,fieldSpeed:2,manualRunning:false,battingAssist:false,tiebreak:true},ctx());
 assert.equal(stale.matchTeam,'owls','unknown own club falls back to the default club');
 assert.equal(stale.matchOpponent,'foxes','opponent falls back to a different club than the own club');
 assert.equal(stale.park,'night','deleted custom park falls back to the default park');

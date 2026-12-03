@@ -68,8 +68,9 @@ g = match({ userHome: true, innings: 3, handicap: { userRuns: 1, cpuRuns: 0, use
 g.beginHalf();
 let guard = 0;
 while (g.phase !== 'ended' && guard++ < 600) {
+  if(g.phase==='board-extension'){g.update(4500);continue;}
   g.addOut(); g.endAtBat('groundout'); g.resetCount();
-  if (g.next === 'half') { g.changeHalf(); if (g.phase !== 'ended') g.beginHalf(); }
+  if (g.next === 'half') { g.changeHalf(); if (g.phase === 'change') g.beginHalf(); }
 }
 assert.equal(g.phase, 'ended', 'a handicapped game completes');
 assert(g.homeScore >= 1, 'the user head start is still on the final score');

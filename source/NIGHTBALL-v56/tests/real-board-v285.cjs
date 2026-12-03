@@ -30,7 +30,7 @@ function resume(g){return NightGame.restore(JSON.parse(JSON.stringify(g.snapshot
  assert.equal(g.phase,'change');assert.equal(g.inning,4);assert.equal(g.totalInnings,4);assert.equal(g.half,'top');assert.equal(g.outs,0);
  assert.deepEqual(g.bases,[false,false,false]);assert.deepEqual(g.battingIndex,{home:6,away:6});assert.deepEqual(g.box,{test:{h:2}});assert.equal(g.homeScore,2);assert.equal(g.awayScore,5);assert(g.boardExtensionUsed);
  final(g,5,5);assert.equal(g.inning,5);assert.equal(g.phase,'change');assert.equal(ends,0);
- withRoll(.10,()=>final(g,6,5));assert.equal(g.phase,'ended');assert.equal(ends,1);
+ withRoll(.10,()=>final(g,6,5));assert.equal(g.boardExtension.stage,'final');tick(g,4500);assert.equal(g.phase,'ended');assert.equal(ends,1);
 }
 {
  const g=game();final(g,0,0);assert.equal(g.inning,4);assert.equal(g.phase,'change');assert(!g.boardExtensionUsed);
@@ -61,7 +61,7 @@ function resume(g){return NightGame.restore(JSON.parse(JSON.stringify(g.snapshot
  const id=g.boardExtension.id;g=resume(g);assert.equal(g.boardExtension.id,id);assert.equal(g.boardExtension.round,2);
  acceptRequest(g);assert.equal(g.inning,7);assert(!g.boardEncorePending);
  g=resume(g);final(g,5,5);assert.equal(g.inning,8);
- withRoll(0,()=>final(g,6,5));assert.equal(g.phase,'ended');
+ withRoll(0,()=>final(g,6,5));assert.equal(g.boardExtension.stage,'final');tick(g,4500);assert.equal(g.phase,'ended');
 }
 for(const outcome of ['no-request','reject','timeout']){
  const g=game();final(g,3,1);acceptRequest(g);withRoll(0,()=>final(g,4,1));assert.equal(g.boardExtension.round,2);
