@@ -98,6 +98,8 @@ export function campaignHub({modal,title,play,notice,isOpen}){
    const clubs=E.teams(),club=clubs.find(c=>c.id===team)||clubs[0];
    return note('疲労と強化を引き継ぎながら最終地点のボスに勝利しよう。')+select('team','編成元の球団',clubOptions(clubs))+
     select('captain','主将・先頭打者',club.batters.map(p=>opt(p.id,p.name+' · '+p.pos)).join(''))+
+    select('cleanup','4番打者',opt('','球団の打順','')+club.batters.map(p=>opt(p.id,p.name+' · '+p.pos)).join(''))+
+    select('starter','先発投手',club.pitchers.map(p=>opt(p.id,p.name+' · '+p.velocity+' km/h')).join(''))+
     select('difficulty','難易度',E.LEVELS.map(id=>opt(id,label[id],'standard')).join(''))+btn('create','遠征開始',false,true);
   }
   const db=E.allPlayers();
@@ -133,7 +135,7 @@ export function campaignHub({modal,title,play,notice,isOpen}){
    let s=load(mode);
    if((s?.revision||0)!==rev){notice('他の画面で進行が更新されました。');render();return;}
    if(cmd==='create'&&(!s||s.status==='setup')){
-    s=mode==='franchise'?F.create(el('team').value):E.create(el('team').value,el('captain').value,el('difficulty').value,s?.history||[]);
+    s=mode==='franchise'?F.create(el('team').value):E.create(el('team').value,el('captain').value,el('difficulty').value,s?.history||[],el('starter').value,el('cleanup').value);
     if(!s)return;s.revision=rev;if(mode==='franchise')F.contracts(s);
    }else if(!s)return;
    else if(cmd==='play'){if(token(mode,s))playGame(mode,s);return;}

@@ -6,7 +6,7 @@ const LEVELS=['casual','standard','pro'];
 const pick=rows=>rows[Math.floor(Math.random()*rows.length)];
 const teams=()=>NightPennant.clubPool().filter(c=>!c.custom&&c.batters.length>=9&&c.pitchers.length);
 const allPlayers=()=>new Map(teams().flatMap(c=>[...c.batters,...c.pitchers].map(p=>[p.id,p])));
-function create(team,starter,difficulty,history=[]){
+function create(team,starter,difficulty,history=[],rotationId,cleanupId){
  const club=teams().find(c=>c.id===team);
  if(!club||!LEVELS.includes(difficulty)||!club.batters.some(p=>p.id===starter))return null;
  const depth=7,deck=['recruit','train','rest','event','match'];
@@ -14,9 +14,15 @@ function create(team,starter,difficulty,history=[]){
   const kinds=i===0?['recruit','match','train']:i===depth-1?['boss']:['match',pick(deck.slice(0,4)),pick(deck)];
   return kinds.map((type,lane)=>({type,lane,opponent:pick(teams().filter(c=>c.id!==team)).id}));
  });
- const order=[starter,...(club.startingOrder||[]),...club.batters.map(p=>p.id)];
- return {id:crypto.randomUUID(),team,difficulty,map,path:[],lane:1,stage:0,status:'active',choice:null,
-  batters:[...new Set(order)].slice(0,10),pitchers:club.pitchers.slice(0,3).map(p=>p.id),
+ const order=[...new Set([starter,...(club.startingOrder||[]),...club.batters.map(p=>p.id)])];
+ if(cleanupId&&cleanupId!==starter&&order.includes(cleanupId)){
+  order.splice(order.indexOf(cleanupId),1);order.splice(3,0,cleanupId);
+ }
+ const rotation=club.pitchers.map(p=>p.id);
+ if(rotation.includes(rotationId)){rotation.splice(rotation.indexOf(rotationId),1);rotation.unshift(rotationId);}
+
+ return {id:globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),team,difficulty,map,path:[],lane:1,stage:0,status:'active',choice:null,
+  batters:order.slice(0,10),pitchers:rotation.slice(0,3),
   captain:starter,energy:100,cards:{barrel:0,wheels:0,command:0},wins:0,history,
   legacy:Math.min(5,history.filter(r=>r.status==='cleared').length),last:null};
 }

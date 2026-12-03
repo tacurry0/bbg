@@ -22,8 +22,8 @@ for(const team of [NightTeams.all[0],NightTeams.kbo[0],NightTeams.npb[0]]){
   if(s.contracts[p.id])assert.equal(s.contracts[p.id].salary,wage);
  }
 }
-const team=E.teams()[0],run=E.create(team.id,team.batters[2].id,'pro');
-assert.equal(run.batters[0],team.batters[2].id);
+const team=E.teams()[0],run=E.create(team.id,team.batters[2].id,'pro',[],team.pitchers[2].id,team.batters[5].id);
+assert.equal(run.batters[0],team.batters[2].id);assert.equal(run.batters[3],team.batters[5].id);assert.equal(run.pitchers[0],team.pitchers[2].id);
 assert(E.enter(run,0));assert(!E.enter(run,1));
 const recruit=run.choice.offers[0],db=E.allPlayers(),players=db.get(recruit).velocity?run.pitchers:run.batters;
 assert(E.recruit(run,recruit,players[0]));assert(players.includes(recruit));

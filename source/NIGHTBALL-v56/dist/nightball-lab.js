@@ -35,11 +35,11 @@ function zone(x,y){
 }
 function capture(g,kind){
  const p=g.pitch;
- if(!g.inMatch||g.mirror||g.replayView||!p||!Number.isFinite(p.targetX)||!Number.isFinite(p.targetY))return;
+ if(!(g.isFixture||g.career)||g.challenge||g.runningDemo||g.mirror||g.replayView||!p||!Number.isFinite(p.targetX)||!Number.isFinite(p.targetY))return;
  // A restored pre-LAB pitch can lack its original count.
  if(!Array.isArray(p.labCount))return;
  const [b,k]=p.labCount,contact=(fair.has(kind)||kind==='foul')&&g.hit?.exitKmh>0;
- g.labGameId||=crypto.randomUUID();g.labSeq=(g.labSeq||0)+1;
+ g.labGameId||=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);g.labSeq=(g.labSeq||0)+1;
  const batter=g.batter,pitcher=g.pitcher;
  const row={game:g.labGameId,seq:g.labSeq,at:Date.now(),mode:mode(g),
   batter:batter.id,batterName:batter.name,pitcher:pitcher.id,pitcherName:pitcher.name,
