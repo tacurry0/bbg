@@ -2,7 +2,7 @@
    Recording credits and CC0 source links: assets/audio/credits.json. */
 (()=>{
  'use strict';
- const FILES=['bat-1','bat-2','mitt-1','mitt-2','crowd-bed','crowd-cheer','swish','strike-call'];
+ const FILES=['bat-1','bat-2','mitt-1','mitt-2','crowd-bed','crowd-cheer','swish','strike-call','strikeout-music'];
  class NightAudio{
   constructor(){
    this.context=null;this.buffers={};this.voices=new Set();this.lastVariant={};this.scene={enabled:true,active:false,volume:78,crowd:50,park:'night',cues:false};this.sceneKey='';this.bed=null;this.lastCheer=-100;this.disposed=false;this.excitement=0;this.bedGain=.26;this.atmosphere={attendance:1,pan:0,tempo:1};
@@ -65,7 +65,8 @@
    source.start(start,offset);if(!loop)source.stop(start+length+.01);return voice;
   }
   stopVoice(v){if(!v)return;try{v.source.stop();}catch{}this.voices.delete(v);v.nodes.forEach(n=>{try{n.disconnect();}catch{}});}
-  stopEffects(){for(const v of [...this.voices])if(v!==this.bed)this.stopVoice(v);}
+  stopEffects(){for(const v of [...this.voices])if(v!==this.bed)this.stopVoice(v);this.kMusic=null;}
+  stopStrikeoutMusic(){if(this.kMusic){this.stopVoice(this.kMusic);this.kMusic=null;}}
   setAtmosphere(a){if(!a)return;const changed=a.attendance!==this.atmosphere.attendance||a.reaction!==this.atmosphere.reaction;this.atmosphere=a;if(a.reaction==='review'&&this.cheerVoice){this.stopVoice(this.cheerVoice);this.cheerVoice=null;this.lastCheer=-100;}if(changed&&this.bed&&this.context)this.bed.amp.gain.setTargetAtTime(this.crowdBedLevel(),this.context.currentTime,.32);}
   crowdBedLevel(){const a=this.atmosphere;return this.bedGain*(.7+this.excitement*.8)*a.attendance*(a.reaction==='review'?.40:1);}
   updateBed(){if(this.scene.active&&this.scene.enabled&&this.scene.crowd>0&&!this.bed){this.bedGain=this.park?.startsWith('school-')?.13:.26;this.bed=this.sample('crowd-bed',{gain:this.crowdBedLevel(),crowd:true,loop:true});}if(this.scene.crowd===0)this.stopBed();}
@@ -134,8 +135,10 @@
     case'safe':this.cheer(.44,2.3);break;
     case'foul':this.cheer(Math.abs(detail.ballPan||0)>.35?.25:.12,1.2,detail.ballPan||this.atmosphere.pan,1.12);break;
     case'out':if(this.cheerLevel<.6&&this.cheerVoice){this.stopVoice(this.cheerVoice);this.lastCheer=-100;}this.cheer(.34,1.5,-this.atmosphere.pan,1.04);break;
-    case'strike':this.sample('strike-call',{gain:.90,fade:.035});this.cheer(.12,1,-this.atmosphere.pan);break;
-     case'strikeout':if(this.cheerVoice){this.stopVoice(this.cheerVoice);this.lastCheer=-100;}this.cheer(.70,2.1,-this.atmosphere.pan,1.06);break;
+    case'strike':if(detail.umpireId==='shirai')this.sample('strike-call',{gain:.90,fade:.035});this.cheer(.12,1,-this.atmosphere.pan);break;
+     case'strikeout-music':this.stopStrikeoutMusic();this.kMusic=this.sample('strikeout-music',{gain:.85,rate:1});break;
+    case'strikeout-cancel':this.stopStrikeoutMusic();break;
+    case'strikeout':if(this.cheerVoice){this.stopVoice(this.cheerVoice);this.lastCheer=-100;}this.cheer(.70,2.1,-this.atmosphere.pan,1.06);break;
     case'ball':break;
     case'homer':this.cheer(1.15,6.5,this.atmosphere.pan,.98);break;
     case'win':this.cheer(1.15,8);break;

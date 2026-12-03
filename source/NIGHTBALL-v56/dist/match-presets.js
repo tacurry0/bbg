@@ -70,7 +70,7 @@ function cleanValues(values={}){
  // when the source actually carries the key. Pre-v153 presets have none
  // of them, and omitting them here is what lets applyMatchPreset's
  // Object.assign leave the live values untouched for those fields.
- if(Object.hasOwn(v,'cpuLevel'))out.cpuLevel=['easy','normal','strong','expert','elite'].includes(v.cpuLevel)?v.cpuLevel:'strong';
+ if(Object.hasOwn(v,'cpuLevel'))out.cpuLevel=['easy','normal','strong','expert','elite','ultimate'].includes(v.cpuLevel)?v.cpuLevel:'strong';
  if(Object.hasOwn(v,'crowdAttendance'))out.crowdAttendance=['full','high','medium','low','empty','auto'].includes(v.crowdAttendance)?v.crowdAttendance:'full';
  for(const k of OPTIONAL_BOOL_KEYS)if(Object.prototype.hasOwnProperty.call(v,k))out[k]=boolOr(v[k],FALLBACKS[k]);
  return out;
