@@ -33,26 +33,26 @@
 | 項目 | 現在 |
 |---|---|
 | 工程 | **1 / 8 — グラフィック・デザイン** |
-| 次の作業 | **v0.19.0の描画プレビュー・APK・基本9＋特殊/専用18の結果確認、受入画像/実機評価** |
-| 今回の作業 | v0.19.0の全5素材生成とImport and test game（7回帰）成功をActions stepで確認。基本9/特殊18・描画プレビュー処理中。節目成果物の一括確認ツールと実機短縮チェックを追加（ゲーム本体変更なし）。 |
+| 次の作業 | **v0.19.0のAndroid実機短縮確認と工程1の受入判定。問題がなければ工程2へ移行** |
+| 今回の作業 | v0.19.0の全7回帰・APK・core9/extended18・プレビュー59枚生成成功を確認。全27組の比較シートと天候/画質9枚を目視、描画統計を記録。新コード・再ビルドなし。 |
 | Android基準 | v0.17.0 / 7e6fb2fe4be5ebfe8761edabaeff5eb7d408d7f9 |
 | Web基準 | v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f |
-| 直近成功ビルド | [v0.18.7 Actions #47363962949](https://github.com/tacurry0/bbg/actions/runs/47363962949)（軽量回帰・APK成功） |
-| APK | [v0.18.7 NIGHTBALL-2.0-Android-debug ZIP](https://github.com/tacurry0/bbg/actions/runs/47363962949/artifacts/15856377890) |
-| 描画比較資料 | [1-01比較基準](docs/STAGE_1_01_VISUAL_BASELINE.md) / [工程1一括改修](docs/STAGE_1_GRAPHICS.md) |
-| 実機確認 | v0.18.7で設定/打撃2件完了（ユーザー確認済み）。v0.19.0候補の実機確認は未実施。 |
-| 未解決 | v0.19.0のAPK・基本9・特殊/専用18とプレビュー生成、実画像受入・実機負荷。書体/姿勢は近似。工程2未着手。 |
+| 直近成功ビルド | [v0.19.0 Actions #47378794144](https://github.com/tacurry0/bbg/actions/runs/47378794144)（全回帰・プレビュー・APK成功） |
+| APK | [v0.19.0 NIGHTBALL-2.0-Android-debug ZIP](https://github.com/tacurry0/bbg/actions/runs/47378794144/artifacts/15863691397) |
+| 描画比較資料 | [core9](https://github.com/tacurry0/bbg/actions/runs/47378794228/artifacts/15863098559) / [extended18](https://github.com/tacurry0/bbg/actions/runs/47378794228/artifacts/15862767312) / [59プレビュー](https://github.com/tacurry0/bbg/actions/runs/47378794144/artifacts/15862902384) / [検証台帳](docs/STAGE_1_QA.md) |
+| 実機確認 | v0.18.7の設定/打撃2件はユーザー確認済み。v0.19.0は実機短縮確認待ち。 |
+| 未解決 | v0.19.0の実機負荷・打撃/設定再確認、左打者2ケースの余白不足、特殊モデルの陰影・一部寸法と専用球場色差。PC検証は完了したが、完全一致や工程1全体の合格とはしない。 |
 | 次工程への移行 | 1 の完了条件を満たすまで 2 に進まない |
 
 再開時は、まずこの表とチェックリスト、直近コミット、最新Actions結果を確認する。ユーザーが「続き」「次」と指示した場合、現在の工程内の未完了項目をまとめて進める。2026-12-04の追加指示により、1-01など個別項目ごとの細切れリリースではなく、原則1〜8の工程単位で作業する。変更のたびに再開位置を更新する。
 
-v0.18.0基準コミット: `85a5cb7207a999c011fcd82c357f09bb4b1eebb8`。資産生成/回帰/APK: [#47300458492](https://github.com/tacurry0/bbg/actions/runs/47300458492)。Web/Native 9ケース実描画・比較: [#47300458517](https://github.com/tacurry0/bbg/actions/runs/47300458517)（比較アーティファクトを取得して全9枚組を確認）。v0.18.1 [APK/回帰 #47301832382](https://github.com/tacurry0/bbg/actions/runs/47301832382)・[比較 #47301831885](https://github.com/tacurry0/bbg/actions/runs/47301831885) は成功。v0.18.2 `5cb304d53302cba3eaf43aeb77e6cd8120280afd` [APK/回帰 #47353339782](https://github.com/tacurry0/bbg/actions/runs/47353339782) は失敗（素材生成は成功）、[比較 #47353339849](https://github.com/tacurry0/bbg/actions/runs/47353339849) はv0.18.3反映前に実行中。v0.18.3 `c0b9a63650941b2a039bb6441d3345d22eb45007` [APK/回帰 #47354008145](https://github.com/tacurry0/bbg/actions/runs/47354008145) は素材生成・Import and test game成功、画像とAPK処理中。[比較 #47354008212](https://github.com/tacurry0/bbg/actions/runs/47354008212) はWeb実描画処理中。v0.18.2比較は後続pushでcancelled。v0.18.3の両Actionsは最終的に成功。比較ZIP artifact 15850594113・プレビューZIP artifact 15850869977・APK ZIP artifact 15851831330。v0.18.4 `38dbf1416dd0265e19d32f1ee0b29d3b719bbfc1` [比較 #47357366338](https://github.com/tacurry0/bbg/actions/runs/47357366338) 成功・artifact 15851533686。[APK/回帰 #47357366838](https://github.com/tacurry0/bbg/actions/runs/47357366838) は素材生成・回帰成功、APK処理中（後続ビルドで中断しない設定）。v0.18.5 APK・全回帰・9ケース比較成功。v0.18.6軽量比較はcapture_native.gd型推論エラーで失敗し、v0.18.7で修正済みだが比較再実行は保留。v0.18.7 `695e2e2b9765c3c7ec9ea65a8f61521ec1fd1556` [軽量回帰・APK #47363962949](https://github.com/tacurry0/bbg/actions/runs/47363962949) 成功、APK artifact 15856377890。描画比較・全回帰はスピードモードにより省略。実機ブロッカー2件は2026-12-05のユーザー確認により完了。v0.18.8 [限定回帰・比較4ケース #47373488390](https://github.com/tacurry0/bbg/actions/runs/47373488390) 成功（artifact 15859877686）。v0.18.9 [軽量回帰・比較4ケース #47375867482](https://github.com/tacurry0/bbg/actions/runs/47375867482) 成功（artifact 15861971416）。実画像確認で右打者の位置補正が従来のAABB判定で適用されず、地面の整地模様も不足。v0.19.0 `fc1eae053415805655c298efee2118989d822758` [APK/全回帰 #47378794144](https://github.com/tacurry0/bbg/actions/runs/47378794144): 全5素材生成・全7回帰成功、描画プレビューとAPKは未完了。[基本9/特殊18 #47378794228](https://github.com/tacurry0/bbg/actions/runs/47378794228): 両ジョブ素材生成成功、Web描画処理中。追加のゲームコード変更・再ビルドは行わない。
+v0.18.0基準コミット: `85a5cb7207a999c011fcd82c357f09bb4b1eebb8`。資産生成/回帰/APK: [#47300458492](https://github.com/tacurry0/bbg/actions/runs/47300458492)。Web/Native 9ケース実描画・比較: [#47300458517](https://github.com/tacurry0/bbg/actions/runs/47300458517)（比較アーティファクトを取得して全9枚組を確認）。v0.18.1 [APK/回帰 #47301832382](https://github.com/tacurry0/bbg/actions/runs/47301832382)・[比較 #47301831885](https://github.com/tacurry0/bbg/actions/runs/47301831885) は成功。v0.18.2 `5cb304d53302cba3eaf43aeb77e6cd8120280afd` [APK/回帰 #47353339782](https://github.com/tacurry0/bbg/actions/runs/47353339782) は失敗（素材生成は成功）、[比較 #47353339849](https://github.com/tacurry0/bbg/actions/runs/47353339849) はv0.18.3反映前に実行中。v0.18.3 `c0b9a63650941b2a039bb6441d3345d22eb45007` [APK/回帰 #47354008145](https://github.com/tacurry0/bbg/actions/runs/47354008145) は素材生成・Import and test game成功、画像とAPK処理中。[比較 #47354008212](https://github.com/tacurry0/bbg/actions/runs/47354008212) はWeb実描画処理中。v0.18.2比較は後続pushでcancelled。v0.18.3の両Actionsは最終的に成功。比較ZIP artifact 15850594113・プレビューZIP artifact 15850869977・APK ZIP artifact 15851831330。v0.18.4 `38dbf1416dd0265e19d32f1ee0b29d3b719bbfc1` [比較 #47357366338](https://github.com/tacurry0/bbg/actions/runs/47357366338) 成功・artifact 15851533686。[APK/回帰 #47357366838](https://github.com/tacurry0/bbg/actions/runs/47357366838) は素材生成・回帰成功、APK処理中（後続ビルドで中断しない設定）。v0.18.5 APK・全回帰・9ケース比較成功。v0.18.6軽量比較はcapture_native.gd型推論エラーで失敗し、v0.18.7で修正済みだが比較再実行は保留。v0.18.7 `695e2e2b9765c3c7ec9ea65a8f61521ec1fd1556` [軽量回帰・APK #47363962949](https://github.com/tacurry0/bbg/actions/runs/47363962949) 成功、APK artifact 15856377890。描画比較・全回帰はスピードモードにより省略。実機ブロッカー2件は2026-12-05のユーザー確認により完了。v0.18.8 [限定回帰・比較4ケース #47373488390](https://github.com/tacurry0/bbg/actions/runs/47373488390) 成功（artifact 15859877686）。v0.18.9 [軽量回帰・比較4ケース #47375867482](https://github.com/tacurry0/bbg/actions/runs/47375867482) 成功（artifact 15861971416）。実画像確認で右打者の位置補正が従来のAABB判定で適用されず、地面の整地模様も不足。v0.19.0 `fc1eae053415805655c298efee2118989d822758` [APK/全回帰 #47378794144](https://github.com/tacurry0/bbg/actions/runs/47378794144): 全5素材生成・全7回帰成功、描画プレビューとAPKは未完了。[基本9/特殊18 #47378794228](https://github.com/tacurry0/bbg/actions/runs/47378794228): 両ジョブ素材生成成功、Web描画処理中。その後、両Actionsの最終成功を確認。APK artifact 15863691397、preview 15862902384、core 15863098559、extended 15862767312。全27組の比較シートと天候/画質9枚を目視し、[STAGE_1_QA.md](docs/STAGE_1_QA.md) に差分と負荷を記録。新規ビルド不要。実機受入は未完了。
 
 ## 全体進捗
 
 | 工程 | 項目 | 状態 |
 |---|---|---|
-| 1 | グラフィック・デザイン | 完了候補 v0.19.0・節目検証中（1-01〜1-10） |
+| 1 | グラフィック・デザイン | v0.19.0 PC節目検証完了・実機受入待ち |
 | 2 | UI・画面構成 | 未着手 |
 | 3 | 操作性・試合エンジン | 未着手 |
 | 4 | 物理演算 | 未着手 |
@@ -65,7 +65,7 @@ v0.18.0基準コミット: `85a5cb7207a999c011fcd82c357f09bb4b1eebb8`。資産�
 
 ## 1. グラフィック・デザイン
 
-- [ ] 1-01 比較基準（[ソース寸法差・固定条件](docs/STAGE_1_01_VISUAL_BASELINE.md)を記録済み。v0.18.5の同一キット9ケース実描画と計測成功、v0.18.6から通常は軽量比較）: 同一球場、昼夜、左右打席、投打視点、選手、画面比率でWeb/Androidを比較。Webの座標・縮尺・カメラ・モデル形状・質感とAndroidの差分を整理する。
+- [x] 1-01 比較基準（[ソース寸法差・固定条件](docs/STAGE_1_01_VISUAL_BASELINE.md)、v0.19.0の全27組のPC実描画・目視・計測記録を確認済み。実機受入は1-10で判定）: 同一球場、昼夜、左右打席、投打視点、選手、画面比率でWeb/Androidを比較。Webの座標・縮尺・カメラ・モデル形状・質感とAndroidの差分を整理する。
 - [ ] 1-02 通常選手のモデル: Webのパワプロ風の可愛い頭身、丸い輪郭、胴体、手足、手、装備を再現。既存のリリース位置と当たり判定は不用意に変えない。
 - [ ] 1-03 顔・表情: 目、ハイライト、鼻、口、頬、まばたき、表情の立体造形。
 - [ ] 1-04 ユニフォーム・装備: 既存GLB、UV、ホーム/ビジターの色、ロゴ、背番号、帽子・ヘルメット・バット・グローブの形状と質感。チーム素材の表示を整え、完全なデータ登録は工程6で扱う。
