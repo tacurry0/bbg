@@ -44,6 +44,8 @@ var pose_time: float = 0.0
 var expression: String = "normal"
 var player_no: int = 7
 var jersey_material: StandardMaterial3D
+var kit_key: String = ""
+static var stripe_textures: Dictionary = {}
 var helmet_material: StandardMaterial3D
 
 func pivot(parent: Node3D, p: Vector3 = Vector3.ZERO) -> Node3D:
@@ -290,9 +292,37 @@ void fragment(){
 	add_child(contact_shadow)
 	contact_shadow.position.y = 0.085
 
-func set_uniform(color: Color) -> void:
-	if team == color:
+func set_kit(kit: Dictionary) -> void:
+	var key := str(kit)
+	if kit_key == key:
 		return
+	kit_key = key
+	team = kit["cap"]
+	jersey_material.albedo_color = kit["shirt"]
+	helmet_material.albedo_color = kit["cap"]
+	uniform_trim.albedo_color = kit["trim"]
+	cap_logo.text = kit["mark"]
+	chest_mark.text = kit["short"]
+	for label in [number,front_number,chest_mark]:
+		label.modulate = kit["letters"]
+	jersey_material.albedo_texture = null
+	# GLB has no UVs; use triplanar mapping for procedural pinstripes.
+	if kit["pattern"] == "stripe":
+		if not stripe_textures.has("pinstripe"):
+			var image := Image.create(32,32,false,Image.FORMAT_RGBA8)
+			image.fill(Color.WHITE)
+			for y in range(32):
+				image.set_pixel(0,y,Color(0.65,0.65,0.65))
+			stripe_textures["pinstripe"] = ImageTexture.create_from_image(image)
+		jersey_material.albedo_texture = stripe_textures["pinstripe"]
+		jersey_material.uv1_triplanar = true
+		jersey_material.uv1_scale = Vector3(12,1,12)
+
+func set_uniform(color: Color) -> void:
+	if team == color and kit_key.is_empty():
+		return
+	kit_key = ""
+	jersey_material.albedo_texture = null
 	team = color
 	jersey_material.albedo_color = color
 	helmet_material.albedo_color = color.darkened(0.16)

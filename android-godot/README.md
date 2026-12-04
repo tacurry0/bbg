@@ -93,3 +93,6 @@ Godot 4.6で project.godot をインポートし、F5で起動。PCはマウス�
 球場、ユニフォーム、選手は新規の手続き生成モデルで、実在球場・選手や既存GLBの移植は未実施。ルールと物理はプロトタイプで、打撃接触はカーソルとタイミングによる近似。守備は自動、走塁は安打に応じた自動進塁。タッチアップ、盗塁、牽制、併殺、挟殺、失策の実プレー発生、捕手、本格的な個人別能力・投手登録、骨格・IK、正式なチーム・能力・実況や応援歌はまだ未実装。物理係数の較正、スマホ実機での描画・操作・発熱の確認は今後必要。
 
 次に優先するのは、バットとボールの接触・骨格モーション、捕球と送球の詳細化、走塁指示、球団・選手データ移行。試合基盤が安定してから、キャリア・ペナント・球団経営・ローグライク・複数試合を蓄積するLAB・オンライン等を移植する。現行Web版のセーブは直接読めないため、将来バージョン付きの交換形式を定義する。
+
+## 0.8.0 / CLUB IDENTITY
+Six original fictional clubs, home/away kits, cap marks, chest lettering, pinstripes and team selection. Match saves preserve club IDs; old saves use FOX/OWL. No licensed real-team roster or exact uniform reproduction yet.

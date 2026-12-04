@@ -10,6 +10,9 @@ var graphics_data := GraphicsSettings.read()
 var graphics_dialog: AcceptDialog
 var control_dialog: AcceptDialog
 var options_data := ControlSettings.read()
+const Clubs = preload("res://engine/clubs.gd")
+var away_club: OptionButton
+var home_club: OptionButton
 var length: OptionButton
 var difficulty: OptionButton
 var confirm: ConfirmationDialog
@@ -52,7 +55,7 @@ func _ready() -> void:
 	title.add_theme_font_override("font",heavy)
 	title.modulate = Color("#b8ff83")
 	column.add_child(title)
-	column.add_child(label("CLASSIC GRAPHICS  /  0.7.0", 22))
+	column.add_child(label("CLUB IDENTITY  /  0.8.0", 22))
 	var description := label("配球を読み、継投で守り、データで強くなる。", 24)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(description)
@@ -74,6 +77,14 @@ func _ready() -> void:
 	difficulty.custom_minimum_size.y = 72
 	difficulty.add_theme_font_size_override("font_size", 25)
 	options.add_child(difficulty)
+	var teams := HBoxContainer.new()
+	column.add_child(teams)
+	away_club = club_selector("YOU",1)
+	home_club = club_selector("CPU",0)
+	teams.add_child(away_club)
+	teams.add_child(home_club)
+	away_club.item_selected.connect(func(_i: int): avoid_duplicate(away_club,home_club))
+	home_club.item_selected.connect(func(_i: int): avoid_duplicate(home_club,away_club))
 	var play := make_button("対CPU戦を開始", new_match)
 	VisualTheme.primary(play)
 	column.add_child(play)
@@ -92,7 +103,7 @@ func _ready() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size",25)
 		settings.add_child(b)
-	column.add_child(label("v0.7.0  /  Native Godot", 20))
+	column.add_child(label("v0.8.0  /  Native Godot", 20))
 	confirm = ConfirmationDialog.new()
 	confirm.title = "新しく試合を始めますか？"
 	confirm.dialog_text = "中断した試合は上書きされます。"
@@ -125,6 +136,7 @@ func begin_match() -> void:
 	var selected := length.get_selected_id()
 	var next := MatchState.new(selected, 3)
 	next.difficulty = difficulty.get_selected_id()
+	next.clubs = [away_club.selected,home_club.selected]
 	if not MatchSave.save(next):
 		confirm.dialog_text = "保存できませんでした。以前の試合は保持されます。"
 		confirm.hide()
@@ -229,3 +241,17 @@ func save_graphics_settings() -> void:
 	else:
 		graphics_dialog.title = "保存に失敗しました"
 		graphics_dialog.popup_centered()
+
+func club_selector(prefix: String, selected: int) -> OptionButton:
+	var selector := OptionButton.new()
+	selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	selector.custom_minimum_size.y = 58
+	selector.add_theme_font_size_override("font_size",22)
+	for club in Clubs.CLUBS:
+		selector.add_item(prefix+" / "+str(club[1]))
+	selector.select(selected)
+	return selector
+
+func avoid_duplicate(changed: OptionButton, other: OptionButton) -> void:
+	if changed.selected == other.selected:
+		other.select((changed.selected+1)%Clubs.CLUBS.size())

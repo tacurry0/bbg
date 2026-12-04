@@ -21,6 +21,8 @@ var last_event: String = "PLAY BALL"
 var last_scored: int = 0
 var last_batter: int = 0
 var last_side: int = 0
+const Clubs = preload("res://engine/clubs.gd")
+var clubs: Array[int] = [1,0]
 var difficulty: int = 1
 # Indexed by defending team: 0 = player, 1 = CPU. Three pitchers per side.
 var pitcher_slots: Array[int] = [0, 0]
@@ -177,7 +179,7 @@ func snapshot() -> Dictionary:
 		"lineup": lineup.duplicate(), "hits": hits.duplicate(), "errors": errors.duplicate(),
 		"line_score": line_score.duplicate(true), "finished": finished,
 		"pitches": pitches, "last_event": last_event,
-		"difficulty": difficulty, "pitcher_slots": pitcher_slots.duplicate(),
+		"clubs": clubs.duplicate(), "difficulty": difficulty, "pitcher_slots": pitcher_slots.duplicate(),
 		"pitcher_pitches": pitcher_pitches.duplicate(), "pitch_log": pitch_log.duplicate(true)
 	}
 
@@ -245,6 +247,15 @@ func restore(data: Dictionary) -> bool:
 			return false
 		previous_number = int(clean["number"])
 		normalized.append(clean)
+	var saved_clubs: Variant = data.get("clubs",[1,0])
+	if not saved_clubs is Array or saved_clubs.size() != 2:
+		return false
+	for id in saved_clubs:
+		if not PitchLog.whole(id,0,Clubs.CLUBS.size()-1):
+			return false
+	if int(saved_clubs[0]) == int(saved_clubs[1]):
+		return false
+	clubs.assign(saved_clubs.map(func(id): return int(id)))
 	difficulty = int(level)
 	for side in range(2):
 		pitcher_slots[side] = int(slots[side])

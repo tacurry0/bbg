@@ -16,6 +16,15 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func run() -> void:
+	var club_state := State.new()
+	club_state.clubs = [4,2]
+	var restored := State.new()
+	check(restored.restore(club_state.snapshot()) and restored.clubs == [4,2],"club selection survives save")
+	var invalid := club_state.snapshot()
+	invalid["clubs"] = [2,2]
+	check(not restored.restore(invalid),"duplicate clubs rejected")
+	invalid.erase("clubs")
+	check(restored.restore(invalid) and restored.clubs == [1,0],"legacy club defaults")
 	Graphics.override_options = {"park":0,"quality":0,"lighting":0,"fps":60}
 	for park in [1,2]:
 		var venue := Stadium.new()

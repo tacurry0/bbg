@@ -1,5 +1,6 @@
 extends "res://scenes/practice.gd"
 ## Player is the away side. Bat in the top; pitch in the bottom.
+const Clubs = preload("res://engine/clubs.gd")
 const MatchState = preload("res://engine/match_state.gd")
 const Intelligence = preload("res://engine/match_intelligence.gd")
 const CountStrip = preload("res://ui/count_strip.gd")
@@ -94,17 +95,17 @@ func reset_field() -> void:
 		fielders[i].position = field.positions[i] + Vector3.UP * (0.16 if i == 0 else 0.0)
 		fielders[i].rotation = Vector3(0, PI, 0)
 		(fielders[i] as Athlete).pose("ready", 0.0)
-		recolor(fielders[i], BLUE if batting() else RED)
+		(fielders[i] as Athlete).set_kit(Clubs.kit(state.clubs[1-state.half],state.half == 0))
 	(pitcher as Athlete).set_number(Intelligence.NUMBERS[state.pitcher_slots[1 - state.half]])
-	recolor(batter_model, RED if batting() else BLUE)
+	(batter_model as Athlete).set_kit(Clubs.kit(state.clubs[state.half],state.half == 1))
 	(batter_model as Athlete).set_number(state.lineup[state.half] + 1)
 	(runner_model as Athlete).set_number(state.lineup[state.half] + 1)
-	catcher.set_uniform(BLUE if batting() else RED)
-	recolor(runner_model, RED if batting() else BLUE)
+	catcher.set_kit(Clubs.kit(state.clubs[1-state.half],state.half == 0))
+	(runner_model as Athlete).set_kit(Clubs.kit(state.clubs[state.half],state.half == 1))
 	runner_model.visible = false
 	base_snapshot = state.bases.duplicate()
 	for i in range(3):
-		recolor(base_models[i], RED if batting() else BLUE)
+		(base_models[i] as Athlete).set_kit(Clubs.kit(state.clubs[state.half],state.half == 1))
 		base_models[i].position = BASE_POS[i + 1]
 		base_models[i].visible = state.bases[i] != -1
 		if state.bases[i] != -1:
@@ -294,7 +295,7 @@ func show_final() -> void:
 	swing_button.disabled = true
 
 func refresh() -> void:
-	hud.text = "%d回%s   %s\nYOU %d  –  %d CPU" % [state.inning, "表" if state.half == 0 else "裏", "攻撃" if batting() else "守備", state.scores[0],state.scores[1]]
+	hud.text = "%d回%s   %s\n%s %d  –  %d %s" % [state.inning, "表" if state.half == 0 else "裏", "攻撃" if batting() else "守備", Clubs.CLUBS[state.clubs[0]][1],state.scores[0],state.scores[1],Clubs.CLUBS[state.clubs[1]][1]]
 	stadium.update_board("%d  —  %d" % [state.scores[0], state.scores[1]], "%s %d   B%d S%d O%d" % ["TOP" if state.half == 0 else "BOT", state.inning, state.balls, state.strikes, state.outs])
 	var pitching_side := 1 - state.half
 	var tired := current_fatigue(pitching_side)
