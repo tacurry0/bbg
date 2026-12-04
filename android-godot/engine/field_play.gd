@@ -1,6 +1,7 @@
 extends RefCounted
 ## Auto-defense prototype: positions and ball flight determine the outcome.
 ## Rules remain in match_state. The renderer only reads positions.
+const BallSim = preload("res://engine/ball_sim.gd")
 const STARTS: Array[Vector3] = [
 	Vector3(0, 0, 18.44), Vector3(-18, 0, 26), Vector3(18, 0, 26),
 	Vector3(-9, 0, 35), Vector3(9, 0, 35),
@@ -36,6 +37,8 @@ func reset() -> void:
 	runner_progress = 0.0
 	extra_advance = false
 	pickup_time = 0.0
+	predict_timer = 0.0
+	predicted = Vector3.ZERO
 
 func select(target_pos: Vector3) -> int:
 	var index := 0
@@ -47,7 +50,7 @@ func select(target_pos: Vector3) -> int:
 			index = i
 	return index
 
-func predict_ground(ball) -> Vector3:
+func predict_ground(ball: BallSim) -> Vector3:
 	# Predict the interception point using the SAME integrator, not a preset
 	# fly-ball arc. Bounded prediction horizon keeps mobile CPU cost down.
 	var p: Vector3 = ball.position
@@ -55,7 +58,7 @@ func predict_ground(ball) -> Vector3:
 	if ball.landed:
 		return Vector3(p.x + v.x * 0.35, 0, p.z + v.z * 0.35)
 	for i in range(480):
-		v += ball.acceleration(v, ball.spin, ball.wind) * (1.0 / 60.0)
+		v += BallSim.acceleration(v, ball.spin, ball.wind) * (1.0 / 60.0)
 		p += v * (1.0 / 60.0)
 		if p.y <= 0.8 or Vector2(p.x, p.z).length() > 110.0:
 			break
@@ -64,7 +67,7 @@ func predict_ground(ball) -> Vector3:
 var predicted := Vector3.ZERO
 var predict_timer: float = 0.0
 
-func update(ball, dt: float) -> String:
+func update(ball: BallSim, dt: float) -> String:
 	if not outcome.is_empty():
 		return outcome
 	elapsed += dt
