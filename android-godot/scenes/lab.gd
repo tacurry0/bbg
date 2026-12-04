@@ -2,6 +2,7 @@ extends Control
 ## Current saved match, not generated or simulated statistics.
 const MatchSave = preload("res://engine/match_save.gd")
 const PitchLog = preload("res://engine/pitch_log.gd")
+const Rosters = preload("res://engine/rosters.gd")
 const VisualTheme = preload("res://ui/visual_theme.gd")
 const NAMES := {"FAST":"直球", "SLIDER":"スライダー", "FORK":"フォーク", "CURVE":"カーブ", "CHANGE":"チェンジ", "CUTTER":"カット"}
 var side_select: OptionButton
@@ -187,9 +188,11 @@ func render() -> void:
 		var row: Dictionary = rows[i]
 		var result_text := VisualTheme.event_text(str(row["event"]))
 		var line := "%d回%s  %d番  B%d S%d O%d  /  %s %.0f km/h\n%s%s" % [row["inning"], "表" if side == 0 else "裏", int(row["batter"]) + 1, row["balls"], row["strikes"], row["outs"], NAMES[row["kind"]], row["kmh"], result_text, "  打球 %.0f km/h" % row["exit"] if float(row["exit"]) > 0.0 else ""]
-		if state.roster_mode:
-			var batter: Dictionary = state.batter_profile(int(row["side"]),int(row["batter"]))
-			var pitcher: Dictionary = state.pitcher_profile(1-int(row["side"]),int(row["pitcher"]))
+		if state.roster_mode and row.has("batter_id"):
+			var batter := Rosters.player(state.clubs[side],int(row["batter_id"]))
+			var pitcher := Rosters.player(state.clubs[1-side],int(row["pitcher_id"]),true)
 			line += "\n%s 対 %s" % [pitcher["name"],batter["name"]]
+		elif state.roster_mode:
+			line += "\n旧記録：打順・投手枠のみ"
 		recent.add_child(make_label(line, 21))
 	content.add_child(make_label("記録は保存中の1試合・最大4096球。新しい試合を始めると置き換わります。", 20, Color("#9fbfce")))

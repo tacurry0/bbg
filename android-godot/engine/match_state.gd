@@ -36,6 +36,13 @@ var pitch_log: Array[Dictionary] = []
 var steals: Array[int] = [0,0]
 var caught_stealing: Array[int] = [0,0]
 var pickoff_at_pitch: int = -1
+const BoxScore = preload("res://engine/box_score.gd")
+var batting_book: Array = [{},{}]
+var pitching_book: Array = [{},{}]
+var stats_from_pitch: int = 0
+var retired: Array = [[],[]]
+var last_batter_id: int = 0
+var last_pitcher_id: int = 0
 
 func _init(length: int = 9, extra: int = 3) -> void:
 	scheduled_innings = clampi(length, 1, 9)
@@ -47,11 +54,13 @@ func ensure_line() -> void:
 		while row.size() < inning:
 			row.append(0)
 
-func add_run() -> void:
+func add_run(runner_slot: int) -> void:
 	# A walk-off hit (other than HR) stops when the winning run scores.
 	scores[half] += 1
 	line_score[half][inning - 1] += 1
 	last_scored += 1
+	BoxScore.add(batting_book,half,batter_id(half,runner_slot),"r",1,false)
+	BoxScore.add(pitching_book,1-half,pitcher_id(1-half,pitcher_slots[1-half]),"r",1,true)
 
 func is_walkoff() -> bool:
 	return half == 1 and inning >= scheduled_innings and scores[1] > scores[0]
@@ -60,7 +69,7 @@ func walk() -> void:
 	if bases[0] != -1:
 		if bases[1] != -1:
 			if bases[2] != -1:
-				add_run()
+				add_run(bases[2])
 			bases[2] = bases[1]
 		bases[1] = bases[0]
 	bases[0] = lineup[half]
@@ -76,7 +85,7 @@ func advance(amount: int, extra_on_single: bool = false) -> void:
 		if extra_on_single and i == 1 and amount == 1 and bases[2] == -1:
 			target += 1
 		if target >= 3:
-			add_run()
+			add_run(runner)
 			if amount < 4 and is_walkoff():
 				break
 		else:
@@ -85,7 +94,7 @@ func advance(amount: int, extra_on_single: bool = false) -> void:
 		bases[amount - 1] = lineup[half]
 	# A home run scores every runner plus the batter even in a walk-off.
 	if amount == 4:
-		add_run()
+		add_run(lineup[half])
 
 func end_pa() -> void:
 	lineup[half] = (lineup[half] + 1) % 9
@@ -130,6 +139,8 @@ func record_pitch(details: Dictionary) -> bool:
 	row["batter"] = last_batter
 	row["pitcher"] = pitcher_slots[1 - last_side]
 	row["event"] = last_event
+	row["batter_id"] = last_batter_id
+	row["pitcher_id"] = last_pitcher_id
 	var clean := PitchLog.normalize(row)
 	if clean.is_empty():
 		return false
@@ -150,9 +161,12 @@ func commit_steal(origin: int, success: bool) -> bool:
 	if success:
 		bases[origin+1] = runner
 		steals[half] += 1
+		BoxScore.add(batting_book,half,batter_id(half,runner),"sb",1,false)
 		last_event = "STEAL"
 	else:
 		caught_stealing[half] += 1
+		BoxScore.add(batting_book,half,batter_id(half,runner),"cs",1,false)
+		BoxScore.add(pitching_book,1-half,pitcher_id(1-half,pitcher_slots[1-half]),"outs",1,true)
 		last_event = "CAUGHT_STEALING"
 		outs += 1
 		if outs>=3:
@@ -171,6 +185,7 @@ func commit_pickoff(result: String) -> bool:
 	last_event = result
 	last_scored = 0
 	if result=="PICKOFF_OUT":
+		BoxScore.add(pitching_book,1-half,pitcher_id(1-half,pitcher_slots[1-half]),"outs",1,true)
 		bases[0] = -1
 		outs += 1
 		if outs>=3:
@@ -197,8 +212,8 @@ func advance_after_out(mask: int) -> void:
 		if (mask & (1<<i))==0 or bases[i]<0:
 			continue
 		if i==2:
+			add_run(bases[i])
 			bases[i] = -1
-			add_run()
 			if is_walkoff():
 				return
 		elif bases[i+1]<0:
@@ -219,6 +234,9 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 	last_scored = 0
 	last_batter = lineup[half]
 	last_side = half
+	last_batter_id = batter_id(half,last_batter)
+	last_pitcher_id = pitcher_id(1-half,pitcher_slots[1-half])
+	var previous_outs := outs
 	last_event = event
 	pitches += 1
 	pitcher_pitches[1 - half] += 1
@@ -248,8 +266,8 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 			end_pa()
 		"SF":
 			outs += 1
+			add_run(bases[2])
 			bases[2] = -1
-			add_run()
 			end_pa()
 		"TAG_DOUBLE":
 			outs += 2
@@ -273,10 +291,49 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 			var amount: int = {"SINGLE":1, "DOUBLE":2, "TRIPLE":3, "HR":4, "ERROR":1}[event]
 			advance(amount, extra_on_single)
 			end_pa()
+	var credited_runs := last_scored if last_event in ["SINGLE","DOUBLE","TRIPLE","HR","WALK","SAC","SF","FC_SAFE"] else 0
+	BoxScore.commit(batting_book,pitching_book,last_side,last_batter_id,last_pitcher_id,last_event,outs-previous_outs,credited_runs)
 	if is_walkoff():
 		finished = true
 	elif outs >= 3:
 		next_half()
+	return true
+
+func batter_id(side: int,slot: int) -> int:
+	return int(batting_order[side][slot]) if roster_mode else slot
+
+func pitcher_id(side: int,slot: int) -> int:
+	return int(pitching_order[side][slot]) if roster_mode else slot
+
+func player_stats(side: int,id: int,pitching: bool) -> Dictionary:
+	return BoxScore.read(pitching_book if pitching else batting_book,side,id,pitching)
+
+func bench_candidates(side: int) -> Array[int]:
+	var candidates: Array[int] = []
+	if not roster_mode or side<0 or side>1:
+		return candidates
+	for id in range(Rosters.players(clubs[side]).size()):
+		if not id in batting_order[side] and not id in retired[side]:
+			candidates.append(id)
+	return candidates
+
+func can_substitute(side: int,slot: int,kind: String) -> bool:
+	if finished or not roster_mode or side<0 or side>1 or slot<0 or slot>8 or bench_candidates(side).is_empty():
+		return false
+	match kind:
+		"PH":
+			return side==half and slot==lineup[side] and balls==0 and strikes==0 and not slot in bases
+		"PR":
+			return side==half and slot in bases and slot!=lineup[side]
+		"DEF":
+			return side!=half and balls==0 and strikes==0
+	return false
+
+func substitute(side: int,slot: int,incoming: int,kind: String) -> bool:
+	if not can_substitute(side,slot,kind) or not incoming in bench_candidates(side):
+		return false
+	retired[side].append(int(batting_order[side][slot]))
+	batting_order[side][slot] = incoming
 	return true
 
 func batter_profile(side: int,slot: int) -> Dictionary:
@@ -299,7 +356,8 @@ func snapshot() -> Dictionary:
 		"pitches": pitches, "last_event": last_event,
 		"clubs": clubs.duplicate(), "roster_mode":roster_mode, "batting_order":batting_order.duplicate(true), "pitching_order":pitching_order.duplicate(true), "difficulty": difficulty, "pitcher_slots": pitcher_slots.duplicate(),
 		"pitcher_pitches": pitcher_pitches.duplicate(), "pitch_log": pitch_log.duplicate(true),
-		"steals":steals.duplicate(), "caught_stealing":caught_stealing.duplicate(), "pickoff_at_pitch":pickoff_at_pitch
+		"steals":steals.duplicate(), "caught_stealing":caught_stealing.duplicate(), "pickoff_at_pitch":pickoff_at_pitch,
+		"retired":retired.duplicate(true), "batting_book":batting_book.duplicate(true), "pitching_book":pitching_book.duplicate(true), "stats_from_pitch":stats_from_pitch
 	}
 
 func restore(data: Dictionary) -> bool:
@@ -395,6 +453,33 @@ func restore(data: Dictionary) -> bool:
 	var saved_pickoff: Variant = data.get("pickoff_at_pitch",-1)
 	if not PitchLog.whole(saved_pickoff,-1,int(data["pitches"])):
 		return false
+	var saved_retired: Variant = data.get("retired",[[],[]])
+	if not saved_retired is Array or saved_retired.size()!=2:
+		return false
+	var batter_limits: Array = []
+	var pitcher_limits: Array = []
+	for side in range(2):
+		batter_limits.append(Rosters.players(int(saved_clubs[side])).size() if use_roster else 9)
+		pitcher_limits.append(Rosters.players(int(saved_clubs[side]),true).size() if use_roster else 3)
+		if not saved_retired[side] is Array or (not use_roster and not saved_retired[side].is_empty()):
+			return false
+		var seen := {}
+		for id in saved_retired[side]:
+			if not PitchLog.whole(id,0,int(batter_limits[side])-1) or int(id) in saved_batting[side] or seen.has(int(id)):
+				return false
+			seen[int(id)] = true
+	for entry in normalized:
+		if entry.has("batter_id") and (int(entry["batter_id"])>=int(batter_limits[int(entry["side"])]) or int(entry["pitcher_id"])>=int(pitcher_limits[1-int(entry["side"])])):
+			return false
+	var saved_bat: Variant = data.get("batting_book",[{},{}])
+	var saved_arm: Variant = data.get("pitching_book",[{},{}])
+	var saved_start: Variant = data.get("stats_from_pitch",int(data["pitches"]))
+	if not PitchLog.whole(saved_start,0,int(data["pitches"])) or not BoxScore.validate(saved_bat,batter_limits,false,int(data["pitches"])) or not BoxScore.validate(saved_arm,pitcher_limits,true,int(data["pitches"])):
+		return false
+	batting_book = BoxScore.normalize(saved_bat)
+	pitching_book = BoxScore.normalize(saved_arm)
+	stats_from_pitch = int(saved_start)
+	retired = [saved_retired[0].map(func(id): return int(id)),saved_retired[1].map(func(id): return int(id))]
 	pickoff_at_pitch = int(saved_pickoff)
 	steals.assign(saved_steals.map(func(n): return int(n)))
 	caught_stealing.assign(saved_caught.map(func(n): return int(n)))

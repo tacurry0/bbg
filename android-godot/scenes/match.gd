@@ -72,6 +72,11 @@ var return_button: Button
 var pickoff_button: Button
 var replay_speed_button: Button
 var tag_mode: int = 0
+const Clubhouse = preload("res://ui/clubhouse_panel.gd")
+const BoxScore = preload("res://engine/box_score.gd")
+var clubhouse: Clubhouse
+var bench_button: Button
+var announced_pa: String = ""
 
 func _ready() -> void:
 	var restored = MatchSave.load_match()
@@ -173,9 +178,16 @@ func build_ui() -> void:
 	block_controls.append(detail_panel)
 	pitcher_card.inspect_requested.connect(open_player_detail.bind(true))
 	batter_card.inspect_requested.connect(open_player_detail.bind(false))
+	bench_button = tactical_button("ベンチ",Vector2(0,0),Rect2(16,382,152,55),open_bench)
+	clubhouse = Clubhouse.new()
+	hud_root.add_child(clubhouse)
+	clubhouse.closed.connect(func(): refresh())
+	clubhouse.substitution_requested.connect(commit_substitution)
+	clubhouse.home_requested.connect(exit_to_menu)
+	block_controls.append(clubhouse)
 
 func detail_open() -> bool:
-	return is_instance_valid(detail_panel) and detail_panel.visible
+	return (is_instance_valid(detail_panel) and detail_panel.visible) or (is_instance_valid(clubhouse) and clubhouse.visible)
 
 func open_player_detail(pitching: bool) -> void:
 	if not tactics_idle() or detail_open():
@@ -184,7 +196,49 @@ func open_player_detail(pitching: bool) -> void:
 	idle_clock = 0.0
 	var side := 1-state.half
 	var profile := state.pitcher_profile(side,state.pitcher_slots[side]) if pitching else state.batter_profile(state.half,state.lineup[state.half])
-	detail_panel.present(profile,pitching,state.roster_mode,current_fatigue(side) if pitching else 0.0)
+	var row := state.player_stats(side if pitching else state.half,state.pitcher_id(side,state.pitcher_slots[side]) if pitching else state.batter_id(state.half,state.lineup[state.half]),pitching)
+	var game_line := "今試合  %s回  %d球  奪三振%d" % [BoxScore.innings(int(row["outs"])),row["pitches"],row["k"]] if pitching else "今試合  %d打数%d安打  %d本  %d打点" % [row["ab"],row["h"],row["hr"],row["rbi"]]
+	if state.stats_from_pitch>0:
+		game_line = "更新後の記録  "+game_line
+	detail_panel.present(profile,pitching,state.roster_mode,current_fatigue(side) if pitching else 0.0,game_line)
+
+func open_bench() -> void:
+	if state.finished or detail_open() or pending or pitch_pending or active_play or paused_play or replay.active:
+		return
+	cancel_inputs()
+	idle_clock = 0.0
+	clubhouse.present_bench(state,user_side)
+
+func commit_substitution(slot: int,id: int,kind: String) -> void:
+	if not clubhouse.visible or clubhouse.mode!="BENCH" or pending or pitch_pending or active_play or replay.active or state.finished:
+		return
+	var before := state.snapshot()
+	if not state.substitute(user_side,slot,id,kind):
+		clubhouse.render_bench("現在の状況では交代できません。")
+		return
+	if not MatchSave.save(state):
+		state.restore(before)
+		clubhouse.render_bench("保存に失敗しました。交代を取り消しました。")
+		return
+	replay.frames.clear()
+	replay.recording = false
+	replay_button.disabled = true
+	announced_pa = ""
+	sim.phase = "idle"
+	idle_clock = 0.0
+	reset_field()
+	ball.position = (pitcher as Athlete).release_point()
+	view_prepared = true
+	status.text = "%s  /  %s" % [str({"PH":"代打","PR":"代走","DEF":"守備交代"}[kind]),state.batter_profile(user_side,slot)["name"]]
+	clubhouse.hide()
+	flash(status.text,true)
+	refresh()
+
+func open_result() -> void:
+	if not state.finished or replay.active or detail_open():
+		return
+	cancel_inputs()
+	clubhouse.present_result(state,user_side)
 
 func build_tactics() -> void:
 	bunt_button = small_button("バント",55,24)
@@ -356,6 +410,9 @@ func refresh_tactics() -> void:
 	pickoff_button.disabled = not idle or auto_defense or not state.can_pickoff()
 	replay_speed_button.visible = replay.active
 	replay_speed_button.text = "再生 %.2f×" % replay.speed
+	if is_instance_valid(bench_button):
+		bench_button.visible = not state.finished and not replay.active and not active_play and not detail_open() and state.roster_mode
+		bench_button.disabled = pending or pitch_pending or paused_play or detail_open()
 	if field.tag_attempt:
 		advance_button.hide()
 		hold_button.hide()
@@ -469,6 +526,10 @@ func start() -> void:
 	# Capture the pitching target at the start of the delivery.
 	batter_aim = aim
 	status.text = "投球準備"
+	var pa_key := "%d:%d:%d:%d" % [state.inning,state.half,state.lineup[state.half],state.batter_id(state.half,state.lineup[state.half])]
+	if announced_pa!=pa_key and state.balls==0 and state.strikes==0:
+		announced_pa = pa_key
+		flash("%d番  %s" % [state.lineup[state.half]+1,active_batter["name"]],false)
 	refresh()
 
 func release_pitch() -> void:
@@ -622,8 +683,8 @@ func finish_pitch(event: String) -> void:
 	if not steal_result.is_empty():
 		status.text += " / "+steal_result
 		call_text = steal_result
-	if pitch_event == "HR" and sim.distance>0.0:
-		call_text += "  %.1f m" % sim.distance
+	if pitch_event == "HR":
+		call_text = "%dラン ホームラン  %.1f m" % [maxi(1,state.last_scored),sim.distance] if state.last_scored>1 else "ホームラン  %.1f m" % sim.distance
 	if state.last_event in ["HR","DOUBLE","TRIPLE","SINGLE"]:
 		(batter_model as Athlete).face("happy")
 		(pitcher as Athlete).face("surprise")
@@ -679,12 +740,12 @@ func final_title() -> String:
 
 func on_board_action() -> void:
 	if state.finished:
-		exit_to_menu()
+		open_result()
 	elif half_wait:
 		start()
 
 func update_break_board() -> void:
-	break_panel.visible = (half_wait or state.finished) and not replay.active
+	break_panel.visible = (half_wait or state.finished) and not replay.active and not detail_open()
 	atbat_chart.visible = not break_panel.visible and not replay.active and not state.finished and not active_play
 	if not break_panel.visible:
 		return
@@ -692,7 +753,7 @@ func update_break_board() -> void:
 	if state.finished:
 		break_title.text = final_title()
 		break_next.text = "試合終了  /  %d - %d\n安打 %d - %d   失策 %d - %d" % [state.scores[0],state.scores[1],state.hits[0],state.hits[1],state.errors[0],state.errors[1]]
-		break_action.text = "ホームへ"
+		break_action.text = "詳細リザルト"
 	else:
 		break_title.text = "INNING BREAK  /  攻守交代"
 		var next_batter := state.batter_profile(state.half,state.lineup[state.half])
@@ -759,7 +820,7 @@ func refresh_relief() -> void:
 	relief_button.text = "継投%d" % (2 - state.pitcher_slots[user_side])
 
 func change_pitcher() -> void:
-	if paused_play or half_wait or auto_defense or batting() or replay.active or pending or pitch_pending or active_play:
+	if paused_play or half_wait or auto_defense or batting() or replay.active or detail_open() or pending or pitch_pending or active_play:
 		return
 	var previous_slot := state.pitcher_slots[user_side]
 	var previous_count := state.pitcher_pitches[user_side]

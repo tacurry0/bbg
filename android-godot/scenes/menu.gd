@@ -90,7 +90,7 @@ func _ready() -> void:
 	hero_caption.modulate = Color("#b7edff")
 	hero_caption.position = Vector2(20,18)
 	hero.add_child(hero_caption)
-	var hero_version := label("v0.13.0  /  NATIVE",20)
+	var hero_version := label("v0.14.0  /  NATIVE",20)
 	hero_version.position = Vector2(20,220)
 	hero.add_child(hero_version)
 	var match_body := section(column,"PLAY  /  対CPU戦")
@@ -133,9 +133,9 @@ func _ready() -> void:
 	play.add_theme_color_override("font_hover_color",Broadcast.NAVY)
 	match_body.add_child(play)
 	continuation = make_button("つづきから",resume_match)
-	continuation.disabled = existing == null or existing.finished
-	if not continuation.disabled:
-		continuation.text = "つづきから  /  %d回  %d - %d" % [existing.inning,existing.scores[0],existing.scores[1]]
+	continuation.disabled = existing == null
+	if existing != null:
+		continuation.text = ("前回の試合結果  /  %d - %d" % [existing.scores[0],existing.scores[1]]) if existing.finished else ("つづきから  /  %d回  %d - %d" % [existing.inning,existing.scores[0],existing.scores[1]])
 	match_body.add_child(continuation)
 	var tools_body := section(column,"CLUBHOUSE  /  練習・データ")
 	var training := HBoxContainer.new()

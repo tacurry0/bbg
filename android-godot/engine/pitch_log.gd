@@ -39,6 +39,11 @@ static func normalize(raw: Variant) -> Dictionary:
 		return {}
 	clean["kind"] = str(raw["kind"])
 	clean["event"] = str(raw["event"])
+	if raw.has("batter_id") or raw.has("pitcher_id"):
+		if not whole(raw.get("batter_id"),0,255) or not whole(raw.get("pitcher_id"),0,255):
+			return {}
+		clean["batter_id"] = int(raw["batter_id"])
+		clean["pitcher_id"] = int(raw["pitcher_id"])
 	return clean
 
 static func zone(x: float, y: float) -> int:

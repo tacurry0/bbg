@@ -9,7 +9,7 @@ var errors: int = 0
 func _initialize() -> void:
 	call_deferred("run")
 
-func capture(scene_path: String, file_name: String, portrait: bool = false, defense: bool = false, park: int = 0, pose_name: String = "", pose_t: float = 0.0, break_view: bool = false, profile_view: bool = false) -> void:
+func capture(scene_path: String, file_name: String, portrait: bool = false, defense: bool = false, park: int = 0, pose_name: String = "", pose_t: float = 0.0, break_view: bool = false, profile_view: bool = false, clubhouse_view: String = "") -> void:
 	Graphics.override_options = {"park":park,"quality":1,"lighting":0,"fps":60}
 	var packed := load(scene_path) as PackedScene
 	if packed == null:
@@ -35,6 +35,19 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 		await RenderingServer.frame_post_draw
 	if profile_view:
 		scene.open_player_detail(false)
+		await process_frame
+		await RenderingServer.frame_post_draw
+	if clubhouse_view=="bench":
+		scene.state.apply("SINGLE")
+		scene.reset_field()
+		scene.refresh()
+		scene.open_bench()
+	elif clubhouse_view=="result":
+		scene.state.apply("HR")
+		scene.state.finished = true
+		scene.refresh()
+		scene.open_result()
+	if not clubhouse_view.is_empty():
 		await process_frame
 		await RenderingServer.frame_post_draw
 	if not pose_name.is_empty():
@@ -103,6 +116,8 @@ func run() -> void:
 	await capture("res://scenes/match.tscn","pitching.png",false,true)
 	await capture("res://scenes/match.tscn","inning-break.png",false,true,0,"",0.0,true)
 	await capture("res://scenes/match.tscn","player-detail.png",false,false,0,"",0.0,false,true)
+	await capture("res://scenes/match.tscn","bench.png",false,false,0,"",0.0,false,false,"bench")
+	await capture("res://scenes/match.tscn","result.png",false,false,0,"",0.0,false,false,"result")
 	await capture("res://scenes/match.tscn","slide.png",false,false,0,"slide",1.0)
 	await capture("res://scenes/match.tscn","dome-pitching.png",false,true,2)
 	await capture("res://scenes/match.tscn","dome-batting.png",false,false,2)

@@ -284,6 +284,23 @@ func run() -> void:
 			check(scene.detail_panel.visible and scene.detail_panel.body.get_child_count()>5 and not scene.field_aim_allowed(),"player details lock direct field input")
 			scene.detail_panel.close_button.pressed.emit()
 			check(not scene.detail_panel.visible and scene.state.snapshot()==detail_snapshot,"closing profile preserves match")
+			scene.state = State.new(3,3)
+			scene.state.roster_mode = true
+			scene.state.apply("SINGLE")
+			scene.reset_field()
+			scene.refresh()
+			scene.open_bench()
+			check(scene.clubhouse.visible and not scene.field_aim_allowed() and scene.clubhouse.choice_player.item_count==7,"bench exposes seven unused players and blocks field input")
+			scene.commit_substitution(0,9,"PR")
+			check(not scene.clubhouse.visible and scene.state.batter_id(0,0)==9 and scene.state.bases[0]==0 and scene.state.player_stats(0,0,false)["h"]==1,"pinch runner switches identity without moving base or stealing hit")
+			scene.state.finished = true
+			scene.refresh()
+			var final_snapshot: Dictionary = scene.state.snapshot()
+			scene.on_board_action()
+			check(scene.clubhouse.visible and scene.clubhouse.mode=="RESULT" and scene.clubhouse.body.get_child_count()>12,"final result includes individual stats")
+			scene.clubhouse.switch_side(1)
+			check(scene.state.snapshot()==final_snapshot,"result tab is read only")
+			scene.clubhouse.close_button.pressed.emit()
 		elif path.ends_with("lab.tscn"):
 			check(is_instance_valid(scene.side_select) and is_instance_valid(scene.kind_select) and scene.content.get_child_count() > 0, "LAB renders saved data")
 		else:

@@ -61,7 +61,7 @@ func add_rating(title: String, value: int, estimated: bool) -> void:
 	grade.custom_minimum_size.x = 92
 	row.add_child(grade)
 
-func present(profile: Dictionary, pitching: bool, roster_mode: bool, fatigue: float) -> void:
+func present(profile: Dictionary, pitching: bool, roster_mode: bool, fatigue: float, game_stats: String = "") -> void:
 	for child in body.get_children():
 		body.remove_child(child)
 		child.queue_free()
@@ -69,6 +69,8 @@ func present(profile: Dictionary, pitching: bool, roster_mode: bool, fatigue: fl
 	body.add_child(line("#%d  %s" % [int(profile.get("no",0)),str(profile.get("name",""))],36))
 	var hand := "左" if profile.get("hand","R")=="L" else "右"
 	body.add_child(line("%s%s   /   %s" % [hand,"投" if pitching else "打",str(profile.get("trait","標準"))],25,Style.LIGHT))
+	if not game_stats.is_empty():
+		body.add_child(line(game_stats,23,Style.YELLOW))
 	var estimates: Array = profile.get("estimates",[])
 	var entries: Array = [["制球","control"],["スタミナ","stamina"],["変化量","movement"]] if pitching else [["ミート","contact"],["パワー","power"],["走力","run"],["守備","field"],["肩力","arm"]]
 	for entry in entries:
