@@ -21,20 +21,20 @@
 | 項目 | 現在 |
 |---|---|
 | 工程 | **1 / 8 — グラフィック・デザイン** |
-| 次の作業 | **v0.18.3の回帰・同一キット比較・品質別統計・APK・Android実機検証。工程2には移らない** |
-| 今回の作業 | v0.18.2は全素材生成成功後、scene_smoke_testのcrown_edge未定義・crown_normal引数変更で失敗。v0.18.3で帽子API・テストと顔の開口を修正。実Webの解決済みキット/肌色/材質を一致させる比較を実装。新CI・実機未確認。 |
+| 次の作業 | **v0.18.3の同一キット比較・品質別統計・APK・Android実機検証。工程2には移らない** |
+| 今回の作業 | v0.18.2は全素材生成成功後、scene_smoke_testのcrown_edge未定義・crown_normal引数変更で失敗。v0.18.3で帽子API・テストと顔の開口を修正。実Webの解決済みキット/肌色/材質を一致させる比較を実装。v0.18.3の全5素材生成ジョブとImport and test game成功確認。描画・APKは実行中。 |
 | Android基準 | v0.17.0 / 7e6fb2fe4be5ebfe8761edabaeff5eb7d408d7f9 |
 | Web基準 | v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f |
 | 直近成功ビルド | [v0.18.1 Actions #47301832382](https://github.com/tacurry0/bbg/actions/runs/47301832382) |
 | APK | 上記ビルドの NIGHTBALL-2.0-Android-debug |
 | 描画比較資料 | [1-01比較基準](docs/STAGE_1_01_VISUAL_BASELINE.md) / [工程1一括改修](docs/STAGE_1_GRAPHICS.md) |
 | 実機確認 | 未実施 |
-| 未解決 | v0.18.3の回帰・同一キット実描画比較・品質別統計・APK・実機負荷と見切れが未確認。描画の姿勢・書体・照明の差は残る。CI成功だけでは画質一致とは認定しない。 |
+| 未解決 | v0.18.3の同一キット実描画比較・品質別統計・APK・実機負荷と見切れが未確認。v0.18.1の計測では右打者の画面位置、縦長端末での縮小率、芝と土の色に差が残る。姿勢・書体・照明差も要確認。[検証手順と計測記録](docs/STAGE_1_QA.md)。CI成功だけでは画質一致とは認定しない。 |
 | 次工程への移行 | 1 の完了条件を満たすまで 2 に進まない |
 
 再開時は、まずこの表とチェックリスト、直近コミット、最新Actions結果を確認する。ユーザーが「続き」「次」と指示した場合、現在の工程内の未完了項目をまとめて進める。2026-12-04の追加指示により、1-01など個別項目ごとの細切れリリースではなく、原則1〜8の工程単位で作業する。変更のたびに再開位置を更新する。
 
-v0.18.0基準コミット: `85a5cb7207a999c011fcd82c357f09bb4b1eebb8`。資産生成/回帰/APK: [#47300458492](https://github.com/tacurry0/bbg/actions/runs/47300458492)。Web/Native 9ケース実描画・比較: [#47300458517](https://github.com/tacurry0/bbg/actions/runs/47300458517)（比較アーティファクトを取得して全9枚組を確認）。v0.18.1 [APK/回帰 #47301832382](https://github.com/tacurry0/bbg/actions/runs/47301832382)・[比較 #47301831885](https://github.com/tacurry0/bbg/actions/runs/47301831885) は成功。v0.18.2 `5cb304d53302cba3eaf43aeb77e6cd8120280afd` [APK/回帰 #47353339782](https://github.com/tacurry0/bbg/actions/runs/47353339782) は失敗（素材生成は成功）、[比較 #47353339849](https://github.com/tacurry0/bbg/actions/runs/47353339849) はv0.18.3反映前に実行中。v0.18.3は新コミットのActionsで追跡する。
+v0.18.0基準コミット: `85a5cb7207a999c011fcd82c357f09bb4b1eebb8`。資産生成/回帰/APK: [#47300458492](https://github.com/tacurry0/bbg/actions/runs/47300458492)。Web/Native 9ケース実描画・比較: [#47300458517](https://github.com/tacurry0/bbg/actions/runs/47300458517)（比較アーティファクトを取得して全9枚組を確認）。v0.18.1 [APK/回帰 #47301832382](https://github.com/tacurry0/bbg/actions/runs/47301832382)・[比較 #47301831885](https://github.com/tacurry0/bbg/actions/runs/47301831885) は成功。v0.18.2 `5cb304d53302cba3eaf43aeb77e6cd8120280afd` [APK/回帰 #47353339782](https://github.com/tacurry0/bbg/actions/runs/47353339782) は失敗（素材生成は成功）、[比較 #47353339849](https://github.com/tacurry0/bbg/actions/runs/47353339849) はv0.18.3反映前に実行中。v0.18.3 `c0b9a63650941b2a039bb6441d3345d22eb45007` [APK/回帰 #47354008145](https://github.com/tacurry0/bbg/actions/runs/47354008145) は素材生成・Import and test game成功、画像とAPK処理中。[比較 #47354008212](https://github.com/tacurry0/bbg/actions/runs/47354008212) はWeb実描画処理中。v0.18.2比較は後続pushでcancelled。v0.18.3の完了までは新しい実装コミットで比較CIを中断しない。
 
 ## 全体進捗
 
