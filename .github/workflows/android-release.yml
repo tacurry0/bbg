@@ -1,0 +1,29 @@
+name: NIGHTBALL Android milestone release
+on:
+  push:
+    branches: [android-godot]
+    paths:
+      - android-godot/tests/milestones/**
+      - android-godot/releases/backfill.json
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: nightball-android-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: contains(github.event.head_commit.message, '[android-release-backfill]') || contains(github.event.head_commit.message, '[android-milestone]') || contains(github.event.head_commit.message, '[stage1-milestone]') || contains(github.event.head_commit.message, '[stage2-milestone]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: android-godot
+      - name: Validate release publisher
+        run: python3 -m py_compile android-godot/releases/publish.py
+      - name: Verify successful milestone, publish ZIP and update ledger
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 android-godot/releases/publish.py

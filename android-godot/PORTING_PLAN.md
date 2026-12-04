@@ -20,9 +20,24 @@
 
 - 関連修正をまとめて1バージョンとし、通常は影響範囲のコード確認・軽量回帰・必要最小限の描画確認だけを実施する。細かな修正ごとにAPKと全テストを繰り返さない。
 - 通常はHigh相当の深さを目安に進め、過剰な分析や検証を避ける。工程の順番と既存仕様の維持は変えない。
-- 節目（工程完了判定、大規模変更、配布が必要な場合）のみAPK/全テストと基本9ケース比較を実行する。手動実行または専用milestoneマーカーを更新したコミット（[stage1-milestone]）で起動し、通常のpushではフルセットを実行しない。
+- 節目（工程完了判定、大規模変更、配布が必要な場合）のみAPK/全テストと基本9ケース比較を実行する。手動実行または専用milestoneマーカーを更新したコミット（今後は `[android-milestone]`、工程1/2の既存マーカーも対応）で起動し、通常のpushではフルセットを実行しない。
 - `android-godot-tests.yml` は原則手動実行、節目マーカーのみ例外。実機ブロッカー用テストファイル更新時はhotfixの軽量回帰＋APKを自動実行。 `android-visual-parity.yml` は今回の関連ファイル変更で quick（今回の4ケース＋通常/特殊キャラ限定回帰）を自動実行、手動で core（従来の9）/extended（特殊10・専用球場8）を選べる。次工程では影響箇所に合わせて軽量テストを選ぶ。
 - 最後に成功したAPKと、最新コードのバージョンを区別して記録する。実機未確認の項目は完了扱いにしない。
+
+## 節目APKの配布（2026-12-05 ユーザー指定）
+
+- 配布の固定URL: [GitHub Releases / latest](https://github.com/tacurry0/bbg/releases/latest)。ActionsのAPKアーティファクトは従来どおり検証・追跡用に残す。
+- 今後の節目は `android-godot/tests/milestones/` のマーカーを更新し、コミットメッセージに `[android-milestone]` を付ける（`[stage1-milestone]`、`[stage2-milestone]` も対応）。`[ui-only]` / `[playability-hotfix]` と併用しない。全回帰・基本9描画比較・UI quick・APK生成が同じコミットで成功した場合だけ `.github/workflows/android-release.yml` が公開する。実機受入は別途記録する。
+- `android-vX.Y.Z` タグはAPKを生成したコミットを指す。`NIGHTBALL-android-vX.Y.Z.zip`（既存APKを格納）とSHA256を添付。APK署名・パッケージ名・バージョンを確認し、添付検証後にdraftを解除する。公開済みの同一タグのAPKは上書きしない。旧版の遡及公開でlatestを巻き戻さない。
+- 既存の成功版を再ビルドせず公開する場合は `android-godot/releases/backfill.json` に正確なコミット・成功run・artifact IDを記載し、`[android-release-backfill]` を付けて更新する。v0.19.0は当時の全回帰とcore/extended成功を条件とし、当時存在しなかったUI quickは対象外。失敗・期限切れ・不一致は公開しない。
+- 公開処理が成功したら下記の台帳へ実在するリリースURL・ZIP・SHA256・元のActionsを自動追記する。台帳のpushは `android-godot` のみ、通常のゲームビルドは再起動しない。mainは変更しない。公開APKは従来のdebug署名のまま（上書きインストール互換性は保証しない）。
+
+<!-- android-release-ledger:start -->
+| バージョン | GitHub Releases / APK ZIP | APK生成 | 描画比較 | UI quick | コミット | ZIP SHA256 |
+|---|---|---|---|---|---|---|
+<!-- android-release-ledger:end -->
+
+v0.19.0: 既存成功artifact 15863691397（期限内）から遡及公開を要求済み。公開完了はActions結果と実際のReleaseを確認して判定する。
 
 ## 実機ブロッカー優先（2026-12-05）
 
@@ -41,7 +56,7 @@
 | APK | [v0.19.0 NIGHTBALL-2.0-Android-debug ZIP](https://github.com/tacurry0/bbg/actions/runs/47378794144/artifacts/15863691397) |
 | 描画比較資料 | [core9](https://github.com/tacurry0/bbg/actions/runs/47378794228/artifacts/15863098559) / [extended18](https://github.com/tacurry0/bbg/actions/runs/47378794228/artifacts/15862767312) / [59プレビュー](https://github.com/tacurry0/bbg/actions/runs/47378794144/artifacts/15862902384) / [検証台帳](docs/STAGE_1_QA.md) |
 | 実機確認 | v0.18.7の設定/打撃2件はユーザー確認済み。v0.19.0はユーザーの工程1完了指定、端末負荷等は未計測のまま記録。v0.20.0は実機未確認。 |
-| 未解決 | v0.21.0のCI・実画像・実機受入。手動守備位置/先攻後攻は工程3、実球団は工程6、未移植モードは工程8。 |
+| 未解決 | v0.21.0 UI quick #47440766245 は menu_ui.gd の actual 型推論エラーで失敗。修正・再検証まで公開しない。v0.19.0の遡及Releaseは未確認。v0.21.0のCI・実画像・実機受入。手動守備位置/先攻後攻は工程3、実球団は工程6、未移植モードは工程8。 |
 | 次工程への移行 | 工程2の完了条件まで工程3には進まない |
 
 再開時は、まずこの表とチェックリスト、直近コミット、最新Actions結果を確認する。ユーザーが「続き」「次」と指示した場合、現在の工程内の未完了項目をまとめて進める。2026-12-04の追加指示により、1-01など個別項目ごとの細切れリリースではなく、原則1〜8の工程単位で作業する。変更のたびに再開位置を更新する。

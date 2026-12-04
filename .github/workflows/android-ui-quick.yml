@@ -10,6 +10,7 @@ on:
       - android-godot/ui/clubhouse_panel.gd
       - android-godot/ui/count_strip.gd
       - android-godot/tests/match_ui_quick.gd
+      - android-godot/tests/milestones/**
       - android-godot/ui/menu_*.gd
       - android-godot/assets/menu/**
       - android-godot/tests/menu_ui_*.gd

@@ -1,0 +1,274 @@
+"""Publish only a verified milestone APK; never build or replace an existing APK."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import time
+import zipfile
+
+REPO = os.environ["GITHUB_REPOSITORY"]
+BASE = f"repos/{REPO}"
+BRANCH = "android-godot"
+ROOT = Path("android-godot")
+PLAN = ROOT / "PORTING_PLAN.md"
+ARTIFACT = "NIGHTBALL-2.0-Android-debug"
+APK = "NIGHTBALL-2.0-dev.apk"
+BUILD = "android-godot-tests.yml"
+PARITY = "android-visual-parity.yml"
+UI = "android-ui-quick.yml"
+URL = f"https://github.com/{REPO}"
+START = "<!-- android-release-ledger:start -->"
+END = "<!-- android-release-ledger:end -->"
+HEADER = "| バージョン | GitHub Releases / APK ZIP | APK生成 | 描画比較 | UI quick | コミット | ZIP SHA256 |\n|---|---|---|---|---|---|---|"
+
+
+def cmd(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+def gh(*args):
+    return cmd("gh", *args)
+
+
+def api(path):
+    return json.loads(gh("api", f"{BASE}/{path}"))
+
+
+def pages(path):
+    return [item for page in json.loads(gh("api", "--paginate", "--slurp", f"{BASE}/{path}")) for item in page]
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def version_key(value):
+    require(re.fullmatch(r"\d+\.\d+\.\d+", value), f"Invalid version: {value}")
+    return tuple(map(int, value.split(".")))
+
+
+def source_version(sha):
+    # Read the exact source used to build, not the current branch version.
+    import base64
+    data = api(f"contents/android-godot/export_presets.cfg?ref={sha}")
+    cfg = base64.b64decode(data["content"]).decode()
+    match = re.search(r'^version/name="(\d+\.\d+\.\d+)"$', cfg, re.M)
+    require(match, "No version in export preset")
+    return match.group(1)
+
+
+def successful_run(workflow, sha, run_id=None, wait=False):
+    deadline = time.monotonic() + (4800 if wait else 0)
+    while True:
+        if run_id:
+            run = api(f"actions/runs/{int(run_id)}")
+        else:
+            runs = api(f"actions/workflows/{workflow}/runs?head_sha={sha}&branch={BRANCH}&event=push&per_page=100")["workflow_runs"]
+            run = max(runs, key=lambda r: r["id"], default=None)
+        if run:
+            require(run["head_sha"] == sha and run["head_branch"] == BRANCH and run["path"] == f".github/workflows/{workflow}", f"Wrong run: {run['id']}")
+            if run["status"] == "completed":
+                require(run["conclusion"] == "success", f"{workflow} #{run['id']} failed: {run['conclusion']}")
+                return run
+        require(time.monotonic() < deadline, f"Timed out waiting for {workflow} at {sha}")
+        print(f"Waiting for {workflow}: {run['status'] if run else 'not started'}", flush=True)
+        time.sleep(30)
+
+
+def jobs(run):
+    return api(f"actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+
+
+def validate_checks(build, parity, ui, extended):
+    # A successful hotfix is not a full milestone. Check actual steps.
+    build_jobs = jobs(build)
+    test = next((j for j in build_jobs if j["name"] == "test-and-build"), None)
+    require(test and test["conclusion"] == "success", "No successful test-and-build job")
+    steps = {s["name"]: s["conclusion"] for s in test["steps"]}
+    for name in ("Import and test game", "Render real GL preview images", "Export debug APK", "Upload APK"):
+        require(steps.get(name) == "success", f"Required build step did not pass: {name}")
+    compared = {j["name"]: j["conclusion"] for j in jobs(parity)}
+    require(compared.get("compare (core)") == "success", "Core nine-case comparison missing")
+    if extended:
+        require(compared.get("compare (extended)") == "success", "Stage 1 extended comparison missing")
+    if ui:
+        require(any(j["name"] == "menu" and j["conclusion"] == "success" for j in jobs(ui)), "UI quick missing")
+
+
+def artifact_for(build, expected_id=None):
+    artifacts = api(f"actions/runs/{build['id']}/artifacts?per_page=100")["artifacts"]
+    matches = [a for a in artifacts if a["name"] == ARTIFACT and not a["expired"]]
+    require(len(matches) == 1, "Expected one unexpired APK artifact")
+    a = matches[0]
+    require(not expected_id or a["id"] == expected_id, "APK artifact ID mismatch")
+    return a
+
+
+def sha256(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def verify_apk(path, version):
+    sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or "/usr/local/lib/android/sdk")
+    tools = sorted((sdk / "build-tools").glob("*/aapt"), reverse=True)
+    require(tools, "Android SDK build-tools unavailable")
+    aapt = tools[0]
+    signer = aapt.with_name("apksigner")
+    require(signer.is_file(), "apksigner unavailable")
+    subprocess.run([str(signer), "verify", "--verbose", str(path)], check=True)
+    info = cmd(str(aapt), "dump", "badging", str(path))
+    package = next((line for line in info.splitlines() if line.startswith("package:")), "")
+    require("name='com.nightball.android.dev'" in package, "Unexpected APK package")
+    require(f"versionName='{version}'" in package, "APK version mismatch")
+
+
+def releases():
+    return pages("releases?per_page=100")
+
+
+def check_tag(tag, sha):
+    lines = cmd("git", "ls-remote", "--tags", "origin", f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}").splitlines()
+    if lines:
+        refs = dict((line.split()[1], line.split()[0]) for line in lines)
+        target = refs.get(f"refs/tags/{tag}^{{}}", refs.get(f"refs/tags/{tag}"))
+        require(target == sha, f"Tag {tag} points to another commit")
+    return bool(lines)
+
+
+def publish(tag, version, sha, archive, checksum, notes, temp):
+    # A draft prevents a partially uploaded ZIP becoming the latest release.
+    all_releases = releases()
+    existing = next((r for r in all_releases if r["tag_name"] == tag), None)
+    has_tag = check_tag(tag, sha)
+    if existing:
+        require(has_tag or existing["target_commitish"] == sha, "Existing release target mismatch")
+    else:
+        gh("release", "create", tag, "--repo", REPO, "--target", sha, "--draft", "--title", f"NIGHTBALL Android v{version}", "--notes-file", str(notes))
+    current = next(r for r in releases() if r["tag_name"] == tag)
+    for file in (archive, checksum):
+        assets = api(f"releases/{current['id']}/assets?per_page=100")
+        asset = next((a for a in assets if a["name"] == file.name), None)
+        if not asset:
+            require(current["draft"], "Published release is missing an asset; refusing to change it")
+            gh("release", "upload", tag, str(file), "--repo", REPO)
+            assets = api(f"releases/{current['id']}/assets?per_page=100")
+            asset = next((a for a in assets if a["name"] == file.name), None)
+        require(asset and asset["state"] == "uploaded" and asset["size"] == file.stat().st_size, f"Upload incomplete: {file.name}")
+        expected = "sha256:" + sha256(file)
+        if asset.get("digest"):
+            require(asset["digest"] == expected, f"Asset digest mismatch: {file.name}")
+        else:
+            # Older API responses may not expose the digest. Verify bytes.
+            check = temp / ("verify-" + file.name)
+            gh("release", "download", tag, "--repo", REPO, "--pattern", file.name, "--output", str(check))
+            require(sha256(check) == sha256(file), f"Asset content mismatch: {file.name}")
+    newer = any(not r["draft"] and not r["prerelease"] and re.fullmatch(r"android-v\d+\.\d+\.\d+", r["tag_name"]) and version_key(r["tag_name"][9:]) > version_key(version) for r in releases())
+    if current["draft"]:
+        gh("release", "edit", tag, "--repo", REPO, "--draft=false", "--prerelease=false", f"--latest={'false' if newer else 'true'}")
+    else:
+        require(not current["prerelease"], "Existing release is a prerelease")
+        if not newer:
+            gh("release", "edit", tag, "--repo", REPO, "--latest=true")
+    require(check_tag(tag, sha), "Published tag missing")
+    result = api(f"releases/tags/{tag}")
+    require(not result["draft"] and not result["prerelease"], "Release is not published")
+    if not newer:
+        require(api("releases/latest")["tag_name"] == tag, "Latest release did not update")
+    return result["html_url"], not newer
+
+
+def update_ledger(version, tag, release_url, archive_name, digest, sha, build, parity, ui, latest):
+    row = f"| v{version} | [Release]({release_url}) / [ZIP]({URL}/releases/download/{tag}/{archive_name}) | [#{build['id']}]({build['html_url']}) | [#{parity['id']}]({parity['html_url']}) | "
+    row += f"[#{ui['id']}]({ui['html_url']})" if ui else "対象外（当時未導入）"
+    row += f" | \x60{sha}\x60 | \x60{digest}\x60 |"
+    # Fetch the latest branch before each attempt, so a long build cannot
+    # overwrite unrelated work. Only the managed table and APK row change.
+    subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+    subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+    for _ in range(4):
+        subprocess.run(["git", "fetch", "--depth=1", "origin", f"refs/heads/{BRANCH}"], check=True)
+        subprocess.run(["git", "reset", "--hard", "FETCH_HEAD"], check=True)
+        original = PLAN.read_text()
+        require(original.count(START) == original.count(END) == 1, "Release ledger markers missing")
+        before, rest = original.split(START)
+        middle, after = rest.split(END)
+        rows = [line for line in middle.splitlines() if re.match(r"^\| v\d+\.\d+\.\d+ \|", line)]
+        rows = [line for line in rows if not line.startswith(f"| v{version} |")] + [row]
+        rows.sort(key=lambda line: version_key(line.split("|")[1].strip()[1:]), reverse=True)
+        updated = before + START + "\n" + HEADER + "\n" + "\n".join(rows) + "\n" + END + after
+        if latest and rows[0] == row:
+            updated = re.sub(r"^\| APK \|.*$", f"| APK | [最新版 GitHub Releases]({URL}/releases/latest) / [v{version} ZIP]({URL}/releases/download/{tag}/{archive_name}) |", updated, count=1, flags=re.M)
+        if updated == original:
+            return
+        PLAN.write_text(updated)
+        subprocess.run(["git", "add", str(PLAN)], check=True)
+        subprocess.run(["git", "commit", "-m", f"docs: record published Android v{version} APK"], check=True)
+        if subprocess.run(["git", "push", "origin", f"HEAD:refs/heads/{BRANCH}"]).returncode == 0:
+            return
+        time.sleep(5)
+    raise RuntimeError("Release published but ledger push failed; rerun to reconcile")
+
+
+def main():
+    require(REPO == "tacurry0/bbg" and os.environ["GITHUB_REF"] == f"refs/heads/{BRANCH}", "Unexpected repository/branch")
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+    message = event["head_commit"]["message"]
+    backfill = "[android-release-backfill]" in message
+    request = json.loads((ROOT / "releases/backfill.json").read_text()) if backfill else {}
+    sha = request["sha"] if backfill else os.environ["GITHUB_SHA"]
+    require(re.fullmatch(r"[0-9a-f]{40}", sha), "Invalid source SHA")
+    version = source_version(sha)
+    require(not backfill or request["version"] == version, "Requested version mismatch")
+    tag = "android-v" + version
+    build = successful_run(BUILD, sha, request.get("build_run_id"), not backfill)
+    parity = successful_run(PARITY, sha, request.get("parity_run_id"), not backfill)
+    stage1 = "[stage1-milestone]" in build["head_commit"]["message"]
+    # Only the historical stage-1 release predates UI quick. All future
+    # milestone publications require the independent UI workflow as well.
+    historical = backfill and sha == "fc1eae053415805655c298efee2118989d822758"
+    ui = None if historical else successful_run(UI, sha, request.get("ui_run_id"), not backfill)
+    validate_checks(build, parity, ui, stage1)
+    artifact = artifact_for(build, request.get("artifact_id"))
+    with tempfile.TemporaryDirectory() as directory:
+        temp = Path(directory)
+        extracted = temp / "artifact"
+        gh("run", "download", str(build["id"]), "--repo", REPO, "--name", ARTIFACT, "--dir", str(extracted))
+        files = [p for p in extracted.rglob("*") if p.is_file()]
+        require(len(files) == 1 and files[0].name == APK, "Unexpected APK artifact contents")
+        apk = files[0]
+        verify_apk(apk, version)
+        archive = temp / f"NIGHTBALL-{tag}.zip"
+        # Deterministic ZIP, so retries/backfills produce identical bytes.
+        info = zipfile.ZipInfo(APK, date_time=(1980, 1, 1, 0, 0, 0))
+        info.compress_type = zipfile.ZIP_STORED
+        info.external_attr = 0o100644 << 16
+        with zipfile.ZipFile(archive, "w") as z:
+            with z.open(info, "w", force_zip64=True) as dest, apk.open("rb") as source:
+                import shutil
+                shutil.copyfileobj(source, dest)
+        with zipfile.ZipFile(archive) as z:
+            require(z.testzip() is None and z.namelist() == [APK], "ZIP verification failed")
+        digest = sha256(archive)
+        checksum = temp / (archive.name + ".sha256")
+        checksum.write_text(f"{digest}  {archive.name}\n")
+        notes = temp / "notes.md"
+        notes.write_text(f"Android v{version} — milestone debug APK\n\n"
+                         f"Source: {sha}\n\n"
+                         f"- Full regression / signed APK: {build['html_url']}\n"
+                         f"- Core visual comparison: {parity['html_url']}\n"
+                         + (f"- UI quick: {ui['html_url']}\n" if ui else "- UI quick: not yet introduced at this historical milestone.\n")
+                         + f"- Original Actions artifact: {build['html_url']}/artifacts/{artifact['id']}\n"
+                         f"- ZIP SHA256: {digest}\n\n"
+                         "Extract the ZIP and install the APK. Debug-signed test build; device acceptance and upgrade compatibility are not implied by CI success.\n")
+        release_url, latest = publish(tag, version, sha, archive, checksum, notes, temp)
+        print(f"Published: {release_url}", flush=True)
+        update_ledger(version, tag, release_url, archive.name, digest, sha, build, parity, ui, latest)
+
+
+if __name__ == "__main__":
+    main()

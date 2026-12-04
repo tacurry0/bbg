@@ -59,7 +59,7 @@ jobs:
     timeout-minutes: 45
     env:
       PREVIEW_SCOPE: ${{ contains(github.event.head_commit.message, '[stage2-milestone]') && 'ui' || 'full' }}
-      BUILD_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.scope || (contains(github.event.head_commit.message, '[stage1-milestone]') || contains(github.event.head_commit.message, '[stage2-milestone]')) && 'full' || 'hotfix' }}
+      BUILD_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.scope || (contains(github.event.head_commit.message, '[stage1-milestone]') || contains(github.event.head_commit.message, '[stage2-milestone]') || contains(github.event.head_commit.message, '[android-milestone]')) && 'full' || 'hotfix' }}
     steps:
       - uses: actions/checkout@v4
         with:

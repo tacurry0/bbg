@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scope: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.scope) || contains(github.event.head_commit.message, '[stage1-milestone]') && '["core","extended"]' || contains(github.event.head_commit.message, '[stage2-milestone]') && '["core"]' || '["quick"]') }}
+        scope: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.scope) || contains(github.event.head_commit.message, '[stage1-milestone]') && '["core","extended"]' || (contains(github.event.head_commit.message, '[stage2-milestone]') || contains(github.event.head_commit.message, '[android-milestone]')) && '["core"]' || '["quick"]') }}
     env:
       NIGHTBALL_PARITY_SCOPE: ${{ matrix.scope }}
     steps:
