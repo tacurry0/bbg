@@ -2,6 +2,10 @@
 
 独立した Godot 4.6 / GDScript プロジェクト。WebView、JavaScript、ブラウザ版ランタイムに依存しません。既存の source/NIGHTBALL-v56 は変更しません。Android専用ブランチ android-godot で開発します。
 
+## 開発再開・移植計画
+
+**[従来版移植計画・進捗台帳 (PORTING_PLAN.md)](PORTING_PLAN.md)** が v0.17.0 以降の正式な作業順・再開位置・完了条件の参照先です。グラフィックからゲームモードまでの8工程を順番に進め、作業ごとに台帳を更新します。過去のバージョン履歴にある次期予定よりこの計画を優先します。
+
 ## 0.7.0 / CLASSIC GRAPHICS
 
 - Web版 uniform-render.js のキャップ・つば形状を共有メッシュとして移植。帽子とヘルメットの区別、顔の比率、曲線の口、襟・袖・胸番号・影を再設計。既存の純正 jersey.glb を継続使用。
