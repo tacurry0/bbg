@@ -216,6 +216,34 @@ func frame_batter() -> void:
 	actor.position.x = (-1.24 if lefty else 1.24)*fit
 	actor.rotation.y = 0.65 if lefty else -0.65
 	actor.pose("ready",0.0)
+	# The original right-handed batter is nearer the outer screen edge.
+	# Keep the camera and physical plate/input mapping unchanged. Move only
+	# the visible right-handed normal athlete, with a portrait clipping guard.
+	if not lefty and actor.mascot_kind=="normal" and is_instance_valid(camera):
+		var original := actor.position.x
+		var target := 1.65*fit
+		for i in range(6):
+			actor.position.x = lerpf(target,original,float(i)/5.0)
+			if batter_head_in_frame(actor,viewport_size.x):
+				break
+			actor.position.x = original
+
+func batter_head_in_frame(actor: Athlete,width: float) -> bool:
+	var margin := width*.035
+	var face := actor.head.get_child(0) as MeshInstance3D
+	for mesh in [face,actor.helmet_shell]:
+		if not is_instance_valid(mesh):
+			return false
+		var part := mesh as MeshInstance3D
+		var bounds := part.get_aabb()
+		for i in range(8):
+			var point := part.global_transform*bounds.get_endpoint(i)
+			if camera.is_position_behind(point):
+				return false
+			var x := camera.unproject_position(point).x
+			if x<margin or x>width-margin:
+				return false
+	return true
 
 func reset_camera() -> void:
 	camera.position = Vector3(0.18, 3.6, -8.8)

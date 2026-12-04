@@ -135,15 +135,22 @@ const WORD_PATHS := {
 	"Y":"M4 4 L15 19 L26 4 M15 19 V34","Z":"M4 4 H26 L4 34 H26"
 }
 
-static func word_art(value: String,fill: Color,outline: Color) -> Image:
-	var w := maxi(34,value.length()*34)
+static func word_art(value: String,fill: Color,outline: Color,font_style: String = "block") -> Image:
+	# Native vector approximation of the source block / italic script styles.
+	# No dependence on device fonts (Arial/Georgia may not be installed).
+	var script_style := font_style=="script"
+	var w := maxi(34,value.length()*34)+(10 if script_style else 0)
 	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="44" viewBox="0 0 %d 44">' % [w,w]
 	for layer in range(2):
 		for i in range(value.length()):
 			var path: String = WORD_PATHS.get(value.substr(i,1),"")
 			if path.is_empty():
 				continue
-			svg += '<path d="%s" transform="translate(%d 4)" fill="none" stroke="#%s" stroke-width="%d" stroke-linecap="round" stroke-linejoin="round"/>' % [path,i*34+2,(outline if layer==0 else fill).to_html(false),9 if layer==0 else 5]
+			var transform := "translate(%d 4)" % (i*34+(10 if script_style else 2))
+			if script_style:
+				transform += " skewX(-12)"
+			var weight := (9.5 if layer==0 else 5.5) if script_style else (10.5 if layer==0 else 6.5)
+			svg += '<path d="%s" transform="%s" fill="none" stroke="#%s" stroke-width="%.1f" stroke-linecap="round" stroke-linejoin="round"/>' % [path,transform,(outline if layer==0 else fill).to_html(false),weight]
 	svg += '</svg>'
 	var image := Image.new()
 	if image.load_svg_from_string(svg)==OK:
@@ -162,13 +169,8 @@ static func texture(kit: Dictionary,no: int) -> Texture2D:
 	var number_color: Color = kit.get("number",letters)
 	var stripe: Color = kit.get("stripe",shirt.darkened(.19))
 	image.fill(shirt)
-	# Low-contrast fabric weave and shaded hems instead of a flat block of color.
-	for x in range(3,512,7):
-		rect(image,x,0,1,256,shirt.lightened(0.035))
-	for y in range(256):
-		if y < 20 or y > 226:
-			var shade := 0.04*(1.0-float(mini(y,255-y))/29.0)
-			rect(image,0,y,512,1,shirt.darkened(maxf(0.0,shade)))
+	# Apply weave and shading AFTER the patterned fabric, as in uniform-render.js.
+	# Alpha compositing preserves the stripes/panels under the common gradient.
 	if kit.get("pattern") in ["stripe","pinstripe"]:
 		for x in range(0,512,16):
 			rect(image,x,0,2,256,shirt.lerp(stripe,.83))
@@ -182,36 +184,44 @@ static func texture(kit: Dictionary,no: int) -> Texture2D:
 			for x in [105,407]:
 				for dx in range(-38,39):
 					rect(image,x+dx,y+roundi(absf(float(dx))*.47),1,7,shirt.lerp(Color("#59bdf5"),.38))
+	var overlay := Image.create(512,256,false,Image.FORMAT_RGBA8)
+	overlay.fill(Color.TRANSPARENT)
 	for x in [124,380]:
-		rect(image,x,0,4,256,shirt.darkened(0.10))
-	rect(image,0,0,512,10,trim)
-	rect(image,0,10,512,2,outline)
-	rect(image,0,247,512,9,shirt.darkened(.05))
-	rect(image,248,0,2,241,trim.darkened(0.12))
-	rect(image,262,0,2,241,trim.darkened(0.12))
-	rect(image,252,0,8,245,shirt.darkened(0.18))
-	rect(image,254,0,4,245,shirt)
-	for y in range(18,242,34):
-		rect(image,254,y,5,5,shirt.lightened(0.42))
-	var word := word_art(str(kit.get("wordmark",kit["short"])).to_upper(),letters,outline)
+		rect(overlay,x,0,5,256,Color(0,0,0,.07))
+	for x in range(3,512,7):
+		rect(overlay,x,0,1,256,Color(1,1,1,.05))
+	image.blend_rect(overlay,Rect2i(0,0,512,256),Vector2i.ZERO)
+	for y in range(256):
+		var pos := float(y)/255.0
+		var shade := lerpf(-.10,.07,pos/.22) if pos<=.22 else lerpf(.07,-.08,(pos-.22)/.78)
+		rect(overlay,0,y,512,1,Color(1,1,1,shade) if shade>=0 else Color(0,0,0,-shade))
+	image.blend_rect(overlay,Rect2i(0,0,512,256),Vector2i.ZERO)
+	rect(image,252,0,8,256,shirt.darkened(.12))
+	rect(image,254,0,4,256,shirt)
+	for y in range(35,248,38):
+		for dy in range(-2,3):
+			var half := floori(sqrt(maxf(0.0,2.6*2.6-float(dy*dy))))
+			rect(image,256-half,y+dy,half*2+1,1,outline)
+	rect(image,0,0,512,12,trim)
+	var word := word_art(str(kit.get("wordmark",kit["short"])).to_upper(),letters,outline,str(kit.get("font","block")))
 	if not word.is_empty():
-		if word.get_width()>148:
-			word.resize(148,word.get_height(),Image.INTERPOLATE_LANCZOS)
-		image.blend_rect(word,Rect2i(Vector2i.ZERO,word.get_size()),Vector2i(256-word.get_width()/2,71))
+		word.resize(mini(148,word.get_width()),34,Image.INTERPOLATE_LANCZOS)
+		image.blend_rect(word,Rect2i(Vector2i.ZERO,word.get_size()),Vector2i(256-word.get_width()/2,93-word.get_height()/2))
 	else:
-		glyphs(image,str(kit["short"]).to_upper(),256,64,5,letters,outline)
-	var front := number_art(str(no),39,number_color,outline)
+		glyphs(image,str(kit["short"]).to_upper(),256,76,4,letters,outline)
+	var front := number_art(str(no),34,number_color,outline)
 	if bool(kit.get("frontNumber",true)) and not front.is_empty():
 		if front.get_width()>36:
-			front.resize(36,39,Image.INTERPOLATE_LANCZOS)
-		image.blend_rect(front,Rect2i(Vector2i.ZERO,front.get_size()),Vector2i(291-front.get_width()/2,138))
-	var back := number_art(str(no),116,number_color,outline)
+			front.resize(36,34,Image.INTERPOLATE_LANCZOS)
+		image.blend_rect(front,Rect2i(Vector2i.ZERO,front.get_size()),Vector2i(291-front.get_width()/2,158-front.get_height()/2))
+	var back := number_art(str(no),100,number_color,outline)
 	if not back.is_empty() and back.get_width()>115:
-		back.resize(115,116,Image.INTERPOLATE_LANCZOS)
+		back.resize(115,100,Image.INTERPOLATE_LANCZOS)
 	if not back.is_empty():
 		var middle := back.get_width()/2
-		image.blend_rect(back,Rect2i(middle,0,back.get_width()-middle,back.get_height()),Vector2i(0,68))
-		image.blend_rect(back,Rect2i(0,0,middle,back.get_height()),Vector2i(512-middle,68))
+		var y := 121-back.get_height()/2
+		image.blend_rect(back,Rect2i(middle,0,back.get_width()-middle,back.get_height()),Vector2i(0,y))
+		image.blend_rect(back,Rect2i(0,0,middle,back.get_height()),Vector2i(512-middle,y))
 	image.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(image)
 	if textures.size() >= 64:

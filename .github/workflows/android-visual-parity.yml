@@ -6,6 +6,7 @@ on:
       - 'android-godot/visual/mascot_model.gd'
       - 'android-godot/visual/athlete.gd'
       - 'android-godot/visual/jersey_art.gd'
+      - 'android-godot/scenes/practice.gd'
       - 'android-godot/tools/export_web_visuals.mjs'
       - 'android-godot/tests/mascot_quick_test.gd'
       - 'android-godot/tests/parity/**'

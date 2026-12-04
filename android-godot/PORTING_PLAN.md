@@ -33,20 +33,20 @@
 | 項目 | 現在 |
 |---|---|
 | 工程 | **1 / 8 — グラフィック・デザイン** |
-| 次の作業 | **v0.18.8の軽量比較結果の確認と工程1の残差修正。節目のみフルセット** |
-| 今回の作業 | v0.18.7実機ブロッカー2件を完了。v0.18.8で通常選手の口を滑らかな1メッシュ化、従来版のグローブ・手首・バット寸法と材質に調整。投球手/操作は維持。軽量比較4ケースに限定。 |
+| 次の作業 | **v0.18.9の軽量比較・画角確認、工程1の残差を整理して節目の検証へ** |
+| 今回の作業 | v0.18.8限定回帰・比較4ケース成功。v0.18.9はユニフォームの文字2系統/陰影/ボタン/番号位置、右打者の見切れガード付き外側配置を改修。カメラ・操作・球速・物理は維持。 |
 | Android基準 | v0.17.0 / 7e6fb2fe4be5ebfe8761edabaeff5eb7d408d7f9 |
 | Web基準 | v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f |
 | 直近成功ビルド | [v0.18.7 Actions #47363962949](https://github.com/tacurry0/bbg/actions/runs/47363962949)（軽量回帰・APK成功） |
 | APK | [v0.18.7 NIGHTBALL-2.0-Android-debug ZIP](https://github.com/tacurry0/bbg/actions/runs/47363962949/artifacts/15856377890) |
 | 描画比較資料 | [1-01比較基準](docs/STAGE_1_01_VISUAL_BASELINE.md) / [工程1一括改修](docs/STAGE_1_GRAPHICS.md) |
-| 実機確認 | v0.18.7: ユーザー確認済み。設定から戻れる、打撃できる。2件完了。v0.18.8は未確認。 |
-| 未解決 | v0.18.8軽量比較・特殊キャラ/専用球場残差、通常選手の画角・書体・姿勢、品質別実機負荷。APKは節目のみ。 |
+| 実機確認 | v0.18.7の設定/打撃2件はユーザー確認済みで完了。v0.18.8/9は実機未確認。 |
+| 未解決 | v0.18.9軽量比較、特殊10種・専用8球場のextended比較、品質別実機負荷・姿勢/書体残差。節目のAPK・全回帰・基本9比較。 |
 | 次工程への移行 | 1 の完了条件を満たすまで 2 に進まない |
 
 再開時は、まずこの表とチェックリスト、直近コミット、最新Actions結果を確認する。ユーザーが「続き」「次」と指示した場合、現在の工程内の未完了項目をまとめて進める。2026-12-04の追加指示により、1-01など個別項目ごとの細切れリリースではなく、原則1〜8の工程単位で作業する。変更のたびに再開位置を更新する。
 
-v0.18.0基準コミット: `85a5cb7207a999c011fcd82c357f09bb4b1eebb8`。資産生成/回帰/APK: [#47300458492](https://github.com/tacurry0/bbg/actions/runs/47300458492)。Web/Native 9ケース実描画・比較: [#47300458517](https://github.com/tacurry0/bbg/actions/runs/47300458517)（比較アーティファクトを取得して全9枚組を確認）。v0.18.1 [APK/回帰 #47301832382](https://github.com/tacurry0/bbg/actions/runs/47301832382)・[比較 #47301831885](https://github.com/tacurry0/bbg/actions/runs/47301831885) は成功。v0.18.2 `5cb304d53302cba3eaf43aeb77e6cd8120280afd` [APK/回帰 #47353339782](https://github.com/tacurry0/bbg/actions/runs/47353339782) は失敗（素材生成は成功）、[比較 #47353339849](https://github.com/tacurry0/bbg/actions/runs/47353339849) はv0.18.3反映前に実行中。v0.18.3 `c0b9a63650941b2a039bb6441d3345d22eb45007` [APK/回帰 #47354008145](https://github.com/tacurry0/bbg/actions/runs/47354008145) は素材生成・Import and test game成功、画像とAPK処理中。[比較 #47354008212](https://github.com/tacurry0/bbg/actions/runs/47354008212) はWeb実描画処理中。v0.18.2比較は後続pushでcancelled。v0.18.3の両Actionsは最終的に成功。比較ZIP artifact 15850594113・プレビューZIP artifact 15850869977・APK ZIP artifact 15851831330。v0.18.4 `38dbf1416dd0265e19d32f1ee0b29d3b719bbfc1` [比較 #47357366338](https://github.com/tacurry0/bbg/actions/runs/47357366338) 成功・artifact 15851533686。[APK/回帰 #47357366838](https://github.com/tacurry0/bbg/actions/runs/47357366838) は素材生成・回帰成功、APK処理中（後続ビルドで中断しない設定）。v0.18.5 APK・全回帰・9ケース比較成功。v0.18.6軽量比較はcapture_native.gd型推論エラーで失敗し、v0.18.7で修正済みだが比較再実行は保留。v0.18.7 `695e2e2b9765c3c7ec9ea65a8f61521ec1fd1556` [軽量回帰・APK #47363962949](https://github.com/tacurry0/bbg/actions/runs/47363962949) 成功、APK artifact 15856377890。描画比較・全回帰はスピードモードにより省略。実機ブロッカー2件は2026-12-05のユーザー確認により完了。v0.18.8以降は工程1の通常スピードモードに戻す。
+v0.18.0基準コミット: `85a5cb7207a999c011fcd82c357f09bb4b1eebb8`。資産生成/回帰/APK: [#47300458492](https://github.com/tacurry0/bbg/actions/runs/47300458492)。Web/Native 9ケース実描画・比較: [#47300458517](https://github.com/tacurry0/bbg/actions/runs/47300458517)（比較アーティファクトを取得して全9枚組を確認）。v0.18.1 [APK/回帰 #47301832382](https://github.com/tacurry0/bbg/actions/runs/47301832382)・[比較 #47301831885](https://github.com/tacurry0/bbg/actions/runs/47301831885) は成功。v0.18.2 `5cb304d53302cba3eaf43aeb77e6cd8120280afd` [APK/回帰 #47353339782](https://github.com/tacurry0/bbg/actions/runs/47353339782) は失敗（素材生成は成功）、[比較 #47353339849](https://github.com/tacurry0/bbg/actions/runs/47353339849) はv0.18.3反映前に実行中。v0.18.3 `c0b9a63650941b2a039bb6441d3345d22eb45007` [APK/回帰 #47354008145](https://github.com/tacurry0/bbg/actions/runs/47354008145) は素材生成・Import and test game成功、画像とAPK処理中。[比較 #47354008212](https://github.com/tacurry0/bbg/actions/runs/47354008212) はWeb実描画処理中。v0.18.2比較は後続pushでcancelled。v0.18.3の両Actionsは最終的に成功。比較ZIP artifact 15850594113・プレビューZIP artifact 15850869977・APK ZIP artifact 15851831330。v0.18.4 `38dbf1416dd0265e19d32f1ee0b29d3b719bbfc1` [比較 #47357366338](https://github.com/tacurry0/bbg/actions/runs/47357366338) 成功・artifact 15851533686。[APK/回帰 #47357366838](https://github.com/tacurry0/bbg/actions/runs/47357366838) は素材生成・回帰成功、APK処理中（後続ビルドで中断しない設定）。v0.18.5 APK・全回帰・9ケース比較成功。v0.18.6軽量比較はcapture_native.gd型推論エラーで失敗し、v0.18.7で修正済みだが比較再実行は保留。v0.18.7 `695e2e2b9765c3c7ec9ea65a8f61521ec1fd1556` [軽量回帰・APK #47363962949](https://github.com/tacurry0/bbg/actions/runs/47363962949) 成功、APK artifact 15856377890。描画比較・全回帰はスピードモードにより省略。実機ブロッカー2件は2026-12-05のユーザー確認により完了。v0.18.8 [限定回帰・比較4ケース #47373488390](https://github.com/tacurry0/bbg/actions/runs/47373488390) 成功（artifact 15859877686）。v0.18.9は通常選手画角とユニフォームに絞ったquickを実行する。
 
 ## 全体進捗
 

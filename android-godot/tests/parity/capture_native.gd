@@ -134,6 +134,7 @@ func capture(c: Dictionary,spec: Dictionary) -> void:
 			"width":img.get_width(),"height":img.get_height(),"viewport":vector(Vector3(root.get_visible_rect().size.x,root.get_visible_rect().size.y,0)),
 			"renderer":"gl_compatibility","vertical_fov":scene.camera.fov,"camera":vector(scene.camera.position),
 			"batter":batter_reference,"pitcher":pitcher_reference,"mascot":batter.mascot_kind,
+			"batter_head_in_frame":scene.batter_head_in_frame(batter,root.get_visible_rect().size.x) if c["view"]=="play" and kind=="normal" else null,
 			"fence":scene.stadium.park_data.get("radii",[Sim.WALL_DISTANCE,Sim.WALL_DISTANCE,Sim.WALL_DISTANCE,Sim.WALL_DISTANCE,Sim.WALL_DISTANCE]),"fence_height":scene.stadium.park_data.get("heights",[Sim.WALL_HEIGHT])[0],"source_geometry":scene.stadium.using_web_geometry}
 		if kind!="normal" and is_instance_valid(batter.mascot):
 			var bounds := AABB()

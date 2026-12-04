@@ -3,6 +3,7 @@ extends SceneTree
 const Mascots = preload("res://visual/mascot_model.gd")
 const Athlete = preload("res://visual/athlete.gd")
 const Shapes = preload("res://visual/classic_shapes.gd")
+const Jersey = preload("res://visual/jersey_art.gd")
 var failed := false
 
 func _initialize() -> void:
@@ -14,6 +15,15 @@ func check(ok: bool,message: String) -> void:
 		push_error(message)
 
 func run() -> void:
+	var block := Jersey.word_art("FOXES",Color.WHITE,Color.BLACK,"block")
+	var script := Jersey.word_art("FOXES",Color.WHITE,Color.BLACK,"script")
+	check(not block.is_empty() and not script.is_empty() and block.get_data()!=script.get_data(),"distinct uniform lettering styles")
+	var sample := {"shirt":Color("#e4dfcf"),"trim":Color.BLUE,"letters":Color.RED,"number":Color.RED,"outline":Color.BLACK,"short":"FOXES","pattern":"pinstripe","stripe":Color.BLUE,"frontNumber":true,"font":"script"}
+	var front := Jersey.texture(sample,18).get_image()
+	check(front.get_pixel(16,190).b>front.get_pixel(20,190).b or front.get_pixel(16,190).r<front.get_pixel(20,190).r,"fabric shading preserves pinstripe")
+	sample["frontNumber"]=false
+	var no_front := Jersey.texture(sample,18).get_image()
+	check(front.get_region(Rect2i(270,136,42,44)).get_data()!=no_front.get_region(Rect2i(270,136,42,44)).get_data(),"front number setting honored")
 	var smile := Shapes.smile_mesh()
 	check(smile.get_surface_count()==1 and smile.get_aabb().size.x>.10,"continuous source smile mesh")
 	check(Shapes.smile_mesh()==smile,"shared smile geometry")
