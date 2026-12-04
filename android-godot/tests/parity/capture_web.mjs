@@ -44,6 +44,7 @@ try {
       await page.waitForFunction(()=>!!window.NightGame&&!!window.NightTeams&&!!window.NightPlayers,{timeout:20000});
       const result=await page.evaluate(async({c,spec})=>{
         const {StadiumRenderer}=await import('./stadium3d.js?v=323');
+        const {styleMochi}=await import('./mochi-model.js?v=308');
         const T=await import('./vendor/three.module.min.js');
         let seed=323;
         Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
@@ -83,7 +84,7 @@ try {
           const actor=c.view==='batter'?r.batter:r.pitcher;
           const origin=actor.root.getWorldPosition(new T.Vector3());
           const forward=actor.root.localToWorld(new T.Vector3(0,0,1)).sub(origin).normalize();
-          r.camera.position.copy(origin).addScaledVector(forward,spec.closeup.distance).add(new T.Vector3(0,spec.closeup.height,0));
+          r.camera.position.copy(origin).addScaledVector(forward,c.closeup_distance??spec.closeup.distance).add(new T.Vector3(0,spec.closeup.height,0));
           r.camera.lookAt(origin.clone().add(new T.Vector3(0,spec.closeup.focus_height,0)));
           r.camera.fov=spec.closeup.fov;
           r.camera.updateProjectionMatrix();r.camera.updateMatrixWorld(true);
@@ -128,6 +129,26 @@ try {
           fence:[game.park.left,game.park.leftCenter,game.park.center,game.park.rightCenter,game.park.right],
           fence_height:game.park.wallHeight??null};
         if(canvas.width!==c.width||canvas.height!==c.height||metadata.hand!==c.hand||game.defending!==(c.role==='pitching'))throw Error('Capture conditions mismatch '+JSON.stringify(metadata));
+        metadata.mascot=c.mascot||'normal';
+        if(c.mascot){
+          const actor=r.batter;
+          styleMochi(r,actor,c.mascot);
+          if(!actor.isMochi||actor.mochiParts.mode!==c.mascot)throw Error('Source mascot not active: '+c.mascot);
+          actor.root.updateWorldMatrix(true,true);
+          const bounds=new T.Box3();
+          let meshes=0;
+          actor.mochiParts.model.traverseVisible(o=>{
+            if(!o.isMesh||!o.geometry)return;
+            o.geometry.computeBoundingBox();
+            bounds.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+            meshes++;
+          });
+          if(meshes<2||bounds.isEmpty())throw Error('Empty mascot '+c.mascot);
+          metadata.mascot_meshes=meshes;
+          metadata.mascot_bounds=vector(bounds.getSize(new T.Vector3()));
+          const pos=bounds.getCenter(new T.Vector3()).project(r.camera);
+          metadata.mascot_uv=[(pos.x+1)/2,(1-pos.y)/2];
+        }
         // Read the current WebGL backbuffer synchronously after the real draw.
         r.gl.render(r.scene,r.camera);
         return {metadata,png:canvas.toDataURL('image/png').split(',')[1]};

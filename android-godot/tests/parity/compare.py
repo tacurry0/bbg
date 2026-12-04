@@ -15,7 +15,7 @@ for engine in ("web","native"):
 pairs=root/"pairs"
 pairs.mkdir(exist_ok=True)
 report=["# 1-01 actual renderer comparison","",
-        "Matched dimensions, selected players, resolved Web uniform colors and actual focal actor material colors. Native lettering, pose and shading still differ.",
+        "Matched dimensions, selected players and resolved Web uniform colors on the human rig; mascot cases separately verify the actual active sculpt. Native lettering, pose and shading still differ.",
         "The native build uses generated Web venue geometry if present; compare source_geometry and lighting_effective in metadata.",
         "No automated aesthetic score: inspect the paired images.","",
         "| Case | Web / Android head width (batter) | Web / Android head height (batter) | Web / Android head center Y (batter) |",
@@ -26,6 +26,7 @@ thumbs=[]
 patches={"grass":(.52,.55,.70,.62),"dirt":(.30,.87,.47,.94)}
 patch_cases={"01-intercontinental-night-bat-r","04-intercontinental-day-bat-r","05-tokyo-dome-night-bat-r"}
 patch_rows=[]
+mascot_rows=[]
 for c in spec["cases"]:
     k=c["id"]
     w,n=(data[e][k] for e in ("web","native"))
@@ -36,6 +37,16 @@ for c in spec["cases"]:
                 raise RuntimeError(f"{k}: {role} {field} differs: {wb.get(field)} / {nb.get(field)}")
         if not nb.get("jersey_texture") or not nb.get("pants_texture"):
             raise RuntimeError(f"{k}: {role} missing native texture")
+    kind=c.get("mascot","normal")
+    if w.get("mascot")!=kind or n.get("mascot")!=kind:
+        raise RuntimeError(f"{k}: mascot not active on both renderers")
+    if kind!="normal":
+        wb,nb=w.get("mascot_bounds"),n.get("mascot_bounds")
+        if not wb or not nb or min(w.get("mascot_meshes",0),n.get("mascot_meshes",0))<2:
+            raise RuntimeError(f"{k}: actual mascot geometry missing")
+        mascot_rows.append(f"| {kind} | {wb[0]:.3f} / {nb[0]:.3f} | {wb[1]:.3f} / {nb[1]:.3f} | {w['mascot_uv'][0]:.3f} / {n['mascot_uv'][0]:.3f} |")
+    if w.get("park")!=c["web_park"] or n.get("park")!=c["native_park"] or not n.get("source_geometry"):
+        raise RuntimeError(f"{k}: venue mismatch")
     imgs=[]
     for e in ("web","native"):
         im=Image.open(root/e/(k+".png")).convert("RGB")
@@ -63,6 +74,6 @@ sheet=Image.new("RGB",(3*520,((len(thumbs)+2)//3)*580),"#152339")
 for i,im in enumerate(thumbs):
     sheet.paste(im,((i%3)*520,(i//3)*580))
 sheet.save(root/"contactsheet.png")
-report.extend(["","All paired cases require exact matching resolved kit and focal actor material colors, as well as nonempty native jersey and pants textures.","","## Fixed patch RGB medians (diagnostic only)","","| Case | Patch | Web | Android |","|---|---|---|---|",*patch_rows])
+report.extend(["","All paired cases require exact matching resolved kit and focal human rig colors, as well as nonempty native jersey and pants textures. The head table above describes the human rig, even when hidden for mascot cases.","","## Actual mascot sculpt dimensions (diagnostic only)","","| Mascot | World AABB width Web / Android | Height Web / Android | Screen center X Web / Android |","|---|---:|---:|---:|",*mascot_rows,"","## Fixed patch RGB medians (diagnostic only)","","| Case | Patch | Web | Android |","|---|---|---|---|",*patch_rows])
 (root/"comparison.md").write_text("\n".join(report)+"\n",encoding="utf-8")
 print(f"Paired {len(thumbs)} real renderer comparisons.")

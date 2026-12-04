@@ -5,6 +5,7 @@ const State = preload("res://engine/match_state.gd")
 const Graphics = preload("res://visual/graphics_settings.gd")
 const Athlete = preload("res://visual/athlete.gd")
 const Sim = preload("res://engine/ball_sim.gd")
+const Mascots = preload("res://visual/mascot_model.gd")
 const OUTPUT := "/tmp/nightball-parity/native"
 var errors: int = 0
 var results: Array = []
@@ -109,9 +110,17 @@ func capture(c: Dictionary,spec: Dictionary) -> void:
 		var close: Dictionary = spec["closeup"]
 		var origin := actor.global_position
 		var forward := actor.global_transform.basis.z.normalized()
-		scene.camera.position = origin+forward*float(close["distance"])+Vector3.UP*float(close["height"])
+		scene.camera.position = origin+forward*float(c.get("closeup_distance",close["distance"]))+Vector3.UP*float(close["height"])
 		scene.camera.look_at(origin+Vector3.UP*float(close["focus_height"]))
 		scene.camera.fov = float(close["fov"])
+	# Record the same inactive human rig for kit/dimension diagnostics, and
+	# independently measure the actual visible mascot sculpt below.
+	var batter_reference := measure(batter,scene.camera)
+	var pitcher_reference := measure(pitcher,scene.camera)
+	var kind := str(c.get("mascot","normal"))
+	if kind!="normal" and not batter.set_mascot(kind):
+		push_error("Missing native mascot "+kind)
+		errors += 1
 	for i in range(3):
 		await process_frame
 		await RenderingServer.frame_post_draw
@@ -124,8 +133,25 @@ func capture(c: Dictionary,spec: Dictionary) -> void:
 			"weather":"clear","role":c["role"],"hand":batter.handedness,
 			"width":img.get_width(),"height":img.get_height(),"viewport":vector(Vector3(root.get_visible_rect().size.x,root.get_visible_rect().size.y,0)),
 			"renderer":"gl_compatibility","vertical_fov":scene.camera.fov,"camera":vector(scene.camera.position),
-			"batter":measure(batter,scene.camera),"pitcher":measure(pitcher,scene.camera),
+			"batter":batter_reference,"pitcher":pitcher_reference,"mascot":batter.mascot_kind,
 			"fence":scene.stadium.park_data.get("radii",[Sim.WALL_DISTANCE,Sim.WALL_DISTANCE,Sim.WALL_DISTANCE,Sim.WALL_DISTANCE,Sim.WALL_DISTANCE]),"fence_height":scene.stadium.park_data.get("heights",[Sim.WALL_HEIGHT])[0],"source_geometry":scene.stadium.using_web_geometry}
+		if kind!="normal" and is_instance_valid(batter.mascot):
+			var bounds := AABB()
+			var meshes := 0
+			for part in Mascots.meshes(batter.mascot):
+				if not part.is_visible_in_tree():
+					continue
+				var world_bounds := part.global_transform*part.get_aabb()
+				bounds = world_bounds if meshes==0 else bounds.merge(world_bounds)
+				meshes += 1
+			row["mascot_meshes"] = meshes
+			row["mascot_bounds"] = vector(bounds.size)
+			var pos := scene.camera.unproject_position(bounds.get_center())
+			var view_size := root.get_visible_rect().size
+			row["mascot_uv"] = [pos.x/view_size.x,pos.y/view_size.y]
+			if meshes<2 or bounds.size.length_squared()<.01:
+				push_error("Empty native mascot "+kind)
+				errors += 1
 		if not scene.stadium.using_web_geometry:
 			push_error("Missing pinned Web venue "+str(c["id"]))
 			errors += 1

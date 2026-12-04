@@ -18,7 +18,7 @@ concurrency:
 jobs:
   compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,7 +44,7 @@ jobs:
       - name: Install source mesh export tools
         working-directory: android-godot/tools
         run: npm install --no-save --no-package-lock playwright@1.56.1 three@0.170.0
-      - name: Generate the two pinned comparison venues
+      - name: Generate pinned comparison venues and mascot meshes
         run: node android-godot/tools/export_web_visuals.mjs web-baseline/source/NIGHTBALL-v56/dist android-godot/assets/generated parity
       - name: Capture Web v323 through actual WebGL renderer
         run: |
@@ -64,7 +64,7 @@ jobs:
           export XDG_DATA_HOME="$(mktemp -d)"
           /tmp/godot/godot --headless --path android-godot --editor --import --quit 2>&1 | tee /tmp/parity-import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/parity-import.log; then exit 1; fi
-          timeout 360 xvfb-run -a -s "-screen 0 960x1800x24" env LIBGL_ALWAYS_SOFTWARE=1 /tmp/godot/godot --path android-godot --audio-driver Dummy --rendering-method gl_compatibility --resolution 720x1472 --script res://tests/parity/capture_native.gd 2>&1 | tee /tmp/parity-native.log
+          timeout 900 xvfb-run -a -s "-screen 0 960x1800x24" env LIBGL_ALWAYS_SOFTWARE=1 /tmp/godot/godot --path android-godot --audio-driver Dummy --rendering-method gl_compatibility --resolution 720x1472 --script res://tests/parity/capture_native.gd 2>&1 | tee /tmp/parity-native.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:|^ERROR:' /tmp/parity-native.log; then exit 1; fi
           grep -q 'NIGHTBALL native parity captures: PASS' /tmp/parity-native.log
       - name: Pair screenshots and measured geometry

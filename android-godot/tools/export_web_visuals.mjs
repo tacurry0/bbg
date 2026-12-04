@@ -12,8 +12,8 @@ const dependencies=resolve(dirname(fileURLToPath(import.meta.url)),'node_modules
 const parkIds=["night","tokyo-dome","brick","sky","harbor","dome","river","taipei-dome","toyama","school-yard-river","school-yard-campus","school-district-east","school-district-west","yokohama","koshien","mazda","nagoya-dome","jingu","paypay-dome","es-con","miyagi","zozo-marine","kyocera-dome","belluna-dome","niigata-eco","shimizu-ihara","gwangju-kia","daegu-lions","jamsil","suwon-kt","incheon-landers","sajik","daejeon-hanwha","changwon-nc","gocheok","custom-mochinyami-face","custom-mochinyami-lions","custom-miichan-face","custom-miichan-logos","custom-momonga-face","custom-momonga-logos","custom-yosistamp-face","custom-yosistamp-logos"];
 const kinds=['momonga','mochi','mochi-lion','mie','yosi-rabbit','yosi-bear','yosi-cat','yosi-pig','yosi-dog','yosi-chick'];
 const part=process.argv[4]||"all";
-const selectedKinds=(part==="all"||part==="mascots")?kinds:[];
-const selectedParks=part==="all"?parkIds:part==="parity"?["night","tokyo-dome"]:part.startsWith("parks-")?parkIds.filter((_,i)=>i%4===Number(part.slice(6))):[];
+const selectedKinds=(part==="all"||part==="mascots"||part==="parity")?kinds:[];
+const selectedParks=part==="all"?parkIds:part==="parity"?parkIds.filter(id=>id==="night"||id==="tokyo-dome"||id.startsWith("custom-")):part.startsWith("parks-")?parkIds.filter((_,i)=>i%4===Number(part.slice(6))):[];
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.glb':'model/gltf-binary','.mp3':'audio/mpeg'};
 await mkdir(resolve(out,'parks'),{recursive:true});
 await mkdir(resolve(out,'mascots'),{recursive:true});
