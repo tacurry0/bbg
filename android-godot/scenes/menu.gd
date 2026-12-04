@@ -5,6 +5,30 @@ const VisualTheme = preload("res://ui/visual_theme.gd")
 const Broadcast = preload("res://ui/broadcast_style.gd")
 var home_scroll: ScrollContainer
 var hero_art: TextureRect
+const MenuUI = preload("res://ui/menu_ui.gd")
+const MenuPage = preload("res://ui/menu_page.gd")
+var pages: Array[MenuPage] = []
+var setup_page: MenuPage
+var setup_status: Label
+var team_buttons: Array[Button] = []
+var park_summary: Button
+var control_status: Label
+var roster_status: Label
+var home_nav: HBoxContainer
+var home_back_policy: bool = true
+var momonga: TextureRect
+var reaction_index := 0
+var reaction_tween: Tween
+var notice_index := 0
+var notice_button: Button
+const NOTICES := ["v0.20.0  ホーム・対戦設定を再構築","v0.19.0  グラフィック工程完了","打撃速度45%・65%・等速は画質設定から変更"]
+const HERO = preload("res://assets/menu/motion-hero.webp")
+const MATCH_ART = preload("res://assets/menu/motion-match.webp")
+const SEASON_ART = preload("res://assets/menu/motion-season.webp")
+const ONLINE_ART = preload("res://assets/menu/motion-online.webp")
+const CAREER_ART = preload("res://assets/menu/motion-career.webp")
+const MOMONGA = preload("res://assets/menu/momonga.webp")
+const REACTIONS = [preload("res://assets/menu/momonga-peace.webp"),preload("res://assets/menu/momonga-smile.webp"),preload("res://assets/menu/momonga-cry.webp")]
 const Intelligence = preload("res://engine/match_intelligence.gd")
 const ControlSettings = preload("res://engine/control_settings.gd")
 const GraphicsSettings = preload("res://visual/graphics_settings.gd")
@@ -17,21 +41,21 @@ var graphics_cancel_button: Button
 var graphics_close_button: Button
 var graphics_selectors: Dictionary = {}
 var previous_quit_on_back: bool = true
-var control_dialog: AcceptDialog
+var control_dialog: MenuPage
 var options_data := ControlSettings.read()
 const Clubs = preload("res://engine/clubs.gd")
 const Rosters = preload("res://engine/rosters.gd")
 var draft_clubs: Array[int] = [-1,-1]
 var draft_batting: Array = [[],[]]
 var draft_pitching: Array = [[],[]]
-var roster_dialog: AcceptDialog
+var roster_dialog: MenuPage
 var roster_content: VBoxContainer
 var roster_side: int = 0
 var away_club: OptionButton
 var home_club: OptionButton
 var length: OptionButton
 var difficulty: OptionButton
-var confirm: ConfirmationDialog
+var confirm_page: MenuPage
 var existing
 var continuation: Button
 var save_slot: OptionButton
@@ -49,145 +73,380 @@ func _ready() -> void:
 		MatchSave.preserve_finished(slot)
 	existing = MatchSave.load_match()
 	theme = VisualTheme.make()
-	var background := ColorRect.new()
-	background.color = Color("#0879b9")
+	home_back_policy = get_tree().quit_on_go_back
+	build_home()
+	build_setup()
+	refresh_team_cards()
+	refresh_park_summary()
+
+func build_home() -> void:
+	var background := TextureRect.new()
+	background.texture = MenuUI.gradient()
+	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var safe := MarginContainer.new()
+	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(safe)
+	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	MenuUI.safe_margins(safe)
+	resized.connect(func(): MenuUI.safe_margins(safe))
+	var shell := VBoxContainer.new()
+	shell.add_theme_constant_override("separation",0)
+	safe.add_child(shell)
 	var header := PanelContainer.new()
-	header.add_theme_stylebox_override("panel",Broadcast.gloss("header",Vector2(720,86)))
-	add_child(header)
-	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	header.offset_bottom = 86
+	header.add_theme_stylebox_override("panel",Broadcast.gloss("header",Vector2(720,90)))
+	shell.add_child(header)
 	var brand_row := HBoxContainer.new()
 	header.add_child(brand_row)
 	var brand := TextureRect.new()
 	brand.texture = preload("res://assets/nightball-logo.png")
 	brand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	brand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	brand.custom_minimum_size = Vector2(250,64)
+	brand.custom_minimum_size = Vector2(0,76)
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	brand_row.add_child(brand)
-	brand_row.add_child(label("2.0  /  ANDROID",22))
+	for entry in [["お知らせ",open_notices],["設定",open_settings_page]]:
+		var b := MenuUI.button(str(entry[0]),entry[1],21)
+		b.custom_minimum_size = Vector2(105,70)
+		brand_row.add_child(b)
 	home_scroll = ScrollContainer.new()
-	add_child(home_scroll)
-	home_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	home_scroll.offset_top = 86
+	home_scroll.name = "HomeScroll"
+	home_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	home_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	shell.add_child(home_scroll)
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["left","right","top","bottom"]:
-		margin.add_theme_constant_override("margin_"+side,18)
+		margin.add_theme_constant_override("margin_"+side,12)
 	home_scroll.add_child(margin)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation",14)
+	column.add_theme_constant_override("separation",10)
 	margin.add_child(column)
-	var hero_frame := PanelContainer.new()
-	hero_frame.add_theme_stylebox_override("panel",VisualTheme.style(Color("#052647"),Color("#9feeff"),16,4))
-	column.add_child(hero_frame)
 	var hero := Control.new()
-	hero.custom_minimum_size.y = 276
+	hero.name = "Hero"
+	hero.custom_minimum_size.y = 220
 	hero.clip_contents = true
-	hero_frame.add_child(hero)
-	hero_art = TextureRect.new()
-	hero_art.texture = preload("res://assets/clubhouse-v18.webp")
-	hero_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	hero_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	hero_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hero.add_child(hero_art)
-	hero_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var hero_title := label("PLAY\nBASEBALL",42)
-	hero_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	hero_title.add_theme_font_override("font",Broadcast.font())
-	hero_title.add_theme_color_override("font_outline_color",Color("#031b35"))
-	hero_title.add_theme_constant_override("outline_size",7)
-	hero_title.position = Vector2(20,58)
-	hero.add_child(hero_title)
-	var hero_caption := label("CLASSIC BROADCAST",19)
-	hero_caption.modulate = Color("#b7edff")
-	hero_caption.position = Vector2(20,18)
-	hero.add_child(hero_caption)
-	var hero_version := label("v0.19.0  /  NATIVE",20)
-	hero_version.position = Vector2(20,220)
-	hero.add_child(hero_version)
-	var match_body := section(column,"PLAY  /  対CPU戦")
+	column.add_child(hero)
+	hero_art = MenuUI.art(HERO,hero)
+	var shade := ColorRect.new()
+	shade.color = Color("#04295444")
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var title := label("PLAY BASEBALL",42)
+	title.add_theme_font_override("font",Broadcast.font())
+	title.add_theme_color_override("font_outline_color",Color("#09264b"))
+	title.add_theme_constant_override("outline_size",7)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	hero.add_child(title)
+	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	title.position = Vector2(20,75)
+	var version := label("NIGHTBALL 2.0   /   v0.20.0",19)
+	hero.add_child(version)
+	version.position = Vector2(20,176)
+	var mascot_button := Button.new()
+	mascot_button.name = "Momonga"
+	mascot_button.tooltip_text = "モモンガ"
+	mascot_button.flat = true
+	mascot_button.focus_mode = Control.FOCUS_NONE
+	hero.add_child(mascot_button)
+	mascot_button.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	mascot_button.offset_left = -178
+	mascot_button.offset_right = -5
+	mascot_button.offset_top = 4
+	mascot_button.offset_bottom = -4
+	momonga = MenuUI.art(MOMONGA,mascot_button,TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+	mascot_button.pressed.connect(react_momonga)
+	continuation = MenuUI.button("つづきから",resume_match,28)
+	continuation.name = "ContinueMatch"
+	continuation.custom_minimum_size.y = 78
+	VisualTheme.primary(continuation)
+	column.add_child(continuation)
+	refresh_continue()
+	var primary_grid := GridContainer.new()
+	primary_grid.name = "MainModes"
+	primary_grid.columns = 2
+	primary_grid.add_theme_constant_override("h_separation",10)
+	primary_grid.add_theme_constant_override("v_separation",10)
+	column.add_child(primary_grid)
+	primary_grid.add_child(MenuUI.mode_card("対戦","CPU戦",MATCH_ART,open_match_setup))
+	primary_grid.add_child(MenuUI.mode_card("ペナントレース","シーズン",SEASON_ART,open_season))
+	primary_grid.add_child(MenuUI.mode_card("オンライン対戦","未移植",ONLINE_ART,Callable(),false))
+	primary_grid.add_child(MenuUI.mode_card("選手キャリア","未移植",CAREER_ART,Callable(),false))
+	var training := section(column,"練習・カスタム")
+	var training_row := HBoxContainer.new()
+	training.add_child(training_row)
+	for entry in [["打撃練習",practice],["選手・オーダー",open_roster],["操作設定",open_control_settings]]:
+		var b := MenuUI.button(str(entry[0]),entry[1],22)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		training_row.add_child(b)
+	var other := section(column,"その他のモード")
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation",10)
+	grid.add_theme_constant_override("v_separation",8)
+	other.add_child(grid)
+	for entry in [["総当たり大会",open_league],["NIGHTBALL LAB",open_lab],["試合履歴・成績",open_records],["球場・画質設定",open_graphics_settings]]:
+		var b := MenuUI.button(str(entry[0]),entry[1],23)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(b)
+	var note := label("HR競争・投球練習・球団経営など未移植のモードは順次対応",20)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	other.add_child(note)
+	var notices := HBoxContainer.new()
+	column.add_child(notices)
+	notices.add_child(MenuUI.button("‹",step_notice.bind(-1),30))
+	notice_button = MenuUI.button(NOTICES[0],open_notices,21)
+	notice_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	notices.add_child(notice_button)
+	notices.add_child(MenuUI.button("›",step_notice.bind(1),30))
+	home_nav = HBoxContainer.new()
+	home_nav.name = "BottomNavigation"
+	home_nav.add_theme_constant_override("separation",6)
+	shell.add_child(home_nav)
+	for entry in [["ホーム",scroll_home],["選手",open_roster],["記録",open_records],["大会",open_league],["設定",open_settings_page]]:
+		var b := MenuUI.button(str(entry[0]),entry[1],23)
+		b.custom_minimum_size.y = 88
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		home_nav.add_child(b)
+
+func refresh_continue() -> void:
+	continuation.disabled = existing==null
+	continuation.text = "つづきから  /  保存なし" if existing==null else (("前回の試合結果  /  %d - %d" if existing.finished else "つづきから  /  %d回  %d - %d") % ([existing.scores[0],existing.scores[1]] if existing.finished else [existing.inning,existing.scores[0],existing.scores[1]]))
+
+func scroll_home() -> void:
+	home_scroll.scroll_vertical = 0
+
+func react_momonga() -> void:
+	if not is_instance_valid(momonga):
+		return
+	if reaction_tween!=null and reaction_tween.is_valid():
+		reaction_tween.kill()
+	momonga.texture = REACTIONS[reaction_index]
+	reaction_index = (reaction_index+1)%REACTIONS.size()
+	reaction_tween = create_tween()
+	reaction_tween.tween_interval(1.5)
+	reaction_tween.tween_callback(func(): momonga.texture = MOMONGA)
+
+func step_notice(amount: int) -> void:
+	notice_index = posmod(notice_index+amount,NOTICES.size())
+	notice_button.text = NOTICES[notice_index]
+
+func make_page(title: String) -> MenuPage:
+	var page := MenuPage.new()
+	page.name = "MenuPage"
+	add_child(page)
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.build(title,close_page)
+	page.hide()
+	return page
+
+func push_page(page: MenuPage) -> void:
+	if pages.has(page):
+		return
+	if not pages.is_empty():
+		pages.back().hide()
+	pages.append(page)
+	get_tree().quit_on_go_back = false
+	page.show()
+	page.move_to_front()
+
+func close_page() -> void:
+	if pages.is_empty():
+		return
+	var page: MenuPage = pages.pop_back()
+	page.hide()
+	if page!=setup_page:
+		if page==roster_dialog:
+			roster_dialog = null
+		if page==control_dialog:
+			control_dialog = null
+		if page==confirm_page:
+			confirm_page = null
+		page.queue_free()
+	if not pages.is_empty():
+		pages.back().show()
+	refresh_team_cards()
+	refresh_park_summary()
+	restore_menu_back.call_deferred()
+
+func restore_menu_back() -> void:
+	if is_inside_tree() and not is_instance_valid(graphics_dialog):
+		get_tree().quit_on_go_back = home_back_policy if pages.is_empty() else false
+
+func build_setup() -> void:
+	setup_page = make_page("対戦設定")
+	var body: VBoxContainer = setup_page.body
+	var description := MenuUI.line("対CPU戦  /  ビジター YOU × ホーム CPU",22)
+	body.add_child(description)
 	save_slot = OptionButton.new()
-	save_slot.custom_minimum_size.y = 60
-	save_slot.add_theme_font_size_override("font_size",23)
 	save_slot.fit_to_longest_item = false
-	match_body.add_child(save_slot)
+	save_slot.custom_minimum_size.y = 70
+	body.add_child(MenuUI.line("セーブスロット",23))
+	body.add_child(save_slot)
 	update_slot_labels()
 	save_slot.item_selected.connect(select_save_slot)
-	var options := HBoxContainer.new()
-	match_body.add_child(options)
-	length = OptionButton.new()
-	length.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for n in [3,5,9]:
-		length.add_item("%d回制" % n,n)
-	length.select(2)
-	length.custom_minimum_size.y = 64
-	length.add_theme_font_size_override("font_size",26)
-	options.add_child(length)
-	difficulty = OptionButton.new()
-	for i in range(Intelligence.DIFFICULTY.size()):
-		difficulty.add_item(Intelligence.DIFFICULTY[i],i)
-	difficulty.select(existing.difficulty if existing != null else 1)
-	difficulty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	difficulty.custom_minimum_size.y = 64
-	difficulty.add_theme_font_size_override("font_size",25)
-	options.add_child(difficulty)
-	var teams := HBoxContainer.new()
-	match_body.add_child(teams)
+	# Keep these selectors as the canonical draft IDs for existing save logic.
 	away_club = club_selector("YOU",1)
 	home_club = club_selector("CPU",0)
-	teams.add_child(away_club)
-	teams.add_child(home_club)
-	away_club.item_selected.connect(func(_i: int): avoid_duplicate(away_club,home_club))
-	home_club.item_selected.connect(func(_i: int): avoid_duplicate(home_club,away_club))
-	var play := Button.new()
-	play.text = "対CPU戦を開始"
-	play.pressed.connect(new_match)
-	play.add_theme_font_override("font",Broadcast.font())
-	play.custom_minimum_size.y = 84
-	play.add_theme_font_size_override("font_size",34)
-	play.add_theme_stylebox_override("normal",VisualTheme.style(Color("#ffda53"),Color("#fff4b1"),16))
-	play.add_theme_stylebox_override("hover",VisualTheme.style(Color("#fff19a"),Color.WHITE,16))
-	play.add_theme_stylebox_override("pressed",VisualTheme.style(Color("#d5a829"),Color("#fff4b1"),16))
-	play.add_theme_color_override("font_color",Broadcast.NAVY)
-	play.add_theme_color_override("font_hover_color",Broadcast.NAVY)
-	match_body.add_child(play)
-	continuation = make_button("つづきから",resume_match)
-	continuation.disabled = existing == null
-	if existing != null:
-		continuation.text = ("前回の試合結果  /  %d - %d" % [existing.scores[0],existing.scores[1]]) if existing.finished else ("つづきから  /  %d回  %d - %d" % [existing.inning,existing.scores[0],existing.scores[1]])
-	match_body.add_child(continuation)
-	var modes := section(column,"COMPETITION  /  大会・記録")
-	modes.add_child(make_button("ペナントレース",open_season))
-	modes.add_child(make_button("6球団総当たり大会",open_league))
-	modes.add_child(make_button("試合履歴・通算成績・選手名鑑",open_records))
-	var tools_body := section(column,"CLUBHOUSE  /  練習・データ")
-	var training := HBoxContainer.new()
-	tools_body.add_child(training)
-	for b in [make_button("打撃練習",practice),make_button("選手・オーダー",open_roster)]:
+	body.add_child(away_club)
+	body.add_child(home_club)
+	away_club.hide()
+	home_club.hide()
+	var team_row := HBoxContainer.new()
+	body.add_child(team_row)
+	for side in range(2):
+		var b := MenuUI.button("",open_team_picker.bind(side),25,true)
+		b.custom_minimum_size.y = 150
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size",25)
-		training.add_child(b)
-	tools_body.add_child(make_button("NIGHTBALL LAB  /  試合分析",open_lab))
-	var settings := HBoxContainer.new()
-	column.add_child(settings)
-	for b in [make_button("操作設定",open_control_settings),make_button("画質・球場",open_graphics_settings)]:
+		team_buttons.append(b)
+		team_row.add_child(b)
+	body.add_child(MenuUI.button("オーダー・先発投手を選ぶ",open_roster,26,true))
+	body.add_child(MenuUI.line("試合条件",26))
+	var options := HBoxContainer.new()
+	body.add_child(options)
+	length = OptionButton.new()
+	length.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	length.fit_to_longest_item = false
+	for n in range(1,10):
+		length.add_item("%d回制" % n,n)
+	length.select(8)
+	length.custom_minimum_size.y = 70
+	options.add_child(length)
+	difficulty = OptionButton.new()
+	difficulty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	difficulty.fit_to_longest_item = false
+	for i in range(Intelligence.DIFFICULTY.size()):
+		difficulty.add_item(Intelligence.DIFFICULTY[i],i)
+	difficulty.select(existing.difficulty if existing!=null else 1)
+	difficulty.custom_minimum_size.y = 70
+	options.add_child(difficulty)
+	var presets := HBoxContainer.new()
+	body.add_child(presets)
+	for entry in [["短時間",1],["通常",9]]:
+		var b := MenuUI.button(str(entry[0]),set_innings.bind(int(entry[1])),23,true)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size",25)
-		settings.add_child(b)
-	var footer := label("NIGHTBALL 2.0   /   GODOT 4.6",19)
-	footer.modulate = Color("#d3f6ff")
-	column.add_child(footer)
-	confirm = ConfirmationDialog.new()
-	confirm.title = "新しく試合を始めますか？"
-	confirm.dialog_text = "中断した試合は上書きされます。"
-	confirm.confirmed.connect(begin_match)
-	add_child(confirm)
+		presets.add_child(b)
+	body.add_child(MenuUI.line("球場・環境",26))
+	park_summary = MenuUI.button("",open_park_picker,24,true)
+	park_summary.custom_minimum_size.y = 116
+	body.add_child(park_summary)
+	body.add_child(MenuUI.button("天候・描画品質・打撃速度",open_graphics_settings,24,true))
+	setup_status = MenuUI.line("試合ルールは現在のAndroid版を使用。",20)
+	body.add_child(setup_status)
+	setup_page.add_footer("試合開始",new_match,true)
+
+func set_innings(n: int) -> void:
+	length.select(clampi(n,1,9)-1)
+
+func open_match_setup() -> void:
+	refresh_team_cards()
+	refresh_park_summary()
+	push_page(setup_page)
+
+func refresh_team_cards() -> void:
+	if team_buttons.size()!=2 or not is_instance_valid(away_club):
+		return
+	for side in range(2):
+		var index: int = away_club.selected if side==0 else home_club.selected
+		var club: Array = Clubs.CLUBS[index]
+		var button := team_buttons[side]
+		button.text = ("YOU  /  ビジター" if side==0 else "CPU  /  ホーム")+"\n"+str(club[0])+"\n"+str(club[2])+"  選択 ›"
+		MenuUI.club_skin(button,Color(club[3]),false)
+
+func open_team_picker(side: int) -> void:
+	var page := make_page("球団選択  /  "+("YOU" if side==0 else "CPU"))
+	page.body.add_child(MenuUI.line("現在のAndroid版・6球団",23))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation",10)
+	grid.add_theme_constant_override("v_separation",10)
+	page.body.add_child(grid)
+	var selected: int = away_club.selected if side==0 else home_club.selected
+	for i in range(Clubs.CLUBS.size()):
+		var club: Array = Clubs.CLUBS[i]
+		var b := MenuUI.button(str(club[2])+"\n"+str(club[0])+("\n選択中" if i==selected else ""),select_team.bind(side,i),23,true)
+		b.custom_minimum_size.y = 138
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		MenuUI.club_skin(b,Color(club[3]),i==selected)
+		grid.add_child(b)
+	page.body.add_child(MenuUI.line("実在球団・リーグの追加は工程6で対応。",20))
+	push_page(page)
+
+func select_team(side: int,index: int) -> void:
+	if not Clubs.valid(index):
+		return
+	var changed := away_club if side==0 else home_club
+	var other := home_club if side==0 else away_club
+	changed.select(index)
+	avoid_duplicate(changed,other)
+	sync_roster_draft()
+	refresh_team_cards()
+	close_page()
+
+func refresh_park_summary() -> void:
+	if not is_instance_valid(park_summary):
+		return
+	var g := GraphicsSettings.read()
+	var names := GraphicsSettings.ParkCatalog.names()
+	park_summary.text = names[int(g["park"])]+"  ›\n"+GraphicsSettings.LIGHTING[int(g["lighting"])]+" / "+GraphicsSettings.WEATHER[int(g["weather"])]
+
+func open_park_picker() -> void:
+	var page := make_page("球場選択")
+	page.body.add_child(MenuUI.line("球場を選ぶと詳細を表示します。",22))
+	var current := int(GraphicsSettings.read()["park"])
+	var names := GraphicsSettings.ParkCatalog.names()
+	for i in range(names.size()):
+		var b := MenuUI.button(names[i]+("  /  選択中" if i==current else "")+"  ›",open_park_detail.bind(i),24,true)
+		page.body.add_child(b)
+	push_page(page)
+
+func open_park_detail(index: int) -> void:
+	var catalog = GraphicsSettings.ParkCatalog
+	var data := catalog.metadata(index)
+	var page := make_page("球場詳細")
+	page.body.add_child(MenuUI.line(catalog.names()[index],30))
+	var preview := TextureRect.new()
+	preview.texture = preload("res://assets/menu_field.svg")
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	preview.custom_minimum_size.y = 240
+	page.body.add_child(preview)
+	page.body.add_child(MenuUI.line("球場イメージ（共通図）",19))
+	if not data.is_empty():
+		var radii: Array = data["radii"]
+		page.body.add_child(MenuUI.line("中堅  %.1f m  /  フェンス %.1f m" % [float(radii[48]),float(data["heights"][48])],24))
+		page.body.add_child(MenuUI.line("屋内" if catalog.indoor(index) else "屋外",23))
+	else:
+		page.body.add_child(MenuUI.line("個別球場データは読み込み時に確認。",22))
+	page.add_footer("この球場を使用",choose_park.bind(index,page),true)
+	push_page(page)
+
+func choose_park(index: int,page: MenuPage) -> void:
+	var options := GraphicsSettings.read()
+	options["park"] = index
+	if not GraphicsSettings.save(options):
+		page.body.add_child(MenuUI.line("保存できませんでした。再試行してください。",22))
+		return
+	GraphicsSettings.apply(get_viewport(),options)
+	close_page()
+	close_page()
+
+func open_settings_page() -> void:
+	var page := make_page("設定")
+	page.body.add_child(MenuUI.button("画質・球場・打撃設定",open_graphics_settings,27,true))
+	page.body.add_child(MenuUI.button("操作設定",open_control_settings,27,true))
+	page.body.add_child(MenuUI.button("更新履歴・お知らせ",open_notices,27,true))
+	push_page(page)
+
+func open_notices() -> void:
+	var page := make_page("お知らせ・更新履歴")
+	for message in NOTICES:
+		page.body.add_child(MenuUI.line(message,24))
+	push_page(page)
 
 func section(parent: VBoxContainer,title: String) -> VBoxContainer:
 	var panel := PanelContainer.new()
@@ -234,8 +493,7 @@ func select_save_slot(index: int) -> void:
 	MatchSave.active_slot = index
 	Disk.write("nightball_active_slot.json",{"slot":index})
 	existing = MatchSave.load_match()
-	continuation.disabled = existing==null
-	continuation.text = "つづきから" if existing==null else (("前回の試合結果  /  %d - %d" if existing.finished else "つづきから  /  %d - %d") % [existing.scores[0],existing.scores[1]])
+	refresh_continue()
 
 func open_season() -> void:
 	get_tree().set_meta("club_records_tab",4)
@@ -251,14 +509,19 @@ func open_records() -> void:
 
 func new_match() -> void:
 	if existing != null and not existing.finished:
-		confirm.popup_centered()
+		if is_instance_valid(confirm_page):
+			return
+		confirm_page = make_page("新しく試合を始めますか？")
+		confirm_page.body.add_child(MenuUI.line("中断した試合は上書きされます。戻ると現在の試合を保持します。",25))
+		confirm_page.add_footer("新しく始める",begin_match,true)
+		push_page(confirm_page)
 	else:
 		begin_match()
 
 func begin_match() -> void:
 	# Never overwrite a completed match whose history could not be committed.
 	if not MatchSave.preserve_finished(MatchSave.active_slot):
-		continuation.text = "履歴保存エラー / 空き容量を確認"
+		report_match_error("履歴保存エラー / 空き容量を確認")
 		return
 	var selected := length.get_selected_id()
 	var next := MatchState.new(selected,3)
@@ -270,11 +533,15 @@ func begin_match() -> void:
 	next.batting_order = draft_batting.duplicate(true)
 	next.pitching_order = draft_pitching.duplicate(true)
 	if not MatchSave.save(next):
-		confirm.dialog_text = "保存できませんでした。以前の試合は保持されます。"
-		confirm.hide()
-		continuation.text = "保存エラー"
+		report_match_error("保存できませんでした。以前の試合は保持されます。")
 		return
 	resume_match()
+
+func report_match_error(message: String) -> void:
+	if is_instance_valid(confirm_page):
+		confirm_page.body.add_child(MenuUI.line(message,23))
+	elif is_instance_valid(setup_status):
+		setup_status.text = message
 
 func resume_match() -> void:
 	get_tree().change_scene_to_file("res://scenes/match.tscn")
@@ -287,30 +554,23 @@ func open_lab() -> void:
 
 func open_control_settings() -> void:
 	if is_instance_valid(control_dialog):
-		control_dialog.popup_centered()
 		return
 	options_data = ControlSettings.read()
-	control_dialog = AcceptDialog.new()
-	control_dialog.title = "操作設定"
-	control_dialog.theme = theme
-	control_dialog.min_size = Vector2i(540, 0)
-	control_dialog.ok_button_text = "保存して閉じる"
-	add_child(control_dialog)
-	var controls := VBoxContainer.new()
-	controls.add_theme_constant_override("separation", 12)
-	control_dialog.add_child(controls)
+	control_dialog = make_page("操作設定")
+	var controls: VBoxContainer = control_dialog.body
 	for spec in [["release_action","指を離して打つ・投げる"], ["left_handed","左利き（ボタン・補正を反転）"], ["auto_pitch","打撃時の自動投球"]]:
 		var toggle := CheckButton.new()
 		toggle.text = spec[1]
 		toggle.button_pressed = bool(options_data[spec[0]])
-		toggle.custom_minimum_size.y = 60
+		toggle.custom_minimum_size.y = 76
 		controls.add_child(toggle)
 		toggle.toggled.connect(store_toggle.bind(str(spec[0])))
 	add_offset_slider(controls, "shift", "指とカーソルの横方向の差", 120.0)
 	add_offset_slider(controls, "lift", "指より上に表示する量", 140.0)
-	control_dialog.confirmed.connect(save_control_settings)
-	control_dialog.canceled.connect(func(): control_dialog.queue_free())
-	control_dialog.popup_centered()
+	control_status = MenuUI.line("保存して適用、または戻る（破棄）",20)
+	controls.add_child(control_status)
+	control_dialog.add_footer("保存して閉じる",save_control_settings,true)
+	push_page(control_dialog)
 
 func store_toggle(value: bool, key: String) -> void:
 	options_data[key] = value
@@ -328,9 +588,10 @@ func add_offset_slider(parent: VBoxContainer, key: String, caption: String, maxi
 	slider.value_changed.connect(func(value: float): options_data[key] = value; value_label.text = "%s  %.0f" % [caption, value])
 
 func save_control_settings() -> void:
-	if not ControlSettings.save(options_data):
-		control_dialog.title = "操作設定の保存に失敗"
-		control_dialog.popup_centered()
+	if ControlSettings.save(options_data):
+		close_page()
+	else:
+		control_status.text = "操作設定の保存に失敗しました。再試行してください。"
 
 # In-tree full-screen modal, not a platform Window/AcceptDialog.
 # Header and footer remain visible even when the settings list scrolls.
@@ -344,6 +605,7 @@ func open_graphics_settings() -> void:
 	graphics_dialog = Control.new()
 	graphics_dialog.name = "GraphicsSettingsOverlay"
 	graphics_dialog.z_index = 100
+	graphics_dialog.theme = theme
 	graphics_dialog.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(graphics_dialog)
 	graphics_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -447,12 +709,13 @@ func close_graphics_settings() -> void:
 	graphics_dialog.queue_free()
 	graphics_dialog = null
 	graphics_selectors.clear()
+	refresh_park_summary()
 	# Defer restoration so the Android back notification cannot quit the app.
 	restore_back_policy.call_deferred()
 
 func restore_back_policy() -> void:
 	if not is_instance_valid(graphics_dialog) and is_inside_tree():
-		get_tree().quit_on_go_back = previous_quit_on_back
+		get_tree().quit_on_go_back = previous_quit_on_back if pages.is_empty() else false
 
 func handle_graphics_back() -> bool:
 	if not is_instance_valid(graphics_dialog):
@@ -464,14 +727,31 @@ func handle_graphics_back() -> bool:
 	close_graphics_settings()
 	return true
 
+func handle_menu_back() -> bool:
+	if handle_graphics_back():
+		return true
+	if pages.is_empty():
+		return false
+	for node in pages.back().find_children("*","OptionButton",true,false):
+		var selector := node as OptionButton
+		if selector.get_popup().visible:
+			selector.get_popup().hide()
+			return true
+	close_page()
+	return true
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		handle_graphics_back()
+		handle_menu_back()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		if handle_graphics_back():
+		if handle_menu_back():
 			get_viewport().set_input_as_handled()
+
+func _exit_tree() -> void:
+	if get_tree()!=null:
+		get_tree().quit_on_go_back = home_back_policy
 
 func club_selector(prefix: String, selected: int) -> OptionButton:
 	var selector := OptionButton.new()
@@ -496,38 +776,28 @@ func sync_roster_draft() -> void:
 			draft_pitching[side] = LineupStore.get_order(selected[side],true)
 
 func open_roster() -> void:
-	sync_roster_draft()
 	if is_instance_valid(roster_dialog):
-		roster_dialog.queue_free()
-	roster_dialog = AcceptDialog.new()
-	roster_dialog.title = "選手・試合オーダー"
-	roster_dialog.theme = theme
-	roster_dialog.ok_button_text = "閉じる"
-	roster_dialog.min_size = Vector2i(620,900)
-	add_child(roster_dialog)
-	var body := VBoxContainer.new()
-	roster_dialog.add_child(body)
+		return
+	sync_roster_draft()
+	roster_dialog = make_page("選手・試合オーダー")
+	var body: VBoxContainer = roster_dialog.body
 	var selector := OptionButton.new()
+	selector.fit_to_longest_item = false
 	selector.add_item("YOU / "+str(Clubs.CLUBS[draft_clubs[0]][0]))
 	selector.add_item("CPU / "+str(Clubs.CLUBS[draft_clubs[1]][0]))
 	selector.select(roster_side)
-	selector.custom_minimum_size.y = 58
+	selector.custom_minimum_size.y = 72
 	body.add_child(selector)
-	var explanation := label("球団別オーダーを端末に保存 • 2026年Web版のゲーム用能力値\n重複選択は自動で入れ替え。守備位置は自動割当。",19)
-	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_child(explanation)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(580,690)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(scroll)
+	body.add_child(MenuUI.line("球団別オーダーを端末に保存。重複選択は入れ替え。守備位置は自動割当。",21))
+	roster_status = MenuUI.line("変更はその都度保存されます。",20)
+	body.add_child(roster_status)
 	roster_content = VBoxContainer.new()
 	roster_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	roster_content.add_theme_constant_override("separation",10)
-	scroll.add_child(roster_content)
+	body.add_child(roster_content)
 	selector.item_selected.connect(func(i: int): roster_side=i; render_roster())
 	render_roster()
-	roster_dialog.popup_centered()
+	push_page(roster_dialog)
 
 func render_roster() -> void:
 	for child in roster_content.get_children():
@@ -535,12 +805,12 @@ func render_roster() -> void:
 		child.queue_free()
 	var club := draft_clubs[roster_side]
 	var heading := label("打順  /  野手16人から9人選択",25)
-	heading.modulate = VisualTheme.ACCENT
+	heading.add_theme_color_override("font_color",Color("#176ca8"))
 	roster_content.add_child(heading)
 	for i in range(9):
 		add_roster_slot(club,i,false)
 	var pitchers := label("投手  /  14人から3人選択",25)
-	pitchers.modulate = VisualTheme.ACCENT
+	pitchers.add_theme_color_override("font_color",Color("#176ca8"))
 	roster_content.add_child(pitchers)
 	for i in range(3):
 		add_roster_slot(club,i,true)
@@ -557,8 +827,9 @@ func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 	slot_label.custom_minimum_size.x = 86
 	row.add_child(slot_label)
 	var choice := OptionButton.new()
+	choice.fit_to_longest_item = false
 	choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	choice.custom_minimum_size.y = 52
+	choice.custom_minimum_size.y = 68
 	choice.add_theme_font_size_override("font_size",21)
 	for profile in players:
 		choice.add_item("#%d  %s  %s/%s" % [profile["no"],profile["name"],profile.get("role",profile["pos"]),profile["hand"]])
@@ -580,7 +851,7 @@ func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 		var details := label(" / ".join(notes),18)
 		details.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		details.modulate = VisualTheme.PALE
+		details.add_theme_color_override("font_color",Color("#53718a"))
 		roster_content.add_child(details)
 	choice.item_selected.connect(func(i: int):
 		var old := int(order[slot])
@@ -589,6 +860,6 @@ func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 			order[conflict] = old
 		order[slot] = i
 		if not LineupStore.save_order(club,draft_batting[roster_side],draft_pitching[roster_side]):
-			roster_dialog.title = "オーダー保存エラー"
+			roster_status.text = "オーダー保存エラー"
 		call_deferred("render_roster")
 	)
