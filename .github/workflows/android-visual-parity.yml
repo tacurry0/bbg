@@ -1,29 +1,47 @@
-name: NIGHTBALL Stage 1-01 visual parity
+name: NIGHTBALL focused or milestone visual parity
 on:
   push:
     branches: [android-godot]
     paths:
-      - 'android-godot/tests/parity/**'
-      - 'android-godot/visual/**'
+      - 'android-godot/visual/mascot_model.gd'
+      - 'android-godot/visual/athlete.gd'
+      - 'android-godot/visual/jersey_art.gd'
       - 'android-godot/tools/export_web_visuals.mjs'
-      - 'android-godot/scenes/match.gd'
-      - 'android-godot/project.godot'
+      - 'android-godot/tests/mascot_quick_test.gd'
+      - 'android-godot/tests/parity/**'
       - '.github/workflows/android-visual-parity.yml'
   workflow_dispatch:
+    inputs:
+      scope:
+        description: 'quick: 3 focused cases / core: original 9 milestone cases / extended: 18 special cases'
+        type: choice
+        default: core
+        options:
+          - quick
+          - core
+          - extended
 permissions:
   contents: read
 concurrency:
   group: nightball-visual-parity-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   compare:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    env:
+      NIGHTBALL_PARITY_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.scope || 'quick' }}
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: android-godot
           persist-credentials: false
+      - name: Select only requested cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 android-godot/tests/parity/select_cases.py "$NIGHTBALL_PARITY_SCOPE" /tmp/nightball-cases.json
+          cp /tmp/nightball-cases.json android-godot/tests/parity/cases.json
       - name: Checkout pinned Web v323
         uses: actions/checkout@v4
         with:
@@ -45,7 +63,15 @@ jobs:
         working-directory: android-godot/tools
         run: npm install --no-save --no-package-lock playwright@1.56.1 three@0.170.0
       - name: Generate pinned comparison venues and mascot meshes
-        run: node android-godot/tools/export_web_visuals.mjs web-baseline/source/NIGHTBALL-v56/dist android-godot/assets/generated parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          part=parity
+          case "$NIGHTBALL_PARITY_SCOPE" in
+            quick) part=parity-quick ;;
+            extended) part=parity-extended ;;
+          esac
+          node android-godot/tools/export_web_visuals.mjs web-baseline/source/NIGHTBALL-v56/dist android-godot/assets/generated "$part"
       - name: Capture Web v323 through actual WebGL renderer
         run: |
           node android-godot/tests/parity/capture_web.mjs web-baseline/source/NIGHTBALL-v56/dist /tmp/nightball-parity/web
@@ -64,6 +90,11 @@ jobs:
           export XDG_DATA_HOME="$(mktemp -d)"
           /tmp/godot/godot --headless --path android-godot --editor --import --quit 2>&1 | tee /tmp/parity-import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/parity-import.log; then exit 1; fi
+          if [ "$NIGHTBALL_PARITY_SCOPE" = quick ]; then
+            timeout 120 /tmp/godot/godot --headless --path android-godot --script res://tests/mascot_quick_test.gd 2>&1 | tee /tmp/mascot-quick.log
+            if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' /tmp/mascot-quick.log; then exit 1; fi
+            grep -q 'NIGHTBALL mascot quick: PASS' /tmp/mascot-quick.log
+          fi
           timeout 900 xvfb-run -a -s "-screen 0 960x1800x24" env LIBGL_ALWAYS_SOFTWARE=1 /tmp/godot/godot --path android-godot --audio-driver Dummy --rendering-method gl_compatibility --resolution 720x1472 --script res://tests/parity/capture_native.gd 2>&1 | tee /tmp/parity-native.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:|^ERROR:' /tmp/parity-native.log; then exit 1; fi
           grep -q 'NIGHTBALL native parity captures: PASS' /tmp/parity-native.log
@@ -74,7 +105,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: NIGHTBALL-stage1-01-visual-parity
+          name: NIGHTBALL-visual-parity-${{ env.NIGHTBALL_PARITY_SCOPE }}
           path: /tmp/nightball-parity/
           if-no-files-found: error
           retention-days: 90

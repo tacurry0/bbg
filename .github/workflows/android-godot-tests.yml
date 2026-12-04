@@ -1,14 +1,5 @@
 name: NIGHTBALL Godot tests and Android APK
 on:
-  push:
-    branches: [android-godot]
-    paths:
-      - 'android-godot/**'
-      - '!android-godot/tests/parity/**'
-      - '!android-godot/docs/**'
-      - '!android-godot/PORTING_PLAN.md'
-      - '!android-godot/README.md'
-      - '.github/workflows/android-godot-tests.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -102,7 +93,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: NIGHTBALL-0.18.5-visual-previews
+          name: NIGHTBALL-visual-previews
           path: |
             /tmp/nightball-preview/*.png
             /tmp/nightball-preview/render-stats.json
