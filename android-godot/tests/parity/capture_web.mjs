@@ -90,6 +90,8 @@ try {
           r.gl.render(r.scene,r.camera);
         }
         const vector=v=>v.toArray().map(n=>Number(n.toFixed(5)));
+        const hex=c=>'#'+c.getHexString().toLowerCase();
+        const kitColors=['shirt','pants','cap','helmet','visor','trim','letters','outline','number','stripe','socks'];
         const measure=p=>{
           const face=p.head.children.find(o=>o.isMesh);
           if(!face)throw Error('Human face mesh not found');
@@ -99,8 +101,24 @@ try {
           dimensions.multiply(new T.Vector3(Math.abs(scale.x),Math.abs(scale.y),Math.abs(scale.z)));
           const position=p.head.getWorldPosition(new T.Vector3());
           const screen=position.clone().project(r.camera);
+          // Read the kit actually resolved by stylePlayer. Record actual material
+          // colors as well, so metadata cannot silently describe the wrong kit.
+          const resolved=globalThis.NightUniforms?.resolvedKit(p.styleClub,p.styleSide,p.styleWire);
+          if(!resolved)throw Error('Missing resolved Web uniform for '+p.role);
+          const kit={};
+          for(const key of kitColors){
+            if(typeof resolved[key]!=='string'||!/^#[0-9a-f]{6}$/i.test(resolved[key]))throw Error('Invalid Web kit color '+key);
+            kit[key]=resolved[key].toLowerCase();
+          }
+          for(const key of ['wordmark','capMark','pattern','font','frontNumber'])kit[key]=resolved[key];
+          const materials={shirt:p.torsoMat.userData.uniformBase.toLowerCase(),pants:hex(p.pantsMat.color),
+            headgear:hex(p.capMat.color),visor:hex(p.visorMat.color),trim:hex(p.accentMat.color),socks:hex(p.socksMat.color),
+            sleeve:hex(p.jerseyMat.color),skin:hex(face.material.color)};
+          const expected={shirt:kit.shirt,pants:kit.pants,headgear:['batter','runner','catcher'].includes(p.role)?kit.helmet:kit.cap,
+            visor:kit.visor,trim:kit.trim,socks:kit.socks,sleeve:kit.pattern==='contrast'?kit.trim:kit.shirt};
+          for(const key of Object.keys(expected))if(materials[key]!==expected[key])throw Error('Web rendered kit mismatch '+p.role+' '+key);
           return {number:p.styleNo??p.no,root:vector(p.root.getWorldPosition(new T.Vector3())),root_scale:vector(p.root.scale),
-            head_center:vector(position),head_size:vector(dimensions),head_uv:[(screen.x+1)/2,(1-screen.y)/2]};
+            head_center:vector(position),head_size:vector(dimensions),head_uv:[(screen.x+1)/2,(1-screen.y)/2],kit,materials};
         };
         const metadata={id:c.id,park:game.park.id,park_model:canvas.dataset.parkModel||null,
           lighting:r.lightingMode,weather:game.weather,role:c.role,hand:game.battingHand,

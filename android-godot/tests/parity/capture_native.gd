@@ -8,6 +8,8 @@ const Sim = preload("res://engine/ball_sim.gd")
 const OUTPUT := "/tmp/nightball-parity/native"
 var errors: int = 0
 var results: Array = []
+var web_cases: Dictionary = {}
+const KIT_COLORS := ["shirt","pants","cap","helmet","visor","trim","letters","outline","number","stripe","socks"]
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -15,14 +17,39 @@ func _initialize() -> void:
 func vector(v: Vector3) -> Array:
 	return [v.x,v.y,v.z]
 
+func color_hex(value: Color) -> String:
+	return "#"+value.to_html(false)
+
+func apply_reference(actor: Athlete,reference: Dictionary,match_skin: bool = true) -> void:
+	var raw: Dictionary = reference["kit"]
+	var kit: Dictionary = raw.duplicate()
+	for key in KIT_COLORS:
+		kit[key] = Color.from_string(str(raw[key]),Color.WHITE)
+	kit["short"] = str(raw["wordmark"])
+	kit["mark"] = str(raw["capMark"])
+	kit["sleeve"] = kit["trim"] if raw["pattern"]=="contrast" else kit["shirt"]
+	actor.set_kit(kit)
+	if match_skin:
+		actor.set_visual_skin(Color.from_string(str(reference["materials"]["skin"]),actor.skin))
+
 func measure(actor: Athlete,cam: Camera3D) -> Dictionary:
 	var face := actor.head.get_child(0) as MeshInstance3D
 	var dimensions := face.get_aabb().size*face.global_transform.basis.get_scale().abs()
 	var center := actor.head.global_position
 	var screen := cam.unproject_position(center)
 	var view_size := root.get_visible_rect().size
+	var kit: Dictionary = {}
+	for key in KIT_COLORS:
+		kit[key] = color_hex(actor.active_kit[key])
+	for key in ["wordmark","capMark","pattern","font","frontNumber"]:
+		kit[key] = actor.active_kit[key]
+	var materials := {"shirt":color_hex(actor.active_kit["shirt"]),"pants":color_hex(actor.pants_material.albedo_color),
+		"headgear":color_hex(actor.helmet_material.albedo_color),"visor":color_hex(actor.visor_material.albedo_color),
+		"trim":color_hex(actor.uniform_trim.albedo_color),"socks":color_hex(actor.socks_material.albedo_color),
+		"sleeve":color_hex(actor.sleeve_material.albedo_color),"skin":color_hex(actor.face_material.albedo_color)}
 	return {"number":actor.player_no,"root":vector(actor.global_position),"root_scale":vector(actor.scale),
-		"head_center":vector(center),"head_size":vector(dimensions),"head_uv":[screen.x/view_size.x,screen.y/view_size.y]}
+		"head_center":vector(center),"head_size":vector(dimensions),"head_uv":[screen.x/view_size.x,screen.y/view_size.y],
+		"kit":kit,"materials":materials,"jersey_texture":actor.jersey_material.albedo_texture!=null,"pants_texture":actor.leg_material.albedo_texture!=null}
 
 func record_file(commit: String) -> void:
 	var file := FileAccess.open(OUTPUT+"/metadata.json",FileAccess.WRITE)
@@ -33,6 +60,11 @@ func record_file(commit: String) -> void:
 	file.close()
 
 func capture(c: Dictionary,spec: Dictionary) -> void:
+	if not web_cases.has(c["id"]):
+		push_error("Missing actual Web kit for "+str(c["id"]))
+		errors += 1
+		return
+	var reference: Dictionary = web_cases[c["id"]]
 	root.size = Vector2i(int(c["width"]),int(c["height"]))
 	await process_frame
 	Graphics.override_options = {"park":int(c["native_park"]),"quality":int(spec["android_quality"]),"lighting":1 if c["lighting"]=="day" else 0,"fps":60}
@@ -56,6 +88,15 @@ func capture(c: Dictionary,spec: Dictionary) -> void:
 	scene.frame_batter()
 	pitcher.pose("ready",0.0)
 	scene.refresh()
+	# Freeze the same source colors on both focal actors. Fielders receive the
+	# defending kit too, but keep their individual native numbers and skin.
+	apply_reference(batter,reference["batter"])
+	apply_reference(pitcher,reference["pitcher"])
+	for actor in scene.fielders:
+		if actor!=pitcher:
+			apply_reference(actor as Athlete,reference["pitcher"],false)
+	apply_reference(scene.catcher as Athlete,reference["pitcher"],false)
+	scene.stadium.set_crowd_colors(Color.from_string(str((reference["pitcher"] if c["role"]=="batting" else reference["batter"])["kit"]["cap"]),Color.WHITE),Color.from_string(str((reference["batter"] if c["role"]=="batting" else reference["pitcher"])["kit"]["cap"]),Color.WHITE))
 	for child in scene.get_children():
 		if child is CanvasLayer:
 			child.hide()
@@ -104,6 +145,14 @@ func run() -> void:
 		quit(1)
 		return
 	var spec: Dictionary = raw
+	var web: Variant = JSON.parse_string(FileAccess.get_file_as_string("/tmp/nightball-parity/web/metadata.json"))
+	if not web is Dictionary or web.get("commit")!=spec["web_commit"] or not web.get("cases") is Array:
+		push_error("Missing or stale Web baseline metadata")
+		quit(1)
+		return
+	for entry in web["cases"]:
+		if entry.has("batter") and entry.has("pitcher"):
+			web_cases[entry["id"]] = entry
 	for entry in spec["cases"]:
 		await capture(entry,spec)
 		record_file(OS.get_environment("GITHUB_SHA"))

@@ -15,7 +15,7 @@ for engine in ("web","native"):
 pairs=root/"pairs"
 pairs.mkdir(exist_ok=True)
 report=["# 1-01 actual renderer comparison","",
-        "Matched canvas dimensions and specified conditions; different existing kits and poses are retained.",
+        "Matched dimensions, selected players, resolved Web uniform colors and actual focal actor material colors. Native lettering, pose and shading still differ.",
         "The native build uses generated Web venue geometry if present; compare source_geometry and lighting_effective in metadata.",
         "No automated aesthetic score: inspect the paired images.","",
         "| Case | Web / Android head width (batter) | Web / Android head height (batter) | Web / Android head center Y (batter) |",
@@ -29,6 +29,13 @@ patch_rows=[]
 for c in spec["cases"]:
     k=c["id"]
     w,n=(data[e][k] for e in ("web","native"))
+    for role in ("batter","pitcher"):
+        wb,nb=w[role],n[role]
+        for field in ("kit","materials"):
+            if wb.get(field)!=nb.get(field) or not wb.get(field):
+                raise RuntimeError(f"{k}: {role} {field} differs: {wb.get(field)} / {nb.get(field)}")
+        if not nb.get("jersey_texture") or not nb.get("pants_texture"):
+            raise RuntimeError(f"{k}: {role} missing native texture")
     imgs=[]
     for e in ("web","native"):
         im=Image.open(root/e/(k+".png")).convert("RGB")
@@ -56,6 +63,6 @@ sheet=Image.new("RGB",(3*520,((len(thumbs)+2)//3)*580),"#152339")
 for i,im in enumerate(thumbs):
     sheet.paste(im,((i%3)*520,(i//3)*580))
 sheet.save(root/"contactsheet.png")
-report.extend(["","## Fixed patch RGB medians (diagnostic only)","","| Case | Patch | Web | Android |","|---|---|---|---|",*patch_rows])
+report.extend(["","All paired cases require exact matching resolved kit and focal actor material colors, as well as nonempty native jersey and pants textures.","","## Fixed patch RGB medians (diagnostic only)","","| Case | Patch | Web | Android |","|---|---|---|---|",*patch_rows])
 (root/"comparison.md").write_text("\n".join(report)+"\n",encoding="utf-8")
 print(f"Paired {len(thumbs)} real renderer comparisons.")
