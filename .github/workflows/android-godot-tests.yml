@@ -1,4 +1,4 @@
-name: NIGHTBALL Godot headless tests
+name: NIGHTBALL Godot tests and Android APK
 on:
   push:
     branches: [android-godot]
@@ -8,14 +8,18 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: nightball-android-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  test-and-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: android-godot
+          persist-credentials: false
       - name: Install Godot 4.6
         run: |
           curl --fail --location --retry 3 --output /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.6-stable/Godot_v4.6-stable_linux.x86_64.zip
@@ -23,11 +27,57 @@ jobs:
           mv /tmp/godot/Godot_v4.6-stable_linux.x86_64 /tmp/godot/godot
           chmod +x /tmp/godot/godot
           /tmp/godot/godot --version
-      - name: Import game project
-        run: /tmp/godot/godot --headless --path android-godot --editor --import --quit
-      - name: Ball physics
-        run: /tmp/godot/godot --headless --path android-godot --script res://tests/ball_sim_test.gd
-      - name: Match rules and fielding
-        run: /tmp/godot/godot --headless --path android-godot --script res://tests/match_state_test.gd
-      - name: Scene smoke
-        run: /tmp/godot/godot --headless --path android-godot --script res://tests/scene_smoke_test.gd
+      - name: Import and test game
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/godot --headless --path android-godot --editor --import --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/godot-import.log; then exit 1; fi
+          for test in ball_sim_test match_state_test scene_smoke_test; do
+            timeout 120 /tmp/godot/godot --headless --path android-godot --script "res://tests/${test}.gd" 2>&1 | tee "/tmp/${test}.log"
+            if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' "/tmp/${test}.log"; then exit 1; fi
+            grep -q 'PASS' "/tmp/${test}.log"
+          done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android export requirements
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then sdkmanager="$(command -v sdkmanager)"; fi
+          set +o pipefail
+          yes | "$sdkmanager" --sdk_root="$sdk" --licenses >/dev/null
+          set -o pipefail
+          "$sdkmanager" --sdk_root="$sdk" "platform-tools" "build-tools;35.0.1" "platforms;android-35"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.6.stable"
+          curl --fail --location --retry 3 --output /tmp/godot-templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.6-stable/Godot_v4.6-stable_export_templates.tpz
+          unzip -q /tmp/godot-templates.tpz 'templates/android_debug.apk' -d /tmp/godot-templates
+          cp /tmp/godot-templates/templates/android_debug.apk "$HOME/.local/share/godot/export_templates/4.6.stable/"
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$sdk" > "$HOME/.config/godot/editor_settings-4.6.tres"
+          keytool -genkeypair -noprompt -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+      - name: Export debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/android-godot/build"
+          apk="$GITHUB_WORKSPACE/android-godot/build/NIGHTBALL-2.0-dev.apk"
+          /tmp/godot/godot --headless --path android-godot --export-debug Android "$apk" 2>&1 | tee /tmp/godot-export.log
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk"
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NIGHTBALL-2.0-Android-debug
+          path: android-godot/build/NIGHTBALL-2.0-dev.apk
+          if-no-files-found: error
+          retention-days: 30
