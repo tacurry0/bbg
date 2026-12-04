@@ -7,6 +7,12 @@ var home_scroll: ScrollContainer
 var hero_art: TextureRect
 const MenuUI = preload("res://ui/menu_ui.gd")
 const MenuPage = preload("res://ui/menu_page.gd")
+const ParkPreview = preload("res://ui/menu_park_preview.gd")
+const LoadingUI = preload("res://ui/menu_loading.gd")
+var loading_overlay: LoadingUI
+var loading_failed := false
+var park_detail_preview: ParkPreview
+var roster_tab: int = 0
 var pages: Array[MenuPage] = []
 var setup_page: MenuPage
 var setup_status: Label
@@ -31,7 +37,7 @@ var roster_slot_buttons: Array[Button] = []
 var reaction_tween: Tween
 var notice_index := 0
 var notice_button: Button
-const NOTICES := ["v0.20.2  ホーム動画・球場検索・打順交換","v0.20.1  試合HUD・ベンチ・結果画面を再構築","v0.20.0  ホーム・対戦設定を再構築","v0.19.0  グラフィック工程完了","打撃速度45%・65%・等速は画質設定から変更"]
+const NOTICES := ["v0.20.3  球場3D・守備配置・ロード画面","v0.20.2  ホーム動画・球場検索・打順交換","v0.20.1  試合HUD・ベンチ・結果画面を再構築","v0.20.0  ホーム・対戦設定を再構築","v0.19.0  グラフィック工程完了","打撃速度45%・65%・等速は画質設定から変更"]
 const HERO = preload("res://assets/menu/motion-hero.webp")
 const MATCH_ART = preload("res://assets/menu/motion-match.webp")
 const SEASON_ART = preload("res://assets/menu/motion-season.webp")
@@ -155,7 +161,7 @@ func build_home() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	hero.add_child(title)
 	title.position = Vector2(20,75)
-	var version := label("NIGHTBALL 2.0   /   v0.20.2",19)
+	var version := label("NIGHTBALL 2.0   /   v0.20.3",19)
 	hero.add_child(version)
 	version.position = Vector2(20,176)
 	var mascot_button := Button.new()
@@ -266,7 +272,7 @@ func update_home_movies() -> void:
 	if not is_instance_valid(home_scroll):
 		return
 	var chosen: VideoStreamPlayer
-	if pages.is_empty() and not is_instance_valid(graphics_dialog):
+	if pages.is_empty() and not is_instance_valid(graphics_dialog) and not is_instance_valid(loading_overlay):
 		var area := home_scroll.get_global_rect()
 		for movie in home_movies:
 			if not is_instance_valid(movie):
@@ -534,10 +540,9 @@ func open_park_detail(index: int) -> void:
 	var data: Dictionary = Catalog.metadata(index)
 	var page := make_page("球場詳細")
 	page.body.add_child(MenuUI.line(Catalog.names()[index],30))
-	var preview := MenuUI.park_preview(data)
-	preview.custom_minimum_size.y = 280
-	page.body.add_child(preview)
-	page.body.add_child(MenuUI.line("球場形状の参考図（実際の3D画像ではありません）" if not data.is_empty() else "球場イメージ（共通図）",19))
+	park_detail_preview = ParkPreview.new()
+	page.body.add_child(park_detail_preview)
+	park_detail_preview.configure(index,data)
 	if not data.is_empty():
 		var radii: Array = data["radii"]
 		page.body.add_child(MenuUI.line("中堅  %.1f m  /  フェンス %.1f m" % [float(radii[48]),float(data["heights"][48])],24))
@@ -619,15 +624,15 @@ func select_save_slot(index: int) -> void:
 
 func open_season() -> void:
 	get_tree().set_meta("club_records_tab",4)
-	get_tree().change_scene_to_file("res://scenes/club_records.tscn")
+	load_scene("res://scenes/club_records.tscn","球団・試合記録")
 
 func open_league() -> void:
 	get_tree().set_meta("club_records_tab",0)
-	get_tree().change_scene_to_file("res://scenes/club_records.tscn")
+	load_scene("res://scenes/club_records.tscn","球団・試合記録")
 
 func open_records() -> void:
 	get_tree().set_meta("club_records_tab",1)
-	get_tree().change_scene_to_file("res://scenes/club_records.tscn")
+	load_scene("res://scenes/club_records.tscn","球団・試合記録")
 
 func new_match() -> void:
 	if existing != null and not existing.finished:
@@ -641,6 +646,8 @@ func new_match() -> void:
 		begin_match()
 
 func begin_match() -> void:
+	if is_instance_valid(loading_overlay):
+		return
 	# Never overwrite a completed match whose history could not be committed.
 	if not MatchSave.preserve_finished(MatchSave.active_slot):
 		report_match_error("履歴保存エラー / 空き容量を確認")
@@ -657,6 +664,8 @@ func begin_match() -> void:
 	if not MatchSave.save(next):
 		report_match_error("保存できませんでした。以前の試合は保持されます。")
 		return
+	existing = next
+	refresh_continue()
 	resume_match()
 
 func report_match_error(message: String) -> void:
@@ -666,13 +675,73 @@ func report_match_error(message: String) -> void:
 		setup_status.text = message
 
 func resume_match() -> void:
-	get_tree().change_scene_to_file("res://scenes/match.tscn")
+	load_scene("res://scenes/match.tscn","試合")
 
 func practice() -> void:
-	get_tree().change_scene_to_file("res://scenes/practice.tscn")
+	load_scene("res://scenes/practice.tscn","練習")
 
 func open_lab() -> void:
-	get_tree().change_scene_to_file("res://scenes/lab.tscn")
+	load_scene("res://scenes/lab.tscn","NIGHTBALL LAB")
+
+func show_loading(title: String) -> void:
+	if is_instance_valid(loading_overlay):
+		return
+	loading_failed = false
+	loading_overlay = LoadingUI.new()
+	loading_overlay.z_index = 200
+	add_child(loading_overlay)
+	loading_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading_overlay.build(title,close_loading)
+	get_tree().quit_on_go_back = false
+	update_home_movies()
+
+func close_loading() -> void:
+	if not is_instance_valid(loading_overlay) or not loading_failed:
+		return
+	loading_overlay.hide()
+	loading_overlay.queue_free()
+	loading_overlay = null
+	loading_failed = false
+	restore_menu_back.call_deferred()
+	update_home_movies()
+
+func fail_loading(message: String) -> void:
+	loading_failed = true
+	loading_overlay.fail(message)
+
+func load_scene(path: String,title: String) -> void:
+	if is_instance_valid(loading_overlay):
+		return
+	show_loading(title)
+	# Give the loading surface a rendered frame before requesting the scene.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var err := ResourceLoader.load_threaded_request(path,"PackedScene")
+	if err!=OK:
+		fail_loading("読み込みを開始できませんでした。戻って再試行してください。")
+		return
+	while is_inside_tree():
+		var progress: Array = []
+		var status_code := ResourceLoader.load_threaded_get_status(path,progress)
+		if status_code==ResourceLoader.THREAD_LOAD_LOADED:
+			break
+		if status_code!=ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			fail_loading("読み込みに失敗しました。戻って再試行してください。")
+			return
+		if not progress.is_empty():
+			loading_overlay.set_progress(float(progress[0]))
+		await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	var packed := ResourceLoader.load_threaded_get(path) as PackedScene
+	if packed==null:
+		fail_loading("画面データを読み込めませんでした。")
+		return
+	loading_overlay.finish_resources()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if get_tree().change_scene_to_packed(packed)!=OK:
+		fail_loading("画面を開けませんでした。戻って再試行してください。")
 
 func open_control_settings() -> void:
 	if is_instance_valid(control_dialog):
@@ -850,6 +919,10 @@ func handle_graphics_back() -> bool:
 	return true
 
 func handle_menu_back() -> bool:
+	if is_instance_valid(loading_overlay):
+		if loading_failed:
+			close_loading()
+		return true
 	if handle_graphics_back():
 		return true
 	if pages.is_empty():
@@ -904,6 +977,7 @@ func open_roster() -> void:
 	sync_roster_draft()
 	roster_dialog = make_page("選手・試合オーダー")
 	roster_swap_slot = -1
+	roster_tab = 0
 	var body: VBoxContainer = roster_dialog.body
 	var selector := OptionButton.new()
 	selector.fit_to_longest_item = false
@@ -915,6 +989,12 @@ func open_roster() -> void:
 	body.add_child(MenuUI.line("打順ボタンを2つタップすると交換。選手名から変更、詳細から能力を確認。守備位置は自動割当。",21))
 	roster_status = MenuUI.line("変更はその都度保存されます。",20)
 	body.add_child(roster_status)
+	var tabs := HBoxContainer.new()
+	body.add_child(tabs)
+	for i in range(3):
+		var tab := MenuUI.button(["打順・投手","守備配置","控え選手"][i],select_roster_tab.bind(i),22,true)
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tabs.add_child(tab)
 	roster_content = VBoxContainer.new()
 	roster_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	roster_content.add_theme_constant_override("separation",10)
@@ -931,6 +1011,12 @@ func render_roster() -> void:
 		child.queue_free()
 	roster_slot_buttons.clear()
 	var club := draft_clubs[roster_side]
+	if roster_tab==1:
+		render_defense(club)
+		return
+	if roster_tab==2:
+		render_reserves(club)
+		return
 	var heading := label("打順  /  野手16人から9人選択",25)
 	heading.add_theme_color_override("font_color",Color("#176ca8"))
 	roster_content.add_child(heading)
@@ -1056,3 +1142,54 @@ func open_roster_detail(profile: Dictionary,pitching: bool) -> void:
 		page.body.add_child(MenuUI.line("守備適性: "+", ".join(PackedStringArray(profile.get("positions",[profile["pos"]]))),22))
 	page.body.add_child(MenuUI.line("ゲーム内固定能力。※は推定値。実際の現時点の登録・能力ではありません。",19))
 	push_page(page)
+
+func select_roster_tab(index: int) -> void:
+	roster_tab = clampi(index,0,2)
+	roster_swap_slot = -1
+	render_roster()
+	roster_dialog.scroll.set_deferred("scroll_vertical",0)
+
+func defense_rows(club: int) -> Array[Dictionary]:
+	# Read the same assignments as match.gd. No new save fields or fielding rules.
+	var rows: Array[Dictionary] = []
+	var assignments := Rosters.defense_order(club,draft_batting[roster_side])
+	var positions := ["C","1B","3B","2B","SS","RF","CF","LF"]
+	for i in range(assignments.size()):
+		var profile := assignments[i]
+		rows.append({"position":positions[i],"profile":profile,"suitable":positions[i] in profile["positions"] or profile["pos"]==positions[i]})
+	return rows
+
+func render_defense(club: int) -> void:
+	roster_content.add_child(MenuUI.line("守備配置（自動割当）",27))
+	roster_content.add_child(MenuUI.line("現在の打順から、実際の試合と同じ方法で割り当てます。守備位置を直接変更する機能は未対応です。",20))
+	var pitcher_profile := Rosters.player(club,int(draft_pitching[roster_side][0]),true)
+	roster_content.add_child(MenuUI.button("P  先発  "+str(pitcher_profile["name"]),open_roster_detail.bind(pitcher_profile,true),23,true))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation",8)
+	grid.add_theme_constant_override("v_separation",8)
+	roster_content.add_child(grid)
+	for row in defense_rows(club):
+		var profile: Dictionary = row["profile"]
+		var b := MenuUI.button(str(row["position"])+"  #"+str(profile["no"])+"\n"+str(profile["name"])+"\n守備 "+Rosters.grade(int(profile["field"]))+("  適性外" if not row["suitable"] else ""),open_roster_detail.bind(profile,false),22,true)
+		b.custom_minimum_size.y = 118
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(b)
+
+func reserve_ids(club: int,pitching: bool) -> Array[int]:
+	var order: Array = draft_pitching[roster_side] if pitching else draft_batting[roster_side]
+	var ids: Array[int] = []
+	for i in range(Rosters.players(club,pitching).size()):
+		if not i in order:
+			ids.append(i)
+	return ids
+
+func render_reserves(club: int) -> void:
+	for pitching in [false,true]:
+		var ids := reserve_ids(club,pitching)
+		roster_content.add_child(MenuUI.line(("控え投手" if pitching else "控え野手")+"  %d人" % ids.size(),26))
+		for id in ids:
+			var profile := Rosters.player(club,id,pitching)
+			var b := MenuUI.button("#%d  %s  %s\n%s" % [profile["no"],profile["name"],profile["pos"],Rosters.summary(profile,pitching)],open_roster_detail.bind(profile,pitching),22,true)
+			b.custom_minimum_size.y = 100
+			roster_content.add_child(b)
