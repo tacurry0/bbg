@@ -45,6 +45,7 @@ func run() -> void:
 	var helmet := ClassicShapes.crown(true).get_aabb()
 	check(absf(cap.size.x-.854)<.02 and absf(cap.end.y-.43)<.01,"source cap lathe bounds")
 	check(absf(helmet.size.x-.896)<.02 and absf(helmet.end.y-.493)<.01,"source helmet bounds")
+	check(ClassicShapes.crown_edge(0.0,true)>.14 and ClassicShapes.crown_edge(PI,true)<0.0,"source-size helmet retains visible face")
 	for role in ["pitcher","batter"]:
 		var actor := Athlete.new()
 		root.add_child(actor)

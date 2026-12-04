@@ -26,7 +26,9 @@ func _initialize() -> void:
 func run() -> void:
 	check(ClassicShapes.crown_edge(0.0,true)>0.14 and ClassicShapes.crown_edge(PI,true)<0.0,"helmet face opening and back coverage")
 	check(ClassicShapes.crown_point(0.0,0.0,true).y>0.14,"front shell no longer crosses eyes")
-	check(ClassicShapes.crown_normal(Vector3(0,0.51,0)).is_equal_approx(Vector3.UP),"smooth crown outward normals")
+	check(ClassicShapes.crown_normal(Vector3(0,.493,0),true).is_equal_approx(Vector3.UP),"smooth helmet outward normals")
+	check(ClassicShapes.crown_normal(Vector3(0,.43,0),false).is_equal_approx(Vector3.UP),"smooth cloth cap outward normals")
+	check(ClassicShapes.crown_point(0.0,1.0,true).y>.49,"source helmet crown height")
 	check(Crowd.seat_angle(34,170)-Crowd.seat_angle(33,170)>0.02,"aisle separates seating sections")
 	check(not JerseyArt.word_art("FOX",Color.WHITE,Color.BLACK).is_empty(),"vector uniform lettering renders")
 	var sample_cam := Transform3D(Basis.IDENTITY,Vector3(0,3.6,-8.8))

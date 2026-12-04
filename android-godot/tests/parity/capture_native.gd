@@ -96,7 +96,9 @@ func capture(c: Dictionary,spec: Dictionary) -> void:
 		if actor!=pitcher:
 			apply_reference(actor as Athlete,reference["pitcher"],false)
 	apply_reference(scene.catcher as Athlete,reference["pitcher"],false)
-	scene.stadium.set_crowd_colors(Color.from_string(str((reference["pitcher"] if c["role"]=="batting" else reference["batter"])["kit"]["cap"]),Color.WHITE),Color.from_string(str((reference["batter"] if c["role"]=="batting" else reference["pitcher"])["kit"]["cap"]),Color.WHITE))
+	var home_kit: Dictionary = reference["pitcher"]["kit"] if c["role"]=="batting" else reference["batter"]["kit"]
+	var away_kit: Dictionary = reference["batter"]["kit"] if c["role"]=="batting" else reference["pitcher"]["kit"]
+	scene.stadium.set_crowd_colors(Color.from_string(str(home_kit["cap"]),Color.WHITE),Color.from_string(str(away_kit["cap"]),Color.WHITE))
 	for child in scene.get_children():
 		if child is CanvasLayer:
 			child.hide()

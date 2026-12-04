@@ -5,9 +5,18 @@ static var cache: Dictionary = {}
 
 const CAP_PROFILE := [Vector2(.416,.12),Vector2(.427,.155),Vector2(.416,.23),Vector2(.382,.31),Vector2(.30,.385),Vector2(.16,.425),Vector2(0,.43)]
 
+static func crown_edge(angle: float, helmet: bool) -> float:
+	if not helmet:
+		return CAP_PROFILE[0].y
+	# Web's sphere dimensions are retained, but an open forehead keeps the
+	# eyes visible in Godot's double-sided shell. Leave the rear edge intact.
+	var rear := .045+.448*cos(PI*.56)
+	return lerpf(rear,.158,smoothstep(0.0,.84,maxf(0.0,cos(angle))))
+
 static func crown_point(angle: float, progress: float, helmet: bool) -> Vector3:
 	if helmet:
-		var theta := lerpf(PI*.56,0.001,progress)
+		var edge_latitude := acos(clampf((crown_edge(angle,true)-.045)/.448,-1.0,1.0))
+		var theta := lerpf(edge_latitude,0.001,progress)
 		var radius := .448*sin(theta)
 		return Vector3(radius*sin(angle),.045+.448*cos(theta),radius*cos(angle))
 	var f := clampf(progress,0.0,1.0)*float(CAP_PROFILE.size()-1)
