@@ -3,6 +3,19 @@ signal aim_changed(aim: Vector2)
 var aim := Vector2(0.0, 1.02)
 var finger: int = -1
 var mouse_drag: bool = false
+var observed: Vector2 = Vector2.ZERO
+var show_observed: bool = false
+
+func set_observed(value: Vector2, visible_now: bool) -> void:
+	observed = value
+	show_observed = visible_now
+	queue_redraw()
+
+func grid_rect() -> Rect2:
+	return Rect2(Vector2(24.0, 24.0), size - Vector2(48.0, 48.0))
+
+func plot(value: Vector2, grid: Rect2) -> Vector2:
+	return grid.position + Vector2((0.55 - value.x) / 1.10, (1.63 - value.y) / 1.20) * grid.size
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -17,7 +30,12 @@ func _draw() -> void:
 		var fraction := float(i) / 3.0
 		draw_line(Vector2(grid.position.x + grid.size.x * fraction, grid.position.y), Vector2(grid.position.x + grid.size.x * fraction, grid.end.y), Color("#52717c"), 1.0)
 		draw_line(Vector2(grid.position.x, grid.position.y + grid.size.y * fraction), Vector2(grid.end.x, grid.position.y + grid.size.y * fraction), Color("#52717c"), 1.0)
-	var p := grid.position + Vector2((0.55 - aim.x) / 1.10, (1.63 - aim.y) / 1.20) * grid.size
+	var p := plot(aim, grid)
+	var zone_min := plot(Vector2(0.216, 1.38), grid)
+	var zone_max := plot(Vector2(-0.216, 0.50), grid)
+	draw_rect(Rect2(zone_min, zone_max - zone_min), Color("#79bad0"), false, 2.0)
+	if show_observed and absf(observed.x) <= 0.55 and observed.y >= 0.43 and observed.y <= 1.63:
+		draw_circle(plot(observed, grid), 8.0, Color.WHITE)
 	draw_arc(p, 20.0, 0.0, TAU, 40, Color("#b8ff83"), 3.0, true)
 	draw_line(p - Vector2(30.0, 0.0), p + Vector2(30.0, 0.0), Color("#b8ff83"), 2.0)
 	draw_line(p - Vector2(0.0, 30.0), p + Vector2(0.0, 30.0), Color("#b8ff83"), 2.0)
@@ -49,11 +67,11 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and event.index == finger:
 		update_aim(event.position)
 		accept_event()
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and finger == -1 and event.device != InputEvent.DEVICE_ID_EMULATION:
 		mouse_drag = event.pressed
 		if mouse_drag:
 			update_aim(event.position)
 		accept_event()
-	elif event is InputEventMouseMotion and mouse_drag:
+	elif event is InputEventMouseMotion and mouse_drag and finger == -1 and event.device != InputEvent.DEVICE_ID_EMULATION:
 		update_aim(event.position)
 		accept_event()
