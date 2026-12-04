@@ -11,7 +11,7 @@ var pitch_button: Button
 var swing_button: Button
 var kind: OptionButton
 var power: CheckButton
-var aim_pad: Control
+var aim_pad: AimPad
 var aim := Vector2(0.0, 1.02)
 var pitches: int = 0
 var contacts: int = 0
@@ -22,6 +22,8 @@ var elapsed: float = 0.0
 var pending: bool = false
 var follow := Vector3.ZERO
 var pitcher: Node3D
+var batter_model: Node3D
+var fielders: Array[Node3D] = []
 var bat: MeshInstance3D
 var swing_left: float = 0.0
 
@@ -124,11 +126,12 @@ func build_field() -> void:
 			var seat := box(self, Vector3(sin(t) * rad, 2.5 + row * 0.85, cos(t) * rad), Vector3(2.35, 0.8, 5.6), Color("#354c60") if row % 2 == 0 else Color("#405b70"))
 			seat.rotation.y = t + PI / 2.0
 	pitcher = player(Vector3(0, 0.16, 18.44), Color("#244d86"))
-	var batter := player(Vector3(0.95, 0, -0.15), Color("#af3949"))
-	bat = box(batter, Vector3(-0.25, 1.36, 0.12), Vector3(0.08, 0.9, 0.08), Color("#cba167"))
+	fielders.append(pitcher)
+	batter_model = player(Vector3(0.95, 0, -0.15), Color("#af3949"))
+	bat = box(batter_model, Vector3(-0.25, 1.36, 0.12), Vector3(0.08, 0.9, 0.08), Color("#cba167"))
 	bat.rotation.z = -0.72
 	for p in [Vector3(-18, 0, 26), Vector3(18, 0, 26), Vector3(-9, 0, 35), Vector3(9, 0, 35), Vector3(-42, 0, 72), Vector3(0, 0, 86), Vector3(42, 0, 72)]:
-		player(p, Color("#244d86"))
+		fielders.append(player(p, Color("#244d86")))
 	ball = sphere(self, BallSim.RELEASE, BallSim.RADIUS, Color.WHITE)
 	camera = Camera3D.new()
 	add_child(camera)
@@ -192,7 +195,7 @@ func build_ui() -> void:
 	var row := HBoxContainer.new()
 	controls.add_child(row)
 	kind = OptionButton.new()
-	for key in ["FAST", "SLIDER", "FORK"]:
+	for key in BallSim.PITCHES.keys():
 		kind.add_item(key)
 	kind.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	kind.custom_minimum_size.y = 60
@@ -277,6 +280,13 @@ func _physics_process(delta: float) -> void:
 		bat.rotation.z = -0.72 + sin((1.0 - swing_left / 0.25) * PI) * 2.4
 	else:
 		bat.rotation.z = -0.72
+
+func _input(event: InputEvent) -> void:
+	# The swing is a separate thumb target even while a finger holds the aim pad.
+	if event is InputEventScreenTouch and event.pressed and is_instance_valid(swing_button):
+		if swing_button.is_visible_in_tree() and not swing_button.disabled and swing_button.get_global_rect().has_point(event.position):
+			swing()
+			get_viewport().set_input_as_handled()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
