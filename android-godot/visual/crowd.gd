@@ -2,6 +2,7 @@ extends Node3D
 ## Decorative crowd only. Batched bodies/heads; no node or physics body per fan.
 var count: int = 0
 var body_batch: MultiMeshInstance3D
+var head_batch: MultiMeshInstance3D
 var body_positions: Array[Vector3] = []
 var body_colors: Array[Color] = []
 var color_key: String = ""
@@ -82,7 +83,7 @@ func make(quality: int) -> void:
 		head.height = 0.34
 		head.radial_segments = 6 if quality==1 else 8
 		head.rings = 3
-		batch(head,heads,head_scales,skins,"FanHeads")
+		head_batch = batch(head,heads,head_scales,skins,"FanHeads")
 		make_flags(quality)
 	set_process(false)
 
@@ -168,21 +169,18 @@ func make_from_seats(seats: Array,quality: int) -> void:
 	if count==0:
 		make(quality)
 		return
-	var capsule := CapsuleMesh.new()
-	capsule.radius = .25
-	capsule.height = .72
-	capsule.radial_segments = 6 if quality<2 else 8
-	capsule.rings = 2 if quality<2 else 3
+	# Source Web stands use a boxBatch for distant spectator shirts and
+	# heads. Restore that representation, not a high-poly capsule per seat.
+	# Keep the exact same instance positions, colors and quality limits.
+	var shirt := BoxMesh.new()
+	shirt.size = Vector3(.50,.72,.50)
 	body_positions = positions
 	body_colors = colors
-	body_batch = batch(capsule,positions,scales,colors,"WebSeatBodies")
+	body_batch = batch(shirt,positions,scales,colors,"WebSeatBodies")
 	if quality>0:
-		var head := SphereMesh.new()
-		head.radius = .17
-		head.height = .34
-		head.radial_segments = 6
-		head.rings = 3
-		batch(head,heads,head_scales,skins,"WebSeatHeads")
+		var head := BoxMesh.new()
+		head.size = Vector3(.32,.34,.32)
+		head_batch = batch(head,heads,head_scales,skins,"WebSeatHeads")
 		var flag_mesh := BoxMesh.new()
 		flag_mesh.size = Vector3(1.40,.72,.035)
 		var flag_scales: Array[Vector3] = []
@@ -212,3 +210,32 @@ func set_team_colors(home: Color,away: Color) -> void:
 	if flags!=null:
 		for i in range(flag_origins.size()):
 			flags.set_instance_color(i,home if flag_origins[i].x<0 else away)
+
+
+# Geometry submitted for static crowd meshes, excluding flags and render passes.
+# This is not an FPS prediction. Useful for repeatable native QA budgets.
+func geometry_stats() -> Dictionary:
+	var total := 0
+	var bodies := 0
+	var heads := 0
+	for group in [body_batch,head_batch]:
+		if not is_instance_valid(group):
+			continue
+		var instance := group as MultiMeshInstance3D
+		var mm := instance.multimesh
+		if mm==null or mm.mesh==null:
+			continue
+		var triangles := 0
+		for surface_index in range(mm.mesh.get_surface_count()):
+			var arrays := mm.mesh.surface_get_arrays(surface_index)
+			var indices: Variant = arrays[Mesh.ARRAY_INDEX]
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var index_count := indices.size() if indices is PackedInt32Array else 0
+			triangles += int(float(index_count if index_count>0 else vertices.size())/3.0)
+		var instances := mm.instance_count
+		if instance==body_batch:
+			bodies = instances
+		else:
+			heads = instances
+		total += triangles*instances
+	return {"bodies":bodies,"heads":heads,"triangles":total}

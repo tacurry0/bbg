@@ -120,7 +120,11 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 				child.hide()
 		await process_frame
 		await RenderingServer.frame_post_draw
-	render_stats.append({"file":file_name,"quality":quality,"park":park,"lighting":lighting,"weather":weather,"draw_calls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),"objects":int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),"primitives":int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),"static_memory_bytes":int(Performance.get_monitor(Performance.MEMORY_STATIC))})
+	var row := {"file":file_name,"quality":quality,"park":park,"lighting":lighting,"weather":weather,"draw_calls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),"objects":int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),"primitives":int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),"static_memory_bytes":int(Performance.get_monitor(Performance.MEMORY_STATIC))}
+	if scene_path.ends_with("practice.tscn") or scene_path.ends_with("match.tscn"):
+		if is_instance_valid(scene.stadium.crowd_visual):
+			row["crowd_geometry"] = scene.stadium.crowd_visual.geometry_stats()
+	render_stats.append(row)
 	var img := root.get_texture().get_image()
 	if img == null or img.is_empty() or img.save_png(OUTPUT + "/" + file_name) != OK:
 		errors += 1
