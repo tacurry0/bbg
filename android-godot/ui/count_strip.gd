@@ -55,7 +55,7 @@ func _draw() -> void:
 		var y := float(k)*35.0
 		polygon([[6,29+y],[35,36+y],[35,67+y],[6,60+y]],Color("#f5f8fc"),Color("#d1e6fc"),0.55)
 		word(marks[k],Vector2(20,47+y),18,colors[k])
-		word(str(scores[k]),Vector2(62,56+y),25)
+		word(str(scores[k]),Vector2(62,56+y),21 if scores[k]>=10 else 25,Style.YELLOW if scores[k]>scores[1-k] else Color.WHITE)
 	polygon([[88,46],[153,25],[153,96],[88,117]],Color("#080f1c"))
 	var bags: Array = [[[136,25],[145,22],[153,25],[145,28]],[[64,5],[74,2],[86,5],[76,9]],[[10,25],[21,22],[33,25],[22,29]]]
 	for k in range(3):

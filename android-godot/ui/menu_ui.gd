@@ -12,7 +12,7 @@ static func gradient() -> Texture2D:
 		background_texture = ImageTexture.create_from_image(image)
 	return background_texture
 
-static func safe_margins(margin: MarginContainer) -> void:
+static func safe_insets(viewport: Viewport) -> Vector4:
 	# Android can already supply an inset window; intersect physical screen
 	# safe area with that window before converting to logical coordinates.
 	var insets := Vector4.ZERO
@@ -20,9 +20,13 @@ static func safe_margins(margin: MarginContainer) -> void:
 		var safe := DisplayServer.get_display_safe_area()
 		var window := Rect2i(DisplayServer.window_get_position(),DisplayServer.window_get_size())
 		if window.size.x>0 and window.size.y>0 and safe.size.x>0 and safe.size.y>0:
-			var visible := margin.get_viewport_rect().size
+			var visible := viewport.get_visible_rect().size
 			var scale := visible/Vector2(window.size)
 			insets = Vector4(clampf(float(safe.position.x-window.position.x)*scale.x,0,120),clampf(float(safe.position.y-window.position.y)*scale.y,0,120),clampf(float(window.end.x-safe.end.x)*scale.x,0,120),clampf(float(window.end.y-safe.end.y)*scale.y,0,120))
+	return insets
+
+static func safe_margins(margin: MarginContainer) -> void:
+	var insets := safe_insets(margin.get_viewport())
 	for i in range(4):
 		margin.add_theme_constant_override("margin_"+["left","top","right","bottom"][i],ceili(insets[i]))
 

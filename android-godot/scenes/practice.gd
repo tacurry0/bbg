@@ -21,6 +21,9 @@ const HighlightCard = preload("res://ui/highlight_card.gd")
 var highlight: HighlightCard
 var angle_button: Button
 var hud_root: Control
+var hud_canvas: Control
+var previous_game_back: bool = true
+const MenuChrome = preload("res://ui/menu_ui.gd")
 var score_body: VBoxContainer
 var pitcher_body: VBoxContainer
 var batter_body: VBoxContainer
@@ -529,14 +532,23 @@ func hud_label(text: String, font_size: int, color: Color = Color.WHITE) -> Labe
 func build_ui() -> void:
 	var canvas := CanvasLayer.new()
 	add_child(canvas)
-	hud_root = Control.new()
-	canvas.add_child(hud_root)
-	hud_root.theme = VisualTheme.make()
-	hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Keep the field overlay on the full camera viewport. Scale only the
+	# broadcast controls into the safe area so input projection stays intact.
+	hud_canvas = Control.new()
+	canvas.add_child(hud_canvas)
+	hud_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay = FieldOverlay.new()
-	hud_root.add_child(overlay)
+	hud_canvas.add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud_root = Control.new()
+	hud_canvas.add_child(hud_root)
+	hud_root.theme = VisualTheme.make()
+	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	previous_game_back = get_tree().quit_on_go_back
+	get_tree().quit_on_go_back = false
+	hud_canvas.resized.connect(layout_hud)
+	layout_hud()
 	left_handed = bool(control_options["left_handed"])
 	top_panel = PanelContainer.new()
 	top_panel.add_theme_stylebox_override("panel", BroadcastStyle.gloss("header",Vector2(720,86)))
@@ -550,24 +562,28 @@ func build_ui() -> void:
 	brand.texture = preload("res://assets/nightball-logo.png")
 	brand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	brand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	brand.custom_minimum_size = Vector2(228,64)
+	brand.custom_minimum_size = Vector2(100,64)
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(brand)
 	navigation = HBoxContainer.new()
-	navigation.add_theme_constant_override("separation", 7)
+	navigation.add_theme_constant_override("separation", 5)
 	bar.add_child(navigation)
-	home_button = small_button("戻る", 57, 21)
+	home_button = small_button("戻る", 68, 21)
+	home_button.custom_minimum_size.x = 76
 	navigation.add_child(home_button)
 	home_button.pressed.connect(exit_to_menu)
-	replay_button = small_button("再生", 57, 21)
+	replay_button = small_button("再生", 68, 21)
+	replay_button.custom_minimum_size.x = 76
 	navigation.add_child(replay_button)
 	replay_button.disabled = true
 	replay_button.pressed.connect(toggle_replay)
-	pause_button = small_button("停止", 57, 21)
+	pause_button = small_button("停止", 68, 21)
+	pause_button.custom_minimum_size.x = 76
 	navigation.add_child(pause_button)
 	pause_button.pressed.connect(toggle_pause)
-	pad_toggle = small_button("設定", 57, 21)
+	pad_toggle = small_button("設定", 68, 21)
+	pad_toggle.custom_minimum_size.x = 76
 	pad_toggle.toggle_mode = true
 	navigation.add_child(pad_toggle)
 	pad_toggle.toggled.connect(toggle_pad)
@@ -636,6 +652,9 @@ func build_ui() -> void:
 	block_controls.append(pitch_button)
 	swing_button = small_button("スイング",80,23)
 	BroadcastStyle.place(swing_button,hud_root,action_anchor,Rect2(action_x,-225,186,72))
+	# Distinguish the primary action from mode selectors without changing
+	# its press/release handling or target coordinates.
+	swing_button.add_theme_font_size_override("font_size",27)
 	swing_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	swing_button.pressed.connect(primary_action)
 	block_controls.append(swing_button)
@@ -680,6 +699,32 @@ func build_ui() -> void:
 	event_banner.add_theme_constant_override("outline_size", 9)
 	event_banner.hide()
 	build_presentation()
+
+func layout_hud() -> void:
+	if not is_instance_valid(hud_root) or not is_instance_valid(hud_canvas):
+		return
+	var viewport_size := hud_canvas.size
+	if viewport_size.x<1.0 or viewport_size.y<1.0:
+		return
+	var insets := MenuChrome.safe_insets(get_viewport())
+	var available := Vector2(maxf(1.0,viewport_size.x-insets.x-insets.z),maxf(1.0,viewport_size.y-insets.y-insets.w))
+	var factor := minf(1.0,minf(available.x/720.0,available.y/1180.0))
+	hud_root.position = Vector2(insets.x,insets.y)
+	hud_root.scale = Vector2.ONE*factor
+	hud_root.size = available/factor
+
+func handle_game_back() -> void:
+	if not is_instance_valid(pause_button):
+		return
+	if pad_open:
+		pad_toggle.set_pressed_no_signal(false)
+		toggle_pad(false)
+	else:
+		toggle_pause()
+
+func _exit_tree() -> void:
+	if get_tree()!=null:
+		get_tree().quit_on_go_back = previous_game_back
 
 func build_presentation() -> void:
 	highlight = HighlightCard.new()
@@ -972,7 +1017,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if event.keycode == KEY_ESCAPE:
-		toggle_pause()
+		handle_game_back()
+		get_viewport().set_input_as_handled()
 		return
 	if paused_play or replay.active:
 		return
@@ -987,6 +1033,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		set_player_aim(aim + Vector2(x, y) * 0.055)
 
 func _notification(what: int) -> void:
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		handle_game_back()
+		return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and is_instance_valid(pause_button):
 		cancel_inputs()
 		if not paused_play:

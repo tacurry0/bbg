@@ -117,16 +117,17 @@ func build_ui() -> void:
 	super.build_ui()
 	role_label = pitcher_detail
 	home_button.text = "戻る"
-	relief_button = small_button("継投",57,21)
-	navigation.add_child(relief_button)
+	relief_button = small_button("継投",60,21)
+	BroadcastStyle.place(relief_button,hud_root,Vector2(1,0),Rect2(-180,355,164,60))
+	block_controls.append(relief_button)
 	relief_button.pressed.connect(change_pitcher)
 	score_body.get_parent().hide()
 	pitcher_body.get_parent().hide()
 	batter_body.get_parent().hide()
 	count_strip = CountStrip.new()
-	BroadcastStyle.place(count_strip,hud_root,Vector2.ZERO,Rect2(16,100,276,212))
+	BroadcastStyle.place(count_strip,hud_root,Vector2.ZERO,Rect2(16,100,260,200))
 	pitcher_card = PlayerCard.new()
-	BroadcastStyle.place(pitcher_card,hud_root,Vector2(1,0),Rect2(-408,100,392,132))
+	BroadcastStyle.place(pitcher_card,hud_root,Vector2(1,0),Rect2(-416,100,400,132))
 	batter_card = PlayerCard.new()
 	BroadcastStyle.place(batter_card,hud_root,Vector2(0,1),Rect2(16,-151,392,132))
 	pitcher_meta = hud_label("",20)
@@ -140,10 +141,11 @@ func build_ui() -> void:
 	block_controls.append(auto_defense_button)
 	auto_defense_button.toggled.connect(set_auto_defense)
 	atbat_chart = AtBatChart.new()
-	BroadcastStyle.place(atbat_chart,hud_root,Vector2(1,0),Rect2(-172,382,156,164))
+	BroadcastStyle.place(atbat_chart,hud_root,Vector2(1,0),Rect2(-172,422,156,164))
 	break_panel = PanelContainer.new()
 	break_panel.add_theme_stylebox_override("panel",BroadcastStyle.box(Color("#061d3df8"),BroadcastStyle.LIGHT,20,14))
-	BroadcastStyle.place(break_panel,hud_root,Vector2(0.5,0.5),Rect2(-330,-194,660,388))
+	BroadcastStyle.place(break_panel,hud_root,Vector2(0.5,0.5),Rect2(-336,-230,672,460))
+	break_panel.z_index = 30
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation",12)
 	break_panel.add_child(body)
@@ -178,7 +180,8 @@ func build_ui() -> void:
 	block_controls.append(detail_panel)
 	pitcher_card.inspect_requested.connect(open_player_detail.bind(true))
 	batter_card.inspect_requested.connect(open_player_detail.bind(false))
-	bench_button = small_button("ベンチ",57,20)
+	bench_button = small_button("ベンチ",68,21)
+	bench_button.custom_minimum_size.x = 88
 	navigation.add_child(bench_button)
 	bench_button.pressed.connect(open_bench)
 	clubhouse = Clubhouse.new()
@@ -186,6 +189,7 @@ func build_ui() -> void:
 	clubhouse.closed.connect(func(): refresh())
 	clubhouse.substitution_requested.connect(commit_substitution)
 	clubhouse.home_requested.connect(exit_to_menu)
+	clubhouse.tactical_requested.connect(apply_bench_tactic)
 	block_controls.append(clubhouse)
 
 func detail_open() -> bool:
@@ -211,7 +215,38 @@ func open_bench() -> void:
 	cancel_inputs()
 	idle_clock = 0.0
 	highlight.dismiss()
-	clubhouse.present_bench(state,user_side)
+	var options := {}
+	if not half_wait and idle_for_action():
+		if batting():
+			options["run"] = run_mode_button.text
+			if state.can_steal(0) or state.can_steal(1) or steal_origin>=0:
+				options["steal"] = steal_button.text
+			if state.bases[2]>=0 and state.outs<2:
+				options["tag"] = tag_button.text
+		elif not auto_defense:
+			options["shift"] = shift_button.text
+			options["throw"] = throw_button.text
+	clubhouse.present_bench(state,user_side,options)
+
+func apply_bench_tactic(action: String) -> void:
+	if not clubhouse.visible or clubhouse.mode!="BENCH":
+		return
+	clubhouse.dismiss()
+	match action:
+		"run": cycle_run_mode()
+		"steal": cycle_steal()
+		"tag": cycle_tag()
+		"shift": cycle_shift()
+		"throw": cycle_throw()
+
+func handle_game_back() -> void:
+	if is_instance_valid(detail_panel) and detail_panel.visible:
+		detail_panel.dismiss()
+	elif is_instance_valid(clubhouse) and clubhouse.visible:
+		if not clubhouse.close_open_selector():
+			clubhouse.dismiss()
+	else:
+		super.handle_game_back()
 
 func commit_substitution(slot: int,id: int,kind: String) -> void:
 	if not clubhouse.visible or clubhouse.mode!="BENCH" or pending or pitch_pending or active_play or replay.active or state.finished:
@@ -260,12 +295,12 @@ func build_tactics() -> void:
 	steal_button = tactical_button("盗塁なし",Vector2(side,1),Rect2(x,-286,227,50),cycle_steal)
 	advance_button = tactical_button("進塁",Vector2(side,1),Rect2(x,-232,227,50),change_run_limit.bind(1))
 	hold_button = tactical_button("止まる",Vector2(side,1),Rect2(x,-286,227,50),change_run_limit.bind(-1))
-	shift_button = tactical_button("守備:通常",Vector2(1,0),Rect2(-172,552,156,55),cycle_shift)
-	throw_button = tactical_button("送球:自動",Vector2(1,0),Rect2(-172,612,156,55),cycle_throw)
+	shift_button = tactical_button("守備:通常",Vector2(1,0),Rect2(-172,594,156,60),cycle_shift)
+	throw_button = tactical_button("送球:自動",Vector2(1,0),Rect2(-172,660,156,60),cycle_throw)
 	tag_button = tactical_button("タッチアップ:自動",Vector2(side,1),Rect2(x,-340,227,50),cycle_tag)
 	return_button = tactical_button("帰塁",Vector2(side,1),Rect2(x,-340,227,50),return_runner)
-	pickoff_button = tactical_button("一塁牽制",Vector2(1,0),Rect2(-172,672,156,55),attempt_pickoff)
-	replay_speed_button = tactical_button("再生 0.72×",Vector2(1,0),Rect2(-204,352,188,54),cycle_replay_speed)
+	pickoff_button = tactical_button("一塁牽制",Vector2(1,0),Rect2(-172,726,156,60),attempt_pickoff)
+	replay_speed_button = tactical_button("再生 0.72×",Vector2(1,0),Rect2(-204,355,188,60),cycle_replay_speed)
 	for b in [run_mode_button,steal_button,advance_button,hold_button,shift_button,throw_button,tag_button,return_button,pickoff_button,replay_speed_button]:
 		b.hide()
 
@@ -415,7 +450,7 @@ func refresh_tactics() -> void:
 	replay_speed_button.visible = replay.active
 	replay_speed_button.text = "再生 %.2f×" % replay.speed
 	if is_instance_valid(bench_button):
-		bench_button.visible = not state.finished and not replay.active and not active_play and not detail_open() and state.roster_mode
+		bench_button.visible = not state.finished and not replay.active and not active_play and not detail_open()
 		bench_button.disabled = pending or pitch_pending or paused_play or detail_open()
 	if field.tag_attempt:
 		advance_button.hide()
@@ -774,7 +809,7 @@ func update_break_board() -> void:
 	inning_board.update_state(state)
 	if state.finished:
 		break_title.text = final_title()
-		break_next.text = "試合終了  /  %d - %d\n安打 %d - %d   失策 %d - %d" % [state.scores[0],state.scores[1],state.hits[0],state.hits[1],state.errors[0],state.errors[1]]
+		break_next.text = "%s   %d  —  %d   %s\n安打 %d - %d   失策 %d - %d" % [Clubs.CLUBS[state.clubs[0]][1],state.scores[0],state.scores[1],Clubs.CLUBS[state.clubs[1]][1],state.hits[0],state.hits[1],state.errors[0],state.errors[1]]
 		break_action.text = "詳細リザルト"
 	else:
 		break_title.text = "INNING BREAK  /  攻守交代"

@@ -12,6 +12,7 @@ signal inspect_requested
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	tooltip_text = "タップして選手能力を表示"
+	focus_mode = Control.FOCUS_NONE
 
 func _gui_input(event: InputEvent) -> void:
 	if (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed):
@@ -46,7 +47,8 @@ func _draw() -> void:
 	draw_style_box(Style.gloss("chip",Rect2(10,10,380,64).size),Rect2(10,10,380,64))
 	var pos := str(profile.get("pos","P" if is_pitcher else "DH"))
 	var color := "pink" if is_pitcher else ("cyan" if pos=="C" else ("green" if pos in ["LF","CF","RF","OF"] else ("purple" if pos=="DH" else "gold")))
-	text_in(order,Rect2(13,12,45,60),39)
+	text_in(order,Rect2(13,10,45,36),31)
+	text_in("#"+str(profile.get("no","—")),Rect2(13,46,45,24),17,Style.LIGHT)
 	draw_style_box(Style.gloss(color,Rect2(62,15,229,53).size),Rect2(62,15,229,53))
 	text_in(str(profile.get("name","")),Rect2(65,16,222,50),37,Color("#30202a"))
 	# No invented player morale: neutral face denotes normal presentation.
