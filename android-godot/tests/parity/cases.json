@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "web_commit": "496de56e013247e0a0bbe33febdc9d37eab91d0f",
+  "android_reference_commit": "7e6fb2fe4be5ebfe8761edabaeff5eb7d408d7f9",
+  "android_quality": 1,
+  "away": "foxes",
+  "home": "owls",
+  "batter_no": 9,
+  "pitcher_no": 18,
+  "weather": "clear",
+  "wind": 0,
+  "closeup": {
+    "distance": 7.6,
+    "height": 2.1,
+    "focus_height": 1.7,
+    "fov": 36
+  },
+  "cases": [
+    {
+      "id": "01-intercontinental-night-bat-r",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "night",
+      "role": "batting",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play"
+    },
+    {
+      "id": "02-intercontinental-night-bat-l",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "night",
+      "role": "batting",
+      "hand": "L",
+      "width": 720,
+      "height": 1472,
+      "view": "play"
+    },
+    {
+      "id": "03-intercontinental-night-pitch",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "night",
+      "role": "pitching",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play"
+    },
+    {
+      "id": "04-intercontinental-day-bat-r",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "day",
+      "role": "batting",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play"
+    },
+    {
+      "id": "05-tokyo-dome-night-bat-r",
+      "web_park": "tokyo-dome",
+      "native_park": 2,
+      "lighting": "night",
+      "role": "batting",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play"
+    },
+    {
+      "id": "06-tokyo-dome-day-pitch",
+      "web_park": "tokyo-dome",
+      "native_park": 2,
+      "lighting": "day",
+      "role": "pitching",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play"
+    },
+    {
+      "id": "07-intercontinental-tall-bat-l",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "night",
+      "role": "batting",
+      "hand": "L",
+      "width": 720,
+      "height": 1600,
+      "view": "play"
+    },
+    {
+      "id": "08-intercontinental-model-batter",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "day",
+      "role": "batting",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "batter"
+    },
+    {
+      "id": "09-intercontinental-model-pitcher",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "day",
+      "role": "pitching",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "pitcher"
+    }
+  ]
+}
