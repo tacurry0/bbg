@@ -620,5 +620,18 @@ func apply_venue_surface(part: MeshInstance3D) -> void:
 			if effective_weather==2:
 				ground.albedo_color = ground.albedo_color.darkened(.18)
 				ground.roughness = .48
-			materials[key] = ground
+			# GLB cannot carry Three.js onBeforeCompile ground shading. Restore
+			# its world-space rake rings on textured clay at standard/high only.
+			# Keep imported albedo, UV transforms and vertex-colored architecture.
+			if clay and not turf and ground.albedo_texture!=null and not ground.vertex_color_use_as_albedo and ground.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED and int(graphics.get("quality",1))>0:
+				var dirt_detail := ShaderMaterial.new()
+				dirt_detail.shader = preload("res://visual/venue_clay.gdshader")
+				dirt_detail.set_shader_parameter("base_map",ground.albedo_texture)
+				dirt_detail.set_shader_parameter("base_color",ground.albedo_color)
+				dirt_detail.set_shader_parameter("uv_scale",Vector2(ground.uv1_scale.x,ground.uv1_scale.y))
+				dirt_detail.set_shader_parameter("uv_offset",Vector2(ground.uv1_offset.x,ground.uv1_offset.y))
+				dirt_detail.set_shader_parameter("wet",effective_weather==2)
+				materials[key] = dirt_detail
+			else:
+				materials[key] = ground
 		part.set_surface_override_material(i,materials[key])

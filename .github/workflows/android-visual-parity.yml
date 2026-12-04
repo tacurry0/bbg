@@ -10,6 +10,9 @@ on:
       - 'android-godot/tools/export_web_visuals.mjs'
       - 'android-godot/tests/mascot_quick_test.gd'
       - 'android-godot/tests/parity/**'
+      - 'android-godot/tests/milestones/**'
+      - 'android-godot/visual/stadium.gd'
+      - 'android-godot/visual/venue_clay.gdshader'
       - '.github/workflows/android-visual-parity.yml'
   workflow_dispatch:
     inputs:
@@ -30,9 +33,13 @@ jobs:
   compare:
     if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[playability-hotfix]')
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.scope) || contains(github.event.head_commit.message, '[stage1-milestone]') && '["core","extended"]' || '["quick"]') }}
     env:
-      NIGHTBALL_PARITY_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.scope || 'quick' }}
+      NIGHTBALL_PARITY_SCOPE: ${{ matrix.scope }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -97,7 +104,7 @@ jobs:
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' /tmp/mascot-quick.log; then exit 1; fi
             grep -q 'NIGHTBALL mascot quick: PASS' /tmp/mascot-quick.log
           fi
-          timeout 900 xvfb-run -a -s "-screen 0 960x1800x24" env LIBGL_ALWAYS_SOFTWARE=1 /tmp/godot/godot --path android-godot --audio-driver Dummy --rendering-method gl_compatibility --resolution 720x1472 --script res://tests/parity/capture_native.gd 2>&1 | tee /tmp/parity-native.log
+          timeout 1800 xvfb-run -a -s "-screen 0 960x1800x24" env LIBGL_ALWAYS_SOFTWARE=1 /tmp/godot/godot --path android-godot --audio-driver Dummy --rendering-method gl_compatibility --resolution 720x1472 --script res://tests/parity/capture_native.gd 2>&1 | tee /tmp/parity-native.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:|^ERROR:' /tmp/parity-native.log; then exit 1; fi
           grep -q 'NIGHTBALL native parity captures: PASS' /tmp/parity-native.log
       - name: Pair screenshots and measured geometry

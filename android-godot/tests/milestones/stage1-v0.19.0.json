@@ -1,0 +1,13 @@
+{
+  "stage": 1,
+  "version": "0.19.0",
+  "baseline": "496de56e013247e0a0bbe33febdc9d37eab91d0f",
+  "required": [
+    "full APK and regression suite",
+    "core 9 renderer comparisons",
+    "extended 18 renderer comparisons",
+    "manual visual review",
+    "Android playability and performance review"
+  ],
+  "status": "candidate; not accepted"
+}

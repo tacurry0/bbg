@@ -96,3 +96,7 @@ v0.18.4 #47357366338 は成功、artifact 15851533686。全9組のcontactsheet�
 夜空の星はほとんど見えず、霧色に近い均一な色。v0.18.5で晴天のみsky fogを除外して再比較する。v0.18.4の特殊モデルプレビューとAPKは処理中。
 
 v0.18.5では実球場観客をbox形状にし、人数/位置/色を維持して12または24三角形/人へ。render-stats.jsonのcrowd_geometryにbodies/heads/trianglesを追加。これは観客本体の形状コスト（描画パス・旗除外）であり、フレーム全体primitive数や実機FPSの測定とは別。v0.18.5画像/CI結果は未確認。
+
+## v0.18.9 quick 4ケースの実画像・計測結果
+
+出典: [#47375867482](https://github.com/tacurry0/bbg/actions/runs/47375867482) artifact 15861971416、contactsheet.png / comparison.md / 両metadata.json。全4組を目視。通常右打者頭幅1.238 / 1.237、画面X .079810 / .208556、縦長左打者頭幅1.238 / 1.138、画面X .889756 / .857197。Androidのbatter_head_in_frameは両playケースfalse（AABB判定であり実シルエットの見切れとは同義ではない）。通常打者接写の顔と文字は判読可能、Webの姿勢・書体・陰影と差。もちにゃみのsculpt幅3.574 / 3.386、高さ3.119 / 2.995。土の模様差はGLBでWebのonBeforeCompile効果が消えるため、v0.19.0で限定的に移植。v0.19.0は完了候補、全回帰/基本9/特殊18/APK/実機は未確認。

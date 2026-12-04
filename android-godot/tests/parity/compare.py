@@ -18,8 +18,8 @@ report=["# 1-01 actual renderer comparison","",
         "Matched dimensions, selected players and resolved Web uniform colors on the human rig; mascot cases separately verify the actual active sculpt. Native lettering, pose and shading still differ.",
         "The native build uses generated Web venue geometry if present; compare source_geometry and lighting_effective in metadata.",
         "No automated aesthetic score: inspect the paired images.","",
-        "| Case | Web / Android head width (batter) | Web / Android head height (batter) | Web / Android head center Y (batter) |",
-        "|---|---:|---:|---:|"]
+        "| Case | Web / Android head width (batter) | Web / Android head height (batter) | Web / Android world Y | Web / Android screen X | Native head fits |",
+        "|---|---:|---:|---:|---:|---|"]
 thumbs=[]
 # Fixed patches in three matched play views. These are diagnostic RGB
 # medians, not an automatic aesthetic score or pixel-perfect requirement.
@@ -69,7 +69,9 @@ for c in spec["cases"]:
                 values.append(tuple(int(v) for v in ImageStat.Stat(crop).median))
             patch_rows.append(f"| {k} | {name} | {values[0]} | {values[1]} |")
     wb,nb=w["batter"],n["batter"]
-    report.append(f'| {k} | {wb["head_size"][0]:.3f} / {nb["head_size"][0]:.3f} | {wb["head_size"][1]:.3f} / {nb["head_size"][1]:.3f} | {wb["head_center"][1]:.3f} / {nb["head_center"][1]:.3f} |')
+    fit=n.get("batter_head_in_frame")
+    fit_label="yes" if fit is True else ("review" if fit is False else "n/a")
+    report.append(f'| {k} | {wb["head_size"][0]:.3f} / {nb["head_size"][0]:.3f} | {wb["head_size"][1]:.3f} / {nb["head_size"][1]:.3f} | {wb["head_center"][1]:.3f} / {nb["head_center"][1]:.3f} | {wb["head_uv"][0]:.3f} / {nb["head_uv"][0]:.3f} | {fit_label} |')
 sheet=Image.new("RGB",(3*520,((len(thumbs)+2)//3)*580),"#152339")
 for i,im in enumerate(thumbs):
     sheet.paste(im,((i%3)*520,(i//3)*580))
