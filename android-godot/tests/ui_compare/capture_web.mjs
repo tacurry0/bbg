@@ -1,0 +1,45 @@
+// Capture actual pinned Web app UI through its normal click handlers.
+import {chromium} from 'playwright';
+import {createServer} from 'node:http';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {resolve,sep,extname} from 'node:path';
+const dist=resolve(process.argv[2]),out=resolve(process.argv[3]);
+await mkdir(out,{recursive:true});
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.mp4':'video/mp4','.woff2':'font/woff2'};
+const server=createServer(async(req,res)=>{
+ const pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
+ const f=resolve(dist,'.'+(pathname==='/'?'/index.html':pathname));
+ if(!f.startsWith(dist+sep)){res.writeHead(403).end();return;}
+ try{const b=await readFile(f);res.writeHead(200,{'Content-Type':mime[extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(b);}catch{res.writeHead(404).end();}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const url='http://127.0.0.1:'+server.address().port;
+let browser;
+const rows=[];
+try{
+ browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage','--no-sandbox','--enable-unsafe-swiftshader']});
+ for(const [name,selectors,proof] of [
+  ['home',[],'#home'],
+  ['match-setup',['[data-mode="match"]'],'.pf-matchup'],
+  ['team-selection',['[data-mode="match"]','[data-ui-team-side="home"]'],'.pf-team-tile'],
+  ['park-selection',['[data-mode="match"]','[data-action="ui-park-open"]'],'.pf-park-grid'],
+  ['lineup',['[data-mode="match"]','[data-action="match-lineup"]'],'.squad-board'],
+  ['control-settings',['#menu-settings'],'.settings-page']
+ ]){
+  const context=await browser.newContext({viewport:{width:390,height:797},deviceScaleFactor:720/390,isMobile:true,hasTouch:true,serviceWorkers:'block',locale:'ja-JP'});
+  const page=await context.newPage();
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',route=>new URL(route.request().url()).origin===url?route.continue():route.abort());
+  try{
+   await page.goto(url+'/',{waitUntil:'load',timeout:60000});
+   for(const selector of selectors)await page.locator(selector).first().click({timeout:15000});
+   await page.locator(proof).first().waitFor({state:'visible',timeout:15000});
+   await page.evaluate(()=>document.fonts.ready);
+   await page.screenshot({path:resolve(out,name+'.png'),animations:'disabled'});
+   rows.push({name,ok:true,errors});
+  }catch(e){rows.push({name,ok:false,error:String(e),errors});}
+  finally{await context.close();}
+ }
+}finally{await browser?.close();server.close();await writeFile(resolve(out,'metadata.json'),JSON.stringify({baseline:'496de56e013247e0a0bbe33febdc9d37eab91d0f',cases:rows},null,2));}
+if(rows.length!==6||rows.some(x=>!x.ok)){console.error(rows);process.exitCode=1;}
