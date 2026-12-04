@@ -18,6 +18,16 @@ var home_nav: HBoxContainer
 var home_back_policy: bool = true
 var momonga: TextureRect
 var reaction_index := 0
+var home_movies: Array[VideoStreamPlayer] = []
+var hero_movie: VideoStreamPlayer
+var movie_clock: float = 0.0
+var park_filter: int = 0
+var park_query: String = ""
+var park_grid: GridContainer
+var park_count: Label
+var roster_swap_slot: int = -1
+var roster_swap_pitching: bool = false
+var roster_slot_buttons: Array[Button] = []
 var reaction_tween: Tween
 var notice_index := 0
 var notice_button: Button
@@ -132,6 +142,7 @@ func build_home() -> void:
 	hero.clip_contents = true
 	column.add_child(hero)
 	hero_art = MenuUI.art(HERO,hero)
+	hero_movie = add_home_movie(hero,"hero")
 	var shade := ColorRect.new()
 	shade.color = Color("#04295444")
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -172,8 +183,12 @@ func build_home() -> void:
 	primary_grid.add_theme_constant_override("h_separation",10)
 	primary_grid.add_theme_constant_override("v_separation",10)
 	column.add_child(primary_grid)
-	primary_grid.add_child(MenuUI.mode_card("対戦","CPU戦",MATCH_ART,open_match_setup))
-	primary_grid.add_child(MenuUI.mode_card("ペナントレース","シーズン",SEASON_ART,open_season))
+	var match_card := MenuUI.mode_card("対戦","CPU戦",MATCH_ART,open_match_setup)
+	primary_grid.add_child(match_card)
+	add_home_movie(match_card,"match",1)
+	var season_card := MenuUI.mode_card("ペナントレース","シーズン",SEASON_ART,open_season)
+	primary_grid.add_child(season_card)
+	add_home_movie(season_card,"season",1)
 	primary_grid.add_child(MenuUI.mode_card("オンライン対戦","未移植",ONLINE_ART,Callable(),false))
 	primary_grid.add_child(MenuUI.mode_card("選手キャリア","未移植",CAREER_ART,Callable(),false))
 	var training := section(column,"練習・カスタム")
@@ -212,6 +227,62 @@ func build_home() -> void:
 		b.custom_minimum_size.y = 88
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		home_nav.add_child(b)
+
+# Only one visible movie decodes at once. Other cards keep their original
+# posters. No extra video plugin or sound track is required.
+func add_home_movie(parent: Control,key: String,child_index: int = -1) -> VideoStreamPlayer:
+	var path := "res://assets/menu/motion-"+key+".ogv"
+	if not ResourceLoader.exists(path):
+		return null
+	var stream := load(path) as VideoStream
+	if stream==null:
+		return null
+	var video := VideoStreamPlayer.new()
+	video.stream = stream
+	video.expand = true
+	video.loop = true
+	video.volume_db = -80
+	video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(video)
+	video.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if child_index>=0:
+		parent.move_child(video,child_index)
+		video.offset_left = 5
+		video.offset_right = -5
+		video.offset_top = 5
+		video.offset_bottom = -5
+	video.hide()
+	home_movies.append(video)
+	return video
+
+func _process(delta: float) -> void:
+	movie_clock += delta
+	if movie_clock<.30:
+		return
+	movie_clock = 0
+	update_home_movies()
+
+func update_home_movies() -> void:
+	if not is_instance_valid(home_scroll):
+		return
+	var chosen: VideoStreamPlayer
+	if pages.is_empty() and not is_instance_valid(graphics_dialog):
+		var area := home_scroll.get_global_rect()
+		for movie in home_movies:
+			if not is_instance_valid(movie):
+				continue
+			var rect := movie.get_global_rect()
+			if rect.size.y>0 and area.intersection(rect).size.y>=rect.size.y*.65:
+				chosen = movie
+				break
+	for movie in home_movies:
+		if movie==chosen:
+			movie.show()
+			if not movie.is_playing():
+				movie.play()
+		else:
+			movie.stop()
+			movie.hide()
 
 func refresh_continue() -> void:
 	continuation.disabled = existing==null
@@ -253,6 +324,7 @@ func push_page(page: MenuPage) -> void:
 	get_tree().quit_on_go_back = false
 	page.show()
 	move_child(page,get_child_count()-1)
+	update_home_movies()
 
 func close_page() -> void:
 	if pages.is_empty():
@@ -271,6 +343,7 @@ func close_page() -> void:
 		pages.back().show()
 	refresh_team_cards()
 	refresh_park_summary()
+	update_home_movies()
 	restore_menu_back.call_deferred()
 
 func restore_menu_back() -> void:
@@ -396,13 +469,66 @@ func refresh_park_summary() -> void:
 
 func open_park_picker() -> void:
 	var page := make_page("球場選択")
-	page.body.add_child(MenuUI.line("球場を選ぶと詳細を表示します。",22))
-	var current := int(GraphicsSettings.read()["park"])
-	var names := GraphicsSettings.ParkCatalog.names()
-	for i in range(names.size()):
-		var b := MenuUI.button(names[i]+("  /  選択中" if i==current else "")+"  ›",open_park_detail.bind(i),24,true)
-		page.body.add_child(b)
+	park_filter = 0
+	park_query = ""
+	var filters := OptionButton.new()
+	filters.custom_minimum_size.y = 72
+	for title in Catalog.REGIONS:
+		filters.add_item(title)
+	page.body.add_child(filters)
+	var search := LineEdit.new()
+	search.placeholder_text = "球場名・IDで検索"
+	search.custom_minimum_size.y = 72
+	page.body.add_child(search)
+	park_count = MenuUI.line("",21)
+	page.body.add_child(park_count)
+	park_grid = GridContainer.new()
+	park_grid.columns = 2
+	park_grid.add_theme_constant_override("h_separation",8)
+	park_grid.add_theme_constant_override("v_separation",8)
+	page.body.add_child(park_grid)
+	filters.item_selected.connect(func(i: int): park_filter=i; render_park_grid())
+	search.text_changed.connect(func(value: String): park_query=value; render_park_grid())
+	render_park_grid()
 	push_page(page)
+
+func render_park_grid() -> void:
+	if not is_instance_valid(park_grid):
+		return
+	for node in park_grid.get_children():
+		park_grid.remove_child(node)
+		node.queue_free()
+	var current := int(GraphicsSettings.read()["park"])
+	var ids := Catalog.filtered(park_filter,park_query)
+	park_count.text = "%d / %d 球場" % [ids.size(),Catalog.PARKS.size()]
+	for i in ids:
+		var b := MenuUI.button("",open_park_detail.bind(i),23,true)
+		b.custom_minimum_size.y = 180
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var content := VBoxContainer.new()
+		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(content)
+		content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		content.offset_left = 8
+		content.offset_right = -8
+		content.offset_top = 8
+		content.offset_bottom = -8
+		var data := Catalog.metadata(i)
+		var image := MenuUI.park_preview(data)
+		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		image.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		image.custom_minimum_size.y = 95
+		content.add_child(image)
+		var name_label := MenuUI.line(Catalog.names()[i]+("  ✓" if i==current else ""),21)
+		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		name_label.max_lines_visible = 2
+		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		content.add_child(name_label)
+		if i==current:
+			MenuUI.club_skin(b,Color("#0b79be"),true)
+		park_grid.add_child(b)
+	if ids.is_empty():
+		park_grid.add_child(MenuUI.line("該当する球場がありません",22))
 
 func open_park_detail(index: int) -> void:
 	var data: Dictionary = Catalog.metadata(index)
@@ -777,6 +903,7 @@ func open_roster() -> void:
 		return
 	sync_roster_draft()
 	roster_dialog = make_page("選手・試合オーダー")
+	roster_swap_slot = -1
 	var body: VBoxContainer = roster_dialog.body
 	var selector := OptionButton.new()
 	selector.fit_to_longest_item = false
@@ -785,14 +912,14 @@ func open_roster() -> void:
 	selector.select(roster_side)
 	selector.custom_minimum_size.y = 72
 	body.add_child(selector)
-	body.add_child(MenuUI.line("球団別オーダーを端末に保存。重複選択は入れ替え。守備位置は自動割当。",21))
+	body.add_child(MenuUI.line("打順ボタンを2つタップすると交換。選手名から変更、詳細から能力を確認。守備位置は自動割当。",21))
 	roster_status = MenuUI.line("変更はその都度保存されます。",20)
 	body.add_child(roster_status)
 	roster_content = VBoxContainer.new()
 	roster_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	roster_content.add_theme_constant_override("separation",10)
 	body.add_child(roster_content)
-	selector.item_selected.connect(func(i: int): roster_side=i; render_roster())
+	selector.item_selected.connect(func(i: int): roster_side=i; roster_swap_slot=-1; render_roster())
 	render_roster()
 	push_page(roster_dialog)
 
@@ -802,6 +929,7 @@ func render_roster() -> void:
 	for child in roster_content.get_children():
 		roster_content.remove_child(child)
 		child.queue_free()
+	roster_slot_buttons.clear()
 	var club := draft_clubs[roster_side]
 	var heading := label("打順  /  野手16人から9人選択",25)
 	heading.add_theme_color_override("font_color",Color("#176ca8"))
@@ -826,8 +954,12 @@ func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 	card.add_child(card_body)
 	var row := HBoxContainer.new()
 	card_body.add_child(row)
-	var slot_label := label(str(slot+1)+"番" if not pitching else ["先発","救援1","救援2"][slot],22)
-	slot_label.custom_minimum_size.x = 86
+	var slot_label := MenuUI.button(str(slot+1)+"番" if not pitching else ["先発","救援1","救援2"][slot],roster_swap.bind(slot,pitching),21,true)
+	slot_label.custom_minimum_size.x = 90
+	slot_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	if roster_swap_slot==slot and roster_swap_pitching==pitching:
+		MenuUI.primary(slot_label)
+	roster_slot_buttons.append(slot_label)
 	row.add_child(slot_label)
 	var choice := OptionButton.new()
 	choice.fit_to_longest_item = false
@@ -839,6 +971,9 @@ func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 	choice.select(int(order[slot]))
 	row.add_child(choice)
 	var selected: Dictionary = players[int(order[slot])]
+	var detail := MenuUI.button("詳細",open_roster_detail.bind(selected,pitching),20,true)
+	detail.custom_minimum_size = Vector2(92,68)
+	row.add_child(detail)
 	var info := label(Rosters.summary(selected,pitching),21)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -857,6 +992,7 @@ func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 		details.add_theme_color_override("font_color",Color("#53718a"))
 		card_body.add_child(details)
 	choice.item_selected.connect(func(i: int):
+		roster_swap_slot = -1
 		var old := int(order[slot])
 		var conflict := order.find(i)
 		if conflict >= 0 and conflict != slot:
@@ -871,3 +1007,52 @@ func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 			roster_status.text = "オーダーを保存しました"
 		call_deferred("render_roster")
 	)
+
+func roster_swap(slot: int,pitching: bool) -> void:
+	if roster_swap_slot<0 or roster_swap_pitching!=pitching:
+		roster_swap_slot = slot
+		roster_swap_pitching = pitching
+		roster_status.text = "交換先の枠をタップ"
+		render_roster()
+		return
+	var previous := roster_swap_slot
+	roster_swap_slot = -1
+	if previous==slot:
+		roster_status.text = "交換をキャンセルしました"
+		render_roster()
+		return
+	var order: Array = draft_pitching[roster_side] if pitching else draft_batting[roster_side]
+	var value: int = int(order[previous])
+	order[previous] = order[slot]
+	order[slot] = value
+	if not LineupStore.save_order(draft_clubs[roster_side],draft_batting[roster_side],draft_pitching[roster_side]):
+		order[slot] = order[previous]
+		order[previous] = value
+		roster_status.text = "保存できませんでした。交換を取り消しました。"
+	else:
+		roster_status.text = "2選手の順番を交換しました"
+	render_roster()
+
+func open_roster_detail(profile: Dictionary,pitching: bool) -> void:
+	var page := make_page("選手詳細")
+	page.body.add_child(MenuUI.line("#%d  %s" % [profile["no"],profile["name"]],32))
+	page.body.add_child(MenuUI.line(str(profile["pos"])+" / "+("左" if profile["hand"]=="L" else "右")+("投" if pitching else "打"),23))
+	var entries: Array = [["制球","control"],["スタミナ","stamina"],["変化量","movement"]] if pitching else [["ミート","contact"],["パワー","power"],["走力","run"],["守備","field"],["肩力","arm"]]
+	for entry in entries:
+		var value := int(profile.get(entry[1],65))
+		var estimated: bool = entry[1] in profile.get("estimates",[])
+		page.body.add_child(MenuUI.line("%s  %s %d%s" % [entry[0],Rosters.grade(value),value," ※" if estimated else ""],24))
+		var bar := ProgressBar.new()
+		bar.max_value = 100
+		bar.value = value
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 22
+		page.body.add_child(bar)
+	if pitching:
+		for kind in Rosters.pitches(profile):
+			var spec := Rosters.pitch_spec(profile,kind)
+			page.body.add_child(MenuUI.line("%s  %.0f km/h" % [kind,float(spec["speed"])],22))
+	else:
+		page.body.add_child(MenuUI.line("守備適性: "+", ".join(PackedStringArray(profile.get("positions",[profile["pos"]]))),22))
+	page.body.add_child(MenuUI.line("ゲーム内固定能力。※は推定値。実際の現時点の登録・能力ではありません。",19))
+	push_page(page)

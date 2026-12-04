@@ -1,6 +1,6 @@
 extends SceneTree
 const State = preload("res://engine/match_state.gd")
-const Panel = preload("res://ui/clubhouse_panel.gd")
+const ClubhouseUI = preload("res://ui/clubhouse_panel.gd")
 var failed := false
 func _initialize() -> void:
 	call_deferred("run")
@@ -14,7 +14,7 @@ func settle() -> void:
 func run() -> void:
 	var state := State.new(3,3)
 	state.roster_mode = true
-	var panel := Panel.new()
+	var panel := ClubhouseUI.new()
 	root.add_child(panel)
 	await settle()
 	for dimensions in [Vector2i(640,1136),Vector2i(780,1690),Vector2i(824,1800)]:
