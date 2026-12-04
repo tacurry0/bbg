@@ -18,7 +18,6 @@ var cpu_will_swing: bool = false
 var cpu_aim := Vector2.ZERO
 var cpu_swing_z: float = 0.0
 var role_label: Label
-var home_button: Button
 var runner_model: Node3D
 var base_models: Array[Node3D] = []
 var save_failed: bool = false
@@ -44,6 +43,7 @@ func _ready() -> void:
 	status.text = "RESUMED  /  %s" % state.last_event if state.pitches > 0 else "PLAY BALL"
 	if state.finished:
 		show_final()
+	RenderingServer.set_default_clear_color(Color("#9abdd4"))
 
 func batting() -> bool:
 	return state.half == user_side
@@ -53,12 +53,8 @@ func build_ui() -> void:
 	var top := status.get_parent()
 	role_label = label("", 23)
 	top.add_child(role_label)
-	home_button = button("MENU  /  SAVE")
-	home_button.custom_minimum_size.y = 55
-	top.add_child(home_button)
-	home_button.pressed.connect(exit_to_menu)
-	# Keep the state transitions explicit; do not let a menu tap also pitch.
-	home_button.focus_mode = Control.FOCUS_NONE
+	top.move_child(role_label, home_button.get_index())
+	home_button.text = "MENU  /  SAVE"
 
 func reset_field() -> void:
 	field.reset()
@@ -234,9 +230,9 @@ func _physics_process(delta: float) -> void:
 	elif active_play:
 		if not field.possession and sim.phase == "hit":
 			sim.step(delta)
-		var outcome := field.update(sim, delta)
+		var outcome: String = field.update(sim, delta)
 		update_runners(delta)
-		var p := field.throw_pos if field.possession else sim.position
+		var p: Vector3 = field.throw_pos if field.possession else sim.position
 		ball.position = p
 		var point := Vector3(p.x, maxf(0.5, p.y), p.z)
 		var desired := point + Vector3(0, 10.5, -18)
