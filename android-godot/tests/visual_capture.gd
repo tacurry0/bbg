@@ -6,6 +6,7 @@ const Graphics = preload("res://visual/graphics_settings.gd")
 const Athlete = preload("res://visual/athlete.gd")
 const ReplayTape = preload("res://visual/replay_tape.gd")
 var errors: int = 0
+var render_stats: Array = []
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -111,6 +112,7 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 				child.hide()
 		await process_frame
 		await RenderingServer.frame_post_draw
+	render_stats.append({"file":file_name,"quality":quality,"park":park,"lighting":lighting,"weather":weather,"draw_calls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),"objects":int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),"primitives":int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),"static_memory_bytes":int(Performance.get_monitor(Performance.MEMORY_STATIC))})
 	var img := root.get_texture().get_image()
 	if img == null or img.is_empty() or img.save_png(OUTPUT + "/" + file_name) != OK:
 		errors += 1
@@ -163,6 +165,15 @@ func run() -> void:
 		await capture("res://scenes/practice.tscn","stage1-mascot-%d.png" % appearance,true,false,1,"",0.0,false,false,"",1,1,0,appearance)
 	for i in range(Graphics.ParkCatalog.PARKS.size()-8,Graphics.ParkCatalog.PARKS.size()):
 		await capture("res://scenes/match.tscn","stage1-park-%s.png" % Graphics.ParkCatalog.id(i),false,false,i,"",0.0,false,false,"",1,1)
+	for quality in range(3):
+		await capture("res://scenes/match.tscn","stage1-quality-%d-open.png" % quality,false,false,1,"",0.0,false,false,"",quality,1)
+		await capture("res://scenes/match.tscn","stage1-quality-%d-dome.png" % quality,false,false,2,"",0.0,false,false,"",quality,0)
+	var stats := FileAccess.open(OUTPUT+"/render-stats.json",FileAccess.WRITE)
+	if stats==null:
+		errors += 1
+	else:
+		stats.store_string(JSON.stringify({"renderer":"desktop GL compatibility; not Android FPS","cases":render_stats},"  "))
+		stats.close()
 	Graphics.override_options.clear()
 	print("NIGHTBALL screenshots: ", "PASS" if errors == 0 else "FAIL")
 	quit(1 if errors else 0)
