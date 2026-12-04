@@ -10,6 +10,7 @@ var clock: float = 0.0
 var sample_clock: float = 0.0
 var playhead: float = 0.0
 var speed: float = 0.72
+var alternate_angle: bool = false
 var restore_frame: Dictionary = {}
 
 func begin() -> void:
@@ -48,6 +49,7 @@ func start(ball: Node3D, cam: Camera3D, actors: Array[Node3D]) -> bool:
 	active = true
 	playhead = 0
 	speed = 0.72
+	alternate_angle = false
 	return true
 
 func apply_pair(a: Dictionary, b: Dictionary, u: float, ball: Node3D, cam: Camera3D, actors: Array[Node3D]) -> void:
@@ -70,6 +72,30 @@ func apply_pair(a: Dictionary, b: Dictionary, u: float, ball: Node3D, cam: Camer
 		actor.pose(str(pa["mode"]), lerpf(float(pa["time"]), float(pb["time"]), u) if pa["mode"] == pb["mode"] else float(pa["time"]))
 		actor.face(str(pa["face"]))
 
+static func replay_shot(batter_position: Vector3, ball_position: Vector3, recorded: Transform3D, recorded_fov: float, t: float) -> Dictionary:
+	var sign_f := 1.0 if batter_position.x>=0.0 else -1.0
+	var pos: Vector3
+	var focus: Vector3
+	var zoom: float
+	if recorded.origin.z < -5.0:
+		# Dugout side view: the mound and the actual batter are in frame together.
+		pos = Vector3(sign_f*8.4,3.6,-3.0)
+		focus = Vector3(0,1.25,5.4)
+		zoom = 55.0
+	else:
+		# Elevated view of the recorded hit or throw. No synthetic ball trajectory.
+		var depth := clampf(ball_position.z,0.0,130.0)
+		var altitude := clampf(15.0+depth*0.09+maxf(0.0,ball_position.y)*0.35,15.0,42.0)
+		pos = Vector3(ball_position.x-sign_f*(12.0+depth*0.05),altitude,ball_position.z-15.0-depth*0.07)
+		focus = ball_position+Vector3(0,0,1.8)
+		zoom = 58.0
+	var direction := focus-pos
+	if not direction.is_finite() or direction.length_squared()<0.01:
+		return {"transform":recorded,"fov":recorded_fov}
+	var desired := Transform3D(Basis.looking_at(direction,Vector3.UP),pos)
+	var blend := smoothstep(0.0,0.24,t)
+	return {"transform":recorded.interpolate_with(desired,blend),"fov":lerpf(recorded_fov,zoom,blend)}
+
 func tick(dt: float, ball: Node3D, cam: Camera3D, actors: Array[Node3D]) -> bool:
 	if not active:
 		return false
@@ -88,7 +114,11 @@ func tick(dt: float, ball: Node3D, cam: Camera3D, actors: Array[Node3D]) -> bool
 	var a: Dictionary = frames[low]
 	var b: Dictionary = frames[high]
 	var u := clampf((playhead - float(a["t"])) / maxf(0.0001, float(b["t"]) - float(a["t"])), 0, 1)
-	apply_pair(a, b, u, ball, cam, actors)
+	apply_pair(a,b,u,ball,cam,actors)
+	if alternate_angle and actors.size()>8:
+		var shot := replay_shot(actors[8].position,ball.position,cam.transform,cam.fov,playhead)
+		cam.transform = shot["transform"]
+		cam.fov = float(shot["fov"])
 	return true
 
 func stop(ball: Node3D, cam: Camera3D, actors: Array[Node3D]) -> void:

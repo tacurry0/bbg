@@ -9,6 +9,8 @@ var cheer: AudioStreamPlayer
 var bed: AudioStreamPlayer
 var variant: int = 0
 var enabled: bool = true
+var tension: float = 0.0
+var swell: float = 0.0
 
 func _ready() -> void:
 	fx = AudioStreamPlayer.new()
@@ -24,6 +26,7 @@ func _ready() -> void:
 	loop.loop = true
 	bed.stream = loop
 	bed.volume_db = -26
+	set_process(true)
 	if DisplayServer.get_name() != "headless":
 		bed.play()
 
@@ -35,6 +38,15 @@ func set_enabled(value: bool) -> void:
 		bed.stop()
 	elif not bed.playing and DisplayServer.get_name() != "headless":
 		bed.play()
+
+func set_tension(value: float) -> void:
+	tension = clampf(value,0.0,1.0)
+
+func _process(delta: float) -> void:
+	swell = maxf(0.0,swell-delta)
+	if enabled and is_instance_valid(bed):
+		var desired := -28.0+5.0*tension+3.0*minf(swell,1.0)
+		bed.volume_db = lerpf(bed.volume_db,desired,1.0-exp(-delta*2.2))
 
 func cue(event: String) -> void:
 	if not enabled or DisplayServer.get_name() == "headless":
@@ -56,7 +68,10 @@ func cue(event: String) -> void:
 			fx.stream = MITT[variant]
 		"miss":
 			fx.stream = SWISH
-		"cheer":
+		"cheer", "home_run":
+			swell = 2.2 if event=="home_run" else 1.3
+			cheer.volume_db = -9 if event=="home_run" else -15
+			cheer.pitch_scale = 1.0
 			cheer.play()
 			return
 		_:

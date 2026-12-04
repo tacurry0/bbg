@@ -26,4 +26,6 @@ static func save(options: Dictionary) -> bool:
 static func apply(view: Viewport, options: Dictionary) -> void:
 	var quality := int(options["quality"])
 	view.msaa_3d = Viewport.MSAA_DISABLED if quality == 0 else (Viewport.MSAA_2X if quality == 1 else Viewport.MSAA_4X)
+	# Bilinear 3D resolution only; native HUD and input coordinates stay full-resolution.
+	view.scaling_3d_scale = 0.80 if quality==0 else 1.0
 	Engine.max_fps = int(options["fps"])

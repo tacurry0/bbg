@@ -55,6 +55,8 @@ var handedness: String = "R"
 var motion_style: int = 0
 var jersey_material: StandardMaterial3D
 var kit_key: String = ""
+var visual_quality: int = 1
+var face_material: StandardMaterial3D
 static var stripe_textures: Dictionary = {}
 var helmet_material: StandardMaterial3D
 
@@ -94,6 +96,17 @@ static func head_sphere() -> SphereMesh:
 		meshes["head"] = m
 	return meshes["head"]
 
+static func distant_sphere(quality: int, large: bool) -> SphereMesh:
+	var key := "lod:%d:%s" % [quality,str(large)]
+	if not meshes.has(key):
+		var m := SphereMesh.new()
+		m.radius = 0.5
+		m.height = 1.0
+		m.radial_segments = (16 if large else 12) if quality==0 else (24 if large else 16)
+		m.rings = (10 if large else 8) if quality==0 else (16 if large else 10)
+		meshes[key] = m
+	return meshes[key]
+
 static func cylinder(top: float, bottom: float) -> CylinderMesh:
 	var key := str(top) + ":" + str(bottom)
 	if not meshes.has(key):
@@ -108,12 +121,17 @@ static func cylinder(top: float, bottom: float) -> CylinderMesh:
 func shape(parent: Node3D, mesh: Mesh, p: Vector3, material: StandardMaterial3D, detail: bool = false) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
 	n.mesh = mesh
+	if role=="fielder" and visual_quality<2:
+		if mesh==unit_sphere():
+			n.mesh = distant_sphere(visual_quality,false)
+		elif mesh==head_sphere():
+			n.mesh = distant_sphere(visual_quality,true)
 	n.material_override = material
 	parent.add_child(n)
 	n.position = p
 	if detail:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		n.visibility_range_end = 35.0
+		n.visibility_range_end = 25.0 if visual_quality==0 else (35.0 if visual_quality==1 else 48.0)
 	return n
 
 func oval(parent: Node3D, p: Vector3, dimensions: Vector3, material: StandardMaterial3D, detail: bool = false) -> MeshInstance3D:
@@ -165,18 +183,20 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	player_no = no
 	var skin_options: Array[Color] = [Color("#e0ae8d"), Color("#d3a383"), Color("#ba896a"), Color("#b78367")]
 	skin = skin_options[posmod(no, skin_options.size())]
-	var skin_mat := surface(skin.lightened(0.055), 0.82).duplicate() as StandardMaterial3D
+	var skin_mat := surface(skin.lightened(0.10),0.84).duplicate() as StandardMaterial3D
+	face_material = skin_mat
 	# A little fill on skin only keeps faces readable under the visor.
 	skin_mat.emission_enabled = true
 	skin_mat.emission = skin
-	skin_mat.emission_energy_multiplier = 0.085
+	skin_mat.emission_energy_multiplier = 0.13
 	pants_material = surface(PANTS,0.92).duplicate() as StandardMaterial3D
 	var pants_mat := pants_material
 	var shoe_mat := surface(INK, 0.52)
 	var dark := surface(FACE_INK, 0.37)
-	jersey_material = surface(team, 0.88).duplicate() as StandardMaterial3D
+	jersey_material = surface(team,0.91).duplicate() as StandardMaterial3D
+	jersey_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sleeve_material = surface(team,0.88).duplicate() as StandardMaterial3D
-	helmet_material = surface(team.darkened(0.16), 0.32 if role in ["batter", "runner", "catcher"] else 0.81).duplicate() as StandardMaterial3D
+	helmet_material = surface(team.darkened(0.16), 0.40 if role in ["batter", "runner", "catcher"] else 0.85).duplicate() as StandardMaterial3D
 	helmet_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	uniform_trim = surface(team.lightened(0.20),0.72).duplicate() as StandardMaterial3D
 	build_contact_shadow()
@@ -201,10 +221,10 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 		var eye := pivot(head, Vector3(sign_f * 0.171, -0.008, 0.449))
 		eyes.append(eye)
 		eye.rotation.y = sign_f*0.22
-		oval(eye, Vector3.ZERO, Vector3(0.145, 0.172, 0.061), dark, true)
+		oval(eye, Vector3.ZERO, Vector3(0.153,0.181,0.062), dark, true)
 		oval(eye, Vector3(-0.025, 0.038, 0.032), Vector3(0.044, 0.050, 0.015), surface(Color("#fff9ef"), 0.45), true)
 		oval(eye, Vector3(0.026, -0.034, 0.032), Vector3(0.015, 0.018, 0.011), surface(Color.WHITE), true)
-		var cheek := oval(head, Vector3(sign_f * 0.255, -0.133, 0.397), Vector3(0.18, 0.060, 0.023), surface(BLUSH, 0.95), true)
+		var cheek := oval(head, Vector3(sign_f * 0.255, -0.133, 0.397), Vector3(0.16,0.052,0.022),surface(skin.lerp(BLUSH,0.52),0.95), true)
 		cheek.rotation.y = sign_f * 0.50
 		var brow := oval(head, Vector3(sign_f * 0.171, 0.114, 0.446), Vector3(0.115, 0.025, 0.029), dark, true)
 		brows.append(brow)
@@ -230,7 +250,7 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 			oval(head,Vector3(sign_f*0.568,-0.045,0.075),Vector3(0.025,0.085,0.10),surface(Color("#26313e"),0.56),true)
 	else:
 		oval(head,Vector3(0,0.485,0),Vector3(0.085,0.040,0.085),helmet_material,true)
-	cap_logo = face_label(head,"N",Vector3(0,0.265,0.489),0.0040)
+	cap_logo = face_label(head,"N",Vector3(0,0.28,0.472),0.0038)
 	number = face_label(torso,"%02d" % player_no,Vector3(0,0.267,-0.259),0.0056,true)
 	chest_mark = face_label(torso,"NIGHT",Vector3(0,0.367,0.281),0.0018)
 	front_number = face_label(torso,"%02d" % player_no,Vector3(0.105,0.203,0.264),0.0026)

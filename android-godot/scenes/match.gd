@@ -178,7 +178,9 @@ func build_ui() -> void:
 	block_controls.append(detail_panel)
 	pitcher_card.inspect_requested.connect(open_player_detail.bind(true))
 	batter_card.inspect_requested.connect(open_player_detail.bind(false))
-	bench_button = tactical_button("ベンチ",Vector2(0,0),Rect2(16,382,152,55),open_bench)
+	bench_button = small_button("ベンチ",57,20)
+	navigation.add_child(bench_button)
+	bench_button.pressed.connect(open_bench)
 	clubhouse = Clubhouse.new()
 	hud_root.add_child(clubhouse)
 	clubhouse.closed.connect(func(): refresh())
@@ -200,6 +202,7 @@ func open_player_detail(pitching: bool) -> void:
 	var game_line := "今試合  %s回  %d球  奪三振%d" % [BoxScore.innings(int(row["outs"])),row["pitches"],row["k"]] if pitching else "今試合  %d打数%d安打  %d本  %d打点" % [row["ab"],row["h"],row["hr"],row["rbi"]]
 	if state.stats_from_pitch>0:
 		game_line = "更新後の記録  "+game_line
+	highlight.dismiss()
 	detail_panel.present(profile,pitching,state.roster_mode,current_fatigue(side) if pitching else 0.0,game_line)
 
 func open_bench() -> void:
@@ -207,6 +210,7 @@ func open_bench() -> void:
 		return
 	cancel_inputs()
 	idle_clock = 0.0
+	highlight.dismiss()
 	clubhouse.present_bench(state,user_side)
 
 func commit_substitution(slot: int,id: int,kind: String) -> void:
@@ -529,7 +533,10 @@ func start() -> void:
 	var pa_key := "%d:%d:%d:%d" % [state.inning,state.half,state.lineup[state.half],state.batter_id(state.half,state.lineup[state.half])]
 	if announced_pa!=pa_key and state.balls==0 and state.strikes==0:
 		announced_pa = pa_key
-		flash("%d番  %s" % [state.lineup[state.half]+1,active_batter["name"]],false)
+		var batter_number := state.lineup[state.half]+1
+		highlight.present("INTRO","%d番  %s" % [batter_number,active_batter["name"]],"#%d   %s打  /  %s" % [active_batter["no"],"左" if active_batter["hand"]=="L" else "右",str(active_batter.get("trait","標準"))],BroadcastStyle.LIGHT,0.72)
+	else:
+		highlight.dismiss()
 	refresh()
 
 func release_pitch() -> void:
@@ -700,8 +707,13 @@ func finish_pitch(event: String) -> void:
 		contact_button.set_pressed_no_signal(true)
 		bunt_button.set_pressed_no_signal(false)
 		power.button_pressed = false
-	if state.last_event == "HR" or state.last_scored > 0:
+	if pitch_event=="HR":
+		audio.cue("home_run")
+		stadium.celebrate(1.0)
+		highlight.present("HR","HOME RUN  /  %d点" % maxi(1,state.last_scored),"%.1f m  /  打球 %.0f km/h" % [sim.distance,sim.exit_kmh],BroadcastStyle.YELLOW,1.5)
+	elif state.last_scored>0:
 		audio.cue("cheer")
+		stadium.celebrate(0.6)
 	if state.last_scored > 0:
 		status.text += "   +%d 得点" % state.last_scored
 		Input.vibrate_handheld(55)
@@ -746,6 +758,8 @@ func on_board_action() -> void:
 
 func update_break_board() -> void:
 	break_panel.visible = (half_wait or state.finished) and not replay.active and not detail_open()
+	if break_panel.visible and is_instance_valid(highlight):
+		highlight.dismiss()
 	atbat_chart.visible = not break_panel.visible and not replay.active and not state.finished and not active_play
 	if not break_panel.visible:
 		return
@@ -764,7 +778,10 @@ func update_break_board() -> void:
 func refresh() -> void:
 	hud.text = "%d回%s   %s\n%s %d  –  %d %s" % [state.inning, "表" if state.half == 0 else "裏", "攻撃" if batting() else "守備", Clubs.CLUBS[state.clubs[0]][1],state.scores[0],state.scores[1],Clubs.CLUBS[state.clubs[1]][1]]
 	stadium.update_board("%d  —  %d" % [state.scores[0], state.scores[1]], "%s %d   B%d S%d O%d" % ["TOP" if state.half == 0 else "BOT", state.inning, state.balls, state.strikes, state.outs])
-	var pitching_side := 1 - state.half
+	var pitching_side := 1-state.half
+	var pressure := 0.28*float(state.bases.count(-1)<3)+0.24*float(state.bases[1]>=0 or state.bases[2]>=0)+0.20*float(state.strikes==2)+0.16*float(state.inning>=state.scheduled_innings and absi(state.scores[0]-state.scores[1])<=1)
+	if is_instance_valid(audio):
+		audio.set_tension(pressure)
 	var tired := current_fatigue(pitching_side)
 	var display_pitcher := state.pitcher_profile(pitching_side,state.pitcher_slots[pitching_side])
 	var display_batter := state.batter_profile(state.half,state.lineup[state.half])

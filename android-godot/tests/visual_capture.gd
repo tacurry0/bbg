@@ -4,13 +4,14 @@ const OUTPUT := "/tmp/nightball-preview"
 const State = preload("res://engine/match_state.gd")
 const Graphics = preload("res://visual/graphics_settings.gd")
 const Athlete = preload("res://visual/athlete.gd")
+const ReplayTape = preload("res://visual/replay_tape.gd")
 var errors: int = 0
 
 func _initialize() -> void:
 	call_deferred("run")
 
-func capture(scene_path: String, file_name: String, portrait: bool = false, defense: bool = false, park: int = 0, pose_name: String = "", pose_t: float = 0.0, break_view: bool = false, profile_view: bool = false, clubhouse_view: String = "") -> void:
-	Graphics.override_options = {"park":park,"quality":1,"lighting":0,"fps":60}
+func capture(scene_path: String, file_name: String, portrait: bool = false, defense: bool = false, park: int = 0, pose_name: String = "", pose_t: float = 0.0, break_view: bool = false, profile_view: bool = false, clubhouse_view: String = "",quality: int = 1,lighting: int = 0) -> void:
+	Graphics.override_options = {"park":park,"quality":quality,"lighting":lighting,"fps":60}
 	var packed := load(scene_path) as PackedScene
 	if packed == null:
 		errors += 1
@@ -42,6 +43,14 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 		scene.reset_field()
 		scene.refresh()
 		scene.open_bench()
+	elif clubhouse_view=="highlight":
+		scene.highlight.present("HR","HOME RUN  /  3点","128.2 m  /  打球 154 km/h",Color("#ffe436"),10.0)
+		scene.stadium.celebrate(1.0)
+	elif clubhouse_view=="replay-angle":
+		var shot: Dictionary = ReplayTape.replay_shot(scene.batter_model.position,Vector3(0,1.4,12),scene.camera.transform,scene.camera.fov,0.7)
+		scene.camera.transform = shot["transform"]
+		scene.camera.fov = shot["fov"]
+		scene.set_physics_process(false)
 	elif clubhouse_view=="result":
 		scene.state.apply("HR")
 		scene.state.finished = true
@@ -118,6 +127,10 @@ func run() -> void:
 	await capture("res://scenes/match.tscn","player-detail.png",false,false,0,"",0.0,false,true)
 	await capture("res://scenes/match.tscn","bench.png",false,false,0,"",0.0,false,false,"bench")
 	await capture("res://scenes/match.tscn","result.png",false,false,0,"",0.0,false,false,"result")
+	await capture("res://scenes/match.tscn","home-run-card.png",false,false,0,"",0.0,false,false,"highlight")
+	await capture("res://scenes/match.tscn","alternate-replay.png",false,false,0,"",0.0,false,false,"replay-angle")
+	await capture("res://scenes/match.tscn","day-high.png",false,false,1,"",0.0,false,false,"",2,1)
+	await capture("res://scenes/match.tscn","economy.png",false,true,0,"",0.0,false,false,"",0,0)
 	await capture("res://scenes/match.tscn","slide.png",false,false,0,"slide",1.0)
 	await capture("res://scenes/match.tscn","dome-pitching.png",false,true,2)
 	await capture("res://scenes/match.tscn","dome-batting.png",false,false,2)

@@ -8,6 +8,9 @@ const Stadium = preload("res://visual/stadium.gd")
 const PlateView = preload("res://visual/plate_view.gd")
 const ClassicShapes = preload("res://visual/classic_shapes.gd")
 const FieldCamera = preload("res://visual/field_camera.gd")
+const ReplayTape = preload("res://visual/replay_tape.gd")
+const Crowd = preload("res://visual/crowd.gd")
+const JerseyArt = preload("res://visual/jersey_art.gd")
 const Rosters = preload("res://engine/rosters.gd")
 const Intelligence = preload("res://engine/match_intelligence.gd")
 var failed: bool = false
@@ -23,6 +26,13 @@ func _initialize() -> void:
 func run() -> void:
 	check(ClassicShapes.crown_edge(0.0,true)>0.14 and ClassicShapes.crown_edge(PI,true)<0.0,"helmet face opening and back coverage")
 	check(ClassicShapes.crown_point(0.0,0.0,true).y>0.14,"front shell no longer crosses eyes")
+	check(ClassicShapes.crown_normal(Vector3(0,0.51,0)).is_equal_approx(Vector3.UP),"smooth crown outward normals")
+	check(Crowd.seat_angle(34,170)-Crowd.seat_angle(33,170)>0.02,"aisle separates seating sections")
+	check(not JerseyArt.word_art("FOX",Color.WHITE,Color.BLACK).is_empty(),"vector uniform lettering renders")
+	var sample_cam := Transform3D(Basis.IDENTITY,Vector3(0,3.6,-8.8))
+	var shot_alt := ReplayTape.replay_shot(Vector3(1.16,0,0),Vector3(0,1.4,12),sample_cam,49.0,0.7)
+	var shot_transform: Transform3D = shot_alt["transform"]
+	check(shot_transform.origin.is_finite() and shot_transform.origin.distance_to(sample_cam.origin)>2.0,"alternate replay camera is distinct and finite")
 	for point in [Vector3(0,1,0),Vector3(26,8,55),Vector3(-60,34,105)]:
 		var shot := FieldCamera.frame(point,0.45,Vector3(-19.4,0,19.4))
 		var camera_pos: Vector3 = shot["position"]
@@ -113,6 +123,10 @@ func run() -> void:
 			check(scene.batter_model.elbows.size()==2 and scene.batter_model.knees.size()==2,"rounded connected joints")
 			check(is_instance_valid(scene.batter_model.helmet_shell) and is_instance_valid(scene.batter_model.visor_mesh), "classic headgear")
 			check(is_instance_valid(scene.batter_model.smile) and is_instance_valid(scene.batter_model.contact_shadow), "face and contact shadow")
+			check(scene.fielders[1].visual_quality==0 and is_equal_approx(scene.get_viewport().scaling_3d_scale,0.80),"economy quality scales 3D and uses distant meshes")
+			scene.highlight.present("INTRO","TEST","TEST",Color.WHITE,1.0)
+			check(scene.highlight.visible and scene.highlight.mouse_filter==Control.MOUSE_FILTER_IGNORE and not scene.highlight in scene.block_controls,"highlight card is not an input blocker")
+			scene.highlight.dismiss()
 			scene.pitcher.pose("windup",1.0)
 			var release: Vector3 = scene.pitcher.release_point()
 			scene.pitcher.pose("throw",0.0)
@@ -153,11 +167,14 @@ func run() -> void:
 			var contacts: int = scene.contacts
 			scene.toggle_replay()
 			check(scene.replay.active and scene.pitch_button.disabled, "replay locks gameplay")
+			check(scene.angle_button.visible and not scene.replay.alternate_angle,"original replay camera default")
+			scene.cycle_replay_angle()
+			check(scene.replay.alternate_angle,"alternate replay angle toggles")
 			for i in range(3000):
 				scene._physics_process(Sim.DT)
 				if not scene.replay.active:
 					break
-			check(not scene.replay.active and scene.ball.position.is_equal_approx(before) and scene.contacts == contacts, "replay restores game view without duplicate result")
+			check(not scene.replay.active and not scene.angle_button.visible and scene.ball.position.is_equal_approx(before) and scene.contacts == contacts,"alternate replay restores game view without duplicate result")
 		elif path.ends_with("match.tscn"):
 			check(is_instance_valid(scene.hud) and scene.field.positions.size() == 8, "match scene ready")
 			if failed:

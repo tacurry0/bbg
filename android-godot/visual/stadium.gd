@@ -7,6 +7,10 @@ const DIRT := Color("#b7784f")
 const Graphics = preload("res://visual/graphics_settings.gd")
 const PARK_OPEN = preload("res://assets/models/intercontinental.glb")
 const PARK_DOME = preload("res://assets/models/tokyo-dome.glb")
+const Crowd = preload("res://visual/crowd.gd")
+var crowd_visual: Crowd
+var board_light: StandardMaterial3D
+var board_pulse: float = 0.0
 var graphics: Dictionary = {}
 var venue_model: Node3D
 var venue_name: String = "NIGHT PARK"
@@ -86,16 +90,16 @@ func make(options: Dictionary = {}) -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#438dd4") if day else Color("#122e57")
-	sky_mat.sky_horizon_color = Color("#d4e7ef") if day else Color("#6c8da7")
+	sky_mat.sky_top_color = Color("#378bd5") if day else Color("#0b2043")
+	sky_mat.sky_horizon_color = Color("#d9ebf7") if day else Color("#4a6f9c")
 	sky_mat.ground_bottom_color = Color("#162d3a")
 	sky_mat.ground_horizon_color = Color("#607b87")
 	sky_mat.sun_angle_max = 0.0
 	sky.sky_material = sky_mat
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#eff4ff") if day else Color("#c6d9ff")
-	env.ambient_light_energy = 0.47 if day else 0.52
+	env.ambient_light_color = Color("#f3f5ff") if day else Color("#dce8ff")
+	env.ambient_light_energy = 0.50 if day else 0.55
 	env.ambient_light_sky_contribution = 0.0
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	add_child(world)
@@ -103,7 +107,7 @@ func make(options: Dictionary = {}) -> void:
 	add_child(light)
 	light.rotation_degrees = Vector3(-62, -34, 0)
 	light.light_color = Color("#fff1de") if day else Color("#edf3ff")
-	light.light_energy = 0.76 if day else 0.59
+	light.light_energy = 0.79 if day else 0.66
 	light.shadow_blur = 2.2
 	light.shadow_enabled = quality > 0
 	light.directional_shadow_max_distance = 90 if quality == 2 else 48
@@ -112,8 +116,8 @@ func make(options: Dictionary = {}) -> void:
 	var fill := DirectionalLight3D.new()
 	add_child(fill)
 	fill.rotation_degrees = Vector3(-30, 155, 0)
-	fill.light_color = Color("#ffe6ca")
-	fill.light_energy = 0.21 if day else 0.27
+	fill.light_color = Color("#fff1df")
+	fill.light_energy = 0.23 if day else 0.30
 	# Subtle mowing stripes and a fine procedural blade texture, no external map.
 	var turf := box(Vector3(0, -0.20, 52), Vector3(208, 0.38, 160), GRASS)
 	var shader := Shader.new()
@@ -136,8 +140,8 @@ func make(options: Dictionary = {}) -> void:
 	}"""
 	var sm := ShaderMaterial.new()
 	sm.shader = shader
-	sm.set_shader_parameter("grass_dark",Color("#4b7044") if park != 2 else Color("#4c7359"))
-	sm.set_shader_parameter("grass_light",Color("#527849") if park != 2 else Color("#537b60"))
+	sm.set_shader_parameter("grass_dark",Color("#397346") if park != 2 else Color("#3f7153"))
+	sm.set_shader_parameter("grass_light",Color("#487f4d") if park != 2 else Color("#4b805c"))
 	turf.material_override = sm
 	# Diamond, base cutouts and track use the same scale as the rules.
 	var diamond := box(Vector3(0, 0.012, 19.4), Vector3(30.5, 0.025, 30.5), DIRT)
@@ -167,7 +171,11 @@ func make(options: Dictionary = {}) -> void:
 		var a := lerpf(-PI / 4, PI / 4, float(i) / 40.0)
 		var b := lerpf(-PI / 4, PI / 4, float(i + 1) / 40.0)
 		bar(polar(a, 106.2, 0.012), polar(b, 106.2, 0.012), 7.4, 0.03, Color("#a87c59"))
-		bar(polar(a, 110, 1.9), polar(b, 110, 1.9), 0.46, 3.8, WALL if i % 2 == 0 else Color("#204653"))
+		var panel := bar(polar(a,110,1.9),polar(b,110,1.9),0.46,3.8,WALL if i%2==0 else Color("#204653"))
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if quality>0:
+			var seam := polar(a,109.68,1.9)
+			box(seam,Vector3(0.075,3.70,0.075),Color("#163841")).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		bar(polar(a, 110, 3.82), polar(b, 110, 3.82), 0.58, 0.12, Color("#a1e7cf"))
 		if quality>0:
 			bar(polar(a,110.2,3.55),polar(b,110.2,3.55),0.14,0.065,Color("#7dcbd0"),0.32)
@@ -213,39 +221,13 @@ func make(options: Dictionary = {}) -> void:
 			for k in range(2):
 				var lamp := box(p + Vector3((float(j) - 1.5) * 1.65, 24.7 + float(k) * 1.35, -0.55), Vector3(1.36, 1.02, 0.3), Color("#e3f5ff"), 1.0)
 				lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Instanced crowd silhouettes, not thousands of separate nodes.
-	var people := MultiMesh.new()
-	people.transform_format = MultiMesh.TRANSFORM_3D
-	people.use_colors = true
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.27
-	capsule.height = 0.9
-	capsule.radial_segments = 6
-	capsule.rings = 3
-	people.mesh = capsule
-	var per_row := int([100,230,320][quality])
-	people.instance_count = 12*per_row
-	crowd_count = people.instance_count
-	var colors := [Color("#9a9c9b"), Color("#c9c2ac"), Color("#9c3b50"), Color("#3f6594"), Color("#263a4c"), Color("#607c72")]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 203
-	var count := 0
-	for row in range(12):
-		for j in range(per_row):
-			var angle := lerpf(-PI/4,PI/4,(float(j)+0.5)/float(per_row))
-			var p := polar(angle, 114.0 + float(row) * 1.08, 2.9 + float(row) * 0.64)
-			var scale_value := rng.randf_range(0.84, 1.12)
-			people.set_instance_transform(count, Transform3D(Basis().scaled(Vector3.ONE * scale_value), p))
-			people.set_instance_color(count, colors[rng.randi_range(0, colors.size() - 1)])
-			count += 1
-	var crowd := MultiMeshInstance3D.new()
-	crowd.multimesh = people
-	var cm := material(Color.WHITE)
-	cm = cm.duplicate() as StandardMaterial3D
-	cm.vertex_color_use_as_albedo = true
-	crowd.material_override = cm
-	crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(crowd)
+	# Continuous stands with section aisles and coherent, color-varied fans.
+	crowd_visual = Crowd.new()
+	add_child(crowd_visual)
+	crowd_visual.make(quality)
+	crowd_count = crowd_visual.count
+	if quality>0:
+		add_concourse(park,quality)
 	box(Vector3(0, 14.3, 125.8), Vector3(31, 12.2, 1.4), INK)
 	box(Vector3(0, 14.3, 124.95), Vector3(29.7, 10.9, 0.2), Color("#081d2d"), 0.08)
 	board_label(venue_name,Vector3(0,18.1,124.7),0.032,Color("#e5f0ff"))
@@ -261,9 +243,12 @@ func make(options: Dictionary = {}) -> void:
 		add_ported_venue(park)
 	if park == 2:
 		add_dome_roof()
-	if quality > 0:
-		add_crowd_heads(per_row)
 	batch_boxes()
+	var edge := box(Vector3(0,8.5,124.58),Vector3(29.0,0.20,0.10),Color("#529abc"))
+	board_light = material(Color("#529abc"),0.22).duplicate() as StandardMaterial3D
+	edge.material_override = board_light
+	edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	set_process(false)
 
 func dirt_surface() -> ShaderMaterial:
 	var shader := Shader.new()
@@ -293,6 +278,40 @@ func update_board(score: String, detail: String = "NIGHTBALL  /  2.0") -> void:
 		detail_board.text = detail
 
 # Build the architectural details before combining same-material box geometry.
+func add_concourse(park: int,quality: int) -> void:
+	# Aisles aligned with the crowd gaps and an upper-deck fascia, not new collision objects.
+	for i in range(1,5):
+		var a := lerpf(-PI/4,PI/4,0.025+float(i)*0.89/5.0+float(i)*0.015-0.0075)
+		for row in range(12):
+			var p := polar(a,114.0+float(row)*1.08,2.37+float(row)*0.64)
+			var step := box(p,Vector3(1.7,0.11,1.02),Color("#8293a0"))
+			step.rotation.y = a
+			step.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in range(24):
+		var a := lerpf(-PI/4,PI/4,float(i)/24.0)
+		var b := lerpf(-PI/4,PI/4,float(i+1)/24.0)
+		var panel := bar(polar(a,127.2,10.55),polar(b,127.2,10.55),0.24,0.76,Color("#193c60") if park!=2 else Color("#3a526c"))
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bar(polar(a,127.0,10.93),polar(b,127.0,10.93),0.17,0.10,Color("#a9d3e8"),0.18).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if quality==2 and i%3==0:
+			var p := polar((a+b)*0.5,127.0,12.45)
+			box(p,Vector3(0.24,2.55,0.28),Color("#a4b9c6")).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func celebrate(strength: float = 1.0) -> void:
+	if is_instance_valid(crowd_visual):
+		crowd_visual.celebrate(strength)
+	if board_light!=null:
+		board_pulse = 1.4+clampf(strength,0.0,1.0)*0.8
+		set_process(true)
+
+func _process(delta: float) -> void:
+	board_pulse = maxf(0.0,board_pulse-delta)
+	var glow := minf(1.0,board_pulse)
+	board_light.emission_energy_multiplier = 0.22+glow*(0.52+0.28*sin(board_pulse*12.0))
+	if board_pulse<=0.0:
+		board_light.emission_energy_multiplier = 0.22
+		set_process(false)
+
 func decorate_park() -> void:
 	for i in range(15):
 		var a := lerpf(-0.73,0.73,float(i)/14.0)
@@ -443,30 +462,3 @@ func add_dome_roof() -> void:
 func roof_point(r: float, angle: float) -> Vector3:
 	return Vector3(sin(angle)*132.0*r,34.0+25.0*sqrt(maxf(0,1.0-r*r)),48.0+cos(angle)*132.0*r)
 
-func add_crowd_heads(per_row: int) -> void:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	var head := SphereMesh.new()
-	head.radius = 0.18
-	head.height = 0.36
-	head.radial_segments = 6
-	head.rings = 3
-	mm.mesh = head
-	mm.instance_count = 12*per_row
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 204
-	var palette: Array[Color] = [Color("#e2ba96"),Color("#bb8d6b"),Color("#967150"),Color("#d2a680")]
-	for row in range(12):
-		for j in range(per_row):
-			var angle := lerpf(-PI/4,PI/4,(float(j)+0.5)/float(per_row))
-			var p := polar(angle,114.0+float(row)*1.08,3.39+float(row)*0.64)
-			mm.set_instance_transform(row*per_row+j,Transform3D(Basis.IDENTITY,p))
-			mm.set_instance_color(row*per_row+j,palette[rng.randi_range(0,palette.size()-1)])
-	var instance := MultiMeshInstance3D.new()
-	instance.multimesh = mm
-	var mat := material(Color.WHITE).duplicate() as StandardMaterial3D
-	mat.vertex_color_use_as_albedo = true
-	instance.material_override = mat
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(instance)

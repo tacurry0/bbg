@@ -117,6 +117,31 @@ static func number_art(value: String,height: int,fill: Color,outline: Color) -> 
 		image.convert(Image.FORMAT_RGBA8)
 	return image
 
+const WORD_PATHS := {
+	"A":"M4 34 L15 4 L26 34 M8 23 H22","C":"M25 7 Q8 -2 5 17 Q2 36 25 31",
+	"F":"M5 34 V4 H25 M5 17 H21","G":"M25 7 Q5 -2 5 18 Q5 37 25 31 V19 H16",
+	"H":"M5 4 V34 M25 4 V34 M5 18 H25","I":"M5 4 H25 M15 4 V34 M5 34 H25",
+	"L":"M5 4 V34 H25","M":"M4 34 V4 L15 20 L26 4 V34",
+	"N":"M5 34 V4 L25 34 V4","O":"M15 4 Q4 4 4 19 Q4 34 15 34 Q26 34 26 19 Q26 4 15 4 Z",
+	"R":"M5 34 V4 H17 Q27 4 26 13 Q26 21 5 20 M16 20 L27 34",
+	"T":"M3 4 H27 M15 4 V34","W":"M2 4 L8 34 L15 16 L22 34 L28 4","X":"M4 4 L26 34 M26 4 L4 34"
+}
+
+static func word_art(value: String,fill: Color,outline: Color) -> Image:
+	var w := maxi(34,value.length()*34)
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="44" viewBox="0 0 %d 44">' % [w,w]
+	for layer in range(2):
+		for i in range(value.length()):
+			var path: String = WORD_PATHS.get(value.substr(i,1),"")
+			if path.is_empty():
+				continue
+			svg += '<path d="%s" transform="translate(%d 4)" fill="none" stroke="#%s" stroke-width="%d" stroke-linecap="round" stroke-linejoin="round"/>' % [path,i*34+2,(outline if layer==0 else fill).to_html(false),9 if layer==0 else 5]
+	svg += '</svg>'
+	var image := Image.new()
+	if image.load_svg_from_string(svg)==OK:
+		image.convert(Image.FORMAT_RGBA8)
+	return image
+
 static func texture(kit: Dictionary,no: int) -> Texture2D:
 	var key := str(kit)+":"+str(no)
 	if textures.has(key):
@@ -140,11 +165,18 @@ static func texture(kit: Dictionary,no: int) -> Texture2D:
 	for x in [124,380]:
 		rect(image,x,0,4,256,shirt.darkened(0.10))
 	rect(image,0,245,512,11,trim)
+	rect(image,0,241,512,2,outline)
+	rect(image,248,0,2,241,trim.darkened(0.12))
+	rect(image,262,0,2,241,trim.darkened(0.12))
 	rect(image,252,0,8,245,shirt.darkened(0.18))
 	rect(image,254,0,4,245,shirt)
 	for y in range(18,242,34):
 		rect(image,254,y,5,5,shirt.lightened(0.42))
-	glyphs(image,str(kit["short"]).to_upper(),256,64,5,letters,outline)
+	var word := word_art(str(kit["short"]).to_upper(),letters,outline)
+	if not word.is_empty():
+		image.blend_rect(word,Rect2i(Vector2i.ZERO,word.get_size()),Vector2i(256-word.get_width()/2,61))
+	else:
+		glyphs(image,str(kit["short"]).to_upper(),256,64,5,letters,outline)
 	var front := number_art(str(no),39,letters,outline)
 	if not front.is_empty():
 		image.blend_rect(front,Rect2i(Vector2i.ZERO,front.get_size()),Vector2i(285-front.get_width()/2,144))

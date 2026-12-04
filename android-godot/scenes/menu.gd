@@ -90,7 +90,7 @@ func _ready() -> void:
 	hero_caption.modulate = Color("#b7edff")
 	hero_caption.position = Vector2(20,18)
 	hero.add_child(hero_caption)
-	var hero_version := label("v0.14.0  /  NATIVE",20)
+	var hero_version := label("v0.15.0  /  NATIVE",20)
 	hero_version.position = Vector2(20,220)
 	hero.add_child(hero_version)
 	var match_body := section(column,"PLAY  /  対CPU戦")
@@ -287,7 +287,7 @@ func open_graphics_settings() -> void:
 	add_graphics_option(body,"quality","描画品質",GraphicsSettings.QUALITY)
 	add_graphics_option(body,"lighting","照明",GraphicsSettings.LIGHTING)
 	add_graphics_option(body,"fps","フレームレート",["30 FPS","60 FPS"])
-	var note := label("次の試合・練習から適用\n球場スタイルは外観のみ。試合ルールは共通。",20)
+	var note := label("次の試合・練習から適用\n省電力: 3D解像度80%・簡易観客\n標準/高画質: 3D解像度100%・観客席強化\nHUDと試合ルールは共通。",20)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(note)
 	graphics_dialog.confirmed.connect(save_graphics_settings)

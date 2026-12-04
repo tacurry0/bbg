@@ -15,6 +15,14 @@ static func crown_point(angle: float, progress: float, helmet: bool) -> Vector3:
 	var radius := maxf(0.001,sin(latitude)*0.542)
 	return Vector3(radius*sin(angle),cos(latitude)*0.510,radius*cos(angle)*0.94)
 
+static func crown_normal(p: Vector3) -> Vector3:
+	return Vector3(p.x/(0.542*0.542),p.y/(0.510*0.510),p.z/(0.542*0.94*0.542*0.94)).normalized()
+
+static func smooth_tri(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3) -> void:
+	for p in [a,b,c]:
+		st.set_normal(crown_normal(p))
+		st.add_vertex(p)
+
 static func crown(helmet: bool) -> ArrayMesh:
 	var key := "helmet" if helmet else "cap"
 	if cache.has(key):
@@ -29,8 +37,8 @@ static func crown(helmet: bool) -> ArrayMesh:
 			var q := crown_point(b,float(i)/24.0,helmet)
 			var r := crown_point(a,float(i+1)/24.0,helmet)
 			var s := crown_point(b,float(i+1)/24.0,helmet)
-			tri(st,p,r,q)
-			tri(st,q,r,s)
+			smooth_tri(st,p,r,q)
+			smooth_tri(st,q,r,s)
 	# A narrow inward bevel closes the edge without obstructing the face.
 	for j in range(64):
 		var a := TAU*float(j)/64.0
@@ -39,9 +47,10 @@ static func crown(helmet: bool) -> ArrayMesh:
 		var q := crown_point(b,0.0,helmet)
 		var inner_p := Vector3(p.x*0.955,p.y+0.010,p.z*0.955)
 		var inner_q := Vector3(q.x*0.955,q.y+0.010,q.z*0.955)
-		tri(st,p,q,inner_p)
-		tri(st,inner_p,q,inner_q)
-	st.generate_normals()
+		for v in [p,q,inner_p,inner_p,q,inner_q]:
+			st.set_normal(Vector3.DOWN)
+			st.add_vertex(v)
+	st.index()
 	var mesh := st.commit()
 	cache[key] = mesh
 	return mesh
@@ -56,8 +65,8 @@ static func visor_point(angle: float, edge: bool, bottom: bool, helmet: bool) ->
 	var s := sin(angle)
 	var r := 0.457
 	if edge:
-		r = (0.43+(0.15 if helmet else 0.23)*pow(c,0.7))*1.12
-	var y := 0.155-0.035*(r-0.457)/0.29-0.037*s*s
+		r = (0.43+(0.145 if helmet else 0.185)*pow(c,0.7))*1.12
+	var y := 0.171-0.027*(r-0.457)/0.29-0.028*s*s
 	return Vector3(r*s,y-(0.016 if bottom else 0.0),r*c)
 
 static func visor(helmet: bool) -> ArrayMesh:

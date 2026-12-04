@@ -17,6 +17,9 @@ const ControlSettings = preload("res://engine/control_settings.gd")
 const FieldGesture = preload("res://ui/field_gesture.gd")
 const BroadcastStyle = preload("res://ui/broadcast_style.gd")
 const PitchWheel = preload("res://ui/pitch_wheel.gd")
+const HighlightCard = preload("res://ui/highlight_card.gd")
+var highlight: HighlightCard
+var angle_button: Button
 var hud_root: Control
 var score_body: VBoxContainer
 var pitcher_body: VBoxContainer
@@ -141,7 +144,8 @@ func player(pos: Vector3, color: Color, role: String = "fielder", number: int = 
 	var n := Athlete.new()
 	add_child(n)
 	n.position = pos
-	n.build(color, role, number)
+	n.visual_quality = int(graphics_options["quality"])
+	n.build(color,role,number)
 	# Match the Web silhouette without changing base distances or the rule engine.
 	n.scale = Vector3.ONE*(1.24 if role == "batter" else (1.34 if role == "pitcher" or role == "runner" else (1.0 if role == "catcher" else 1.22)))
 	return n
@@ -320,6 +324,8 @@ func update_overlay(live_hit: bool) -> void:
 	overlay.update_view(camera, aim, on, power.button_pressed, pitching_view(), ball.position, sim.phase == "pitch" and sim.position.z < 6.5 and not pitching_view(), elapsed / 0.8,pending,replay.active,forecast_aim(),pitching_view())
 
 func begin_delivery(pitch_type: String,target: Vector2,speed_scale: float = 1.0,base_kmh: float = 0.0,break_scale: float = 1.0,lefty: bool = false) -> void:
+	if is_instance_valid(highlight):
+		highlight.dismiss()
 	var actor := pitcher as Athlete
 	actor.pose("throw", 0.0)
 	sim.start_pitch(pitch_type,target,actor.release_point(),speed_scale,base_kmh,break_scale,lefty)
@@ -381,6 +387,9 @@ func toggle_replay() -> void:
 		return
 	if not replay.start(ball,camera,replay_actors()):
 		return
+	highlight.dismiss()
+	angle_button.text = "別角度"
+	angle_button.show()
 	replay_status = status.text
 	status.text = "リプレイ  /  0.72×"
 	replay_button.text = "停止"
@@ -395,6 +404,7 @@ func toggle_replay() -> void:
 		dot.hide()
 
 func finish_replay() -> void:
+	angle_button.hide()
 	idle_clock = 0.0
 	replay_button.text = "再生"
 	status.text = replay_status
@@ -594,6 +604,22 @@ func build_ui() -> void:
 	event_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	event_banner.add_theme_constant_override("outline_size", 9)
 	event_banner.hide()
+	build_presentation()
+
+func build_presentation() -> void:
+	highlight = HighlightCard.new()
+	BroadcastStyle.place(highlight,hud_root,Vector2(0.5,0),Rect2(-252,384,504,110))
+	angle_button = small_button("別角度",52,20)
+	BroadcastStyle.place(angle_button,hud_root,Vector2(0,0),Rect2(16,352,150,52))
+	angle_button.pressed.connect(cycle_replay_angle)
+	block_controls.append(angle_button)
+	angle_button.hide()
+
+func cycle_replay_angle() -> void:
+	if not replay.active:
+		return
+	replay.alternate_angle = not replay.alternate_angle
+	angle_button.text = "通常視点" if replay.alternate_angle else "別角度"
 
 func toggle_pad(value: bool) -> void:
 	cancel_inputs()
@@ -696,8 +722,10 @@ func _physics_process(delta: float) -> void:
 		if sim.result == "OVER FENCE":
 			homers += 1
 			(batter_model as Athlete).face("happy")
-			audio.cue("cheer")
-			flash("HOME RUN", true)
+			audio.cue("home_run")
+			stadium.celebrate(1.0)
+			highlight.present("HR","HOME RUN","%.1f m  /  %.0f km/h" % [sim.distance,sim.exit_kmh],BroadcastStyle.YELLOW,1.5)
+			flash("HOME RUN",true)
 		elif sim.result == "TAKE":
 			audio.cue("mitt")
 			feedback.text = "%s  %.0f km/h" % [str(PITCH_NAMES.get(sim.pitch_name, sim.pitch_name)), sim.pitch_kmh]
