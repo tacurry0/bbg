@@ -125,3 +125,38 @@ static func visor(helmet: bool) -> ArrayMesh:
 	var mesh := st.commit()
 	cache[key] = mesh
 	return mesh
+
+
+static func smile_mesh() -> ArrayMesh:
+	if cache.has("smile"):
+		return cache["smile"]
+	var controls: Array[Vector3] = [Vector3(-.051,-.151,.374),Vector3(-.026,-.173,.373),Vector3(0,-.181,.365),Vector3(.026,-.173,.373),Vector3(.051,-.151,.374)]
+	var centers: Array[Vector3] = []
+	for i in range(13):
+		var f := float(i)/3.0
+		var j := mini(floori(f),3)
+		var t := f-float(j)
+		centers.append(controls[j].cubic_interpolate(controls[j+1],controls[maxi(0,j-1)],controls[mini(4,j+2)],t))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(13):
+		var tangent := (centers[mini(12,i+1)]-centers[maxi(0,i-1)]).normalized()
+		var side := tangent.cross(Vector3.FORWARD).normalized()
+		var up := tangent.cross(side).normalized()
+		for j in range(6):
+			var angle := TAU*float(j)/6.0
+			var normal := (side*cos(angle)+up*sin(angle)).normalized()
+			st.set_normal(normal)
+			st.add_vertex(centers[i]+normal*.008)
+	for i in range(12):
+		for j in range(6):
+			var k := (j+1)%6
+			var v0 := i*6+j
+			var v1 := i*6+k
+			var v2 := (i+1)*6+j
+			var v3 := (i+1)*6+k
+			for index in [v0,v2,v1,v1,v2,v3]:
+				st.add_index(index)
+	var mesh := st.commit()
+	cache["smile"] = mesh
+	return mesh

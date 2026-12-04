@@ -55,7 +55,7 @@ var team := Color("#be4259")
 var skin := Color("#f1c6a2")
 const PANTS := Color("#f4f1e7")
 const INK := Color("#293044")
-const FACE_INK := Color("#302730")
+const FACE_INK := Color("#25242c")
 const BLUSH := Color("#db9a8a")
 var current_pose: String = "ready"
 var pose_time: float = 0.0
@@ -209,7 +209,9 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	socks_material = surface(team,0.86).duplicate() as StandardMaterial3D
 	shoe_material = surface(INK,0.50).duplicate() as StandardMaterial3D
 	var shoe_mat := shoe_material
-	var dark := surface(FACE_INK, 0.37)
+	var dark := surface(FACE_INK, 0.34)
+	var gold := surface(Color("#f2cf63"),.26).duplicate() as StandardMaterial3D
+	gold.metallic = .72
 	jersey_material = surface(team,0.91).duplicate() as StandardMaterial3D
 	jersey_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sleeve_material = surface(team,0.88).duplicate() as StandardMaterial3D
@@ -232,7 +234,7 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	tube(torso,body_point(Vector3(0,.46,0)),.268*visual_factor,.263*visual_factor,.046*visual_factor,uniform_trim)
 	var buckle := BoxMesh.new()
 	buckle.size = Vector3(.074,.054,.030)*visual_factor
-	shape(torso,buckle,body_point(Vector3(0,.46,.264)),surface(Color("#f1c96a")),true)
+	shape(torso,buckle,body_point(Vector3(0,.46,.264)),gold,true)
 	oval(torso,body_point(Vector3(0,1.083,0)),Vector3(.216,.228,.216)*visual_factor,skin_mat)
 	# Oversized round head, compact body and oversized shoes are deliberate.
 	head = pivot(torso,body_point(Vector3(0,1.36,0)))
@@ -254,14 +256,9 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 		brow.rotation.z = sign_f * -0.12
 	oval(head, Vector3(0,-.090,.399),Vector3(.054,.042,.050), skin_mat, true)
 	mouth = oval(head,Vector3(0,-.173,.374),Vector3(.10,.033,.025),surface(Color("#70463f")),true)
-	smile = pivot(head)
-	var lip := surface(Color("#70463f"),0.82)
-	var points: Array[Vector3] = [Vector3(-.051,-.151,.374),Vector3(-.026,-.173,.373),Vector3(0,-.181,.365),Vector3(.026,-.173,.373),Vector3(.051,-.151,.374)]
-	for i in range(points.size()-1):
-		var part := tube(smile,Vector3.ZERO,0.008,0.008,1,lip,true)
-		line(part,points[i],points[i+1])
-		oval(smile,points[i],Vector3(.016,.016,.016),lip,true)
-	oval(smile,points[-1],Vector3(0.020,0.020,0.020),lip,true)
+	var lip := surface(Color("#70463f"),0.82).duplicate() as StandardMaterial3D
+	lip.cull_mode = BaseMaterial3D.CULL_DISABLED
+	smile = shape(head,ClassicShapes.smile_mesh(),Vector3.ZERO,lip,true)
 	mouth.hide()
 	var helmet_role: bool = role in ["batter","runner","catcher"]
 	helmet_shell = shape(head,ClassicShapes.crown(helmet_role),Vector3.ZERO,helmet_material)
@@ -295,9 +292,12 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 		var hand := pivot(torso)
 		hands.append(hand)
 		oval(hand, Vector3.ZERO, Vector3(.190,.210,.204)*visual_factor,pants_mat if role == "batter" else skin_mat)
-		oval(hand, Vector3(side * -0.074, 0.004, 0.048), Vector3(0.11, 0.13, 0.13), pants_mat if role == "batter" else skin_mat)
+		# Source wristband and palm patch are attached to the visual hand,
+		# not the release/grip pivot itself.
+		var wrist := tube(hand,Vector3(0,.0546,-.01224)*visual_factor,.0722*visual_factor,.0722*visual_factor,.0441*visual_factor,uniform_trim,true)
+		wrist.name = "Wristband"
 		if role == "batter":
-			oval(hand, Vector3(0, 0, 0.115), Vector3(0.13, 0.13, 0.03), helmet_material, true)
+			oval(hand,Vector3(0,.00525,.0561)*visual_factor,Vector3(.1482,.1428,.08568)*visual_factor,uniform_trim,true)
 		thighs.append(tube(self, Vector3.ZERO, 0.10*visual_factor,.094*visual_factor,1,leg_material))
 		shins.append(tube(self,Vector3.ZERO,0.079*visual_factor,.074*visual_factor,1,leg_material))
 		knees.append(oval(self,Vector3.ZERO,Vector3(.18,.18,.18)*visual_factor,pants_mat))
@@ -313,26 +313,26 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	if role == "batter":
 		bat_root = pivot(torso)
 		bat_root.scale = Vector3.ONE*visual_factor
-		bat = tube(bat_root,Vector3(0,0.73,0),0.076,0.048,0.58,surface(Color("#f1d59d"),0.26))
-		oval(bat_root,Vector3(0,1.045,0),Vector3(0.168,0.047,0.168),surface(Color("#f1d59d"),0.38))
-		tube(bat_root,Vector3(0,0.215,0),0.05,0.033,0.40,surface(Color("#281812"),0.46))
-		tube(bat_root,Vector3(0,0.42,0),0.052,0.050,0.042,surface(Color("#a66c37"),0.36))
-		tube(bat_root,Vector3(0,-0.07,0),0.038,0.038,0.22,surface(Color("#1d262b"),0.82))
-		oval(bat_root,Vector3(0,-0.19,0),Vector3(0.124,0.05,0.124),surface(Color("#281812")))
+		bat = tube(bat_root,Vector3(0,.71,0),.076,.048,.58,surface(Color("#f1d59d"),.26))
+		oval(bat_root,Vector3(0,1.00,0),Vector3(.150,.044,.150),surface(Color("#f1d59d"),.26),true)
+		tube(bat_root,Vector3(0,.21,0),.047,.036,.36,surface(Color("#281812"),.38))
+		tube(bat_root,Vector3(0,.41,0),.053,.051,.038,gold,true)
+		tube(bat_root,Vector3(0,-.08,0),.039,.038,.28,surface(Color("#1d262b"),.84))
+		oval(bat_root,Vector3(0,-.23,0),Vector3(.128,.052,.128),surface(Color("#281812"),.38))
 	elif role != "runner":
-		glove = pivot(hands[0], Vector3(0, 0, 0.035))
-		var glove_mat := surface(Color("#965d38"), 0.74)
-		oval(glove, Vector3.ZERO, Vector3(0.37, 0.39, 0.24), glove_mat)
-		oval(glove, Vector3(0, 0, 0.107), Vector3(0.26, 0.29, 0.074), surface(Color("#65402c")), true)
-		var welt := surface(Color("#c79162"),0.85)
-		for k in range(9):
-			var a := lerpf(-0.9,PI+0.9,float(k)/8.0)
-			oval(glove,Vector3(0.139*cos(a),0.15*sin(a),0.115),Vector3(0.026,0.020,0.023),welt,true)
-		for i in range(4):
-			oval(glove, Vector3(-0.121 + float(i) * 0.080, 0.14, 0.035), Vector3(0.101, 0.18, 0.13), glove_mat)
-		oval(glove, Vector3(-0.17, -0.03, 0.035), Vector3(0.16, 0.22, 0.14), glove_mat)
-		for i in range(4):
-			oval(glove, Vector3(-0.105 + float(i) * 0.07, 0.07, 0.132), Vector3(0.043, 0.015, 0.017), surface(Color("#d5a673")), true)
+		glove = pivot(hands[0])
+		# Web attaches the mitt to the ellipsoidal hand. Convert its
+		# inherited radii to native diameters without moving the hand.
+		var mitt_scale := 1.4 if role=="catcher" else 1.18
+		var glove_mat := surface(Color("#965d38"),.74)
+		var mitt := oval(glove,Vector3(0,0,.0102)*visual_factor,Vector3(.190*mitt_scale,.2835,.16116)*visual_factor,glove_mat)
+		mitt.name = "GloveShell"
+		var pocket := oval(glove,Vector3(0,0,.07548)*visual_factor,Vector3(.1539,.210,.05712)*visual_factor,surface(Color("#633723"),.92),true)
+		pocket.name = "GlovePocket"
+		var welt := surface(Color("#c79162"),.85)
+		for k in range(7):
+			var angle := lerpf(-.6,PI+.6,float(k)/6.0)
+			oval(glove,Vector3(.079*cos(angle),.108*sin(angle),.084)*visual_factor,Vector3(.019,.014,.014)*visual_factor,welt,true)
 	if role == "catcher":
 		oval(torso, Vector3(0, 0.28, 0.22), Vector3(0.52, 0.53, 0.15), surface(INK))
 		for i in range(5):
@@ -498,7 +498,7 @@ func set_player_identity(no: int,hand: String = "R",style: int = 0) -> void:
 		var target := hands[1] if handedness == "L" else hands[0]
 		if glove.get_parent() != target:
 			glove.reparent(target,false)
-			glove.position = Vector3(0,0,0.035)
+			glove.position = Vector3.ZERO
 
 func grip_bat(grip: Vector3, axis: Vector3) -> void:
 	var lefty := handedness == "L"
@@ -735,6 +735,8 @@ func set_mascot(kind: String) -> bool:
 			node.visible = human_visibility[node]
 	human_visibility.clear()
 	mascot_kind = "normal"
+	if is_instance_valid(glove):
+		glove.scale = Vector3.ONE
 	if kind=="normal":
 		face(expression)
 		return true
@@ -761,6 +763,8 @@ func set_mascot(kind: String) -> bool:
 			hide_human(child)
 	mascot = model
 	mascot_kind = kind
+	if is_instance_valid(glove):
+		glove.scale = Mascots.paw_size(kind)/Vector3(.190,.210,.204)
 	torso.add_child(mascot)
 	mascot.position = Vector3(0,-.58,0)
 	mascot.scale = Vector3.ONE*visual_factor

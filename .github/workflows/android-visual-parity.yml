@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       scope:
-        description: 'quick: 3 focused cases / core: original 9 milestone cases / extended: 18 special cases'
+        description: 'quick: 4 focused cases / core: original 9 milestone cases / extended: 18 special cases'
         type: choice
         default: core
         options:

@@ -12,8 +12,8 @@ if len(spec["cases"])!=9 or len(extra)!=18:
 if scope=="extended":
     spec["cases"]=extra
 elif scope=="quick":
-    wanted={"10-custom-mochinyami-face","19-model-mochi","27-model-yosi-chick"}
-    spec["cases"]=[c for c in extra if c["id"] in wanted]
+    wanted={"09-intercontinental-model-pitcher","10-custom-mochinyami-face","19-model-mochi","27-model-yosi-chick"}
+    spec["cases"]=[c for c in spec["cases"]+extra if c["id"] in wanted]
     if {c["id"] for c in spec["cases"]}!=wanted:
         raise RuntimeError("Incomplete focused case set")
 elif scope!="core":
