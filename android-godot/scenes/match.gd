@@ -65,6 +65,13 @@ var manual_run: bool = false
 var steal_origin: int = -1
 var defense_shift: int = 0
 var throw_choice: int = -1
+const PlayerDetail = preload("res://ui/player_detail.gd")
+var detail_panel: PlayerDetail
+var tag_button: Button
+var return_button: Button
+var pickoff_button: Button
+var replay_speed_button: Button
+var tag_mode: int = 0
 
 func _ready() -> void:
 	var restored = MatchSave.load_match()
@@ -160,6 +167,24 @@ func build_ui() -> void:
 	pitch_grid.offset_top = 382
 	pitch_grid.offset_bottom = 790
 	build_tactics()
+	detail_panel = PlayerDetail.new()
+	hud_root.add_child(detail_panel)
+	detail_panel.closed.connect(func(): refresh())
+	block_controls.append(detail_panel)
+	pitcher_card.inspect_requested.connect(open_player_detail.bind(true))
+	batter_card.inspect_requested.connect(open_player_detail.bind(false))
+
+func detail_open() -> bool:
+	return is_instance_valid(detail_panel) and detail_panel.visible
+
+func open_player_detail(pitching: bool) -> void:
+	if not tactics_idle() or detail_open():
+		return
+	cancel_inputs()
+	idle_clock = 0.0
+	var side := 1-state.half
+	var profile := state.pitcher_profile(side,state.pitcher_slots[side]) if pitching else state.batter_profile(state.half,state.lineup[state.half])
+	detail_panel.present(profile,pitching,state.roster_mode,current_fatigue(side) if pitching else 0.0)
 
 func build_tactics() -> void:
 	bunt_button = small_button("バント",55,24)
@@ -179,7 +204,11 @@ func build_tactics() -> void:
 	hold_button = tactical_button("止まる",Vector2(side,1),Rect2(x,-286,227,50),change_run_limit.bind(-1))
 	shift_button = tactical_button("守備:通常",Vector2(1,0),Rect2(-172,552,156,55),cycle_shift)
 	throw_button = tactical_button("送球:自動",Vector2(1,0),Rect2(-172,612,156,55),cycle_throw)
-	for b in [run_mode_button,steal_button,advance_button,hold_button,shift_button,throw_button]:
+	tag_button = tactical_button("タッチアップ:自動",Vector2(side,1),Rect2(x,-340,227,50),cycle_tag)
+	return_button = tactical_button("帰塁",Vector2(side,1),Rect2(x,-340,227,50),return_runner)
+	pickoff_button = tactical_button("一塁牽制",Vector2(1,0),Rect2(-172,672,156,55),attempt_pickoff)
+	replay_speed_button = tactical_button("再生 0.72×",Vector2(1,0),Rect2(-204,352,188,54),cycle_replay_speed)
+	for b in [run_mode_button,steal_button,advance_button,hold_button,shift_button,throw_button,tag_button,return_button,pickoff_button,replay_speed_button]:
 		b.hide()
 
 func tactical_button(value: String,anchor: Vector2,bounds: Rect2,action: Callable) -> Button:
@@ -190,7 +219,7 @@ func tactical_button(value: String,anchor: Vector2,bounds: Rect2,action: Callabl
 	return b
 
 func tactics_idle() -> bool:
-	return idle_for_action() and not paused_play and not replay.active and not half_wait
+	return idle_for_action() and not paused_play and not replay.active and not half_wait and not detail_open()
 
 func cycle_run_mode() -> void:
 	if not tactics_idle() or not batting():
@@ -237,10 +266,63 @@ func change_run_limit(delta: int) -> void:
 	field.set_run_limit(field.run_limit+delta)
 	refresh_tactics()
 
+func cycle_tag() -> void:
+	if not batting() or not tactics_idle() or state.bases[2]<0 or state.outs>=2:
+		return
+	tag_mode = (tag_mode+1)%3
+	refresh_tactics()
+
+func return_runner() -> void:
+	if batting() and active_play and not paused_play and not replay.active:
+		field.request_return()
+		refresh_tactics()
+
+func attempt_pickoff() -> void:
+	if batting() or not tactics_idle() or auto_defense or not state.can_pickoff():
+		return
+	cancel_inputs()
+	var before := state.snapshot()
+	var old_half := state.half
+	var runner := state.batter_profile(state.half,state.bases[0])
+	var control := float(state.pitcher_profile(user_side,state.pitcher_slots[user_side]).get("control",65))
+	var result := Tactics.pickoff_result(control,Rosters.run_speed(runner),rng.randf(),state.bases[1]<0)
+	if not state.commit_pickoff(result):
+		return
+	if not MatchSave.save(state):
+		state.restore(before)
+		status.text = "牽制を保存できませんでした"
+		refresh()
+		return
+	# This is a between-pitch action, not a fake pitch or a stale replay.
+	replay.frames.clear()
+	replay.recording = false
+	replay_button.disabled = true
+	sim.phase = "idle"
+	idle_clock = 0.0
+	if old_half!=state.half and not state.finished:
+		half_wait = true
+		defense_shift = 0
+		throw_choice = -1
+		set_auto_defense(false)
+	reset_field()
+	ball.position = (pitcher as Athlete).release_point()
+	view_prepared = true
+	status.text = VisualTheme.event_text(state.last_event)
+	flash(status.text,result=="PICKOFF_OUT")
+	audio.cue("tactical")
+	refresh()
+
+func cycle_replay_speed() -> void:
+	if not replay.active:
+		return
+	replay.speed = 1.0 if is_equal_approx(replay.speed,0.72) else (0.5 if is_equal_approx(replay.speed,1.0) else 0.72)
+	status.text = "リプレイ  /  %.2f×" % replay.speed
+	refresh_tactics()
+
 func refresh_tactics() -> void:
 	if not is_instance_valid(bunt_button):
 		return
-	var open := not paused_play and not replay.active and not half_wait and not state.finished
+	var open := not paused_play and not replay.active and not half_wait and not state.finished and not detail_open()
 	var attack := batting()
 	var idle := tactics_idle()
 	bunt_button.visible = open and attack and not active_play
@@ -265,6 +347,19 @@ func refresh_tactics() -> void:
 	throw_button.visible = open and not attack
 	throw_button.disabled = auto_defense or (field.possession and not idle)
 	throw_button.text = "送球:自動" if throw_choice<0 else "送球:"+Tactics.BASE_NAMES[throw_choice]
+	tag_button.visible = open and attack and not active_play and not pad_open and state.bases[2]>=0 and state.outs<2
+	tag_button.disabled = not idle
+	tag_button.text = ["タッチアップ:自動","タッチアップ:積極","タッチアップ:停止"][tag_mode]
+	return_button.visible = advance_button.visible and not field.tag_attempt
+	return_button.disabled = not field.can_return()
+	pickoff_button.visible = open and not attack and not active_play and state.bases[0]>=0
+	pickoff_button.disabled = not idle or auto_defense or not state.can_pickoff()
+	replay_speed_button.visible = replay.active
+	replay_speed_button.text = "再生 %.2f×" % replay.speed
+	if field.tag_attempt:
+		advance_button.hide()
+		hold_button.hide()
+		return_button.hide()
 
 func toggle_pad(value: bool) -> void:
 	super.toggle_pad(value)
@@ -289,7 +384,7 @@ func reset_field() -> void:
 		speeds.append(Rosters.run_speed(state.batter_profile(state.half,maxi(0,state.bases[i]))))
 	if throw_choice>=0 and not Tactics.forced(state.bases,throw_choice):
 		throw_choice = -1
-	field.configure_tactics(0 if batting() else defense_shift,state.bases,speeds,batting() and manual_run,-1 if batting() or auto_defense else throw_choice)
+	field.configure_tactics(0 if batting() else defense_shift,state.bases,speeds,batting() and manual_run,-1 if batting() or auto_defense else throw_choice,state.outs,tag_mode if batting() else 0)
 	for i in range(fielders.size()):
 		fielders[i].position = field.positions[i] + Vector3.UP * (0.16 if i == 0 else 0.0)
 		fielders[i].rotation = Vector3(0, PI, 0)
@@ -338,7 +433,7 @@ func recolor(model: Node3D, color: Color) -> void:
 		actor.set_uniform(color)
 
 func start() -> void:
-	if paused_play or replay.active or state.finished or pending or active_play or pitch_pending or sim.phase == "pitch":
+	if paused_play or replay.active or detail_open() or state.finished or pending or active_play or pitch_pending or sim.phase == "pitch":
 		return
 	if half_wait:
 		half_wait = false
@@ -403,7 +498,7 @@ func release_pitch() -> void:
 	refresh()
 
 func swing() -> void:
-	if paused_play or replay.active or not batting() or sim.phase != "pitch" or not pitch_pending:
+	if paused_play or replay.active or detail_open() or not batting() or sim.phase != "pitch" or not pitch_pending:
 		return
 	attempt_swing(aim, power.button_pressed)
 
@@ -535,10 +630,10 @@ func finish_pitch(event: String) -> void:
 	elif state.last_event == "STRIKEOUT":
 		(batter_model as Athlete).face("surprise")
 		(pitcher as Athlete).face("happy")
-	flash(call_text,pitch_event in ["HR","DOUBLE","TRIPLE","SINGLE","SAC"] or steal_result=="盗塁成功")
+	flash(call_text,pitch_event in ["HR","DOUBLE","TRIPLE","SINGLE","SAC","SF","DOUBLE_PLAY"] or steal_result=="盗塁成功")
 	if pitch_event=="STRIKEOUT":
 		audio.cue("strikeout")
-	elif pitch_event in ["SAC","FORCE_OUT","FC_SAFE"] or not steal_result.is_empty():
+	elif pitch_event in ["SAC","FORCE_OUT","FC_SAFE","DOUBLE_PLAY","SF","TAG_DOUBLE"] or not steal_result.is_empty():
 		audio.cue("tactical")
 	if bunt_attempt and pitch_event not in ["BALL","STRIKE","FOUL"]:
 		contact_button.set_pressed_no_signal(true)
@@ -555,6 +650,7 @@ func finish_pitch(event: String) -> void:
 		half_wait = true
 		defense_shift = 0
 		throw_choice = -1
+		tag_mode = 0
 		steal_origin = -1
 		set_auto_defense(false)
 		status.text += "  /  攻守交代"
@@ -680,6 +776,8 @@ func change_pitcher() -> void:
 
 	
 func toggle_replay() -> void:
+	if detail_open():
+		return
 	super.toggle_replay()
 	refresh_relief()
 	auto_defense_button.disabled = replay.active or paused_play or half_wait
@@ -687,7 +785,7 @@ func toggle_replay() -> void:
 	refresh_tactics()
 
 func field_aim_allowed() -> bool:
-	return super.field_aim_allowed() and not state.finished and not active_play and not half_wait and not auto_defense and (batting() or idle_for_action())
+	return super.field_aim_allowed() and not detail_open() and not state.finished and not active_play and not half_wait and not auto_defense and (batting() or idle_for_action())
 
 func idle_for_action() -> bool:
 	return super.idle_for_action() and not pitch_pending and not active_play and not state.finished
@@ -753,8 +851,11 @@ func update_runners(dt: float) -> void:
 			var to_base := field.throw_target-model.position
 			if Vector2(to_base.x,to_base.z).length_squared()>0.01:
 				model.rotation.y = lerp_angle(model.rotation.y,atan2(to_base.x,to_base.z),1.0-exp(-dt*22.0))
-			var phase := field.throw_time/0.23 if field.throw_time<=0.23 else 1.0+(field.throw_time-0.23)/0.28
-			model.pose("field_throw",minf(2.0,phase))
+			if field.self_cover:
+				model.pose("run" if running else "ready",visual_clock)
+			else:
+				var phase := field.throw_time/0.23 if field.throw_time<=0.23 else 1.0+(field.throw_time-0.23)/0.28
+				model.pose("field_throw",minf(2.0,phase))
 		elif i==field.holder:
 			# A catch already resolved by FieldPlay; choose a visible glove pose.
 			if Vector2(to_ball.x,to_ball.z).length_squared()>0.01:
@@ -775,12 +876,31 @@ func update_runners(dt: float) -> void:
 	var u := clampf(field.runner_progress-float(leg),0.0,1.0)
 	runner_model.position = BASE_POS[leg].lerp(BASE_POS[leg+1],u)
 	var heading := BASE_POS[leg+1]-BASE_POS[leg]
+	if field.returning:
+		heading = -heading
 	runner_model.rotation.y = atan2(heading.x,heading.z)
 	# Keep a single visible representation of the batter while he leaves the box.
-	var running_batter := field.runner_progress*27.44>=1.0
+	var running_batter := field.runner_progress*27.44>=1.0 and not field.tag_attempt
 	runner_model.visible = running_batter
 	batter_model.visible = not running_batter
-	(runner_model as Athlete).pose("run",visual_clock)
+	var slide := field.possession and leg>=1 and u>0.90 and not field.returning
+	if slide:
+		(runner_model as Athlete).pose("slide",smoothstep(0.90,1.0,u))
+	elif field.manual_running and is_equal_approx(field.runner_progress,float(field.run_limit)):
+		(runner_model as Athlete).pose("ready",0.0)
+	else:
+		(runner_model as Athlete).pose("run",visual_clock)
+	if field.tag_attempt:
+		batter_model.hide()
+		var runner := base_models[2] as Athlete
+		runner.position = BASE_POS[3].lerp(BASE_POS[4],field.tag_progress)
+		var path := BASE_POS[4]-BASE_POS[3]
+		runner.rotation.y = atan2(path.x,path.z)
+		if field.tag_progress>0.90:
+			runner.pose("slide",smoothstep(0.90,1.0,field.tag_progress))
+		else:
+			runner.pose("run",visual_clock)
+		return
 	for i in range(3):
 		if base_snapshot[i]!=-1 and sim.landed:
 			var target := BASE_POS[mini(i+2,4)]
@@ -795,7 +915,7 @@ func update_runners(dt: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(ball) or not is_instance_valid(camera) or not is_instance_valid(aim_pad):
 		return
-	if paused_play:
+	if paused_play or detail_open():
 		return
 	if tick_replay(delta):
 		return
@@ -818,7 +938,12 @@ func _physics_process(delta: float) -> void:
 		if not field.possession and sim.phase == "hit":
 			sim.step(delta)
 		var had_possession := field.possession
+		var old_relay := field.relay_stage
 		var outcome: String = field.update(sim,delta)
+		if not had_possession and field.tag_attempt:
+			flash("TAG UP  /  本塁へ",true)
+		elif field.relay_stage!=old_relay:
+			flash("DOUBLE PLAY  /  一塁へ",false)
 		update_runners(delta)
 		if had_possession!=field.possession or field.manual_running:
 			refresh_tactics()
@@ -827,7 +952,7 @@ func _physics_process(delta: float) -> void:
 		var point := Vector3(p.x, maxf(0.5, p.y), p.z)
 		follow_camera(point,delta,field.throw_target if field.possession else Vector3.INF)
 		if not outcome.is_empty():
-			if outcome == "OUT":
+			if outcome in ["OUT","DOUBLE_PLAY","FORCE_OUT","TAG_DOUBLE","SF"]:
 				audio.cue("mitt")
 			finish_pitch(outcome)
 	else:

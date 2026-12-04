@@ -271,6 +271,19 @@ func run() -> void:
 			check(scene.field.run_limit==2,"live advance button changes runner target")
 			scene.change_run_limit(-1)
 			check(scene.field.run_limit==1,"live stop button lowers target")
+			scene.field.runner_progress = 1.25
+			scene.field.run_limit = 2
+			scene.return_runner()
+			check(scene.field.returning and scene.field.run_limit==1,"native return action targets last base")
+			scene.active_play = false
+			scene.pitch_pending = false
+			scene.pending = false
+			scene.sim.phase = "idle"
+			var detail_snapshot: Dictionary = scene.state.snapshot()
+			scene.open_player_detail(false)
+			check(scene.detail_panel.visible and scene.detail_panel.body.get_child_count()>5 and not scene.field_aim_allowed(),"player details lock direct field input")
+			scene.detail_panel.close_button.pressed.emit()
+			check(not scene.detail_panel.visible and scene.state.snapshot()==detail_snapshot,"closing profile preserves match")
 		elif path.ends_with("lab.tscn"):
 			check(is_instance_valid(scene.side_select) and is_instance_valid(scene.kind_select) and scene.content.get_child_count() > 0, "LAB renders saved data")
 		else:

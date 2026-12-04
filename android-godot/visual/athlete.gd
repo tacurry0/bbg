@@ -453,7 +453,19 @@ func pose(mode: String, t: float) -> void:
 	var knee_bend := 0.035
 	for foot in feet:
 		foot.rotation = Vector3.ZERO
-	if mode == "run":
+	if mode == "slide":
+		var u := clampf(t,0.0,1.0)
+		torso.position = Vector3(0,lerpf(0.58,0.24,u),-0.12*u)
+		torso.rotation.x = -0.62*u
+		head.rotation.x = 0.28*u
+		left_foot = Vector3(-0.18,0,0.30*u)
+		right_foot = Vector3(0.18,0,0.53*u)
+		feet[0].rotation.x = -0.22*u
+		feet[1].rotation.x = -0.22*u
+		left = Vector3(-0.39,0.18,-0.12)
+		right = Vector3(0.39,0.24,0.02)
+		knee_bend = 0.09
+	elif mode == "run":
 		var cycle := t*13.5+float(player_no)*0.42
 		var wave := sin(cycle)
 		var kick := cos(cycle)

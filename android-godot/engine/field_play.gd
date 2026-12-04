@@ -38,6 +38,16 @@ var run_limit: int = 3
 var manual_running: bool = false
 var occupied: Array[int] = [-1,-1,-1]
 var runner_times: Array[float] = [0.0,0.0,0.0]
+var outs_before: int = 2
+var relay_stage: int = 0
+var tag_mode: int = 0 # 0 auto, 1 aggressive, 2 hold
+var tag_attempt: bool = false
+var tag_start: float = 0.0
+var tag_duration: float = 0.0
+var tag_arrival: float = INF
+var tag_progress: float = 0.0
+var returning: bool = false
+var self_cover: bool = false
 
 func reset() -> void:
 	positions.assign(STARTS)
@@ -64,6 +74,16 @@ func reset() -> void:
 	manual_running = false
 	occupied = [-1,-1,-1]
 	runner_times = [0.0,0.0,0.0]
+	outs_before = 2
+	relay_stage = 0
+	tag_mode = 0
+	tag_attempt = false
+	tag_start = 0.0
+	tag_duration = 0.0
+	tag_arrival = INF
+	tag_progress = 0.0
+	returning = false
+	self_cover = false
 
 func configure(runner: float, profiles: Array[Dictionary]) -> void:
 	runner_speed = clampf(runner,5.4,8.85)
@@ -74,7 +94,9 @@ func configure(runner: float, profiles: Array[Dictionary]) -> void:
 		defender_arms[i] = clampf(32.0+(float(profile.get("arm",65))-65.0)*0.16,25.0,37.6)
 		defender_reach[i] = clampf(1.0+(float(profile.get("field",65))-65.0)*0.005,0.8,1.18)
 
-func configure_tactics(shift: int, bases: Array[int], speeds: Array[float], manual: bool, choice: int) -> void:
+func configure_tactics(shift: int, bases: Array[int], speeds: Array[float], manual: bool, choice: int, outs: int = 2, tag: int = 0) -> void:
+	outs_before = clampi(outs,0,2)
+	tag_mode = clampi(tag,0,2)
 	occupied.assign(bases)
 	for i in range(3):
 		runner_times[i] = 0.08+24.8/clampf(speeds[i],5.4,8.85)
@@ -115,7 +137,23 @@ func set_run_limit(limit: int) -> bool:
 	if limit<1 or limit>3 or float(limit)+0.001<runner_progress:
 		return false
 	run_limit = limit
+	returning = false
 	return true
+
+func can_return() -> bool:
+	return manual_running and not possession and outcome.is_empty() and runner_progress>1.01 and runner_progress-float(floori(runner_progress))>0.01 and not returning
+
+func request_return() -> bool:
+	if not can_return():
+		return false
+	run_limit = clampi(floori(runner_progress),1,3)
+	returning = true
+	return true
+
+func batter_eta(base: int) -> float:
+	if not manual_running or base==1:
+		return 0.22+27.44*float(base)/runner_speed
+	return maxf(elapsed,0.22)+maxf(0.0,float(base)-runner_progress)*27.44/runner_speed
 
 func pick_receiver(destination: Vector3, excluded: int) -> int:
 	var best := INF
@@ -137,6 +175,58 @@ func sacrifice_mask() -> int:
 		if occupied[i]>=0 and runner_times[i]<=arrival and (i==2 or occupied[i+1]<0 or (mask & (1<<(i+1)))!=0):
 			mask |= 1<<i
 	return mask
+
+func relay_candidate() -> bool:
+	if outs_before>=2 or occupied[0]<0 or target<0 or target>=5:
+		return false
+	var second := Tactics.BASES[1]
+	var cover := pick_receiver(second,target)
+	if cover<0:
+		return false
+	var eta := maxf(0.23+throw_origin.distance_to(second)/defender_arms[target],positions[cover].distance_to(second)/defender_speeds[cover])
+	var relay_eta := 0.23+second.distance_to(FIRST)/defender_arms[cover]
+	return elapsed+eta+0.05<runner_times[0] and elapsed+eta+relay_eta+0.08<batter_eta(1)
+
+func setup_cover() -> void:
+	# A fielder near the bag can carry the ball there instead of waiting for a throw receiver.
+	self_cover = false
+	if holder<0 or tag_attempt:
+		return
+	var carry_time := positions[holder].distance_to(throw_target)/defender_speeds[holder]
+	var cover_time := INF if receiver<0 else positions[receiver].distance_to(throw_target)/defender_speeds[receiver]
+	if carry_time<1.6 and carry_time+0.05<maxf(throw_duration,cover_time):
+		self_cover = true
+		receiver = holder
+		throw_duration = maxf(0.12,carry_time)
+
+func begin_throw(destination: Vector3, actor: int, speed_scale: float = 1.0) -> void:
+	holder = actor
+	throw_origin = positions[holder]+Vector3.UP*0.95
+	throw_pos = throw_origin
+	throw_target = destination
+	receiver = pick_receiver(destination,holder)
+	throw_time = 0.0
+	throw_duration = maxf(0.12,throw_origin.distance_to(destination)/(defender_arms[holder]*speed_scale))
+	setup_cover()
+
+func try_tag_up(ball: BallSim) -> bool:
+	if tag_mode==2 or outs_before>=2 or occupied[2]<0 or target<5 or ball.position.z<48.0:
+		return false
+	var speed := 24.8/maxf(0.1,runner_times[2]-0.08)
+	tag_duration = 0.12+27.44/speed
+	var throw_eta := 0.23+(positions[target]+Vector3.UP*0.95).length()/(defender_arms[target]*0.68)
+	# Conservative automatic call; the user may opt into a risky tag-up.
+	if tag_mode==0 and throw_eta<tag_duration+0.12:
+		return false
+	tag_attempt = true
+	tag_start = elapsed
+	tag_arrival = INF
+	tag_progress = 0.0
+	possession = true
+	pickup_time = elapsed
+	safe_bases = 1
+	begin_throw(Vector3.ZERO,target,0.68)
+	return true
 
 func select(target_pos: Vector3) -> int:
 	var index := 0
@@ -169,29 +259,57 @@ func update(ball: BallSim, dt: float) -> String:
 	if not outcome.is_empty():
 		return outcome
 	elapsed += dt
-	runner_progress = minf(float(run_limit), maxf(0.0, elapsed - 0.22) * runner_speed / 27.44)
+	if manual_running:
+		if elapsed>0.22:
+			runner_progress = move_toward(runner_progress,float(run_limit),runner_speed*dt/27.44)
+		if returning and runner_progress<=float(run_limit)+0.001:
+			returning = false
+	else:
+		runner_progress = minf(float(run_limit),maxf(0.0,elapsed-0.22)*runner_speed/27.44)
 	if possession:
-		runner_progress = minf(runner_progress,float(safe_bases))
+		if not manual_running:
+			runner_progress = minf(runner_progress,float(safe_bases))
 		throw_time += dt
 		if receiver>=0:
 			positions[receiver] = positions[receiver].move_toward(throw_target,defender_speeds[receiver]*dt)
 		var u := clampf((throw_time-0.23)/maxf(throw_duration,0.01),0.0,1.0)
-		throw_pos = throw_origin.lerp(throw_target+Vector3.UP*0.9,u)+Vector3.UP*sin(u*PI)*1.2
+		throw_pos = positions[holder]+Vector3.UP*0.95 if self_cover else throw_origin.lerp(throw_target+Vector3.UP*0.9,u)+Vector3.UP*sin(u*PI)*1.2
+		var covered := receiver>=0 and positions[receiver].distance_to(throw_target)<=0.35
+		if tag_attempt:
+			tag_progress = clampf((elapsed-tag_start)/tag_duration,0.0,1.0)
+			if u>=1.0 and covered and is_inf(tag_arrival):
+				tag_arrival = elapsed
+			if tag_progress>=1.0:
+				outcome = "TAG_DOUBLE" if tag_arrival+0.04<tag_start+tag_duration else "SF"
+				arrival = elapsed
+			return outcome
 		if u>=1.0:
-			# Manual force throw requires a covering fielder. At most 1.5 s
-			# waiting for cover; an uncovered base cannot be an out.
-			var covered := receiver<0 or positions[receiver].distance_to(throw_target)<=0.35
-			if selected_throw>=0 and not covered and throw_time<0.23+throw_duration+1.5:
+			if not covered and receiver>=0 and throw_time<0.23+throw_duration+1.5:
 				return ""
 			arrival = elapsed
-			var first_time := 0.22+27.44/runner_speed
+			var first_time := batter_eta(1)
+			if relay_stage==1:
+				outcome = "DOUBLE_PLAY" if covered and arrival+0.04<first_time else "FORCE_OUT"
+				return outcome
 			if selected_throw>0:
-				outcome = "FORCE_OUT" if covered and arrival+0.04<runner_times[selected_throw-1] else "FC_SAFE"
+				var forced_out := covered and arrival+0.04<runner_times[selected_throw-1]
+				if forced_out and selected_throw==1 and outs_before<2 and receiver>=0:
+					var next_actor := receiver
+					var next_receiver := pick_receiver(FIRST,next_actor)
+					var eta := 0.23+(positions[next_actor]+Vector3.UP*0.95).distance_to(FIRST)/defender_arms[next_actor]
+					if next_receiver>=0 and arrival+maxf(eta,positions[next_receiver].distance_to(FIRST)/defender_speeds[next_receiver])+0.04<first_time:
+						relay_stage = 1
+						begin_throw(FIRST,next_actor)
+						return ""
+				outcome = "FORCE_OUT" if forced_out else "FC_SAFE"
 			elif covered and (selected_throw==0 or safe_bases==1) and arrival+0.04<first_time:
 				outcome = "OUT"
 			else:
-				if selected_throw==0:
-					safe_bases = clampi(int(floorf(maxf(0.0,arrival-0.22)*runner_speed/27.44)),1,run_limit)
+				if manual_running:
+					# Only bases physically reached by the manually controlled batter count.
+					safe_bases = clampi(floori(runner_progress+0.001),1,run_limit)
+				elif selected_throw==0:
+					safe_bases = clampi(floori(maxf(0.0,arrival-0.22)*runner_speed/27.44),1,run_limit)
 				outcome = ["SINGLE","DOUBLE","TRIPLE"][safe_bases-1]
 				extra_advance = arrival>5.2
 		return outcome
@@ -218,6 +336,8 @@ func update(ball: BallSim, dt: float) -> String:
 	var gap := positions[target].distance_to(ground)
 	var fair: bool = ground.z >= absf(ground.x)
 	if fair and not ball.landed and ball.velocity.y < 0 and ball.position.y >= 0.07 and ball.position.y <= 2.12 and gap <= 1.05*defender_reach[target]:
+		if try_tag_up(ball):
+			return ""
 		outcome = "OUT"
 		holder = target
 		return outcome
@@ -228,6 +348,8 @@ func update(ball: BallSim, dt: float) -> String:
 		throw_origin = positions[target] + Vector3.UP * 0.95
 		throw_pos = throw_origin
 		selected_throw = throw_choice
+		if selected_throw<0 and relay_candidate():
+			selected_throw = 1
 		if selected_throw>=0:
 			throw_target = Tactics.BASES[selected_throw]
 			receiver = pick_receiver(throw_target,holder)
@@ -236,13 +358,16 @@ func update(ball: BallSim, dt: float) -> String:
 			# Existing auto choice, bounded by the user's requested batter destination.
 			var destinations: Array[Vector3] = [FIRST,Vector3(0,0,38.8),Vector3(19.4,0,19.4)]
 			for j in range(run_limit-1,0,-1):
-				var time_to_base := 0.22+float(j+1)*27.44/runner_speed
+				var time_to_base := batter_eta(j+1)
 				var time_of_throw := elapsed+0.23+throw_origin.distance_to(destinations[j])/defender_arms[holder]
 				if time_to_base+0.30<time_of_throw:
 					safe_bases = j+1
 					break
 			throw_target = destinations[safe_bases-1]
+			receiver = pick_receiver(throw_target,holder)
 		throw_duration = maxf(0.12,throw_origin.distance_to(throw_target)/defender_arms[holder])
+		setup_cover()
 	if elapsed >= 18.0 and not possession:
-		outcome = ["SINGLE","DOUBLE","TRIPLE"][run_limit-1] if fair else "FOUL"
+		var completed := clampi(floori(runner_progress+0.001),1,run_limit) if manual_running else run_limit
+		outcome = ["SINGLE","DOUBLE","TRIPLE"][completed-1] if fair else "FOUL"
 	return outcome

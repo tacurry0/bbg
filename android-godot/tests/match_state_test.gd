@@ -160,5 +160,69 @@ func _initialize() -> void:
 		if not field.update(ball,BallSim.DT).is_empty():
 			break
 	check(field.outcome in ["FORCE_OUT","FC_SAFE"] and field.selected_throw==1 and field.throw_target==Vector3(0,0,38.8),"manual force throw resolves at selected second base")
+	tactics = MatchState.new(3)
+	tactics.apply("SINGLE")
+	tactics.apply("DOUBLE")
+	tactics.apply("SINGLE")
+	var dp_pitches := tactics.pitches
+	check(tactics.apply("DOUBLE_PLAY",false,1) and tactics.outs==2 and tactics.bases[0]==-1 and tactics.pitches==dp_pitches+1,"two outs, one pitch, no phantom runner on double play")
+	check(not tactics.apply("DOUBLE_PLAY",false,1),"invalid double play rejected")
+	tactics = MatchState.new(1)
+	outs(tactics)
+	tactics.apply("TRIPLE")
+	check(tactics.apply("SF") and tactics.finished and tactics.scores[1]==1 and tactics.hits[1]==1,"walk-off sacrifice fly")
+	tactics = MatchState.new(3)
+	tactics.apply("TRIPLE")
+	tactics.apply("OUT")
+	check(tactics.apply("TAG_DOUBLE") and tactics.half==1 and tactics.scores[0]==0,"tag-up third out no run")
+	tactics = MatchState.new(3)
+	tactics.apply("SINGLE")
+	tactics.apply("BALL")
+	var pk := tactics.pitches
+	var slot := tactics.lineup[0]
+	check(tactics.commit_pickoff("PICKOFF_SAFE") and not tactics.can_pickoff(),"one pickoff per pitch")
+	check(tactics.pitches==pk and tactics.balls==1 and tactics.lineup[0]==slot,"pickoff not a pitch or PA")
+	check(restored.restore(tactics.snapshot()) and not restored.can_pickoff(),"pickoff limit survives reload")
+	tactics.apply("STRIKE")
+	check(tactics.commit_pickoff("PICKOFF_ERROR") and tactics.bases==[-1,0,-1] and tactics.errors[1]==1,"pickoff error advances runner")
+	field.reset()
+	field.configure_tactics(0,[0,-1,-1],[7.3,7.3,7.3],false,1,0)
+	ball.phase = "done"
+	ball.result = "FAIR BALL"
+	ball.landed = true
+	ball.position = Vector3(-9,BallSim.RADIUS,35)
+	ball.velocity = Vector3.ZERO
+	for i in range(1100):
+		if not field.update(ball,BallSim.DT).is_empty():
+			break
+	check(field.outcome=="DOUBLE_PLAY" and field.relay_stage==1 and field.throw_target==FieldPlay.FIRST,"two real throws complete second-to-first relay")
+	field.reset()
+	field.configure_tactics(0,[-1,-1,0],[7.3,7.3,7.3],false,-1,0,0)
+	ball.phase = "hit"
+	ball.result = "IN PLAY"
+	ball.landed = false
+	ball.position = Vector3(0,1.4,86)
+	ball.velocity = Vector3(0,-2,0)
+	for i in range(1200):
+		if not field.update(ball,BallSim.DT).is_empty():
+			break
+	check(field.outcome=="SF" and field.tag_attempt and field.tag_progress>=1.0,"deep catch and tag-up scores after live throw")
+	field.reset()
+	field.configure_tactics(0,[-1,-1,0],[7.3,7.3,5.4],false,-1,0,1)
+	ball.position = Vector3(-42,1.4,72)
+	for i in range(1200):
+		if not field.update(ball,BallSim.DT).is_empty():
+			break
+	check(field.outcome=="TAG_DOUBLE" and field.tag_attempt,"risky tag-up can be thrown out")
+	field.reset()
+	field.configure_tactics(0,[-1,-1,-1],[7.3,7.3,7.3],true,-1)
+	field.elapsed = 5.0
+	field.runner_progress = 1.3
+	field.run_limit = 2
+	check(field.request_return() and field.run_limit==1 and field.returning,"return to last touched base")
+	ball.position = Vector3(0,15,85)
+	ball.velocity = Vector3(0,2,8)
+	field.update(ball,BallSim.DT)
+	check(field.runner_progress<1.3 and field.runner_progress>1.0,"return progresses continuously")
 	print("NIGHTBALL match tests: ", "PASS" if failures == 0 else "FAIL")
 	quit(0 if failures == 0 else 1)

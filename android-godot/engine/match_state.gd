@@ -1,7 +1,7 @@
 extends RefCounted
 ## Pure baseball rules; no Node, renderer, or input dependency.
 const PitchLog = preload("res://engine/pitch_log.gd")
-const VALID := ["BALL", "STRIKE", "FOUL", "OUT", "SINGLE", "DOUBLE", "TRIPLE", "HR", "ERROR", "SAC", "FORCE_OUT", "FC_SAFE"]
+const VALID := ["BALL", "STRIKE", "FOUL", "OUT", "SINGLE", "DOUBLE", "TRIPLE", "HR", "ERROR", "SAC", "FORCE_OUT", "FC_SAFE", "DOUBLE_PLAY", "SF", "TAG_DOUBLE"]
 const Tactics = preload("res://engine/tactics.gd")
 var scheduled_innings: int = 9
 var max_innings: int = 12
@@ -35,6 +35,7 @@ var pitcher_pitches: Array[int] = [0, 0]
 var pitch_log: Array[Dictionary] = []
 var steals: Array[int] = [0,0]
 var caught_stealing: Array[int] = [0,0]
+var pickoff_at_pitch: int = -1
 
 func _init(length: int = 9, extra: int = 3) -> void:
 	scheduled_innings = clampi(length, 1, 9)
@@ -158,6 +159,28 @@ func commit_steal(origin: int, success: bool) -> bool:
 			next_half()
 	return true
 
+func can_pickoff() -> bool:
+	return not finished and bases[0]>=0 and pickoff_at_pitch!=pitches
+
+func commit_pickoff(result: String) -> bool:
+	if not can_pickoff() or not result in ["PICKOFF_SAFE","PICKOFF_OUT","PICKOFF_ERROR"]:
+		return false
+	if result=="PICKOFF_ERROR" and bases[1]>=0:
+		result = "PICKOFF_SAFE"
+	pickoff_at_pitch = pitches
+	last_event = result
+	last_scored = 0
+	if result=="PICKOFF_OUT":
+		bases[0] = -1
+		outs += 1
+		if outs>=3:
+			next_half()
+	elif result=="PICKOFF_ERROR":
+		bases[1] = bases[0]
+		bases[0] = -1
+		errors[1-half] += 1
+	return true
+
 func valid_sacrifice(mask: int) -> bool:
 	if mask<=0 or mask>7:
 		return false
@@ -189,6 +212,10 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 		return false
 	if event=="SAC" and (outs>=2 or not valid_sacrifice(advance_mask)):
 		return false
+	if event=="DOUBLE_PLAY" and (outs>=2 or force_base!=1 or bases[0]<0):
+		return false
+	if event in ["SF","TAG_DOUBLE"] and (outs>=2 or bases[2]<0):
+		return false
 	last_scored = 0
 	last_batter = lineup[half]
 	last_side = half
@@ -214,6 +241,19 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 			outs += 1
 			if event=="SAC":
 				advance_after_out(advance_mask)
+			end_pa()
+		"DOUBLE_PLAY":
+			outs += 2
+			bases[0] = -1
+			end_pa()
+		"SF":
+			outs += 1
+			bases[2] = -1
+			add_run()
+			end_pa()
+		"TAG_DOUBLE":
+			outs += 2
+			bases[2] = -1
 			end_pa()
 		"FORCE_OUT":
 			outs += 1
@@ -259,7 +299,7 @@ func snapshot() -> Dictionary:
 		"pitches": pitches, "last_event": last_event,
 		"clubs": clubs.duplicate(), "roster_mode":roster_mode, "batting_order":batting_order.duplicate(true), "pitching_order":pitching_order.duplicate(true), "difficulty": difficulty, "pitcher_slots": pitcher_slots.duplicate(),
 		"pitcher_pitches": pitcher_pitches.duplicate(), "pitch_log": pitch_log.duplicate(true),
-		"steals":steals.duplicate(), "caught_stealing":caught_stealing.duplicate()
+		"steals":steals.duplicate(), "caught_stealing":caught_stealing.duplicate(), "pickoff_at_pitch":pickoff_at_pitch
 	}
 
 func restore(data: Dictionary) -> bool:
@@ -352,6 +392,10 @@ func restore(data: Dictionary) -> bool:
 		for value in values:
 			if not PitchLog.whole(value,0,int(data["pitches"])):
 				return false
+	var saved_pickoff: Variant = data.get("pickoff_at_pitch",-1)
+	if not PitchLog.whole(saved_pickoff,-1,int(data["pitches"])):
+		return false
+	pickoff_at_pitch = int(saved_pickoff)
 	steals.assign(saved_steals.map(func(n): return int(n)))
 	caught_stealing.assign(saved_caught.map(func(n): return int(n)))
 	clubs.assign(saved_clubs.map(func(id): return int(id)))

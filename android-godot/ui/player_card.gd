@@ -7,9 +7,16 @@ var order: String = "1"
 var is_pitcher: bool = false
 var stamina: float = 1.0
 var use_ratings: bool = false
+signal inspect_requested
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	tooltip_text = "タップして選手能力を表示"
+
+func _gui_input(event: InputEvent) -> void:
+	if (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed):
+		accept_event()
+		inspect_requested.emit()
 
 func update_player(data: Dictionary,slot: String,pitching: bool,rating_mode: bool,fresh: float = 1.0) -> void:
 	profile = data

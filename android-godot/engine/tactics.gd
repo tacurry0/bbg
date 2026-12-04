@@ -21,3 +21,13 @@ static func steal_probability(speed: float, catcher_arm: float, pitch_time: floa
 	if origin==1:
 		defense_time -= 0.20
 	return clampf(0.57+(defense_time-runner_time)*0.50,0.12,0.90)
+
+# Deterministic for a supplied random draw; a failed risky throw can advance the runner.
+static func pickoff_result(control: float, speed: float, draw: float, second_open: bool) -> String:
+	var out_chance := clampf(0.12+(control-65.0)*0.0015-(speed-7.3)*0.045,0.04,0.23)
+	var error_chance := clampf(0.065-(control-65.0)*0.0008,0.025,0.11)
+	if draw<out_chance:
+		return "PICKOFF_OUT"
+	if second_open and draw<out_chance+error_chance:
+		return "PICKOFF_ERROR"
+	return "PICKOFF_SAFE"

@@ -9,6 +9,7 @@ var active: bool = false
 var clock: float = 0.0
 var sample_clock: float = 0.0
 var playhead: float = 0.0
+var speed: float = 0.72
 var restore_frame: Dictionary = {}
 
 func begin() -> void:
@@ -46,6 +47,7 @@ func start(ball: Node3D, cam: Camera3D, actors: Array[Node3D]) -> bool:
 	restore_frame = snapshot(ball, cam, actors)
 	active = true
 	playhead = 0
+	speed = 0.72
 	return true
 
 func apply_pair(a: Dictionary, b: Dictionary, u: float, ball: Node3D, cam: Camera3D, actors: Array[Node3D]) -> void:
@@ -71,7 +73,7 @@ func apply_pair(a: Dictionary, b: Dictionary, u: float, ball: Node3D, cam: Camer
 func tick(dt: float, ball: Node3D, cam: Camera3D, actors: Array[Node3D]) -> bool:
 	if not active:
 		return false
-	playhead += dt * 0.72
+	playhead += dt * clampf(speed,0.5,1.0)
 	if playhead >= float(frames.back()["t"]):
 		stop(ball, cam, actors)
 		return false

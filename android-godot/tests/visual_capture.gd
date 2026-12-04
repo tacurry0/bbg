@@ -9,7 +9,7 @@ var errors: int = 0
 func _initialize() -> void:
 	call_deferred("run")
 
-func capture(scene_path: String, file_name: String, portrait: bool = false, defense: bool = false, park: int = 0, pose_name: String = "", pose_t: float = 0.0, break_view: bool = false) -> void:
+func capture(scene_path: String, file_name: String, portrait: bool = false, defense: bool = false, park: int = 0, pose_name: String = "", pose_t: float = 0.0, break_view: bool = false, profile_view: bool = false) -> void:
 	Graphics.override_options = {"park":park,"quality":1,"lighting":0,"fps":60}
 	var packed := load(scene_path) as PackedScene
 	if packed == null:
@@ -33,9 +33,22 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 	for i in range(7):
 		await process_frame
 		await RenderingServer.frame_post_draw
+	if profile_view:
+		scene.open_player_detail(false)
+		await process_frame
+		await RenderingServer.frame_post_draw
 	if not pose_name.is_empty():
 		scene.set_physics_process(false)
-		if pose_name=="bunt":
+		if pose_name=="slide":
+			var runner := scene.runner_model as Athlete
+			runner.position = Vector3(-19.4,0,19.4)
+			runner.show()
+			runner.rotation.y = PI-0.42
+			runner.pose("slide",pose_t)
+			scene.camera.position = runner.position+Vector3(2.5,1.6,-4.6)
+			scene.camera.look_at(runner.position+Vector3(0,0.8,0))
+			scene.camera.fov = 34.0
+		elif pose_name=="bunt":
 			scene.batter_model.pose("bunt",pose_t)
 			scene.camera.position = Vector3(3.4,2.0,-4.4)
 			scene.batter_model.rotation.y = PI-0.42
@@ -89,6 +102,8 @@ func run() -> void:
 	await capture("res://scenes/match.tscn","match.png")
 	await capture("res://scenes/match.tscn","pitching.png",false,true)
 	await capture("res://scenes/match.tscn","inning-break.png",false,true,0,"",0.0,true)
+	await capture("res://scenes/match.tscn","player-detail.png",false,false,0,"",0.0,false,true)
+	await capture("res://scenes/match.tscn","slide.png",false,false,0,"slide",1.0)
 	await capture("res://scenes/match.tscn","dome-pitching.png",false,true,2)
 	await capture("res://scenes/match.tscn","dome-batting.png",false,false,2)
 	await capture("res://scenes/practice.tscn","intercontinental.png",false,false,1)
