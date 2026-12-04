@@ -1,0 +1,59 @@
+extends Control
+signal aim_changed(aim: Vector2)
+var aim := Vector2(0.0, 1.02)
+var finger: int = -1
+var mouse_drag: bool = false
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	custom_minimum_size = Vector2(0.0, 190.0)
+	queue_redraw()
+
+func _draw() -> void:
+	var rect := Rect2(Vector2(8.0, 8.0), size - Vector2(16.0, 16.0))
+	draw_style_box(_panel(), rect)
+	var grid := rect.grow(-16.0)
+	for i in range(1, 3):
+		var fraction := float(i) / 3.0
+		draw_line(Vector2(grid.position.x + grid.size.x * fraction, grid.position.y), Vector2(grid.position.x + grid.size.x * fraction, grid.end.y), Color("#52717c"), 1.0)
+		draw_line(Vector2(grid.position.x, grid.position.y + grid.size.y * fraction), Vector2(grid.end.x, grid.position.y + grid.size.y * fraction), Color("#52717c"), 1.0)
+	var p := grid.position + Vector2((0.55 - aim.x) / 1.10, (1.63 - aim.y) / 1.20) * grid.size
+	draw_arc(p, 20.0, 0.0, TAU, 40, Color("#b8ff83"), 3.0, true)
+	draw_line(p - Vector2(30.0, 0.0), p + Vector2(30.0, 0.0), Color("#b8ff83"), 2.0)
+	draw_line(p - Vector2(0.0, 30.0), p + Vector2(0.0, 30.0), Color("#b8ff83"), 2.0)
+
+func _panel() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#102737")
+	style.set_corner_radius_all(16)
+	style.set_border_width_all(1)
+	style.border_color = Color("#3b6273")
+	return style
+
+func update_aim(p: Vector2) -> void:
+	var grid := Rect2(Vector2(24.0, 24.0), size - Vector2(48.0, 48.0))
+	var uv := (p - grid.position) / grid.size
+	aim = Vector2(lerpf(0.55, -0.55, clampf(uv.x, 0.0, 1.0)), lerpf(1.63, 0.43, clampf(uv.y, 0.0, 1.0)))
+	aim_changed.emit(aim)
+	queue_redraw()
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed and finger == -1:
+			finger = event.index
+			update_aim(event.position)
+			accept_event()
+		elif not event.pressed and finger == event.index:
+			finger = -1
+			accept_event()
+	elif event is InputEventScreenDrag and event.index == finger:
+		update_aim(event.position)
+		accept_event()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		mouse_drag = event.pressed
+		if mouse_drag:
+			update_aim(event.position)
+		accept_event()
+	elif event is InputEventMouseMotion and mouse_drag:
+		update_aim(event.position)
+		accept_event()
