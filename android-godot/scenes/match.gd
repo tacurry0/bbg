@@ -1,6 +1,8 @@
 extends "res://scenes/practice.gd"
 ## Player is the away side. Bat in the top; pitch in the bottom.
 const MatchState = preload("res://engine/match_state.gd")
+const CountStrip = preload("res://ui/count_strip.gd")
+var count_strip: CountStrip
 const FieldPlay = preload("res://engine/field_play.gd")
 const MatchSave = preload("res://engine/match_save.gd")
 const BASE_POS: Array[Vector3] = [
@@ -33,10 +35,10 @@ func _ready() -> void:
 	rng.randomize()
 	build_field()
 	build_ui()
-	runner_model = player(Vector3.ZERO, RED)
+	runner_model = player(Vector3.ZERO, RED, "runner", 9)
 	runner_model.visible = false
 	for i in range(3):
-		var model := player(BASE_POS[i + 1], RED)
+		var model := player(BASE_POS[i + 1], RED, "runner", i + 1)
 		model.visible = false
 		base_models.append(model)
 	reset_field()
@@ -49,17 +51,30 @@ func _ready() -> void:
 func batting() -> bool:
 	return state.half == user_side
 
+func pitching_view() -> bool:
+	return not batting()
+
+func replay_actors() -> Array[Node3D]:
+	var actors := super.replay_actors()
+	actors.append(runner_model)
+	actors.append_array(base_models)
+	return actors
+
 func build_ui() -> void:
 	super.build_ui()
 	var top := status.get_parent()
 	role_label = label("", 23)
 	top.add_child(role_label)
-	top.move_child(role_label, home_button.get_index())
-	home_button.text = "保存してメニューへ"
+	top.move_child(role_label, navigation.get_index())
+	home_button.text = "保存・メニュー"
+	count_strip = CountStrip.new()
+	top.add_child(count_strip)
+	top.move_child(count_strip, navigation.get_index())
+	speed_select.hide()
 	line_label = label("", 19)
 	line_label.hide()
 	top.add_child(line_label)
-	top.move_child(line_label, home_button.get_index())
+	top.move_child(line_label, navigation.get_index())
 
 func reset_field() -> void:
 	field.reset()
@@ -69,6 +84,8 @@ func reset_field() -> void:
 		(fielders[i] as Athlete).pose("ready", 0.0)
 		recolor(fielders[i], BLUE if batting() else RED)
 	recolor(batter_model, RED if batting() else BLUE)
+	(batter_model as Athlete).set_number(state.lineup[state.half] + 1)
+	(runner_model as Athlete).set_number(state.lineup[state.half] + 1)
 	catcher.set_uniform(BLUE if batting() else RED)
 	recolor(runner_model, RED if batting() else BLUE)
 	runner_model.visible = false
@@ -77,11 +94,16 @@ func reset_field() -> void:
 		recolor(base_models[i], RED if batting() else BLUE)
 		base_models[i].position = BASE_POS[i + 1]
 		base_models[i].visible = state.bases[i] != -1
+		if state.bases[i] != -1:
+			(base_models[i] as Athlete).set_number(state.bases[i] + 1)
+		(base_models[i] as Athlete).pose("ready", 0.0)
 	reset_camera()
 	if not batting():
 		# Behind-pitcher view; maintain the same aim-pad axes as batting.
-		camera.position = Vector3(1.6, 2.7, 23.7)
-		camera.look_at(Vector3(0, 1.0, 0))
+		camera.position = Vector3(2.2, 3.4, 23.7)
+		camera.look_at(Vector3(0, 1.05, 0))
+		catcher.show()
+		aim_pad.set_pitching(true)
 	aim_pad.set_observed(Vector2.ZERO, false)
 
 func recolor(model: Node3D, color: Color) -> void:
@@ -90,14 +112,16 @@ func recolor(model: Node3D, color: Color) -> void:
 		actor.set_uniform(color)
 
 func start() -> void:
-	if state.finished or pending or active_play or pitch_pending or sim.phase == "pitch":
+	if replay.active or state.finished or pending or active_play or pitch_pending or sim.phase == "pitch":
 		return
 	reset_field()
 	pending = true
 	elapsed = 0.0
 	sim.phase = "idle"
-	sim.position = BallSim.RELEASE
+	sim.position = (pitcher as Athlete).release_point()
 	ball.position = sim.position
+	feedback.text = " "
+	begin_recording()
 	pitch_pending = true
 	cpu_decided = false
 	cpu_will_swing = false
@@ -120,12 +144,12 @@ func release_pitch() -> void:
 		pitch_type = selected_pitch()
 		var spread := 0.045 + float(state.pitches % 7) * 0.002
 		target = batter_aim + Vector2(rng.randfn(0, spread), rng.randfn(0, spread))
-	sim.start_pitch(pitch_type, target)
+	begin_delivery(pitch_type, target)
 	status.text = "投球  /  %s" % str(PITCH_NAMES.get(pitch_type, pitch_type)) if not batting() else "ボールを見極めよう"
 	refresh()
 
 func swing() -> void:
-	if not batting() or sim.phase != "pitch" or not pitch_pending:
+	if replay.active or not batting() or sim.phase != "pitch" or not pitch_pending:
 		return
 	attempt_swing(aim, power.button_pressed)
 
@@ -133,7 +157,12 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 	if sim.phase != "pitch":
 		return
 	swing_left = 0.34
-	if sim.swing(target, strong):
+	(batter_model as Athlete).pose("swing", 0.36)
+	var hit := sim.swing(target, strong)
+	if batting():
+		swing_feedback(hit)
+	if hit:
+		(batter_model as Athlete).face("happy")
 		active_play = true
 		audio.cue("hit")
 		flash("NICE CONTACT" if sim.exit_kmh >= 140.0 else "CONTACT", true)
@@ -143,6 +172,7 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 		refresh()
 	else:
 		audio.cue("miss")
+		(batter_model as Athlete).face("surprise")
 		finish_pitch("STRIKE")
 
 func cpu_bat() -> void:
@@ -166,6 +196,8 @@ func finish_pitch(event: String) -> void:
 	pending = false
 	sim.phase = "done"
 	state.apply(event, field.extra_advance)
+	if event in ["BALL","STRIKE"] and sim.crossed_plate:
+		feedback.text = "%s  %.0f km/h" % [str(PITCH_NAMES.get(sim.pitch_name,sim.pitch_name)),sim.pitch_kmh] if sim.miss_reason.is_empty() else feedback.text
 	save_failed = not MatchSave.save(state)
 	status.text = VisualTheme.event_text(state.last_event)
 	flash(VisualTheme.event_text(state.last_event), state.last_event in ["HR", "DOUBLE", "TRIPLE", "SINGLE"])
@@ -210,12 +242,15 @@ func refresh() -> void:
 		base_text += ("●" if state.bases[i] != -1 else "○") + " "
 	hud.text = "YOU %d  —  %d CPU   |   %d回%s" % [state.scores[0], state.scores[1], state.inning, "表" if state.half == 0 else "裏"]
 	stadium.update_board("%d  —  %d" % [state.scores[0], state.scores[1]], "%s %d   B%d S%d O%d" % ["TOP" if state.half == 0 else "BOT", state.inning, state.balls, state.strikes, state.outs])
-	role_label.text = "%s   B%d  S%d  O%d   %s   #%d" % ["攻撃" if batting() else "守備", state.balls, state.strikes, state.outs, base_text, state.lineup[state.half] + 1]
+	role_label.text = "%s   /   %d番打者" % ["攻撃" if batting() else "守備", state.lineup[state.half] + 1]
+	count_strip.set_state(state.balls,state.strikes,state.outs,state.bases)
 	pitch_button.text = "投球開始" if batting() else "投げる"
 	pitch_button.disabled = pending or pitch_pending or state.finished
 	swing_button.disabled = not batting() or sim.phase != "pitch" or state.finished
 	kind.disabled = batting() or pitch_pending
 	power.disabled = not batting() or state.finished
+	if state.finished:
+		show_final()
 
 func update_runners(dt: float) -> void:
 	for i in range(fielders.size()):
@@ -226,7 +261,10 @@ func update_runners(dt: float) -> void:
 			model.rotation.y = atan2(direction.x, direction.z)
 			(model as Athlete).pose("run", visual_clock)
 		else:
-			(model as Athlete).pose("catch" if i == field.holder else "ready", 0.0)
+			if i == field.holder and field.possession:
+				(model as Athlete).pose("throw", clampf(field.throw_time / 0.3,0,1))
+			else:
+				(model as Athlete).pose("catch" if i == field.holder else "ready", 0.0)
 		model.position = target
 	var leg := clampi(int(field.runner_progress), 0, 2)
 	var u := clampf(field.runner_progress - float(leg), 0.0, 1.0)
@@ -243,7 +281,10 @@ func update_runners(dt: float) -> void:
 			(base_models[i] as Athlete).pose("run", visual_clock)
 
 func _physics_process(delta: float) -> void:
+	if tick_replay(delta):
+		return
 	if state.finished:
+		capture_replay(delta, true)
 		return
 	if pending:
 		elapsed += delta
@@ -264,9 +305,7 @@ func _physics_process(delta: float) -> void:
 		var p: Vector3 = field.throw_pos if field.possession else sim.position
 		ball.position = p
 		var point := Vector3(p.x, maxf(0.5, p.y), p.z)
-		var desired := point + Vector3(0, 10.5, -18)
-		camera.position = camera.position.lerp(desired, minf(delta * 3.0, 1.0))
-		camera.look_at(point + Vector3(0, 0, 2))
+		follow_camera(point, delta)
 		if not outcome.is_empty():
 			if outcome == "OUT":
 				audio.cue("mitt")
@@ -276,6 +315,7 @@ func _physics_process(delta: float) -> void:
 	if not active_play and not field.possession:
 		ball.position = sim.position
 	animate_visuals(delta, active_play)
+	capture_replay(delta, not pitch_pending and not pending and sim.phase == "done")
 
 func exit_to_menu() -> void:
 	# An unfinished pitch is discarded; the last committed result is saved.

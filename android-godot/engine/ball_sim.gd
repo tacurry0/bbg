@@ -28,6 +28,12 @@ var exit_kmh: float = 0.0
 var launch_angle: float = 0.0
 var last_plate := Vector3.ZERO
 var crossed_plate: bool = false
+var contact_quality: float = 0.0
+var timing_ms: float = 0.0
+var contact_error: float = 0.0
+var pitch_kmh: float = 0.0
+var pitch_name: String = "FAST"
+var miss_reason: String = ""
 
 static func acceleration(v: Vector3, angular: Vector3, breeze: Vector3) -> Vector3:
 	var relative := v - breeze
@@ -46,13 +52,19 @@ static func predict_plate(start: Vector3, initial: Vector3, angular: Vector3, br
 			return before.lerp(p, u)
 	return p
 
-func start_pitch(kind: String, target: Vector2) -> void:
+func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE) -> void:
 	var spec: Dictionary = PITCHES.get(kind, PITCHES["FAST"])
 	var speed: float = float(spec["kmh"]) / 3.6
 	spin = spec["spin"] * (TAU / 60.0)
-	position = RELEASE
-	var time := RELEASE.z / speed
-	velocity = Vector3(target.x / time, (target.y - RELEASE.y) / time, -speed)
+	position = origin if origin.z > 10.0 and origin.z < 21.0 else RELEASE
+	var time := position.z / speed
+	velocity = Vector3((target.x - position.x) / time, (target.y - position.y) / time, -speed)
+	pitch_name = kind
+	pitch_kmh = speed * 3.6
+	contact_quality = 0.0
+	timing_ms = 0.0
+	contact_error = 0.0
+	miss_reason = ""
 	# Correct the launch direction for drag, gravity and spin rather than
 	# teleporting the ball toward the target during its flight.
 	for i in range(7):
@@ -75,11 +87,15 @@ func swing(aim: Vector2, power: bool = false) -> bool:
 		return false
 	var error := Vector2(position.x, position.y) - aim
 	var tolerance := 0.20 if power else 0.30
-	if absf(position.z) > 1.05 or error.length() > tolerance:
+	timing_ms = position.z / maxf(1.0, -velocity.z) * 1000.0
+	contact_error = error.length()
+	if absf(position.z) > 1.05 or contact_error > tolerance:
+		miss_reason = ("EARLY" if timing_ms > 0 else "LATE") if absf(position.z) > 1.05 else "AIM"
 		result = "MISS"
 		phase = "done"
 		return false
 	var quality := clampf(1.0 - error.length() / tolerance * 0.60 - absf(position.z) / 1.05 * 0.32, 0.15, 1.0)
+	contact_quality = quality
 	var speed := lerpf(15.0, 51.0 if power else 45.0, quality)
 	var elevation := deg_to_rad(clampf(20.0 + error.y * 125.0, -12.0, 64.0))
 	var direction := clampf(position.z * 0.47 + error.x * 0.70, -1.05, 1.05)
@@ -122,7 +138,7 @@ func step(dt: float = DT) -> void:
 		if position.y - RADIUS > WALL_HEIGHT:
 			result = "OVER FENCE"
 			phase = "done"
-			distance = horizontal_range
+			distance = estimate_landing_range(position, velocity, spin, wind)
 			return
 		var normal := Vector3(position.x, 0.0, position.z).normalized()
 		position = Vector3(normal.x * (WALL_DISTANCE - RADIUS), position.y, normal.z * (WALL_DISTANCE - RADIUS))
@@ -148,3 +164,16 @@ func step(dt: float = DT) -> void:
 		phase = "done"
 		if not landed:
 			distance = horizontal_range
+
+# A home run is adjudicated at the fence; its displayed distance is the
+# unobstructed projected first landing, not just the distance to the wall.
+static func estimate_landing_range(p: Vector3, v: Vector3, angular: Vector3, breeze: Vector3) -> float:
+	for i in range(1200):
+		var before := p
+		v += acceleration(v, angular, breeze) * DT
+		p += v * DT
+		if p.y <= RADIUS:
+			var u := (before.y - RADIUS) / maxf(before.y - p.y, 0.00001)
+			var landed_pos := before.lerp(p, clampf(u,0,1))
+			return Vector2(landed_pos.x, landed_pos.z).length()
+	return Vector2(p.x,p.z).length()

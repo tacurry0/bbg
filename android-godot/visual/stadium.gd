@@ -210,8 +210,62 @@ func make() -> void:
 	board_label("NIGHT PARK", Vector3(0, 18.1, 124.7), 0.066, Color("#e5f0ff"))
 	board = board_label("PLAY BALL", Vector3(0, 14.5, 124.7), 0.075, Color("#b5f4c8"))
 	detail_board = board_label("NIGHTBALL  /  2.0", Vector3(0, 10.8, 124.7), 0.038, Color("#d1b67b"))
+	decorate_park()
+	batch_boxes()
 
 func update_board(score: String, detail: String = "NIGHTBALL  /  2.0") -> void:
 	if is_instance_valid(board):
 		board.text = score
 		detail_board.text = detail
+
+# Build the architectural details before combining same-material box geometry.
+func decorate_park() -> void:
+	for i in range(15):
+		var a := lerpf(-0.73,0.73,float(i)/14.0)
+		var base := polar(a,128.1,0.0)
+		box(base + Vector3.UP*7.8,Vector3(0.5,15.6,0.5),Color("#7690a2"))
+		var rim := polar(a,126.2,15.35)
+		box(rim,Vector3(0.8,0.22,0.8),Color("#e5f6ff"),0.7)
+	for a in [-0.61,-0.36,0.36,0.61]:
+		var p := polar(a,109.6,2.15)
+		var l := board_label("NIGHTBALL",p,0.026,Color("#d9eadb"))
+		l.rotation.y = a+PI
+	for a in [-PI/4,0.0,PI/4]:
+		var p := polar(a,109.55,0.8)
+		var l := board_label("110m",p,0.022,Color("#fff6d0"))
+		l.rotation.y = a+PI
+
+func batch_boxes() -> void:
+	var groups: Dictionary = {}
+	for child in get_children():
+		if not child is MeshInstance3D:
+			continue
+		var n := child as MeshInstance3D
+		if not n.mesh is BoxMesh or not n.material_override is StandardMaterial3D:
+			continue
+		var key := "%s:%s:%d:%d" % [n.material_override.get_instance_id(),n.cast_shadow,int(floor(n.position.x/32.0)),int(floor(n.position.z/32.0))]
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(n)
+	for key in groups:
+		var nodes: Array = groups[key]
+		if nodes.size() < 4:
+			continue
+		var first := nodes[0] as MeshInstance3D
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3.ONE
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = nodes.size()
+		for i in range(nodes.size()):
+			var n := nodes[i] as MeshInstance3D
+			var dimensions: Vector3 = (n.mesh as BoxMesh).size
+			mm.set_instance_transform(i,Transform3D(n.transform.basis.scaled_local(dimensions),n.position))
+		var batch := MultiMeshInstance3D.new()
+		batch.multimesh = mm
+		batch.material_override = first.material_override
+		batch.cast_shadow = first.cast_shadow
+		add_child(batch)
+		for item in nodes:
+			item.free()

@@ -2,6 +2,7 @@ extends Control
 const MatchSave = preload("res://engine/match_save.gd")
 const MatchState = preload("res://engine/match_state.gd")
 const VisualTheme = preload("res://ui/visual_theme.gd")
+const HeroPreview = preload("res://visual/hero_preview.gd")
 var length: OptionButton
 var confirm: ConfirmationDialog
 var existing
@@ -34,16 +35,12 @@ func _ready() -> void:
 	var kicker := label("NIGHT PARK  /  ANDROID EDITION", 22)
 	kicker.modulate = Color("#a8c7d9")
 	column.add_child(kicker)
-	var logo := TextureRect.new()
-	logo.texture = preload("res://assets/icon.svg")
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.custom_minimum_size.y = 132
-	column.add_child(logo)
+	var hero_player := HeroPreview.new()
+	column.add_child(hero_player)
 	var title := label("NIGHTBALL\n2.0", 68)
 	title.modulate = Color("#b8ff83")
 	column.add_child(title)
-	column.add_child(label("VISUAL OVERHAUL  /  0.3", 22))
+	column.add_child(label("CHIBI BASEBALL  /  0.4", 22))
 	var description := label("新しい球場で、野球を楽しもう。", 25)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(description)
@@ -63,7 +60,7 @@ func _ready() -> void:
 		continuation.text = "つづきから  /  %d回" % existing.inning
 	column.add_child(continuation)
 	column.add_child(make_button("打撃練習", practice))
-	column.add_child(label("v0.3.0-dev  /  Native Godot", 20))
+	column.add_child(label("v0.4.0-dev  /  Native Godot", 20))
 	confirm = ConfirmationDialog.new()
 	confirm.title = "新しく試合を始めますか？"
 	confirm.dialog_text = "中断した試合は上書きされます。"

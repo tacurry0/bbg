@@ -5,6 +5,11 @@ var finger: int = -1
 var mouse_drag: bool = false
 var observed: Vector2 = Vector2.ZERO
 var show_observed: bool = false
+var pitching: bool = false
+
+func set_pitching(value: bool) -> void:
+	pitching = value
+	queue_redraw()
 
 func set_observed(value: Vector2, visible_now: bool) -> void:
 	observed = value
@@ -12,10 +17,13 @@ func set_observed(value: Vector2, visible_now: bool) -> void:
 	queue_redraw()
 
 func grid_rect() -> Rect2:
-	return Rect2(Vector2(24.0, 24.0), size - Vector2(48.0, 48.0))
+	var available := size - Vector2(36, 30)
+	var width := minf(available.x, available.y * 1.18)
+	return Rect2(Vector2((size.x-width)*0.5,15),Vector2(width,available.y))
 
 func plot(value: Vector2, grid: Rect2) -> Vector2:
-	return grid.position + Vector2((0.55 - value.x) / 1.10, (1.63 - value.y) / 1.20) * grid.size
+	var x := (value.x + 0.55) / 1.10 if pitching else (0.55 - value.x) / 1.10
+	return grid.position + Vector2(x, (1.63 - value.y) / 1.20) * grid.size
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -33,7 +41,9 @@ func _draw() -> void:
 	var p := plot(aim, grid)
 	var zone_min := plot(Vector2(0.216, 1.38), grid)
 	var zone_max := plot(Vector2(-0.216, 0.50), grid)
-	draw_rect(Rect2(zone_min, zone_max - zone_min), Color("#79bad0"), false, 2.0)
+	var zone := Rect2(Vector2(minf(zone_min.x,zone_max.x),zone_min.y),Vector2(absf(zone_max.x-zone_min.x),zone_max.y-zone_min.y))
+	draw_rect(zone, Color(0.50,0.75,0.85,0.10))
+	draw_rect(zone, Color("#79bad0"), false, 2.0)
 	if show_observed and absf(observed.x) <= 0.55 and observed.y >= 0.43 and observed.y <= 1.63:
 		draw_circle(plot(observed, grid), 13.0, Color(0.96, 1.0, 0.92, 0.20))
 		draw_circle(plot(observed, grid), 6.0, Color.WHITE)
@@ -50,11 +60,12 @@ func _panel() -> StyleBoxFlat:
 	return style
 
 func update_aim(p: Vector2) -> void:
-	var grid := Rect2(Vector2(24.0, 24.0), size - Vector2(48.0, 48.0))
+	var grid := grid_rect()
 	if grid.size.x <= 0.0 or grid.size.y <= 0.0:
 		return
 	var uv := (p - grid.position) / grid.size
-	aim = Vector2(lerpf(0.55, -0.55, clampf(uv.x, 0.0, 1.0)), lerpf(1.63, 0.43, clampf(uv.y, 0.0, 1.0)))
+	var axis := clampf(uv.x, 0.0, 1.0)
+	aim = Vector2(lerpf(-0.55,0.55,axis) if pitching else lerpf(0.55,-0.55,axis),lerpf(1.63,0.43,clampf(uv.y,0,1)))
 	aim_changed.emit(aim)
 	queue_redraw()
 

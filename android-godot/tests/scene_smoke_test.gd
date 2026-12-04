@@ -26,6 +26,10 @@ func run() -> void:
 			check(scene.pending, "practice starts")
 			scene.release_pitch()
 			check(scene.sim.phase == "pitch", "practice pitch released")
+			check(scene.sim.position.distance_to(scene.pitcher.release_point()) < 0.001, "pitch uses visual hand release")
+			check(is_instance_valid(scene.batter_model.bat_root) and scene.batter_model.jersey.size() > 0, "ported uniform and chibi bat")
+			check(scene.batter_model.hands[0].position.distance_to(scene.batter_model.hands[1].position) < 0.18, "two-handed grip")
+			check(scene.batter_model.head.position.y > 0.85, "chibi head proportions")
 		elif path.ends_with("match.tscn"):
 			check(is_instance_valid(scene.hud) and scene.field.positions.size() == 8, "match scene ready")
 			check(scene.state.inning >= 1, "match rules connected")
