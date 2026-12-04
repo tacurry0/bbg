@@ -184,7 +184,8 @@ func build_home() -> void:
 	mascot_button.offset_bottom = -4
 	momonga = MenuUI.art(MOMONGA,mascot_button,TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 	mascot_button.pressed.connect(react_momonga)
-	continuation = MenuUI.button("つづきから",resume_match,28)
+	continuation = MenuUI.button("つづきから",resume_match,28,true)
+	continuation.add_theme_font_override("font",Broadcast.font())
 	continuation.name = "ContinueMatch"
 	continuation.custom_minimum_size.y = 78
 	VisualTheme.primary(continuation)
@@ -306,6 +307,7 @@ func update_home_movies() -> void:
 
 func refresh_continue() -> void:
 	continuation.disabled = existing==null
+	continuation.visible = existing!=null
 	continuation.text = "つづきから  /  保存なし" if existing==null else (("前回の試合結果  /  %d - %d" if existing.finished else "つづきから  /  %d回  %d - %d") % ([existing.scores[0],existing.scores[1]] if existing.finished else [existing.inning,existing.scores[0],existing.scores[1]]))
 
 func scroll_home() -> void:
@@ -554,7 +556,7 @@ func render_park_grid() -> void:
 	park_count.text = "%d / %d 球場" % [ids.size(),Catalog.PARKS.size()]
 	for i in ids:
 		var b := MenuUI.button("",open_park_detail.bind(i),23,true)
-		b.custom_minimum_size.y = 180
+		b.custom_minimum_size.y = 224
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var content := VBoxContainer.new()
 		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -568,13 +570,20 @@ func render_park_grid() -> void:
 		var image := MenuUI.park_preview(data)
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		image.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		image.custom_minimum_size.y = 95
+		image.custom_minimum_size.y = 118
 		content.add_child(image)
 		var name_label := MenuUI.line(Catalog.names()[i]+("  ✓" if i==current else ""),21)
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		name_label.max_lines_visible = 2
 		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		content.add_child(name_label)
+		var dimensions := MenuUI.line("概略図（共通）",18)
+		dimensions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dimensions.add_theme_color_override("font_color",Color("#53718a"))
+		if not data.is_empty():
+			var radii: Array = data["radii"]
+			dimensions.text = "%.0f / %.0f / %.0f m" % [radii[0],radii[48],radii[96]]
+		content.add_child(dimensions)
 		if i==current:
 			MenuUI.club_skin(b,Color("#0b79be"),true)
 		park_grid.add_child(b)
@@ -622,14 +631,14 @@ func open_notices() -> void:
 
 func section(parent: VBoxContainer,title: String) -> VBoxContainer:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel",VisualTheme.style(Color("#07375f"),Color("#9aebff"),17,12))
+	panel.add_theme_stylebox_override("panel",VisualTheme.style(Color("#d3f5ff"),Color("#57c9e8"),13,9))
 	parent.add_child(panel)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation",9)
 	panel.add_child(body)
 	var heading := label(title,24)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	heading.modulate = Color("#a9eaff")
+	heading.add_theme_color_override("font_color",Color("#0b4772"))
 	heading.add_theme_font_override("font",Broadcast.font())
 	body.add_child(heading)
 	return body
@@ -1072,7 +1081,7 @@ func render_roster() -> void:
 	roster_content.add_child(pitchers)
 	for i in range(3):
 		add_roster_slot(club,i,true)
-	var note := label("能力・球速は元データの推定を含みます。\n現時点の一軍登録ではありません。\n球種は現エンジン対応の6種類のみ使用。",19)
+	var note := label("※は推定能力・暫定査定を含む選手。詳細に球種・球速の根拠を表示。\n現時点の一軍登録ではありません。\n球種は現エンジン対応の6種類のみ使用。",19)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	roster_content.add_child(note)
 
@@ -1080,13 +1089,15 @@ func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 	var order: Array = draft_pitching[roster_side] if pitching else draft_batting[roster_side]
 	var players := Rosters.players(club,pitching)
 	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel",VisualTheme.style(Color.WHITE,Color("#d3e1ec"),10,5))
 	roster_content.add_child(card)
 	var card_body := VBoxContainer.new()
+	card_body.add_theme_constant_override("separation",2)
 	card.add_child(card_body)
 	var row := HBoxContainer.new()
 	card_body.add_child(row)
 	var slot_label := MenuUI.button(str(slot+1)+"番" if not pitching else ["先発","救援1","救援2"][slot],roster_swap.bind(slot,pitching),21,true)
-	slot_label.custom_minimum_size.x = 90
+	slot_label.custom_minimum_size = Vector2(82,62)
 	slot_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	if roster_swap_slot==slot and roster_swap_pitching==pitching:
 		MenuUI.primary(slot_label)
@@ -1095,33 +1106,20 @@ func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 	var choice := OptionButton.new()
 	choice.fit_to_longest_item = false
 	choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	choice.custom_minimum_size.y = 68
-	choice.add_theme_font_size_override("font_size",21)
+	choice.custom_minimum_size.y = 62
+	choice.add_theme_font_size_override("font_size",22)
 	for profile in players:
 		choice.add_item("#%d  %s  %s/%s" % [profile["no"],profile["name"],profile.get("role",profile["pos"]),profile["hand"]])
 	choice.select(int(order[slot]))
 	row.add_child(choice)
 	var selected: Dictionary = players[int(order[slot])]
 	var detail := MenuUI.button("詳細",open_roster_detail.bind(selected,pitching),20,true)
-	detail.custom_minimum_size = Vector2(92,68)
+	detail.custom_minimum_size = Vector2(82,62)
 	row.add_child(detail)
-	var info := label(Rosters.summary(selected,pitching),21)
+	var info := label(Rosters.summary(selected,pitching)+("  ※" if not selected["estimates"].is_empty() or selected["provisional"] else ""),19)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card_body.add_child(info)
-	var notes: Array[String] = []
-	if pitching:
-		for kind in Rosters.pitches(selected):
-			var spec := Rosters.pitch_spec(selected,kind)
-			notes.append("%s %.0f%s" % [kind,float(spec["speed"]),"※" if "推定" in str(spec["basis"]) else ""])
-	if not selected["estimates"].is_empty() or selected["provisional"]:
-		notes.append("推定能力あり")
-	if not notes.is_empty():
-		var details := label(" / ".join(notes),18)
-		details.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		details.add_theme_color_override("font_color",Color("#53718a"))
-		card_body.add_child(details)
 	choice.item_selected.connect(func(i: int):
 		roster_swap_slot = -1
 		var old := int(order[slot])
@@ -1182,7 +1180,7 @@ func open_roster_detail(profile: Dictionary,pitching: bool) -> void:
 	if pitching:
 		for kind in Rosters.pitches(profile):
 			var spec := Rosters.pitch_spec(profile,kind)
-			page.body.add_child(MenuUI.line("%s  %.0f km/h" % [kind,float(spec["speed"])],22))
+			page.body.add_child(MenuUI.line("%s  %.0f km/h  /  %s" % [kind,float(spec["speed"]),str(spec["basis"])],22))
 	else:
 		page.body.add_child(MenuUI.line("守備適性: "+", ".join(PackedStringArray(profile.get("positions",[profile["pos"]]))),22))
 	page.body.add_child(MenuUI.line("ゲーム内固定能力。※は推定値。実際の現時点の登録・能力ではありません。",19))

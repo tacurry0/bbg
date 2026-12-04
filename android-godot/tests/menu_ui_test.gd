@@ -38,6 +38,9 @@ func run() -> void:
 		await settle()
 		var context := str(physical_size)
 		check(menu.home_scroll.size.y>0,"home scroll "+context)
+		var nav := menu.home_nav.get_child(1) as Button
+		check(nav.get_theme_stylebox("normal") is StyleBoxFlat,"light nav skin survives resize")
+		check(menu.continuation.visible==(menu.existing!=null),"resume only when saved")
 		check(screen_rect().grow(2).encloses(menu.home_nav.get_global_rect()),"home nav "+context)
 		check(menu.length.item_count==9 and menu.length.get_selected_id() in range(1,10),"1 to 9 innings")
 		check(State.new(1,3).scheduled_innings==1,"existing 1 inning rule")
@@ -135,7 +138,10 @@ func run() -> void:
 	var extras := menu.find_child("ExtraModes",true,false) as GridContainer
 	check(extras.get_child_count()==9,"source extra modes visible")
 	for child in extras.get_children():
-		check(child.disabled,"unported extra mode is disabled")
+		check(child.disabled and child.get_theme_stylebox("disabled") is StyleBoxFlat,"unported extra mode has readable disabled skin")
+	var schematic := menu.MenuUI.park_preview({})
+	check(schematic.texture.get_width()>schematic.texture.get_height(),"landscape schematic fallback")
+	schematic.free()
 	menu.react_momonga()
 	check(menu.momonga.texture!=menu.MOMONGA,"mascot reaction")
 	menu.free()

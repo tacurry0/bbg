@@ -39,11 +39,15 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 		scene.open_player_detail(false)
 		await process_frame
 		await RenderingServer.frame_post_draw
-	if clubhouse_view=="bench":
+	if clubhouse_view in ["bench","bench-tactics","bench-history"]:
 		scene.state.apply("SINGLE")
 		scene.reset_field()
 		scene.refresh()
 		scene.open_bench()
+		if clubhouse_view=="bench-tactics":
+			scene.clubhouse.select_bench_tab(1)
+		elif clubhouse_view=="bench-history":
+			scene.clubhouse.select_bench_tab(2)
 	elif clubhouse_view=="highlight":
 		scene.highlight.present("HR","HOME RUN  /  3点","128.2 m  /  打球 154 km/h",Color("#ffe436"),10.0)
 		scene.stadium.celebrate(1.0)
@@ -52,11 +56,15 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 		scene.camera.transform = shot["transform"]
 		scene.camera.fov = shot["fov"]
 		scene.set_physics_process(false)
-	elif clubhouse_view=="result":
+	elif clubhouse_view in ["result","result-bat","result-pitch"]:
 		scene.state.apply("HR")
 		scene.state.finished = true
 		scene.refresh()
 		scene.open_result()
+		if clubhouse_view=="result-bat":
+			scene.clubhouse.select_result_tab(1)
+		elif clubhouse_view=="result-pitch":
+			scene.clubhouse.select_result_tab(2)
 	if not clubhouse_view.is_empty():
 		await process_frame
 		await RenderingServer.frame_post_draw
@@ -134,6 +142,10 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 func run() -> void:
 	DirAccess.make_dir_recursive_absolute(OUTPUT)
 	root.size = Vector2i(720,1472)
+	if OS.get_environment("NIGHTBALL_PREVIEW_SCOPE")=="ui":
+		await capture_ui_milestone()
+		finish_capture()
+		return
 	await capture("res://scenes/menu.tscn","menu.png")
 	set_meta("club_records_tab",0)
 	await capture("res://scenes/club_records.tscn","league.png")
@@ -182,6 +194,24 @@ func run() -> void:
 	for quality in range(3):
 		await capture("res://scenes/match.tscn","stage1-quality-%d-open.png" % quality,false,false,1,"",0.0,false,false,"",quality,1)
 		await capture("res://scenes/match.tscn","stage1-quality-%d-dome.png" % quality,false,false,2,"",0.0,false,false,"",quality,0)
+	finish_capture()
+
+func capture_ui_milestone() -> void:
+	# Actual native match scene at three portrait ratios, with generated
+	# stadium assets. No gameplay code or physics is changed for release.
+	for dimensions in [Vector2i(640,1136),Vector2i(720,1472),Vector2i(824,1800)]:
+		root.size = dimensions
+		var suffix := "%dx%d.png" % [dimensions.x,dimensions.y]
+		await capture("res://scenes/match.tscn","ui-batting-"+suffix,false,false,1)
+		await capture("res://scenes/match.tscn","ui-pitching-"+suffix,false,true,2)
+	root.size = Vector2i(720,1472)
+	await capture("res://scenes/match.tscn","ui-inning-break.png",false,true,1,"",0.0,true)
+	await capture("res://scenes/match.tscn","ui-player-detail.png",false,false,1,"",0.0,false,true)
+	for mode in ["bench","bench-tactics","bench-history","result","result-bat","result-pitch"]:
+		await capture("res://scenes/match.tscn","ui-"+mode+".png",false,false,1,"",0.0,false,false,mode)
+	await capture("res://scenes/practice.tscn","ui-practice.png",false,false,1)
+
+func finish_capture() -> void:
 	var stats := FileAccess.open(OUTPUT+"/render-stats.json",FileAccess.WRITE)
 	if stats==null:
 		errors += 1

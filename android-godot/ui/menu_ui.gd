@@ -144,34 +144,49 @@ static func club_skin(b: Button,tint: Color,selected: bool) -> void:
 
 # Schematic uses the exported source boundary when present. No fabricated
 # dimensions, and no need for a second running 3D stadium renderer.
+static var park_textures: Dictionary = {}
+
 static func park_preview(data: Dictionary) -> TextureRect:
 	var view := TextureRect.new()
 	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if data.is_empty() or not data.get("radii") is Array or data["radii"].size()!=97:
-		view.texture = preload("res://assets/menu_field.svg")
+	var actual := data.get("radii") is Array and data["radii"].size()==97
+	# A generic, explicitly labeled schematic replaces the portrait poster
+	# when source metadata is unavailable. Never infer real dimensions.
+	var key := str(data.get("id","generic")) if actual else "generic"
+	if park_textures.has(key):
+		view.texture = park_textures[key]
 		return view
-	var radii: Array = data["radii"]
+	var radii: Array = data["radii"] if actual else []
+	if not actual:
+		radii.resize(97)
+		radii.fill(1.0)
 	var maximum := 1.0
 	for value in radii:
 		maximum = maxf(maximum,float(value))
 	var points := PackedStringArray(["180,248"])
-	var scale := 215.0/maximum
+	var seating := PackedStringArray()
+	var scale := 195.0/maximum
 	for i in range(97):
 		var angle := lerpf(-PI/4.0,PI/4.0,float(i)/96.0)
 		var radius := float(radii[i])*scale
 		points.append("%.2f,%.2f" % [180.0+sin(angle)*radius,248.0-cos(angle)*radius])
-	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="270" viewBox="0 0 360 270"><rect width="360" height="270" rx="14" fill="#e4f1f7"/><polygon points="%s" fill="#459454" stroke="#1e6544" stroke-width="5"/><path d="M180 248L134 202 180 156 226 202Z" fill="#bd8b61" stroke="#f8f4df" stroke-width="2"/><path d="M180 233L148 201 180 169 212 201Z" fill="#73ab65"/><circle cx="180" cy="202" r="7" fill="#cf9569"/><path d="M180 248L134 202M180 248L226 202" stroke="#fff9e3" stroke-width="2"/><g fill="#fff"><rect x="176" y="244" width="8" height="8"/><rect x="130" y="198" width="8" height="8"/><rect x="176" y="152" width="8" height="8"/><rect x="222" y="198" width="8" height="8"/></g></svg>' % " ".join(points)
+		seating.append("%.2f,%.2f" % [180.0+sin(angle)*(radius+15.0),248.0-cos(angle)*(radius+15.0)])
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="270" viewBox="0 0 360 270"><rect width="360" height="270" rx="14" fill="#102b44"/><polyline points="%s" fill="none" stroke="#56718b" stroke-width="15"/><polyline points="%s" fill="none" stroke="#96b6c6" stroke-width="2"/><polygon points="%s" fill="#5fa561" stroke="#284c3c" stroke-width="4"/><path d="M180 248L134 202 180 156 226 202Z" fill="#bd8b61" stroke="#f8f4df" stroke-width="2"/><path d="M180 233L148 201 180 169 212 201Z" fill="#73ab65"/><circle cx="180" cy="202" r="7" fill="#cf9569"/><path d="M180 248L134 202M180 248L226 202" stroke="#fff9e3" stroke-width="2"/><g fill="#fff"><rect x="176" y="244" width="8" height="8"/><rect x="130" y="198" width="8" height="8"/><rect x="176" y="152" width="8" height="8"/><rect x="222" y="198" width="8" height="8"/></g></svg>' % [" ".join(seating)," ".join(seating)," ".join(points)]
 	var image := Image.new()
 	if image.load_svg_from_string(svg)==OK:
 		view.texture = ImageTexture.create_from_image(image)
+		if park_textures.size()>=48:
+			park_textures.erase(park_textures.keys()[0])
+		park_textures[key] = view.texture
 	else:
 		view.texture = preload("res://assets/menu_field.svg")
 	return view
 
 static func mini_mode(title: String,callback: Callable) -> Button:
 	var enabled := callback.is_valid()
-	var b := button(title if enabled else title+"\n未移植",callback,20)
+	var b := button(title if enabled else title+"\n未移植",callback,20,true)
+	b.add_theme_font_override("font",Broadcast.font())
 	b.custom_minimum_size.y = 72
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for state in ["normal","hover","pressed"]:
@@ -185,7 +200,8 @@ static func mini_mode(title: String,callback: Callable) -> Button:
 
 static var nav_icons: Dictionary = {}
 static func nav_button(title: String,callback: Callable,index: int) -> Button:
-	var b := button(title,callback,22)
+	var b := button(title,callback,22,true)
+	b.add_theme_font_override("font",Broadcast.font())
 	b.custom_minimum_size.y = 88
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for state in ["normal","hover","pressed"]:
@@ -193,6 +209,8 @@ static func nav_button(title: String,callback: Callable,index: int) -> Button:
 	b.add_theme_color_override("font_color",Color.WHITE if index==0 else Color("#0b4f7d"))
 	b.add_theme_color_override("font_hover_color",Color.WHITE)
 	b.add_theme_color_override("font_pressed_color",Color.WHITE)
+	b.add_theme_color_override("icon_hover_color",Color.WHITE)
+	b.add_theme_color_override("icon_pressed_color",Color.WHITE)
 	var paths := ["M2 11L12 2 22 11M5 10V22H10V15H14V22H19V10","M2 6L8 2H16L22 6 19 12 16 10V22H8V10L5 12Z","M3 21V12M9 21V7M15 21V3M21 21V10","M7 3H17V10Q17 16 12 16Q7 16 7 10ZM7 5H2V8Q2 12 7 12M17 5H22V8Q22 12 17 12M12 16V21M6 22H18","M12 3L14 6 18 5 20 8 18 11 21 14 19 18 15 18 12 22 9 18 5 18 3 14 6 11 4 8 6 5 10 6Z M15 12A3 3 0 1 0 9 12A3 3 0 1 0 15 12"]
 	if not nav_icons.has(index):
 		var image := Image.new()

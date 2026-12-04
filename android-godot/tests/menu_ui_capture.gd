@@ -33,6 +33,15 @@ func run() -> void:
 	if not menu.park_detail_preview.preview_ready:
 		errors += 1
 	await capture("park-detail-3d")
+	if OS.get_environment("NIGHTBALL_REQUIRE_WEB_VISUALS")=="1":
+		if not menu.park_detail_preview.using_source:
+			errors += 1
+		menu.close_page()
+		menu.open_park_detail(2)
+		await menu.park_detail_preview.request_preview()
+		if not menu.park_detail_preview.preview_ready or not menu.park_detail_preview.using_source:
+			errors += 1
+		await capture("park-detail-dome-3d")
 	menu.close_page()
 	menu.close_page()
 	menu.open_roster()
