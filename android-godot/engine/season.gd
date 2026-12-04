@@ -12,7 +12,8 @@ const LENGTHS := [10,30,60]
 static func valid_year(s: Dictionary) -> bool:
 	if not League.valid(s):
 		return false
-	if not s.get("rounds") in LENGTHS or not (s.get("year") is int or s.get("year") is float) or s["year"]<1 or float(s["year"])!=floorf(float(s["year"])):
+	var rounds: Variant = s.get("rounds")
+	if not (rounds is int or rounds is float) or not is_finite(float(rounds)) or float(rounds)!=floorf(float(rounds)) or not int(rounds) in LENGTHS or not (s.get("year") is int or s.get("year") is float) or s["year"]<1 or float(s["year"])!=floorf(float(s["year"])):
 		return false
 	var club := int(s["club"])
 	return State.valid_modifiers([s.get("growth_bat"),{}],[Rosters.players(club).size(),0],-8,8) and State.valid_modifiers([s.get("growth_arm"),{}],[Rosters.players(club,true).size(),0],-8,8)
@@ -37,6 +38,7 @@ static func load_all() -> Dictionary:
 				for id in s[key]:
 					s[key][id] = int(s[key][id])
 		if ok:
+			data["version"] = 1
 			return data
 	return {} if Disk.exists(PATH) else {"version":1,"years":[]}
 
