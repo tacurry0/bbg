@@ -48,16 +48,16 @@ v0.19.0: [遡及公開 #47442735239](https://github.com/tacurry0/bbg/actions/run
 | 項目 | 現在 |
 |---|---|
 | 工程 | **2 / 8 — UI・画面構成** |
-| 次の作業 | **v0.21.0 型推論修正後の節目再検証（全回帰9・UI比較6・基本描画9・試合UI15・実球場メニュー画像・APK・Release）** |
-| 今回の作業 | v0.20.4 UI quick/比較6成功、比較シート目視。v0.21.0でホームのresizeによる配色上書き修正、球場概略図・寸法表示、オーダー圧縮。節目検証を起動。 |
+| 次の作業 | **v0.21.0 実機受入とRelease公開の再試行（既存成功APKを利用、再ビルドなし）** |
+| 今回の作業 | v0.21.0 型推論修正後の全回帰・UI quick・core9・試合15/メニュー15実描画・APK成功。6画面比較と30枚のプレビューを目視。Release下書き作成後の一覧取得StopIterationを修正し、ID指定で再試行。 |
 | Android基準 | v0.19.0 / fc1eae053415805655c298efee2118989d822758 |
 | Web基準 | v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f |
-| 直近成功ビルド | [v0.19.0 Actions #47378794144](https://github.com/tacurry0/bbg/actions/runs/47378794144)（全回帰・プレビュー・APK成功） |
-| APK | [v0.19.0 NIGHTBALL-2.0-Android-debug ZIP](https://github.com/tacurry0/bbg/actions/runs/47378794144/artifacts/15863691397) |
-| 描画比較資料 | [core9](https://github.com/tacurry0/bbg/actions/runs/47378794228/artifacts/15863098559) / [extended18](https://github.com/tacurry0/bbg/actions/runs/47378794228/artifacts/15862767312) / [59プレビュー](https://github.com/tacurry0/bbg/actions/runs/47378794144/artifacts/15862902384) / [検証台帳](docs/STAGE_1_QA.md) |
-| 実機確認 | v0.18.7の設定/打撃2件はユーザー確認済み。v0.19.0はユーザーの工程1完了指定、端末負荷等は未計測のまま記録。v0.20.0は実機未確認。 |
-| 未解決 | v0.21.0の4実行（push/手動APK、UI quick、core parity）は menu_ui.gd:153 actual 型推論エラーで失敗。明示bool修正・節目再実行。新CI成功・実画像・実機受入は未確認。v0.19.0のRelease作成はHTTP 403（別件）。手動守備位置/先攻後攻は工程3、実球団は工程6、未移植モードは工程8。 |
-| 次工程への移行 | 工程2の完了条件まで工程3には進まない |
+| 直近成功ビルド | [v0.21.0 Actions #47444794893](https://github.com/tacurry0/bbg/actions/runs/47444794893) / `13aa5e18b49095e4749177a30944459c1da1c0ee`（全回帰・実描画・APK成功） |
+| APK | [v0.21.0 NIGHTBALL-2.0-Android-debug ZIP](https://github.com/tacurry0/bbg/actions/runs/47444794893/artifacts/15900137680) |
+| 描画比較資料 | [core9](https://github.com/tacurry0/bbg/actions/runs/47444794898/artifacts/15900142490) / [UI比較6](https://github.com/tacurry0/bbg/actions/runs/47444795014/artifacts/15900210743) / [試合15・メニュー15](https://github.com/tacurry0/bbg/actions/runs/47444794893/artifacts/15899586648) / [工程2台帳](docs/STAGE_2_UI.md) |
+| 実機確認 | v0.18.7の設定/打撃2件はユーザー確認済み。工程1はユーザー完了指定。v0.21.0はCI成功、Android実機のタップ・画面比・性能・受入は未確認。 |
+| 未解決 | v0.21.0のパースエラーは修正後CI成功。Release #47444794909 は署名・バージョン確認とdraft作成成功後、一覧取得StopIterationで停止（draft ID 469827007、添付なし）。既存APKからID指定で再試行。v0.19.0はHTTP 403で未公開。手動守備位置/先攻後攻は工程3、実球団は工程6、未移植モードは工程8。 |
+| 次工程への移行 | 工程2の実機受入またはユーザー完了指定を待つ。工程3は未着手。 |
 
 再開時は、まずこの表とチェックリスト、直近コミット、最新Actions結果を確認する。ユーザーが「続き」「次」と指示した場合、現在の工程内の未完了項目をまとめて進める。2026-12-04の追加指示により、1-01など個別項目ごとの細切れリリースではなく、原則1〜8の工程単位で作業する。変更のたびに再開位置を更新する。
 
@@ -68,7 +68,7 @@ v0.18.0基準コミット: `85a5cb7207a999c011fcd82c357f09bb4b1eebb8`。資産�
 | 工程 | 項目 | 状態 |
 |---|---|---|
 | 1 | グラフィック・デザイン | **完了（ユーザー承認、v0.19.0）** |
-| 2 | UI・画面構成 | **完了候補 v0.21.0・節目検証** |
+| 2 | UI・画面構成 | **完了候補 v0.21.0・CI成功、実機受入待ち** |
 | 3 | 操作性・試合エンジン | 未着手 |
 | 4 | 物理演算 | 未着手 |
 | 5 | アニメーション・試合演出 | 未着手 |

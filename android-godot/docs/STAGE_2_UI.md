@@ -45,3 +45,9 @@ v0.20.4 [UI quick #47438022958](https://github.com/tacurry0/bbg/actions/runs/474
 ### v0.21.0 — 型推論エラー修正・節目再実行
 
 push APK #47440766146、手動 APK #47441531725、UI quick #47440766245、core parity #47440766155 の失敗を確認。原因は `ui/menu_ui.gd:153` の Variant を含む論理式 `var actual := ...`。`var actual: bool = ...` に修正し、共通図・不正メタデータ・有効メタデータ・キャッシュの回帰を追加。バージョン名/コード・試合仕様は維持し、節目マーカーを更新して同じ検証を再実行。ReleaseのHTTP 403は別件。新CI結果・実機は未確認。
+
+### v0.21.0 — 節目CI成功・実機受入待ち
+
+- 検証対象 `13aa5e18b49095e4749177a30944459c1da1c0ee`。[全回帰・実描画・APK #47444794893](https://github.com/tacurry0/bbg/actions/runs/47444794893) 成功。[APK ZIP](https://github.com/tacurry0/bbg/actions/runs/47444794893/artifacts/15900137680)。
+- [UI quick #47444795014](https://github.com/tacurry0/bbg/actions/runs/47444795014) と [core9 #47444794898](https://github.com/tacurry0/bbg/actions/runs/47444794898) 成功。実画像は[比較6組](https://github.com/tacurry0/bbg/actions/runs/47444795014/artifacts/15900210743)と[Native試合15・メニュー15](https://github.com/tacurry0/bbg/actions/runs/47444794893/artifacts/15899586648)を取得して目視。3画面比でHUD、固定フッター、球場3D（台中・東京ドーム）、ホーム配色、オーダー、ベンチ/結果を確認。大きな配置崩れは見当たらないが、Webとの完全一致ではない。未移植モード・架空球団・守備割当等の既知差を維持。実機性能・タッチは未確認。
+- [Release #47444794909](https://github.com/tacurry0/bbg/actions/runs/47444794909) はAPK署名/バージョン検証成功、draft ID 469827007 作成後の一覧取得でStopIteration。既存draftをID指定で再利用し、API作成/添付/公開をIDベースに修正。成功済みartifactから再試行し、ゲームコード・バージョンは変更しない。公開と台帳追記は未確認。

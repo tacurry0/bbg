@@ -140,46 +140,75 @@ def check_tag(tag, sha):
     return bool(lines)
 
 
-def publish(tag, version, sha, archive, checksum, notes, temp):
-    # A draft prevents a partially uploaded ZIP becoming the latest release.
+def publish(tag, version, sha, archive, checksum, notes, temp, release_id=None):
+    # Work by release ID, including drafts. The tag lookup/list may not
+    # expose a newly created draft immediately. Never create a second
+    # draft merely because the post-create list is stale.
+    from urllib.parse import quote
+
     all_releases = releases()
-    existing = next((r for r in all_releases if r["tag_name"] == tag), None)
+    matches = [r for r in all_releases if r["tag_name"] == tag]
+    require(len(matches) <= 1, f"Multiple releases for {tag}; reconcile manually")
+    current = api(f"releases/{int(release_id)}") if release_id else (matches[0] if matches else None)
     has_tag = check_tag(tag, sha)
-    if existing:
-        require(has_tag or existing["target_commitish"] == sha, "Existing release target mismatch")
+    if current:
+        require(current["tag_name"] == tag, "Release ID/tag mismatch")
+        require(not matches or matches[0]["id"] == current["id"], "Release ID/list mismatch")
+        require(has_tag or current["target_commitish"] == sha, "Existing release target mismatch")
     else:
-        gh("release", "create", tag, "--repo", REPO, "--target", sha, "--draft", "--title", f"NIGHTBALL Android v{version}", "--notes-file", str(notes))
-    current = next(r for r in releases() if r["tag_name"] == tag)
+        # Use the POST response itself rather than searching the list again.
+        current = json.loads(gh("api", "--method", "POST", f"{BASE}/releases",
+                                "-f", f"tag_name={tag}", "-f", f"target_commitish={sha}",
+                                "-f", f"name=NIGHTBALL Android v{version}",
+                                "-f", f"body={notes.read_text()}", "-F", "draft=true",
+                                "-F", "prerelease=false"))
+        require(current["tag_name"] == tag and current["draft"] and current["target_commitish"] == sha,
+                "Unexpected create response")
+    rid = int(current["id"])
+    print(f"Using release ID {rid} for {tag} (draft={current['draft']})", flush=True)
     for file in (archive, checksum):
-        assets = api(f"releases/{current['id']}/assets?per_page=100")
+        assets = pages(f"releases/{rid}/assets?per_page=100")
         asset = next((a for a in assets if a["name"] == file.name), None)
         if not asset:
             require(current["draft"], "Published release is missing an asset; refusing to change it")
-            gh("release", "upload", tag, str(file), "--repo", REPO)
-            assets = api(f"releases/{current['id']}/assets?per_page=100")
-            asset = next((a for a in assets if a["name"] == file.name), None)
-        require(asset and asset["state"] == "uploaded" and asset["size"] == file.stat().st_size, f"Upload incomplete: {file.name}")
+            upload_url = current["upload_url"].split("{", 1)[0]
+            require(upload_url == f"https://uploads.github.com/{BASE}/releases/{rid}/assets", "Unexpected upload endpoint")
+            # Raw upload to the draft's numeric ID; no tag lookup.
+            asset = json.loads(gh("api", "--method", "POST",
+                                  "-H", "Content-Type: application/octet-stream",
+                                  "--input", str(file), upload_url + "?name=" + quote(file.name, safe="")))
+        require(asset and asset["name"] == file.name and asset["state"] == "uploaded" and asset["size"] == file.stat().st_size,
+                f"Upload incomplete: {file.name}")
         expected = "sha256:" + sha256(file)
         if asset.get("digest"):
             require(asset["digest"] == expected, f"Asset digest mismatch: {file.name}")
         else:
-            # Older API responses may not expose the digest. Verify bytes.
             check = temp / ("verify-" + file.name)
-            gh("release", "download", tag, "--repo", REPO, "--pattern", file.name, "--output", str(check))
+            with check.open("wb") as out:
+                subprocess.run(["gh", "api", "-H", "Accept: application/octet-stream",
+                                f"{BASE}/releases/assets/{int(asset['id'])}"], stdout=out, check=True)
             require(sha256(check) == sha256(file), f"Asset content mismatch: {file.name}")
+        print(f"Verified asset {file.name}: {expected}", flush=True)
     newer = any(not r["draft"] and not r["prerelease"] and re.fullmatch(r"android-v\d+\.\d+\.\d+", r["tag_name"]) and version_key(r["tag_name"][9:]) > version_key(version) for r in releases())
     if current["draft"]:
-        gh("release", "edit", tag, "--repo", REPO, "--draft=false", "--prerelease=false", f"--latest={'false' if newer else 'true'}")
+        result = json.loads(gh("api", "--method", "PATCH", f"{BASE}/releases/{rid}",
+                               "-F", "draft=false", "-F", "prerelease=false",
+                               "-f", f"make_latest={'false' if newer else 'true'}"))
     else:
         require(not current["prerelease"], "Existing release is a prerelease")
-        if not newer:
-            gh("release", "edit", tag, "--repo", REPO, "--latest=true")
-    require(check_tag(tag, sha), "Published tag missing")
-    result = api(f"releases/tags/{tag}")
-    require(not result["draft"] and not result["prerelease"], "Release is not published")
-    if not newer:
-        require(api("releases/latest")["tag_name"] == tag, "Latest release did not update")
-    return result["html_url"], not newer
+        result = current if newer else json.loads(gh("api", "--method", "PATCH", f"{BASE}/releases/{rid}", "-f", "make_latest=true"))
+    require(result["id"] == rid and result["tag_name"] == tag and not result["draft"] and not result["prerelease"],
+            "Release is not published")
+    # Give tag/latest read endpoints a bounded propagation window.
+    for attempt in range(12):
+        try:
+            if check_tag(tag, sha) and (newer or api("releases/latest")["tag_name"] == tag):
+                return result["html_url"], not newer
+        except subprocess.CalledProcessError:
+            if attempt == 11:
+                raise
+        time.sleep(5)
+    raise RuntimeError("Release published but tag/latest verification did not converge")
 
 
 def update_ledger(version, tag, release_url, archive_name, digest, sha, build, parity, ui, latest):
@@ -265,7 +294,7 @@ def main():
                          + f"- Original Actions artifact: {build['html_url']}/artifacts/{artifact['id']}\n"
                          f"- ZIP SHA256: {digest}\n\n"
                          "Extract the ZIP and install the APK. Debug-signed test build; device acceptance and upgrade compatibility are not implied by CI success.\n")
-        release_url, latest = publish(tag, version, sha, archive, checksum, notes, temp)
+        release_url, latest = publish(tag, version, sha, archive, checksum, notes, temp, request.get("release_id"))
         print(f"Published: {release_url}", flush=True)
         update_ledger(version, tag, release_url, archive.name, digest, sha, build, parity, ui, latest)
 
