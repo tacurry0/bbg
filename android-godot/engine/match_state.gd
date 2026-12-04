@@ -149,7 +149,7 @@ func restore(data: Dictionary) -> bool:
 	if data.get("version") != 1:
 		return false
 	for key in ["scheduled", "max", "inning", "half", "balls", "strikes", "outs", "pitches"]:
-		if not (data.get(key) is int or data.get(key) is float):
+		if not (data.get(key) is int or data.get(key) is float) or float(data[key]) != floorf(float(data[key])):
 			return false
 	for key in ["scores", "lineup", "hits", "errors", "bases"]:
 		var row: Variant = data.get(key)
