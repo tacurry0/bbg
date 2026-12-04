@@ -130,6 +130,10 @@ func make(options: Dictionary = {}) -> void:
 	env.fog_enabled = true
 	env.fog_light_color = (Color("#748688") if day else Color("#334255")) if indoor else (Color("#b1cadd") if day else Color("#253d57"))
 	env.fog_density = .00045 if indoor else (.00085 if day else .00135)
+	# Depth fog remains on architecture and players, but must not replace
+	# the infinite-distance clear sky with the solid fog color.
+	if not indoor and not overcast:
+		env.fog_sky_affect = 0.0
 	if effective_weather>0:
 		env.fog_light_color = Color("#9aaebf") if day else Color("#33495f")
 		env.fog_density = .003 if effective_weather==2 else .0018

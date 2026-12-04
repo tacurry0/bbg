@@ -230,7 +230,7 @@ func geometry_stats() -> Dictionary:
 			var arrays := mm.mesh.surface_get_arrays(surface_index)
 			var indices: Variant = arrays[Mesh.ARRAY_INDEX]
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			var index_count := indices.size() if indices is PackedInt32Array else 0
+			var index_count: int = indices.size() if indices is PackedInt32Array else 0
 			triangles += int(float(index_count if index_count>0 else vertices.size())/3.0)
 		var instances := mm.instance_count
 		if instance==body_batch:
