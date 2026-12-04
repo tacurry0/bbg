@@ -376,7 +376,7 @@ func leg(i: int, foot: Vector3, knee_forward: float) -> void:
 func mirror(v: Vector3) -> Vector3:
 	return Vector3(-v.x,v.y,v.z)
 
-func set_identity(no: int,hand: String = "R",style: int = 0) -> void:
+func set_player_identity(no: int,hand: String = "R",style: int = 0) -> void:
 	if player_no != no:
 		set_number(no)
 	handedness = "L" if hand == "L" else "R"

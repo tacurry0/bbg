@@ -64,7 +64,7 @@ func apply_pair(a: Dictionary, b: Dictionary, u: float, ball: Node3D, cam: Camer
 		var tb: Transform3D = pb["transform"]
 		actor.transform = ta.interpolate_with(tb, u)
 		actor.visible = bool(pa["visible"])
-		actor.set_identity(int(pa.get("no",actor.player_no)),str(pa.get("hand",actor.handedness)),int(pa.get("style",actor.motion_style)))
+		actor.set_player_identity(int(pa.get("no",actor.player_no)),str(pa.get("hand",actor.handedness)),int(pa.get("style",actor.motion_style)))
 		actor.pose(str(pa["mode"]), lerpf(float(pa["time"]), float(pb["time"]), u) if pa["mode"] == pb["mode"] else float(pa["time"]))
 		actor.face(str(pa["face"]))
 

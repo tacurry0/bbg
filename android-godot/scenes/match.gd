@@ -111,11 +111,11 @@ func reset_field() -> void:
 		(fielders[i] as Athlete).set_kit(Clubs.kit(state.clubs[1-state.half],state.half == 0))
 	for i in range(1,fielders.size()):
 		if state.roster_mode:
-			(fielders[i] as Athlete).set_identity(int(defense[i]["no"]))
+			(fielders[i] as Athlete).set_player_identity(int(defense[i]["no"]))
 		else:
-			(fielders[i] as Athlete).set_identity(i+2)
-	catcher.set_identity(int(defense[0]["no"]) if state.roster_mode else 2)
-	(pitcher as Athlete).set_identity(int(active_pitcher["no"]),str(active_pitcher["hand"]),int(active_pitcher["no"])%3 if state.roster_mode else 0)
+			(fielders[i] as Athlete).set_player_identity(i+2)
+	catcher.set_player_identity(int(defense[0]["no"]) if state.roster_mode else 2)
+	(pitcher as Athlete).set_player_identity(int(active_pitcher["no"]),str(active_pitcher["hand"]),int(active_pitcher["no"])%3 if state.roster_mode else 0)
 	current_repertoire = Rosters.pitches(active_pitcher)
 	pitch_grid.set_repertoire(current_repertoire,active_pitcher["hand"] == "L")
 	if not selected_pitch() in current_repertoire:
@@ -124,8 +124,8 @@ func reset_field() -> void:
 				kind.select(i)
 				break
 	(batter_model as Athlete).set_kit(Clubs.kit(state.clubs[state.half],state.half == 1))
-	(batter_model as Athlete).set_identity(int(active_batter["no"]),str(active_batter["hand"]))
-	(runner_model as Athlete).set_identity(int(active_batter["no"]))
+	(batter_model as Athlete).set_player_identity(int(active_batter["no"]),str(active_batter["hand"]))
+	(runner_model as Athlete).set_player_identity(int(active_batter["no"]))
 	catcher.set_kit(Clubs.kit(state.clubs[1-state.half],state.half == 0))
 	(runner_model as Athlete).set_kit(Clubs.kit(state.clubs[state.half],state.half == 1))
 	runner_model.visible = false
@@ -135,7 +135,7 @@ func reset_field() -> void:
 		base_models[i].position = BASE_POS[i + 1]
 		base_models[i].visible = state.bases[i] != -1
 		if state.bases[i] != -1:
-			(base_models[i] as Athlete).set_identity(int(state.batter_profile(state.half,state.bases[i])["no"]))
+			(base_models[i] as Athlete).set_player_identity(int(state.batter_profile(state.half,state.bases[i])["no"]))
 		(base_models[i] as Athlete).pose("ready", 0.0)
 	reset_camera()
 	if active_batter["hand"] == "L":
