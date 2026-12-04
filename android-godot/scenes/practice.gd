@@ -3,6 +3,7 @@ extends Node3D
 const BallSim = preload("res://engine/ball_sim.gd")
 const AimPad = preload("res://ui/aim_pad.gd")
 const VisualStadium = preload("res://visual/stadium.gd")
+const PlateView = preload("res://visual/plate_view.gd")
 const GraphicsSettings = preload("res://visual/graphics_settings.gd")
 var graphics_options := GraphicsSettings.read()
 const Athlete = preload("res://visual/athlete.gd")
@@ -139,6 +140,8 @@ func player(pos: Vector3, color: Color, role: String = "fielder", number: int = 
 	add_child(n)
 	n.position = pos
 	n.build(color, role, number)
+	# Match the Web silhouette without changing base distances or the rule engine.
+	n.scale = Vector3.ONE*(1.48 if role == "batter" else (1.34 if role == "pitcher" or role == "runner" else (1.0 if role == "catcher" else 1.22)))
 	return n
 
 func build_field() -> void:
@@ -149,8 +152,8 @@ func build_field() -> void:
 	pitcher = player(Vector3(0, 0.16, 18.44), Color("#2765a6"), "pitcher", 18)
 	pitcher.rotation.y = PI
 	fielders.append(pitcher)
-	batter_model = player(Vector3(0.91, 0, -0.15), Color("#bd3e56"), "batter", 9)
-	batter_model.rotation.y = -PI / 2
+	batter_model = player(Vector3(1.65,0,-0.25), Color("#bd3e56"), "batter", 9)
+	batter_model.rotation.y = -0.65
 	bat = (batter_model as Athlete).bat
 	catcher = player(Vector3(0, 0.0, -1.18), Color("#2765a6"), "catcher", 2) as Athlete
 	catcher.pose("catch", 0.0)
@@ -209,7 +212,7 @@ func reset_camera() -> void:
 		(pitcher as Athlete).pose("ready", 0.0)
 		(pitcher as Athlete).face("normal")
 	if is_instance_valid(batter_model):
-		batter_model.rotation.y = -PI / 2
+		batter_model.rotation.y = -0.65
 		(batter_model as Athlete).pose("ready", 0.0)
 		(batter_model as Athlete).face("focus")
 
@@ -273,17 +276,27 @@ func animate_visuals(dt: float, live_hit: bool) -> void:
 func pitching_view() -> bool:
 	return false
 
+func forecast_aim() -> Vector2:
+	return aim
+
+func render_ball_position() -> Vector3:
+	if sim.phase == "pitch":
+		return PlateView.pitch_ball(sim.position)
+	if sim.phase == "hit" and sim.flight_time < 0.12:
+		return PlateView.pitch_ball(sim.position).lerp(sim.position,smoothstep(0.0,0.12,sim.flight_time))
+	return sim.position
+
 func update_overlay(live_hit: bool) -> void:
 	if not is_instance_valid(overlay):
 		return
 	var on := not live_hit and not paused_play and not replay.active and (pending or sim.phase in ["idle", "pitch"] or (view_prepared and idle_for_action()))
-	overlay.update_view(camera, aim, on, power.button_pressed, pitching_view(), ball.position, sim.phase == "pitch" and sim.position.z < 6.5 and not pitching_view(), elapsed / 0.8, pending, replay.active)
+	overlay.update_view(camera, aim, on, power.button_pressed, pitching_view(), ball.position, sim.phase == "pitch" and sim.position.z < 6.5 and not pitching_view(), elapsed / 0.8,pending,replay.active,forecast_aim(),pitching_view())
 
 func begin_delivery(pitch_type: String,target: Vector2,speed_scale: float = 1.0,base_kmh: float = 0.0,break_scale: float = 1.0,lefty: bool = false) -> void:
 	var actor := pitcher as Athlete
 	actor.pose("throw", 0.0)
 	sim.start_pitch(pitch_type,target,actor.release_point(),speed_scale,base_kmh,break_scale,lefty)
-	ball.position = sim.position
+	ball.position = render_ball_position()
 	practice_accum = 0.0
 
 func swing_feedback(hit: bool) -> String:
@@ -387,12 +400,13 @@ func small_button(text: String, height: int = 48, font_size: int = 20) -> Button
 	var b := button(text)
 	b.custom_minimum_size.y = height
 	b.add_theme_font_size_override("font_size", font_size)
-	BroadcastStyle.button(b)
+	BroadcastStyle.button(b,true)
 	return b
 
 func hud_label(text: String, font_size: int, color: Color = Color.WHITE) -> Label:
 	var l := label(text, font_size)
 	l.modulate = color
+	l.add_theme_font_override("font",BroadcastStyle.font())
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_theme_color_override("font_outline_color", Color("#04142c"))
 	l.add_theme_constant_override("outline_size", 3)
@@ -411,53 +425,57 @@ func build_ui() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	left_handed = bool(control_options["left_handed"])
 	top_panel = PanelContainer.new()
-	top_panel.add_theme_stylebox_override("panel", BroadcastStyle.box(Color("#0a4185"), Color("#55b8ff"), 0, 6))
+	top_panel.add_theme_stylebox_override("panel", BroadcastStyle.gloss("header"))
 	hud_root.add_child(top_panel)
 	top_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top_panel.offset_bottom = 73
+	top_panel.offset_bottom = 86
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 7)
 	top_panel.add_child(bar)
-	var brand := hud_label("NIGHTBALL", 26)
+	var brand := TextureRect.new()
+	brand.texture = preload("res://assets/nightball-logo.png")
+	brand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	brand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	brand.custom_minimum_size = Vector2(228,64)
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(brand)
 	navigation = HBoxContainer.new()
-	navigation.add_theme_constant_override("separation", 5)
+	navigation.add_theme_constant_override("separation", 7)
 	bar.add_child(navigation)
-	home_button = small_button("戻る", 52, 20)
+	home_button = small_button("戻る", 57, 21)
 	navigation.add_child(home_button)
 	home_button.pressed.connect(exit_to_menu)
-	replay_button = small_button("再生", 52, 20)
+	replay_button = small_button("再生", 57, 21)
 	navigation.add_child(replay_button)
 	replay_button.disabled = true
 	replay_button.pressed.connect(toggle_replay)
-	pause_button = small_button("停止", 52, 20)
+	pause_button = small_button("停止", 57, 21)
 	navigation.add_child(pause_button)
 	pause_button.pressed.connect(toggle_pause)
-	pad_toggle = small_button("パッド", 52, 19)
+	pad_toggle = small_button("設定", 57, 21)
 	pad_toggle.toggle_mode = true
 	navigation.add_child(pad_toggle)
 	pad_toggle.toggled.connect(toggle_pad)
 	block_controls.append(top_panel)
 	# Independently anchored cards leave the 3D view exposed.
-	score_body = BroadcastStyle.card(hud_root, Vector2.ZERO, Rect2(12, 86, 260, 176))
+	score_body = BroadcastStyle.card(hud_root, Vector2.ZERO, Rect2(16, 100, 278, 200))
 	hud = hud_label("PRACTICE", 25)
 	score_body.add_child(hud)
 	block_controls.append(score_body.get_parent() as Control)
-	pitcher_body = BroadcastStyle.card(hud_root, Vector2(1,0), Rect2(-408,86,396,116))
+	pitcher_body = BroadcastStyle.card(hud_root, Vector2(1,0), Rect2(-408,100,392,132))
 	pitcher_name = hud_label("投手   #18", 28)
 	pitcher_body.add_child(pitcher_name)
 	pitcher_detail = hud_label("投球練習相手", 20, BroadcastStyle.LIGHT)
 	pitcher_body.add_child(pitcher_detail)
 	block_controls.append(pitcher_body.get_parent() as Control)
-	batter_body = BroadcastStyle.card(hud_root, Vector2(0,1), Rect2(12,-126,406,114))
+	batter_body = BroadcastStyle.card(hud_root, Vector2(0,1), Rect2(16,-151,392,132))
 	batter_name = hud_label("打者   #9", 28)
 	batter_body.add_child(batter_name)
 	batter_detail = hud_label("打撃練習", 21, BroadcastStyle.LIGHT)
 	batter_body.add_child(batter_detail)
 	block_controls.append(batter_body.get_parent() as Control)
-	var speed_body := BroadcastStyle.card(hud_root, Vector2.ONE, Rect2(-240,-126,228,114), Color("#132134f5"))
+	var speed_body := BroadcastStyle.card(hud_root, Vector2.ONE, Rect2(-228,-147,212,128), Color("#132134f5"))
 	pitch_caption = hud_label("READY", 19)
 	speed_body.add_child(pitch_caption)
 	speed_value = hud_label("— km/h", 36, BroadcastStyle.YELLOW)
@@ -465,8 +483,8 @@ func build_ui() -> void:
 	block_controls.append(speed_body.get_parent() as Control)
 	status = hud_label("", 26)
 	feedback = hud_label("", 19, Color("#c4e7ff"))
-	BroadcastStyle.place(status,hud_root,Vector2(0.5,0),Rect2(-350,270,700,39))
-	BroadcastStyle.place(feedback,hud_root,Vector2(0.5,0),Rect2(-350,312,700,30))
+	BroadcastStyle.place(status,hud_root,Vector2(0.5,0),Rect2(-340,309,680,37))
+	BroadcastStyle.place(feedback,hud_root,Vector2(0.5,0),Rect2(-340,345,680,29))
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	kind = OptionButton.new()
 	for key in BallSim.PITCHES.keys():
@@ -475,7 +493,7 @@ func build_ui() -> void:
 	hud_root.add_child(kind)
 	kind.hide()
 	pitch_grid = PitchWheel.new()
-	BroadcastStyle.place(pitch_grid,hud_root,Vector2.ZERO,Rect2(10,350,340,306))
+	BroadcastStyle.place(pitch_grid,hud_root,Vector2.ZERO,Rect2(16,354,522,408))
 	pitch_keys.assign(pitch_grid.keys)
 	pitch_grid.chosen.connect(select_pitch_index)
 	power = CheckButton.new()
@@ -570,7 +588,7 @@ func start() -> void:
 	elapsed = 0.0
 	sim.phase = "idle"
 	sim.position = (pitcher as Athlete).release_point()
-	ball.position = sim.position
+	ball.position = render_ball_position()
 	feedback.text = " "
 	swing_left = 0.0
 	begin_recording()
@@ -635,7 +653,7 @@ func _physics_process(delta: float) -> void:
 		sim.step(BallSim.DT)
 		practice_accum -= BallSim.DT
 	aim_pad.set_observed(Vector2(sim.position.x, sim.position.y), sim.phase == "pitch" and sim.position.z < 6.0)
-	ball.position = sim.position
+	ball.position = render_ball_position()
 	if sim.phase == "hit" or previous == "hit":
 		var point := Vector3(sim.position.x, maxf(0.5, sim.position.y), sim.position.z)
 		follow_camera(point, delta)
@@ -731,7 +749,7 @@ func refresh_controls() -> void:
 	strong_button.disabled = locked
 	var practice := speed_select.visible
 	pitch_grid.visible = not live_hit and not replay.active
-	pitch_grid.scale = Vector2.ONE if defense or practice else Vector2(0.78,0.78)
+	pitch_grid.scale = Vector2.ONE if defense or practice else Vector2(0.72,0.72)
 	pitch_grid.update_state(kind.selected, not locked and idle and (defense or practice), defense or practice)
 	power.disabled = defense or locked
 	bottom_panel.visible = pad_open and not replay.active

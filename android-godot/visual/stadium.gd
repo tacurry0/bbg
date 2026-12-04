@@ -95,7 +95,7 @@ func make(options: Dictionary = {}) -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#eff4ff") if day else Color("#c6d9ff")
-	env.ambient_light_energy = 0.44 if day else 0.48
+	env.ambient_light_energy = 0.40 if day else 0.44
 	env.ambient_light_sky_contribution = 0.0
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	add_child(world)
@@ -103,7 +103,7 @@ func make(options: Dictionary = {}) -> void:
 	add_child(light)
 	light.rotation_degrees = Vector3(-62, -34, 0)
 	light.light_color = Color("#e3edff")
-	light.light_energy = 1.08 if day else 0.94
+	light.light_energy = 0.76 if day else 0.68
 	light.shadow_enabled = quality > 0
 	light.directional_shadow_max_distance = 90 if quality == 2 else 48
 	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -112,7 +112,7 @@ func make(options: Dictionary = {}) -> void:
 	add_child(fill)
 	fill.rotation_degrees = Vector3(-30, 155, 0)
 	fill.light_color = Color("#ffe6ca")
-	fill.light_energy = 0.23 if day else 0.32
+	fill.light_energy = 0.21 if day else 0.20
 	# Subtle mowing stripes and a fine procedural blade texture, no external map.
 	var turf := box(Vector3(0, -0.20, 52), Vector3(208, 0.38, 160), GRASS)
 	var shader := Shader.new()
@@ -123,7 +123,7 @@ func make(options: Dictionary = {}) -> void:
 	varying vec3 world_pos;
 	void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 	void fragment() {
-		float stripe = smoothstep(0.47,0.53,fract((world_pos.z + world_pos.x * 0.18) / 12.0));
+		float stripe = smoothstep(0.42,0.58,fract((world_pos.z + world_pos.x * 0.18) / 18.0));
 		float grain = fract(sin(dot(floor(world_pos.xz*18.0),vec2(12.9898,78.233)))*43758.5453)-0.5;
 		float mottling = sin(world_pos.x*0.6+world_pos.z*0.27)*sin(world_pos.z*0.9);
 		ALBEDO = mix(grass_dark.rgb,grass_light.rgb,stripe)*(1.0+grain*0.085+mottling*0.025);
@@ -131,8 +131,8 @@ func make(options: Dictionary = {}) -> void:
 	}"""
 	var sm := ShaderMaterial.new()
 	sm.shader = shader
-	sm.set_shader_parameter("grass_dark",Color("#377747"))
-	sm.set_shader_parameter("grass_light",Color("#4b8b4c"))
+	sm.set_shader_parameter("grass_dark",Color("#486e41") if park != 2 else Color("#42684e"))
+	sm.set_shader_parameter("grass_light",Color("#547b49") if park != 2 else Color("#4d7558"))
 	turf.material_override = sm
 	# Diamond, base cutouts and track use the same scale as the rules.
 	var diamond := box(Vector3(0, 0.012, 19.4), Vector3(30.5, 0.025, 30.5), DIRT)
@@ -142,8 +142,8 @@ func make(options: Dictionary = {}) -> void:
 	var inner := box(Vector3(0,0.033,19.4),Vector3(22.3,0.014,22.3),GRASS)
 	inner.rotation.y = PI/4.0
 	inner.material_override = sm
-	disk(Vector3(0, 0.04, 0), 3.3, 0.045, DIRT).material_override = soil
-	disk(Vector3(0, 0.09, 18.44), 2.75, 0.16, DIRT).material_override = soil
+	disk(Vector3(0,0.024,-0.1),3.65,0.022,DIRT).material_override = soil
+	make_mound(soil)
 	box(Vector3(0, 0.184, 18.44), Vector3(0.61, 0.03, 0.15), Color("#fff5df"))
 	for p in [Vector3(-19.4, 0.10, 19.4), Vector3(0, 0.10, 38.8), Vector3(19.4, 0.10, 19.4)]:
 		disk(Vector3(p.x,0.046,p.z),1.7,0.026,DIRT).material_override = soil
@@ -152,11 +152,11 @@ func make(options: Dictionary = {}) -> void:
 	home_plate()
 	for side in [-1, 1]:
 		bar(Vector3(0, 0.061, 0), Vector3(side * 77.78, 0.061, 77.78), 0.095, 0.012, Color("#fff4d5"))
-		var x := float(side) * 0.85
-		for dx in [-0.41, 0.41]:
-			bar(Vector3(x + dx, 0.066, -0.95), Vector3(x + dx, 0.066, 0.95), 0.038, 0.012, Color("#fff4d5"))
-		for z in [-0.95, 0.95]:
-			bar(Vector3(x - 0.41, 0.066, z), Vector3(x + 0.41, 0.066, z), 0.038, 0.012, Color("#fff4d5"))
+		var x := float(side)*1.65
+		for dx in [-0.55,0.55]:
+			bar(Vector3(x+dx,0.082,-1.45),Vector3(x+dx,0.082,0.85),0.042,0.012,Color("#fff4d5"))
+		for z in [-1.45,0.85]:
+			bar(Vector3(x-0.55,0.082,z),Vector3(x+0.55,0.082,z),0.042,0.012,Color("#fff4d5"))
 	# Outfield padding, warning track, seating decks, roof rim and concourse.
 	for i in range(40):
 		var a := lerpf(-PI / 4, PI / 4, float(i) / 40.0)
@@ -259,7 +259,7 @@ func dirt_surface() -> ShaderMaterial:
 	}"""
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
-	mat.set_shader_parameter("soil_color",Color("#b47d54"))
+	mat.set_shader_parameter("soil_color",Color("#a55c44") if int(graphics.get("park",0)) == 2 else Color("#a4664b"))
 	return mat
 
 func update_board(score: String, detail: String = "NIGHTBALL  /  2.0") -> void:
@@ -319,19 +319,41 @@ func batch_boxes() -> void:
 		for item in nodes:
 			item.free()
 
-func home_plate() -> void:
+func make_mound(soil: ShaderMaterial) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var outline: Array[Vector3] = [Vector3(-0.216,0.075,0.216),Vector3(0.216,0.075,0.216),Vector3(0.216,0.075,0),Vector3(0,0.075,-0.216),Vector3(-0.216,0.075,0)]
-	for i in range(1,4):
-		st.add_vertex(outline[0])
-		st.add_vertex(outline[i])
-		st.add_vertex(outline[i+1])
+	var profile: Array[Vector2] = [Vector2(0,0.167),Vector2(0.8,0.167),Vector2(1.5,0.14),Vector2(2.3,0.065),Vector2(2.98,0.015)]
+	for r in range(profile.size()-1):
+		for j in range(64):
+			var a := TAU*float(j)/64
+			var b := TAU*float(j+1)/64
+			var p := polar(a,profile[r].x,profile[r].y)
+			var q := polar(b,profile[r].x,profile[r].y)
+			var u := polar(a,profile[r+1].x,profile[r+1].y)
+			var v := polar(b,profile[r+1].x,profile[r+1].y)
+			for pt in [p,q,u,q,v,u]:
+				st.add_vertex(pt)
 	st.generate_normals()
-	var n := mesh_at(st.commit(),Vector3.ZERO,Color("#fff8e7"))
-	var m := material(Color("#fff8e7")).duplicate() as StandardMaterial3D
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	n.material_override = m
+	var mound := mesh_at(st.commit(),Vector3(0,0,18.44),DIRT)
+	mound.material_override = soil
+
+func home_plate() -> void:
+	for layer in range(2):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var s := 0.59 if layer == 0 else 0.55
+		var y := 0.077+float(layer)*0.006
+		var outline: Array[Vector3] = [Vector3(-s,y,s),Vector3(s,y,s),Vector3(s,y,0),Vector3(0,y,-s),Vector3(-s,y,0)]
+		for i in range(1,4):
+			st.add_vertex(outline[0])
+			st.add_vertex(outline[i])
+			st.add_vertex(outline[i+1])
+		st.generate_normals()
+		var tint := Color("#28313e") if layer == 0 else Color("#fff8e7")
+		var n := mesh_at(st.commit(),Vector3.ZERO,tint)
+		var m := material(tint).duplicate() as StandardMaterial3D
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		n.material_override = m
 
 func add_ported_venue(park: int) -> void:
 	# These first-party Web exports contain only concourse/stands architecture,

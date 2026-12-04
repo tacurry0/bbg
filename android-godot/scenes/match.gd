@@ -8,6 +8,10 @@ var current_repertoire: Array[String] = []
 const MatchState = preload("res://engine/match_state.gd")
 const Intelligence = preload("res://engine/match_intelligence.gd")
 const CountStrip = preload("res://ui/count_strip.gd")
+const PlayerCard = preload("res://ui/player_card.gd")
+var pitcher_card: PlayerCard
+var batter_card: PlayerCard
+var pitcher_meta: Label
 var count_strip: CountStrip
 const FieldPlay = preload("res://engine/field_play.gd")
 const MatchSave = preload("res://engine/match_save.gd")
@@ -68,6 +72,9 @@ func batting() -> bool:
 func pitching_view() -> bool:
 	return not batting()
 
+func forecast_aim() -> Vector2:
+	return planned_plate if sim.phase == "pitch" else aim
+
 func replay_actors() -> Array[Node3D]:
 	var actors := super.replay_actors()
 	actors.append(runner_model)
@@ -78,15 +85,26 @@ func build_ui() -> void:
 	super.build_ui()
 	role_label = pitcher_detail
 	home_button.text = "戻る"
-	relief_button = small_button("継投",52,19)
+	relief_button = small_button("継投",57,21)
 	navigation.add_child(relief_button)
 	relief_button.pressed.connect(change_pitcher)
+	score_body.get_parent().hide()
+	pitcher_body.get_parent().hide()
+	batter_body.get_parent().hide()
 	count_strip = CountStrip.new()
-	score_body.add_child(count_strip)
+	BroadcastStyle.place(count_strip,hud_root,Vector2.ZERO,Rect2(16,100,276,212))
+	pitcher_card = PlayerCard.new()
+	BroadcastStyle.place(pitcher_card,hud_root,Vector2(1,0),Rect2(-408,100,392,132))
+	batter_card = PlayerCard.new()
+	BroadcastStyle.place(batter_card,hud_root,Vector2(0,1),Rect2(16,-151,392,132))
+	pitcher_meta = hud_label("",20)
+	pitcher_meta.add_theme_stylebox_override("normal",BroadcastStyle.gloss("dark"))
+	BroadcastStyle.place(pitcher_meta,hud_root,Vector2(1,0),Rect2(-274,239,258,45))
+	block_controls.append_array([count_strip,pitcher_card,batter_card,pitcher_meta])
 	speed_select.hide()
 	auto_defense_button = small_button("自動守備 OFF",52,20)
 	auto_defense_button.toggle_mode = true
-	BroadcastStyle.place(auto_defense_button,hud_root,Vector2(1,0),Rect2(-233,315,221,52))
+	BroadcastStyle.place(auto_defense_button,hud_root,Vector2(1,0),Rect2(-229,291,213,60))
 	block_controls.append(auto_defense_button)
 	auto_defense_button.toggled.connect(set_auto_defense)
 	line_label = hud_label("",22)
@@ -139,10 +157,10 @@ func reset_field() -> void:
 		(base_models[i] as Athlete).pose("ready", 0.0)
 	reset_camera()
 	if active_batter["hand"] == "L":
-		batter_model.position.x = -0.91
-		batter_model.rotation.y = PI/2.0
+		batter_model.position.x = -1.65
+		batter_model.rotation.y = 0.65
 	else:
-		batter_model.position.x = 0.91
+		batter_model.position.x = 1.65
 	(batter_model as Athlete).pose("ready",0.0)
 	(pitcher as Athlete).pose("ready",0.0)
 	if not batting():
@@ -180,7 +198,7 @@ func start() -> void:
 	elapsed = 0.0
 	sim.phase = "idle"
 	sim.position = (pitcher as Athlete).release_point()
-	ball.position = sim.position
+	ball.position = render_ball_position()
 	feedback.text = " "
 	swing_left = 0.0
 	begin_recording()
@@ -324,7 +342,7 @@ func show_final() -> void:
 			else:
 				values.append(str(int(state.line_score[side][i])))
 		rows.append(("YOU  " if side == 0 else "CPU  ") + "  ".join(values))
-	line_label.text = "\n".join(rows)
+	line_label.text = "\n".join(rows)+"\nHITS %d–%d / ERR %d–%d" % [state.hits[0],state.hits[1],state.errors[0],state.errors[1]]
 	line_label.show()
 	pitch_button.hide()
 	swing_button.hide()
@@ -345,6 +363,16 @@ func refresh() -> void:
 	role_label.modulate = Color("#ffbd7b") if tired >= 0.62 else VisualTheme.PALE
 	refresh_relief()
 	count_strip.set_state(state.balls,state.strikes,state.outs,state.bases)
+	var marks: Array[String] = []
+	var team_colors: Array[Color] = []
+	for side in range(2):
+		var kit := Clubs.kit(state.clubs[side],side==1)
+		marks.append(str(kit["mark"]))
+		team_colors.append(kit["cap"])
+	count_strip.set_game(state.inning,state.half,state.scores,marks,team_colors)
+	pitcher_card.update_player(display_pitcher,"P",true,state.roster_mode,1.0-tired)
+	pitcher_meta.text = "体力 %d%%  /  %d球" % [roundi((1.0-tired)*100.0),state.pitcher_pitches[pitching_side]]
+	batter_card.update_player(display_batter,str(state.lineup[state.half]+1),false,state.roster_mode)
 	refresh_controls()
 	if half_wait:
 		pitch_grid.hide()
@@ -507,7 +535,7 @@ func _physics_process(delta: float) -> void:
 			sim.step(delta)
 		var outcome: String = field.update(sim, delta)
 		update_runners(delta)
-		var p: Vector3 = field.throw_pos if field.possession else sim.position
+		var p: Vector3 = field.throw_pos if field.possession else render_ball_position()
 		ball.position = p
 		var point := Vector3(p.x, maxf(0.5, p.y), p.z)
 		follow_camera(point, delta)
@@ -518,7 +546,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		aim_pad.set_observed(Vector2.ZERO, false)
 	if not active_play and not field.possession:
-		ball.position = sim.position
+		ball.position = render_ball_position()
 	animate_visuals(delta, active_play)
 	capture_replay(delta, not pitch_pending and not pending and sim.phase == "done")
 

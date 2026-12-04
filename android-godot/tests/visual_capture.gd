@@ -41,7 +41,7 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 			scene.batter_model.pose(pose_name,pose_t)
 			scene.camera.position = Vector3(3.4,2.0,-4.4)
 			scene.batter_model.rotation.y = PI-0.42
-			scene.camera.look_at(Vector3(0.91,1.20,-0.15))
+			scene.camera.look_at(scene.batter_model.position+Vector3(0,1.55,0))
 			scene.camera.fov = 34
 		for child in scene.get_children():
 			if child is CanvasLayer:
@@ -51,7 +51,7 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 	if portrait:
 		scene.camera.position = Vector3(3.4, 2.0, -4.4)
 		scene.batter_model.rotation.y = PI - 0.42
-		scene.camera.look_at(Vector3(0.91, 1.10, -0.15))
+		scene.camera.look_at(scene.batter_model.position+Vector3(0,1.55,0))
 		scene.camera.fov = 34
 		for child in scene.get_children():
 			if child is CanvasLayer:
@@ -66,12 +66,14 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 
 func run() -> void:
 	DirAccess.make_dir_recursive_absolute(OUTPUT)
-	root.size = Vector2i(540, 960)
+	root.size = Vector2i(720,1472)
 	await capture("res://scenes/menu.tscn","menu.png")
 	await capture("res://scenes/practice.tscn","batting.png")
 	await capture("res://scenes/practice.tscn","character.png",true)
 	await capture("res://scenes/match.tscn","match.png")
 	await capture("res://scenes/match.tscn","pitching.png",false,true)
+	await capture("res://scenes/match.tscn","dome-pitching.png",false,true,2)
+	await capture("res://scenes/match.tscn","dome-batting.png",false,false,2)
 	await capture("res://scenes/practice.tscn","intercontinental.png",false,false,1)
 	await capture("res://scenes/practice.tscn","dome.png",false,false,2)
 	await capture("res://scenes/practice.tscn","windup.png",false,false,0,"windup",0.46)

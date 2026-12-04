@@ -1,5 +1,6 @@
 extends RefCounted
 const PATH := "user://nightball_controls.cfg"
+const PlateView = preload("res://visual/plate_view.gd")
 
 static func read() -> Dictionary:
 	var cfg := ConfigFile.new()
@@ -26,13 +27,13 @@ static func adjusted(point: Vector2, viewport_width: float, options: Dictionary,
 	return point + Vector2(float(options["shift"]) * sign_x, -float(options["lift"])) * ratio
 
 static func screen_aim(camera: Camera3D, point: Vector2, previous: Vector2) -> Vector2:
-	# Both pitcher and batter cameras intersect the same physical plate plane.
+	# Both pitcher and batter use the same reversible classic presentation plane.
 	var origin := camera.project_ray_origin(point)
 	var direction := camera.project_ray_normal(point)
 	if absf(direction.z) < 0.0001:
 		return previous
-	var t := -origin.z / direction.z
+	var t := (PlateView.PLANE_Z-origin.z)/direction.z
 	if t <= 0.0:
 		return previous
-	var target := origin + direction * t
-	return Vector2(clampf(target.x, -0.55, 0.55), clampf(target.y, 0.43, 1.63))
+	var target := PlateView.physical(origin+direction*t)
+	return Vector2(clampf(target.x,-0.55,0.55),clampf(target.y,0.43,1.63))

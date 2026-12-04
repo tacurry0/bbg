@@ -1,0 +1,65 @@
+extends Control
+const Style = preload("res://ui/broadcast_style.gd")
+const Rosters = preload("res://engine/rosters.gd")
+const POS := {"P":"投","C":"捕","1B":"一","2B":"二","3B":"三","SS":"遊","LF":"左","CF":"中","RF":"右","DH":"指","OF":"外","IF":"内"}
+var profile: Dictionary = {}
+var order: String = "1"
+var is_pitcher: bool = false
+var stamina: float = 1.0
+var use_ratings: bool = false
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func update_player(data: Dictionary,slot: String,pitching: bool,rating_mode: bool,fresh: float = 1.0) -> void:
+	profile = data
+	order = slot
+	is_pitcher = pitching
+	use_ratings = rating_mode
+	stamina = fresh
+	queue_redraw()
+
+func grade_color(g: String) -> Color:
+	return Color({"S":"#ff86eb","A":"#ff4953","B":"#ff7a32","C":"#ffac29","D":"#ffe42e","E":"#37eb54","F":"#1bddff","G":"#c5d1e2"}.get(g,"#ffffff"))
+
+func text_in(value: String, bounds: Rect2, px: int, tint: Color = Color.WHITE) -> void:
+	var font := Style.font()
+	var actual := px
+	while actual > 12 and font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,actual).x > bounds.size.x-4:
+		actual -= 1
+	var w := font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,actual).x
+	var y := bounds.position.y + (bounds.size.y+font.get_ascent(actual)-font.get_descent(actual))*0.5
+	draw_string(font,Vector2(bounds.get_center().x-w*0.5,y),value,HORIZONTAL_ALIGNMENT_LEFT,-1,actual,tint)
+
+func _draw() -> void:
+	if profile.is_empty() or size.x < 1.0:
+		return
+	draw_set_transform(Vector2.ZERO,0,Vector2(size.x/400.0,size.y/132.0))
+	draw_style_box(Style.gloss("card"),Rect2(0,0,400,132))
+	draw_style_box(Style.gloss("chip"),Rect2(10,10,380,64))
+	var pos := str(profile.get("pos","P" if is_pitcher else "DH"))
+	var color := "pink" if is_pitcher else ("cyan" if pos=="C" else ("green" if pos in ["LF","CF","RF","OF"] else ("purple" if pos=="DH" else "gold")))
+	text_in(order,Rect2(13,12,45,60),39)
+	draw_style_box(Style.gloss(color),Rect2(62,15,229,53))
+	text_in(str(profile.get("name","")),Rect2(65,16,222,50),37,Color("#30202a"))
+	# No invented player morale: neutral face denotes normal presentation.
+	var center := Vector2(320,41)
+	var face_color := Color("#ffcd75")
+	draw_circle(center+Vector2(0,2),21,Color("#00142a99"),true,-1,true)
+	draw_circle(center,20,face_color,true,-1,true)
+	draw_circle(center+Vector2(-6,-5),2.8,Color("#18202c"),true,-1,true)
+	draw_circle(center+Vector2(6,-5),2.8,Color("#18202c"),true,-1,true)
+	draw_arc(center+Vector2(0,1),8,0.25,PI-0.25,16,Color("#412a22"),2.0,true)
+	draw_style_box(Style.gloss(color),Rect2(345,15,43,53))
+	text_in(str(POS.get(pos,"野")),Rect2(345,15,43,53),31)
+	var entries: Array = [["制球","control"],["スタミナ","stamina"]] if is_pitcher else [["ミート","contact"],["パワー","power"],["走力","run"]]
+	var w := 376.0/float(entries.size())
+	for k in range(entries.size()):
+		var r := Rect2(12+w*float(k),80,w-3,40)
+		draw_style_box(Style.gloss("chip"),r)
+		var grade := Rosters.grade(int(profile.get(entries[k][1],65))) if use_ratings else "—"
+		if is_pitcher and k == 1 and use_ratings:
+			grade = Rosters.grade(roundi(float(profile.get("stamina",65))*stamina))
+		text_in(str(entries[k][0]),Rect2(r.position.x+4,r.position.y,r.size.x-38,r.size.y),22)
+		text_in(grade,Rect2(r.end.x-36,r.position.y,32,r.size.y),32,grade_color(grade))
+	draw_set_transform(Vector2.ZERO)

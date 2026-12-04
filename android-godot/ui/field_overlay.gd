@@ -1,6 +1,9 @@
 extends Control
 ## Render a real, camera-projected strike zone and contact cursor on the field.
+const PlateView = preload("res://visual/plate_view.gd")
 var camera: Camera3D
+var forecast := Vector2.ZERO
+var show_forecast: bool = false
 var aim := Vector2(0.0, 1.02)
 var enabled: bool = false
 var strong: bool = false
@@ -17,7 +20,9 @@ func _ready() -> void:
 func project(p: Vector3) -> Vector2:
 	return get_global_transform_with_canvas().affine_inverse() * camera.unproject_position(p)
 
-func update_view(cam: Camera3D, target: Vector2, on: bool, power: bool, throw_mode: bool, ball_pos: Vector3, live_pitch: bool, windup: float, preparing: bool, playback: bool) -> void:
+func update_view(cam: Camera3D, target: Vector2, on: bool, power: bool, throw_mode: bool, ball_pos: Vector3, live_pitch: bool, windup: float, preparing: bool, playback: bool, prediction: Vector2 = Vector2.ZERO, guide: bool = false) -> void:
+	forecast = prediction
+	show_forecast = guide
 	camera = cam
 	aim = target
 	enabled = on
@@ -36,28 +41,28 @@ func _draw() -> void:
 		return
 	if not enabled or not is_instance_valid(camera) or camera.is_position_behind(Vector3(0, 0.94, 0)):
 		return
-	var a := project(Vector3(-0.216, 0.50, 0))
-	var b := project(Vector3(0.216, 1.38, 0))
+	var a := project(PlateView.point(Vector2(-0.216,0.50)))
+	var b := project(PlateView.point(Vector2(0.216,1.38)))
 	var rect := Rect2(Vector2(minf(a.x,b.x),minf(a.y,b.y)),Vector2(absf(a.x-b.x),absf(a.y-b.y)))
 	draw_rect(rect, Color(0.80,0.93,1.0,0.045))
 	draw_rect(rect, Color(1,1,1,0.36), false, 1.5)
 	for corner in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)]:
 		var pt: Vector2 = rect.position + corner * rect.size
 		var d: Vector2 = Vector2.ONE - corner * 2.0
-		draw_polyline(PackedVector2Array([pt+Vector2(d.x*12,0),pt,pt+Vector2(0,d.y*12)]),Color.WHITE,3,true)
+		draw_polyline(PackedVector2Array([pt+Vector2(d.x*20,0),pt,pt+Vector2(0,d.y*20)]),Color.WHITE,3,true)
 	for i in [1,2]:
 		var x := rect.position.x + rect.size.x * float(i) / 3.0
 		var y := rect.position.y + rect.size.y * float(i) / 3.0
 		draw_line(Vector2(x,rect.position.y), Vector2(x,rect.end.y), Color(0.9,0.96,1.0,0.23), 1, true)
 		draw_line(Vector2(rect.position.x,y),Vector2(rect.end.x,y),Color(0.9,0.96,1.0,0.23),1,true)
-	var center := project(Vector3(aim.x,aim.y,0))
+	var center := project(PlateView.point(aim))
 	var color := Color("#ffce96") if pitching else (Color("#ff9233") if strong else Color("#ffec47"))
-	var tolerance := 0.20 if strong else 0.30
-	var rx := maxf(11.0,absf(project(Vector3(aim.x+tolerance,aim.y,0)).x-center.x))
-	var ry := maxf(10.0,absf(project(Vector3(aim.x,aim.y+tolerance,0)).y-center.y))
+	## Classic sweet-spot reticle (not the full permissive engine collision region).
+	var rx := maxf(11.0,absf(project(PlateView.point(aim+Vector2(0.216*(0.19 if strong else 0.44),0))).x-center.x))
+	var ry := maxf(10.0,absf(project(PlateView.point(aim+Vector2(0,0.44*(0.19 if strong else 0.31)))).y-center.y))
 	if pitching:
-		rx = 20.0
-		ry = 20.0
+		rx = 23.0
+		ry = 23.0
 	# Match the original yellow/orange cursor and white center ticks.
 	var points := PackedVector2Array()
 	for i in range(64):
@@ -74,7 +79,17 @@ func _draw() -> void:
 		draw_polyline(inner,Color(1,0.95,0.73,0.78),1.8,true)
 	for i in range(4):
 		var axis := Vector2.RIGHT.rotated(float(i)*PI/2)
-		draw_line(center+axis*4,center+axis*11,Color.WHITE,2.2,true)
+		draw_line(center+axis*4,center+axis*11,Color.WHITE,2.8,true)
+	if show_forecast and pitching:
+		var fp := project(PlateView.point(forecast))
+		for i in range(16):
+			var a0 := TAU*float(i)/16
+			draw_arc(fp,31.0,a0,a0+0.14,3,Color("#9feaff"),2.5,true)
+		var font := get_theme_default_font()
+		var label := "到達予想"
+		var w := font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
+		draw_rect(Rect2(fp+Vector2(-w/2-4,35),Vector2(w+8,25)),Color("#071523c9"))
+		draw_string(font,fp+Vector2(-w/2,54),label,HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#d9faff"))
 	if show_ball and not camera.is_position_behind(observed):
 		var bp := project(observed)
 		draw_arc(bp,9.0,0,TAU,24,Color(1,1,0.91,0.72),2,true)

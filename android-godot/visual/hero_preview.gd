@@ -37,7 +37,7 @@ func _ready() -> void:
 	var camera := Camera3D.new()
 	stage.add_child(camera)
 	camera.position = Vector3(1.45, 1.65, 4.4)
-	camera.look_at(Vector3(0, 1.03, 0))
+	camera.look_at(Vector3(0,1.10,0))
 	camera.fov = 29.0
 	camera.current = true
 

@@ -3,6 +3,9 @@ extends Node3D
 ## Original joint-target animation; the real ball and match rules stay independent.
 const UNIFORM = preload("res://assets/models/jersey.glb")
 const ClassicShapes = preload("res://visual/classic_shapes.gd")
+const JerseyArt = preload("res://visual/jersey_art.gd")
+var active_kit: Dictionary = {}
+var sleeve_material: StandardMaterial3D
 var smile: Node3D
 var front_number: Label3D
 var chest_mark: Label3D
@@ -145,6 +148,7 @@ func apply_uniform_mesh(node: Node) -> void:
 		if str(part.name).to_lower().contains("piping"):
 			part.material_override = surface(INK, 0.88)
 		else:
+			part.mesh = JerseyArt.with_uv(part.mesh)
 			part.material_override = jersey_material
 			jersey.append(part)
 	for child in node.get_children():
@@ -158,10 +162,11 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	skin = skin_options[posmod(no, skin_options.size())]
 	var skin_mat := surface(skin, 0.73)
 	var pants_mat := surface(PANTS, 0.92)
-	var shoe_mat := surface(INK, 0.45)
+	var shoe_mat := surface(INK, 0.52)
 	var dark := surface(FACE_INK, 0.37)
 	jersey_material = surface(team, 0.88).duplicate() as StandardMaterial3D
-	helmet_material = surface(team.darkened(0.16), 0.30 if role in ["batter", "runner", "catcher"] else 0.91).duplicate() as StandardMaterial3D
+	sleeve_material = surface(team,0.88).duplicate() as StandardMaterial3D
+	helmet_material = surface(team.darkened(0.16), 0.43 if role in ["batter", "runner", "catcher"] else 0.91).duplicate() as StandardMaterial3D
 	helmet_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	uniform_trim = surface(team.lightened(0.20),0.72).duplicate() as StandardMaterial3D
 	build_contact_shadow()
@@ -179,7 +184,7 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	head = pivot(torso, Vector3(0, 0.95, 0))
 	var face_mesh := shape(head,head_sphere(),Vector3.ZERO,skin_mat)
 	face_mesh.scale = Vector3(1.03,0.96,0.96)
-	head.scale = Vector3(1.08,1.08,1.08)
+	head.scale = Vector3(0.88,0.88,0.88)
 	for sign_value in [-1, 1]:
 		var sign_f := float(sign_value)
 		oval(head, Vector3(sign_f * 0.48, -0.055, 0.022), Vector3(0.15, 0.18, 0.15), skin_mat)
@@ -209,7 +214,7 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	visor_mesh = shape(head,ClassicShapes.visor(helmet_role),Vector3.ZERO,helmet_material)
 	if helmet_role:
 		for sign_value in [-1,1]:
-			oval(head,Vector3(float(sign_value)*0.48,-0.080,0.048),Vector3(0.17,0.34,0.25),helmet_material)
+			oval(head,Vector3(float(sign_value)*0.47,-0.090,0.025),Vector3(0.15,0.31,0.23),helmet_material)
 	else:
 		oval(head,Vector3(0,0.485,0),Vector3(0.085,0.040,0.085),helmet_material,true)
 	cap_logo = face_label(head,"N",Vector3(0,0.260,0.482),0.0044)
@@ -227,8 +232,8 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 		var side := -1.0 if i == 0 else 1.0
 		upper_arms.append(tube(torso, Vector3.ZERO, 0.087, 0.082, 1, skin_mat))
 		forearms.append(tube(torso, Vector3.ZERO, 0.074, 0.063, 1, skin_mat))
-		sleeves.append(tube(torso, Vector3.ZERO, 0.124, 0.103, 1, jersey_material))
-		var cuff := tube(sleeves[i],Vector3(0,-0.40,0),0.108,0.104,0.19,uniform_trim,true)
+		sleeves.append(tube(torso, Vector3.ZERO, 0.124, 0.103, 1, sleeve_material))
+		var cuff := tube(sleeves[i],Vector3(0,0.40,0),0.108,0.104,0.19,uniform_trim,true)
 		cuff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var hand := pivot(torso)
 		hands.append(hand)
@@ -241,17 +246,18 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 		socks.append(tube(self, Vector3.ZERO, 0.099, 0.098, 1, helmet_material))
 		var foot := pivot(self)
 		feet.append(foot)
-		oval(foot, Vector3(0, 0.105, 0.075), Vector3(0.37, 0.23, 0.54), shoe_mat)
-		oval(foot, Vector3(0, 0.037, 0.075), Vector3(0.38, 0.077, 0.53), pants_mat)
+		oval(foot, Vector3(0, 0.105, 0.075), Vector3(0.35,0.22,0.49), shoe_mat)
+		oval(foot, Vector3(0, 0.037, 0.075), Vector3(0.36,0.066,0.48), pants_mat)
 		oval(foot, Vector3(0, 0.213, 0.10), Vector3(0.235, 0.035, 0.30), pants_mat, true)
 		oval(foot, Vector3(0, 0.227, 0.13), Vector3(0.16, 0.018, 0.15), helmet_material, true)
 	if role == "batter":
 		bat_root = pivot(torso)
-		bat = tube(bat_root, Vector3(0, 0.56, 0), 0.057, 0.037, 0.57, surface(Color("#e8c88e"), 0.34))
-		oval(bat_root, Vector3(0, 0.842, 0), Vector3(0.114, 0.043, 0.114), surface(Color("#e8c88e"), 0.34))
-		tube(bat_root, Vector3(0, 0.115, 0), 0.036, 0.026, 0.32, surface(Color("#402a24"), 0.46))
-		tube(bat_root, Vector3(0, 0.25, 0), 0.038, 0.038, 0.035, surface(Color("#f4ce73"), 0.36))
-		oval(bat_root, Vector3(0, -0.054, 0), Vector3(0.102, 0.05, 0.102), surface(Color("#402a24")))
+		bat = tube(bat_root,Vector3(0,0.73,0),0.084,0.050,0.63,surface(Color("#f1d59d"),0.38))
+		oval(bat_root,Vector3(0,1.045,0),Vector3(0.168,0.047,0.168),surface(Color("#f1d59d"),0.38))
+		tube(bat_root,Vector3(0,0.215,0),0.05,0.033,0.40,surface(Color("#281812"),0.46))
+		tube(bat_root,Vector3(0,0.42,0),0.052,0.050,0.042,surface(Color("#a66c37"),0.36))
+		tube(bat_root,Vector3(0,-0.07,0),0.038,0.038,0.22,surface(Color("#1d262b"),0.82))
+		oval(bat_root,Vector3(0,-0.19,0),Vector3(0.124,0.05,0.124),surface(Color("#281812")))
 	elif role != "runner":
 		glove = pivot(hands[0], Vector3(0, 0, 0.035))
 		var glove_mat := surface(Color("#965d38"), 0.74)
@@ -269,7 +275,9 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 			bar.rotation.z = PI / 2
 		for side in [-1, 1]:
 			tube(head, Vector3(float(side) * 0.26, 0, 0.477), 0.021, 0.021, 0.44, surface(INK))
-	pose("ready", 0.0)
+	active_kit = {"shirt":team,"trim":team.lightened(0.20),"letters":Color.WHITE,"short":"NIGHT","mark":"N","pattern":"plain"}
+	refresh_jersey_art()
+	pose("ready",0.0)
 	face("normal")
 
 func build_contact_shadow() -> void:
@@ -294,46 +302,46 @@ void fragment(){
 	add_child(contact_shadow)
 	contact_shadow.position.y = 0.085
 
+func refresh_jersey_art() -> void:
+	if active_kit.is_empty():
+		return
+	jersey_material.albedo_color = Color.WHITE
+	jersey_material.albedo_texture = JerseyArt.texture(active_kit,player_no)
+	jersey_material.uv1_triplanar = false
+	jersey_material.uv1_scale = Vector3.ONE
+	sleeve_material.albedo_color = active_kit["shirt"]
+	number.hide()
+	front_number.hide()
+	chest_mark.hide()
+
 func set_kit(kit: Dictionary) -> void:
 	var key := str(kit)
 	if kit_key == key:
 		return
 	kit_key = key
+	active_kit = kit.duplicate()
 	team = kit["cap"]
-	jersey_material.albedo_color = kit["shirt"]
 	helmet_material.albedo_color = kit["cap"]
 	uniform_trim.albedo_color = kit["trim"]
 	cap_logo.text = kit["mark"]
-	chest_mark.text = kit["short"]
-	for label in [number,front_number,chest_mark]:
-		label.modulate = kit["letters"]
-	jersey_material.albedo_texture = null
-	# GLB has no UVs; use triplanar mapping for procedural pinstripes.
-	if kit["pattern"] == "stripe":
-		if not stripe_textures.has("pinstripe"):
-			var image := Image.create(32,32,false,Image.FORMAT_RGBA8)
-			image.fill(Color.WHITE)
-			for y in range(32):
-				image.set_pixel(0,y,Color(0.65,0.65,0.65))
-			stripe_textures["pinstripe"] = ImageTexture.create_from_image(image)
-		jersey_material.albedo_texture = stripe_textures["pinstripe"]
-		jersey_material.uv1_triplanar = true
-		jersey_material.uv1_scale = Vector3(12,1,12)
+	refresh_jersey_art()
 
 func set_uniform(color: Color) -> void:
 	if team == color and kit_key.is_empty():
 		return
 	kit_key = ""
-	jersey_material.albedo_texture = null
 	team = color
-	jersey_material.albedo_color = color
+	active_kit = {"shirt":color,"trim":color.lightened(0.20),"letters":Color.WHITE,"short":"NIGHT","mark":"N","pattern":"plain"}
 	helmet_material.albedo_color = color.darkened(0.16)
 	uniform_trim.albedo_color = color.lightened(0.20)
+	cap_logo.text = "N"
+	refresh_jersey_art()
 
 func set_number(value: int) -> void:
 	player_no = value
 	number.text = "%02d" % value
 	front_number.text = "%02d" % value
+	refresh_jersey_art()
 
 func face(mode: String) -> void:
 	expression = mode
@@ -483,7 +491,7 @@ func pose(mode: String, t: float) -> void:
 			torso.position.z = 0.08*smoothstep(0.30,0.90,u)
 		else:
 			head.rotation.y = 0.22
-			grip_bat(Vector3(0.32,0.39+idle,0.21),Vector3(0.27+idle,0.89,-0.37))
+			grip_bat(Vector3(-0.29,0.42+idle,0.37),Vector3(-0.57+idle,0.82,-0.12))
 	elif mode == "ready" and role == "fielder":
 		torso.position.y = 0.51
 		torso.rotation.x = 0.15
