@@ -135,6 +135,7 @@ func build_home() -> void:
 	shell.add_child(home_scroll)
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side in ["left","right","top","bottom"]:
 		margin.add_theme_constant_override("margin_"+side,12)
 	home_scroll.add_child(margin)
@@ -144,7 +145,9 @@ func build_home() -> void:
 	margin.add_child(column)
 	var hero := Control.new()
 	hero.name = "Hero"
-	hero.custom_minimum_size.y = 220
+	hero.custom_minimum_size.y = 240
+	hero.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hero.size_flags_stretch_ratio = .8
 	hero.clip_contents = true
 	column.add_child(hero)
 	hero_art = MenuUI.art(HERO,hero)
@@ -160,10 +163,14 @@ func build_home() -> void:
 	title.add_theme_constant_override("outline_size",7)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	hero.add_child(title)
-	title.position = Vector2(20,75)
+	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	title.offset_left = 20
+	title.offset_top = -34
 	var version := label("NIGHTBALL 2.0   /   v0.20.3",19)
 	hero.add_child(version)
-	version.position = Vector2(20,176)
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	version.offset_left = 20
+	version.offset_top = -42
 	var mascot_button := Button.new()
 	mascot_button.name = "Momonga"
 	mascot_button.tooltip_text = "モモンガ"
@@ -186,6 +193,8 @@ func build_home() -> void:
 	var primary_grid := GridContainer.new()
 	primary_grid.name = "MainModes"
 	primary_grid.columns = 2
+	primary_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	primary_grid.size_flags_stretch_ratio = 1.0
 	primary_grid.add_theme_constant_override("h_separation",10)
 	primary_grid.add_theme_constant_override("v_separation",10)
 	column.add_child(primary_grid)
@@ -198,25 +207,32 @@ func build_home() -> void:
 	primary_grid.add_child(MenuUI.mode_card("オンライン対戦","未移植",ONLINE_ART,Callable(),false))
 	primary_grid.add_child(MenuUI.mode_card("選手キャリア","未移植",CAREER_ART,Callable(),false))
 	var training := section(column,"練習・カスタム")
-	var training_row := HBoxContainer.new()
+	var training_row := GridContainer.new()
+	training_row.columns = 4
+	training_row.add_theme_constant_override("h_separation",6)
 	training.add_child(training_row)
-	for entry in [["打撃練習",practice],["選手・オーダー",open_roster],["操作設定",open_control_settings]]:
-		var b := MenuUI.button(str(entry[0]),entry[1],22)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		training_row.add_child(b)
-	var other := section(column,"その他のモード")
+	training_row.add_child(MenuUI.mini_mode("打撃練習",practice))
+	for title_text in ["HR競争","投球練習","ブルペン"]:
+		training_row.add_child(MenuUI.mini_mode(title_text,Callable()))
+	var other := section(column,"大会・チャレンジ")
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation",10)
-	grid.add_theme_constant_override("v_separation",8)
+	grid.name = "ExtraModes"
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation",6)
+	grid.add_theme_constant_override("v_separation",6)
 	other.add_child(grid)
-	for entry in [["総当たり大会",open_league],["NIGHTBALL LAB",open_lab],["試合履歴・成績",open_records],["球場・画質設定",open_graphics_settings]]:
-		var b := MenuUI.button(str(entry[0]),entry[1],23)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(b)
-	var note := label("HR競争・投球練習・球団経営など未移植のモードは順次対応",20)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	other.add_child(note)
+	# The source modes keep their positions and names. Unsupported modes
+	# are explicitly disabled; the existing round-robin is not a knockout.
+	for title_text in ["トーナメント","APBC","タイムアタック","サバイバル","ドラフト対決","全球団制覇","バラエティ野球","リアル野球盤","紅白戦"]:
+		grid.add_child(MenuUI.mini_mode(title_text,Callable()))
+	var utility := section(column,"チーム・記録")
+	var links := GridContainer.new()
+	links.columns = 2
+	links.add_theme_constant_override("h_separation",6)
+	links.add_theme_constant_override("v_separation",6)
+	utility.add_child(links)
+	for entry in [["総当たり大会",open_league],["NIGHTBALL LAB",open_lab],["選手・オーダー",open_roster],["球場・画質設定",open_graphics_settings]]:
+		links.add_child(MenuUI.mini_mode(str(entry[0]),entry[1]))
 	var notices := HBoxContainer.new()
 	column.add_child(notices)
 	notices.add_child(MenuUI.button("‹",step_notice.bind(-1),30))
@@ -229,9 +245,7 @@ func build_home() -> void:
 	home_nav.add_theme_constant_override("separation",6)
 	shell.add_child(home_nav)
 	for entry in [["ホーム",scroll_home],["選手",open_roster],["記録",open_records],["大会",open_league],["設定",open_settings_page]]:
-		var b := MenuUI.button(str(entry[0]),entry[1],23)
-		b.custom_minimum_size.y = 88
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var b := MenuUI.nav_button(str(entry[0]),entry[1],home_nav.get_child_count())
 		home_nav.add_child(b)
 
 # Only one visible movie decodes at once. Other cards keep their original
@@ -379,7 +393,7 @@ func build_setup() -> void:
 	body.add_child(team_row)
 	for side in range(2):
 		var b := MenuUI.button("",open_team_picker.bind(side),23,true)
-		b.custom_minimum_size.y = 150
+		b.custom_minimum_size.y = 250
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		team_buttons.append(b)
 		team_row.add_child(b)
@@ -413,10 +427,38 @@ func build_setup() -> void:
 	park_summary = MenuUI.button("",open_park_picker,24,true)
 	park_summary.custom_minimum_size.y = 116
 	body.add_child(park_summary)
-	body.add_child(MenuUI.button("天候・描画品質・打撃速度",open_graphics_settings,24,true))
+	var venue_options := HBoxContainer.new()
+	body.add_child(venue_options)
+	for key in ["lighting","weather","quality"]:
+		var field := VBoxContainer.new()
+		field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		venue_options.add_child(field)
+		field.add_child(MenuUI.line({"lighting":"時間帯","weather":"天候","quality":"画質"}[key],21))
+		var choice := OptionButton.new()
+		choice.name = "Setup_"+key
+		choice.fit_to_longest_item = false
+		choice.custom_minimum_size.y = 72
+		choice.add_theme_font_size_override("font_size",20)
+		field.add_child(choice)
+		var labels: Array = GraphicsSettings.LIGHTING if key=="lighting" else (GraphicsSettings.WEATHER if key=="weather" else GraphicsSettings.QUALITY)
+		for value in labels:
+			choice.add_item(str(value))
+		choice.select(int(GraphicsSettings.read()[key]))
+		choice.item_selected.connect(set_setup_graphics.bind(key,choice))
+	body.add_child(MenuUI.button("詳細設定・打撃速度",open_graphics_settings,24,true))
 	setup_status = MenuUI.line("試合ルールは現在のAndroid版を使用。",20)
 	body.add_child(setup_status)
 	setup_page.add_footer("試合開始",new_match,true)
+
+func set_setup_graphics(value: int,key: String,choice: OptionButton) -> void:
+	var options := GraphicsSettings.read()
+	options[key] = value
+	if not GraphicsSettings.save(options):
+		choice.select(int(GraphicsSettings.read()[key]))
+		setup_status.text = "設定を保存できませんでした。"
+		return
+	GraphicsSettings.apply(get_viewport(),options)
+	refresh_park_summary()
 
 func set_innings(n: int) -> void:
 	length.select(clampi(n,1,9)-1)
@@ -433,8 +475,7 @@ func refresh_team_cards() -> void:
 		var index: int = away_club.selected if side==0 else home_club.selected
 		var club: Array = Clubs.CLUBS[index]
 		var button := team_buttons[side]
-		button.text = ("YOU  /  ビジター" if side==0 else "CPU  /  ホーム")+"\n"+str(club[0])+"\n"+str(club[2])+"  選択 ›"
-		MenuUI.club_skin(button,Color(club[3]),false)
+		MenuUI.team_card(button,club,"自チーム・先攻" if side==0 else "相手チーム・後攻",false,true)
 
 func open_team_picker(side: int) -> void:
 	var page := make_page("球団選択  /  "+("YOU" if side==0 else "CPU"))
@@ -447,10 +488,10 @@ func open_team_picker(side: int) -> void:
 	var selected: int = away_club.selected if side==0 else home_club.selected
 	for i in range(Clubs.CLUBS.size()):
 		var club: Array = Clubs.CLUBS[i]
-		var b := MenuUI.button(str(club[2])+"\n"+str(club[0])+("\n選択中" if i==selected else ""),select_team.bind(side,i),23,true)
-		b.custom_minimum_size.y = 138
+		var b := MenuUI.button("",select_team.bind(side,i),23,true)
+		b.custom_minimum_size.y = 190
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		MenuUI.club_skin(b,Color(club[3]),i==selected)
+		MenuUI.team_card(b,club,"選択中" if i==selected else "選択",i==selected,false)
 		grid.add_child(b)
 	page.body.add_child(MenuUI.line("実在球団・リーグの追加は工程6で対応。",20))
 	push_page(page)
@@ -472,6 +513,10 @@ func refresh_park_summary() -> void:
 	var g := GraphicsSettings.read()
 	var names := GraphicsSettings.ParkCatalog.names()
 	park_summary.text = names[int(g["park"])]+"  ›\n"+GraphicsSettings.LIGHTING[int(g["lighting"])]+" / "+GraphicsSettings.WEATHER[int(g["weather"])]
+	for key in ["lighting","weather","quality"]:
+		var choice := setup_page.find_child("Setup_"+key,true,false) as OptionButton
+		if is_instance_valid(choice):
+			choice.select(int(g[key]))
 
 func open_park_picker() -> void:
 	var page := make_page("球場選択")

@@ -45,6 +45,13 @@ static func preflight_theme() -> Theme:
 		t.set_stylebox("pressed",kind,Base.style(Color("#d4eafd"),Color("#187ab6"),13,12))
 		t.set_stylebox("disabled",kind,Base.style(Color("#e4edf3"),Color("#c8d9e4"),13,12))
 	t.set_stylebox("panel","PanelContainer",Base.style(Color.WHITE,Color("#d3e1ec"),14,10))
+	t.set_color("font_color","LineEdit",Color("#183e5e"))
+	t.set_color("font_placeholder_color","LineEdit",Color("#607d92"))
+	t.set_color("caret_color","LineEdit",Color("#176fae"))
+	t.set_stylebox("normal","LineEdit",Base.style(Color.WHITE,Color("#afcbdc"),12,10))
+	t.set_stylebox("focus","LineEdit",Base.style(Color.WHITE,Color("#187ab6"),12,10))
+	t.set_stylebox("background","ProgressBar",Base.style(Color("#dce7ef"),Color("#c6d8e6"),9,0))
+	t.set_stylebox("fill","ProgressBar",Base.style(Color("#187ab6"),Color("#187ab6"),9,0))
 	light_theme = t
 	return t
 
@@ -92,12 +99,13 @@ static func mode_card(title: String,subtitle: String,texture: Texture2D,callback
 	b.name = "ModeCard"
 	b.clip_contents = true
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size.y = 146
+	b.custom_minimum_size.y = 150
+	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var image := art(texture,b)
 	image.modulate = Color.WHITE if enabled else Color("#a0aebd")
 	image.set_offsets_preset(Control.PRESET_FULL_RECT,Control.PRESET_MODE_MINSIZE,5)
 	var shade := ColorRect.new()
-	shade.color = Color("#061d42a6") if enabled else Color("#071c36d9")
+	shade.color = Color("#061d426f") if enabled else Color("#071c36bc")
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -118,7 +126,7 @@ static func mode_card(title: String,subtitle: String,texture: Texture2D,callback
 	heading.add_theme_font_override("font",Broadcast.font())
 	heading.add_theme_color_override("font_color",Color.WHITE)
 	copy.add_child(heading)
-	var detail := line(subtitle+("  ›" if enabled else ""),21)
+	var detail := line(subtitle+("  ›" if enabled else ""),22)
 	detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail.add_theme_color_override("font_color",Color("#d5eeff"))
 	copy.add_child(detail)
@@ -160,3 +168,83 @@ static func park_preview(data: Dictionary) -> TextureRect:
 	else:
 		view.texture = preload("res://assets/menu_field.svg")
 	return view
+
+static func mini_mode(title: String,callback: Callable) -> Button:
+	var enabled := callback.is_valid()
+	var b := button(title if enabled else title+"\n未移植",callback,20)
+	b.custom_minimum_size.y = 72
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for state in ["normal","hover","pressed"]:
+		b.add_theme_stylebox_override(state,Base.style(Color("#e6faff") if state!="normal" else Color("#f7fdff"),Color("#80b9dc"),10,6))
+	b.add_theme_color_override("font_color",Color("#0b4977"))
+	b.add_theme_color_override("font_hover_color",Color("#0b4977"))
+	b.add_theme_color_override("font_pressed_color",Color("#0b4977"))
+	b.add_theme_stylebox_override("disabled",Base.style(Color("#b6d7e8"),Color("#8cbdcf"),10,6))
+	b.add_theme_color_override("font_disabled_color",Color("#45657b"))
+	return b
+
+static var nav_icons: Dictionary = {}
+static func nav_button(title: String,callback: Callable,index: int) -> Button:
+	var b := button(title,callback,22)
+	b.custom_minimum_size.y = 88
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for state in ["normal","hover","pressed"]:
+		b.add_theme_stylebox_override(state,Base.style(Color("#0a4f87") if index==0 or state!="normal" else Color("#f3fcff"),Color("#62b4df"),9,4))
+	b.add_theme_color_override("font_color",Color.WHITE if index==0 else Color("#0b4f7d"))
+	b.add_theme_color_override("font_hover_color",Color.WHITE)
+	b.add_theme_color_override("font_pressed_color",Color.WHITE)
+	var paths := ["M2 11L12 2 22 11M5 10V22H10V15H14V22H19V10","M2 6L8 2H16L22 6 19 12 16 10V22H8V10L5 12Z","M3 21V12M9 21V7M15 21V3M21 21V10","M7 3H17V10Q17 16 12 16Q7 16 7 10ZM7 5H2V8Q2 12 7 12M17 5H22V8Q22 12 17 12M12 16V21M6 22H18","M12 3L14 6 18 5 20 8 18 11 21 14 19 18 15 18 12 22 9 18 5 18 3 14 6 11 4 8 6 5 10 6Z M15 12A3 3 0 1 0 9 12A3 3 0 1 0 15 12"]
+	if not nav_icons.has(index):
+		var image := Image.new()
+		var color := "#ffffff" if index==0 else "#0b4f7d"
+		image.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 24 24"><path d="%s" fill="none" stroke="%s" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' % [paths[index],color])
+		nav_icons[index] = ImageTexture.create_from_image(image)
+	b.icon = nav_icons[index]
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.add_theme_constant_override("h_separation",4)
+	return b
+
+static func team_card(b: Button,club: Array,subtitle: String,selected: bool,matchup: bool) -> void:
+	for node in b.get_children():
+		b.remove_child(node)
+		node.queue_free()
+	b.text = ""
+	b.tooltip_text = str(club[0])+" / "+subtitle
+	var tint := Color(club[3])
+	for state in ["normal","hover","pressed"]:
+		var background := tint.darkened(.50) if matchup else (Color("#e5f4ff") if selected or state!="normal" else Color.WHITE)
+		if matchup and state!="normal":
+			background = tint.darkened(.30)
+		b.add_theme_stylebox_override(state,Base.style(background,Color("#168bd2") if selected else tint,14,8))
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(column)
+	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	column.offset_left = 8
+	column.offset_right = -8
+	column.offset_top = 6
+	column.offset_bottom = -6
+	var heading := line(subtitle,21)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heading.add_theme_color_override("font_color",Color("#d3edff") if matchup else Color("#146ca8"))
+	column.add_child(heading)
+	var badge := PanelContainer.new()
+	badge.custom_minimum_size = Vector2(88,82)
+	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_theme_stylebox_override("panel",Base.style(Color.WHITE,tint,15,5))
+	column.add_child(badge)
+	var mark := line(str(club[2]),51)
+	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.add_theme_font_override("font",Broadcast.font())
+	mark.add_theme_color_override("font_color",tint)
+	badge.add_child(mark)
+	var club_name := line(str(club[0]),25)
+	club_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	club_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	club_name.add_theme_color_override("font_color",Color.WHITE if matchup else Color("#163d5a"))
+	column.add_child(club_name)

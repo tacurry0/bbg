@@ -44,6 +44,9 @@ func run() -> void:
 		menu.open_match_setup()
 		await settle()
 		check_footer(menu.setup_page,context+" setup")
+		var lighting := menu.setup_page.find_child("Setup_lighting",true,false) as OptionButton
+		menu.set_setup_graphics(1,"lighting",lighting)
+		check(int(Graphics.read()["lighting"])==1 and lighting.selected==1,"inline lighting saved")
 		menu.set_innings(3)
 		check(menu.length.get_selected_id()==3,"innings preset")
 		menu.open_team_picker(0)
@@ -129,6 +132,10 @@ func run() -> void:
 	check(not is_instance_valid(menu.loading_overlay) and quit_on_go_back==menu.home_back_policy,"loading error back restored")
 	var grid := menu.find_child("MainModes",true,false) as GridContainer
 	check(grid.get_child_count()==4 and grid.get_child(2).disabled and grid.get_child(3).disabled,"unported modes disabled")
+	var extras := menu.find_child("ExtraModes",true,false) as GridContainer
+	check(extras.get_child_count()==9,"source extra modes visible")
+	for child in extras.get_children():
+		check(child.disabled,"unported extra mode is disabled")
 	menu.react_momonga()
 	check(menu.momonga.texture!=menu.MOMONGA,"mascot reaction")
 	menu.free()
