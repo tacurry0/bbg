@@ -175,7 +175,7 @@ try {
       r.drawBoard(null);
       r.scene.updateMatrixWorld(true);
       const inv=r.scene.matrixWorld.clone().invert(),group=new T.Group();
-      const seats=[],batches=new Map(),skip=new Set(r.lightBeams||[]);
+      const seats=[],seatCandidates=[],batches=new Map(),skip=new Set(r.lightBeams||[]);
       let sourceMeshes=0,sourceInstances=0,coloredInstances=0,tintedInstances=0;
       const matrix=new T.Matrix4(),position=new T.Vector3(),instanceColor=new T.Color();
       // Match the original screen handedness: scene local +Z faces field;
@@ -226,18 +226,37 @@ try {
         if(!o.isMesh)return;
         if(o.isInstancedMesh){
           sourceInstances+=o.count;
-          if(/crowd|spectator|fan/i.test(o.name)||o.count>4096){
-            // Source stadium seat samples, capped later by native quality.
+          const name=o.name||'';
+          if(/crowd|spectator|fan|supporter/i.test(name)){
+            // Mixed crowd batches contain shirts and heads; one head does not
+            // represent an additional person. Keep the source shirt tint.
+            if(/head/i.test(name))return;
             for(let i=0;i<o.count;i++){
               o.getMatrixAt(i,matrix);
               const tr=reflect.clone().multiply(inv).multiply(o.matrixWorld).multiply(matrix);
               const v=new T.Vector3().setFromMatrixPosition(tr);
-              if([v.x,v.y,v.z].every(Number.isFinite))seats.push([+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)]);
+              const size=new T.Vector3().setFromMatrixScale(tr);
+              if(size.y<.35||![v.x,v.y,v.z,size.x,size.y,size.z].every(Number.isFinite))continue;
+              if(o.instanceColor){
+                o.getColorAt(i,instanceColor);
+                if(o.material?.color)instanceColor.multiply(o.material.color);
+              }else instanceColor.copy(o.material?.color||new T.Color(0xdddddd));
+              seats.push([+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3),'#'+instanceColor.getHexString(),+size.x.toFixed(3),+size.y.toFixed(3),+size.z.toFixed(3)]);
             }
-          }else for(let i=0;i<o.count;i++){
-            o.getMatrixAt(i,matrix);
-            if(o.instanceColor)o.getColorAt(i,instanceColor);
-            add(o,o.matrixWorld.clone().multiply(matrix),o.instanceColor?instanceColor:null);
+          }else {
+            // Seats and architecture are not spectators, irrespective of count.
+            // Bound flattened batch geometry to avoid excessive mobile memory.
+            const stride=Math.max(1,Math.ceil(o.count/4096));
+            for(let i=0;i<o.count;i+=stride){
+              o.getMatrixAt(i,matrix);
+              const world=o.matrixWorld.clone().multiply(matrix);
+              if(o.instanceColor)o.getColorAt(i,instanceColor);
+              add(o,world,o.instanceColor?instanceColor:null);
+              if(/seat rows|seat pans/i.test(name)){
+                const p=new T.Vector3().setFromMatrixPosition(reflect.clone().multiply(inv).multiply(world));
+                if([p.x,p.y,p.z].every(Number.isFinite))seatCandidates.push([+p.x.toFixed(3),+p.y.toFixed(3),+p.z.toFixed(3)]);
+              }
+            }
           }
         }else add(o,o.matrixWorld);
       };
@@ -261,6 +280,10 @@ try {
           }
         });
       }
+      if(seats.length===0&&seatCandidates.length){
+        // Source venues with seating but no baked crowd get a sparse fallback.
+        for(let i=0;i<seatCandidates.length;i+=3)seats.push(seatCandidates[i]);
+      }
       for(const batch of batches.values()){
         const merged=batch.items.length===1?batch.items[0]:mergeGeometries(batch.items,false);
         if(merged){const mesh=new T.Mesh(merged,batch.mat);mesh.name=batch.label;group.add(mesh);}
@@ -270,7 +293,7 @@ try {
       const radii=[],heights=[];
       for(let i=0;i<=96;i++){const a=-Math.PI/4+i*Math.PI/192;radii.push(NightPlayers.wallDistance(p,a));heights.push(NightPlayers.fenceHeight(p,a));}
       const board=p.board||[0,16,p.center+8,36,12];
-      const metadata={id,name:p.name,indoor:p.theme==='dome',radii,heights,board:[-board[0],board[1],board[2],board[3],board[4]],turf:p.turf,clay:p.clay,sourceMeshes,sourceInstances,coloredInstances,tintedInstances,meshCount:group.children.length,seats:seats.filter((_,i)=>i%Math.max(1,Math.ceil(seats.length/10000))===0)};
+      const metadata={id,name:p.name,indoor:p.theme==='dome',radii,heights,board:[-board[0],board[1],board[2],board[3],board[4]],turf:p.turf,clay:p.clay,sourceMeshes,sourceInstances,coloredInstances,tintedInstances,meshCount:group.children.length,crowdFormat:2,sourceCrowd:seats.filter(v=>v.length>=7).length,seats:seats.filter((_,i)=>i%Math.max(1,Math.ceil(seats.length/10000))===0)};
       const glb=await state.exportGLB(group,p.custom||id==='tokyo-dome'?1024:512);
       for(const b of batches.values())for(const g of b.items)g.dispose();
       return {glb,metadata};

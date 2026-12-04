@@ -5,6 +5,7 @@ var body_batch: MultiMeshInstance3D
 var body_positions: Array[Vector3] = []
 var body_colors: Array[Color] = []
 var color_key: String = ""
+var source_palette: bool = false
 var flags: MultiMesh
 var flag_origins: Array[Vector3] = []
 var flag_tints: Array[Color] = []
@@ -146,10 +147,22 @@ func make_from_seats(seats: Array,quality: int) -> void:
 	var skins: Array[Color] = []
 	for i in range(0,seats.size(),step):
 		var seat: Array = seats[i]
-		if seat.size()!=3:
+		if seat.size()<3:
 			continue
-		var point := Vector3(float(seat[0]),float(seat[1])+.22,float(seat[2]))
-		if point.is_finite():
+		var from_source := seat.size()>=7
+		var point := Vector3(float(seat[0]),float(seat[1])+(0.0 if from_source else .22),float(seat[2]))
+		if not point.is_finite():
+			continue
+		if from_source:
+			source_palette = true
+			var body_size := Vector3(clampf(float(seat[4]),.28,.75),clampf(float(seat[5]),.42,.85),clampf(float(seat[6]),.20,.65))
+			positions.append(point)
+			scales.append(body_size/Vector3(.50,.72,.50))
+			colors.append(Color.from_string(str(seat[3]),Color.WHITE))
+			heads.append(point+Vector3.UP*(body_size.y*.5+.11))
+			head_scales.append(Vector3.ONE*.76)
+			skins.append(SKINS[rng.randi_range(0,SKINS.size()-1)])
+		else:
 			add_fan(point,rng,positions,scales,colors,heads,head_scales,skins)
 	count = positions.size()
 	if count==0:
@@ -193,8 +206,8 @@ func set_team_colors(home: Color,away: Color) -> void:
 	for i in range(body_positions.size()):
 		var side := home if body_positions[i].x<0 else away
 		var tint := body_colors[i]
-		if i%5!=0:
-			tint = side.lerp(Color.WHITE,.18+float(i%4)*.09)
+		if (i%5==0 if source_palette else i%5!=0):
+			tint = side.lerp(Color.WHITE,.12+float(i%4)*.06)
 		body_batch.multimesh.set_instance_color(i,tint)
 	if flags!=null:
 		for i in range(flag_origins.size()):

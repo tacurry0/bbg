@@ -6,6 +6,7 @@ const Athlete = preload("res://visual/athlete.gd")
 const Stadium = preload("res://visual/stadium.gd")
 const Sim = preload("res://engine/ball_sim.gd")
 const ClassicShapes = preload("res://visual/classic_shapes.gd")
+const Crowd = preload("res://visual/crowd.gd")
 var failed := false
 
 func _initialize() -> void:
@@ -27,9 +28,19 @@ func run() -> void:
 			continue
 		check(Catalog.available(i),"source GLB exists "+Catalog.id(i))
 		check(data["heights"].size()==97 and int(data["meshCount"])>7,"source metadata "+Catalog.id(i))
+		if required:
+			check(int(data.get("crowdFormat",0))==2,"crowd schema "+Catalog.id(i))
 		var center := Catalog.map_point(Vector3(0,3.8,110),data)
 		check(absf(center.z-float(data["radii"][48]))<.01 and absf(center.y-float(data["heights"][48]))<.01,"visual center-field fence mapping "+Catalog.id(i))
 		check(Catalog.map_point(Sim.RELEASE,data).is_equal_approx(Sim.RELEASE),"release coordinate unaffected "+Catalog.id(i))
+	var sample_crowd := Crowd.new()
+	root.add_child(sample_crowd)
+	sample_crowd.make_from_seats([[1.0,4.0,120.0,"#d4b090",.43,.60,.31],[2.0,4.0,120.0,"#a04020",.43,.60,.31]],1)
+	check(sample_crowd.count==2 and sample_crowd.source_palette,"source crowd records")
+	check(sample_crowd.body_positions[1].is_equal_approx(Vector3(2,4,120)) and sample_crowd.body_colors[1]==Color("#a04020"),"source crowd position and tint")
+	sample_crowd.set_team_colors(Color.BLUE,Color.RED)
+	check(sample_crowd.body_colors[1]==Color("#a04020"),"source crowd retains original palette")
+	sample_crowd.free()
 	var cap := ClassicShapes.crown(false).get_aabb()
 	var helmet := ClassicShapes.crown(true).get_aabb()
 	check(absf(cap.size.x-.854)<.02 and absf(cap.end.y-.43)<.01,"source cap lathe bounds")

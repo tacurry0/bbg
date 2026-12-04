@@ -122,8 +122,10 @@ func make(options: Dictionary = {}) -> void:
 		env.ambient_light_energy = .58 if day else .47
 	elif overcast:
 		env.ambient_light_energy = .61 if day else .46
+	env.fog_enabled = true
+	env.fog_light_color = (Color("#748688") if day else Color("#334255")) if indoor else (Color("#b1cadd") if day else Color("#253d57"))
+	env.fog_density = .00045 if indoor else (.00085 if day else .00135)
 	if effective_weather>0:
-		env.fog_enabled = true
 		env.fog_light_color = Color("#9aaebf") if day else Color("#33495f")
 		env.fog_density = .003 if effective_weather==2 else .0018
 	env.ambient_light_sky_contribution = 0.0
@@ -598,7 +600,11 @@ func apply_venue_surface(part: MeshInstance3D) -> void:
 		var key := "ground:%s:%d:%d:%s" % [str(source.get_instance_id()),effective_lighting,effective_weather,str(turf)]
 		if not materials.has(key):
 			var ground := source.duplicate() as StandardMaterial3D
-			ground.albedo_color = ground.albedo_color.darkened(.08 if turf else .10)
+			var base := ground.albedo_color.darkened(.08 if turf else .10)
+			if turf:
+				ground.albedo_color = Color(minf(1.0,base.r*1.12),base.g*.88,minf(1.0,base.b*1.04),base.a)
+			else:
+				ground.albedo_color = Color(base.r*.92,base.g,minf(1.0,base.b*1.10),base.a)
 			if effective_weather==2:
 				ground.albedo_color = ground.albedo_color.darkened(.18)
 				ground.roughness = .48
