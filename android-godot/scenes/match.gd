@@ -52,6 +52,19 @@ var cpu_power: bool = false
 var auto_defense: bool = false
 var auto_defense_button: Button
 var half_wait: bool = false
+const Tactics = preload("res://engine/tactics.gd")
+var bunt_button: Button
+var run_mode_button: Button
+var steal_button: Button
+var advance_button: Button
+var hold_button: Button
+var shift_button: Button
+var throw_button: Button
+var bunt_attempt: bool = false
+var manual_run: bool = false
+var steal_origin: int = -1
+var defense_shift: int = 0
+var throw_choice: int = -1
 
 func _ready() -> void:
 	var restored = MatchSave.load_match()
@@ -146,6 +159,119 @@ func build_ui() -> void:
 	feedback.add_theme_font_size_override("font_size",18)
 	pitch_grid.offset_top = 382
 	pitch_grid.offset_bottom = 790
+	build_tactics()
+
+func build_tactics() -> void:
+	bunt_button = small_button("バント",55,24)
+	bunt_button.toggle_mode = true
+	bunt_button.button_group = contact_button.button_group
+	batting_actions.offset_top -= 60
+	batting_actions.add_child(bunt_button)
+	bunt_button.pressed.connect(func(): power.button_pressed=false; refresh_tactics())
+	contact_button.pressed.connect(refresh_tactics)
+	strong_button.pressed.connect(refresh_tactics)
+	block_controls.append(bunt_button)
+	var side := 1.0 if left_handed else 0.0
+	var x := -239.0 if left_handed else 12.0
+	run_mode_button = tactical_button("走塁:自動",Vector2(side,1),Rect2(x,-232,227,50),cycle_run_mode)
+	steal_button = tactical_button("盗塁なし",Vector2(side,1),Rect2(x,-286,227,50),cycle_steal)
+	advance_button = tactical_button("進塁",Vector2(side,1),Rect2(x,-232,227,50),change_run_limit.bind(1))
+	hold_button = tactical_button("止まる",Vector2(side,1),Rect2(x,-286,227,50),change_run_limit.bind(-1))
+	shift_button = tactical_button("守備:通常",Vector2(1,0),Rect2(-172,552,156,55),cycle_shift)
+	throw_button = tactical_button("送球:自動",Vector2(1,0),Rect2(-172,612,156,55),cycle_throw)
+	for b in [run_mode_button,steal_button,advance_button,hold_button,shift_button,throw_button]:
+		b.hide()
+
+func tactical_button(value: String,anchor: Vector2,bounds: Rect2,action: Callable) -> Button:
+	var b := small_button(value,int(bounds.size.y),20)
+	BroadcastStyle.place(b,hud_root,anchor,bounds)
+	b.pressed.connect(action)
+	block_controls.append(b)
+	return b
+
+func tactics_idle() -> bool:
+	return idle_for_action() and not paused_play and not replay.active and not half_wait
+
+func cycle_run_mode() -> void:
+	if not tactics_idle() or not batting():
+		return
+	manual_run = not manual_run
+	refresh_tactics()
+
+func cycle_steal() -> void:
+	if not tactics_idle() or not batting():
+		return
+	var choices: Array[int] = [-1]
+	for origin in [0,1]:
+		if state.can_steal(origin):
+			choices.append(origin)
+	steal_origin = choices[(choices.find(steal_origin)+1)%choices.size()]
+	refresh_tactics()
+
+func cycle_shift() -> void:
+	if not tactics_idle() or batting() or auto_defense:
+		return
+	defense_shift = (defense_shift+1)%Tactics.ALIGNMENTS.size()
+	reset_field()
+	ball.position = (pitcher as Athlete).release_point()
+	refresh_tactics()
+
+func cycle_throw() -> void:
+	if batting() or paused_play or replay.active or half_wait or state.finished or auto_defense or (field.possession and not tactics_idle()):
+		return
+	var choices: Array[int] = [-1,0]
+	for destination in range(1,4):
+		if Tactics.forced(state.bases,destination):
+			choices.append(destination)
+	var choice := choices[(choices.find(throw_choice)+1)%choices.size()]
+	if field.set_throw_choice(choice):
+		throw_choice = choice
+	elif tactics_idle():
+		# Previous play can still be marked done; next delivery uses this setting.
+		throw_choice = choice
+	refresh_tactics()
+
+func change_run_limit(delta: int) -> void:
+	if not batting() or not active_play or paused_play or replay.active:
+		return
+	field.set_run_limit(field.run_limit+delta)
+	refresh_tactics()
+
+func refresh_tactics() -> void:
+	if not is_instance_valid(bunt_button):
+		return
+	var open := not paused_play and not replay.active and not half_wait and not state.finished
+	var attack := batting()
+	var idle := tactics_idle()
+	bunt_button.visible = open and attack and not active_play
+	bunt_button.disabled = not open or active_play
+	if bunt_button.button_pressed and attack:
+		swing_button.text = "バント"
+	run_mode_button.visible = open and attack and not active_play and not pad_open
+	run_mode_button.disabled = not idle
+	run_mode_button.text = "走塁:手動" if manual_run else "走塁:自動"
+	steal_button.visible = open and attack and not active_play and not pad_open and (state.can_steal(0) or state.can_steal(1) or steal_origin>=0)
+	steal_button.disabled = not idle
+	steal_button.text = "盗塁なし" if steal_origin<0 else ("二盗予約" if steal_origin==0 else "三盗予約")
+	advance_button.visible = open and attack and active_play and field.manual_running
+	hold_button.visible = advance_button.visible
+	advance_button.disabled = field.possession or field.run_limit>=3
+	hold_button.disabled = field.possession or field.run_limit<=1 or float(field.run_limit-1)+0.001<field.runner_progress
+	advance_button.text = "進塁 → "+Tactics.BASE_NAMES[field.run_limit] if field.run_limit<3 else "三塁まで"
+	hold_button.text = "止まる:"+Tactics.BASE_NAMES[field.run_limit-1]
+	shift_button.visible = open and not attack and not active_play
+	shift_button.disabled = not idle or auto_defense
+	shift_button.text = Tactics.ALIGNMENTS[defense_shift]
+	throw_button.visible = open and not attack
+	throw_button.disabled = auto_defense or (field.possession and not idle)
+	throw_button.text = "送球:自動" if throw_choice<0 else "送球:"+Tactics.BASE_NAMES[throw_choice]
+
+func toggle_pad(value: bool) -> void:
+	super.toggle_pad(value)
+	refresh_tactics()
+
+func visual_bunt() -> bool:
+	return (bunt_attempt and swing_left>0.0) or (batting() and is_instance_valid(bunt_button) and bunt_button.button_pressed and not active_play and (pending or sim.phase=="pitch" or view_prepared))
 
 func reset_field() -> void:
 	field.reset()
@@ -158,6 +284,12 @@ func reset_field() -> void:
 	for i in range(1,8):
 		field_profiles.append(defense[i] if state.roster_mode else {})
 	field.configure(Rosters.run_speed(active_batter),field_profiles)
+	var speeds: Array[float] = []
+	for i in range(3):
+		speeds.append(Rosters.run_speed(state.batter_profile(state.half,maxi(0,state.bases[i]))))
+	if throw_choice>=0 and not Tactics.forced(state.bases,throw_choice):
+		throw_choice = -1
+	field.configure_tactics(0 if batting() else defense_shift,state.bases,speeds,batting() and manual_run,-1 if batting() or auto_defense else throw_choice)
 	for i in range(fielders.size()):
 		fielders[i].position = field.positions[i] + Vector3.UP * (0.16 if i == 0 else 0.0)
 		fielders[i].rotation = Vector3(0, PI, 0)
@@ -224,6 +356,9 @@ func start() -> void:
 		state.relieve(1)
 	reset_field()
 	did_swing = false
+	bunt_attempt = false
+	if not batting() or not state.can_steal(steal_origin):
+		steal_origin = -1
 	hit_direction = 0.0
 	pending = true
 	elapsed = 0.0
@@ -276,17 +411,19 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 	if sim.phase != "pitch":
 		return
 	did_swing = true
+	cancel_steal()
+	bunt_attempt = batting() and bunt_button.button_pressed
 	swing_left = SWING_DURATION
-	(batter_model as Athlete).pose("swing", 0.36)
-	var hit := sim.swing(target,strong,Rosters.contact_scale(active_batter),Rosters.power_scale(active_batter))
+	(batter_model as Athlete).pose("bunt" if bunt_attempt else "swing",0.36)
+	var hit := sim.bunt(target,Rosters.contact_scale(active_batter)) if bunt_attempt else sim.swing(target,strong,Rosters.contact_scale(active_batter),Rosters.power_scale(active_batter))
 	if batting():
 		swing_feedback(hit)
 	if hit:
 		hit_direction = rad_to_deg(atan2(sim.velocity.x, sim.velocity.z))
 		(batter_model as Athlete).face("happy")
 		active_play = true
-		audio.cue("hit")
-		flash("NICE CONTACT" if sim.exit_kmh >= 140.0 else "CONTACT", true)
+		audio.cue("bunt" if bunt_attempt else "hit")
+		flash("BUNT" if bunt_attempt else ("NICE CONTACT" if sim.exit_kmh>=140.0 else "CONTACT"),true)
 		runner_model.visible = false
 		status.text = "%.1f km/h  •  %.1f deg" % [sim.exit_kmh, sim.launch_angle]
 		Input.vibrate_handheld(35)
@@ -310,6 +447,44 @@ func cpu_bat() -> void:
 	if cpu_decided and cpu_will_swing and sim.position.z <= cpu_swing_z:
 		attempt_swing(cpu_aim, cpu_power)
 
+func cancel_steal() -> void:
+	if steal_origin>=0 and steal_origin<base_models.size():
+		base_models[steal_origin].position = BASE_POS[steal_origin+1]
+		(base_models[steal_origin] as Athlete).pose("ready",0.0)
+	steal_origin = -1
+
+func show_steal_lead() -> void:
+	if steal_origin<0 or not batting() or not state.can_steal(steal_origin):
+		return
+	var progress := clampf((elapsed-0.40)*0.25,0.0,0.10) if pending else clampf(0.10+sim.flight_time*0.26,0.10,0.26)
+	var model := base_models[steal_origin] as Athlete
+	var start_pos := BASE_POS[steal_origin+1]
+	var end_pos := BASE_POS[steal_origin+2]
+	model.position = start_pos.lerp(end_pos,progress)
+	var heading := end_pos-start_pos
+	model.rotation.y = atan2(heading.x,heading.z)
+	model.pose("run",visual_clock)
+
+func resolve_steal(pitch_event: String, half_before: int) -> String:
+	var origin := steal_origin
+	# A walk, strikeout, foul or ball in play is outside this first steal model.
+	if origin<0 or not pitch_event in ["BALL","STRIKE"] or half_before!=state.half or not state.can_steal(origin):
+		cancel_steal()
+		return ""
+	var profile := state.batter_profile(state.half,state.bases[origin])
+	var catcher_profile: Dictionary = Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])[0] if state.roster_mode else {}
+	var chance := Tactics.steal_probability(Rosters.run_speed(profile),float(catcher_profile.get("arm",65)),sim.flight_time,origin)
+	var success := rng.randf()<chance
+	if not state.commit_steal(origin,success):
+		cancel_steal()
+		return ""
+	var model := base_models[origin] as Athlete
+	model.position = BASE_POS[origin+2]
+	model.visible = success
+	model.pose("ready",0.0)
+	steal_origin = -1
+	return "盗塁成功" if success else "盗塁失敗"
+
 func finish_pitch(event: String) -> void:
 	if not pitch_pending:
 		return
@@ -324,7 +499,16 @@ func finish_pitch(event: String) -> void:
 	var balls_before := state.balls
 	var strikes_before := state.strikes
 	var outs_before := state.outs
-	if not state.apply(event, field.extra_advance):
+	var resolved := event
+	var advance_mask := 0
+	if bunt_attempt:
+		if event=="FOUL" and state.strikes==2:
+			resolved = "STRIKE"
+		elif event=="OUT" and state.outs<2:
+			advance_mask = field.sacrifice_mask()
+			if advance_mask>0:
+				resolved = "SAC"
+	if not state.apply(resolved,field.extra_advance,field.selected_throw,advance_mask):
 		return
 	var location := Vector2(sim.last_plate.x, sim.last_plate.y) if sim.crossed_plate else planned_plate
 	state.record_pitch({
@@ -335,10 +519,15 @@ func finish_pitch(event: String) -> void:
 	})
 	if event in ["BALL","STRIKE"] and sim.crossed_plate:
 		feedback.text = "%s  %.0f km/h" % [str(PITCH_NAMES.get(sim.pitch_name,sim.pitch_name)),sim.pitch_kmh] if sim.miss_reason.is_empty() else feedback.text
+	var pitch_event := state.last_event
+	var steal_result := resolve_steal(pitch_event,half_before)
 	save_failed = not MatchSave.save(state)
-	status.text = VisualTheme.event_text(state.last_event)
-	var call_text := VisualTheme.event_text(state.last_event)
-	if state.last_event == "HR" and sim.distance>0.0:
+	status.text = VisualTheme.event_text(pitch_event)
+	var call_text := VisualTheme.event_text(pitch_event)
+	if not steal_result.is_empty():
+		status.text += " / "+steal_result
+		call_text = steal_result
+	if pitch_event == "HR" and sim.distance>0.0:
 		call_text += "  %.1f m" % sim.distance
 	if state.last_event in ["HR","DOUBLE","TRIPLE","SINGLE"]:
 		(batter_model as Athlete).face("happy")
@@ -346,7 +535,15 @@ func finish_pitch(event: String) -> void:
 	elif state.last_event == "STRIKEOUT":
 		(batter_model as Athlete).face("surprise")
 		(pitcher as Athlete).face("happy")
-	flash(call_text,state.last_event in ["HR","DOUBLE","TRIPLE","SINGLE"])
+	flash(call_text,pitch_event in ["HR","DOUBLE","TRIPLE","SINGLE","SAC"] or steal_result=="盗塁成功")
+	if pitch_event=="STRIKEOUT":
+		audio.cue("strikeout")
+	elif pitch_event in ["SAC","FORCE_OUT","FC_SAFE"] or not steal_result.is_empty():
+		audio.cue("tactical")
+	if bunt_attempt and pitch_event not in ["BALL","STRIKE","FOUL"]:
+		contact_button.set_pressed_no_signal(true)
+		bunt_button.set_pressed_no_signal(false)
+		power.button_pressed = false
 	if state.last_event == "HR" or state.last_scored > 0:
 		audio.cue("cheer")
 	if state.last_scored > 0:
@@ -356,6 +553,9 @@ func finish_pitch(event: String) -> void:
 		status.text += "  /  保存エラー"
 	if not state.finished and half_before != state.half:
 		half_wait = true
+		defense_shift = 0
+		throw_choice = -1
+		steal_origin = -1
 		set_auto_defense(false)
 		status.text += "  /  攻守交代"
 	refresh()
@@ -450,6 +650,7 @@ func refresh() -> void:
 		batting_actions.hide()
 		show_final()
 	update_break_board()
+	refresh_tactics()
 
 func current_fatigue(side: int) -> float:
 	return Intelligence.fatigue(state.pitcher_pitches[side],state.scheduled_innings,Rosters.stamina_scale(state.pitcher_profile(side,state.pitcher_slots[side])))
@@ -483,6 +684,7 @@ func toggle_replay() -> void:
 	refresh_relief()
 	auto_defense_button.disabled = replay.active or paused_play or half_wait
 	update_break_board()
+	refresh_tactics()
 
 func field_aim_allowed() -> bool:
 	return super.field_aim_allowed() and not state.finished and not active_play and not half_wait and not auto_defense and (batting() or idle_for_action())
@@ -502,6 +704,9 @@ func auto_should_start() -> bool:
 
 func set_auto_defense(value: bool) -> void:
 	auto_defense = value and not batting() and not state.finished and not half_wait
+	if auto_defense:
+		throw_choice = -1
+		field.set_throw_choice(-1)
 	cancel_inputs()
 	idle_clock = 0.0
 	auto_defense_button.set_pressed_no_signal(auto_defense)
@@ -612,8 +817,11 @@ func _physics_process(delta: float) -> void:
 	elif active_play:
 		if not field.possession and sim.phase == "hit":
 			sim.step(delta)
-		var outcome: String = field.update(sim, delta)
+		var had_possession := field.possession
+		var outcome: String = field.update(sim,delta)
 		update_runners(delta)
+		if had_possession!=field.possession or field.manual_running:
+			refresh_tactics()
 		var p: Vector3 = field.throw_pos if field.possession else render_ball_position()
 		ball.position = p
 		var point := Vector3(p.x, maxf(0.5, p.y), p.z)
@@ -626,6 +834,8 @@ func _physics_process(delta: float) -> void:
 		aim_pad.set_observed(Vector2.ZERO, false)
 	if not active_play and not field.possession:
 		ball.position = render_ball_position()
+	if pending or sim.phase=="pitch":
+		show_steal_lead()
 	animate_visuals(delta, active_play)
 	capture_replay(delta, not pitch_pending and not pending and sim.phase == "done")
 

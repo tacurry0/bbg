@@ -40,5 +40,14 @@ func _initialize() -> void:
 			break
 	check(a.phase == "done", "batted ball terminates")
 	check(a.distance > 1.0, "batted ball distance recorded")
+	a.start_pitch("FAST",Vector2(0,1.0))
+	while a.position.z>0.25 and a.phase=="pitch":
+		a.step()
+	check(a.bunt(Vector2(a.position.x,a.position.y)) and a.exit_kmh<60.0 and a.phase=="hit","bunt is separate low-energy contact")
+	for i in range(1600):
+		a.step()
+		if a.phase=="done":
+			break
+	check(a.landed and a.result=="FAIR BALL","centered bunt becomes a fair ground ball")
 	print("NIGHTBALL physics tests: ", "PASS" if failures == 0 else "FAIL")
 	quit(0 if failures == 0 else 1)

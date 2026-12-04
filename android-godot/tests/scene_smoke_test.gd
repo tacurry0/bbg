@@ -165,6 +165,7 @@ func run() -> void:
 				quit(1)
 				return
 			check(scene.state.inning >= 1, "match rules connected")
+			check(is_instance_valid(scene.bunt_button) and is_instance_valid(scene.throw_button) and is_instance_valid(scene.advance_button),"tactical native controls")
 			scene.set_physics_process(false)
 			scene.state = State.new(3,3)
 			scene.control_options["auto_pitch"] = false
@@ -248,6 +249,28 @@ func run() -> void:
 			var break_state: Dictionary = scene.state.snapshot()
 			scene.on_board_action()
 			check(not scene.half_wait and not scene.break_panel.visible and scene.state.snapshot()==break_state,"break continues without committing a pitch")
+			scene.state = State.new(3,3)
+			scene.state.apply("SINGLE")
+			scene.sim.phase = "idle"
+			scene.pending = false
+			scene.pitch_pending = false
+			scene.active_play = false
+			scene.reset_field()
+			scene.refresh()
+			scene.cycle_steal()
+			check(scene.steal_origin==0,"eligible second-base steal queued")
+			scene.cycle_run_mode()
+			scene.start()
+			check(scene.field.manual_running and scene.field.run_limit==1,"manual running applied to next live play")
+			scene.release_pitch()
+			scene.bunt_button.set_pressed_no_signal(true)
+			scene.sim.position = Vector3(0,0.94,0.18)
+			scene.attempt_swing(Vector2(0,0.94),false)
+			check(scene.bunt_attempt and scene.active_play and scene.steal_origin==-1 and scene.sim.exit_kmh<60.0,"bunt uses real swing callback and cancels queued steal")
+			scene.change_run_limit(1)
+			check(scene.field.run_limit==2,"live advance button changes runner target")
+			scene.change_run_limit(-1)
+			check(scene.field.run_limit==1,"live stop button lowers target")
 		elif path.ends_with("lab.tscn"):
 			check(is_instance_valid(scene.side_select) and is_instance_valid(scene.kind_select) and scene.content.get_child_count() > 0, "LAB renders saved data")
 		else:

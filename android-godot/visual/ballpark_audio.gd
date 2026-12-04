@@ -39,7 +39,17 @@ func set_enabled(value: bool) -> void:
 func cue(event: String) -> void:
 	if not enabled or DisplayServer.get_name() == "headless":
 		return
+	fx.volume_db = -7
 	match event:
+		"bunt":
+			fx.stream = BAT[variant]
+			fx.volume_db = -15
+		"tactical":
+			fx.stream = MITT[variant]
+			fx.volume_db = -10
+		"strikeout":
+			fx.stream = SWISH
+			fx.volume_db = -9
 		"hit":
 			fx.stream = BAT[variant]
 		"mitt":

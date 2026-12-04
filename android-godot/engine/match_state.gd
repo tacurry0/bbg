@@ -1,7 +1,8 @@
 extends RefCounted
 ## Pure baseball rules; no Node, renderer, or input dependency.
 const PitchLog = preload("res://engine/pitch_log.gd")
-const VALID := ["BALL", "STRIKE", "FOUL", "OUT", "SINGLE", "DOUBLE", "TRIPLE", "HR", "ERROR"]
+const VALID := ["BALL", "STRIKE", "FOUL", "OUT", "SINGLE", "DOUBLE", "TRIPLE", "HR", "ERROR", "SAC", "FORCE_OUT", "FC_SAFE"]
+const Tactics = preload("res://engine/tactics.gd")
 var scheduled_innings: int = 9
 var max_innings: int = 12
 var inning: int = 1
@@ -32,6 +33,8 @@ var difficulty: int = 1
 var pitcher_slots: Array[int] = [0, 0]
 var pitcher_pitches: Array[int] = [0, 0]
 var pitch_log: Array[Dictionary] = []
+var steals: Array[int] = [0,0]
+var caught_stealing: Array[int] = [0,0]
 
 func _init(length: int = 9, extra: int = 3) -> void:
 	scheduled_innings = clampi(length, 1, 9)
@@ -134,8 +137,57 @@ func record_pitch(details: Dictionary) -> bool:
 		pitch_log.pop_front()
 	return true
 
-func apply(event: String, extra_on_single: bool = false) -> bool:
+func can_steal(origin: int) -> bool:
+	return not finished and Tactics.steal_available(bases,origin)
+
+func commit_steal(origin: int, success: bool) -> bool:
+	if not can_steal(origin):
+		return false
+	var runner := bases[origin]
+	bases[origin] = -1
+	last_scored = 0
+	if success:
+		bases[origin+1] = runner
+		steals[half] += 1
+		last_event = "STEAL"
+	else:
+		caught_stealing[half] += 1
+		last_event = "CAUGHT_STEALING"
+		outs += 1
+		if outs>=3:
+			next_half()
+	return true
+
+func valid_sacrifice(mask: int) -> bool:
+	if mask<=0 or mask>7:
+		return false
+	for i in range(3):
+		if (mask & (1<<i))==0:
+			continue
+		if bases[i]<0 or (i<2 and bases[i+1]>=0 and (mask & (1<<(i+1)))==0):
+			return false
+	return true
+
+func advance_after_out(mask: int) -> void:
+	# Leading runners first; never overwrite an occupied destination.
+	for i in range(2,-1,-1):
+		if (mask & (1<<i))==0 or bases[i]<0:
+			continue
+		if i==2:
+			bases[i] = -1
+			add_run()
+			if is_walkoff():
+				return
+		elif bases[i+1]<0:
+			bases[i+1] = bases[i]
+			bases[i] = -1
+
+func apply(event: String, extra_on_single: bool = false, force_base: int = -1, advance_mask: int = 0) -> bool:
 	if finished or not VALID.has(event):
+		return false
+	if event in ["FORCE_OUT","FC_SAFE"] and (force_base<1 or not Tactics.forced(bases,force_base)):
+		return false
+	if event=="SAC" and (outs>=2 or not valid_sacrifice(advance_mask)):
 		return false
 	last_scored = 0
 	last_batter = lineup[half]
@@ -158,8 +210,20 @@ func apply(event: String, extra_on_single: bool = false) -> bool:
 				end_pa()
 		"FOUL":
 			strikes = mini(2, strikes + 1)
-		"OUT":
+		"OUT", "SAC":
 			outs += 1
+			if event=="SAC":
+				advance_after_out(advance_mask)
+			end_pa()
+		"FORCE_OUT":
+			outs += 1
+			if outs<3:
+				for i in range(force_base-1,0,-1):
+					bases[i] = bases[i-1]
+				bases[0] = lineup[half]
+			end_pa()
+		"FC_SAFE":
+			advance(1)
 			end_pa()
 		"SINGLE", "DOUBLE", "TRIPLE", "HR", "ERROR":
 			if event == "ERROR":
@@ -194,7 +258,8 @@ func snapshot() -> Dictionary:
 		"line_score": line_score.duplicate(true), "finished": finished,
 		"pitches": pitches, "last_event": last_event,
 		"clubs": clubs.duplicate(), "roster_mode":roster_mode, "batting_order":batting_order.duplicate(true), "pitching_order":pitching_order.duplicate(true), "difficulty": difficulty, "pitcher_slots": pitcher_slots.duplicate(),
-		"pitcher_pitches": pitcher_pitches.duplicate(), "pitch_log": pitch_log.duplicate(true)
+		"pitcher_pitches": pitcher_pitches.duplicate(), "pitch_log": pitch_log.duplicate(true),
+		"steals":steals.duplicate(), "caught_stealing":caught_stealing.duplicate()
 	}
 
 func restore(data: Dictionary) -> bool:
@@ -279,6 +344,16 @@ func restore(data: Dictionary) -> bool:
 	for side in range(2):
 		if not Rosters.valid_order(saved_batting[side],int(saved_clubs[side])) or not Rosters.valid_order(saved_pitching[side],int(saved_clubs[side]),true):
 			return false
+	var saved_steals: Variant = data.get("steals",[0,0])
+	var saved_caught: Variant = data.get("caught_stealing",[0,0])
+	for values in [saved_steals,saved_caught]:
+		if not values is Array or values.size()!=2:
+			return false
+		for value in values:
+			if not PitchLog.whole(value,0,int(data["pitches"])):
+				return false
+	steals.assign(saved_steals.map(func(n): return int(n)))
+	caught_stealing.assign(saved_caught.map(func(n): return int(n)))
 	clubs.assign(saved_clubs.map(func(id): return int(id)))
 	roster_mode = use_roster
 	batting_order = [saved_batting[0].map(func(id): return int(id)),saved_batting[1].map(func(id): return int(id))]

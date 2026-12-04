@@ -35,7 +35,13 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 		await RenderingServer.frame_post_draw
 	if not pose_name.is_empty():
 		scene.set_physics_process(false)
-		if pose_name == "field_low" or pose_name == "field_high" or pose_name == "field_throw":
+		if pose_name=="bunt":
+			scene.batter_model.pose("bunt",pose_t)
+			scene.camera.position = Vector3(3.4,2.0,-4.4)
+			scene.batter_model.rotation.y = PI-0.42
+			scene.camera.look_at(scene.batter_model.position+Vector3(0,1.55,0))
+			scene.camera.fov = 34.0
+		elif pose_name == "field_low" or pose_name == "field_high" or pose_name == "field_throw":
 			var actor := scene.fielders[1] as Athlete
 			actor.pose(pose_name,pose_t)
 			actor.rotation.y = PI-0.35
@@ -91,6 +97,7 @@ func run() -> void:
 	await capture("res://scenes/practice.tscn","release.png",false,false,0,"throw",0.0)
 	await capture("res://scenes/practice.tscn","swing.png",false,false,0,"swing",0.52)
 	await capture("res://scenes/practice.tscn","swing-follow.png",false,false,0,"swing",1.0)
+	await capture("res://scenes/practice.tscn","bunt-pose.png",false,false,0,"bunt",0.0)
 	await capture("res://scenes/practice.tscn","field-low.png",false,false,0,"field_low",1.0)
 	await capture("res://scenes/practice.tscn","field-high.png",false,false,0,"field_high",1.0)
 	await capture("res://scenes/practice.tscn","field-throw.png",false,false,0,"field_throw",1.0)

@@ -114,7 +114,8 @@ func render() -> void:
 	var s := PitchLog.summarize(rows)
 	var meta := panel(content)
 	meta.add_child(make_label("YOU %d  —  %d CPU   /   %s" % [state.scores[0], state.scores[1], "試合終了" if state.finished else "%d回%s" % [state.inning, "表" if state.half == 0 else "裏"]], 28, VisualTheme.ACCENT))
-	meta.add_child(make_label("記録 %d / 総投球 %d   •   抽出 %d球" % [state.pitch_log.size(), state.pitches, rows.size()], 21, Color("#9fbfce")))
+	meta.add_child(make_label("記録 %d / 総投球 %d   •   抽出 %d球" % [state.pitch_log.size(), state.pitches, rows.size()],21,Color("#9fbfce")))
+	meta.add_child(make_label("盗塁 %d  /  盗塁死 %d  （球種に関係なく試合全体）" % [state.steals[side],state.caught_stealing[side]],21,Color("#9fbfce")))
 	if rows.is_empty():
 		meta.add_child(make_label("選択した条件の記録はありません。", 23))
 		return

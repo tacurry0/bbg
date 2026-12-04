@@ -120,5 +120,45 @@ func _initialize() -> void:
 	var invalid := tactical.snapshot()
 	invalid["pitch_log"][0]["side"] = 7
 	check(not restored.restore(invalid), "invalid pitch log rejected")
+	var tactics := MatchState.new(3)
+	tactics.apply("SINGLE")
+	tactics.apply("BALL")
+	var pitch_count := tactics.pitches
+	var batter_slot := tactics.lineup[0]
+	check(tactics.commit_steal(0,true) and tactics.bases==[-1,0,-1] and tactics.steals[0]==1 and tactics.pitches==pitch_count and tactics.balls==1 and tactics.lineup[0]==batter_slot,"steal moves runner without an extra pitch or PA")
+	check(not tactics.commit_steal(0,true),"empty origin rejected")
+	check(tactics.commit_steal(1,false) and tactics.outs==1 and tactics.caught_stealing[0]==1,"caught stealing records one out")
+	check(restored.restore(tactics.snapshot()) and restored.snapshot()==tactics.snapshot(),"tactics stats roundtrip")
+	var old := tactics.snapshot()
+	old.erase("steals")
+	old.erase("caught_stealing")
+	check(restored.restore(old) and restored.steals==[0,0],"legacy save tactical defaults")
+	tactics = MatchState.new(3)
+	tactics.apply("SINGLE")
+	check(tactics.apply("SAC",false,-1,1) and tactics.bases==[-1,0,-1] and tactics.outs==1 and tactics.hits[0]==1,"sacrifice advances runner without a hit")
+	tactics = MatchState.new(3)
+	tactics.apply("SINGLE")
+	tactics.apply("SINGLE")
+	check(tactics.apply("FORCE_OUT",false,2) and tactics.bases==[2,1,-1] and tactics.outs==1 and tactics.hits[0]==2,"third-base force removes only forced runner")
+	check(not tactics.apply("FORCE_OUT",false,3),"unforced home rejected")
+	tactics = MatchState.new(3)
+	tactics.apply("SINGLE")
+	check(tactics.apply("FC_SAFE",false,1) and tactics.bases==[1,0,-1] and tactics.hits[0]==1,"fielder choice safe is not a hit")
+	field.reset()
+	field.configure_tactics(1,[0,-1,-1],[7.3,7.3,7.3],true,1)
+	check(field.positions[1].z<FieldPlay.STARTS[1].z and field.run_limit==1 and field.throw_choice==1,"shift changes actual starting positions and forced throw")
+	check(not field.set_throw_choice(3) and field.set_run_limit(2),"invalid force blocked and manual advancement enabled")
+	field.runner_progress = 1.2
+	check(not field.set_run_limit(1),"cannot stop on a base already passed")
+	field.reset()
+	field.configure_tactics(0,[0,-1,-1],[7.3,7.3,7.3],false,1)
+	ball.phase = "done"
+	ball.result = "FAIR BALL"
+	ball.landed = true
+	ball.position = Vector3(-9,BallSim.RADIUS,35)
+	for i in range(1000):
+		if not field.update(ball,BallSim.DT).is_empty():
+			break
+	check(field.outcome in ["FORCE_OUT","FC_SAFE"] and field.selected_throw==1 and field.throw_target==Vector3(0,0,38.8),"manual force throw resolves at selected second base")
 	print("NIGHTBALL match tests: ", "PASS" if failures == 0 else "FAIL")
 	quit(0 if failures == 0 else 1)

@@ -2,7 +2,7 @@ extends RefCounted
 ## Only committed match pitches. All fields are JSON-safe, bounded and normalized.
 const LIMIT: int = 4096
 const KINDS := ["FAST", "SLIDER", "FORK", "CURVE", "CHANGE", "CUTTER"]
-const EVENTS := ["BALL", "STRIKE", "FOUL", "OUT", "SINGLE", "DOUBLE", "TRIPLE", "HR", "ERROR", "WALK", "STRIKEOUT"]
+const EVENTS := ["BALL", "STRIKE", "FOUL", "OUT", "SINGLE", "DOUBLE", "TRIPLE", "HR", "ERROR", "WALK", "STRIKEOUT", "SAC", "FORCE_OUT", "FC_SAFE"]
 const HITS := ["SINGLE", "DOUBLE", "TRIPLE", "HR"]
 
 static func whole(value: Variant, low: int, high: int) -> bool:
@@ -77,7 +77,7 @@ static func summarize(rows: Array) -> Dictionary:
 			var direction: float = row["direction"]
 			var index := 0 if direction < -15.0 else (2 if direction > 15.0 else 1)
 			s["directions"][index] += 1
-		if HITS.has(event) or event in ["OUT", "STRIKEOUT", "ERROR"]:
+		if HITS.has(event) or event in ["OUT", "STRIKEOUT", "ERROR", "FORCE_OUT", "FC_SAFE"]:
 			s["ab"] += 1
 		if HITS.has(event):
 			s["hits"] += 1

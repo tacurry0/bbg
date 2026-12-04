@@ -111,6 +111,31 @@ func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_
 	flight_time = 0.0
 	return true
 
+func bunt(aim: Vector2, contact_scale: float = 1.0) -> bool:
+	if phase != "pitch":
+		return false
+	var error := Vector2(position.x,position.y)-aim
+	var tolerance := 0.36*clampf(contact_scale,0.75,1.25)
+	timing_ms = position.z/maxf(1.0,-velocity.z)*1000.0
+	contact_error = error.length()
+	if absf(position.z)>1.05 or contact_error>tolerance:
+		miss_reason = ("EARLY" if timing_ms>0 else "LATE") if absf(position.z)>1.05 else "AIM"
+		result = "MISS"
+		phase = "done"
+		return false
+	contact_quality = clampf(1.0-contact_error/tolerance*0.58-absf(position.z)/1.05*0.26,0.15,1.0)
+	var speed := lerpf(7.5,15.0,contact_quality)
+	var elevation := deg_to_rad(clampf(-5.0+error.y*55.0,-15.0,15.0))
+	var direction := clampf(position.z*0.52+error.x*2.0,-1.05,1.05)
+	velocity = Vector3(sin(direction)*cos(elevation),sin(elevation),cos(direction)*cos(elevation))*speed
+	spin = Vector3(360.0,direction*180.0,0)*TAU/60.0
+	exit_kmh = speed*3.6
+	launch_angle = rad_to_deg(elevation)
+	phase = "hit"
+	result = "IN PLAY"
+	flight_time = 0.0
+	return true
+
 func step(dt: float = DT) -> void:
 	if phase != "pitch" and phase != "hit":
 		return

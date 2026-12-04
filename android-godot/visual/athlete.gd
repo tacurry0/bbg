@@ -552,7 +552,13 @@ func pose(mode: String, t: float) -> void:
 		knee_bend = 0.10
 		torso.rotation.y = -0.26
 		var idle := sin(t*3.1+float(player_no)*0.5)*0.012
-		if mode == "swing":
+		if mode == "bunt":
+			torso.rotation.y = 0.16
+			torso.position.y = 0.47
+			head.rotation.y = -0.12
+			knee_bend = 0.16
+			grip_bat(Vector3(-0.23,0.47,0.40),Vector3(0.95,0.14,0.12))
+		elif mode == "swing":
 			var u := clampf(t,0.0,1.0)
 			var recover := smoothstep(1.0,2.0,t)
 			var load := smoothstep(0.0,0.23,u)

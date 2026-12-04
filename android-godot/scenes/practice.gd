@@ -263,7 +263,10 @@ func animate_visuals(dt: float, live_hit: bool) -> void:
 		p.pose("throw",minf(2.0,p.pose_time+dt/0.24))
 	elif not live_hit and sim.phase != "done":
 		p.pose("ready", visual_clock)
-	if swing_left > 0:
+	if visual_bunt():
+		swing_left = maxf(0.0,swing_left-dt)
+		hitter.pose("bunt",visual_clock)
+	elif swing_left > 0:
 		swing_left = maxf(0.0,swing_left-dt)
 		var age := SWING_DURATION-swing_left
 		var swing_phase := lerpf(0.36,1.0,clampf(age/0.26,0.0,1.0)) if age<0.26 else 1.0+clampf((age-0.26)/(SWING_DURATION-0.26),0.0,1.0)
@@ -293,6 +296,9 @@ func animate_visuals(dt: float, live_hit: bool) -> void:
 		trail_cursor = 0
 		trail_time = 0.0
 
+
+func visual_bunt() -> bool:
+	return false
 
 func pitching_view() -> bool:
 	return false

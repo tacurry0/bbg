@@ -52,5 +52,6 @@ static func event_text(value: String) -> String:
 		"BALL":"ボール", "STRIKE":"ストライク", "FOUL":"ファウル", "OUT":"アウト",
 		"SINGLE":"ヒット", "DOUBLE":"ツーベース", "TRIPLE":"スリーベース", "HR":"ホームラン",
 		"ERROR":"エラー", "WALK":"フォアボール", "STRIKEOUT":"三振", "OVER FENCE":"ホームラン",
-		"FAIR BALL":"フェア", "TAKE":"見送り", "MISS":"空振り", "PLAY BALL":"プレイボール"
+		"FAIR BALL":"フェア", "TAKE":"見送り", "MISS":"空振り", "PLAY BALL":"プレイボール",
+		"SAC":"送りバント成功","FORCE_OUT":"封殺","FC_SAFE":"野選・セーフ","STEAL":"盗塁成功","CAUGHT_STEALING":"盗塁失敗"
 	}.get(value, value))
