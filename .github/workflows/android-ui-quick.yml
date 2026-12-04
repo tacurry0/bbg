@@ -4,6 +4,12 @@ on:
     branches: [android-godot]
     paths:
       - android-godot/scenes/menu.gd
+      - android-godot/scenes/match.gd
+      - android-godot/scenes/practice.gd
+      - android-godot/ui/player_*.gd
+      - android-godot/ui/clubhouse_panel.gd
+      - android-godot/ui/count_strip.gd
+      - android-godot/tests/match_ui_quick.gd
       - android-godot/ui/menu_*.gd
       - android-godot/assets/menu/**
       - android-godot/tests/menu_ui_*.gd
@@ -41,6 +47,14 @@ jobs:
           timeout 90 /tmp/godot/godot --headless --path android-godot --script res://tests/menu_ui_test.gd 2>&1 | tee /tmp/ui-test.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' /tmp/ui-test.log; then exit 1; fi
           grep -q 'NIGHTBALL UI quick: PASS' /tmp/ui-test.log
+      - name: Targeted match panels
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$(mktemp -d)"
+          timeout 90 /tmp/godot/godot --headless --path android-godot --script res://tests/match_ui_quick.gd 2>&1 | tee /tmp/ui-match.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' /tmp/ui-match.log; then exit 1; fi
+          grep -q 'NIGHTBALL match UI: PASS' /tmp/ui-match.log
       - name: Capture only affected menu pages
         shell: bash
         run: |
