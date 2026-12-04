@@ -1,0 +1,45 @@
+extends SceneTree
+const Menu = preload("res://scenes/menu.gd")
+const OUTPUT := "/tmp/nightball-ui"
+var errors := 0
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func capture(name: String) -> void:
+	for i in range(4):
+		await process_frame
+		await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	if image==null or image.is_empty() or image.save_png(OUTPUT+"/"+name+".png")!=OK:
+		errors += 1
+
+func run() -> void:
+	DirAccess.make_dir_recursive_absolute(OUTPUT)
+	root.size = Vector2i(720,1472)
+	var menu: Menu = load("res://scenes/menu.tscn").instantiate()
+	root.add_child(menu)
+	await capture("home")
+	menu.open_match_setup()
+	await capture("match-setup")
+	menu.open_team_picker(0)
+	await capture("team-selection")
+	menu.close_page()
+	menu.open_park_picker()
+	await capture("park-selection")
+	menu.open_park_detail(1)
+	await capture("park-detail")
+	menu.close_page()
+	menu.close_page()
+	menu.open_roster()
+	await capture("lineup")
+	menu.close_page()
+	menu.open_graphics_settings()
+	await capture("graphics-settings")
+	menu.close_graphics_settings()
+	menu.close_page()
+	menu.open_control_settings()
+	await capture("control-settings")
+	menu.free()
+	print("NIGHTBALL UI capture: ","FAIL" if errors else "PASS")
+	quit(1 if errors else 0)

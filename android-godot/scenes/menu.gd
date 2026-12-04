@@ -32,6 +32,7 @@ const REACTIONS = [preload("res://assets/menu/momonga-peace.webp"),preload("res:
 const Intelligence = preload("res://engine/match_intelligence.gd")
 const ControlSettings = preload("res://engine/control_settings.gd")
 const GraphicsSettings = preload("res://visual/graphics_settings.gd")
+const Catalog = preload("res://visual/park_catalog.gd")
 var graphics_data := GraphicsSettings.read()
 var graphics_dialog: Control
 var graphics_scroll: ScrollContainer
@@ -136,13 +137,12 @@ func build_home() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hero.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var title := label("PLAY BASEBALL",42)
+	var title := label("PLAY BASEBALL",40)
 	title.add_theme_font_override("font",Broadcast.font())
 	title.add_theme_color_override("font_outline_color",Color("#09264b"))
 	title.add_theme_constant_override("outline_size",7)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	hero.add_child(title)
-	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	title.position = Vector2(20,75)
 	var version := label("NIGHTBALL 2.0   /   v0.20.0",19)
 	hero.add_child(version)
@@ -252,7 +252,7 @@ func push_page(page: MenuPage) -> void:
 	pages.append(page)
 	get_tree().quit_on_go_back = false
 	page.show()
-	page.move_to_front()
+	move_child(page,get_child_count()-1)
 
 func close_page() -> void:
 	if pages.is_empty():
@@ -299,7 +299,7 @@ func build_setup() -> void:
 	var team_row := HBoxContainer.new()
 	body.add_child(team_row)
 	for side in range(2):
-		var b := MenuUI.button("",open_team_picker.bind(side),25,true)
+		var b := MenuUI.button("",open_team_picker.bind(side),23,true)
 		b.custom_minimum_size.y = 150
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		team_buttons.append(b)
@@ -405,21 +405,17 @@ func open_park_picker() -> void:
 	push_page(page)
 
 func open_park_detail(index: int) -> void:
-	var catalog = GraphicsSettings.ParkCatalog
-	var data := catalog.metadata(index)
+	var data: Dictionary = Catalog.metadata(index)
 	var page := make_page("球場詳細")
-	page.body.add_child(MenuUI.line(catalog.names()[index],30))
-	var preview := TextureRect.new()
-	preview.texture = preload("res://assets/menu_field.svg")
-	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	preview.custom_minimum_size.y = 240
+	page.body.add_child(MenuUI.line(Catalog.names()[index],30))
+	var preview := MenuUI.park_preview(data)
+	preview.custom_minimum_size.y = 280
 	page.body.add_child(preview)
-	page.body.add_child(MenuUI.line("球場イメージ（共通図）",19))
+	page.body.add_child(MenuUI.line("球場形状の参考図（実際の3D画像ではありません）" if not data.is_empty() else "球場イメージ（共通図）",19))
 	if not data.is_empty():
 		var radii: Array = data["radii"]
 		page.body.add_child(MenuUI.line("中堅  %.1f m  /  フェンス %.1f m" % [float(radii[48]),float(data["heights"][48])],24))
-		page.body.add_child(MenuUI.line("屋内" if catalog.indoor(index) else "屋外",23))
+		page.body.add_child(MenuUI.line("屋内" if Catalog.indoor(index) else "屋外",23))
 	else:
 		page.body.add_child(MenuUI.line("個別球場データは読み込み時に確認。",22))
 	page.add_footer("この球場を使用",choose_park.bind(index,page),true)
@@ -755,6 +751,7 @@ func _exit_tree() -> void:
 
 func club_selector(prefix: String, selected: int) -> OptionButton:
 	var selector := OptionButton.new()
+	selector.fit_to_longest_item = false
 	selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	selector.custom_minimum_size.y = 58
 	selector.add_theme_font_size_override("font_size",22)
@@ -800,6 +797,8 @@ func open_roster() -> void:
 	push_page(roster_dialog)
 
 func render_roster() -> void:
+	if not is_instance_valid(roster_dialog) or not is_instance_valid(roster_content):
+		return
 	for child in roster_content.get_children():
 		roster_content.remove_child(child)
 		child.queue_free()
@@ -821,8 +820,12 @@ func render_roster() -> void:
 func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 	var order: Array = draft_pitching[roster_side] if pitching else draft_batting[roster_side]
 	var players := Rosters.players(club,pitching)
+	var card := PanelContainer.new()
+	roster_content.add_child(card)
+	var card_body := VBoxContainer.new()
+	card.add_child(card_body)
 	var row := HBoxContainer.new()
-	roster_content.add_child(row)
+	card_body.add_child(row)
 	var slot_label := label(str(slot+1)+"番" if not pitching else ["先発","救援1","救援2"][slot],22)
 	slot_label.custom_minimum_size.x = 86
 	row.add_child(slot_label)
@@ -839,7 +842,7 @@ func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 	var info := label(Rosters.summary(selected,pitching),21)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	roster_content.add_child(info)
+	card_body.add_child(info)
 	var notes: Array[String] = []
 	if pitching:
 		for kind in Rosters.pitches(selected):
@@ -852,7 +855,7 @@ func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 		details.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		details.add_theme_color_override("font_color",Color("#53718a"))
-		roster_content.add_child(details)
+		card_body.add_child(details)
 	choice.item_selected.connect(func(i: int):
 		var old := int(order[slot])
 		var conflict := order.find(i)
@@ -860,6 +863,11 @@ func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 			order[conflict] = old
 		order[slot] = i
 		if not LineupStore.save_order(club,draft_batting[roster_side],draft_pitching[roster_side]):
-			roster_status.text = "オーダー保存エラー"
+			order[slot] = old
+			if conflict>=0 and conflict!=slot:
+				order[conflict] = i
+			roster_status.text = "オーダー保存エラー（変更を取り消しました）"
+		else:
+			roster_status.text = "オーダーを保存しました"
 		call_deferred("render_roster")
 	)

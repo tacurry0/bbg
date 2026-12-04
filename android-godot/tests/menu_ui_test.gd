@@ -1,0 +1,99 @@
+extends SceneTree
+const Menu = preload("res://scenes/menu.gd")
+const Graphics = preload("res://visual/graphics_settings.gd")
+const Controls = preload("res://engine/control_settings.gd")
+const Clubs = preload("res://engine/clubs.gd")
+const State = preload("res://engine/match_state.gd")
+const MenuPage = preload("res://ui/menu_page.gd")
+var failed := false
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func check(ok: bool,message: String) -> void:
+	if not ok:
+		failed = true
+		push_error(message)
+
+func settle() -> void:
+	for i in range(3):
+		await process_frame
+
+func screen_rect() -> Rect2:
+	return root.get_visible_rect()
+
+func check_footer(page: MenuPage,context: String) -> void:
+	check(page.visible and page.scroll.size.y>0,"scroll "+context)
+	for child in page.footer.get_children():
+		var button := child as Control
+		check(screen_rect().grow(2).encloses(button.get_global_rect()) and button.is_visible_in_tree(),"footer reachable "+context+" "+str(button.name))
+
+func run() -> void:
+	var menu: Menu = load("res://scenes/menu.tscn").instantiate()
+	root.add_child(menu)
+	await settle()
+	for physical_size in [Vector2i(640,1136),Vector2i(780,1690),Vector2i(824,1800)]:
+		root.size = physical_size
+		await settle()
+		var context := str(physical_size)
+		check(menu.home_scroll.size.y>0,"home scroll "+context)
+		check(screen_rect().grow(2).encloses(menu.home_nav.get_global_rect()),"home nav "+context)
+		check(menu.length.item_count==9 and menu.length.get_selected_id() in range(1,10),"1 to 9 innings")
+		check(State.new(1,3).scheduled_innings==1,"existing 1 inning rule")
+		menu.open_match_setup()
+		await settle()
+		check_footer(menu.setup_page,context+" setup")
+		menu.set_innings(3)
+		check(menu.length.get_selected_id()==3,"innings preset")
+		menu.open_team_picker(0)
+		await settle()
+		check_footer(menu.pages.back(),context+" teams")
+		menu.select_team(0,menu.home_club.selected)
+		await settle()
+		check(menu.pages.size()==1 and menu.setup_page.visible,"team selection returns to setup")
+		check(menu.away_club.selected!=menu.home_club.selected,"duplicate clubs prevented")
+		menu.open_park_picker()
+		await settle()
+		check_footer(menu.pages.back(),context+" parks")
+		menu.open_park_detail(2)
+		await settle()
+		check_footer(menu.pages.back(),context+" park detail")
+		menu.choose_park(2,menu.pages.back())
+		await settle()
+		check(int(Graphics.read()["park"])==2 and menu.pages.size()==1,"park stored and returns to setup")
+		menu.open_roster()
+		await settle()
+		check_footer(menu.roster_dialog,context+" roster")
+		check(menu.draft_batting[0].size()==9 and menu.draft_pitching[0].size()==3,"draft preserved")
+		menu.handle_menu_back()
+		await settle()
+		check(menu.setup_page.visible and menu.pages.size()==1,"roster back")
+		menu.open_graphics_settings()
+		await settle()
+		check(screen_rect().grow(2).encloses(menu.graphics_save_button.get_global_rect()),"graphics save reachable")
+		menu.graphics_data["batting_speed"] = 1
+		menu.save_graphics_settings()
+		await settle()
+		check(int(Graphics.read()["batting_speed"])==1 and menu.setup_page.visible,"graphics save returns to setup")
+		check(not quit_on_go_back,"nested back policy retained")
+		menu.handle_menu_back()
+		await settle()
+		check(menu.pages.is_empty() and not menu.setup_page.visible,"setup back to home")
+		menu.open_settings_page()
+		menu.open_control_settings()
+		await settle()
+		check_footer(menu.control_dialog,context+" controls")
+		menu.options_data["auto_pitch"]=false
+		menu.save_control_settings()
+		await settle()
+		check(not bool(Controls.read()["auto_pitch"]) and menu.pages.size()==1,"control settings saved")
+		menu.handle_menu_back()
+		await settle()
+		check(menu.pages.is_empty() and quit_on_go_back==menu.home_back_policy,"back policy restored")
+	var grid := menu.find_child("MainModes",true,false) as GridContainer
+	check(grid.get_child_count()==4 and grid.get_child(2).disabled and grid.get_child(3).disabled,"unported modes disabled")
+	menu.react_momonga()
+	check(menu.momonga.texture!=menu.MOMONGA,"mascot reaction")
+	menu.free()
+	print("NIGHTBALL UI quick: ","FAIL" if failed else "PASS")
+	quit(1 if failed else 0)

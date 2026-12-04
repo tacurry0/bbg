@@ -129,3 +129,30 @@ static func club_skin(b: Button,tint: Color,selected: bool) -> void:
 	b.add_theme_color_override("font_hover_color",tint.darkened(.25))
 	b.add_theme_color_override("font_pressed_color",tint.darkened(.25))
 
+
+# Schematic uses the exported source boundary when present. No fabricated
+# dimensions, and no need for a second running 3D stadium renderer.
+static func park_preview(data: Dictionary) -> TextureRect:
+	var view := TextureRect.new()
+	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if data.is_empty() or not data.get("radii") is Array or data["radii"].size()!=97:
+		view.texture = preload("res://assets/menu_field.svg")
+		return view
+	var radii: Array = data["radii"]
+	var maximum := 1.0
+	for value in radii:
+		maximum = maxf(maximum,float(value))
+	var points := PackedStringArray(["180,248"])
+	var scale := 215.0/maximum
+	for i in range(97):
+		var angle := lerpf(-PI/4.0,PI/4.0,float(i)/96.0)
+		var radius := float(radii[i])*scale
+		points.append("%.2f,%.2f" % [180.0+sin(angle)*radius,248.0-cos(angle)*radius])
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="270" viewBox="0 0 360 270"><rect width="360" height="270" rx="14" fill="#e4f1f7"/><polygon points="%s" fill="#459454" stroke="#1e6544" stroke-width="5"/><path d="M180 248L134 202 180 156 226 202Z" fill="#bd8b61" stroke="#f8f4df" stroke-width="2"/><path d="M180 233L148 201 180 169 212 201Z" fill="#73ab65"/><circle cx="180" cy="202" r="7" fill="#cf9569"/><path d="M180 248L134 202M180 248L226 202" stroke="#fff9e3" stroke-width="2"/><g fill="#fff"><rect x="176" y="244" width="8" height="8"/><rect x="130" y="198" width="8" height="8"/><rect x="176" y="152" width="8" height="8"/><rect x="222" y="198" width="8" height="8"/></g></svg>' % " ".join(points)
+	var image := Image.new()
+	if image.load_svg_from_string(svg)==OK:
+		view.texture = ImageTexture.create_from_image(image)
+	else:
+		view.texture = preload("res://assets/menu_field.svg")
+	return view
