@@ -1,0 +1,14 @@
+{
+  "stage": 2,
+  "version": "0.21.0",
+  "status": "candidate",
+  "required": [
+    "full regression 9",
+    "core visual parity 9",
+    "web UI comparison 6",
+    "native game UI 15",
+    "generated venue menu previews",
+    "APK",
+    "device review"
+  ]
+}
