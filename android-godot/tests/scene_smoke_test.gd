@@ -24,6 +24,10 @@ func run() -> void:
 		await physics_frame
 		if path.ends_with("practice.tscn"):
 			check(is_instance_valid(scene.ball) and scene.fielders.size() == 8, "practice field ready")
+			if failed:
+				scene.free()
+				quit(1)
+				return
 			scene.start()
 			check(scene.pending, "practice starts")
 			scene.release_pitch()
@@ -59,6 +63,10 @@ func run() -> void:
 			check(not scene.replay.active and scene.ball.position.is_equal_approx(before) and scene.contacts == contacts, "replay restores game view without duplicate result")
 		elif path.ends_with("match.tscn"):
 			check(is_instance_valid(scene.hud) and scene.field.positions.size() == 8, "match scene ready")
+			if failed:
+				scene.free()
+				quit(1)
+				return
 			check(scene.state.inning >= 1, "match rules connected")
 			scene.set_physics_process(false)
 			scene.state = State.new(3,3)

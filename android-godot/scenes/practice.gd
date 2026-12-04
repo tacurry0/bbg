@@ -510,6 +510,8 @@ func refresh() -> void:
 		status.text = "打撃練習  /  投球開始をタップ"
 
 func _physics_process(delta: float) -> void:
+	if not is_instance_valid(ball) or not is_instance_valid(camera) or not is_instance_valid(aim_pad):
+		return
 	if tick_replay(delta):
 		return
 	if pending:

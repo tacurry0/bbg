@@ -279,6 +279,8 @@ func update_runners(dt: float) -> void:
 			(base_models[i] as Athlete).pose("run", visual_clock)
 
 func _physics_process(delta: float) -> void:
+	if not is_instance_valid(ball) or not is_instance_valid(camera) or not is_instance_valid(aim_pad):
+		return
 	if tick_replay(delta):
 		return
 	if state.finished:

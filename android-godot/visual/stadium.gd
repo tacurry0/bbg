@@ -84,7 +84,6 @@ func make() -> void:
 	env.ambient_light_color = Color("#b9d5ed")
 	env.ambient_light_energy = 0.32
 	env.ambient_light_sky_contribution = 0.0
-	env.reflected_light_source = Environment.REFLECTED_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	add_child(world)
 	var light := DirectionalLight3D.new()
