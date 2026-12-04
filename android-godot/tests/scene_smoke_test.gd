@@ -15,7 +15,8 @@ func run() -> void:
 		check(resource is PackedScene, "scene loads: " + path)
 		if not resource is PackedScene:
 			continue
-		var scene: Node = resource.instantiate()
+		var packed := resource as PackedScene
+		var scene = packed.instantiate()
 		root.add_child(scene)
 		await process_frame
 		await physics_frame
