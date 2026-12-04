@@ -44,6 +44,10 @@ var retired: Array = [[],[]]
 var last_batter_id: int = 0
 var last_pitcher_id: int = 0
 var match_id: String = ""
+# Optional per-game season modifiers, frozen when the fixture starts.
+var season_bat: Array = [{},{}]
+var season_arm: Array = [{},{}]
+var season_fatigue: Array = [{},{}]
 
 func _init(length: int = 9, extra: int = 3) -> void:
 	scheduled_innings = clampi(length, 1, 9)
@@ -340,12 +344,47 @@ func substitute(side: int,slot: int,incoming: int,kind: String) -> bool:
 func batter_profile(side: int,slot: int) -> Dictionary:
 	if not roster_mode:
 		return Rosters.NEUTRAL_BATTER.merged({"name":"%d番打者" % (slot+1),"no":slot+1})
-	return Rosters.player(clubs[side],int(batting_order[side][slot]))
+	var id := int(batting_order[side][slot])
+	var p := Rosters.player(clubs[side],id).duplicate(true)
+	var change := int(season_bat[side].get(str(id),0))
+	for key in ["contact","power","run","field","arm"]:
+		p[key] = clampi(int(p[key])+change,1,100)
+	if season_bat[side].has(str(id)):
+		p["season_modifier"] = change
+	return p
 
 func pitcher_profile(side: int,slot: int) -> Dictionary:
 	if not roster_mode:
 		return Rosters.NEUTRAL_PITCHER.merged({"name":"投手","no":[18,21,47][slot]})
-	return Rosters.player(clubs[side],int(pitching_order[side][slot]),true)
+	var id := int(pitching_order[side][slot])
+	var p := Rosters.player(clubs[side],id,true).duplicate(true)
+	var change := int(season_arm[side].get(str(id),0))
+	for key in ["control","stamina","movement"]:
+		p[key] = clampi(int(p[key])+change,1,100)
+	if season_arm[side].has(str(id)):
+		p["season_modifier"] = change
+	return p
+
+func carried_fatigue(side: int) -> float:
+	return float(season_fatigue[side].get(str(pitcher_id(side,pitcher_slots[side])),0))/100.0
+
+static func valid_modifiers(raw: Variant,limits: Array,low: int,high: int) -> bool:
+	if not raw is Array or raw.size()!=2:
+		return false
+	for side in range(2):
+		if not raw[side] is Dictionary or raw[side].size()>int(limits[side]):
+			return false
+		for id in raw[side]:
+			if not id is String or not id.is_valid_int() or str(int(id))!=id or int(id)<0 or int(id)>=int(limits[side]) or not PitchLog.whole(raw[side][id],low,high):
+				return false
+	return true
+
+static func normalize_modifiers(raw: Array) -> Array:
+	var result: Array = [{},{}]
+	for side in range(2):
+		for id in raw[side]:
+			result[side][id] = int(raw[side][id])
+	return result
 
 func snapshot() -> Dictionary:
 	return {
@@ -358,7 +397,8 @@ func snapshot() -> Dictionary:
 		"clubs": clubs.duplicate(), "roster_mode":roster_mode, "batting_order":batting_order.duplicate(true), "pitching_order":pitching_order.duplicate(true), "difficulty": difficulty, "pitcher_slots": pitcher_slots.duplicate(),
 		"pitcher_pitches": pitcher_pitches.duplicate(), "pitch_log": pitch_log.duplicate(true),
 		"steals":steals.duplicate(), "caught_stealing":caught_stealing.duplicate(), "pickoff_at_pitch":pickoff_at_pitch,
-		"retired":retired.duplicate(true), "batting_book":batting_book.duplicate(true), "pitching_book":pitching_book.duplicate(true), "stats_from_pitch":stats_from_pitch
+		"retired":retired.duplicate(true), "batting_book":batting_book.duplicate(true), "pitching_book":pitching_book.duplicate(true), "stats_from_pitch":stats_from_pitch,
+		"season_bat":season_bat.duplicate(true),"season_arm":season_arm.duplicate(true),"season_fatigue":season_fatigue.duplicate(true)
 	}
 
 func restore(data: Dictionary) -> bool:
@@ -480,6 +520,14 @@ func restore(data: Dictionary) -> bool:
 	var saved_start: Variant = data.get("stats_from_pitch",int(data["pitches"]))
 	if not PitchLog.whole(saved_start,0,int(data["pitches"])) or not BoxScore.validate(saved_bat,batter_limits,false,int(data["pitches"])) or not BoxScore.validate(saved_arm,pitcher_limits,true,int(data["pitches"])):
 		return false
+	var saved_season_bat: Variant = data.get("season_bat",[{},{}])
+	var saved_season_arm: Variant = data.get("season_arm",[{},{}])
+	var saved_season_fatigue: Variant = data.get("season_fatigue",[{},{}])
+	if not valid_modifiers(saved_season_bat,batter_limits,-16,16) or not valid_modifiers(saved_season_arm,pitcher_limits,-16,16) or not valid_modifiers(saved_season_fatigue,pitcher_limits,0,65):
+		return false
+	season_bat = normalize_modifiers(saved_season_bat)
+	season_arm = normalize_modifiers(saved_season_arm)
+	season_fatigue = normalize_modifiers(saved_season_fatigue)
 	batting_book = BoxScore.normalize(saved_bat)
 	pitching_book = BoxScore.normalize(saved_arm)
 	stats_from_pitch = int(saved_start)

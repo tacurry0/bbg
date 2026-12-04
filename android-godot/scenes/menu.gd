@@ -38,7 +38,7 @@ func _ready() -> void:
 			MatchSave.exhibition_slot = int(config["slot"])
 			break
 	MatchSave.active_slot = MatchSave.exhibition_slot
-	for slot in range(4):
+	for slot in range(5):
 		MatchSave.preserve_finished(slot)
 	existing = MatchSave.load_match()
 	theme = VisualTheme.make()
@@ -101,7 +101,7 @@ func _ready() -> void:
 	hero_caption.modulate = Color("#b7edff")
 	hero_caption.position = Vector2(20,18)
 	hero.add_child(hero_caption)
-	var hero_version := label("v0.16.0  /  NATIVE",20)
+	var hero_version := label("v0.17.0  /  NATIVE",20)
 	hero_version.position = Vector2(20,220)
 	hero.add_child(hero_version)
 	var match_body := section(column,"PLAY  /  対CPU戦")
@@ -156,6 +156,7 @@ func _ready() -> void:
 		continuation.text = ("前回の試合結果  /  %d - %d" % [existing.scores[0],existing.scores[1]]) if existing.finished else ("つづきから  /  %d回  %d - %d" % [existing.inning,existing.scores[0],existing.scores[1]])
 	match_body.add_child(continuation)
 	var modes := section(column,"COMPETITION  /  大会・記録")
+	modes.add_child(make_button("ペナントレース",open_season))
 	modes.add_child(make_button("6球団総当たり大会",open_league))
 	modes.add_child(make_button("試合履歴・通算成績・選手名鑑",open_records))
 	var tools_body := section(column,"CLUBHOUSE  /  練習・データ")
@@ -228,6 +229,10 @@ func select_save_slot(index: int) -> void:
 	existing = MatchSave.load_match()
 	continuation.disabled = existing==null
 	continuation.text = "つづきから" if existing==null else (("前回の試合結果  /  %d - %d" if existing.finished else "つづきから  /  %d - %d") % [existing.scores[0],existing.scores[1]])
+
+func open_season() -> void:
+	get_tree().set_meta("club_records_tab",4)
+	get_tree().change_scene_to_file("res://scenes/club_records.tscn")
 
 func open_league() -> void:
 	get_tree().set_meta("club_records_tab",0)

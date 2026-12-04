@@ -6,6 +6,7 @@ const Rosters = preload("res://engine/rosters.gd")
 const Save = preload("res://engine/match_save.gd")
 const Archive = preload("res://engine/match_archive.gd")
 const League = preload("res://engine/league.gd")
+const Season = preload("res://engine/season.gd")
 const Disk = preload("res://engine/disk_store.gd")
 const Lineups = preload("res://engine/lineup_store.gd")
 const Box = preload("res://engine/box_score.gd")
@@ -19,10 +20,12 @@ var pitching: bool = false
 var sort_mode: int = 0
 var message: String = ""
 var history_limit: int = 25
+var selected_year: int = -1
+var season_page: int = 0
 
 func _ready() -> void:
 	theme = ThemeStyle.make()
-	tab = clampi(int(get_tree().get_meta("club_records_tab",0)),0,3)
+	tab = clampi(int(get_tree().get_meta("club_records_tab",0)),0,4)
 	var background := ColorRect.new()
 	background.color = Color("#081e35")
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,8 +47,9 @@ func _ready() -> void:
 	top.add_child(action("ホーム",go_home))
 	var tabs := HBoxContainer.new()
 	main.add_child(tabs)
-	for i in range(4):
-		var b := action(["大会","履歴","通算","名鑑"][i],select_tab.bind(i))
+	for i in range(5):
+		var b := action(["大会","履歴","通算","名鑑","ペナント"][i],select_tab.bind(i))
+		b.add_theme_font_size_override("font_size",20)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabs.add_child(b)
 	var scroll := ScrollContainer.new()
@@ -130,6 +134,7 @@ func render() -> void:
 		1: render_history()
 		2: render_players(true)
 		3: render_players(false)
+		4: render_season()
 
 func render_league() -> void:
 	var cup := League.load_cup()
@@ -290,3 +295,197 @@ func render_players(totals: bool) -> void:
 			p.add_child(line(Rosters.summary(profile,pitching),21))
 	if totals and stats.is_empty():
 		p.add_child(line("集計対象の選手成績はまだありません。",23))
+
+func season_setup(parent: VBoxContainer,years: Array) -> void:
+	var team := options(names(),club if years.is_empty() else int(years.back()["club"]))
+	team.disabled = not years.is_empty()
+	parent.add_child(team)
+	var rounds := options(["10試合 / ショート","30試合 / 標準","60試合 / ロング"],0)
+	parent.add_child(rounds)
+	var innings := options(["3回制","5回制","9回制"],0)
+	parent.add_child(innings)
+	var level := options(Intelligence.DIFFICULTY,1)
+	parent.add_child(level)
+	parent.add_child(line("同じ球団を次年度へ引き継ぎ、実績によってゲーム内能力が変化します。年度初めに疲労はリセット。",19,Style.LIGHT))
+	parent.add_child(action("ペナント開始" if years.is_empty() else "次年度へ進む",func(): create_season(team.selected,int(Season.LENGTHS[rounds.selected]),int([3,5,9][innings.selected]),level.selected)))
+
+func render_season() -> void:
+	var data := Season.load_all()
+	var p := panel("PENNANT  /  ペナントレース")
+	p.add_child(line("6球団年間リーグ。自球団の試合は3Dでプレイ。他球団同士は簡易シミュレーション。大会とは独立したセーブ。",21,Style.LIGHT))
+	if data.is_empty() or Archive.index().is_empty():
+		p.add_child(line("年度・履歴データを読み込めません。上書きは停止しています。",22,Style.YELLOW))
+		return
+	var years: Array = data["years"]
+	var games := Archive.entries()
+	if years.is_empty():
+		season_setup(p,years)
+		return
+	var year_names: Array = []
+	for s in years:
+		year_names.append("%d年度  /  %s" % [s["year"],Clubs.CLUBS[int(s["club"])][1]])
+	if selected_year<0 or selected_year>=years.size():
+		selected_year = years.size()-1
+	var selector := options(year_names,selected_year)
+	p.add_child(selector)
+	selector.item_selected.connect(func(index: int): selected_year=index; season_page=0; render())
+	var s: Dictionary = years[selected_year]
+	var history := Season.played(s,games)
+	var done := history.size()
+	var total := int(s["rounds"])
+	var user := int(s["club"])
+	var current := selected_year==years.size()-1
+	p.add_child(line("%d年度  /  %s  /  %d・%d試合終了" % [s["year"],Clubs.CLUBS[user][0],done,total],26,Style.YELLOW))
+	if done==total:
+		var winner: Dictionary = Season.standings(s,games)[0]
+		p.add_child(line("シーズン終了  /  優勝 "+str(Clubs.CLUBS[int(winner["club"])][0]),27,Style.YELLOW))
+		if current:
+			season_setup(p,years)
+	elif current:
+		var pair: Array = Season.schedule(s,done)[0]
+		var next = Save.load_slot(Save.SEASON_SLOT)
+		var resume: bool = next!=null and next.match_id==Season.fixture_id(s,done) and not next.finished
+		p.add_child(line("第%d節  %s 対 %s" % [done+1,Clubs.CLUBS[user][1],Clubs.CLUBS[int(pair[1])][1]],25,Style.LIGHT))
+		p.add_child(action("ペナント試合を再開" if resume else "次の試合を開始",play_season))
+		if not resume:
+			render_rotation(s,history)
+	var ranking := panel("PENNANT STANDINGS  /  年間順位")
+	ranking.add_child(line("順位  球団    勝-敗-分   勝点   得失点",21,Style.LIGHT))
+	var place := 0
+	for row in Season.standings(s,games):
+		place += 1
+		ranking.add_child(line("%d   %s   %d-%d-%d    %d点   %+d%s" % [place,Clubs.CLUBS[int(row["club"])][1],row["w"],row["l"],row["d"],row["pts"],row["rf"]-row["ra"],"  YOU" if int(row["club"])==user else ""],23,Style.YELLOW if int(row["club"])==user else Color.WHITE))
+	ranking.add_child(line("勝3・引分1、得失点差・得点・球団IDで同点順位を決定。CPU同士は簡易結果のみ。",18,Style.LIGHT))
+	var awards := panel("PLAYER TITLES  /  球団内個人タイトル")
+	awards.add_child(line("実際のプレイ試合で記録した自球団の実績のみ。リーグ全選手の順位ではありません。",19,Style.LIGHT))
+	for spec in [["avg","首位打者",false],["hr","本塁打王",false],["rbi","打点王",false],["sb","盗塁王",false],["k","最多奪三振",true],["outs","最多投球回",true]]:
+		var leaders := Season.leaders(s,games,str(spec[0]),bool(spec[2]))
+		awards.add_child(line(str(spec[1]),23,Style.LIGHT))
+		if leaders.is_empty():
+			awards.add_child(line("対象記録なし",20))
+		for i in range(mini(3,leaders.size())):
+			var row: Dictionary = leaders[i]
+			var profile := Rosters.player(user,int(row["id"]),bool(spec[2]))
+			var value := "%.3f" % row["value"] if spec[0]=="avg" else (Box.innings(int(row["value"])) if spec[0]=="outs" else str(int(row["value"])))
+			awards.add_child(line("%d. %s   %s" % [i+1,profile["name"],value],22,Style.YELLOW if i==0 else Color.WHITE))
+	awards.add_child(line("打率の対象は3打数か消化試合数の大きい方以上。タイトルは簡易基準。",18,Style.LIGHT))
+	var schedule := panel("SEASON SCHEDULE  /  日程・結果")
+	var pages := maxi(1,ceili(float(total)/10.0))
+	season_page = clampi(season_page,0,pages-1)
+	var nav := HBoxContainer.new()
+	schedule.add_child(nav)
+	var previous := action("前の10節",move_schedule.bind(-1))
+	previous.disabled = season_page==0
+	nav.add_child(previous)
+	var page_label := line("%d / %d" % [season_page+1,pages],22)
+	page_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nav.add_child(page_label)
+	var forward := action("次の10節",move_schedule.bind(1))
+	forward.disabled = season_page>=pages-1
+	nav.add_child(forward)
+	for r in range(season_page*10,mini(total,season_page*10+10)):
+		schedule.add_child(line("第%d節" % (r+1),22,Style.LIGHT))
+		var pairs := Season.schedule(s,r)
+		for j in range(3):
+			var pair: Array = pairs[j]
+			var value := "未実施"
+			if r<done:
+				var score: Array = history[r]["scores"] if j==0 else League.cpu_score(s,r,pair)
+				value = "%d - %d" % [score[0],score[1]]
+			var caption := "%s  %s  %s%s" % [Clubs.CLUBS[int(pair[0])][1],value,Clubs.CLUBS[int(pair[1])][1],"  YOU" if j==0 else "  CPU簡易"]
+			if j==0 and r<done:
+				schedule.add_child(action(caption,show_result.bind(str(history[r]["id"]))))
+			else:
+				schedule.add_child(line(caption,21))
+
+func move_schedule(delta: int) -> void:
+	season_page += delta
+	render()
+
+func render_rotation(s: Dictionary,history: Array) -> void:
+	var user := int(s["club"])
+	var r := history.size()
+	var workload := Season.fatigue(history,user)
+	var p := panel("ROSTER CONDITION  /  次戦の調子・投手起用")
+	p.add_child(line("投手の持越疲労は直近3節の投球数から計算。先発・救援枠を試合前に変更できます。",19,Style.LIGHT))
+	var batting := Lineups.get_order(user,false)
+	var pitching_order := Lineups.get_order(user,true)
+	var recommend := Season.cpu_order(s,r,user,true,workload)
+	p.add_child(action("疲労・調子から投手を自動選択",func(): save_rotation(user,batting,recommend)))
+	for slot in range(3):
+		var list := OptionButton.new()
+		list.custom_minimum_size.y = 60
+		list.fit_to_longest_item = false
+		list.add_theme_font_size_override("font_size",21)
+		for id in range(Rosters.players(user,true).size()):
+			var profile := Rosters.player(user,id,true)
+			list.add_item("%s  疲労%d%%  補正%+d" % [profile["name"],int(workload.get(str(id),0)),Season.condition(s,r,user,id,true)])
+		list.select(int(pitching_order[slot]))
+		p.add_child(line(["先発","救援1","救援2"][slot],20,Style.YELLOW))
+		p.add_child(list)
+		list.item_selected.connect(func(id: int):
+			var order := Lineups.get_order(user,true)
+			var old := int(order[slot])
+			var duplicate := order.find(id)
+			if duplicate>=0:
+				order[duplicate]=old
+			order[slot]=id
+			save_rotation(user,batting,order))
+	p.add_child(line("野手の調子  /  現在の打順",23,Style.YELLOW))
+	for slot in range(9):
+		var id := int(batting[slot])
+		var player := Rosters.player(user,id)
+		p.add_child(line("%d番  %s  補正%+d（年度%+d）" % [slot+1,player["name"],Season.condition(s,r,user,id,false),int(s["growth_bat"].get(str(id),0))],21))
+	p.add_child(action("能力・調子から野手を自動編成",func(): save_rotation(user,Season.cpu_order(s,r,user,false,{}),pitching_order)))
+
+func save_rotation(user: int,batting: Array,pitching_order: Array) -> void:
+	message = "次戦のオーダーを保存しました。" if Lineups.save_order(user,batting,pitching_order) else "オーダー保存エラー"
+	render()
+
+func create_season(team: int,rounds: int,innings: int,level: int) -> void:
+	var data := Season.load_all()
+	if data.is_empty() or Archive.index().is_empty() or not Save.preserve_finished(Save.SEASON_SLOT):
+		message = "年度・履歴データ保存エラー"
+		render()
+		return
+	var s := Season.create(team,rounds,innings,level,Lineups.get_order(team,false),Lineups.get_order(team,true),data["years"],Archive.entries())
+	if s.is_empty():
+		message = "進行中の年度を上書きできません。"
+	else:
+		data["years"].append(s)
+		if Disk.write(Season.PATH,data):
+			selected_year = data["years"].size()-1
+			season_page = 0
+			message = "新年度を開始しました。"
+		else:
+			message = "年度保存エラー"
+	render()
+
+func play_season() -> void:
+	var data := Season.load_all()
+	if data.is_empty() or data["years"].is_empty() or not Save.preserve_finished(Save.SEASON_SLOT):
+		message = "年度・履歴データ保存エラー"
+		render()
+		return
+	var s: Dictionary = data["years"].back()
+	var games := Archive.entries()
+	var r := Season.played(s,games).size()
+	if r>=int(s["rounds"]):
+		render()
+		return
+	var id := Season.fixture_id(s,r)
+	var current = Save.load_slot(Save.SEASON_SLOT)
+	if current!=null and (current.match_id==id and current.finished or current.match_id!=id and not current.finished):
+		message = "前の試合の保存を確認してください。"
+		render()
+		return
+	Save.active_slot = Save.SEASON_SLOT
+	if current==null or current.match_id!=id:
+		var user := int(s["club"])
+		var game := Season.make_game(s,games,Lineups.get_order(user,false),Lineups.get_order(user,true))
+		if game==null or not Save.save(game):
+			Save.active_slot = Save.exhibition_slot
+			message = "ペナント試合の保存に失敗しました。"
+			render()
+			return
+	get_tree().change_scene_to_file("res://scenes/match.tscn")

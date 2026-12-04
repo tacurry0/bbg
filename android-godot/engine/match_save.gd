@@ -6,10 +6,13 @@ const MatchState = preload("res://engine/match_state.gd")
 const Disk = preload("res://engine/disk_store.gd")
 const Archive = preload("res://engine/match_archive.gd")
 const CUP_SLOT := 3
+const SEASON_SLOT := 4
 static var active_slot: int = 0
 static var exhibition_slot: int = 0
 
 static func name_for(slot: int) -> String:
+	if slot==SEASON_SLOT:
+		return "nightball_season_match.json"
 	return PATH.get_file() if slot==0 else ("nightball_cup_match.json" if slot==CUP_SLOT else "nightball_match_slot%d.json" % (slot+1))
 
 static func new_id() -> String:

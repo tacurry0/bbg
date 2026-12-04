@@ -123,6 +123,8 @@ func run() -> void:
 	await capture("res://scenes/club_records.tscn","league.png")
 	set_meta("club_records_tab",3)
 	await capture("res://scenes/club_records.tscn","database.png")
+	set_meta("club_records_tab",4)
+	await capture("res://scenes/club_records.tscn","pennant.png")
 	await capture("res://scenes/practice.tscn","batting.png")
 	await capture("res://scenes/practice.tscn","character.png",true)
 	await capture("res://scenes/match.tscn","match.png")

@@ -38,6 +38,10 @@ static func valid(cup: Dictionary) -> bool:
 static func load_cup() -> Dictionary:
 	for data in Disk.candidates(PATH):
 		if valid(data):
+			for key in ["version","club","length","difficulty"]:
+				data[key] = int(data[key])
+			for key in ["batting","pitching"]:
+				data[key] = data[key].map(func(n): return int(n))
 			return data
 	return {}
 

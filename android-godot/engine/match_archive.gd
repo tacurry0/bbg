@@ -39,6 +39,14 @@ static func valid_index(data: Dictionary) -> bool:
 static func index() -> Dictionary:
 	for data in Disk.candidates(INDEX):
 		if valid_index(data):
+			data["version"] = 1
+			for row in data["games"]:
+				for key in ["clubs","scores","hits"]:
+					row[key] = row[key].map(func(n): return int(n))
+				for key in ["pitches","stats_from_pitch","ended"]:
+					row[key] = int(row[key])
+				row["bat"] = Box.normalize(row["bat"])
+				row["arm"] = Box.normalize(row["arm"])
 			return data
 	return {} if Disk.exists(INDEX) else {"version":1,"games":[]}
 

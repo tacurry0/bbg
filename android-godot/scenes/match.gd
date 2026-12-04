@@ -827,7 +827,7 @@ func refresh() -> void:
 	refresh_tactics()
 
 func current_fatigue(side: int) -> float:
-	return Intelligence.fatigue(state.pitcher_pitches[side],state.scheduled_innings,Rosters.stamina_scale(state.pitcher_profile(side,state.pitcher_slots[side])))
+	return clampf(state.carried_fatigue(side)+Intelligence.fatigue(state.pitcher_pitches[side],state.scheduled_innings,Rosters.stamina_scale(state.pitcher_profile(side,state.pitcher_slots[side]))),0.0,1.0)
 
 func refresh_relief() -> void:
 	if not is_instance_valid(relief_button):
@@ -1047,8 +1047,8 @@ func exit_to_menu() -> void:
 	if not MatchSave.save(state):
 		status.text = "SAVE ERROR  /  RETRY"
 		return
-	if MatchSave.active_slot==MatchSave.CUP_SLOT:
-		get_tree().set_meta("club_records_tab",0)
+	if MatchSave.active_slot in [MatchSave.CUP_SLOT,MatchSave.SEASON_SLOT]:
+		get_tree().set_meta("club_records_tab",4 if MatchSave.active_slot==MatchSave.SEASON_SLOT else 0)
 		get_tree().change_scene_to_file("res://scenes/club_records.tscn")
 	else:
 		get_tree().change_scene_to_file("res://scenes/menu.tscn")

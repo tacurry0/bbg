@@ -4,6 +4,7 @@ const Save = preload("res://engine/match_save.gd")
 const Disk = preload("res://engine/disk_store.gd")
 const Archive = preload("res://engine/match_archive.gd")
 const League = preload("res://engine/league.gd")
+const Season = preload("res://engine/season.gd")
 const Lineups = preload("res://engine/lineup_store.gd")
 const Rosters = preload("res://engine/rosters.gd")
 var failed: bool = false
@@ -99,6 +100,7 @@ func run() -> void:
 	var old = Save.load_slot(2)
 	var old_again = Save.load_slot(2)
 	check(old!=null and old_again!=null and State.valid_match_id(old.match_id) and old.match_id==old_again.match_id and old.scores==second.scores,"legacy stable identity migration")
+	test_season()
 	Save.active_slot = Save.exhibition_slot
 	var packed := load("res://scenes/club_records.tscn") as PackedScene
 	check(packed!=null,"club hub loads")
@@ -106,7 +108,7 @@ func run() -> void:
 		var screen = packed.instantiate()
 		root.add_child(screen)
 		await process_frame
-		for i in range(4):
+		for i in range(5):
 			screen.select_tab(i)
 			await process_frame
 			check(screen.body.get_child_count()>0,"hub tab renders "+str(i))
@@ -116,3 +118,40 @@ func run() -> void:
 		screen.free()
 	print("NIGHTBALL progression tests: ","FAIL" if failed else "PASS")
 	quit(1 if failed else 0)
+
+func test_season() -> void:
+	var s := Season.create(2,10,3,1,[0,1,2,3,4,5,6,7,8],[0,1,2],[],[])
+	check(not s.is_empty() and Season.valid_year(s),"season config valid")
+	check(Disk.write(Season.PATH,{"version":1,"years":[s]}),"year data persists")
+	var data := Season.load_all()
+	check(not data.is_empty() and data["years"][0]==s,"season config roundtrip")
+	var game := Season.make_game(s,[],[0,1,2,3,4,5,6,7,8],[0,1,2])
+	check(game!=null and game.roster_mode and game.season_bat[0].size()==16 and game.season_arm[1].size()==14,"season conditions for entire rosters")
+	Save.active_slot = Save.SEASON_SLOT
+	check(Save.save(game),"independent season save")
+	var restored = Save.load_slot(Save.SEASON_SLOT)
+	check(restored!=null and restored.snapshot()==game.snapshot(),"season modifiers survive resume")
+	game.apply("HR")
+	for i in range(18):
+		game.apply("OUT")
+	check(game.finished and Save.save(game),"played season fixture archived")
+	var games := Archive.entries()
+	var history := Season.played(s,games)
+	check(history.size()==1 and Season.standings(s,games).size()==6,"season standings advance from actual archive")
+	if history.is_empty():
+		return
+	check(history[0]["id"]==game.match_id,"cup and exhibition games excluded")
+	var next := Season.make_game(s,games,[0,1,2,3,4,5,6,7,8],[0,1,2])
+	check(next!=null and next.match_id!=game.match_id and next.carried_fatigue(0)>0.0,"pitcher workload carried to next fixture")
+	var leaders := Season.leaders(s,games,"hr",false)
+	check(not leaders.is_empty() and leaders[0]["id"]==0,"title leaderboard actual batter stats")
+	check(Season.create(2,10,3,1,[0,1,2,3,4,5,6,7,8],[0,1,2],[s],games).is_empty(),"cannot skip unfinished year")
+	var complete := history.duplicate(true)
+	for i in range(1,10):
+		var row: Dictionary = history[0].duplicate(true)
+		row["id"] = Season.fixture_id(s,i)
+		row["clubs"] = Season.schedule(s,i)[0]
+		complete.append(row)
+	var next_year := Season.create(2,10,3,1,[0,1,2,3,4,5,6,7,8],[0,1,2],[s],complete)
+	check(not next_year.is_empty() and int(next_year["year"])==2 and int(next_year["growth_bat"]["0"])==2 and int(next_year["growth_bat"]["15"])==-1,"year transition and bounded game progression")
+	check(Save.load_slot(Save.CUP_SLOT)!=null,"season does not overwrite cup")
