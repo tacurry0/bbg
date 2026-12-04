@@ -18,6 +18,7 @@ var cpu_will_swing: bool = false
 var cpu_aim := Vector2.ZERO
 var cpu_swing_z: float = 0.0
 var role_label: Label
+var line_label: Label
 var runner_model: Node3D
 var base_models: Array[Node3D] = []
 var save_failed: bool = false
@@ -55,6 +56,10 @@ func build_ui() -> void:
 	top.add_child(role_label)
 	top.move_child(role_label, home_button.get_index())
 	home_button.text = "MENU  /  SAVE"
+	line_label = label("", 19)
+	line_label.hide()
+	top.add_child(line_label)
+	top.move_child(line_label, home_button.get_index())
 
 func reset_field() -> void:
 	field.reset()
@@ -179,6 +184,17 @@ func show_final() -> void:
 	else:
 		status.text = "FINAL  /  " + ("YOU WIN" if state.scores[user_side] > state.scores[1 - user_side] else "CPU WINS")
 	role_label.text = "HITS %d–%d  /  ERR %d–%d" % [state.hits[0], state.hits[1], state.errors[0], state.errors[1]]
+	var rows: Array[String] = []
+	for side in range(2):
+		var values: PackedStringArray = []
+		for i in range(state.inning):
+			if side == 1 and i == state.inning - 1 and state.half == 0:
+				values.append("X")
+			else:
+				values.append(str(int(state.line_score[side][i])))
+		rows.append(("YOU  " if side == 0 else "CPU  ") + "  ".join(values))
+	line_label.text = "\n".join(rows)
+	line_label.show()
 	pitch_button.disabled = true
 	swing_button.disabled = true
 
