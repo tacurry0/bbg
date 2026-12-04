@@ -63,6 +63,16 @@ static func unit_sphere() -> SphereMesh:
 		meshes["sphere"] = m
 	return meshes["sphere"]
 
+static func head_sphere() -> SphereMesh:
+	if not meshes.has("head"):
+		var m := SphereMesh.new()
+		m.radius = 0.5
+		m.height = 1.0
+		m.radial_segments = 32
+		m.rings = 20
+		meshes["head"] = m
+	return meshes["head"]
+
 static func cylinder(top: float, bottom: float) -> CylinderMesh:
 	var key := str(top) + ":" + str(bottom)
 	if not meshes.has(key):
@@ -138,7 +148,7 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	var shoe_mat := surface(INK, 0.45)
 	var dark := surface(FACE_INK, 0.37)
 	jersey_material = surface(team, 0.88).duplicate() as StandardMaterial3D
-	helmet_material = surface(team.darkened(0.16), 0.34 if role in ["batter", "runner"] else 0.72).duplicate() as StandardMaterial3D
+	helmet_material = surface(team.darkened(0.16), 0.52 if role in ["batter", "runner"] else 0.78).duplicate() as StandardMaterial3D
 	torso = pivot(self, Vector3(0, 0.58, 0))
 	var shirt := UNIFORM.instantiate() as Node3D
 	torso.add_child(shirt)
@@ -151,7 +161,8 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	oval(torso, Vector3(0, 0.53, 0), Vector3(0.25, 0.25, 0.25), skin_mat)
 	# Oversized round head, compact body and oversized shoes are deliberate.
 	head = pivot(torso, Vector3(0, 0.95, 0))
-	oval(head, Vector3.ZERO, Vector3(0.97, 0.92, 0.88), skin_mat)
+	var face_mesh := shape(head,head_sphere(),Vector3.ZERO,skin_mat)
+	face_mesh.scale = Vector3(0.97,0.92,0.88)
 	for sign_value in [-1, 1]:
 		var sign_f := float(sign_value)
 		oval(head, Vector3(sign_f * 0.466, -0.045, 0.015), Vector3(0.15, 0.18, 0.15), skin_mat)
@@ -169,16 +180,16 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	mouth = oval(head, Vector3(0, -0.213, 0.389), Vector3(0.10, 0.033, 0.035), surface(Color("#8e5248")), true)
 	# Rounded batting helmet / cloth cap with a shaped brim.
 	oval(head, Vector3(0, 0.228, -0.018), Vector3(1.045, 0.63, 0.985), helmet_material)
-	oval(head, Vector3(0, 0.133, 0.365), Vector3(0.95, 0.095, 0.60), helmet_material)
-	oval(head, Vector3(0, 0.090, 0.40), Vector3(0.90, 0.024, 0.56), surface(INK, 0.60), true)
+	oval(head, Vector3(0, 0.167, 0.365), Vector3(0.95, 0.095, 0.60), helmet_material)
+	oval(head, Vector3(0, 0.124, 0.40), Vector3(0.90, 0.024, 0.56), surface(INK, 0.60), true)
 	if role in ["batter", "runner"]:
 		for sign_value in [-1, 1]:
 			oval(head, Vector3(float(sign_value) * 0.47, -0.065, 0.038), Vector3(0.16, 0.33, 0.27), helmet_material)
 	else:
 		oval(head, Vector3(0, 0.545, -0.02), Vector3(0.10, 0.057, 0.10), helmet_material, true)
-	cap_logo = face_label(head, "N", Vector3(0, 0.284, 0.466), 0.0046)
+	cap_logo = face_label(head, "N", Vector3(0, 0.284, 0.505), 0.0046)
 	number = face_label(torso, "%02d" % player_no, Vector3(0, 0.267, -0.258), 0.0056, true)
-	face_label(torso, "N", Vector3(-0.11, 0.37, 0.232), 0.0023)
+	face_label(torso, "N", Vector3(-0.11, 0.37, 0.280), 0.0023)
 	# Round hands, short connected sleeves and legs, large cleats.
 	for i in range(2):
 		var side := -1.0 if i == 0 else 1.0

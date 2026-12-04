@@ -17,10 +17,13 @@ func capture(scene_path: String, file_name: String, portrait: bool = false) -> v
 		await process_frame
 		await RenderingServer.frame_post_draw
 	if portrait:
-		scene.camera.position = Vector3(2.7, 1.9, -3.6)
-		scene.batter_model.rotation.y = -PI
+		scene.camera.position = Vector3(3.4, 2.0, -4.4)
+		scene.batter_model.rotation.y = PI - 0.42
 		scene.camera.look_at(Vector3(0.91, 1.10, -0.15))
-		scene.camera.fov = 28
+		scene.camera.fov = 34
+		for child in scene.get_children():
+			if child is CanvasLayer:
+				child.hide()
 		await process_frame
 		await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()

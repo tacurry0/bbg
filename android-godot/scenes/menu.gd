@@ -37,10 +37,14 @@ func _ready() -> void:
 	column.add_child(kicker)
 	var hero_player := HeroPreview.new()
 	column.add_child(hero_player)
-	var title := label("NIGHTBALL\n2.0", 68)
+	var title := label("NIGHTBALL 2.0", 58)
+	var heavy := SystemFont.new()
+	heavy.font_names = PackedStringArray(["Noto Sans CJK JP","Noto Sans JP","sans-serif"])
+	heavy.font_weight = 800
+	title.add_theme_font_override("font",heavy)
 	title.modulate = Color("#b8ff83")
 	column.add_child(title)
-	column.add_child(label("CHIBI BASEBALL  /  0.4", 22))
+	column.add_child(label("CHIBI BASEBALL  /  0.4.1", 22))
 	var description := label("新しい球場で、野球を楽しもう。", 25)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(description)
@@ -60,7 +64,7 @@ func _ready() -> void:
 		continuation.text = "つづきから  /  %d回" % existing.inning
 	column.add_child(continuation)
 	column.add_child(make_button("打撃練習", practice))
-	column.add_child(label("v0.4.0-dev  /  Native Godot", 20))
+	column.add_child(label("v0.4.1-dev  /  Native Godot", 20))
 	confirm = ConfirmationDialog.new()
 	confirm.title = "新しく試合を始めますか？"
 	confirm.dialog_text = "中断した試合は上書きされます。"

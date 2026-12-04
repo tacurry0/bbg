@@ -153,9 +153,9 @@ func build_field() -> void:
 	add_child(audio)
 
 func reset_camera() -> void:
-	camera.position = Vector3(0.16, 1.57, -4.25)
-	camera.look_at(Vector3(0.10, 1.08, 7.5))
-	camera.fov = 47.0
+	camera.position = Vector3(0.26, 1.70, -5.65)
+	camera.look_at(Vector3(0.12, 1.14, 8.5))
+	camera.fov = 49.0
 	follow_ready = false
 	if is_instance_valid(catcher):
 		catcher.hide()
