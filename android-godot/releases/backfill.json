@@ -1,9 +1,8 @@
 {
-  "version": "0.21.0",
-  "sha": "13aa5e18b49095e4749177a30944459c1da1c0ee",
-  "build_run_id": 47444794893,
-  "parity_run_id": 47444794898,
-  "artifact_id": 15900137680,
-  "ui_run_id": 47444795014,
-  "release_id": 469827007
+  "version": "0.19.0",
+  "sha": "fc1eae053415805655c298efee2118989d822758",
+  "build_run_id": 47378794144,
+  "parity_run_id": 47378794228,
+  "artifact_id": 15863691397,
+  "ui_run_id": null
 }

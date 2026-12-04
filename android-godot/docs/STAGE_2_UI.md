@@ -51,3 +51,7 @@ push APK #47440766146、手動 APK #47441531725、UI quick #47440766245、core p
 - 検証対象 `13aa5e18b49095e4749177a30944459c1da1c0ee`。[全回帰・実描画・APK #47444794893](https://github.com/tacurry0/bbg/actions/runs/47444794893) 成功。[APK ZIP](https://github.com/tacurry0/bbg/actions/runs/47444794893/artifacts/15900137680)。
 - [UI quick #47444795014](https://github.com/tacurry0/bbg/actions/runs/47444795014) と [core9 #47444794898](https://github.com/tacurry0/bbg/actions/runs/47444794898) 成功。実画像は[比較6組](https://github.com/tacurry0/bbg/actions/runs/47444795014/artifacts/15900210743)と[Native試合15・メニュー15](https://github.com/tacurry0/bbg/actions/runs/47444794893/artifacts/15899586648)を取得して目視。3画面比でHUD、固定フッター、球場3D（台中・東京ドーム）、ホーム配色、オーダー、ベンチ/結果を確認。大きな配置崩れは見当たらないが、Webとの完全一致ではない。未移植モード・架空球団・守備割当等の既知差を維持。実機性能・タッチは未確認。
 - [Release #47444794909](https://github.com/tacurry0/bbg/actions/runs/47444794909) はAPK署名/バージョン検証成功、draft ID 469827007 作成後の一覧取得でStopIteration。既存draftをID指定で再利用し、API作成/添付/公開をIDベースに修正。成功済みartifactから再試行し、ゲームコード・バージョンは変更しない。公開と台帳追記は未確認。
+
+### v0.21.0 — Release公開成功
+
+[再実行 #47447504835](https://github.com/tacurry0/bbg/actions/runs/47447504835) 成功。既存draft ID 469827007を利用し、ZIP・SHA256添付、公開、台帳更新まで完了。`android-v0.21.0` はAPK生成コミット `13aa5e18b49095e4749177a30944459c1da1c0ee` を指す。 [Release](https://github.com/tacurry0/bbg/releases/tag/android-v0.21.0) / [latest](https://github.com/tacurry0/bbg/releases/latest)。初回作成はPOST応答のIDを使う実装に修正済み。v0.19.0の既存成功artifactから初回作成を再試行する。ゲームコード変更なし、v0.21.0実機受入待ち。

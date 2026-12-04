@@ -40,6 +40,8 @@
 
 v0.19.0: [遡及公開 #47442735239](https://github.com/tacurry0/bbg/actions/runs/47442735239) は既存artifact 15863691397取得・APK署名/バージョン検証に成功したが、Release作成POSTでHTTP 403（Contents: write指定済み）となり未公開。必要な場合はリポジトリ管理者が対象リポジトリへのContents: write / Actions: read権限を持つ正規の認証情報をActions secret `ANDROID_RELEASE_TOKEN` として設定する。トークンはチャットやソースに記載しない。権限付与は未実施。
 
+v0.21.0: [公開再実行 #47447504835](https://github.com/tacurry0/bbg/actions/runs/47447504835) 成功。[Release](https://github.com/tacurry0/bbg/releases/tag/android-v0.21.0) / [ZIP](https://github.com/tacurry0/bbg/releases/download/android-v0.21.0/NIGHTBALL-android-v0.21.0.zip)。draft ID 469827007から添付・公開・台帳pushに成功。タグはAPK生成コミット13aa5e1、latestもv0.21.0と確認。v0.19.0は成功run 47378794144 / 47378794228、期限内artifact 15863691397から初回作成分岐を再試行する。旧版のためmake_latest=false。結果未確認。
+
 ## 実機ブロッカー優先（2026-12-05）
 
 ユーザー実機報告の設定画面から戻れない問題、打撃時の速度・視認性問題を工程1より優先。v0.18.7で画面内スクロール＋固定保存/戻る/閉じる、Android Back、45%/65%/等速の打撃速度、到達予測/軌跡/視認性を修正。実機再確認用として例外的に軽量テスト＋APKのみを自動生成する。守備・打球物理と球速記録は維持。**2026-12-05: ユーザーがv0.18.7実機で設定から戻れること、打撃できることを確認し、2件を完了と指定。工程1再開。** 当該修正は維持する。
@@ -49,15 +51,15 @@ v0.19.0: [遡及公開 #47442735239](https://github.com/tacurry0/bbg/actions/run
 | 項目 | 現在 |
 |---|---|
 | 工程 | **2 / 8 — UI・画面構成** |
-| 次の作業 | **v0.21.0 実機受入とRelease公開の再試行（既存成功APKを利用、再ビルドなし）** |
-| 今回の作業 | v0.21.0 型推論修正後の全回帰・UI quick・core9・試合15/メニュー15実描画・APK成功。6画面比較と30枚のプレビューを目視。Release下書き作成後の一覧取得StopIterationを修正し、ID指定で再試行。 |
+| 次の作業 | **v0.21.0 実機受入（Release公開済み）。v0.19.0遡及公開で初回作成分岐を確認** |
+| 今回の作業 | v0.21.0全回帰・UI quick・core9・実描画・APK成功。Release ID方式への修正後、公開 #47447504835 成功。タグ・latest・ZIP SHA256・台帳を確認。v0.19.0既存成功APKで初回作成を再試行。 |
 | Android基準 | v0.19.0 / fc1eae053415805655c298efee2118989d822758 |
 | Web基準 | v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f |
 | 直近成功ビルド | [v0.21.0 Actions #47444794893](https://github.com/tacurry0/bbg/actions/runs/47444794893) / `13aa5e18b49095e4749177a30944459c1da1c0ee`（全回帰・実描画・APK成功） |
 | APK | [最新版 GitHub Releases](https://github.com/tacurry0/bbg/releases/latest) / [v0.21.0 ZIP](https://github.com/tacurry0/bbg/releases/download/android-v0.21.0/NIGHTBALL-android-v0.21.0.zip) |
 | 描画比較資料 | [core9](https://github.com/tacurry0/bbg/actions/runs/47444794898/artifacts/15900142490) / [UI比較6](https://github.com/tacurry0/bbg/actions/runs/47444795014/artifacts/15900210743) / [試合15・メニュー15](https://github.com/tacurry0/bbg/actions/runs/47444794893/artifacts/15899586648) / [工程2台帳](docs/STAGE_2_UI.md) |
 | 実機確認 | v0.18.7の設定/打撃2件はユーザー確認済み。工程1はユーザー完了指定。v0.21.0はCI成功、Android実機のタップ・画面比・性能・受入は未確認。 |
-| 未解決 | v0.21.0のパースエラーは修正後CI成功。Release #47444794909 は署名・バージョン確認とdraft作成成功後、一覧取得StopIterationで停止（draft ID 469827007、添付なし）。既存APKからID指定で再試行。v0.19.0はHTTP 403で未公開。手動守備位置/先攻後攻は工程3、実球団は工程6、未移植モードは工程8。 |
+| 未解決 | v0.21.0のパースエラーとRelease StopIterationは修正後成功。v0.21.0実機受入待ち。v0.19.0は過去HTTP 403、既存成功artifactで遡及公開を再試行中（latestを維持）。手動守備位置/先攻後攻は工程3、実球団は工程6、未移植モードは工程8。 |
 | 次工程への移行 | 工程2の実機受入またはユーザー完了指定を待つ。工程3は未着手。 |
 
 再開時は、まずこの表とチェックリスト、直近コミット、最新Actions結果を確認する。ユーザーが「続き」「次」と指示した場合、現在の工程内の未完了項目をまとめて進める。2026-12-04の追加指示により、1-01など個別項目ごとの細切れリリースではなく、原則1〜8の工程単位で作業する。変更のたびに再開位置を更新する。
