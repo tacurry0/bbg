@@ -271,6 +271,7 @@ func _physics_process(delta: float) -> void:
 			release_pitch()
 	var previous: String = sim.phase
 	sim.step(delta)
+	aim_pad.set_observed(Vector2(sim.position.x, sim.position.y), sim.phase == "pitch" and sim.position.z < 6.0)
 	ball.position = sim.position
 	if sim.phase == "hit" or previous == "hit":
 		var point := Vector3(sim.position.x, maxf(0.5, sim.position.y), sim.position.z)
