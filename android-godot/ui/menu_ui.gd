@@ -150,7 +150,7 @@ static func park_preview(data: Dictionary) -> TextureRect:
 	var view := TextureRect.new()
 	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var actual := data.get("radii") is Array and data["radii"].size()==97
+	var actual: bool = data.get("radii") is Array and data["radii"].size()==97
 	# A generic, explicitly labeled schematic replaces the portrait poster
 	# when source metadata is unavailable. Never infer real dimensions.
 	var key := str(data.get("id","generic")) if actual else "generic"

@@ -1,5 +1,6 @@
 extends SceneTree
 const Menu = preload("res://scenes/menu.gd")
+const MenuUI = preload("res://ui/menu_ui.gd")
 const Graphics = preload("res://visual/graphics_settings.gd")
 const Controls = preload("res://engine/control_settings.gd")
 const Clubs = preload("res://engine/clubs.gd")
@@ -139,9 +140,22 @@ func run() -> void:
 	check(extras.get_child_count()==9,"source extra modes visible")
 	for child in extras.get_children():
 		check(child.disabled and child.get_theme_stylebox("disabled") is StyleBoxFlat,"unported extra mode has readable disabled skin")
-	var schematic := menu.MenuUI.park_preview({})
-	check(schematic.texture.get_width()>schematic.texture.get_height(),"landscape schematic fallback")
+	var schematic: TextureRect = MenuUI.park_preview({})
+	check(schematic.texture!=null and schematic.texture.get_width()>schematic.texture.get_height(),"landscape schematic fallback")
+	var malformed: TextureRect = MenuUI.park_preview({"radii":"invalid"})
+	check(malformed.texture==schematic.texture,"invalid metadata uses generic schematic")
+	var samples: Array = []
+	samples.resize(97)
+	samples.fill(100.0)
+	samples[48] = 122.0
+	var source: TextureRect = MenuUI.park_preview({"id":"test-metadata","radii":samples})
+	check(source.texture!=null and source.texture.get_width()==360 and source.texture.get_height()==270 and source.texture!=schematic.texture,"source boundary creates landscape texture")
+	var cached: TextureRect = MenuUI.park_preview({"id":"test-metadata","radii":samples})
+	check(cached.texture==source.texture,"source texture cache")
 	schematic.free()
+	malformed.free()
+	source.free()
+	cached.free()
 	menu.react_momonga()
 	check(menu.momonga.texture!=menu.MOMONGA,"mascot reaction")
 	menu.free()

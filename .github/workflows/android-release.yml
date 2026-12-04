@@ -25,5 +25,5 @@ jobs:
         run: python3 -m py_compile android-godot/releases/publish.py
       - name: Verify successful milestone, publish ZIP and update ledger
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.ANDROID_RELEASE_TOKEN || github.token }}
         run: python3 android-godot/releases/publish.py

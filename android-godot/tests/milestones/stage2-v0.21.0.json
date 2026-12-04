@@ -10,5 +10,15 @@
     "generated venue menu previews",
     "APK",
     "device review"
-  ]
+  ],
+  "retry": {
+    "reason": "Explicit bool for menu_ui.gd actual; regression tests for valid and invalid park metadata",
+    "failed_runs": [
+      47440766146,
+      47441531725,
+      47440766245,
+      47440766155
+    ],
+    "source_commit": "e516911085bd4ee07ac046d6588d494a54088e59"
+  }
 }
