@@ -1,0 +1,119 @@
+extends RefCounted
+## Auto-defense prototype: positions and ball flight determine the outcome.
+## Rules remain in match_state. The renderer only reads positions.
+const STARTS: Array[Vector3] = [
+	Vector3(0, 0, 18.44), Vector3(-18, 0, 26), Vector3(18, 0, 26),
+	Vector3(-9, 0, 35), Vector3(9, 0, 35),
+	Vector3(-42, 0, 72), Vector3(0, 0, 86), Vector3(42, 0, 72)
+]
+const RUN_SPEED: float = 7.3
+const FIRST := Vector3(-19.4, 0, 19.4)
+var positions: Array[Vector3] = []
+var target: int = -1
+var elapsed: float = 0.0
+var possession: bool = false
+var holder: int = -1
+var throw_pos := Vector3.ZERO
+var throw_time: float = 0.0
+var throw_duration: float = 0.0
+var throw_origin := Vector3.ZERO
+var arrival: float = 0.0
+var outcome: String = ""
+var runner_progress: float = 0.0
+var extra_advance: bool = false
+var pickup_time: float = 0.0
+
+func reset() -> void:
+	positions.assign(STARTS)
+	target = -1
+	elapsed = 0.0
+	possession = false
+	holder = -1
+	throw_time = 0.0
+	throw_duration = 0.0
+	arrival = 0.0
+	outcome = ""
+	runner_progress = 0.0
+	extra_advance = false
+	pickup_time = 0.0
+
+func select(target_pos: Vector3) -> int:
+	var index := 0
+	var best := INF
+	for i in range(positions.size()):
+		var eta := positions[i].distance_to(target_pos) / (7.8 if i >= 5 else 7.1)
+		if eta < best:
+			best = eta
+			index = i
+	return index
+
+func predict_ground(ball) -> Vector3:
+	# Predict the interception point using the SAME integrator, not a preset
+	# fly-ball arc. Bounded prediction horizon keeps mobile CPU cost down.
+	var p: Vector3 = ball.position
+	var v: Vector3 = ball.velocity
+	if ball.landed:
+		return Vector3(p.x + v.x * 0.35, 0, p.z + v.z * 0.35)
+	for i in range(480):
+		v += ball.acceleration(v, ball.spin, ball.wind) * (1.0 / 60.0)
+		p += v * (1.0 / 60.0)
+		if p.y <= 0.8 or Vector2(p.x, p.z).length() > 110.0:
+			break
+	return Vector3(p.x, 0, p.z)
+
+var predicted := Vector3.ZERO
+var predict_timer: float = 0.0
+
+func update(ball, dt: float) -> String:
+	if not outcome.is_empty():
+		return outcome
+	elapsed += dt
+	runner_progress = minf(3.0, maxf(0.0, elapsed - 0.22) * RUN_SPEED / 27.44)
+	if possession:
+		throw_time += dt
+		var u := clampf((throw_time - 0.23) / maxf(throw_duration, 0.01), 0.0, 1.0)
+		throw_pos = throw_origin.lerp(FIRST + Vector3.UP * 0.9, u) + Vector3.UP * sin(u * PI) * 1.2
+		if u >= 1.0:
+			arrival = elapsed
+			var first_time := 0.22 + 27.44 / RUN_SPEED
+			if arrival + 0.04 < first_time:
+				outcome = "OUT"
+			else:
+				var secured_time := pickup_time
+				outcome = "TRIPLE" if secured_time > 10.8 else ("DOUBLE" if secured_time > 6.6 else "SINGLE")
+				extra_advance = secured_time > 5.2
+		return outcome
+	if ball.result == "OVER FENCE":
+		outcome = "HR"
+		return outcome
+	if ball.result == "FOUL":
+		outcome = "FOUL"
+		return outcome
+	predict_timer -= dt
+	if predict_timer <= 0.0 or target < 0:
+		predict_timer = 0.16
+		predicted = predict_ground(ball)
+		target = select(predicted)
+	# First baseman covers first; if he fields it another infielder covers.
+	var cover := 2 if target == 1 else 1
+	positions[cover] = positions[cover].move_toward(FIRST, 7.1 * dt)
+	if elapsed >= 0.18:
+		var pursuit := Vector3(ball.position.x, 0, ball.position.z) if ball.landed else predicted
+		positions[target] = positions[target].move_toward(pursuit, (7.8 if target >= 5 else 7.1) * dt)
+	var ground := Vector3(ball.position.x, 0, ball.position.z)
+	var gap := positions[target].distance_to(ground)
+	var fair: bool = ground.z >= absf(ground.x)
+	if fair and not ball.landed and ball.velocity.y < 0 and ball.position.y >= 0.07 and ball.position.y <= 2.12 and gap <= 1.05:
+		outcome = "OUT"
+		holder = target
+		return outcome
+	if fair and (ball.landed or ball.phase == "done") and gap <= 0.95 and ball.position.y <= 1.25:
+		possession = true
+		holder = target
+		pickup_time = elapsed
+		throw_origin = positions[target] + Vector3.UP * 0.95
+		throw_pos = throw_origin
+		throw_duration = maxf(0.12, throw_origin.distance_to(FIRST) / 32.0)
+	if elapsed >= 18.0 and not possession:
+		outcome = "TRIPLE" if fair else "FOUL"
+	return outcome
