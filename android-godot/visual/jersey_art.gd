@@ -3,6 +3,7 @@ extends RefCounted
 ## Original GLB has no texture UVs. No label planes protruding through clothing.
 static var uv_cache: Dictionary = {}
 static var textures: Dictionary = {}
+static var pants_textures: Dictionary = {}
 const GLYPHS := {
 	"0":["01110","11011","11011","11011","11011","11011","01110"],
 	"1":["00100","01100","00100","00100","00100","00100","01110"],
@@ -124,7 +125,14 @@ const WORD_PATHS := {
 	"L":"M5 4 V34 H25","M":"M4 34 V4 L15 20 L26 4 V34",
 	"N":"M5 34 V4 L25 34 V4","O":"M15 4 Q4 4 4 19 Q4 34 15 34 Q26 34 26 19 Q26 4 15 4 Z",
 	"R":"M5 34 V4 H17 Q27 4 26 13 Q26 21 5 20 M16 20 L27 34",
-	"T":"M3 4 H27 M15 4 V34","W":"M2 4 L8 34 L15 16 L22 34 L28 4","X":"M4 4 L26 34 M26 4 L4 34"
+	"T":"M3 4 H27 M15 4 V34","W":"M2 4 L8 34 L15 16 L22 34 L28 4","X":"M4 4 L26 34 M26 4 L4 34",
+	"B":"M5 34 V4 H16 Q27 4 25 13 Q24 18 5 18 H17 Q28 18 26 27 Q25 34 5 34",
+	"D":"M5 34 V4 H14 Q27 4 27 19 Q27 34 14 34 Z","E":"M26 4 H5 V34 H26 M5 19 H22",
+	"J":"M25 4 V25 Q25 35 15 35 Q5 35 4 26","K":"M5 4 V34 M25 4 L5 20 L27 34",
+	"P":"M5 34 V4 H16 Q27 4 27 13 Q27 22 5 22","Q":"M15 4 Q4 4 4 19 Q4 34 15 34 Q26 34 26 19 Q26 4 15 4 Z M19 25 L29 36",
+	"S":"M26 8 Q8 -3 5 12 Q4 19 15 19 Q29 19 25 29 Q20 40 4 31",
+	"U":"M5 4 V24 Q5 35 15 35 Q25 35 25 24 V4","V":"M4 4 L15 34 L26 4",
+	"Y":"M4 4 L15 19 L26 4 M15 19 V34","Z":"M4 4 H26 L4 34 H26"
 }
 
 static func word_art(value: String,fill: Color,outline: Color) -> Image:
@@ -150,7 +158,9 @@ static func texture(kit: Dictionary,no: int) -> Texture2D:
 	var shirt: Color = kit["shirt"]
 	var trim: Color = kit["trim"]
 	var letters: Color = kit["letters"]
-	var outline := shirt.darkened(0.35) if letters.get_luminance()>0.5 else shirt.lightened(0.6)
+	var outline: Color = kit.get("outline",shirt.darkened(0.35) if letters.get_luminance()>0.5 else shirt.lightened(0.6))
+	var number_color: Color = kit.get("number",letters)
+	var stripe: Color = kit.get("stripe",shirt.darkened(.19))
 	image.fill(shirt)
 	# Low-contrast fabric weave and shaded hems instead of a flat block of color.
 	for x in range(3,512,7):
@@ -161,7 +171,17 @@ static func texture(kit: Dictionary,no: int) -> Texture2D:
 			rect(image,0,y,512,1,shirt.darkened(maxf(0.0,shade)))
 	if kit.get("pattern") in ["stripe","pinstripe"]:
 		for x in range(0,512,16):
-			rect(image,x,0,2,256,shirt.darkened(0.19))
+			rect(image,x,0,2,256,shirt.lerp(stripe,.83))
+	if kit.get("pattern") in ["contrast","panel"]:
+		for y in range(256):
+			var half_width := roundi(lerpf(35,19,float(y)/255.0))
+			for x in [128,384]:
+				rect(image,x-half_width,y,2*half_width,1,trim)
+	if kit.get("pattern")=="chevron":
+		for y in range(-22,256,34):
+			for x in [105,407]:
+				for dx in range(-38,39):
+					rect(image,x+dx,y+roundi(absf(float(dx))*.47),1,7,shirt.lerp(Color("#59bdf5"),.38))
 	for x in [124,380]:
 		rect(image,x,0,4,256,shirt.darkened(0.10))
 	rect(image,0,0,512,10,trim)
@@ -175,13 +195,19 @@ static func texture(kit: Dictionary,no: int) -> Texture2D:
 		rect(image,254,y,5,5,shirt.lightened(0.42))
 	var word := word_art(str(kit.get("wordmark",kit["short"])).to_upper(),letters,outline)
 	if not word.is_empty():
-		image.blend_rect(word,Rect2i(Vector2i.ZERO,word.get_size()),Vector2i(256-word.get_width()/2,61))
+		if word.get_width()>148:
+			word.resize(148,word.get_height(),Image.INTERPOLATE_LANCZOS)
+		image.blend_rect(word,Rect2i(Vector2i.ZERO,word.get_size()),Vector2i(256-word.get_width()/2,71))
 	else:
 		glyphs(image,str(kit["short"]).to_upper(),256,64,5,letters,outline)
-	var front := number_art(str(no),39,letters,outline)
-	if not front.is_empty():
-		image.blend_rect(front,Rect2i(Vector2i.ZERO,front.get_size()),Vector2i(285-front.get_width()/2,144))
-	var back := number_art(str(no),116,letters,outline)
+	var front := number_art(str(no),39,number_color,outline)
+	if bool(kit.get("frontNumber",true)) and not front.is_empty():
+		if front.get_width()>36:
+			front.resize(36,39,Image.INTERPOLATE_LANCZOS)
+		image.blend_rect(front,Rect2i(Vector2i.ZERO,front.get_size()),Vector2i(291-front.get_width()/2,138))
+	var back := number_art(str(no),116,number_color,outline)
+	if not back.is_empty() and back.get_width()>115:
+		back.resize(115,116,Image.INTERPOLATE_LANCZOS)
 	if not back.is_empty():
 		var middle := back.get_width()/2
 		image.blend_rect(back,Rect2i(middle,0,back.get_width()-middle,back.get_height()),Vector2i(0,68))
@@ -192,3 +218,21 @@ static func texture(kit: Dictionary,no: int) -> Texture2D:
 		textures.erase(textures.keys()[0])
 	textures[key] = tex
 	return tex
+
+
+static func pants_texture(kit: Dictionary) -> Texture2D:
+	var pants: Color = kit.get("pants",Color("#f4f1e7"))
+	var stripe: Color = kit.get("stripe",pants)
+	var key := str(pants)+":"+str(stripe)
+	if pants_textures.has(key):
+		return pants_textures[key]
+	var img := Image.create(128,32,false,Image.FORMAT_RGBA8)
+	img.fill(pants)
+	for x in [32,96]:
+		img.fill_rect(Rect2i(x,0,3,32),stripe)
+	img.generate_mipmaps()
+	var texture := ImageTexture.create_from_image(img)
+	if pants_textures.size()>=32:
+		pants_textures.erase(pants_textures.keys()[0])
+	pants_textures[key] = texture
+	return texture

@@ -1,26 +1,38 @@
 extends RefCounted
-## Port of Web uniform-render.js crown / visor profiles, normalized to the
-## existing Godot head size. Cached meshes shared by all athletes.
+## Original Web uniform-render.js cap/visor and stadium3d.js helmet profiles.
+## Coordinates are in the original head space; cached by mesh type.
 static var cache: Dictionary = {}
 
-static func crown_edge(angle: float, helmet: bool) -> float:
-	if not helmet:
-		return 0.145
-	# The old straight lower edge at -.075 ran across both eyes.
-	# Raised forehead, smoothly descending sides and a longer back shell.
-	return lerpf(-0.085,0.158,smoothstep(0.0,0.84,maxf(0.0,cos(angle))))
+const CAP_PROFILE := [Vector2(.416,.12),Vector2(.427,.155),Vector2(.416,.23),Vector2(.382,.31),Vector2(.30,.385),Vector2(.16,.425),Vector2(0,.43)]
 
 static func crown_point(angle: float, progress: float, helmet: bool) -> Vector3:
-	var latitude := lerpf(acos(crown_edge(angle,helmet)/0.510),0.002,progress)
-	var radius := maxf(0.001,sin(latitude)*0.542)
-	return Vector3(radius*sin(angle),cos(latitude)*0.510,radius*cos(angle)*0.94)
+	if helmet:
+		var theta := lerpf(PI*.56,0.001,progress)
+		var radius := .448*sin(theta)
+		return Vector3(radius*sin(angle),.045+.448*cos(theta),radius*cos(angle))
+	var f := clampf(progress,0.0,1.0)*float(CAP_PROFILE.size()-1)
+	var index := mini(CAP_PROFILE.size()-2,floori(f))
+	var profile: Vector2 = CAP_PROFILE[index].lerp(CAP_PROFILE[index+1],f-float(index))
+	return Vector3(maxf(.0001,profile.x)*sin(angle),profile.y,maxf(.0001,profile.x)*cos(angle)*.95)
 
-static func crown_normal(p: Vector3) -> Vector3:
-	return Vector3(p.x/(0.542*0.542),p.y/(0.510*0.510),p.z/(0.542*0.94*0.542*0.94)).normalized()
+static func crown_normal(p: Vector3, helmet: bool) -> Vector3:
+	if helmet:
+		return (p-Vector3(0,.045,0)).normalized()
+	var r := Vector2(p.x,p.z/.95).length()
+	if p.y>=.429:
+		return Vector3.UP
+	var slope := 0.0
+	for i in range(CAP_PROFILE.size()-1):
+		var a: Vector2 = CAP_PROFILE[i]
+		var b: Vector2 = CAP_PROFILE[i+1]
+		if p.y<=b.y+.0001:
+			slope = (a.x-b.x)/(b.y-a.y)
+			break
+	return Vector3(p.x/maxf(.0001,r),slope,p.z/maxf(.0001,r)/(.95*.95)).normalized()
 
-static func smooth_tri(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3) -> void:
+static func smooth_tri(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,helmet: bool) -> void:
 	for p in [a,b,c]:
-		st.set_normal(crown_normal(p))
+		st.set_normal(crown_normal(p,helmet))
 		st.add_vertex(p)
 
 static func crown(helmet: bool) -> ArrayMesh:
@@ -37,8 +49,8 @@ static func crown(helmet: bool) -> ArrayMesh:
 			var q := crown_point(b,float(i)/24.0,helmet)
 			var r := crown_point(a,float(i+1)/24.0,helmet)
 			var s := crown_point(b,float(i+1)/24.0,helmet)
-			smooth_tri(st,p,r,q)
-			smooth_tri(st,q,r,s)
+			smooth_tri(st,p,r,q,helmet)
+			smooth_tri(st,q,r,s,helmet)
 	# A narrow inward bevel closes the edge without obstructing the face.
 	for j in range(64):
 		var a := TAU*float(j)/64.0
@@ -63,11 +75,11 @@ static func tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 static func visor_point(angle: float, edge: bool, bottom: bool, helmet: bool) -> Vector3:
 	var c := cos(angle)
 	var s := sin(angle)
-	var r := 0.457
+	var r := .355
 	if edge:
-		r = (0.43+(0.145 if helmet else 0.185)*pow(c,0.7))*1.12
-	var y := 0.171-0.027*(r-0.457)/0.29-0.028*s*s
-	return Vector3(r*s,y-(0.016 if bottom else 0.0),r*c)
+		r = .43+(.15 if helmet else .23)*pow(c,.7)
+	var y := .137-.035*(r-.355)/.31-.04*s*s
+	return Vector3(r*s,y-(.014 if bottom else 0.0),r*c)
 
 static func visor(helmet: bool) -> ArrayMesh:
 	var key := "helmet_visor" if helmet else "cap_visor"

@@ -5,6 +5,7 @@ const Graphics = preload("res://visual/graphics_settings.gd")
 const Athlete = preload("res://visual/athlete.gd")
 const Stadium = preload("res://visual/stadium.gd")
 const Sim = preload("res://engine/ball_sim.gd")
+const ClassicShapes = preload("res://visual/classic_shapes.gd")
 var failed := false
 
 func _initialize() -> void:
@@ -29,6 +30,10 @@ func run() -> void:
 		var center := Catalog.map_point(Vector3(0,3.8,110),data)
 		check(absf(center.z-float(data["radii"][48]))<.01 and absf(center.y-float(data["heights"][48]))<.01,"visual center-field fence mapping "+Catalog.id(i))
 		check(Catalog.map_point(Sim.RELEASE,data).is_equal_approx(Sim.RELEASE),"release coordinate unaffected "+Catalog.id(i))
+	var cap := ClassicShapes.crown(false).get_aabb()
+	var helmet := ClassicShapes.crown(true).get_aabb()
+	check(absf(cap.size.x-.854)<.02 and absf(cap.end.y-.43)<.01,"source cap lathe bounds")
+	check(absf(helmet.size.x-.896)<.02 and absf(helmet.end.y-.493)<.01,"source helmet bounds")
 	for role in ["pitcher","batter"]:
 		var actor := Athlete.new()
 		root.add_child(actor)
@@ -38,6 +43,10 @@ func run() -> void:
 		if role=="pitcher":
 			actor.pose("throw",0.0)
 		var old := actor.release_point()
+		actor.set_kit({"shirt":Color.RED,"trim":Color.WHITE,"letters":Color.WHITE,"short":"DRAGONS","mark":"W","cap":Color.BLUE,"helmet":Color.RED,"visor":Color.GREEN,"pants":Color.WHITE,"stripe":Color.RED,"socks":Color.BLUE,"number":Color.WHITE,"outline":Color.BLACK,"pattern":"pinstripe","frontNumber":true})
+		check(actor.visor_material.albedo_color==Color.GREEN and actor.socks_material.albedo_color==Color.BLUE,"separate kit materials "+role)
+		check(actor.leg_material.albedo_texture!=null,"pants texture "+role)
+		check(actor.release_point().distance_to(old)<.001,"kit does not change release "+role)
 		for kind in Mascots.KINDS:
 			if not ResourceLoader.exists(Mascots.model_path(kind,role),"PackedScene"):
 				check(not required,"missing mascot "+kind+" "+role)
