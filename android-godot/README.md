@@ -115,3 +115,10 @@ Six original fictional clubs, home/away kits, cap marks, chest lettering, pinstr
 - Fix foreground framing for both batting hands and tall screens; hide the catcher from the classic pitch camera, leaving the physical engine and input projection unchanged. Reduce batter display scale and align chalk boxes.
 - Replace malformed nine-slice pill geometry with aspect-correct cached SVG skins, improve player card gradients and speed plate. Round character shoulders, elbows and knees, cover head intersections with properly fitted cap/helmet shells, smooth shoes and replace blocky jersey numbers with vector numerals.
 - Reduce pixelated turf/dirt noise, soften lighting/shadows, add scoreboard trim. Add tall-phone batting/pitching captures and framing/visibility smoke checks. Real stadium/kit parity and Android device performance still need verification.
+
+## 0.10.0 / CLASSIC CLUBHOUSE & BROADCAST
+
+- Native blue broadcast home with original logo and clubhouse-v18 key art, grouped match setup, training/roster/LAB cards and vertical scrolling. The hero is original static artwork rather than a live 3D preview. All previous menu actions remain available.
+- Current-appearance pitch chart uses up to 12 contiguous committed pitches; green/yellow/orange markers for ball/strike/foul, hollow circles for projected locations. No fabricated history or rule changes.
+- Inning break and final panels display real inning scores, totals, hits/errors, next batter, continue/home actions; replay hides the panel. Existing half_wait, saves and physics are retained.
+- Separate status and defense controls, adjust call banner and lower buttons, refine eyes/cheeks/helmet material and batter/pitcher result expressions. Add smoke tests and a break screenshot. Android device performance, touch feel and exact Web v323 parity remain unverified. Debug signing behavior is unchanged.

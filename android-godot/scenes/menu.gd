@@ -2,7 +2,9 @@ extends Control
 const MatchSave = preload("res://engine/match_save.gd")
 const MatchState = preload("res://engine/match_state.gd")
 const VisualTheme = preload("res://ui/visual_theme.gd")
-const HeroPreview = preload("res://visual/hero_preview.gd")
+const Broadcast = preload("res://ui/broadcast_style.gd")
+var home_scroll: ScrollContainer
+var hero_art: TextureRect
 const Intelligence = preload("res://engine/match_intelligence.gd")
 const ControlSettings = preload("res://engine/control_settings.gd")
 const GraphicsSettings = preload("res://visual/graphics_settings.gd")
@@ -30,97 +32,147 @@ func _ready() -> void:
 	existing = MatchSave.load_match()
 	theme = VisualTheme.make()
 	var background := ColorRect.new()
-	background.color = Color("#081b27")
+	background.color = Color("#0879b9")
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var hero := TextureRect.new()
-	hero.texture = preload("res://assets/menu_field.svg")
-	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(hero)
-	hero.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var header := PanelContainer.new()
+	header.add_theme_stylebox_override("panel",Broadcast.gloss("header",Vector2(720,86)))
+	add_child(header)
+	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	header.offset_bottom = 86
+	var brand_row := HBoxContainer.new()
+	header.add_child(brand_row)
+	var brand := TextureRect.new()
+	brand.texture = preload("res://assets/nightball-logo.png")
+	brand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	brand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	brand.custom_minimum_size = Vector2(250,64)
+	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	brand_row.add_child(brand)
+	brand_row.add_child(label("2.0  /  ANDROID",22))
+	home_scroll = ScrollContainer.new()
+	add_child(home_scroll)
+	home_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	home_scroll.offset_top = 86
+	home_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var margin := MarginContainer.new()
-	add_child(margin)
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 32)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["left","right","top","bottom"]:
+		margin.add_theme_constant_override("margin_"+side,18)
+	home_scroll.add_child(margin)
 	var column := VBoxContainer.new()
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 10)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation",14)
 	margin.add_child(column)
-	var kicker := label("NIGHT PARK  /  ANDROID EDITION", 22)
-	kicker.modulate = Color("#a8c7d9")
-	column.add_child(kicker)
-	var hero_player := HeroPreview.new()
-	column.add_child(hero_player)
-	var title := label("NIGHTBALL 2.0", 58)
-	var heavy := SystemFont.new()
-	heavy.font_names = PackedStringArray(["Noto Sans CJK JP","Noto Sans JP","sans-serif"])
-	heavy.font_weight = 800
-	title.add_theme_font_override("font",heavy)
-	title.modulate = Color("#b8ff83")
-	column.add_child(title)
-	column.add_child(label("VISUAL POLISH  /  0.9.2", 22))
-	var description := label("配球を読み、継投で守り、データで強くなる。", 24)
-	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(description)
+	var hero_frame := PanelContainer.new()
+	hero_frame.add_theme_stylebox_override("panel",VisualTheme.style(Color("#052647"),Color("#9feeff"),16,4))
+	column.add_child(hero_frame)
+	var hero := Control.new()
+	hero.custom_minimum_size.y = 276
+	hero.clip_contents = true
+	hero_frame.add_child(hero)
+	hero_art = TextureRect.new()
+	hero_art.texture = preload("res://assets/clubhouse-v18.webp")
+	hero_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hero_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	hero_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero.add_child(hero_art)
+	hero_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var hero_title := label("PLAY\nBASEBALL",42)
+	hero_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	hero_title.add_theme_font_override("font",Broadcast.font())
+	hero_title.add_theme_color_override("font_outline_color",Color("#031b35"))
+	hero_title.add_theme_constant_override("outline_size",7)
+	hero_title.position = Vector2(20,58)
+	hero.add_child(hero_title)
+	var hero_caption := label("CLASSIC BROADCAST",19)
+	hero_caption.modulate = Color("#b7edff")
+	hero_caption.position = Vector2(20,18)
+	hero.add_child(hero_caption)
+	var hero_version := label("v0.10.0  /  NATIVE",20)
+	hero_version.position = Vector2(20,220)
+	hero.add_child(hero_version)
+	var match_body := section(column,"PLAY  /  対CPU戦")
 	var options := HBoxContainer.new()
-	column.add_child(options)
+	match_body.add_child(options)
 	length = OptionButton.new()
 	length.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for n in [3, 5, 9]:
-		length.add_item("%d回制" % n, n)
+	for n in [3,5,9]:
+		length.add_item("%d回制" % n,n)
 	length.select(2)
-	length.custom_minimum_size.y = 72
-	length.add_theme_font_size_override("font_size", 28)
+	length.custom_minimum_size.y = 64
+	length.add_theme_font_size_override("font_size",26)
 	options.add_child(length)
 	difficulty = OptionButton.new()
 	for i in range(Intelligence.DIFFICULTY.size()):
-		difficulty.add_item(Intelligence.DIFFICULTY[i], i)
+		difficulty.add_item(Intelligence.DIFFICULTY[i],i)
 	difficulty.select(existing.difficulty if existing != null else 1)
 	difficulty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	difficulty.custom_minimum_size.y = 72
-	difficulty.add_theme_font_size_override("font_size", 25)
+	difficulty.custom_minimum_size.y = 64
+	difficulty.add_theme_font_size_override("font_size",25)
 	options.add_child(difficulty)
 	var teams := HBoxContainer.new()
-	column.add_child(teams)
+	match_body.add_child(teams)
 	away_club = club_selector("YOU",1)
 	home_club = club_selector("CPU",0)
 	teams.add_child(away_club)
 	teams.add_child(home_club)
 	away_club.item_selected.connect(func(_i: int): avoid_duplicate(away_club,home_club))
 	home_club.item_selected.connect(func(_i: int): avoid_duplicate(home_club,away_club))
-	var play := make_button("対CPU戦を開始", new_match)
-	VisualTheme.primary(play)
-	column.add_child(play)
-	continuation = make_button("つづきから", resume_match)
+	var play := Button.new()
+	play.text = "対CPU戦を開始"
+	play.pressed.connect(new_match)
+	play.add_theme_font_override("font",Broadcast.font())
+	play.custom_minimum_size.y = 84
+	play.add_theme_font_size_override("font_size",34)
+	play.add_theme_stylebox_override("normal",VisualTheme.style(Color("#ffda53"),Color("#fff4b1"),16))
+	play.add_theme_stylebox_override("hover",VisualTheme.style(Color("#fff19a"),Color.WHITE,16))
+	play.add_theme_stylebox_override("pressed",VisualTheme.style(Color("#d5a829"),Color("#fff4b1"),16))
+	play.add_theme_color_override("font_color",Broadcast.NAVY)
+	play.add_theme_color_override("font_hover_color",Broadcast.NAVY)
+	match_body.add_child(play)
+	continuation = make_button("つづきから",resume_match)
 	continuation.disabled = existing == null or existing.finished
 	if not continuation.disabled:
-		continuation.text = "つづきから  /  %d回" % existing.inning
-	column.add_child(continuation)
+		continuation.text = "つづきから  /  %d回  %d - %d" % [existing.inning,existing.scores[0],existing.scores[1]]
+	match_body.add_child(continuation)
+	var tools_body := section(column,"CLUBHOUSE  /  練習・データ")
 	var training := HBoxContainer.new()
-	column.add_child(training)
+	tools_body.add_child(training)
 	for b in [make_button("打撃練習",practice),make_button("選手・オーダー",open_roster)]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size",25)
 		training.add_child(b)
-	column.add_child(make_button("NIGHTBALL LAB  /  試合分析", open_lab))
+	tools_body.add_child(make_button("NIGHTBALL LAB  /  試合分析",open_lab))
 	var settings := HBoxContainer.new()
 	column.add_child(settings)
-	var controls := make_button("操作設定",open_control_settings)
-	var graphics := make_button("画質・球場",open_graphics_settings)
-	for b in [controls,graphics]:
+	for b in [make_button("操作設定",open_control_settings),make_button("画質・球場",open_graphics_settings)]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size",25)
 		settings.add_child(b)
-	column.add_child(label("v0.9.2  /  Native Godot", 20))
+	var footer := label("NIGHTBALL 2.0   /   GODOT 4.6",19)
+	footer.modulate = Color("#d3f6ff")
+	column.add_child(footer)
 	confirm = ConfirmationDialog.new()
 	confirm.title = "新しく試合を始めますか？"
 	confirm.dialog_text = "中断した試合は上書きされます。"
 	confirm.confirmed.connect(begin_match)
 	add_child(confirm)
+
+func section(parent: VBoxContainer,title: String) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel",VisualTheme.style(Color("#07375f"),Color("#9aebff"),17,12))
+	parent.add_child(panel)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation",9)
+	panel.add_child(body)
+	var heading := label(title,24)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	heading.modulate = Color("#a9eaff")
+	heading.add_theme_font_override("font",Broadcast.font())
+	body.add_child(heading)
+	return body
 
 func label(value: String, font_size: int) -> Label:
 	var l := Label.new()
@@ -135,6 +187,7 @@ func make_button(value: String, action: Callable) -> Button:
 	b.custom_minimum_size.y = 68
 	b.add_theme_font_size_override("font_size", 30)
 	b.pressed.connect(action)
+	Broadcast.button(b,false)
 	return b
 
 func new_match() -> void:

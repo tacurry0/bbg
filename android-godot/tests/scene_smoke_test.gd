@@ -161,6 +161,7 @@ func run() -> void:
 					break
 			check(scene.state.pitches == 1 and not scene.pitch_pending, "match commits one pitch")
 			check(scene.state.pitch_log.size() == 1, "one actual pitch recorded")
+			check(scene.atbat_chart.rows.size() == (1 if scene.state.last_event in ["BALL","STRIKE","FOUL"] else 0),"at-bat chart uses committed current appearance only")
 			var saved: Dictionary = scene.state.snapshot()
 			scene.toggle_replay()
 			for i in range(600):
@@ -213,10 +214,20 @@ func run() -> void:
 			scene.pitcher.pose("throw",0.0)
 			check(left_release.distance_to(scene.pitcher.release_point()) < 0.001,"left delivery continuity")
 			check(scene.current_repertoire == Rosters.pitches(scene.active_pitcher),"active repertoire reflects player")
+			scene.state = State.new(3,3)
+			for i in range(3):
+				scene.state.apply("OUT")
+			scene.half_wait = true
+			scene.refresh()
+			check(scene.break_panel.visible and not scene.atbat_chart.visible and scene.inning_board.cells[1][1]=="0","native inning break and live score")
+			var break_state: Dictionary = scene.state.snapshot()
+			scene.on_board_action()
+			check(not scene.half_wait and not scene.break_panel.visible and scene.state.snapshot()==break_state,"break continues without committing a pitch")
 		elif path.ends_with("lab.tscn"):
 			check(is_instance_valid(scene.side_select) and is_instance_valid(scene.kind_select) and scene.content.get_child_count() > 0, "LAB renders saved data")
 		else:
 			check(is_instance_valid(scene.length) and is_instance_valid(scene.difficulty), "menu ready")
+			check(is_instance_valid(scene.home_scroll) and scene.hero_art.texture != null,"scrollable native home with original key art")
 			scene.sync_roster_draft()
 			check(scene.draft_batting[0].size()==9 and scene.draft_pitching[1].size()==3,"pregame order ready")
 		root.remove_child(scene)

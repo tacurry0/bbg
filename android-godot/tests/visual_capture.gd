@@ -8,7 +8,7 @@ var errors: int = 0
 func _initialize() -> void:
 	call_deferred("run")
 
-func capture(scene_path: String, file_name: String, portrait: bool = false, defense: bool = false, park: int = 0, pose_name: String = "", pose_t: float = 0.0) -> void:
+func capture(scene_path: String, file_name: String, portrait: bool = false, defense: bool = false, park: int = 0, pose_name: String = "", pose_t: float = 0.0, break_view: bool = false) -> void:
 	Graphics.override_options = {"park":park,"quality":1,"lighting":0,"fps":60}
 	var packed := load(scene_path) as PackedScene
 	if packed == null:
@@ -25,6 +25,8 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 			if defense:
 				for i in range(3):
 					scene.state.apply("OUT")
+			if scene_path.ends_with("match.tscn"):
+				scene.half_wait = break_view
 			scene.reset_field()
 			scene.refresh()
 	for i in range(7):
@@ -72,6 +74,7 @@ func run() -> void:
 	await capture("res://scenes/practice.tscn","character.png",true)
 	await capture("res://scenes/match.tscn","match.png")
 	await capture("res://scenes/match.tscn","pitching.png",false,true)
+	await capture("res://scenes/match.tscn","inning-break.png",false,true,0,"",0.0,true)
 	await capture("res://scenes/match.tscn","dome-pitching.png",false,true,2)
 	await capture("res://scenes/match.tscn","dome-batting.png",false,false,2)
 	await capture("res://scenes/practice.tscn","intercontinental.png",false,false,1)

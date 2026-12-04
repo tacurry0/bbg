@@ -30,7 +30,14 @@ var cpu_will_swing: bool = false
 var cpu_aim := Vector2.ZERO
 var cpu_swing_z: float = 0.0
 var role_label: Label
-var line_label: Label
+const InningBoard = preload("res://ui/inning_board.gd")
+const AtBatChart = preload("res://ui/atbat_chart.gd")
+var inning_board: InningBoard
+var atbat_chart: AtBatChart
+var break_panel: PanelContainer
+var break_title: Label
+var break_next: Label
+var break_action: Button
 var runner_model: Node3D
 var base_models: Array[Node3D] = []
 var save_failed: bool = false
@@ -107,9 +114,38 @@ func build_ui() -> void:
 	BroadcastStyle.place(auto_defense_button,hud_root,Vector2(1,0),Rect2(-229,291,213,60))
 	block_controls.append(auto_defense_button)
 	auto_defense_button.toggled.connect(set_auto_defense)
-	line_label = hud_label("",22)
-	line_label.hide()
-	BroadcastStyle.place(line_label,hud_root,Vector2(0.5,0.5),Rect2(-340,-90,680,180))
+	atbat_chart = AtBatChart.new()
+	BroadcastStyle.place(atbat_chart,hud_root,Vector2(1,0),Rect2(-172,382,156,164))
+	break_panel = PanelContainer.new()
+	break_panel.add_theme_stylebox_override("panel",BroadcastStyle.box(Color("#061d3df8"),BroadcastStyle.LIGHT,20,14))
+	BroadcastStyle.place(break_panel,hud_root,Vector2(0.5,0.5),Rect2(-330,-194,660,388))
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation",12)
+	break_panel.add_child(body)
+	break_title = hud_label("",34,BroadcastStyle.YELLOW)
+	body.add_child(break_title)
+	inning_board = InningBoard.new()
+	body.add_child(inning_board)
+	break_next = hud_label("",25,BroadcastStyle.LIGHT)
+	break_next.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(break_next)
+	break_action = small_button("PLAY",70,29)
+	break_action.pressed.connect(on_board_action)
+	body.add_child(break_action)
+	break_panel.hide()
+	block_controls.append(break_panel)
+	status.anchor_left = 0.0
+	status.anchor_right = 0.0
+	status.offset_left = 16
+	status.offset_right = 478
+	feedback.anchor_left = 0.0
+	feedback.anchor_right = 0.0
+	feedback.offset_left = 16
+	feedback.offset_right = 478
+	status.add_theme_font_size_override("font_size",22)
+	feedback.add_theme_font_size_override("font_size",18)
+	pitch_grid.offset_top = 382
+	pitch_grid.offset_bottom = 790
 
 func reset_field() -> void:
 	field.reset()
@@ -301,7 +337,16 @@ func finish_pitch(event: String) -> void:
 		feedback.text = "%s  %.0f km/h" % [str(PITCH_NAMES.get(sim.pitch_name,sim.pitch_name)),sim.pitch_kmh] if sim.miss_reason.is_empty() else feedback.text
 	save_failed = not MatchSave.save(state)
 	status.text = VisualTheme.event_text(state.last_event)
-	flash(VisualTheme.event_text(state.last_event), state.last_event in ["HR", "DOUBLE", "TRIPLE", "SINGLE"])
+	var call_text := VisualTheme.event_text(state.last_event)
+	if state.last_event == "HR" and sim.distance>0.0:
+		call_text += "  %.1f m" % sim.distance
+	if state.last_event in ["HR","DOUBLE","TRIPLE","SINGLE"]:
+		(batter_model as Athlete).face("happy")
+		(pitcher as Athlete).face("surprise")
+	elif state.last_event == "STRIKEOUT":
+		(batter_model as Athlete).face("surprise")
+		(pitcher as Athlete).face("happy")
+	flash(call_text,state.last_event in ["HR","DOUBLE","TRIPLE","SINGLE"])
 	if state.last_event == "HR" or state.last_scored > 0:
 		audio.cue("cheer")
 	if state.last_scored > 0:
@@ -322,27 +367,42 @@ func called_pitch() -> String:
 	return "STRIKE" if sim.crossed_plate and absf(p.x) <= 0.216 + BallSim.RADIUS and p.y >= 0.50 - BallSim.RADIUS and p.y <= 1.38 + BallSim.RADIUS else "BALL"
 
 func show_final() -> void:
-	if state.scores[0] == state.scores[1]:
-		status.text = "試合終了  /  引き分け"
-	else:
-		status.text = "試合終了  /  " + ("勝利！" if state.scores[user_side] > state.scores[1 - user_side] else "敗戦")
+	status.text = final_title()
 	role_label.modulate = VisualTheme.PALE
-	role_label.text = "HITS %d–%d  /  ERR %d–%d" % [state.hits[0], state.hits[1], state.errors[0], state.errors[1]]
-	var rows: Array[String] = []
-	for side in range(2):
-		var values: PackedStringArray = []
-		for i in range(state.inning):
-			if side == 1 and i == state.inning - 1 and state.half == 0:
-				values.append("X")
-			else:
-				values.append(str(int(state.line_score[side][i])))
-		rows.append(("YOU  " if side == 0 else "CPU  ") + "  ".join(values))
-	line_label.text = "\n".join(rows)+"\nHITS %d–%d / ERR %d–%d" % [state.hits[0],state.hits[1],state.errors[0],state.errors[1]]
-	line_label.show()
+	role_label.text = "HITS %d–%d  /  ERR %d–%d" % [state.hits[0],state.hits[1],state.errors[0],state.errors[1]]
 	pitch_button.hide()
 	swing_button.hide()
 	pitch_button.disabled = true
 	swing_button.disabled = true
+	update_break_board()
+
+func final_title() -> String:
+	if state.scores[0]==state.scores[1]:
+		return "試合終了  /  引き分け"
+	return "試合終了  /  "+("勝利！" if state.scores[user_side]>state.scores[1-user_side] else "敗戦")
+
+func on_board_action() -> void:
+	if state.finished:
+		exit_to_menu()
+	elif half_wait:
+		start()
+
+func update_break_board() -> void:
+	break_panel.visible = (half_wait or state.finished) and not replay.active
+	atbat_chart.visible = not break_panel.visible and not replay.active and not state.finished and not active_play
+	if not break_panel.visible:
+		return
+	inning_board.update_state(state)
+	if state.finished:
+		break_title.text = final_title()
+		break_next.text = "試合終了  /  %d - %d\n安打 %d - %d   失策 %d - %d" % [state.scores[0],state.scores[1],state.hits[0],state.hits[1],state.errors[0],state.errors[1]]
+		break_action.text = "ホームへ"
+	else:
+		break_title.text = "INNING BREAK  /  攻守交代"
+		var next_batter := state.batter_profile(state.half,state.lineup[state.half])
+		break_next.text = "次は %d回%s  /  %s\n%d番  %s" % [state.inning,"表" if state.half==0 else "裏","攻撃" if batting() else "守備",state.lineup[state.half]+1,next_batter["name"]]
+		break_action.text = "攻撃開始" if batting() else "守備開始"
+	break_action.disabled = paused_play or replay.active
 
 func refresh() -> void:
 	hud.text = "%d回%s   %s\n%s %d  –  %d %s" % [state.inning, "表" if state.half == 0 else "裏", "攻撃" if batting() else "守備", Clubs.CLUBS[state.clubs[0]][1],state.scores[0],state.scores[1],Clubs.CLUBS[state.clubs[1]][1]]
@@ -368,13 +428,13 @@ func refresh() -> void:
 	pitcher_card.update_player(display_pitcher,"P",true,state.roster_mode,1.0-tired)
 	pitcher_meta.text = "体力 %d%%  /  %d球" % [roundi((1.0-tired)*100.0),state.pitcher_pitches[pitching_side]]
 	batter_card.update_player(display_batter,str(state.lineup[state.half]+1),false,state.roster_mode)
+	atbat_chart.update_state(state)
 	refresh_controls()
 	if half_wait:
 		pitch_grid.hide()
 		batting_actions.hide()
-		pitch_button.visible = true
-		pitch_button.text = "攻撃開始" if batting() else "守備開始"
-		pitch_button.disabled = paused_play or replay.active
+		pitch_button.hide()
+		pitch_button.disabled = true
 		swing_button.disabled = true
 	else:
 		pitch_button.text = "次の投球"
@@ -389,6 +449,7 @@ func refresh() -> void:
 		pitch_grid.hide()
 		batting_actions.hide()
 		show_final()
+	update_break_board()
 
 func current_fatigue(side: int) -> float:
 	return Intelligence.fatigue(state.pitcher_pitches[side],state.scheduled_innings,Rosters.stamina_scale(state.pitcher_profile(side,state.pitcher_slots[side])))
@@ -421,6 +482,7 @@ func toggle_replay() -> void:
 	super.toggle_replay()
 	refresh_relief()
 	auto_defense_button.disabled = replay.active or paused_play or half_wait
+	update_break_board()
 
 func field_aim_allowed() -> bool:
 	return super.field_aim_allowed() and not state.finished and not active_play and not half_wait and not auto_defense and (batting() or idle_for_action())

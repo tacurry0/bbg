@@ -46,7 +46,7 @@ var skin := Color("#f1c6a2")
 const PANTS := Color("#f4f1e7")
 const INK := Color("#293044")
 const FACE_INK := Color("#302730")
-const BLUSH := Color("#e99a8e")
+const BLUSH := Color("#db9a8a")
 var current_pose: String = "ready"
 var pose_time: float = 0.0
 var expression: String = "normal"
@@ -172,7 +172,7 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	var dark := surface(FACE_INK, 0.37)
 	jersey_material = surface(team, 0.88).duplicate() as StandardMaterial3D
 	sleeve_material = surface(team,0.88).duplicate() as StandardMaterial3D
-	helmet_material = surface(team.darkened(0.16), 0.43 if role in ["batter", "runner", "catcher"] else 0.91).duplicate() as StandardMaterial3D
+	helmet_material = surface(team.darkened(0.16), 0.32 if role in ["batter", "runner", "catcher"] else 0.81).duplicate() as StandardMaterial3D
 	helmet_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	uniform_trim = surface(team.lightened(0.20),0.72).duplicate() as StandardMaterial3D
 	build_contact_shadow()
@@ -196,10 +196,10 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 		oval(head, Vector3(sign_f * 0.48, -0.055, 0.022), Vector3(0.15, 0.18, 0.15), skin_mat)
 		var eye := pivot(head, Vector3(sign_f * 0.171, -0.008, 0.449))
 		eyes.append(eye)
-		oval(eye, Vector3.ZERO, Vector3(0.164, 0.207, 0.064), dark, true)
-		oval(eye, Vector3(-0.032, 0.041, 0.038), Vector3(0.052, 0.059, 0.017), surface(Color("#fff9ef"), 0.45), true)
+		oval(eye, Vector3.ZERO, Vector3(0.178, 0.192, 0.064), dark, true)
+		oval(eye, Vector3(-0.032, 0.041, 0.038), Vector3(0.059, 0.063, 0.017), surface(Color("#fff9ef"), 0.45), true)
 		oval(eye, Vector3(0.033, -0.042, 0.034), Vector3(0.018, 0.022, 0.012), surface(Color.WHITE), true)
-		var cheek := oval(head, Vector3(sign_f * 0.255, -0.133, 0.397), Vector3(0.17, 0.066, 0.028), surface(BLUSH, 0.95), true)
+		var cheek := oval(head, Vector3(sign_f * 0.255, -0.133, 0.397), Vector3(0.18, 0.060, 0.023), surface(BLUSH, 0.95), true)
 		cheek.rotation.y = sign_f * 0.50
 		var brow := oval(head, Vector3(sign_f * 0.171, 0.114, 0.446), Vector3(0.115, 0.025, 0.029), dark, true)
 		brows.append(brow)

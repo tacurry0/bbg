@@ -237,7 +237,8 @@ func flash(value: String, accent: bool = false) -> void:
 	if banner_tween != null and banner_tween.is_valid():
 		banner_tween.kill()
 	event_banner.text = value
-	event_banner.modulate = BroadcastStyle.YELLOW if accent else Color.WHITE
+	event_banner.modulate = Color.WHITE
+	event_banner.add_theme_color_override("font_color",BroadcastStyle.YELLOW if accent else Color.WHITE)
 	event_banner.show()
 	banner_tween = create_tween()
 	banner_tween.tween_interval(0.75)
@@ -371,7 +372,8 @@ func toggle_replay() -> void:
 	if banner_tween != null and banner_tween.is_valid():
 		banner_tween.kill()
 	event_banner.text = "REPLAY"
-	event_banner.modulate = BroadcastStyle.LIGHT
+	event_banner.modulate = Color.WHITE
+	event_banner.add_theme_color_override("font_color",BroadcastStyle.LIGHT)
 	event_banner.show()
 	for dot in trail:
 		dot.hide()
@@ -529,18 +531,18 @@ func build_ui() -> void:
 	contact_button.pressed.connect(func(): power.button_pressed = false)
 	strong_button.pressed.connect(func(): power.button_pressed = true)
 	pitch_button = small_button("次の投球",62,22)
-	BroadcastStyle.place(pitch_button,hud_root,Vector2(0.5,1),Rect2(-112,-209,224,62))
+	BroadcastStyle.place(pitch_button,hud_root,Vector2(0.5,1),Rect2(-112,-219,224,62))
 	pitch_button.pressed.connect(start)
 	block_controls.append(pitch_button)
 	swing_button = small_button("スイング",80,23)
-	BroadcastStyle.place(swing_button,hud_root,action_anchor,Rect2(action_x,-218,186,80))
+	BroadcastStyle.place(swing_button,hud_root,action_anchor,Rect2(action_x,-225,186,72))
 	swing_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	swing_button.pressed.connect(primary_action)
 	block_controls.append(swing_button)
 	# The older aim pad is opt-in; a full-width control strip is never required.
 	bottom_panel = PanelContainer.new()
 	bottom_panel.add_theme_stylebox_override("panel",BroadcastStyle.box(Color("#082653e8"),BroadcastStyle.LIGHT))
-	BroadcastStyle.place(bottom_panel,hud_root,Vector2(1 if left_handed else 0,1),Rect2(-315 if left_handed else 12,-365,303,230))
+	BroadcastStyle.place(bottom_panel,hud_root,Vector2(1 if left_handed else 0,1),Rect2(-315 if left_handed else 12,-398,303,230))
 	var controls := VBoxContainer.new()
 	bottom_panel.add_child(controls)
 	instruction = hud_label("カーソル微調整",18)
@@ -569,9 +571,11 @@ func build_ui() -> void:
 	speed_select.item_selected.connect(func(index: int): practice_speed = float(speed_select.get_item_metadata(index)))
 	bottom_panel.hide()
 	block_controls.append(bottom_panel)
-	event_banner = hud_label("", 49)
+	event_banner = hud_label("", 39)
 	event_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	BroadcastStyle.place(event_banner,hud_root,Vector2(0.5,0),Rect2(-355,370,710,80))
+	BroadcastStyle.place(event_banner,hud_root,Vector2(0.5,1),Rect2(-300,-470,600,78))
+	event_banner.add_theme_stylebox_override("normal",BroadcastStyle.gloss("card",Vector2(600,78)))
+	event_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	event_banner.add_theme_constant_override("outline_size", 9)
 	event_banner.hide()
 
