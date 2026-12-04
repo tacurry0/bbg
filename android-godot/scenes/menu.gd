@@ -1,6 +1,7 @@
 extends Control
 const MatchSave = preload("res://engine/match_save.gd")
 const MatchState = preload("res://engine/match_state.gd")
+const VisualTheme = preload("res://ui/visual_theme.gd")
 var length: OptionButton
 var confirm: ConfirmationDialog
 var existing
@@ -8,11 +9,19 @@ var continuation: Button
 
 func _ready() -> void:
 	existing = MatchSave.load_match()
+	theme = VisualTheme.make()
 	var background := ColorRect.new()
 	background.color = Color("#081b27")
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hero := TextureRect.new()
+	hero.texture = preload("res://assets/menu_field.svg")
+	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(hero)
+	hero.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
 	add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -20,33 +29,44 @@ func _ready() -> void:
 		margin.add_theme_constant_override("margin_" + side, 44)
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 24)
+	column.add_theme_constant_override("separation", 18)
 	margin.add_child(column)
-	var title := label("NIGHTBALL\n2.0", 82)
+	var kicker := label("NIGHT PARK  /  ANDROID EDITION", 22)
+	kicker.modulate = Color("#a8c7d9")
+	column.add_child(kicker)
+	var logo := TextureRect.new()
+	logo.texture = preload("res://assets/icon.svg")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size.y = 132
+	column.add_child(logo)
+	var title := label("NIGHTBALL\n2.0", 68)
 	title.modulate = Color("#b8ff83")
 	column.add_child(title)
-	column.add_child(label("ANDROID  /  ENGINE PROTOTYPE", 25))
-	var description := label("3D baseball  •  CPU match  •  Batting practice", 25)
+	column.add_child(label("VISUAL OVERHAUL  /  0.3", 22))
+	var description := label("新しい球場で、野球を楽しもう。", 25)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(description)
 	length = OptionButton.new()
 	for n in [3, 5, 9]:
-		length.add_item("%d INNINGS" % n, n)
+		length.add_item("%d回制" % n, n)
 	length.select(2)
 	length.custom_minimum_size.y = 72
 	length.add_theme_font_size_override("font_size", 28)
 	column.add_child(length)
-	column.add_child(make_button("NEW MATCH", new_match))
-	continuation = make_button("CONTINUE MATCH", resume_match)
+	var play := make_button("対CPU戦を開始", new_match)
+	VisualTheme.primary(play)
+	column.add_child(play)
+	continuation = make_button("つづきから", resume_match)
 	continuation.disabled = existing == null or existing.finished
 	if not continuation.disabled:
-		continuation.text = "CONTINUE  •  INNING %d" % existing.inning
+		continuation.text = "つづきから  /  %d回" % existing.inning
 	column.add_child(continuation)
-	column.add_child(make_button("BATTING PRACTICE", practice))
-	column.add_child(label("v0.2.0-dev  /  Native Godot", 20))
+	column.add_child(make_button("打撃練習", practice))
+	column.add_child(label("v0.3.0-dev  /  Native Godot", 20))
 	confirm = ConfirmationDialog.new()
-	confirm.title = "Start a new match?"
-	confirm.dialog_text = "The unfinished match will be replaced."
+	confirm.title = "新しく試合を始めますか？"
+	confirm.dialog_text = "中断した試合は上書きされます。"
 	confirm.confirmed.connect(begin_match)
 	add_child(confirm)
 
@@ -60,7 +80,7 @@ func label(value: String, font_size: int) -> Label:
 func make_button(value: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = value
-	b.custom_minimum_size.y = 105
+	b.custom_minimum_size.y = 92
 	b.add_theme_font_size_override("font_size", 30)
 	b.pressed.connect(action)
 	return b
@@ -76,9 +96,9 @@ func begin_match() -> void:
 	var selected := length.get_selected_id()
 	var next := MatchState.new(selected, 3)
 	if not MatchSave.save(next):
-		confirm.dialog_text = "Could not save. Existing match was not replaced."
+		confirm.dialog_text = "保存できませんでした。以前の試合は保持されます。"
 		confirm.hide()
-		continuation.text = "SAVE ERROR"
+		continuation.text = "保存エラー"
 		return
 	resume_match()
 

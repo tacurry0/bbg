@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+<rect width="192" height="192" rx="38" fill="#10243a"/>
+<circle cx="96" cy="91" r="71" fill="#1d4656" stroke="#a9ed83" stroke-width="5"/>
+<circle cx="96" cy="91" r="49" fill="#edf2e9"/>
+<path d="M61 56c18 20 18 50 0 70M131 56c-18 20-18 50 0 70" fill="none" stroke="#bb4257" stroke-width="4"/>
+<path d="M59 65l9 1m-5 10 10 1m-7 11 10 1m-10 11 9 1m-13 10 9 1m61-46-9 1m5 10-10 1m7 11-10 1m10 11-9 1m13 10-9 1" stroke="#bb4257" stroke-width="3" fill="none"/>
+<path d="M45 142h102l-13 23H58z" fill="#a9ed83"/>
+<text x="96" y="160" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#10243a">NB 2.0</text>
+</svg>

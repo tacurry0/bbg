@@ -2,6 +2,22 @@ extends Node3D
 
 const BallSim = preload("res://engine/ball_sim.gd")
 const AimPad = preload("res://ui/aim_pad.gd")
+const VisualStadium = preload("res://visual/stadium.gd")
+const Athlete = preload("res://visual/athlete.gd")
+const BallparkAudio = preload("res://visual/ballpark_audio.gd")
+const VisualTheme = preload("res://ui/visual_theme.gd")
+const PITCH_NAMES := {"FAST":"ストレート","SLIDER":"スライダー","FORK":"フォーク","CURVE":"カーブ","CHANGE":"チェンジアップ","CUTTER":"カットボール"}
+var stadium: VisualStadium
+var audio: BallparkAudio
+var catcher: Athlete
+var zone_frame: Node3D
+var trail: Array[MeshInstance3D] = []
+var trail_time: float = 0.0
+var trail_cursor: int = 0
+var visual_clock: float = 0.0
+var event_banner: Label
+var banner_tween: Tween
+var sound_toggle: CheckButton
 var sim := BallSim.new()
 var ball: MeshInstance3D
 var camera: Camera3D
@@ -67,82 +83,121 @@ func strip(a: Vector3, b: Vector3, width: float, color: Color) -> void:
 	var m := box(self, (a + b) * 0.5, Vector3(width, 0.014, d.length()), color)
 	m.rotation.y = atan2(d.x, d.z)
 
-func player(pos: Vector3, color: Color) -> Node3D:
-	var n := Node3D.new()
+func player(pos: Vector3, color: Color, role: String = "fielder") -> Node3D:
+	var n := Athlete.new()
 	add_child(n)
 	n.position = pos
-	box(n, Vector3(0, 0.39, 0), Vector3(0.38, 0.78, 0.29), Color("#e1e6e8"))
-	box(n, Vector3(0, 1.03, 0), Vector3(0.63, 0.62, 0.37), color)
-	sphere(n, Vector3(0, 1.58, 0), 0.30, Color("#d6a57f"))
-	box(n, Vector3(0, 1.79, 0), Vector3(0.61, 0.14, 0.61), color)
+	n.build(color, role)
 	return n
 
 func build_field() -> void:
-	var light := DirectionalLight3D.new()
-	add_child(light)
-	light.rotation_degrees = Vector3(-52, -30, 0)
-	light.light_energy = 1.1
-	light.shadow_enabled = true
-	var env := WorldEnvironment.new()
-	env.environment = Environment.new()
-	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color("#98b8cf")
-	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color("#c9dff5")
-	env.environment.ambient_light_energy = 0.75
-	add_child(env)
-	box(self, Vector3(0, -0.17, 51), Vector3(205, 0.32, 153), Color("#2b633e"))
-	for i in range(-6, 7):
-		box(self, Vector3(i * 13.0, 0.003, 52), Vector3(6.5, 0.009, 145), Color("#337347"))
-	var dirt := Color("#ac7955")
-	var diamond := box(self, Vector3(0, 0.019, 19.4), Vector3(27.44, 0.022, 27.44), dirt)
-	diamond.rotation.y = PI / 4.0
-	var inner := box(self, Vector3(0, 0.033, 19.4), Vector3(21.5, 0.01, 21.5), Color("#427b4a"))
-	inner.rotation.y = PI / 4.0
-	for p in [Vector3(0, 0.09, 0), Vector3(-19.4, 0.09, 19.4), Vector3(0, 0.09, 38.8), Vector3(19.4, 0.09, 19.4)]:
-		var bag := box(self, p, Vector3(0.38, 0.11, 0.38), Color.WHITE)
-		bag.rotation.y = PI / 4.0
-	for side in [-1, 1]:
-		strip(Vector3(0, 0.055, 0), Vector3(side * 77.78, 0.055, 77.78), 0.11, Color.WHITE)
-	var mound := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 2.55
-	cyl.bottom_radius = 2.8
-	cyl.height = 0.16
-	mound.mesh = cyl
-	mound.material_override = mat(dirt)
-	add_child(mound)
-	mound.position = Vector3(0, 0.08, 18.44)
-	for i in range(32):
-		var a := lerpf(-PI / 4.0, PI / 4.0, float(i) / 32.0)
-		var b := lerpf(-PI / 4.0, PI / 4.0, float(i + 1) / 32.0)
-		var p := Vector3(sin(a), 1.9, cos(a)) * Vector3(110, 1, 110)
-		var q := Vector3(sin(b), 1.9, cos(b)) * Vector3(110, 1, 110)
-		var d := q - p
-		var wall := box(self, (p + q) * 0.5, Vector3(0.45, 3.8, d.length() + 0.05), Color("#154350"))
-		wall.rotation.y = atan2(d.x, d.z)
-		for row in range(5):
-			var t := (a + b) * 0.5
-			var rad := 113.0 + row * 2.4
-			var seat := box(self, Vector3(sin(t) * rad, 2.5 + row * 0.85, cos(t) * rad), Vector3(2.35, 0.8, 5.6), Color("#354c60") if row % 2 == 0 else Color("#405b70"))
-			seat.rotation.y = t + PI / 2.0
-	pitcher = player(Vector3(0, 0.16, 18.44), Color("#244d86"))
+	stadium = VisualStadium.new()
+	add_child(stadium)
+	stadium.make()
+	pitcher = player(Vector3(0, 0.16, 18.44), Color("#2765a6"), "pitcher")
+	pitcher.rotation.y = PI
 	fielders.append(pitcher)
-	batter_model = player(Vector3(0.95, 0, -0.15), Color("#af3949"))
-	bat = box(batter_model, Vector3(-0.25, 1.36, 0.12), Vector3(0.08, 0.9, 0.08), Color("#cba167"))
-	bat.rotation.z = -0.72
+	batter_model = player(Vector3(0.91, 0, -0.15), Color("#bd3e56"), "batter")
+	batter_model.rotation.y = -PI / 2
+	bat = (batter_model as Athlete).bat
+	catcher = player(Vector3(0, 0.0, -1.18), Color("#2765a6"), "catcher") as Athlete
+	catcher.scale = Vector3(1, 0.74, 1)
+	catcher.pose("catch", 0.0)
 	for p in [Vector3(-18, 0, 26), Vector3(18, 0, 26), Vector3(-9, 0, 35), Vector3(9, 0, 35), Vector3(-42, 0, 72), Vector3(0, 0, 86), Vector3(42, 0, 72)]:
-		fielders.append(player(p, Color("#244d86")))
-	ball = sphere(self, BallSim.RELEASE, BallSim.RADIUS, Color.WHITE)
+		var f := player(p, Color("#2765a6"))
+		f.rotation.y = PI
+		fielders.append(f)
+	ball = sphere(self, BallSim.RELEASE, BallSim.RADIUS, Color("#fff8e8"))
+	var bm := ball.material_override as StandardMaterial3D
+	bm.emission_enabled = true
+	bm.emission = Color("#fff8e8")
+	bm.emission_energy_multiplier = 0.2
+	for i in range(14):
+		var dot := sphere(self, Vector3.ZERO, 0.029, Color("#d6ffd4"))
+		var dm := dot.material_override as StandardMaterial3D
+		dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		dot.visible = false
+		trail.append(dot)
+	zone_frame = Node3D.new()
+	add_child(zone_frame)
+	var zone_color := Color("#cee8de")
+	for x in [-0.216, 0.216]:
+		box(zone_frame, Vector3(x, 0.94, 0.0), Vector3(0.009, 0.88, 0.009), zone_color)
+	for y in [0.50, 1.38]:
+		box(zone_frame, Vector3(0, y, 0), Vector3(0.432, 0.009, 0.009), zone_color)
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.current = true
-	camera.fov = 44.0
+	camera.fov = 43.0
+	camera.far = 300.0
 	reset_camera()
+	audio = BallparkAudio.new()
+	add_child(audio)
 
 func reset_camera() -> void:
-	camera.position = Vector3(0, 1.8, -5.0)
-	camera.look_at(Vector3(0, 1.0, 17.0))
+	camera.position = Vector3(0.02, 1.76, -5.6)
+	camera.look_at(Vector3(0, 1.32, 17.0))
+	camera.fov = 43.0
+	if is_instance_valid(zone_frame):
+		zone_frame.show()
+	for dot in trail:
+		dot.hide()
+	trail_cursor = 0
+	trail_time = 0.0
+	if is_instance_valid(pitcher):
+		pitcher.rotation.y = PI
+		(pitcher as Athlete).pose("ready", 0.0)
+	if is_instance_valid(batter_model):
+		batter_model.rotation.y = -PI / 2
+		(batter_model as Athlete).pose("ready", 0.0)
+
+func selected_pitch() -> String:
+	return str(kind.get_item_metadata(kind.selected))
+
+func flash(value: String, accent: bool = false) -> void:
+	if not is_instance_valid(event_banner):
+		return
+	if banner_tween != null and banner_tween.is_valid():
+		banner_tween.kill()
+	event_banner.text = value
+	event_banner.modulate = Color("#c5ff94") if accent else Color.WHITE
+	event_banner.show()
+	banner_tween = create_tween()
+	banner_tween.tween_interval(0.75)
+	banner_tween.tween_property(event_banner, "modulate:a", 0.0, 0.38)
+	banner_tween.tween_callback(event_banner.hide)
+
+func animate_visuals(dt: float, live_hit: bool) -> void:
+	visual_clock += dt
+	zone_frame.visible = not live_hit and (pending or sim.phase == "pitch" or sim.phase == "idle")
+	var p := pitcher as Athlete
+	var hitter := batter_model as Athlete
+	if pending:
+		p.pose("windup", elapsed / 0.8)
+	elif sim.phase == "pitch":
+		p.pose("throw", sim.flight_time / 0.24)
+	elif not live_hit:
+		p.pose("ready", 0.0)
+	if swing_left > 0:
+		swing_left = maxf(0.0, swing_left - dt)
+		hitter.pose("swing", 1.0 - swing_left / 0.34)
+	else:
+		hitter.pose("ready", 0.0)
+	if live_hit:
+		trail_time += dt
+		if trail_time >= 0.038:
+			trail_time = 0.0
+			var dot := trail[trail_cursor]
+			dot.position = ball.position
+			dot.visible = true
+			trail_cursor = (trail_cursor + 1) % trail.size()
+	else:
+		for dot in trail:
+			dot.hide()
+		trail_cursor = 0
+		trail_time = 0.0
+
 
 func label(text: String, font_size: int) -> Label:
 	var l := Label.new()
@@ -164,6 +219,7 @@ func build_ui() -> void:
 	add_child(canvas)
 	var root := Control.new()
 	canvas.add_child(root)
+	root.theme = VisualTheme.make()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var top := PanelContainer.new()
@@ -171,16 +227,18 @@ func build_ui() -> void:
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.offset_left = 18
 	top.offset_right = -18
-	top.offset_top = 38
+	top.offset_top = 26
 	var topbox := VBoxContainer.new()
 	top.add_child(topbox)
-	topbox.add_child(label("NIGHTBALL  /  ENGINE 2.0", 26))
-	hud = label("", 23)
+	var brand := label("NIGHTBALL  /  NIGHT PARK", 20)
+	brand.modulate = VisualTheme.ACCENT
+	topbox.add_child(brand)
+	hud = label("", 27)
 	topbox.add_child(hud)
-	status = label("", 25)
+	status = label("", 23)
 	topbox.add_child(status)
-	home_button = button("MENU")
-	home_button.custom_minimum_size.y = 52
+	home_button = button("メニューへ")
+	home_button.custom_minimum_size.y = 42
 	home_button.focus_mode = Control.FOCUS_NONE
 	topbox.add_child(home_button)
 	home_button.pressed.connect(exit_to_menu)
@@ -189,11 +247,11 @@ func build_ui() -> void:
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_left = 18
 	bottom.offset_right = -18
-	bottom.offset_top = -430
-	bottom.offset_bottom = -30
+	bottom.offset_top = -390
+	bottom.offset_bottom = -22
 	var controls := VBoxContainer.new()
 	bottom.add_child(controls)
-	controls.add_child(label("AIM  /  DRAG THE CURSOR", 22))
+	controls.add_child(label("カーソルを動かして狙う", 19))
 	aim_pad = AimPad.new()
 	aim_pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	controls.add_child(aim_pad)
@@ -202,25 +260,41 @@ func build_ui() -> void:
 	controls.add_child(row)
 	kind = OptionButton.new()
 	for key in BallSim.PITCHES.keys():
-		kind.add_item(key)
+		kind.add_item(str(PITCH_NAMES.get(key, key)))
+		kind.set_item_metadata(kind.item_count - 1, key)
 	kind.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	kind.custom_minimum_size.y = 60
+	kind.custom_minimum_size.y = 55
 	kind.add_theme_font_size_override("font_size", 24)
 	row.add_child(kind)
 	power = CheckButton.new()
-	power.text = "POWER"
+	power.text = "強振"
 	power.add_theme_font_size_override("font_size", 22)
 	row.add_child(power)
+	sound_toggle = CheckButton.new()
+	sound_toggle.text = "音"
+	sound_toggle.button_pressed = true
+	row.add_child(sound_toggle)
+	sound_toggle.toggled.connect(audio.set_enabled)
 	var actions := HBoxContainer.new()
 	controls.add_child(actions)
-	pitch_button = button("NEXT PITCH")
-	swing_button = button("SWING")
+	pitch_button = button("投球開始")
+	swing_button = button("スイング")
+	VisualTheme.primary(swing_button)
 	pitch_button.focus_mode = Control.FOCUS_NONE
 	swing_button.focus_mode = Control.FOCUS_NONE
 	actions.add_child(pitch_button)
 	actions.add_child(swing_button)
 	pitch_button.pressed.connect(start)
 	swing_button.pressed.connect(swing)
+	event_banner = label("", 53)
+	event_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(event_banner)
+	event_banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	event_banner.offset_top = 340
+	event_banner.offset_bottom = 425
+	event_banner.add_theme_color_override("font_outline_color", Color("#091827"))
+	event_banner.add_theme_constant_override("outline_size", 12)
+	event_banner.hide()
 
 func start() -> void:
 	if pending or sim.phase == "pitch" or sim.phase == "hit":
@@ -230,39 +304,43 @@ func start() -> void:
 	elapsed = 0.0
 	sim.phase = "idle"
 	sim.position = BallSim.RELEASE
-	status.text = "GET READY"
+	status.text = "投球準備"
 	pitch_button.disabled = true
 	swing_button.disabled = true
 
 func release_pitch() -> void:
 	pending = false
 	var target := Vector2(rng.randf_range(-0.28, 0.28), rng.randf_range(0.72, 1.34))
-	sim.start_pitch(kind.get_item_text(kind.selected), target)
+	sim.start_pitch(selected_pitch(), target)
 	pitches += 1
-	status.text = "TRACK THE BALL"
+	status.text = "ボールを見極めよう"
 	swing_button.disabled = false
 	refresh()
 
 func swing() -> void:
 	if sim.phase != "pitch":
 		return
-	swing_left = 0.25
+	swing_left = 0.34
 	if sim.swing(aim, power.button_pressed):
 		contacts += 1
+		audio.cue("hit")
+		flash("NICE CONTACT" if sim.exit_kmh >= 140.0 else "CONTACT", true)
 		status.text = "%.1f km/h   |   %.1f deg" % [sim.exit_kmh, sim.launch_angle]
 		Input.vibrate_handheld(35)
 	else:
-		status.text = "SWING AND MISS"
+		audio.cue("miss")
+		flash("SWING MISS")
+		status.text = "空振り"
 	swing_button.disabled = true
 	refresh()
 
 func refresh() -> void:
-	hud.text = "PITCHES %d   CONTACT %d   HR %d   BEST %.1f m" % [pitches, contacts, homers, best]
+	hud.text = "投球 %d  打球 %d  HR %d  最長 %.1f m" % [pitches, contacts, homers, best]
 	if not pending:
 		pitch_button.disabled = sim.phase == "pitch" or sim.phase == "hit"
 		swing_button.disabled = sim.phase != "pitch"
 	if sim.phase == "idle" and not pending:
-		status.text = "PRACTICE  /  NEXT PITCH"
+		status.text = "打撃練習  /  投球開始をタップ"
 
 func _physics_process(delta: float) -> void:
 	if pending:
@@ -281,14 +359,15 @@ func _physics_process(delta: float) -> void:
 	if previous != "done" and sim.phase == "done":
 		if sim.result == "OVER FENCE":
 			homers += 1
+			audio.cue("cheer")
+			flash("HOME RUN", true)
+		elif previous == "pitch":
+			audio.cue("mitt")
 		best = maxf(best, sim.distance)
-		status.text = sim.result + ("   %.1f m" % sim.distance if sim.distance > 0 else "")
+		status.text = VisualTheme.event_text(sim.result) + ("   %.1f m" % sim.distance if sim.distance > 0 else "")
+		stadium.update_board(sim.result, "%.1f km/h  /  %.1f m" % [sim.exit_kmh, sim.distance])
 		refresh()
-	if swing_left > 0:
-		swing_left = maxf(0.0, swing_left - delta)
-		bat.rotation.z = -0.72 + sin((1.0 - swing_left / 0.25) * PI) * 2.4
-	else:
-		bat.rotation.z = -0.72
+	animate_visuals(delta, sim.phase == "hit")
 
 func exit_to_menu() -> void:
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")

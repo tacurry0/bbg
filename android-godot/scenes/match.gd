@@ -7,8 +7,8 @@ const BASE_POS: Array[Vector3] = [
 	Vector3.ZERO, Vector3(-19.4, 0, 19.4), Vector3(0, 0, 38.8),
 	Vector3(19.4, 0, 19.4), Vector3.ZERO
 ]
-const BLUE := Color("#244d86")
-const RED := Color("#af3949")
+const BLUE := Color("#2765a6")
+const RED := Color("#bd3e56")
 var state: MatchState = MatchState.new()
 var field := FieldPlay.new()
 var active_play: bool = false
@@ -41,7 +41,7 @@ func _ready() -> void:
 		base_models.append(model)
 	reset_field()
 	refresh()
-	status.text = "RESUMED  /  %s" % state.last_event if state.pitches > 0 else "PLAY BALL"
+	status.text = "再開  /  %s" % VisualTheme.event_text(state.last_event) if state.pitches > 0 else "プレイボール"
 	if state.finished:
 		show_final()
 	RenderingServer.set_default_clear_color(Color("#9abdd4"))
@@ -55,7 +55,7 @@ func build_ui() -> void:
 	role_label = label("", 23)
 	top.add_child(role_label)
 	top.move_child(role_label, home_button.get_index())
-	home_button.text = "MENU  /  SAVE"
+	home_button.text = "保存してメニューへ"
 	line_label = label("", 19)
 	line_label.hide()
 	top.add_child(line_label)
@@ -65,9 +65,11 @@ func reset_field() -> void:
 	field.reset()
 	for i in range(fielders.size()):
 		fielders[i].position = field.positions[i] + Vector3.UP * (0.16 if i == 0 else 0.0)
-		fielders[i].rotation = Vector3.ZERO
+		fielders[i].rotation = Vector3(0, PI, 0)
+		(fielders[i] as Athlete).pose("ready", 0.0)
 		recolor(fielders[i], BLUE if batting() else RED)
 	recolor(batter_model, RED if batting() else BLUE)
+	catcher.set_uniform(BLUE if batting() else RED)
 	recolor(runner_model, RED if batting() else BLUE)
 	runner_model.visible = false
 	base_snapshot = state.bases.duplicate()
@@ -78,16 +80,14 @@ func reset_field() -> void:
 	reset_camera()
 	if not batting():
 		# Behind-pitcher view; maintain the same aim-pad axes as batting.
-		camera.position = Vector3(0, 3.0, 24.5)
+		camera.position = Vector3(1.6, 2.7, 23.7)
 		camera.look_at(Vector3(0, 1.0, 0))
 	aim_pad.set_observed(Vector2.ZERO, false)
 
 func recolor(model: Node3D, color: Color) -> void:
-	# Keep skin, trousers and equipment; recolor jersey and cap only.
-	for index in [1, 3]:
-		var mesh := model.get_child(index) as MeshInstance3D
-		if mesh != null:
-			mesh.material_override = mat(color)
+	var actor := model as Athlete
+	if actor != null:
+		actor.set_uniform(color)
 
 func start() -> void:
 	if state.finished or pending or active_play or pitch_pending or sim.phase == "pitch":
@@ -103,7 +103,7 @@ func start() -> void:
 	cpu_will_swing = false
 	# Capture the pitching target at the start of the delivery.
 	batter_aim = aim
-	status.text = "WINDUP"
+	status.text = "投球準備"
 	refresh()
 
 func release_pitch() -> void:
@@ -117,11 +117,11 @@ func release_pitch() -> void:
 		var edge := 0.38 if state.strikes >= 2 else 0.30
 		target = Vector2(rng.randf_range(-edge, edge), rng.randf_range(0.45, 1.48))
 	else:
-		pitch_type = kind.get_item_text(kind.selected)
+		pitch_type = selected_pitch()
 		var spread := 0.045 + float(state.pitches % 7) * 0.002
 		target = batter_aim + Vector2(rng.randfn(0, spread), rng.randfn(0, spread))
 	sim.start_pitch(pitch_type, target)
-	status.text = "PITCHING  /  %s" % pitch_type if not batting() else "TRACK THE BALL"
+	status.text = "投球  /  %s" % str(PITCH_NAMES.get(pitch_type, pitch_type)) if not batting() else "ボールを見極めよう"
 	refresh()
 
 func swing() -> void:
@@ -132,14 +132,17 @@ func swing() -> void:
 func attempt_swing(target: Vector2, strong: bool) -> void:
 	if sim.phase != "pitch":
 		return
-	swing_left = 0.25
+	swing_left = 0.34
 	if sim.swing(target, strong):
 		active_play = true
+		audio.cue("hit")
+		flash("NICE CONTACT" if sim.exit_kmh >= 140.0 else "CONTACT", true)
 		runner_model.visible = true
 		status.text = "%.1f km/h  •  %.1f deg" % [sim.exit_kmh, sim.launch_angle]
 		Input.vibrate_handheld(35)
 		refresh()
 	else:
+		audio.cue("miss")
 		finish_pitch("STRIKE")
 
 func cpu_bat() -> void:
@@ -164,12 +167,15 @@ func finish_pitch(event: String) -> void:
 	sim.phase = "done"
 	state.apply(event, field.extra_advance)
 	save_failed = not MatchSave.save(state)
-	status.text = state.last_event
+	status.text = VisualTheme.event_text(state.last_event)
+	flash(VisualTheme.event_text(state.last_event), state.last_event in ["HR", "DOUBLE", "TRIPLE", "SINGLE"])
+	if state.last_event == "HR" or state.last_scored > 0:
+		audio.cue("cheer")
 	if state.last_scored > 0:
-		status.text += "   +%d RUN" % state.last_scored
+		status.text += "   +%d 得点" % state.last_scored
 		Input.vibrate_handheld(55)
 	if save_failed:
-		status.text += "  /  SAVE ERROR"
+		status.text += "  /  保存エラー"
 	refresh()
 	if state.finished:
 		show_final()
@@ -180,9 +186,9 @@ func called_pitch() -> String:
 
 func show_final() -> void:
 	if state.scores[0] == state.scores[1]:
-		status.text = "FINAL  /  DRAW"
+		status.text = "試合終了  /  引き分け"
 	else:
-		status.text = "FINAL  /  " + ("YOU WIN" if state.scores[user_side] > state.scores[1 - user_side] else "CPU WINS")
+		status.text = "試合終了  /  " + ("勝利！" if state.scores[user_side] > state.scores[1 - user_side] else "敗戦")
 	role_label.text = "HITS %d–%d  /  ERR %d–%d" % [state.hits[0], state.hits[1], state.errors[0], state.errors[1]]
 	var rows: Array[String] = []
 	for side in range(2):
@@ -202,9 +208,10 @@ func refresh() -> void:
 	var base_text := ""
 	for i in range(3):
 		base_text += ("●" if state.bases[i] != -1 else "○") + " "
-	hud.text = "YOU %d  —  %d CPU   |   %s %d" % [state.scores[0], state.scores[1], "TOP" if state.half == 0 else "BOT", state.inning]
-	role_label.text = "%s   B%d  S%d  O%d   %s   #%d" % ["BAT" if batting() else "PITCH", state.balls, state.strikes, state.outs, base_text, state.lineup[state.half] + 1]
-	pitch_button.text = "NEXT PITCH" if batting() else "PITCH"
+	hud.text = "YOU %d  —  %d CPU   |   %d回%s" % [state.scores[0], state.scores[1], state.inning, "表" if state.half == 0 else "裏"]
+	stadium.update_board("%d  —  %d" % [state.scores[0], state.scores[1]], "%s %d   B%d S%d O%d" % ["TOP" if state.half == 0 else "BOT", state.inning, state.balls, state.strikes, state.outs])
+	role_label.text = "%s   B%d  S%d  O%d   %s   #%d" % ["攻撃" if batting() else "守備", state.balls, state.strikes, state.outs, base_text, state.lineup[state.half] + 1]
+	pitch_button.text = "投球開始" if batting() else "投げる"
 	pitch_button.disabled = pending or pitch_pending or state.finished
 	swing_button.disabled = not batting() or sim.phase != "pitch" or state.finished
 	kind.disabled = batting() or pitch_pending
@@ -217,31 +224,37 @@ func update_runners(dt: float) -> void:
 		var direction := target - model.position
 		if direction.length_squared() > 0.0001:
 			model.rotation.y = atan2(direction.x, direction.z)
+			(model as Athlete).pose("run", visual_clock)
+		else:
+			(model as Athlete).pose("catch" if i == field.holder else "ready", 0.0)
 		model.position = target
 	var leg := clampi(int(field.runner_progress), 0, 2)
 	var u := clampf(field.runner_progress - float(leg), 0.0, 1.0)
 	runner_model.position = BASE_POS[leg].lerp(BASE_POS[leg + 1], u)
+	var heading := BASE_POS[leg + 1] - BASE_POS[leg]
+	runner_model.rotation.y = atan2(heading.x, heading.z)
+	(runner_model as Athlete).pose("run", visual_clock)
 	# Existing runners move conservatively after ground contact. Official
 	# advancement is resolved in MatchState at the end of the play.
 	for i in range(3):
 		if base_snapshot[i] != -1 and sim.landed:
 			var target := BASE_POS[mini(i + 2, 4)]
 			base_models[i].position = base_models[i].position.move_toward(target, 7.3 * dt)
+			(base_models[i] as Athlete).pose("run", visual_clock)
 
 func _physics_process(delta: float) -> void:
 	if state.finished:
 		return
 	if pending:
 		elapsed += delta
-		pitcher.rotation.z = sin(elapsed / 0.8 * PI) * 0.18
 		if elapsed >= 0.8:
-			pitcher.rotation.z = 0.0
 			release_pitch()
 	if sim.phase == "pitch":
 		sim.step(delta)
 		cpu_bat()
 		aim_pad.set_observed(Vector2(sim.position.x, sim.position.y), batting() and sim.phase == "pitch" and sim.position.z < 6.0)
 		if pitch_pending and not active_play and sim.phase == "done":
+			audio.cue("mitt")
 			finish_pitch(called_pitch())
 	elif active_play:
 		if not field.possession and sim.phase == "hit":
@@ -255,16 +268,14 @@ func _physics_process(delta: float) -> void:
 		camera.position = camera.position.lerp(desired, minf(delta * 3.0, 1.0))
 		camera.look_at(point + Vector3(0, 0, 2))
 		if not outcome.is_empty():
+			if outcome == "OUT":
+				audio.cue("mitt")
 			finish_pitch(outcome)
 	else:
 		aim_pad.set_observed(Vector2.ZERO, false)
 	if not active_play and not field.possession:
 		ball.position = sim.position
-	if swing_left > 0.0:
-		swing_left = maxf(0.0, swing_left - delta)
-		bat.rotation.z = -0.72 + sin((1.0 - swing_left / 0.25) * PI) * 2.4
-	else:
-		bat.rotation.z = -0.72
+	animate_visuals(delta, active_play)
 
 func exit_to_menu() -> void:
 	# An unfinished pitch is discarded; the last committed result is saved.
