@@ -1,0 +1,90 @@
+extends RefCounted
+## Only committed match pitches. All fields are JSON-safe, bounded and normalized.
+const LIMIT: int = 4096
+const KINDS := ["FAST", "SLIDER", "FORK", "CURVE", "CHANGE", "CUTTER"]
+const EVENTS := ["BALL", "STRIKE", "FOUL", "OUT", "SINGLE", "DOUBLE", "TRIPLE", "HR", "ERROR", "WALK", "STRIKEOUT"]
+const HITS := ["SINGLE", "DOUBLE", "TRIPLE", "HR"]
+
+static func whole(value: Variant, low: int, high: int) -> bool:
+	if not (value is int or value is float):
+		return false
+	var n := float(value)
+	return is_finite(n) and n == floorf(n) and n >= low and n <= high
+
+static func number(value: Variant, low: float, high: float) -> bool:
+	if not (value is int or value is float):
+		return false
+	var n := float(value)
+	return is_finite(n) and n >= low and n <= high
+
+static func normalize(raw: Variant) -> Dictionary:
+	if not raw is Dictionary:
+		return {}
+	var int_limits := {"number":[1, 2147483647], "side":[0, 1], "batter":[0, 8], "pitcher":[0, 2], "inning":[1, 18], "balls":[0, 3], "strikes":[0, 2], "outs":[0, 2]}
+	var float_limits := {"x":[-1000.0, 1000.0], "y":[-1000.0, 1000.0], "kmh":[0.0, 300.0], "exit":[0.0, 300.0], "angle":[-90.0, 90.0], "direction":[-180.0, 180.0], "distance":[0.0, 1000.0]}
+	var clean: Dictionary = {}
+	for key in int_limits:
+		if not whole(raw.get(key), int_limits[key][0], int_limits[key][1]):
+			return {}
+		clean[key] = int(raw[key])
+	for key in float_limits:
+		if not number(raw.get(key), float_limits[key][0], float_limits[key][1]):
+			return {}
+		clean[key] = float(raw[key])
+	for key in ["projected", "swing"]:
+		if not raw.get(key) is bool:
+			return {}
+		clean[key] = bool(raw[key])
+	if not KINDS.has(raw.get("kind")) or not EVENTS.has(raw.get("event")):
+		return {}
+	clean["kind"] = str(raw["kind"])
+	clean["event"] = str(raw["event"])
+	return clean
+
+static func zone(x: float, y: float) -> int:
+	# Rectangular plate projection; not the umpire's ball-radius rule.
+	if absf(x) > 0.216 or y < 0.50 or y > 1.38:
+		return -1
+	var col := clampi(int((x + 0.216) / 0.432 * 3.0), 0, 2)
+	var row := clampi(int((1.38 - y) / 0.88 * 3.0), 0, 2)
+	return row * 3 + col
+
+static func filter(rows: Array, side: int, kind: String = "") -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for row in rows:
+		if int(row["side"]) == side and (kind.is_empty() or row["kind"] == kind):
+			result.append(row)
+	return result
+
+static func summarize(rows: Array) -> Dictionary:
+	var s := {"pitches":rows.size(), "swings":0, "contacts":0, "ab":0, "hits":0, "hr":0, "walks":0, "strikeouts":0, "projected":0, "outside":0, "zones":[0,0,0,0,0,0,0,0,0], "directions":[0,0,0], "exit_sum":0.0, "exit_max":0.0, "distance_max":0.0}
+	for row in rows:
+		var event: String = row["event"]
+		var z := zone(float(row["x"]), float(row["y"]))
+		if z < 0:
+			s["outside"] += 1
+		else:
+			s["zones"][z] += 1
+		if row["projected"]:
+			s["projected"] += 1
+		if row["swing"]:
+			s["swings"] += 1
+		if float(row["exit"]) > 0.0:
+			s["contacts"] += 1
+			s["exit_sum"] += float(row["exit"])
+			s["exit_max"] = maxf(float(s["exit_max"]), float(row["exit"]))
+			s["distance_max"] = maxf(float(s["distance_max"]), float(row["distance"]))
+			var direction: float = row["direction"]
+			var index := 0 if direction < -15.0 else (2 if direction > 15.0 else 1)
+			s["directions"][index] += 1
+		if HITS.has(event) or event in ["OUT", "STRIKEOUT", "ERROR"]:
+			s["ab"] += 1
+		if HITS.has(event):
+			s["hits"] += 1
+		if event == "HR":
+			s["hr"] += 1
+		if event == "WALK":
+			s["walks"] += 1
+		if event == "STRIKEOUT":
+			s["strikeouts"] += 1
+	return s

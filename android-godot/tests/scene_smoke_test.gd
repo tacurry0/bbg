@@ -12,7 +12,7 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func run() -> void:
-	for path in ["res://scenes/menu.tscn", "res://scenes/practice.tscn", "res://scenes/match.tscn"]:
+	for path in ["res://scenes/menu.tscn", "res://scenes/practice.tscn", "res://scenes/match.tscn", "res://scenes/lab.tscn"]:
 		var resource: Resource = load(path)
 		check(resource is PackedScene, "scene loads: " + path)
 		if not resource is PackedScene:
@@ -81,6 +81,7 @@ func run() -> void:
 				if not scene.pitch_pending:
 					break
 			check(scene.state.pitches == 1 and not scene.pitch_pending, "match commits one pitch")
+			check(scene.state.pitch_log.size() == 1, "one actual pitch recorded")
 			var saved: Dictionary = scene.state.snapshot()
 			scene.toggle_replay()
 			for i in range(600):
@@ -93,8 +94,10 @@ func run() -> void:
 			scene.reset_field()
 			scene.refresh()
 			check(scene.aim_pad.pitching and scene.catcher.visible, "pitching view and controls flip")
+		elif path.ends_with("lab.tscn"):
+			check(is_instance_valid(scene.side_select) and is_instance_valid(scene.kind_select) and scene.content.get_child_count() > 0, "LAB renders saved data")
 		else:
-			check(is_instance_valid(scene.length), "menu ready")
+			check(is_instance_valid(scene.length) and is_instance_valid(scene.difficulty), "menu ready")
 		root.remove_child(scene)
 		scene.free()
 	print("NIGHTBALL scene smoke: ", "FAIL" if failed else "PASS")

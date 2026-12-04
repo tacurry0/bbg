@@ -1,6 +1,7 @@
 extends "res://scenes/practice.gd"
 ## Player is the away side. Bat in the top; pitch in the bottom.
 const MatchState = preload("res://engine/match_state.gd")
+const Intelligence = preload("res://engine/match_intelligence.gd")
 const CountStrip = preload("res://ui/count_strip.gd")
 var count_strip: CountStrip
 const FieldPlay = preload("res://engine/field_play.gd")
@@ -27,6 +28,11 @@ var save_failed: bool = false
 var user_side: int = 0
 var batter_aim := Vector2(0.0, 1.02)
 var base_snapshot: Array[int] = []
+var relief_button: Button
+var planned_plate := Vector2.ZERO
+var did_swing: bool = false
+var hit_direction: float = 0.0
+var cpu_power: bool = false
 
 func _ready() -> void:
 	var restored = MatchSave.load_match()
@@ -67,6 +73,12 @@ func build_ui() -> void:
 	top.add_child(role_label)
 	top.move_child(role_label, navigation.get_index())
 	home_button.text = "保存・メニュー"
+	relief_button = button("継投")
+	relief_button.custom_minimum_size.y = 42
+	relief_button.add_theme_font_size_override("font_size", 19)
+	relief_button.focus_mode = Control.FOCUS_NONE
+	navigation.add_child(relief_button)
+	relief_button.pressed.connect(change_pitcher)
 	count_strip = CountStrip.new()
 	top.add_child(count_strip)
 	top.move_child(count_strip, navigation.get_index())
@@ -83,6 +95,7 @@ func reset_field() -> void:
 		fielders[i].rotation = Vector3(0, PI, 0)
 		(fielders[i] as Athlete).pose("ready", 0.0)
 		recolor(fielders[i], BLUE if batting() else RED)
+	(pitcher as Athlete).set_number(Intelligence.NUMBERS[state.pitcher_slots[1 - state.half]])
 	recolor(batter_model, RED if batting() else BLUE)
 	(batter_model as Athlete).set_number(state.lineup[state.half] + 1)
 	(runner_model as Athlete).set_number(state.lineup[state.half] + 1)
@@ -114,7 +127,13 @@ func recolor(model: Node3D, color: Color) -> void:
 func start() -> void:
 	if replay.active or state.finished or pending or active_play or pitch_pending or sim.phase == "pitch":
 		return
+	# CPU uses the same bullpen limits as the player; substitutions are
+	# made only between plate appearances, before a new delivery.
+	if batting() and state.can_relieve(1) and current_fatigue(1) >= 0.62:
+		state.relieve(1)
 	reset_field()
+	did_swing = false
+	hit_direction = 0.0
 	pending = true
 	elapsed = 0.0
 	sim.phase = "idle"
@@ -135,17 +154,21 @@ func release_pitch() -> void:
 	pending = false
 	var pitch_type: String
 	var target: Vector2
+	var tired := current_fatigue(1 - state.half)
 	if batting():
-		var keys := BallSim.PITCHES.keys()
-		pitch_type = str(keys[rng.randi_range(0, keys.size() - 1)])
-		# Vary the count-driven zone; CPU can throw a real ball.
-		var edge := 0.38 if state.strikes >= 2 else 0.30
-		target = Vector2(rng.randf_range(-edge, edge), rng.randf_range(0.45, 1.48))
+		var last_kind := ""
+		if not state.pitch_log.is_empty() and int(state.pitch_log.back()["side"]) == state.half:
+			last_kind = str(state.pitch_log.back()["kind"])
+		var plan := Intelligence.cpu_pitch(rng, state.balls, state.strikes, state.difficulty, tired, last_kind)
+		pitch_type = str(plan["kind"])
+		target = plan["target"]
 	else:
 		pitch_type = selected_pitch()
-		var spread := 0.045 + float(state.pitches % 7) * 0.002
+		var spread := Intelligence.control_spread(tired)
 		target = batter_aim + Vector2(rng.randfn(0, spread), rng.randfn(0, spread))
-	begin_delivery(pitch_type, target)
+	begin_delivery(pitch_type, target, Intelligence.speed_scale(tired))
+	var projection := BallSim.predict_plate(sim.position, sim.velocity, sim.spin, sim.wind)
+	planned_plate = Vector2(projection.x, projection.y)
 	status.text = "投球  /  %s" % str(PITCH_NAMES.get(pitch_type, pitch_type)) if not batting() else "ボールを見極めよう"
 	refresh()
 
@@ -157,12 +180,14 @@ func swing() -> void:
 func attempt_swing(target: Vector2, strong: bool) -> void:
 	if sim.phase != "pitch":
 		return
+	did_swing = true
 	swing_left = 0.34
 	(batter_model as Athlete).pose("swing", 0.36)
 	var hit := sim.swing(target, strong)
 	if batting():
 		swing_feedback(hit)
 	if hit:
+		hit_direction = rad_to_deg(atan2(sim.velocity.x, sim.velocity.z))
 		(batter_model as Athlete).face("happy")
 		active_play = true
 		audio.cue("hit")
@@ -182,12 +207,13 @@ func cpu_bat() -> void:
 	if not cpu_decided and sim.position.z <= 3.2:
 		cpu_decided = true
 		var estimate := BallSim.predict_plate(sim.position, sim.velocity, sim.spin, sim.wind)
-		cpu_aim = Vector2(estimate.x + rng.randfn(0, 0.13), estimate.y + rng.randfn(0, 0.14))
-		cpu_swing_z = rng.randf_range(-0.55, 0.65)
-		var looks_good := absf(cpu_aim.x) <= 0.29 and cpu_aim.y >= 0.49 and cpu_aim.y <= 1.43
-		cpu_will_swing = rng.randf() < (0.80 if looks_good else (0.31 if state.strikes == 2 else 0.13))
+		var decision := Intelligence.cpu_batter(rng, Vector2(estimate.x, estimate.y), state.strikes, state.difficulty)
+		cpu_aim = decision["aim"]
+		cpu_swing_z = float(decision["z"])
+		cpu_will_swing = bool(decision["swing"])
+		cpu_power = bool(decision["power"])
 	if cpu_decided and cpu_will_swing and sim.position.z <= cpu_swing_z:
-		attempt_swing(cpu_aim, rng.randf() < 0.26)
+		attempt_swing(cpu_aim, cpu_power)
 
 func finish_pitch(event: String) -> void:
 	if not pitch_pending:
@@ -196,7 +222,19 @@ func finish_pitch(event: String) -> void:
 	active_play = false
 	pending = false
 	sim.phase = "done"
-	state.apply(event, field.extra_advance)
+	var inning_before := state.inning
+	var balls_before := state.balls
+	var strikes_before := state.strikes
+	var outs_before := state.outs
+	if not state.apply(event, field.extra_advance):
+		return
+	var location := Vector2(sim.last_plate.x, sim.last_plate.y) if sim.crossed_plate else planned_plate
+	state.record_pitch({
+		"inning": inning_before, "balls": balls_before, "strikes": strikes_before, "outs": outs_before,
+		"kind": sim.pitch_name, "kmh": sim.pitch_kmh, "x": location.x, "y": location.y,
+		"projected": not sim.crossed_plate, "swing": did_swing, "exit": sim.exit_kmh,
+		"angle": sim.launch_angle, "direction": hit_direction, "distance": sim.distance
+	})
 	if event in ["BALL","STRIKE"] and sim.crossed_plate:
 		feedback.text = "%s  %.0f km/h" % [str(PITCH_NAMES.get(sim.pitch_name,sim.pitch_name)),sim.pitch_kmh] if sim.miss_reason.is_empty() else feedback.text
 	save_failed = not MatchSave.save(state)
@@ -222,6 +260,7 @@ func show_final() -> void:
 		status.text = "試合終了  /  引き分け"
 	else:
 		status.text = "試合終了  /  " + ("勝利！" if state.scores[user_side] > state.scores[1 - user_side] else "敗戦")
+	role_label.modulate = VisualTheme.PALE
 	role_label.text = "HITS %d–%d  /  ERR %d–%d" % [state.hits[0], state.hits[1], state.errors[0], state.errors[1]]
 	var rows: Array[String] = []
 	for side in range(2):
@@ -240,7 +279,11 @@ func show_final() -> void:
 func refresh() -> void:
 	hud.text = "YOU %d  —  %d CPU   |   %d回%s" % [state.scores[0], state.scores[1], state.inning, "表" if state.half == 0 else "裏"]
 	stadium.update_board("%d  —  %d" % [state.scores[0], state.scores[1]], "%s %d   B%d S%d O%d" % ["TOP" if state.half == 0 else "BOT", state.inning, state.balls, state.strikes, state.outs])
-	role_label.text = "%s   /   %d番打者" % ["攻撃" if batting() else "守備", state.lineup[state.half] + 1]
+	var pitching_side := 1 - state.half
+	var tired := current_fatigue(pitching_side)
+	role_label.text = "%s / %d番   %sP #%d  体力%d%% (%d球)" % ["攻撃" if batting() else "守備", state.lineup[state.half] + 1, "相手" if batting() else "自軍", Intelligence.NUMBERS[state.pitcher_slots[pitching_side]], roundi((1.0 - tired) * 100.0), state.pitcher_pitches[pitching_side]]
+	role_label.modulate = Color("#ffbd7b") if tired >= 0.62 else VisualTheme.PALE
+	refresh_relief()
 	count_strip.set_state(state.balls,state.strikes,state.outs,state.bases)
 	pitch_button.text = "投球開始" if batting() else "投げる"
 	pitch_button.disabled = pending or pitch_pending or state.finished
@@ -249,6 +292,35 @@ func refresh() -> void:
 	power.disabled = not batting() or state.finished
 	if state.finished:
 		show_final()
+
+func current_fatigue(side: int) -> float:
+	return Intelligence.fatigue(state.pitcher_pitches[side], state.scheduled_innings)
+
+func refresh_relief() -> void:
+	if not is_instance_valid(relief_button):
+		return
+	relief_button.disabled = batting() or replay.active or pending or pitch_pending or active_play or not state.can_relieve(user_side)
+	relief_button.text = "継投 (%d)" % (2 - state.pitcher_slots[user_side])
+
+func change_pitcher() -> void:
+	if batting() or replay.active or pending or pitch_pending or active_play:
+		return
+	var previous_slot := state.pitcher_slots[user_side]
+	var previous_count := state.pitcher_pitches[user_side]
+	if not state.relieve(user_side):
+		return
+	if not MatchSave.save(state):
+		state.pitcher_slots[user_side] = previous_slot
+		state.pitcher_pitches[user_side] = previous_count
+		status.text = "継投を保存できませんでした"
+		return
+	reset_field()
+	status.text = "投手交代  /  #%d" % Intelligence.NUMBERS[state.pitcher_slots[user_side]]
+	refresh()
+
+func toggle_replay() -> void:
+	super.toggle_replay()
+	refresh_relief()
 
 func update_runners(dt: float) -> void:
 	for i in range(fielders.size()):

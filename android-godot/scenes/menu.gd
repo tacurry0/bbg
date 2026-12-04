@@ -3,7 +3,9 @@ const MatchSave = preload("res://engine/match_save.gd")
 const MatchState = preload("res://engine/match_state.gd")
 const VisualTheme = preload("res://ui/visual_theme.gd")
 const HeroPreview = preload("res://visual/hero_preview.gd")
+const Intelligence = preload("res://engine/match_intelligence.gd")
 var length: OptionButton
+var difficulty: OptionButton
 var confirm: ConfirmationDialog
 var existing
 var continuation: Button
@@ -27,10 +29,10 @@ func _ready() -> void:
 	add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 44)
+		margin.add_theme_constant_override("margin_" + side, 32)
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 18)
+	column.add_theme_constant_override("separation", 12)
 	margin.add_child(column)
 	var kicker := label("NIGHT PARK  /  ANDROID EDITION", 22)
 	kicker.modulate = Color("#a8c7d9")
@@ -44,17 +46,28 @@ func _ready() -> void:
 	title.add_theme_font_override("font",heavy)
 	title.modulate = Color("#b8ff83")
 	column.add_child(title)
-	column.add_child(label("CHIBI BASEBALL  /  0.4.1", 22))
-	var description := label("新しい球場で、野球を楽しもう。", 25)
+	column.add_child(label("MATCH INTELLIGENCE  /  0.5.0", 22))
+	var description := label("配球を読み、継投で守り、データで強くなる。", 24)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(description)
+	var options := HBoxContainer.new()
+	column.add_child(options)
 	length = OptionButton.new()
+	length.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for n in [3, 5, 9]:
 		length.add_item("%d回制" % n, n)
 	length.select(2)
 	length.custom_minimum_size.y = 72
 	length.add_theme_font_size_override("font_size", 28)
-	column.add_child(length)
+	options.add_child(length)
+	difficulty = OptionButton.new()
+	for i in range(Intelligence.DIFFICULTY.size()):
+		difficulty.add_item(Intelligence.DIFFICULTY[i], i)
+	difficulty.select(existing.difficulty if existing != null else 1)
+	difficulty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	difficulty.custom_minimum_size.y = 72
+	difficulty.add_theme_font_size_override("font_size", 25)
+	options.add_child(difficulty)
 	var play := make_button("対CPU戦を開始", new_match)
 	VisualTheme.primary(play)
 	column.add_child(play)
@@ -64,7 +77,8 @@ func _ready() -> void:
 		continuation.text = "つづきから  /  %d回" % existing.inning
 	column.add_child(continuation)
 	column.add_child(make_button("打撃練習", practice))
-	column.add_child(label("v0.4.1-dev  /  Native Godot", 20))
+	column.add_child(make_button("NIGHTBALL LAB  /  試合分析", open_lab))
+	column.add_child(label("v0.5.0  /  Native Godot", 20))
 	confirm = ConfirmationDialog.new()
 	confirm.title = "新しく試合を始めますか？"
 	confirm.dialog_text = "中断した試合は上書きされます。"
@@ -81,7 +95,7 @@ func label(value: String, font_size: int) -> Label:
 func make_button(value: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = value
-	b.custom_minimum_size.y = 92
+	b.custom_minimum_size.y = 76
 	b.add_theme_font_size_override("font_size", 30)
 	b.pressed.connect(action)
 	return b
@@ -96,6 +110,7 @@ func begin_match() -> void:
 	# Keep old file until the new match has successfully saved.
 	var selected := length.get_selected_id()
 	var next := MatchState.new(selected, 3)
+	next.difficulty = difficulty.get_selected_id()
 	if not MatchSave.save(next):
 		confirm.dialog_text = "保存できませんでした。以前の試合は保持されます。"
 		confirm.hide()
@@ -108,3 +123,6 @@ func resume_match() -> void:
 
 func practice() -> void:
 	get_tree().change_scene_to_file("res://scenes/practice.tscn")
+
+func open_lab() -> void:
+	get_tree().change_scene_to_file("res://scenes/lab.tscn")

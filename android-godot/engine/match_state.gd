@@ -1,5 +1,6 @@
 extends RefCounted
 ## Pure baseball rules; no Node, renderer, or input dependency.
+const PitchLog = preload("res://engine/pitch_log.gd")
 const VALID := ["BALL", "STRIKE", "FOUL", "OUT", "SINGLE", "DOUBLE", "TRIPLE", "HR", "ERROR"]
 var scheduled_innings: int = 9
 var max_innings: int = 12
@@ -20,6 +21,11 @@ var last_event: String = "PLAY BALL"
 var last_scored: int = 0
 var last_batter: int = 0
 var last_side: int = 0
+var difficulty: int = 1
+# Indexed by defending team: 0 = player, 1 = CPU. Three pitchers per side.
+var pitcher_slots: Array[int] = [0, 0]
+var pitcher_pitches: Array[int] = [0, 0]
+var pitch_log: Array[Dictionary] = []
 
 func _init(length: int = 9, extra: int = 3) -> void:
 	scheduled_innings = clampi(length, 1, 9)
@@ -94,6 +100,34 @@ func next_half() -> void:
 	bases = [-1, -1, -1]
 	ensure_line()
 
+func can_relieve(side: int) -> bool:
+	return side in [0, 1] and not finished and half != side and balls == 0 and strikes == 0 and pitcher_slots[side] < 2 and pitcher_pitches[side] > 0
+
+func relieve(side: int) -> bool:
+	if not can_relieve(side):
+		return false
+	pitcher_slots[side] += 1
+	pitcher_pitches[side] = 0
+	return true
+
+func record_pitch(details: Dictionary) -> bool:
+	# Must follow exactly one successful apply(). Replay never calls this.
+	if pitches <= 0 or (not pitch_log.is_empty() and int(pitch_log.back()["number"]) >= pitches):
+		return false
+	var row := details.duplicate()
+	row["number"] = pitches
+	row["side"] = last_side
+	row["batter"] = last_batter
+	row["pitcher"] = pitcher_slots[1 - last_side]
+	row["event"] = last_event
+	var clean := PitchLog.normalize(row)
+	if clean.is_empty():
+		return false
+	pitch_log.append(clean)
+	if pitch_log.size() > PitchLog.LIMIT:
+		pitch_log.pop_front()
+	return true
+
 func apply(event: String, extra_on_single: bool = false) -> bool:
 	if finished or not VALID.has(event):
 		return false
@@ -102,6 +136,7 @@ func apply(event: String, extra_on_single: bool = false) -> bool:
 	last_side = half
 	last_event = event
 	pitches += 1
+	pitcher_pitches[1 - half] += 1
 	match event:
 		"BALL":
 			balls += 1
@@ -141,7 +176,9 @@ func snapshot() -> Dictionary:
 		"outs": outs, "bases": bases.duplicate(), "scores": scores.duplicate(),
 		"lineup": lineup.duplicate(), "hits": hits.duplicate(), "errors": errors.duplicate(),
 		"line_score": line_score.duplicate(true), "finished": finished,
-		"pitches": pitches, "last_event": last_event
+		"pitches": pitches, "last_event": last_event,
+		"difficulty": difficulty, "pitcher_slots": pitcher_slots.duplicate(),
+		"pitcher_pitches": pitcher_pitches.duplicate(), "pitch_log": pitch_log.duplicate(true)
 	}
 
 func restore(data: Dictionary) -> bool:
@@ -184,6 +221,35 @@ func restore(data: Dictionary) -> bool:
 		return false
 	if not data.get("finished") is bool or int(data["pitches"]) < 0 or (not data["finished"] and int(data["outs"]) == 3):
 		return false
+	# Optional v0.5 fields: older saves load without inventing historic data.
+	var level: Variant = data.get("difficulty", 1)
+	if not PitchLog.whole(level, 0, 2):
+		return false
+	var slots: Variant = data.get("pitcher_slots", [0, 0])
+	var counts: Variant = data.get("pitcher_pitches", [0, 0])
+	if not slots is Array or not counts is Array or slots.size() != 2 or counts.size() != 2:
+		return false
+	for side in range(2):
+		if not PitchLog.whole(slots[side], 0, 2) or not PitchLog.whole(counts[side], 0, int(data["pitches"])):
+			return false
+	if int(counts[0]) + int(counts[1]) > int(data["pitches"]):
+		return false
+	var raw_log: Variant = data.get("pitch_log", [])
+	if not raw_log is Array or raw_log.size() > PitchLog.LIMIT:
+		return false
+	var normalized: Array[Dictionary] = []
+	var previous_number := 0
+	for entry in raw_log:
+		var clean := PitchLog.normalize(entry)
+		if clean.is_empty() or int(clean["number"]) <= previous_number or int(clean["number"]) > int(data["pitches"]):
+			return false
+		previous_number = int(clean["number"])
+		normalized.append(clean)
+	difficulty = int(level)
+	for side in range(2):
+		pitcher_slots[side] = int(slots[side])
+		pitcher_pitches[side] = int(counts[side])
+	pitch_log = normalized
 	scheduled_innings = int(data["scheduled"])
 	max_innings = int(data["max"])
 	inning = n_inning

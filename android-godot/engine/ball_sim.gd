@@ -52,9 +52,9 @@ static func predict_plate(start: Vector3, initial: Vector3, angular: Vector3, br
 			return before.lerp(p, u)
 	return p
 
-func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE) -> void:
+func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed_scale: float = 1.0) -> void:
 	var spec: Dictionary = PITCHES.get(kind, PITCHES["FAST"])
-	var speed: float = float(spec["kmh"]) / 3.6
+	var speed: float = float(spec["kmh"]) / 3.6 * clampf(speed_scale, 0.75, 1.10)
 	spin = spec["spin"] * (TAU / 60.0)
 	position = origin if origin.z > 10.0 and origin.z < 21.0 else RELEASE
 	var time := position.z / speed
