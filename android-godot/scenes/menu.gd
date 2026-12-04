@@ -1,5 +1,6 @@
 extends Control
 const MatchSave = preload("res://engine/match_save.gd")
+const MatchState = preload("res://engine/match_state.gd")
 var length: OptionButton
 var confirm: ConfirmationDialog
 var existing
@@ -73,7 +74,7 @@ func new_match() -> void:
 func begin_match() -> void:
 	# Keep old file until the new match has successfully saved.
 	var selected := length.get_selected_id()
-	var next = preload("res://engine/match_state.gd").new(selected, 3)
+	var next := MatchState.new(selected, 3)
 	if not MatchSave.save(next):
 		confirm.dialog_text = "Could not save. Existing match was not replaced."
 		confirm.hide()
