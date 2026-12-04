@@ -95,15 +95,16 @@ func make(options: Dictionary = {}) -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#eff4ff") if day else Color("#c6d9ff")
-	env.ambient_light_energy = 0.40 if day else 0.44
+	env.ambient_light_energy = 0.47 if day else 0.52
 	env.ambient_light_sky_contribution = 0.0
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	add_child(world)
 	var light := DirectionalLight3D.new()
 	add_child(light)
 	light.rotation_degrees = Vector3(-62, -34, 0)
-	light.light_color = Color("#e3edff")
-	light.light_energy = 0.76 if day else 0.68
+	light.light_color = Color("#fff1de") if day else Color("#edf3ff")
+	light.light_energy = 0.76 if day else 0.59
+	light.shadow_blur = 2.2
 	light.shadow_enabled = quality > 0
 	light.directional_shadow_max_distance = 90 if quality == 2 else 48
 	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -112,7 +113,7 @@ func make(options: Dictionary = {}) -> void:
 	add_child(fill)
 	fill.rotation_degrees = Vector3(-30, 155, 0)
 	fill.light_color = Color("#ffe6ca")
-	fill.light_energy = 0.21 if day else 0.20
+	fill.light_energy = 0.18 if day else 0.23
 	# Subtle mowing stripes and a fine procedural blade texture, no external map.
 	var turf := box(Vector3(0, -0.20, 52), Vector3(208, 0.38, 160), GRASS)
 	var shader := Shader.new()
@@ -123,16 +124,17 @@ func make(options: Dictionary = {}) -> void:
 	varying vec3 world_pos;
 	void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 	void fragment() {
-		float stripe = smoothstep(0.42,0.58,fract((world_pos.z + world_pos.x * 0.18) / 18.0));
-		float grain = fract(sin(dot(floor(world_pos.xz*18.0),vec2(12.9898,78.233)))*43758.5453)-0.5;
+		float stripe = 0.5+0.5*cos((world_pos.z + world_pos.x*0.12)*0.35);
+		float grain = sin(world_pos.x*37.1+world_pos.z*19.2)*sin(world_pos.z*42.5-world_pos.x*7.8);
+		float fade = 1.0-smoothstep(8.0,36.0,length(VERTEX));
 		float mottling = sin(world_pos.x*0.6+world_pos.z*0.27)*sin(world_pos.z*0.9);
-		ALBEDO = mix(grass_dark.rgb,grass_light.rgb,stripe)*(1.0+grain*0.085+mottling*0.025);
+		ALBEDO = mix(grass_dark.rgb,grass_light.rgb,stripe)*(1.0+grain*0.022*fade+mottling*0.035);
 		ROUGHNESS = 0.94;
 	}"""
 	var sm := ShaderMaterial.new()
 	sm.shader = shader
-	sm.set_shader_parameter("grass_dark",Color("#486e41") if park != 2 else Color("#42684e"))
-	sm.set_shader_parameter("grass_light",Color("#547b49") if park != 2 else Color("#4d7558"))
+	sm.set_shader_parameter("grass_dark",Color("#4b7044") if park != 2 else Color("#4c7359"))
+	sm.set_shader_parameter("grass_light",Color("#527849") if park != 2 else Color("#537b60"))
 	turf.material_override = sm
 	# Diamond, base cutouts and track use the same scale as the rules.
 	var diamond := box(Vector3(0, 0.012, 19.4), Vector3(30.5, 0.025, 30.5), DIRT)
@@ -152,7 +154,7 @@ func make(options: Dictionary = {}) -> void:
 	home_plate()
 	for side in [-1, 1]:
 		bar(Vector3(0, 0.061, 0), Vector3(side * 77.78, 0.061, 77.78), 0.095, 0.012, Color("#fff4d5"))
-		var x := float(side)*1.65
+		var x := float(side)*1.23
 		for dx in [-0.55,0.55]:
 			bar(Vector3(x+dx,0.082,-1.45),Vector3(x+dx,0.082,0.85),0.042,0.012,Color("#fff4d5"))
 		for z in [-1.45,0.85]:
@@ -232,7 +234,12 @@ func make(options: Dictionary = {}) -> void:
 	add_child(crowd)
 	box(Vector3(0, 14.3, 125.8), Vector3(31, 12.2, 1.4), INK)
 	box(Vector3(0, 14.3, 124.95), Vector3(29.7, 10.9, 0.2), Color("#081d2d"), 0.08)
-	board_label(venue_name,Vector3(0,18.1,124.7),0.038,Color("#e5f0ff"))
+	board_label(venue_name,Vector3(0,18.1,124.7),0.032,Color("#e5f0ff"))
+	# Recessed scoreboard frame and LED trim. Live score labels remain authoritative.
+	for x in [-14.45,14.45]:
+		box(Vector3(x,14.3,124.65),Vector3(0.14,10.7,0.08),Color("#5c798d"),0.14)
+	for y in [16.6,12.0,9.1]:
+		box(Vector3(0,y,124.62),Vector3(28.7,0.10,0.08),Color("#4a6373"),0.08)
 	board = board_label("PLAY BALL", Vector3(0, 14.5, 124.7), 0.051, Color("#b5f4c8"))
 	detail_board = board_label("NIGHTBALL  /  2.0", Vector3(0, 10.8, 124.7), 0.029, Color("#d1b67b"))
 	decorate_park()
@@ -252,9 +259,10 @@ func dirt_surface() -> ShaderMaterial:
 	varying vec3 world_pos;
 	void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz; }
 	void fragment() {
-		float fine = fract(sin(dot(floor(world_pos.xz*27.0),vec2(127.1,311.7)))*43758.5453)-0.5;
+		float fine = sin(world_pos.x*24.7+world_pos.z*39.1)*sin(world_pos.z*28.5-world_pos.x*16.4);
 		float coarse = sin(world_pos.x*1.3+world_pos.z*0.7)*sin(world_pos.z*0.84);
-		ALBEDO=soil_color.rgb*(1.0+fine*0.10+coarse*0.025);
+		float fade = 1.0-smoothstep(8.0,32.0,length(VERTEX));
+		ALBEDO=soil_color.rgb*(1.0+fine*0.020*fade+coarse*0.037);
 		ROUGHNESS = 1.0;
 	}"""
 	var mat := ShaderMaterial.new()

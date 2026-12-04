@@ -98,7 +98,7 @@ func build_ui() -> void:
 	batter_card = PlayerCard.new()
 	BroadcastStyle.place(batter_card,hud_root,Vector2(0,1),Rect2(16,-151,392,132))
 	pitcher_meta = hud_label("",20)
-	pitcher_meta.add_theme_stylebox_override("normal",BroadcastStyle.gloss("dark"))
+	pitcher_meta.add_theme_stylebox_override("normal",BroadcastStyle.gloss("dark",Vector2(258,45)))
 	BroadcastStyle.place(pitcher_meta,hud_root,Vector2(1,0),Rect2(-274,239,258,45))
 	block_controls.append_array([count_strip,pitcher_card,batter_card,pitcher_meta])
 	speed_select.hide()
@@ -156,16 +156,11 @@ func reset_field() -> void:
 			(base_models[i] as Athlete).set_player_identity(int(state.batter_profile(state.half,state.bases[i])["no"]))
 		(base_models[i] as Athlete).pose("ready", 0.0)
 	reset_camera()
-	if active_batter["hand"] == "L":
-		batter_model.position.x = -1.65
-		batter_model.rotation.y = 0.65
-	else:
-		batter_model.position.x = 1.65
-	(batter_model as Athlete).pose("ready",0.0)
+	frame_batter()
 	(pitcher as Athlete).pose("ready",0.0)
 	if not batting():
-		# Classic Web camera stays on the catcher side during pitching, too.
-		catcher.show()
+		# Same unobstructed catcher-side camera for both phases.
+		catcher.hide()
 		aim_pad.set_pitching(false)
 	aim_pad.set_observed(Vector2.ZERO, false)
 

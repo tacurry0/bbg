@@ -101,6 +101,7 @@ func run() -> void:
 			check(scene.batter_model.jersey_material.albedo_texture != null and not scene.batter_model.number.visible,"jersey number is painted into UV texture")
 			check(scene.batter_model.hands[0].position.distance_to(scene.batter_model.hands[1].position) < 0.18, "two-handed grip")
 			check(scene.batter_model.head.position.y > 0.85, "chibi head proportions")
+			check(scene.batter_model.elbows.size()==2 and scene.batter_model.knees.size()==2,"rounded connected joints")
 			check(is_instance_valid(scene.batter_model.helmet_shell) and is_instance_valid(scene.batter_model.visor_mesh), "classic headgear")
 			check(is_instance_valid(scene.batter_model.smile) and is_instance_valid(scene.batter_model.contact_shadow), "face and contact shadow")
 			scene.pitcher.pose("windup",1.0)
@@ -171,7 +172,12 @@ func run() -> void:
 				scene.state.apply("OUT")
 			scene.reset_field()
 			scene.refresh()
-			check(not scene.aim_pad.pitching and scene.catcher.visible, "classic catcher-side pitching view")
+			check(not scene.aim_pad.pitching and not scene.catcher.visible,"unobstructed catcher-side pitching view")
+			var bounds := root.get_visible_rect().size
+			var actor = scene.batter_model
+			for edge in [-0.48,0.48]:
+				var point: Vector2 = scene.camera.unproject_position(actor.head.global_position+Vector3(float(edge)*actor.scale.x,0,0))
+				check(point.x>0.0 and point.x<bounds.x,"batter head inside viewport")
 			check(scene.pitch_grid.visible and scene.pitch_keys.size() == 6, "six-pitch wheel")
 			var target := Vector2(0.12,0.92)
 			var screen_target: Vector2 = scene.camera.unproject_position(PlateView.point(target))

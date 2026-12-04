@@ -110,3 +110,8 @@ Six original fictional clubs, home/away kits, cap marks, chest lettering, pinstr
 - 720x1472の縦長画面で両攻守・ドームを撮影する回帰キャプチャを追加。
 
 - Web版の円筒UV方式をGLBユニフォームへ移植。胸文字・背番号・ピンストライプをネイティブ生成したテクスチャに焼き込み、浮いた文字板を撤廃。文字は簡易ブロック書体で、実在球団の公式ロゴではない。投手の体力・球数表示を保持。
+
+## 0.9.2 / VISUAL POLISH
+- Fix foreground framing for both batting hands and tall screens; hide the catcher from the classic pitch camera, leaving the physical engine and input projection unchanged. Reduce batter display scale and align chalk boxes.
+- Replace malformed nine-slice pill geometry with aspect-correct cached SVG skins, improve player card gradients and speed plate. Round character shoulders, elbows and knees, cover head intersections with properly fitted cap/helmet shells, smooth shoes and replace blocky jersey numbers with vector numerals.
+- Reduce pixelated turf/dirt noise, soften lighting/shadows, add scoreboard trim. Add tall-phone batting/pitching captures and framing/visibility smoke checks. Real stadium/kit parity and Android device performance still need verification.

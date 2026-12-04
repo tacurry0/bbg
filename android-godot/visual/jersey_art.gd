@@ -91,6 +91,32 @@ static func glyphs(image: Image,value: String,cx: int,y: int,unit: int,tint: Col
 						var edge := 2 if layer == 0 else 0
 						rect(image,x-edge,yy-edge,unit+edge*2,unit+edge*2,outline if layer == 0 else tint)
 
+# Smooth custom vector numerals in normalized 64x80 coordinates.
+const DIGITS := {
+	"0":"M32 3 C14 3 8 16 8 40 S14 77 32 77 S56 64 56 40 S50 3 32 3 Z M32 16 C41 16 42 25 42 40 S41 64 32 64 S22 55 22 40 S23 16 32 16 Z",
+	"1":"M13 14 L30 3 H44 V64 H57 V77 H11 V64 H29 V19 L13 27 Z",
+	"2":"M9 9 Q30 -3 47 9 Q60 19 52 35 Q47 45 26 62 H56 V77 H7 V64 L36 34 Q46 23 37 17 Q26 11 9 22 Z",
+	"3":"M8 9 Q29 -3 46 8 Q62 19 48 37 Q62 45 57 61 Q52 81 28 78 Q13 78 7 72 V58 Q26 68 39 62 Q48 57 40 49 Q35 45 21 45 V32 Q38 32 42 26 Q47 17 36 15 Q21 13 8 22 Z",
+	"4":"M33 3 H49 V48 H59 V61 H49 V77 H34 V61 H3 V47 Z M34 23 L17 48 H34 Z",
+	"5":"M10 3 H55 V17 H24 V30 Q44 23 54 38 Q66 62 47 74 Q29 83 8 72 V57 Q27 68 40 62 Q49 53 40 45 Q31 37 10 45 Z",
+	"6":"M53 8 V23 Q28 9 22 33 Q44 24 55 40 Q67 62 48 75 Q25 86 13 67 Q1 50 9 27 Q19 -7 53 8 Z M32 43 Q18 43 22 57 Q25 70 38 62 Q47 54 39 46 Q36 43 32 43 Z",
+	"7":"M6 3 H58 V16 L33 77 H16 L42 17 H6 Z",
+	"8":"M32 3 Q55 2 55 22 Q55 34 44 39 Q60 46 58 61 Q54 80 32 78 Q10 80 6 61 Q4 46 20 39 Q9 34 9 22 Q9 2 32 3 Z M32 15 Q21 15 22 24 Q23 32 32 32 Q42 32 42 24 Q43 15 32 15 Z M32 45 Q19 45 20 56 Q20 66 32 66 Q44 66 44 56 Q44 45 32 45 Z",
+	"9":"M11 72 V57 Q37 71 42 47 Q22 56 9 40 Q-3 18 17 5 Q40 -6 52 13 Q64 30 56 53 Q46 87 11 72 Z M32 37 Q46 37 42 23 Q39 10 26 18 Q17 26 25 34 Q28 37 32 37 Z"
+}
+
+static func number_art(value: String,height: int,fill: Color,outline: Color) -> Image:
+	var w := roundi(float(height)*0.80*value.length())
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d 84">' % [w,height,value.length()*64]
+	for i in range(value.length()):
+		svg += '<path d="%s" transform="translate(%d 2)" fill="#%s" fill-rule="evenodd" stroke="#%s" stroke-width="2.5" stroke-linejoin="round"/>' % [DIGITS.get(value.substr(i,1),DIGITS["0"]),i*64,fill.to_html(false),outline.to_html(false)]
+	svg += '</svg>'
+	var image := Image.new()
+	image.load_svg_from_string(svg)
+	if not image.is_empty():
+		image.convert(Image.FORMAT_RGBA8)
+	return image
+
 static func texture(kit: Dictionary,no: int) -> Texture2D:
 	var key := str(kit)+":"+str(no)
 	if textures.has(key):
@@ -101,6 +127,13 @@ static func texture(kit: Dictionary,no: int) -> Texture2D:
 	var letters: Color = kit["letters"]
 	var outline := shirt.darkened(0.35) if letters.get_luminance()>0.5 else shirt.lightened(0.6)
 	image.fill(shirt)
+	# Low-contrast fabric weave and shaded hems instead of a flat block of color.
+	for x in range(3,512,7):
+		rect(image,x,0,1,256,shirt.lightened(0.035))
+	for y in range(256):
+		if y < 20 or y > 226:
+			var shade := 0.04*(1.0-float(mini(y,255-y))/29.0)
+			rect(image,0,y,512,1,shirt.darkened(maxf(0.0,shade)))
 	if kit.get("pattern") == "stripe":
 		for x in range(0,512,16):
 			rect(image,x,0,2,256,shirt.darkened(0.19))
@@ -112,9 +145,14 @@ static func texture(kit: Dictionary,no: int) -> Texture2D:
 	for y in range(18,242,34):
 		rect(image,254,y,5,5,shirt.lightened(0.42))
 	glyphs(image,str(kit["short"]).to_upper(),256,64,5,letters,outline)
-	glyphs(image,str(no),285,144,5,letters,outline)
-	for x in [0,512]:
-		glyphs(image,str(no),x,70,13,letters,outline)
+	var front := number_art(str(no),39,letters,outline)
+	if not front.is_empty():
+		image.blend_rect(front,Rect2i(Vector2i.ZERO,front.get_size()),Vector2i(285-front.get_width()/2,144))
+	var back := number_art(str(no),116,letters,outline)
+	if not back.is_empty():
+		var middle := back.get_width()/2
+		image.blend_rect(back,Rect2i(middle,0,back.get_width()-middle,back.get_height()),Vector2i(0,68))
+		image.blend_rect(back,Rect2i(0,0,middle,back.get_height()),Vector2i(512-middle,68))
 	image.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(image)
 	if textures.size() >= 64:

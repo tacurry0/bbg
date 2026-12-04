@@ -8,22 +8,22 @@ static func crown(helmet: bool) -> ArrayMesh:
 	if cache.has(key):
 		return cache[key]
 	var profile: Array[Vector2] = []
-	if helmet:
-		for i in range(13):
-			var angle := PI*0.56*(1.0-float(i)/12.0)
-			profile.append(Vector2(maxf(0.001,sin(angle)*0.503),cos(angle)*0.503+0.050))
-	else:
-		profile = [Vector2(0.466,0.135),Vector2(0.478,0.174),Vector2(0.466,0.258),Vector2(0.428,0.347),Vector2(0.336,0.431),Vector2(0.179,0.476),Vector2(0.001,0.482)]
+	# The shell must envelop the actual 1.03 x .96 x .96 head ellipsoid.
+	# Older profiles intersected the skin, producing a jagged lower edge.
+	var low := -0.075 if helmet else 0.145
+	for i in range(23):
+		var angle := lerpf(acos(low/0.51),0.002,float(i)/22.0)
+		profile.append(Vector2(maxf(0.001,sin(angle)*0.542),cos(angle)*0.510))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(profile.size()-1):
-		for j in range(32):
-			var a := TAU*float(j)/32
-			var b := TAU*float(j+1)/32
-			var p := ring(profile[i],a,0.95)
-			var q := ring(profile[i],b,0.95)
-			var r := ring(profile[i+1],a,0.95)
-			var s := ring(profile[i+1],b,0.95)
+		for j in range(48):
+			var a := TAU*float(j)/48
+			var b := TAU*float(j+1)/48
+			var p := ring(profile[i],a,0.94)
+			var q := ring(profile[i],b,0.94)
+			var r := ring(profile[i+1],a,0.94)
+			var s := ring(profile[i+1],b,0.94)
 			tri(st,p,r,q)
 			tri(st,q,r,s)
 	st.generate_normals()
@@ -42,10 +42,10 @@ static func tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 static func visor_point(angle: float, edge: bool, bottom: bool, helmet: bool) -> Vector3:
 	var c := cos(angle)
 	var s := sin(angle)
-	var r := 0.398
+	var r := 0.457
 	if edge:
 		r = (0.43+(0.15 if helmet else 0.23)*pow(c,0.7))*1.12
-	var y := 0.153-0.039*(r-0.398)/0.347-0.045*s*s
+	var y := 0.155-0.035*(r-0.457)/0.29-0.037*s*s
 	return Vector3(r*s,y-(0.016 if bottom else 0.0),r*c)
 
 static func visor(helmet: bool) -> ArrayMesh:

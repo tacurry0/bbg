@@ -54,10 +54,10 @@ func update_state(index: int, can_choose: bool, show_selection: bool = true) -> 
 		keys[i].mouse_filter = Control.MOUSE_FILTER_STOP if can_choose and permitted else Control.MOUSE_FILTER_IGNORE
 		keys[i].set_pressed_no_signal(show_selection and i == index)
 		if not show_selection:
-			keys[i].add_theme_stylebox_override("disabled", Style.gloss("blue"))
+			keys[i].add_theme_stylebox_override("disabled", Style.gloss("blue",keys[i].size))
 			keys[i].add_theme_color_override("font_disabled_color",Color.WHITE)
 		else:
-			keys[i].add_theme_stylebox_override("disabled",Style.gloss("active" if i == index else "blue"))
+			keys[i].add_theme_stylebox_override("disabled",Style.gloss("active" if i == index else "blue",keys[i].size))
 			keys[i].add_theme_color_override("font_disabled_color",Style.NAVY if i == index else Color.WHITE)
 	queue_redraw()
 

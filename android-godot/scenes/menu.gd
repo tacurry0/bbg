@@ -62,7 +62,7 @@ func _ready() -> void:
 	title.add_theme_font_override("font",heavy)
 	title.modulate = Color("#b8ff83")
 	column.add_child(title)
-	column.add_child(label("VISUAL REBUILD  /  0.9.1", 22))
+	column.add_child(label("VISUAL POLISH  /  0.9.2", 22))
 	var description := label("配球を読み、継投で守り、データで強くなる。", 24)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(description)
@@ -115,7 +115,7 @@ func _ready() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size",25)
 		settings.add_child(b)
-	column.add_child(label("v0.9.1  /  Native Godot", 20))
+	column.add_child(label("v0.9.2  /  Native Godot", 20))
 	confirm = ConfirmationDialog.new()
 	confirm.title = "新しく試合を始めますか？"
 	confirm.dialog_text = "中断した試合は上書きされます。"

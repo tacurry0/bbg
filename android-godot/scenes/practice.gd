@@ -141,7 +141,7 @@ func player(pos: Vector3, color: Color, role: String = "fielder", number: int = 
 	n.position = pos
 	n.build(color, role, number)
 	# Match the Web silhouette without changing base distances or the rule engine.
-	n.scale = Vector3.ONE*(1.48 if role == "batter" else (1.34 if role == "pitcher" or role == "runner" else (1.0 if role == "catcher" else 1.22)))
+	n.scale = Vector3.ONE*(1.24 if role == "batter" else (1.34 if role == "pitcher" or role == "runner" else (1.0 if role == "catcher" else 1.22)))
 	return n
 
 func build_field() -> void:
@@ -152,7 +152,7 @@ func build_field() -> void:
 	pitcher = player(Vector3(0, 0.16, 18.44), Color("#2765a6"), "pitcher", 18)
 	pitcher.rotation.y = PI
 	fielders.append(pitcher)
-	batter_model = player(Vector3(1.65,0,-0.25), Color("#bd3e56"), "batter", 9)
+	batter_model = player(Vector3(1.23,0,-0.25), Color("#bd3e56"), "batter", 9)
 	batter_model.rotation.y = -0.65
 	bat = (batter_model as Athlete).bat
 	catcher = player(Vector3(0, 0.0, -1.18), Color("#2765a6"), "catcher", 2) as Athlete
@@ -192,12 +192,25 @@ func build_field() -> void:
 	audio = BallparkAudio.new()
 	add_child(audio)
 
+func frame_batter() -> void:
+	if not is_instance_valid(batter_model):
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var fit := clampf((viewport_size.x/maxf(1.0,viewport_size.y))/(720.0/1472.0),0.76,1.0)
+	var actor := batter_model as Athlete
+	var lefty := actor.handedness == "L"
+	actor.scale = Vector3.ONE*1.24*fit
+	actor.position.x = (-1.23 if lefty else 1.23)*fit
+	actor.rotation.y = 0.65 if lefty else -0.65
+	actor.pose("ready",0.0)
+
 func reset_camera() -> void:
 	camera.position = Vector3(0.18, 3.6, -8.8)
 	camera.look_at(Vector3(0.0, 1.05, 18.4))
 	camera.fov = 49.0
 	follow_ready = false
 	if is_instance_valid(catcher):
+		# Catcher is physically behind the plate but would occlude the classic camera.
 		catcher.hide()
 	if is_instance_valid(aim_pad):
 		aim_pad.set_pitching(false)
@@ -212,8 +225,7 @@ func reset_camera() -> void:
 		(pitcher as Athlete).pose("ready", 0.0)
 		(pitcher as Athlete).face("normal")
 	if is_instance_valid(batter_model):
-		batter_model.rotation.y = -0.65
-		(batter_model as Athlete).pose("ready", 0.0)
+		frame_batter()
 		(batter_model as Athlete).face("focus")
 
 func selected_pitch() -> String:
@@ -425,7 +437,7 @@ func build_ui() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	left_handed = bool(control_options["left_handed"])
 	top_panel = PanelContainer.new()
-	top_panel.add_theme_stylebox_override("panel", BroadcastStyle.gloss("header"))
+	top_panel.add_theme_stylebox_override("panel", BroadcastStyle.gloss("header",Vector2(720,86)))
 	hud_root.add_child(top_panel)
 	top_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top_panel.offset_bottom = 86
