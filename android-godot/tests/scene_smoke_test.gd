@@ -320,8 +320,10 @@ func run() -> void:
 			scene.clubhouse.close_button.pressed.emit()
 		elif path.ends_with("lab.tscn"):
 			check(is_instance_valid(scene.side_select) and is_instance_valid(scene.kind_select) and scene.content.get_child_count() > 0, "LAB renders saved data")
+			check(scene.game_select.item_count>=1 and scene.count_select.item_count==4 and scene.player_select.item_count>=1,"LAB game/count/player selectors")
 		else:
 			check(is_instance_valid(scene.length) and is_instance_valid(scene.difficulty), "menu ready")
+			check(scene.save_slot.item_count==3,"three independent exhibition slots")
 			check(is_instance_valid(scene.home_scroll) and scene.hero_art.texture != null,"scrollable native home with original key art")
 			scene.sync_roster_draft()
 			check(scene.draft_batting[0].size()==9 and scene.draft_pitching[1].size()==3,"pregame order ready")

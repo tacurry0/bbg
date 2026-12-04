@@ -1047,4 +1047,8 @@ func exit_to_menu() -> void:
 	if not MatchSave.save(state):
 		status.text = "SAVE ERROR  /  RETRY"
 		return
-	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+	if MatchSave.active_slot==MatchSave.CUP_SLOT:
+		get_tree().set_meta("club_records_tab",0)
+		get_tree().change_scene_to_file("res://scenes/club_records.tscn")
+	else:
+		get_tree().change_scene_to_file("res://scenes/menu.tscn")

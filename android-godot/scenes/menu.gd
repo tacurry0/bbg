@@ -27,8 +27,19 @@ var difficulty: OptionButton
 var confirm: ConfirmationDialog
 var existing
 var continuation: Button
+var save_slot: OptionButton
+const Disk = preload("res://engine/disk_store.gd")
+const LineupStore = preload("res://engine/lineup_store.gd")
+const Archive = preload("res://engine/match_archive.gd")
 
 func _ready() -> void:
+	for config in Disk.candidates("nightball_active_slot.json"):
+		if config.get("slot") in [0,1,2]:
+			MatchSave.exhibition_slot = int(config["slot"])
+			break
+	MatchSave.active_slot = MatchSave.exhibition_slot
+	for slot in range(4):
+		MatchSave.preserve_finished(slot)
 	existing = MatchSave.load_match()
 	theme = VisualTheme.make()
 	var background := ColorRect.new()
@@ -90,10 +101,17 @@ func _ready() -> void:
 	hero_caption.modulate = Color("#b7edff")
 	hero_caption.position = Vector2(20,18)
 	hero.add_child(hero_caption)
-	var hero_version := label("v0.15.0  /  NATIVE",20)
+	var hero_version := label("v0.16.0  /  NATIVE",20)
 	hero_version.position = Vector2(20,220)
 	hero.add_child(hero_version)
 	var match_body := section(column,"PLAY  /  対CPU戦")
+	save_slot = OptionButton.new()
+	save_slot.custom_minimum_size.y = 60
+	save_slot.add_theme_font_size_override("font_size",23)
+	save_slot.fit_to_longest_item = false
+	match_body.add_child(save_slot)
+	update_slot_labels()
+	save_slot.item_selected.connect(select_save_slot)
 	var options := HBoxContainer.new()
 	match_body.add_child(options)
 	length = OptionButton.new()
@@ -137,6 +155,9 @@ func _ready() -> void:
 	if existing != null:
 		continuation.text = ("前回の試合結果  /  %d - %d" % [existing.scores[0],existing.scores[1]]) if existing.finished else ("つづきから  /  %d回  %d - %d" % [existing.inning,existing.scores[0],existing.scores[1]])
 	match_body.add_child(continuation)
+	var modes := section(column,"COMPETITION  /  大会・記録")
+	modes.add_child(make_button("6球団総当たり大会",open_league))
+	modes.add_child(make_button("試合履歴・通算成績・選手名鑑",open_records))
 	var tools_body := section(column,"CLUBHOUSE  /  練習・データ")
 	var training := HBoxContainer.new()
 	tools_body.add_child(training)
@@ -190,6 +211,32 @@ func make_button(value: String, action: Callable) -> Button:
 	Broadcast.button(b,false)
 	return b
 
+func update_slot_labels() -> void:
+	save_slot.clear()
+	for i in range(3):
+		var game = MatchSave.load_slot(i)
+		var caption := "空き"
+		if game!=null:
+			caption = "%s %d-%d %s  /  %s" % [Clubs.CLUBS[game.clubs[0]][1],game.scores[0],game.scores[1],Clubs.CLUBS[game.clubs[1]][1],"終了" if game.finished else "%d回" % game.inning]
+		save_slot.add_item("セーブ%d  /  %s" % [i+1,caption],i)
+	save_slot.select(MatchSave.exhibition_slot)
+
+func select_save_slot(index: int) -> void:
+	MatchSave.exhibition_slot = index
+	MatchSave.active_slot = index
+	Disk.write("nightball_active_slot.json",{"slot":index})
+	existing = MatchSave.load_match()
+	continuation.disabled = existing==null
+	continuation.text = "つづきから" if existing==null else (("前回の試合結果  /  %d - %d" if existing.finished else "つづきから  /  %d - %d") % [existing.scores[0],existing.scores[1]])
+
+func open_league() -> void:
+	get_tree().set_meta("club_records_tab",0)
+	get_tree().change_scene_to_file("res://scenes/club_records.tscn")
+
+func open_records() -> void:
+	get_tree().set_meta("club_records_tab",1)
+	get_tree().change_scene_to_file("res://scenes/club_records.tscn")
+
 func new_match() -> void:
 	if existing != null and not existing.finished:
 		confirm.popup_centered()
@@ -197,9 +244,13 @@ func new_match() -> void:
 		begin_match()
 
 func begin_match() -> void:
-	# Keep old file until the new match has successfully saved.
+	# Never overwrite a completed match whose history could not be committed.
+	if not MatchSave.preserve_finished(MatchSave.active_slot):
+		continuation.text = "履歴保存エラー / 空き容量を確認"
+		return
 	var selected := length.get_selected_id()
-	var next := MatchState.new(selected, 3)
+	var next := MatchState.new(selected,3)
+	next.match_id = MatchSave.new_id()
 	next.difficulty = difficulty.get_selected_id()
 	next.clubs = [away_club.selected,home_club.selected]
 	sync_roster_draft()
@@ -330,8 +381,8 @@ func sync_roster_draft() -> void:
 	for side in range(2):
 		if draft_clubs[side] != selected[side]:
 			draft_clubs[side] = selected[side]
-			draft_batting[side] = Rosters.DEFAULT_BATTING.duplicate()
-			draft_pitching[side] = Rosters.DEFAULT_PITCHING.duplicate()
+			draft_batting[side] = LineupStore.get_order(selected[side],false)
+			draft_pitching[side] = LineupStore.get_order(selected[side],true)
 
 func open_roster() -> void:
 	sync_roster_draft()
@@ -351,7 +402,7 @@ func open_roster() -> void:
 	selector.select(roster_side)
 	selector.custom_minimum_size.y = 58
 	body.add_child(selector)
-	var explanation := label("次の新規試合に反映 • 2026年Web版のゲーム用能力値\n重複選択は自動で入れ替え。守備位置は自動割当。",19)
+	var explanation := label("球団別オーダーを端末に保存 • 2026年Web版のゲーム用能力値\n重複選択は自動で入れ替え。守備位置は自動割当。",19)
 	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(explanation)
 	var scroll := ScrollContainer.new()
@@ -426,5 +477,7 @@ func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 		if conflict >= 0 and conflict != slot:
 			order[conflict] = old
 		order[slot] = i
+		if not LineupStore.save_order(club,draft_batting[roster_side],draft_pitching[roster_side]):
+			roster_dialog.title = "オーダー保存エラー"
 		call_deferred("render_roster")
 	)

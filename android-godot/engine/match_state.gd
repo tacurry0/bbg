@@ -43,6 +43,7 @@ var stats_from_pitch: int = 0
 var retired: Array = [[],[]]
 var last_batter_id: int = 0
 var last_pitcher_id: int = 0
+var match_id: String = ""
 
 func _init(length: int = 9, extra: int = 3) -> void:
 	scheduled_innings = clampi(length, 1, 9)
@@ -348,7 +349,7 @@ func pitcher_profile(side: int,slot: int) -> Dictionary:
 
 func snapshot() -> Dictionary:
 	return {
-		"version": 1, "scheduled": scheduled_innings, "max": max_innings,
+		"version": 1, "match_id":match_id, "scheduled": scheduled_innings, "max": max_innings,
 		"inning": inning, "half": half, "balls": balls, "strikes": strikes,
 		"outs": outs, "bases": bases.duplicate(), "scores": scores.duplicate(),
 		"lineup": lineup.duplicate(), "hits": hits.duplicate(), "errors": errors.duplicate(),
@@ -363,6 +364,9 @@ func snapshot() -> Dictionary:
 func restore(data: Dictionary) -> bool:
 	# Validate before mutating. Only pitch-boundary snapshots are supported.
 	if data.get("version") != 1:
+		return false
+	var saved_id: Variant = data.get("match_id","")
+	if not saved_id is String or (not saved_id.is_empty() and not valid_match_id(saved_id)):
 		return false
 	for key in ["scheduled", "max", "inning", "half", "balls", "strikes", "outs", "pitches"]:
 		if not (data.get(key) is int or data.get(key) is float) or float(data[key]) != floorf(float(data[key])):
@@ -513,4 +517,13 @@ func restore(data: Dictionary) -> bool:
 	finished = bool(data["finished"])
 	pitches = int(data["pitches"])
 	last_event = str(data.get("last_event", "PLAY BALL"))
+	match_id = saved_id
+	return true
+
+static func valid_match_id(value: String) -> bool:
+	if value.length()!=32:
+		return false
+	for i in range(value.length()):
+		if not value.substr(i,1) in "0123456789abcdef":
+			return false
 	return true

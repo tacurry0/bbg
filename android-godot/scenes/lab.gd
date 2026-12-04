@@ -3,6 +3,11 @@ extends Control
 const MatchSave = preload("res://engine/match_save.gd")
 const PitchLog = preload("res://engine/pitch_log.gd")
 const Rosters = preload("res://engine/rosters.gd")
+const Archive = preload("res://engine/match_archive.gd")
+const Clubs = preload("res://engine/clubs.gd")
+var game_select: OptionButton
+var count_select: OptionButton
+var player_select: OptionButton
 const VisualTheme = preload("res://ui/visual_theme.gd")
 const NAMES := {"FAST":"直球", "SLIDER":"スライダー", "FORK":"フォーク", "CURVE":"カーブ", "CHANGE":"チェンジ", "CUTTER":"カット"}
 var side_select: OptionButton
@@ -36,7 +41,19 @@ func _ready() -> void:
 	back.custom_minimum_size = Vector2(124, 58)
 	back.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/menu.tscn"))
 	nav.add_child(back)
-	main.add_child(make_label("試合データ分析  /  保存中の対CPU戦", 24))
+	main.add_child(make_label("試合データ分析  /  保存中・終了済み試合",24))
+	game_select = OptionButton.new()
+	game_select.fit_to_longest_item = false
+	game_select.custom_minimum_size.y = 58
+	game_select.add_item("選択中のセーブ")
+	game_select.set_item_metadata(0,"")
+	var games := Archive.entries()
+	for i in range(games.size()-1,-1,-1):
+		var row: Dictionary = games[i]
+		game_select.add_item("%s %d-%d %s  /  %s" % [Clubs.CLUBS[int(row["clubs"][0])][1],row["scores"][0],row["scores"][1],Clubs.CLUBS[int(row["clubs"][1])][1],Time.get_date_string_from_unix_time(int(row["ended"]))])
+		game_select.set_item_metadata(game_select.item_count-1,row["id"])
+	main.add_child(game_select)
+	game_select.item_selected.connect(select_game)
 	var filters := HBoxContainer.new()
 	main.add_child(filters)
 	side_select = OptionButton.new()
@@ -54,8 +71,24 @@ func _ready() -> void:
 	kind_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	kind_select.custom_minimum_size.y = 62
 	filters.add_child(kind_select)
-	side_select.item_selected.connect(_on_filter)
+	side_select.item_selected.connect(change_side)
 	kind_select.item_selected.connect(_on_filter)
+	var more := HBoxContainer.new()
+	main.add_child(more)
+	count_select = OptionButton.new()
+	for title in ["全カウント","初球","2ストライク","3ボール"]:
+		count_select.add_item(title)
+	count_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	count_select.custom_minimum_size.y = 54
+	more.add_child(count_select)
+	count_select.item_selected.connect(_on_filter)
+	player_select = OptionButton.new()
+	player_select.fit_to_longest_item = false
+	player_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	player_select.custom_minimum_size.y = 54
+	more.add_child(player_select)
+	player_select.item_selected.connect(_on_filter)
+	update_players()
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -97,6 +130,29 @@ func metric(parent: HBoxContainer, caption_text: String, value: String) -> void:
 	number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	inner.add_child(number_label)
 
+func select_game(index: int) -> void:
+	var id := str(game_select.get_item_metadata(index))
+	state = MatchSave.load_match() if id.is_empty() else Archive.load_game(id)
+	update_players()
+	render()
+
+func change_side(_index: int) -> void:
+	update_players()
+	render()
+
+func update_players() -> void:
+	player_select.clear()
+	player_select.add_item("全選手",-1)
+	# The default item ID is implicit; use metadata to avoid ambiguity.
+	player_select.set_item_metadata(0,-1)
+	if state!=null and state.roster_mode:
+		var pitching := side_select.get_selected_id()==1
+		for id in range(Rosters.players(state.clubs[0],pitching).size()):
+			var p := Rosters.player(state.clubs[0],id,pitching)
+			player_select.add_item("#%d %s" % [p["no"],p["name"]])
+			player_select.set_item_metadata(player_select.item_count-1,id)
+	player_select.select(0)
+
 func _on_filter(_index: int) -> void:
 	render()
 
@@ -111,7 +167,18 @@ func render() -> void:
 		return
 	var side := side_select.get_selected_id()
 	var selected_kind: String = str(kind_select.get_item_metadata(kind_select.selected))
-	var rows := PitchLog.filter(state.pitch_log, side, selected_kind)
+	var rows: Array[Dictionary] = []
+	var player_id := int(player_select.get_item_metadata(player_select.selected))
+	for row in PitchLog.filter(state.pitch_log,side,selected_kind):
+		if count_select.selected==1 and (row["balls"]!=0 or row["strikes"]!=0):
+			continue
+		if count_select.selected==2 and row["strikes"]!=2:
+			continue
+		if count_select.selected==3 and row["balls"]!=3:
+			continue
+		if player_id>=0 and int(row.get("batter_id" if side==0 else "pitcher_id",-1))!=player_id:
+			continue
+		rows.append(row)
 	var s := PitchLog.summarize(rows)
 	var meta := panel(content)
 	meta.add_child(make_label("YOU %d  —  %d CPU   /   %s" % [state.scores[0], state.scores[1], "試合終了" if state.finished else "%d回%s" % [state.inning, "表" if state.half == 0 else "裏"]], 28, VisualTheme.ACCENT))
@@ -195,4 +262,4 @@ func render() -> void:
 		elif state.roster_mode:
 			line += "\n旧記録：打順・投手枠のみ"
 		recent.add_child(make_label(line, 21))
-	content.add_child(make_label("記録は保存中の1試合・最大4096球。新しい試合を始めると置き換わります。", 20, Color("#9fbfce")))
+	content.add_child(make_label("1試合につき最大4096球。選手別フィルタは選手ID付きの記録のみ対象。終了済み試合は履歴から選択できます。", 20, Color("#9fbfce")))

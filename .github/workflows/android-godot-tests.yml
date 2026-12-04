@@ -34,7 +34,7 @@ jobs:
           export XDG_DATA_HOME="$(mktemp -d)"
           /tmp/godot/godot --headless --path android-godot --editor --import --quit 2>&1 | tee /tmp/godot-import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/godot-import.log; then exit 1; fi
-          for test in ball_sim_test match_state_test scene_smoke_test; do
+          for test in ball_sim_test match_state_test scene_smoke_test progression_test; do
             timeout 120 /tmp/godot/godot --headless --path android-godot --script "res://tests/${test}.gd" 2>&1 | tee "/tmp/${test}.log"
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' "/tmp/${test}.log"; then exit 1; fi
             grep -q 'PASS' "/tmp/${test}.log"
@@ -55,7 +55,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: NIGHTBALL-0.15.0-visual-previews
+          name: NIGHTBALL-0.16.0-visual-previews
           path: /tmp/nightball-preview/*.png
           if-no-files-found: ignore
           retention-days: 30
