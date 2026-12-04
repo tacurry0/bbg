@@ -1,0 +1,144 @@
+extends RefCounted
+## SI units; plate is z=0 and center field is +z. No dependence on visual nodes.
+const DT: float = 1.0 / 120.0
+const RADIUS: float = 0.0366
+const GRAVITY: float = 9.81
+const WALL_DISTANCE: float = 110.0
+const WALL_HEIGHT: float = 3.8
+const RELEASE := Vector3(0.0, 1.85, 16.7)
+const PITCHES := {
+	"FAST": {"kmh": 148.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"SLIDER": {"kmh": 130.0, "spin": Vector3(650.0, 2100.0, 400.0)},
+	"FORK": {"kmh": 133.0, "spin": Vector3(-350.0, 180.0, 200.0)}
+}
+var position := RELEASE
+var velocity := Vector3.ZERO
+var spin := Vector3.ZERO # radians/second
+var wind := Vector3.ZERO
+var phase: String = "idle"
+var result: String = ""
+var flight_time: float = 0.0
+var distance: float = 0.0 # horizontal range to first ground contact
+var landed: bool = false
+var bounced_wall: bool = false
+var exit_kmh: float = 0.0
+var launch_angle: float = 0.0
+var last_plate := Vector3.ZERO
+var crossed_plate: bool = false
+
+static func acceleration(v: Vector3, angular: Vector3, breeze: Vector3) -> Vector3:
+	var relative := v - breeze
+	# Empirical prototype coefficients; not a calibrated aerodynamics model.
+	return Vector3.DOWN * GRAVITY - relative * relative.length() * 0.006 + angular.cross(relative) * 0.00045
+
+static func predict_plate(start: Vector3, initial: Vector3, angular: Vector3, breeze: Vector3) -> Vector3:
+	var p := start
+	var v := initial
+	for i in range(180):
+		var before := p
+		v += acceleration(v, angular, breeze) * DT
+		p += v * DT
+		if p.z <= 0.0:
+			var u := before.z / maxf(before.z - p.z, 0.00001)
+			return before.lerp(p, u)
+	return p
+
+func start_pitch(kind: String, target: Vector2) -> void:
+	var spec: Dictionary = PITCHES.get(kind, PITCHES["FAST"])
+	var speed: float = float(spec["kmh"]) / 3.6
+	spin = spec["spin"] * (TAU / 60.0)
+	position = RELEASE
+	var time := RELEASE.z / speed
+	velocity = Vector3(target.x / time, (target.y - RELEASE.y) / time, -speed)
+	# Correct the launch direction for drag, gravity and spin rather than
+	# teleporting the ball toward the target during its flight.
+	for i in range(7):
+		var endpoint := predict_plate(position, velocity, spin, wind)
+		velocity.x += (target.x - endpoint.x) / time
+		velocity.y += (target.y - endpoint.y) / time
+	phase = "pitch"
+	result = ""
+	flight_time = 0.0
+	crossed_plate = false
+	last_plate = Vector3.ZERO
+	distance = 0.0
+	landed = false
+	bounced_wall = false
+	exit_kmh = 0.0
+	launch_angle = 0.0
+
+func swing(aim: Vector2, power: bool = false) -> bool:
+	if phase != "pitch":
+		return false
+	var error := Vector2(position.x, position.y) - aim
+	var tolerance := 0.20 if power else 0.30
+	if absf(position.z) > 1.05 or error.length() > tolerance:
+		result = "MISS"
+		phase = "done"
+		return false
+	var quality := clampf(1.0 - error.length() / tolerance * 0.60 - absf(position.z) / 1.05 * 0.32, 0.15, 1.0)
+	var speed := lerpf(15.0, 51.0 if power else 45.0, quality)
+	var elevation := deg_to_rad(clampf(20.0 + error.y * 125.0, -12.0, 64.0))
+	var direction := clampf(position.z * 0.47 + error.x * 0.70, -1.05, 1.05)
+	velocity = Vector3(sin(direction) * cos(elevation), sin(elevation), cos(direction) * cos(elevation)) * speed
+	spin = Vector3(-1900.0, direction * 850.0, 0.0) * (TAU / 60.0)
+	exit_kmh = speed * 3.6
+	launch_angle = rad_to_deg(elevation)
+	phase = "hit"
+	result = "IN PLAY"
+	flight_time = 0.0
+	return true
+
+func step(dt: float = DT) -> void:
+	if phase != "pitch" and phase != "hit":
+		return
+	var before := position
+	flight_time += dt
+	if not landed or position.y > RADIUS + 0.005 or velocity.y > 0.1:
+		velocity += acceleration(velocity, spin, wind) * dt
+	else:
+		# Ground rolling resistance; no continuous wind acceleration on ground.
+		velocity.y = 0.0
+		var horizontal := Vector2(velocity.x, velocity.z)
+		horizontal = horizontal.move_toward(Vector2.ZERO, 5.2 * dt)
+		velocity.x = horizontal.x
+		velocity.z = horizontal.y
+	position += velocity * dt
+	if phase == "pitch":
+		if not crossed_plate and before.z > 0.0 and position.z <= 0.0:
+			last_plate = before.lerp(position, before.z / maxf(before.z - position.z, 0.00001))
+			crossed_plate = true
+		if position.z < -1.1 or position.y <= RADIUS or flight_time > 2.0:
+			phase = "done"
+			result = "TAKE"
+		return
+	var horizontal_range := Vector2(position.x, position.z).length()
+	var in_fair := position.z >= absf(position.x)
+	if in_fair and horizontal_range >= WALL_DISTANCE and Vector2(before.x, before.z).length() < WALL_DISTANCE:
+		if position.y - RADIUS > WALL_HEIGHT:
+			result = "OVER FENCE"
+			phase = "done"
+			distance = horizontal_range
+			return
+		var normal := Vector3(position.x, 0.0, position.z).normalized()
+		position = Vector3(normal.x * (WALL_DISTANCE - RADIUS), position.y, normal.z * (WALL_DISTANCE - RADIUS))
+		velocity = velocity.bounce(normal) * 0.58
+		bounced_wall = true
+	if position.y <= RADIUS:
+		position.y = RADIUS
+		if not landed:
+			distance = horizontal_range
+			landed = true
+			result = "FAIR BALL" if in_fair else "FOUL"
+			if not in_fair:
+				phase = "done"
+				return
+		velocity.y = absf(velocity.y) * 0.35
+		velocity.x *= 0.76
+		velocity.z *= 0.76
+		if velocity.y < 0.75:
+			velocity.y = 0.0
+	if flight_time > 15.0 or (landed and velocity.length() < 0.6):
+		phase = "done"
+		if not landed:
+			distance = horizontal_range
