@@ -2,6 +2,15 @@ extends Node3D
 ## NIGHTBALL chibi athlete. Proportions and face are adapted from the Web edition.
 ## Original joint-target animation; the real ball and match rules stay independent.
 const UNIFORM = preload("res://assets/models/jersey.glb")
+const ClassicShapes = preload("res://visual/classic_shapes.gd")
+var smile: Node3D
+var front_number: Label3D
+var chest_mark: Label3D
+var uniform_trim: StandardMaterial3D
+var helmet_shell: MeshInstance3D
+var visor_mesh: MeshInstance3D
+var contact_shadow: MeshInstance3D
+static var shadow_material: ShaderMaterial
 static var meshes: Dictionary = {}
 static var shared_materials: Dictionary = {}
 var jersey: Array[MeshInstance3D] = []
@@ -141,14 +150,17 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	team = color
 	role = player_role
 	player_no = no
-	var skin_options: Array[Color] = [Color("#f4caa5"), Color("#e4b28d"), Color("#c58d6a"), Color("#9c6852")]
+	var skin_options: Array[Color] = [Color("#e0ae8d"), Color("#d3a383"), Color("#ba896a"), Color("#b78367")]
 	skin = skin_options[posmod(no, skin_options.size())]
 	var skin_mat := surface(skin, 0.73)
 	var pants_mat := surface(PANTS, 0.92)
 	var shoe_mat := surface(INK, 0.45)
 	var dark := surface(FACE_INK, 0.37)
 	jersey_material = surface(team, 0.88).duplicate() as StandardMaterial3D
-	helmet_material = surface(team.darkened(0.16), 0.52 if role in ["batter", "runner"] else 0.78).duplicate() as StandardMaterial3D
+	helmet_material = surface(team.darkened(0.16), 0.30 if role in ["batter", "runner", "catcher"] else 0.91).duplicate() as StandardMaterial3D
+	helmet_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	uniform_trim = surface(team.lightened(0.20),0.72).duplicate() as StandardMaterial3D
+	build_contact_shadow()
 	torso = pivot(self, Vector3(0, 0.58, 0))
 	var shirt := UNIFORM.instantiate() as Node3D
 	torso.add_child(shirt)
@@ -162,40 +174,58 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	# Oversized round head, compact body and oversized shoes are deliberate.
 	head = pivot(torso, Vector3(0, 0.95, 0))
 	var face_mesh := shape(head,head_sphere(),Vector3.ZERO,skin_mat)
-	face_mesh.scale = Vector3(0.97,0.92,0.88)
+	face_mesh.scale = Vector3(1.03,0.96,0.96)
+	head.scale = Vector3(1.08,1.08,1.08)
 	for sign_value in [-1, 1]:
 		var sign_f := float(sign_value)
-		oval(head, Vector3(sign_f * 0.466, -0.045, 0.015), Vector3(0.15, 0.18, 0.15), skin_mat)
-		var eye := pivot(head, Vector3(sign_f * 0.165, -0.012, 0.402))
+		oval(head, Vector3(sign_f * 0.48, -0.055, 0.022), Vector3(0.15, 0.18, 0.15), skin_mat)
+		var eye := pivot(head, Vector3(sign_f * 0.171, -0.008, 0.449))
 		eyes.append(eye)
-		oval(eye, Vector3.ZERO, Vector3(0.155, 0.192, 0.077), dark, true)
+		oval(eye, Vector3.ZERO, Vector3(0.164, 0.207, 0.064), dark, true)
 		oval(eye, Vector3(-0.032, 0.041, 0.038), Vector3(0.052, 0.059, 0.017), surface(Color("#fff9ef"), 0.45), true)
 		oval(eye, Vector3(0.033, -0.042, 0.034), Vector3(0.018, 0.022, 0.012), surface(Color.WHITE), true)
-		var cheek := oval(head, Vector3(sign_f * 0.263, -0.132, 0.348), Vector3(0.17, 0.066, 0.028), surface(BLUSH, 0.95), true)
+		var cheek := oval(head, Vector3(sign_f * 0.255, -0.133, 0.397), Vector3(0.17, 0.066, 0.028), surface(BLUSH, 0.95), true)
 		cheek.rotation.y = sign_f * 0.50
-		var brow := oval(head, Vector3(sign_f * 0.166, 0.113, 0.409), Vector3(0.115, 0.025, 0.029), dark, true)
+		var brow := oval(head, Vector3(sign_f * 0.171, 0.114, 0.446), Vector3(0.115, 0.025, 0.029), dark, true)
 		brows.append(brow)
 		brow.rotation.z = sign_f * -0.12
-	oval(head, Vector3(0, -0.103, 0.443), Vector3(0.071, 0.052, 0.065), skin_mat, true)
-	mouth = oval(head, Vector3(0, -0.213, 0.389), Vector3(0.10, 0.033, 0.035), surface(Color("#8e5248")), true)
-	# Rounded batting helmet / cloth cap with a shaped brim.
-	oval(head, Vector3(0, 0.228, -0.018), Vector3(1.045, 0.63, 0.985), helmet_material)
-	oval(head, Vector3(0, 0.167, 0.365), Vector3(0.95, 0.095, 0.60), helmet_material)
-	oval(head, Vector3(0, 0.124, 0.40), Vector3(0.90, 0.024, 0.56), surface(INK, 0.60), true)
-	if role in ["batter", "runner"]:
-		for sign_value in [-1, 1]:
-			oval(head, Vector3(float(sign_value) * 0.47, -0.065, 0.038), Vector3(0.16, 0.33, 0.27), helmet_material)
+	oval(head, Vector3(0, -0.103, 0.469), Vector3(0.071, 0.052, 0.065), skin_mat, true)
+	mouth = oval(head,Vector3(0,-0.186,0.441),Vector3(0.10,0.033,0.035),surface(Color("#70463f")),true)
+	smile = pivot(head)
+	var lip := surface(Color("#70463f"),0.82)
+	var points: Array[Vector3] = [Vector3(-0.059,-0.161,0.445),Vector3(-0.030,-0.183,0.441),Vector3(0,-0.191,0.438),Vector3(0.030,-0.183,0.441),Vector3(0.059,-0.161,0.445)]
+	for i in range(points.size()-1):
+		var part := tube(smile,Vector3.ZERO,0.010,0.010,1,lip,true)
+		line(part,points[i],points[i+1])
+		oval(smile,points[i],Vector3(0.020,0.020,0.020),lip,true)
+	oval(smile,points[-1],Vector3(0.020,0.020,0.020),lip,true)
+	mouth.hide()
+	var helmet_role: bool = role in ["batter","runner","catcher"]
+	helmet_shell = shape(head,ClassicShapes.crown(helmet_role),Vector3.ZERO,helmet_material)
+	visor_mesh = shape(head,ClassicShapes.visor(helmet_role),Vector3.ZERO,helmet_material)
+	if helmet_role:
+		for sign_value in [-1,1]:
+			oval(head,Vector3(float(sign_value)*0.48,-0.080,0.048),Vector3(0.17,0.34,0.25),helmet_material)
 	else:
-		oval(head, Vector3(0, 0.545, -0.02), Vector3(0.10, 0.057, 0.10), helmet_material, true)
-	cap_logo = face_label(head, "N", Vector3(0, 0.284, 0.505), 0.0046)
-	number = face_label(torso, "%02d" % player_no, Vector3(0, 0.267, -0.258), 0.0056, true)
-	face_label(torso, "N", Vector3(-0.11, 0.37, 0.280), 0.0023)
+		oval(head,Vector3(0,0.485,0),Vector3(0.085,0.040,0.085),helmet_material,true)
+	cap_logo = face_label(head,"N",Vector3(0,0.260,0.482),0.0044)
+	number = face_label(torso,"%02d" % player_no,Vector3(0,0.267,-0.259),0.0056,true)
+	chest_mark = face_label(torso,"NIGHT",Vector3(0,0.367,0.281),0.0018)
+	front_number = face_label(torso,"%02d" % player_no,Vector3(0.105,0.203,0.264),0.0026)
+	var collar := TorusMesh.new()
+	collar.inner_radius = 0.098
+	collar.outer_radius = 0.137
+	collar.rings = 16
+	collar.ring_segments = 8
+	shape(torso,collar,Vector3(0,0.514,0),uniform_trim,true)
 	# Round hands, short connected sleeves and legs, large cleats.
 	for i in range(2):
 		var side := -1.0 if i == 0 else 1.0
 		upper_arms.append(tube(torso, Vector3.ZERO, 0.087, 0.082, 1, skin_mat))
 		forearms.append(tube(torso, Vector3.ZERO, 0.074, 0.063, 1, skin_mat))
 		sleeves.append(tube(torso, Vector3.ZERO, 0.124, 0.103, 1, jersey_material))
+		var cuff := tube(sleeves[i],Vector3(0,-0.40,0),0.108,0.104,0.19,uniform_trim,true)
+		cuff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var hand := pivot(torso)
 		hands.append(hand)
 		oval(hand, Vector3.ZERO, Vector3(0.225, 0.23, 0.23), pants_mat if role == "batter" else skin_mat)
@@ -220,7 +250,7 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 		oval(bat_root, Vector3(0, -0.054, 0), Vector3(0.102, 0.05, 0.102), surface(Color("#402a24")))
 	elif role != "runner":
 		glove = pivot(hands[0], Vector3(0, 0, 0.035))
-		var glove_mat := surface(Color("#a46b3d"), 0.85)
+		var glove_mat := surface(Color("#965d38"), 0.74)
 		oval(glove, Vector3.ZERO, Vector3(0.37, 0.39, 0.24), glove_mat)
 		oval(glove, Vector3(0, 0, 0.107), Vector3(0.26, 0.29, 0.074), surface(Color("#65402c")), true)
 		for i in range(4):
@@ -236,6 +266,29 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 		for side in [-1, 1]:
 			tube(head, Vector3(float(side) * 0.26, 0, 0.477), 0.021, 0.021, 0.44, surface(INK))
 	pose("ready", 0.0)
+	face("normal")
+
+func build_contact_shadow() -> void:
+	if shadow_material == null:
+		var shader := Shader.new()
+		shader.code = """shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+void fragment(){
+ float r=length((UV-vec2(0.5))*2.0);
+ ALBEDO=vec3(0.02,0.06,0.035);
+ ALPHA=(1.0-smoothstep(0.12,0.98,r))*0.32;
+}"""
+		shadow_material = ShaderMaterial.new()
+		shadow_material.shader = shader
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(1.65,1.65)
+	contact_shadow = MeshInstance3D.new()
+	contact_shadow.mesh = plane
+	contact_shadow.material_override = shadow_material
+	contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	contact_shadow.visibility_range_end = 110.0
+	add_child(contact_shadow)
+	contact_shadow.position.y = 0.085
 
 func set_uniform(color: Color) -> void:
 	if team == color:
@@ -243,15 +296,19 @@ func set_uniform(color: Color) -> void:
 	team = color
 	jersey_material.albedo_color = color
 	helmet_material.albedo_color = color.darkened(0.16)
+	uniform_trim.albedo_color = color.lightened(0.20)
 
 func set_number(value: int) -> void:
 	player_no = value
 	number.text = "%02d" % value
+	front_number.text = "%02d" % value
 
 func face(mode: String) -> void:
 	expression = mode
 	if not is_instance_valid(mouth):
 		return
+	mouth.visible = mode in ["happy","surprise"]
+	smile.visible = not mouth.visible
 	mouth.scale = Vector3(0.14, 0.075, 0.035) if mode == "happy" else (Vector3(0.067, 0.067, 0.035) if mode == "surprise" else Vector3(0.10, 0.033, 0.035))
 	for i in range(2):
 		var sign_f := -1.0 if i == 0 else 1.0
@@ -305,35 +362,50 @@ func pose(mode: String, t: float) -> void:
 	var left_foot := Vector3(-0.205, 0, 0)
 	var right_foot := Vector3(0.205, 0, 0)
 	var knee_bend := 0.035
+	for foot in feet:
+		foot.rotation = Vector3.ZERO
 	if mode == "run":
-		var wave := sin(t * 13.5)
-		torso.position.y += absf(wave) * 0.06
-		torso.rotation.x = 0.14
-		torso.rotation.y = wave * 0.14
-		left = Vector3(-0.38, 0.18, wave * 0.22)
-		right = Vector3(0.38, 0.18, -wave * 0.22)
-		left_foot = Vector3(-0.18, maxf(0, wave) * 0.16, -wave * 0.32)
-		right_foot = Vector3(0.18, maxf(0, -wave) * 0.16, wave * 0.32)
+		var cycle := t*13.5+float(player_no)*0.42
+		var wave := sin(cycle)
+		var kick := cos(cycle)
+		torso.position.y += absf(wave)*0.055
+		torso.rotation.x = 0.18
+		torso.rotation.y = wave*0.15
+		torso.rotation.z = -wave*0.05
+		head.rotation.y = -torso.rotation.y*0.6
+		left = Vector3(-0.30,0.26-wave*0.10,wave*0.25)
+		right = Vector3(0.30,0.26+wave*0.10,-wave*0.25)
+		left_foot = Vector3(-0.18,maxf(0,kick)*0.19,-wave*0.34)
+		right_foot = Vector3(0.18,maxf(0,-kick)*0.19,wave*0.34)
+		feet[0].rotation.x = -wave*0.32
+		feet[1].rotation.x = wave*0.32
+		knee_bend = 0.09
 	elif mode == "windup":
-		var u := clampf(t, 0.0, 1.0)
-		var lift := sin(u * PI)
-		var stride := smoothstep(0.45, 1.0, u)
-		torso.position.z = stride * 0.30
-		torso.rotation.y = -0.87 * lift
-		torso.rotation.x = -0.10 * lift
-		left_foot = Vector3(-0.20, lift * 0.30, stride * 0.68)
-		right_foot = Vector3(0.20, 0, -0.10)
-		left = Vector3(-0.20, 0.42, 0.28)
-		right = Vector3(0.17 + 0.25 * lift, 0.43 + 0.40 * lift, 0.13 - 0.42 * lift)
+		var u := clampf(t,0.0,1.0)
+		var gather := smoothstep(0.0,0.20,u)
+		var lift := smoothstep(0.12,0.42,u)*(1.0-smoothstep(0.48,0.83,u))
+		var drive := smoothstep(0.47,1.0,u)
+		var load := smoothstep(0.24,0.57,u)*(1.0-smoothstep(0.65,1.0,u))
+		torso.position = Vector3(-0.075*lift,0.58+0.045*lift,0.32*drive)
+		torso.rotation.y = -0.93*load+0.27*drive
+		torso.rotation.x = -0.14*lift
+		head.rotation.y = -torso.rotation.y*0.55
+		left_foot = Vector3(-0.20,0.38*lift,0.70*drive)
+		right_foot = Vector3(0.20,0,-0.10)
+		left = Vector3(-0.43,0.10,0.16).lerp(Vector3(-0.16,0.43,0.28),gather).lerp(Vector3(-0.32,0.26,0.27),drive)
+		right = Vector3(0.43,0.10,0.16).lerp(Vector3(0.15,0.42,0.25),gather).lerp(Vector3(0.49,0.82,-0.35),load).lerp(Vector3(0.25,1.11,0.42),drive)
 	elif mode == "throw":
-		var u := clampf(t, 0.0, 1.0)
-		torso.position = Vector3(0, 0.58 - 0.11 * u, 0.32)
-		torso.rotation.x = 0.38 * u
-		torso.rotation.y = 0.27 + 0.35 * u
-		left_foot = Vector3(-0.20, 0, 0.70)
-		right_foot = Vector3(0.20, 0.07 * u, -0.10)
-		left = Vector3(-0.32, 0.26, 0.27)
-		right = Vector3(0.25, lerpf(1.11, 0.08, u), lerpf(0.42, 0.32, u))
+		var u := clampf(t,0.0,1.0)
+		var follow := smoothstep(0.0,0.76,u)
+		# At t=0 keep exactly the v0.6 release pose and hand coordinates.
+		torso.position = Vector3(0,0.58-0.14*follow,0.32+0.15*follow)
+		torso.rotation.x = 0.46*follow
+		torso.rotation.y = 0.27+0.49*follow
+		head.rotation.y = -torso.rotation.y*0.38
+		left_foot = Vector3(-0.20,0,0.70)
+		right_foot = Vector3(0.20,0.24*sin(u*PI),-0.10+0.48*follow)
+		left = Vector3(-0.32,0.26,0.27).lerp(Vector3(-0.17,0.07,-0.02),follow)
+		right = Vector3(0.25,1.11,0.42).lerp(Vector3(-0.12,0.08,0.32),follow)
 	elif mode == "catch" or role == "catcher":
 		torso.position.y = 0.34
 		torso.rotation.x = 0.12
@@ -348,6 +420,7 @@ func pose(mode: String, t: float) -> void:
 		torso.position.y = 0.53
 		knee_bend = 0.10
 		torso.rotation.y = -0.26
+		var idle := sin(t*3.1+float(player_no)*0.5)*0.012
 		if mode == "swing":
 			var u := clampf(t, 0.0, 1.0)
 			torso.rotation.y = lerpf(-0.75, 1.10, smoothstep(0.0, 0.72, u))
@@ -355,10 +428,20 @@ func pose(mode: String, t: float) -> void:
 			torso.rotation.x = 0.12 * sin(u * PI)
 			left_foot.z += 0.18 * smoothstep(0, 0.45, u)
 			var angle := lerpf(-1.18, 1.85, smoothstep(0.0, 0.82, u))
-			grip_bat(Vector3(0.04, 0.36 + u * 0.12, 0.34), Vector3(sin(angle), 0.20 + u * 0.75, cos(angle)))
+			grip_bat(Vector3(0.04,0.36+u*0.12,0.34),Vector3(sin(angle),0.20+u*0.75,cos(angle)))
+			feet[1].rotation.y = -0.65*smoothstep(0.30,0.95,u)
+			torso.position.z = 0.08*smoothstep(0.30,0.90,u)
 		else:
 			head.rotation.y = 0.22
-			grip_bat(Vector3(0.32, 0.39, 0.21), Vector3(0.27, 0.89, -0.37))
+			grip_bat(Vector3(0.32,0.39+idle,0.21),Vector3(0.27+idle,0.89,-0.37))
+	elif mode == "ready" and role == "fielder":
+		torso.position.y = 0.51
+		torso.rotation.x = 0.15
+		left_foot.x = -0.27
+		right_foot.x = 0.27
+		knee_bend = 0.14
+		left = Vector3(-0.25,0.10,0.32)
+		right = Vector3(0.25,0.10,0.32)
 	elif mode == "celebrate":
 		left = Vector3(-0.39, 0.68, 0.02)
 		right = Vector3(0.39, 0.78, 0.02)

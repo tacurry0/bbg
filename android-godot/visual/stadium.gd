@@ -4,6 +4,14 @@ const INK := Color("#142f42")
 const WALL := Color("#1b4c58")
 const GRASS := Color("#377647")
 const DIRT := Color("#b7784f")
+const Graphics = preload("res://visual/graphics_settings.gd")
+const PARK_OPEN = preload("res://assets/models/intercontinental.glb")
+const PARK_DOME = preload("res://assets/models/tokyo-dome.glb")
+var graphics: Dictionary = {}
+var venue_model: Node3D
+var venue_name: String = "NIGHT PARK"
+var crowd_count: int = 0
+var main_light: DirectionalLight3D
 var materials: Dictionary = {}
 var board: Label3D
 var detail_board: Label3D
@@ -66,23 +74,28 @@ func board_label(value: String, p: Vector3, pixel: float, color: Color) -> Label
 	l.rotation.y = PI
 	return l
 
-func make() -> void:
+func make(options: Dictionary = {}) -> void:
+	graphics = Graphics.read() if options.is_empty() else options.duplicate()
+	var quality := int(graphics["quality"])
+	var park := int(graphics["park"])
+	var day: bool = int(graphics["lighting"]) == 1 and park != 2
+	venue_name = ["NIGHT PARK","INTERCONTINENTAL","TOKYO DOME STYLE"][park]
 	var world := WorldEnvironment.new()
 	world.environment = Environment.new()
 	var env := world.environment
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#091a38")
-	sky_mat.sky_horizon_color = Color("#63879b")
+	sky_mat.sky_top_color = Color("#438dd4") if day else Color("#122e57")
+	sky_mat.sky_horizon_color = Color("#d4e7ef") if day else Color("#6c8da7")
 	sky_mat.ground_bottom_color = Color("#162d3a")
 	sky_mat.ground_horizon_color = Color("#607b87")
 	sky_mat.sun_angle_max = 0.0
 	sky.sky_material = sky_mat
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#b9d5ed")
-	env.ambient_light_energy = 0.32
+	env.ambient_light_color = Color("#eff4ff") if day else Color("#c6d9ff")
+	env.ambient_light_energy = 0.44 if day else 0.48
 	env.ambient_light_sky_contribution = 0.0
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	add_child(world)
@@ -90,14 +103,16 @@ func make() -> void:
 	add_child(light)
 	light.rotation_degrees = Vector3(-62, -34, 0)
 	light.light_color = Color("#e3edff")
-	light.light_energy = 0.82
-	light.shadow_enabled = true
-	light.directional_shadow_max_distance = 65
+	light.light_energy = 1.08 if day else 0.94
+	light.shadow_enabled = quality > 0
+	light.directional_shadow_max_distance = 90 if quality == 2 else 48
+	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	main_light = light
 	var fill := DirectionalLight3D.new()
 	add_child(fill)
 	fill.rotation_degrees = Vector3(-30, 155, 0)
 	fill.light_color = Color("#ffe6ca")
-	fill.light_energy = 0.19
+	fill.light_energy = 0.23 if day else 0.32
 	# Subtle mowing stripes and a fine procedural blade texture, no external map.
 	var turf := box(Vector3(0, -0.20, 52), Vector3(208, 0.38, 160), GRASS)
 	var shader := Shader.new()
@@ -108,30 +123,33 @@ func make() -> void:
 	varying vec3 world_pos;
 	void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 	void fragment() {
-		float stripe = step(0.5, fract((world_pos.z + world_pos.x * 0.18) / 12.0));
-		float grain = sin(world_pos.x * 43.0) * sin(world_pos.z * 58.0);
-		ALBEDO = mix(grass_dark.rgb, grass_light.rgb, stripe) + grain * 0.004;
+		float stripe = smoothstep(0.47,0.53,fract((world_pos.z + world_pos.x * 0.18) / 12.0));
+		float grain = fract(sin(dot(floor(world_pos.xz*18.0),vec2(12.9898,78.233)))*43758.5453)-0.5;
+		float mottling = sin(world_pos.x*0.6+world_pos.z*0.27)*sin(world_pos.z*0.9);
+		ALBEDO = mix(grass_dark.rgb,grass_light.rgb,stripe)*(1.0+grain*0.085+mottling*0.025);
 		ROUGHNESS = 0.94;
 	}"""
 	var sm := ShaderMaterial.new()
 	sm.shader = shader
-	sm.set_shader_parameter("grass_dark", Color("#235b35"))
-	sm.set_shader_parameter("grass_light", Color("#306d42"))
+	sm.set_shader_parameter("grass_dark",Color("#377747"))
+	sm.set_shader_parameter("grass_light",Color("#4b8b4c"))
 	turf.material_override = sm
 	# Diamond, base cutouts and track use the same scale as the rules.
 	var diamond := box(Vector3(0, 0.012, 19.4), Vector3(30.5, 0.025, 30.5), DIRT)
 	diamond.rotation.y = PI / 4.0
 	var soil := dirt_surface()
 	diamond.material_override = soil
-	var inner := box(Vector3(0, 0.033, 19.4), Vector3(22.3, 0.014, 22.3), Color("#3e814e"))
-	inner.rotation.y = PI / 4.0
+	var inner := box(Vector3(0,0.033,19.4),Vector3(22.3,0.014,22.3),GRASS)
+	inner.rotation.y = PI/4.0
+	inner.material_override = sm
 	disk(Vector3(0, 0.04, 0), 3.3, 0.045, DIRT).material_override = soil
 	disk(Vector3(0, 0.09, 18.44), 2.75, 0.16, DIRT).material_override = soil
 	box(Vector3(0, 0.184, 18.44), Vector3(0.61, 0.03, 0.15), Color("#fff5df"))
 	for p in [Vector3(-19.4, 0.10, 19.4), Vector3(0, 0.10, 38.8), Vector3(19.4, 0.10, 19.4)]:
+		disk(Vector3(p.x,0.046,p.z),1.7,0.026,DIRT).material_override = soil
 		var bag := box(p, Vector3(0.42, 0.13, 0.42), Color("#fff8e7"))
 		bag.rotation.y = PI / 4.0
-	box(Vector3(0, 0.073, 0.0), Vector3(0.43, 0.035, 0.30), Color("#fff8e7"))
+	home_plate()
 	for side in [-1, 1]:
 		bar(Vector3(0, 0.061, 0), Vector3(side * 77.78, 0.061, 77.78), 0.095, 0.012, Color("#fff4d5"))
 		var x := float(side) * 0.85
@@ -189,14 +207,16 @@ func make() -> void:
 	capsule.radial_segments = 6
 	capsule.rings = 3
 	people.mesh = capsule
-	people.instance_count = 12 * 230
+	var per_row := int([100,230,320][quality])
+	people.instance_count = 12*per_row
+	crowd_count = people.instance_count
 	var colors := [Color("#9a9c9b"), Color("#c9c2ac"), Color("#9c3b50"), Color("#3f6594"), Color("#263a4c"), Color("#607c72")]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 203
 	var count := 0
 	for row in range(12):
-		for j in range(230):
-			var angle := lerpf(-PI / 4, PI / 4, (float(j) + 0.5) / 230.0)
+		for j in range(per_row):
+			var angle := lerpf(-PI/4,PI/4,(float(j)+0.5)/float(per_row))
 			var p := polar(angle, 114.0 + float(row) * 1.08, 2.9 + float(row) * 0.64)
 			var scale_value := rng.randf_range(0.84, 1.12)
 			people.set_instance_transform(count, Transform3D(Basis().scaled(Vector3.ONE * scale_value), p))
@@ -212,10 +232,16 @@ func make() -> void:
 	add_child(crowd)
 	box(Vector3(0, 14.3, 125.8), Vector3(31, 12.2, 1.4), INK)
 	box(Vector3(0, 14.3, 124.95), Vector3(29.7, 10.9, 0.2), Color("#081d2d"), 0.08)
-	board_label("NIGHT PARK", Vector3(0, 18.1, 124.7), 0.046, Color("#e5f0ff"))
+	board_label(venue_name,Vector3(0,18.1,124.7),0.038,Color("#e5f0ff"))
 	board = board_label("PLAY BALL", Vector3(0, 14.5, 124.7), 0.051, Color("#b5f4c8"))
 	detail_board = board_label("NIGHTBALL  /  2.0", Vector3(0, 10.8, 124.7), 0.029, Color("#d1b67b"))
 	decorate_park()
+	if park != 0:
+		add_ported_venue(park)
+	if park == 2:
+		add_dome_roof()
+	if quality > 0:
+		add_crowd_heads(per_row)
 	batch_boxes()
 
 func dirt_surface() -> ShaderMaterial:
@@ -226,14 +252,14 @@ func dirt_surface() -> ShaderMaterial:
 	varying vec3 world_pos;
 	void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz; }
 	void fragment() {
-		float fine = sin(world_pos.x * 47.0 + world_pos.z * 13.0) * sin(world_pos.z * 51.0);
-		float coarse = sin(world_pos.x * 2.3 + world_pos.z * 4.0) * sin(world_pos.z * 2.0);
-		ALBEDO = soil_color.rgb * (1.0 + fine * 0.06 + coarse * 0.025);
+		float fine = fract(sin(dot(floor(world_pos.xz*27.0),vec2(127.1,311.7)))*43758.5453)-0.5;
+		float coarse = sin(world_pos.x*1.3+world_pos.z*0.7)*sin(world_pos.z*0.84);
+		ALBEDO=soil_color.rgb*(1.0+fine*0.10+coarse*0.025);
 		ROUGHNESS = 1.0;
 	}"""
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
-	mat.set_shader_parameter("soil_color",Color("#956343"))
+	mat.set_shader_parameter("soil_color",Color("#b47d54"))
 	return mat
 
 func update_board(score: String, detail: String = "NIGHTBALL  /  2.0") -> void:
@@ -292,3 +318,108 @@ func batch_boxes() -> void:
 		add_child(batch)
 		for item in nodes:
 			item.free()
+
+func home_plate() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var outline: Array[Vector3] = [Vector3(-0.216,0.075,0.216),Vector3(0.216,0.075,0.216),Vector3(0.216,0.075,0),Vector3(0,0.075,-0.216),Vector3(-0.216,0.075,0)]
+	for i in range(1,4):
+		st.add_vertex(outline[0])
+		st.add_vertex(outline[i])
+		st.add_vertex(outline[i+1])
+	st.generate_normals()
+	var n := mesh_at(st.commit(),Vector3.ZERO,Color("#fff8e7"))
+	var m := material(Color("#fff8e7")).duplicate() as StandardMaterial3D
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	n.material_override = m
+
+func add_ported_venue(park: int) -> void:
+	# These first-party Web exports contain only concourse/stands architecture,
+	# not a complete field. Keep our rule-aligned 110m fence and diamond.
+	venue_model = (PARK_OPEN if park == 1 else PARK_DOME).instantiate() as Node3D
+	venue_model.name = "WebVenueArchitecture"
+	add_child(venue_model)
+	# GLB is y-up, +z toward center field, just like this field.
+	venue_model.scale = Vector3(0.91,1.0,0.91) if park == 1 else Vector3(0.83,1.0,0.83)
+	disable_architecture_shadows(venue_model)
+
+func disable_architecture_shadows(node: Node) -> void:
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in node.get_children():
+		disable_architecture_shadows(child)
+
+func add_dome_roof() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segments := 64
+	var rings := 16
+	for i in range(rings):
+		for j in range(segments):
+			var a := roof_point(float(i)/rings,TAU*float(j)/segments)
+			var b := roof_point(float(i+1)/rings,TAU*float(j)/segments)
+			var c := roof_point(float(i)/rings,TAU*float(j+1)/segments)
+			var d := roof_point(float(i+1)/rings,TAU*float(j+1)/segments)
+			if i > 0:
+				st.add_vertex(a)
+				st.add_vertex(b)
+				st.add_vertex(c)
+			st.add_vertex(c)
+			st.add_vertex(b)
+			st.add_vertex(d)
+	st.generate_normals()
+	var roof := mesh_at(st.commit(),Vector3.ZERO,Color("#c8c9c4"))
+	var roof_mat := material(Color("#c8c9c4")).duplicate() as StandardMaterial3D
+	roof_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	roof_mat.emission_enabled = true
+	roof_mat.emission = Color("#b9c0ca")
+	roof_mat.emission_energy_multiplier = 0.24
+	roof.material_override = roof_mat
+	roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for axis in range(2):
+		for offset in range(-9,10):
+			var x := float(offset)*12.0
+			var extent := sqrt(132.0*132.0-x*x)
+			for i in range(18):
+				var v := lerpf(-extent,extent,float(i)/18)
+				var w := lerpf(-extent,extent,float(i+1)/18)
+				var p := Vector3(x,0,v) if axis == 0 else Vector3(v,0,x)
+				var q := Vector3(x,0,w) if axis == 0 else Vector3(w,0,x)
+				p.y = 34.0+25.0*sqrt(maxf(0.0,1.0-p.length_squared()/(132.0*132.0)))-0.50
+				q.y = 34.0+25.0*sqrt(maxf(0.0,1.0-q.length_squared()/(132.0*132.0)))-0.50
+				p.z += 48
+				q.z += 48
+				var wire := box((p+q)*0.5,Vector3(0.17,0.17,p.distance_to(q)),Color("#82909f"))
+				wire.look_at(q)
+				wire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func roof_point(r: float, angle: float) -> Vector3:
+	return Vector3(sin(angle)*132.0*r,34.0+25.0*sqrt(maxf(0,1.0-r*r)),48.0+cos(angle)*132.0*r)
+
+func add_crowd_heads(per_row: int) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var head := SphereMesh.new()
+	head.radius = 0.18
+	head.height = 0.36
+	head.radial_segments = 6
+	head.rings = 3
+	mm.mesh = head
+	mm.instance_count = 12*per_row
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 204
+	var palette: Array[Color] = [Color("#e2ba96"),Color("#bb8d6b"),Color("#967150"),Color("#d2a680")]
+	for row in range(12):
+		for j in range(per_row):
+			var angle := lerpf(-PI/4,PI/4,(float(j)+0.5)/float(per_row))
+			var p := polar(angle,114.0+float(row)*1.08,3.39+float(row)*0.64)
+			mm.set_instance_transform(row*per_row+j,Transform3D(Basis.IDENTITY,p))
+			mm.set_instance_color(row*per_row+j,palette[rng.randi_range(0,palette.size()-1)])
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = mm
+	var mat := material(Color.WHITE).duplicate() as StandardMaterial3D
+	mat.vertex_color_use_as_albedo = true
+	instance.material_override = mat
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)

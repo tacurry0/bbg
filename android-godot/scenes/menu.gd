@@ -5,6 +5,9 @@ const VisualTheme = preload("res://ui/visual_theme.gd")
 const HeroPreview = preload("res://visual/hero_preview.gd")
 const Intelligence = preload("res://engine/match_intelligence.gd")
 const ControlSettings = preload("res://engine/control_settings.gd")
+const GraphicsSettings = preload("res://visual/graphics_settings.gd")
+var graphics_data := GraphicsSettings.read()
+var graphics_dialog: AcceptDialog
 var control_dialog: AcceptDialog
 var options_data := ControlSettings.read()
 var length: OptionButton
@@ -49,7 +52,7 @@ func _ready() -> void:
 	title.add_theme_font_override("font",heavy)
 	title.modulate = Color("#b8ff83")
 	column.add_child(title)
-	column.add_child(label("CLASSIC UI  /  0.6.0", 22))
+	column.add_child(label("CLASSIC GRAPHICS  /  0.7.0", 22))
 	var description := label("配球を読み、継投で守り、データで強くなる。", 24)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(description)
@@ -81,8 +84,15 @@ func _ready() -> void:
 	column.add_child(continuation)
 	column.add_child(make_button("打撃練習", practice))
 	column.add_child(make_button("NIGHTBALL LAB  /  試合分析", open_lab))
-	column.add_child(make_button("操作設定", open_control_settings))
-	column.add_child(label("v0.6.0  /  Native Godot", 20))
+	var settings := HBoxContainer.new()
+	column.add_child(settings)
+	var controls := make_button("操作設定",open_control_settings)
+	var graphics := make_button("画質・球場",open_graphics_settings)
+	for b in [controls,graphics]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size",25)
+		settings.add_child(b)
+	column.add_child(label("v0.7.0  /  Native Godot", 20))
 	confirm = ConfirmationDialog.new()
 	confirm.title = "新しく試合を始めますか？"
 	confirm.dialog_text = "中断した試合は上書きされます。"
@@ -177,3 +187,45 @@ func save_control_settings() -> void:
 	if not ControlSettings.save(options_data):
 		control_dialog.title = "操作設定の保存に失敗"
 		control_dialog.popup_centered()
+
+func open_graphics_settings() -> void:
+	if is_instance_valid(graphics_dialog):
+		graphics_dialog.popup_centered()
+		return
+	graphics_data = GraphicsSettings.read()
+	graphics_dialog = AcceptDialog.new()
+	graphics_dialog.title = "画質・球場設定"
+	graphics_dialog.theme = theme
+	graphics_dialog.min_size = Vector2i(530,0)
+	graphics_dialog.ok_button_text = "保存して閉じる"
+	add_child(graphics_dialog)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation",10)
+	graphics_dialog.add_child(body)
+	add_graphics_option(body,"park","球場",GraphicsSettings.PARKS)
+	add_graphics_option(body,"quality","描画品質",GraphicsSettings.QUALITY)
+	add_graphics_option(body,"lighting","照明",GraphicsSettings.LIGHTING)
+	add_graphics_option(body,"fps","フレームレート",["30 FPS","60 FPS"])
+	var note := label("次の試合・練習から適用\n球場スタイルは外観のみ。試合ルールは共通。",20)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(note)
+	graphics_dialog.confirmed.connect(save_graphics_settings)
+	graphics_dialog.canceled.connect(func(): graphics_dialog.queue_free())
+	graphics_dialog.popup_centered()
+
+func add_graphics_option(body: VBoxContainer,key: String,caption: String,values: Array) -> void:
+	body.add_child(label(caption,24))
+	var selector := OptionButton.new()
+	selector.custom_minimum_size.y = 54
+	for value in values:
+		selector.add_item(str(value))
+	selector.select((0 if int(graphics_data[key]) == 30 else 1) if key == "fps" else int(graphics_data[key]))
+	body.add_child(selector)
+	selector.item_selected.connect(func(i: int): graphics_data[key] = (30 if i == 0 else 60) if key == "fps" else i)
+
+func save_graphics_settings() -> void:
+	if GraphicsSettings.save(graphics_data):
+		GraphicsSettings.apply(get_viewport(),graphics_data)
+	else:
+		graphics_dialog.title = "保存に失敗しました"
+		graphics_dialog.popup_centered()

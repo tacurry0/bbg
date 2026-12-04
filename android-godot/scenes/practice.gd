@@ -3,6 +3,8 @@ extends Node3D
 const BallSim = preload("res://engine/ball_sim.gd")
 const AimPad = preload("res://ui/aim_pad.gd")
 const VisualStadium = preload("res://visual/stadium.gd")
+const GraphicsSettings = preload("res://visual/graphics_settings.gd")
+var graphics_options := GraphicsSettings.read()
 const Athlete = preload("res://visual/athlete.gd")
 const BallparkAudio = preload("res://visual/ballpark_audio.gd")
 const VisualTheme = preload("res://ui/visual_theme.gd")
@@ -142,7 +144,8 @@ func player(pos: Vector3, color: Color, role: String = "fielder", number: int = 
 func build_field() -> void:
 	stadium = VisualStadium.new()
 	add_child(stadium)
-	stadium.make()
+	GraphicsSettings.apply(get_viewport(),graphics_options)
+	stadium.make(graphics_options)
 	pitcher = player(Vector3(0, 0.16, 18.44), Color("#2765a6"), "pitcher", 18)
 	pitcher.rotation.y = PI
 	fielders.append(pitcher)
@@ -237,12 +240,12 @@ func animate_visuals(dt: float, live_hit: bool) -> void:
 	elif sim.phase == "pitch":
 		p.pose("throw", sim.flight_time / 0.24)
 	elif not live_hit and sim.phase != "done":
-		p.pose("ready", 0.0)
+		p.pose("ready", visual_clock)
 	if swing_left > 0:
 		swing_left = maxf(0.0, swing_left - dt)
 		hitter.pose("swing", 0.36 + 0.64 * (1.0 - swing_left / 0.34))
 	else:
-		hitter.pose("ready", 0.0)
+		hitter.pose("ready", visual_clock)
 	hitter.blink(visual_clock)
 	p.blink(visual_clock)
 	if catcher.visible:

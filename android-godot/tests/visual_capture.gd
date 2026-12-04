@@ -2,12 +2,14 @@ extends SceneTree
 ## Run with a real GL context (e.g. xvfb-run), not --headless.
 const OUTPUT := "/tmp/nightball-preview"
 const State = preload("res://engine/match_state.gd")
+const Graphics = preload("res://visual/graphics_settings.gd")
 var errors: int = 0
 
 func _initialize() -> void:
 	call_deferred("run")
 
-func capture(scene_path: String, file_name: String, portrait: bool = false, defense: bool = false) -> void:
+func capture(scene_path: String, file_name: String, portrait: bool = false, defense: bool = false, park: int = 0, pose_name: String = "", pose_t: float = 0.0) -> void:
+	Graphics.override_options = {"park":park,"quality":1,"lighting":0,"fps":60}
 	var packed := load(scene_path) as PackedScene
 	if packed == null:
 		errors += 1
@@ -24,6 +26,24 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 			scene.reset_field()
 			scene.refresh()
 	for i in range(7):
+		await process_frame
+		await RenderingServer.frame_post_draw
+	if not pose_name.is_empty():
+		scene.set_physics_process(false)
+		if pose_name == "windup" or pose_name == "throw":
+			scene.pitcher.pose(pose_name,pose_t)
+			scene.camera.position = Vector3(3.2,2.0,14.4)
+			scene.camera.look_at(Vector3(0,1.15,18.44))
+			scene.camera.fov = 37
+		else:
+			scene.batter_model.pose(pose_name,pose_t)
+			scene.camera.position = Vector3(3.4,2.0,-4.4)
+			scene.batter_model.rotation.y = PI-0.42
+			scene.camera.look_at(Vector3(0.91,1.20,-0.15))
+			scene.camera.fov = 34
+		for child in scene.get_children():
+			if child is CanvasLayer:
+				child.hide()
 		await process_frame
 		await RenderingServer.frame_post_draw
 	if portrait:
@@ -50,5 +70,11 @@ func run() -> void:
 	await capture("res://scenes/practice.tscn","character.png",true)
 	await capture("res://scenes/match.tscn","match.png")
 	await capture("res://scenes/match.tscn","pitching.png",false,true)
+	await capture("res://scenes/practice.tscn","intercontinental.png",false,false,1)
+	await capture("res://scenes/practice.tscn","dome.png",false,false,2)
+	await capture("res://scenes/practice.tscn","windup.png",false,false,0,"windup",0.46)
+	await capture("res://scenes/practice.tscn","release.png",false,false,0,"throw",0.0)
+	await capture("res://scenes/practice.tscn","swing.png",false,false,0,"swing",0.52)
+	Graphics.override_options.clear()
 	print("NIGHTBALL screenshots: ", "PASS" if errors == 0 else "FAIL")
 	quit(1 if errors else 0)

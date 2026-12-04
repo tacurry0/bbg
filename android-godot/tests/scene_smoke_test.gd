@@ -3,6 +3,8 @@ const Sim = preload("res://engine/ball_sim.gd")
 const State = preload("res://engine/match_state.gd")
 const Gesture = preload("res://ui/field_gesture.gd")
 const Settings = preload("res://engine/control_settings.gd")
+const Graphics = preload("res://visual/graphics_settings.gd")
+const Stadium = preload("res://visual/stadium.gd")
 var failed: bool = false
 
 func check(ok: bool, description: String) -> void:
@@ -14,6 +16,13 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func run() -> void:
+	Graphics.override_options = {"park":0,"quality":0,"lighting":0,"fps":60}
+	for park in [1,2]:
+		var venue := Stadium.new()
+		root.add_child(venue)
+		venue.make({"park":park,"quality":0,"lighting":0,"fps":60})
+		check(is_instance_valid(venue.venue_model) and venue.crowd_count == 1200,"ported venue + low quality crowd")
+		venue.free()
 	var g := Gesture.new()
 	check(g.begin(1) and not g.begin(2), "one finger owns direct aim")
 	check(not g.release(2, true) and g.owns(1), "second finger cannot fire")
@@ -56,6 +65,12 @@ func run() -> void:
 			check(is_instance_valid(scene.batter_model.bat_root) and scene.batter_model.jersey.size() > 0, "ported uniform and chibi bat")
 			check(scene.batter_model.hands[0].position.distance_to(scene.batter_model.hands[1].position) < 0.18, "two-handed grip")
 			check(scene.batter_model.head.position.y > 0.85, "chibi head proportions")
+			check(is_instance_valid(scene.batter_model.helmet_shell) and is_instance_valid(scene.batter_model.visor_mesh), "classic headgear")
+			check(is_instance_valid(scene.batter_model.smile) and is_instance_valid(scene.batter_model.contact_shadow), "face and contact shadow")
+			scene.pitcher.pose("windup",1.0)
+			var release: Vector3 = scene.pitcher.release_point()
+			scene.pitcher.pose("throw",0.0)
+			check(release.distance_to(scene.pitcher.release_point()) < 0.001,"continuous windup to release")
 			# Drive a full contact and result through actual scene callbacks.
 			scene.set_physics_process(false)
 			for i in range(220):
