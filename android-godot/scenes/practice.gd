@@ -7,6 +7,7 @@ var ball: MeshInstance3D
 var camera: Camera3D
 var hud: Label
 var status: Label
+var home_button: Button
 var pitch_button: Button
 var swing_button: Button
 var kind: OptionButton
@@ -178,6 +179,11 @@ func build_ui() -> void:
 	topbox.add_child(hud)
 	status = label("", 25)
 	topbox.add_child(status)
+	home_button = button("MENU")
+	home_button.custom_minimum_size.y = 52
+	home_button.focus_mode = Control.FOCUS_NONE
+	topbox.add_child(home_button)
+	home_button.pressed.connect(exit_to_menu)
 	var bottom := PanelContainer.new()
 	root.add_child(bottom)
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -209,6 +215,8 @@ func build_ui() -> void:
 	controls.add_child(actions)
 	pitch_button = button("NEXT PITCH")
 	swing_button = button("SWING")
+	pitch_button.focus_mode = Control.FOCUS_NONE
+	swing_button.focus_mode = Control.FOCUS_NONE
 	actions.add_child(pitch_button)
 	actions.add_child(swing_button)
 	pitch_button.pressed.connect(start)
@@ -280,6 +288,9 @@ func _physics_process(delta: float) -> void:
 		bat.rotation.z = -0.72 + sin((1.0 - swing_left / 0.25) * PI) * 2.4
 	else:
 		bat.rotation.z = -0.72
+
+func exit_to_menu() -> void:
+	get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 func _input(event: InputEvent) -> void:
 	# The swing is a separate thumb target even while a finger holds the aim pad.
