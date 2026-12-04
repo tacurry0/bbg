@@ -121,6 +121,7 @@ func start() -> void:
 	sim.position = (pitcher as Athlete).release_point()
 	ball.position = sim.position
 	feedback.text = " "
+	swing_left = 0.0
 	begin_recording()
 	pitch_pending = true
 	cpu_decided = false
@@ -237,9 +238,6 @@ func show_final() -> void:
 	swing_button.disabled = true
 
 func refresh() -> void:
-	var base_text := ""
-	for i in range(3):
-		base_text += ("●" if state.bases[i] != -1 else "○") + " "
 	hud.text = "YOU %d  —  %d CPU   |   %d回%s" % [state.scores[0], state.scores[1], state.inning, "表" if state.half == 0 else "裏"]
 	stadium.update_board("%d  —  %d" % [state.scores[0], state.scores[1]], "%s %d   B%d S%d O%d" % ["TOP" if state.half == 0 else "BOT", state.inning, state.balls, state.strikes, state.outs])
 	role_label.text = "%s   /   %d番打者" % ["攻撃" if batting() else "守備", state.lineup[state.half] + 1]

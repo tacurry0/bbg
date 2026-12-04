@@ -202,7 +202,7 @@ func animate_visuals(dt: float, live_hit: bool) -> void:
 		ball.position = p.release_point()
 	elif sim.phase == "pitch":
 		p.pose("throw", sim.flight_time / 0.24)
-	elif not live_hit:
+	elif not live_hit and sim.phase != "done":
 		p.pose("ready", 0.0)
 	if swing_left > 0:
 		swing_left = maxf(0.0, swing_left - dt)
@@ -464,6 +464,7 @@ func start() -> void:
 	sim.position = (pitcher as Athlete).release_point()
 	ball.position = sim.position
 	feedback.text = " "
+	swing_left = 0.0
 	begin_recording()
 	status.text = "投球準備"
 	pitch_button.disabled = true

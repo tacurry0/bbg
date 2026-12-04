@@ -1,5 +1,6 @@
 extends RefCounted
 ## A bounded render-only record, never calls baseball rule or physics logic.
+const Athlete = preload("res://visual/athlete.gd")
 const SAMPLE: float = 1.0 / 30.0
 const CAP: int = 720
 var frames: Array[Dictionary] = []
@@ -20,7 +21,8 @@ func begin() -> void:
 func snapshot(ball: Node3D, cam: Camera3D, actors: Array[Node3D]) -> Dictionary:
 	var poses: Array[Dictionary] = []
 	for a in actors:
-		poses.append({"transform":a.transform, "visible":a.visible, "mode":a.current_pose, "time":a.pose_time, "face":a.expression})
+		var athlete := a as Athlete
+		poses.append({"transform":athlete.transform, "visible":athlete.visible, "mode":athlete.current_pose, "time":athlete.pose_time, "face":athlete.expression})
 	return {"t":clock, "ball":ball.transform, "cam":cam.transform, "fov":cam.fov, "actors":poses}
 
 func capture(dt: float, ball: Node3D, cam: Camera3D, actors: Array[Node3D], final_frame: bool = false) -> void:
@@ -55,7 +57,7 @@ func apply_pair(a: Dictionary, b: Dictionary, u: float, ball: Node3D, cam: Camer
 	cam.transform = ca.interpolate_with(cb, u)
 	cam.fov = lerpf(float(a["fov"]), float(b["fov"]), u)
 	for i in range(mini(actors.size(), a["actors"].size())):
-		var actor := actors[i]
+		var actor := actors[i] as Athlete
 		var pa: Dictionary = a["actors"][i]
 		var pb: Dictionary = b["actors"][i]
 		var ta: Transform3D = pa["transform"]
@@ -75,7 +77,7 @@ func tick(dt: float, ball: Node3D, cam: Camera3D, actors: Array[Node3D]) -> bool
 	var low := 0
 	var high := frames.size() - 1
 	while high - low > 1:
-		var mid := (low + high) / 2
+		var mid := (low + high) >> 1
 		if float(frames[mid]["t"]) <= playhead:
 			low = mid
 		else:

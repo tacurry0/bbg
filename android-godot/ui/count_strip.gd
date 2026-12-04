@@ -27,7 +27,7 @@ func _draw() -> void:
 		x += 12
 	var anchor := Vector2(size.x-58,29)
 	for i in range(3):
-		var c := anchor + [Vector2(23,0),Vector2(0,-18),Vector2(-23,0)][i]
+		var c: Vector2 = anchor + [Vector2(23,0),Vector2(0,-18),Vector2(-23,0)][i]
 		var points := PackedVector2Array([c+Vector2(0,-11),c+Vector2(11,0),c+Vector2(0,11),c+Vector2(-11,0)])
 		draw_colored_polygon(points,Color("#f4cc75") if bases[i] != -1 else Color("#344c61"))
 		var border := points.duplicate()
