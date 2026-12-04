@@ -9,6 +9,23 @@ const VisualTheme = preload("res://ui/visual_theme.gd")
 const FieldOverlay = preload("res://ui/field_overlay.gd")
 const ReplayTape = preload("res://visual/replay_tape.gd")
 const BallMark = preload("res://visual/ball_mark.gd")
+const ControlSettings = preload("res://engine/control_settings.gd")
+const FieldGesture = preload("res://ui/field_gesture.gd")
+var control_options := ControlSettings.read()
+var gesture := FieldGesture.new()
+var top_panel: PanelContainer
+var bottom_panel: PanelContainer
+var action_deck: HBoxContainer
+var pitch_grid: GridContainer
+var pitch_keys: Array[Button] = []
+var instruction: Label
+var pause_button: Button
+var contact_button: Button
+var strong_button: Button
+var paused_play: bool = false
+var idle_clock: float = 0.0
+var view_prepared: bool = true
+var practice_result_seen: bool = false
 var overlay: FieldOverlay
 var replay := ReplayTape.new()
 var replay_button: Button
@@ -239,7 +256,7 @@ func pitching_view() -> bool:
 func update_overlay(live_hit: bool) -> void:
 	if not is_instance_valid(overlay):
 		return
-	var on := not live_hit and not replay.active and (pending or sim.phase in ["idle", "pitch"])
+	var on := not live_hit and not paused_play and not replay.active and (pending or sim.phase in ["idle", "pitch"] or (view_prepared and idle_for_action()))
 	overlay.update_view(camera, aim, on, power.button_pressed, pitching_view(), ball.position, sim.phase == "pitch" and sim.position.z < 6.5 and not pitching_view(), elapsed / 0.8, pending, replay.active)
 
 func begin_delivery(pitch_type: String, target: Vector2, speed_scale: float = 1.0) -> void:
@@ -289,6 +306,10 @@ func capture_replay(dt: float, finished: bool) -> void:
 			replay_button.disabled = not replay.ready()
 
 func toggle_replay() -> void:
+	if paused_play:
+		return
+	cancel_inputs()
+	idle_clock = 0.0
 	if replay.active:
 		replay.stop(ball,camera,replay_actors())
 		finish_replay()
@@ -298,8 +319,7 @@ func toggle_replay() -> void:
 	replay_status = status.text
 	status.text = "リプレイ  /  0.72×"
 	replay_button.text = "停止"
-	pitch_button.disabled = true
-	swing_button.disabled = true
+	refresh_controls()
 	if banner_tween != null and banner_tween.is_valid():
 		banner_tween.kill()
 	event_banner.text = "REPLAY"
@@ -309,6 +329,7 @@ func toggle_replay() -> void:
 		dot.hide()
 
 func finish_replay() -> void:
+	idle_clock = 0.0
 	replay_button.text = "リプレイ"
 	status.text = replay_status
 	event_banner.hide()
@@ -351,6 +372,7 @@ func build_ui() -> void:
 	root.add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var top := PanelContainer.new()
+	top_panel = top
 	root.add_child(top)
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.offset_left = 18
@@ -383,7 +405,14 @@ func build_ui() -> void:
 	replay_button.focus_mode = Control.FOCUS_NONE
 	navigation.add_child(replay_button)
 	replay_button.pressed.connect(toggle_replay)
+	pause_button = button("一時停止")
+	pause_button.custom_minimum_size.y = 42
+	pause_button.add_theme_font_size_override("font_size", 19)
+	pause_button.focus_mode = Control.FOCUS_NONE
+	navigation.add_child(pause_button)
+	pause_button.pressed.connect(toggle_pause)
 	var bottom := PanelContainer.new()
+	bottom_panel = bottom
 	root.add_child(bottom)
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_left = 18
@@ -392,8 +421,10 @@ func build_ui() -> void:
 	bottom.offset_bottom = -22
 	var controls := VBoxContainer.new()
 	bottom.add_child(controls)
-	controls.add_child(label("カーソルで狙う  /  スイングで打つ", 18))
+	instruction = label("画面を押して狙い、離してスイング", 19)
+	controls.add_child(instruction)
 	var deck := HBoxContainer.new()
+	action_deck = deck
 	deck.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	controls.add_child(deck)
 	aim_pad = AimPad.new()
@@ -401,7 +432,7 @@ func build_ui() -> void:
 	aim_pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	deck.add_child(aim_pad)
 	var actions := VBoxContainer.new()
-	actions.custom_minimum_size.x = 224
+	actions.custom_minimum_size.x = 228
 	actions.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	deck.add_child(actions)
 	pitch_button = button("投球開始")
@@ -413,8 +444,11 @@ func build_ui() -> void:
 	actions.add_child(pitch_button)
 	actions.add_child(swing_button)
 	pitch_button.pressed.connect(start)
-	swing_button.pressed.connect(swing)
-	aim_pad.aim_changed.connect(func(v: Vector2): aim = v)
+	swing_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	swing_button.pressed.connect(primary_action)
+	aim_pad.aim_changed.connect(set_player_aim)
+	if bool(control_options["left_handed"]):
+		deck.move_child(actions, 0)
 	var row := HBoxContainer.new()
 	controls.add_child(row)
 	kind = OptionButton.new()
@@ -425,10 +459,39 @@ func build_ui() -> void:
 	kind.custom_minimum_size.y = 55
 	kind.add_theme_font_size_override("font_size", 24)
 	row.add_child(kind)
+	kind.hide()
+	pitch_grid = GridContainer.new()
+	pitch_grid.columns = 3
+	controls.add_child(pitch_grid)
+	var pitch_group := ButtonGroup.new()
+	for i in range(kind.item_count):
+		var key_button := button(kind.get_item_text(i))
+		key_button.toggle_mode = true
+		key_button.button_group = pitch_group
+		key_button.custom_minimum_size.y = 48
+		key_button.add_theme_font_size_override("font_size", 20)
+		key_button.focus_mode = Control.FOCUS_NONE
+		pitch_grid.add_child(key_button)
+		pitch_keys.append(key_button)
+		key_button.pressed.connect(select_pitch_index.bind(i))
+	pitch_keys[0].set_pressed_no_signal(true)
 	power = CheckButton.new()
 	power.text = "強振"
 	power.add_theme_font_size_override("font_size", 22)
 	row.add_child(power)
+	power.hide()
+	var batting_group := ButtonGroup.new()
+	contact_button = button("ミート")
+	strong_button = button("強振")
+	for b in [contact_button, strong_button]:
+		b.toggle_mode = true
+		b.button_group = batting_group
+		b.custom_minimum_size.y = 54
+		b.focus_mode = Control.FOCUS_NONE
+		row.add_child(b)
+	contact_button.set_pressed_no_signal(true)
+	contact_button.pressed.connect(func(): power.button_pressed = false)
+	strong_button.pressed.connect(func(): power.button_pressed = true)
 	sound_toggle = CheckButton.new()
 	sound_toggle.text = "音"
 	sound_toggle.button_pressed = true
@@ -455,9 +518,12 @@ func build_ui() -> void:
 	event_banner.hide()
 
 func start() -> void:
-	if replay.active or pending or sim.phase == "pitch" or sim.phase == "hit":
+	if paused_play or replay.active or pending or sim.phase == "pitch" or sim.phase == "hit":
 		return
 	reset_camera()
+	idle_clock = 0.0
+	view_prepared = false
+	practice_result_seen = false
 	pending = true
 	elapsed = 0.0
 	sim.phase = "idle"
@@ -467,8 +533,7 @@ func start() -> void:
 	swing_left = 0.0
 	begin_recording()
 	status.text = "投球準備"
-	pitch_button.disabled = true
-	swing_button.disabled = true
+	refresh_controls()
 
 func release_pitch() -> void:
 	pending = false
@@ -480,7 +545,7 @@ func release_pitch() -> void:
 	refresh()
 
 func swing() -> void:
-	if replay.active or sim.phase != "pitch":
+	if paused_play or replay.active or sim.phase != "pitch":
 		return
 	swing_left = 0.34
 	(batter_model as Athlete).pose("swing", 0.36)
@@ -503,17 +568,18 @@ func swing() -> void:
 
 func refresh() -> void:
 	hud.text = "投球 %d  打球 %d  HR %d  最長 %.1f m" % [pitches, contacts, homers, best]
-	if not pending:
-		pitch_button.disabled = sim.phase == "pitch" or sim.phase == "hit"
-		swing_button.disabled = sim.phase != "pitch"
+	refresh_controls()
 	if sim.phase == "idle" and not pending:
-		status.text = "打撃練習  /  投球開始をタップ"
+		status.text = "打撃練習  /  自動投球" if bool(control_options["auto_pitch"]) else "打撃練習  /  投球開始をタップ"
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(ball) or not is_instance_valid(camera) or not is_instance_valid(aim_pad):
 		return
+	if paused_play:
+		return
 	if tick_replay(delta):
 		return
+	tick_auto_start(delta)
 	if pending:
 		elapsed += delta
 		if elapsed >= 0.8:
@@ -528,13 +594,16 @@ func _physics_process(delta: float) -> void:
 	if sim.phase == "hit" or previous == "hit":
 		var point := Vector3(sim.position.x, maxf(0.5, sim.position.y), sim.position.z)
 		follow_camera(point, delta)
-	if previous != "done" and sim.phase == "done":
+	if sim.phase == "done" and not practice_result_seen:
+		practice_result_seen = true
+		cancel_inputs()
+		idle_clock = 0.0
 		if sim.result == "OVER FENCE":
 			homers += 1
 			(batter_model as Athlete).face("happy")
 			audio.cue("cheer")
 			flash("HOME RUN", true)
-		elif previous == "pitch":
+		elif sim.result == "TAKE":
 			audio.cue("mitt")
 			feedback.text = "%s  %.0f km/h" % [str(PITCH_NAMES.get(sim.pitch_name, sim.pitch_name)), sim.pitch_kmh]
 		best = maxf(best, sim.distance)
@@ -547,18 +616,165 @@ func _physics_process(delta: float) -> void:
 func exit_to_menu() -> void:
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
-func _input(event: InputEvent) -> void:
-	if replay.active:
+func select_pitch_index(index: int) -> void:
+	if paused_play or replay.active or pending or sim.phase in ["pitch", "hit"]:
 		return
-	# The swing is a separate thumb target even while a finger holds the aim pad.
-	if event is InputEventScreenTouch and event.pressed and is_instance_valid(swing_button):
-		if swing_button.is_visible_in_tree() and not swing_button.disabled and swing_button.get_global_rect().has_point(event.position):
-			swing()
-			get_viewport().set_input_as_handled()
+	kind.select(index)
+	pitch_keys[index].set_pressed_no_signal(true)
+
+func set_player_aim(value: Vector2) -> void:
+	if paused_play or replay.active:
+		return
+	aim = Vector2(clampf(value.x, -0.55, 0.55), clampf(value.y, 0.43, 1.63))
+	aim_pad.set_aim(aim)
+
+func cancel_inputs() -> void:
+	gesture.cancel()
+	if is_instance_valid(aim_pad):
+		aim_pad.cancel_input()
+
+func field_aim_allowed() -> bool:
+	return not paused_play and not replay.active and sim.phase != "hit"
+
+func idle_for_action() -> bool:
+	return not pending and sim.phase in ["idle", "done"]
+
+func auto_should_start() -> bool:
+	return bool(control_options["auto_pitch"])
+
+func prepare_input_view() -> void:
+	if view_prepared or not idle_for_action():
+		return
+	reset_camera()
+	ball.position = (pitcher as Athlete).release_point()
+	view_prepared = true
+
+func tick_auto_start(delta: float) -> void:
+	if not idle_for_action() or not field_aim_allowed():
+		idle_clock = 0.0
+		return
+	idle_clock += delta
+	# Give the last result and replay time to be read before resetting.
+	if idle_clock >= 0.65:
+		prepare_input_view()
+	if auto_should_start() and idle_clock >= 1.8:
+		start()
+
+func primary_action() -> void:
+	if paused_play or replay.active:
+		return
+	cancel_inputs()
+	if pitching_view():
+		if idle_for_action():
+			start()
+	elif sim.phase == "pitch":
+		swing()
+
+func refresh_controls() -> void:
+	var defense := pitching_view()
+	var locked := paused_play or replay.active
+	var idle := idle_for_action()
+	pitch_button.visible = not defense
+	pitch_button.disabled = locked or not idle
+	swing_button.text = "投げる" if defense else "スイング"
+	swing_button.disabled = locked or (not idle if defense else sim.phase != "pitch")
+	contact_button.visible = not defense
+	strong_button.visible = not defense
+	contact_button.disabled = locked
+	strong_button.disabled = locked
+	# Practice also needs one-tap selection of the CPU's pitch.
+	pitch_grid.visible = defense or speed_select.visible
+	for b in pitch_keys:
+		b.disabled = locked or not idle
+	power.disabled = defense or locked
+	bottom_panel.offset_top = -420 if pitch_grid.visible else -320
+	instruction.text = ("画面を押してコースを狙い、離して投球" if defense else "画面を押して狙い、離してスイング") if bool(control_options["release_action"]) else "画面・パッドで狙い、右のボタンで操作"
+	if bool(control_options["left_handed"]) and not bool(control_options["release_action"]):
+		instruction.text = "画面・パッドで狙い、左のボタンで操作"
+	if paused_play:
+		instruction.text = "一時停止中"
+
+func toggle_pause() -> void:
+	cancel_inputs()
+	paused_play = not paused_play
+	pause_button.text = "再開" if paused_play else "一時停止"
+	idle_clock = 0.0
+	refresh()
+	replay_button.disabled = paused_play or (not replay.active and not replay.ready())
+
+func field_contains(point: Vector2) -> bool:
+	return is_instance_valid(top_panel) and is_instance_valid(bottom_panel) and point.y > top_panel.get_global_rect().end.y and point.y < bottom_panel.get_global_rect().position.y
+
+func field_move(point: Vector2, touch: bool) -> void:
+	var adjusted := ControlSettings.adjusted(point, get_viewport().get_visible_rect().size.x, control_options, touch)
+	set_player_aim(ControlSettings.screen_aim(camera, adjusted, aim))
+
+func field_press(id: int, point: Vector2, touch: bool) -> bool:
+	if not field_aim_allowed() or not field_contains(point) or not gesture.begin(id):
+		return false
+	prepare_input_view()
+	field_move(point, touch)
+	return true
+
+func field_release(id: int, point: Vector2, touch: bool, canceled: bool = false) -> bool:
+	if not gesture.owns(id):
+		return false
+	var valid := not canceled and field_aim_allowed()
+	if valid:
+		field_move(point, touch)
+	if gesture.release(id, valid) and bool(control_options["release_action"]):
+		primary_action()
+	return true
+
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(swing_button):
+		return
+	var handled := false
+	if event is InputEventScreenTouch:
+		if event.canceled:
+			handled = field_release(event.index, event.position, true, true)
+		elif event.pressed:
+			# Independent action thumb; pressing it invalidates a field release.
+			if not swing_button.disabled and swing_button.is_visible_in_tree() and swing_button.get_global_rect().has_point(event.position):
+				primary_action()
+				handled = true
+			else:
+				handled = field_press(event.index, event.position, true)
+		else:
+			handled = field_release(event.index, event.position, true)
+	elif event is InputEventScreenDrag and gesture.owns(event.index):
+		if field_aim_allowed():
+			field_move(event.position, true)
+		handled = true
+	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION and event.button_index == MOUSE_BUTTON_LEFT:
+		handled = field_press(FieldGesture.MOUSE, event.position, false) if event.pressed else field_release(FieldGesture.MOUSE, event.position, false)
+	elif event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION and gesture.owns(FieldGesture.MOUSE):
+		if field_aim_allowed():
+			field_move(event.position, false)
+		handled = true
+	if handled:
+		get_viewport().set_input_as_handled()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_SPACE:
-			swing()
-		elif event.keycode == KEY_ENTER:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if event.keycode == KEY_ESCAPE:
+		toggle_pause()
+		return
+	if paused_play or replay.active:
+		return
+	if event.keycode in [KEY_SPACE, KEY_ENTER]:
+		if idle_for_action() and not pitching_view():
 			start()
+		else:
+			primary_action()
+	elif event.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN] and field_aim_allowed():
+		var x := (-1.0 if event.keycode == KEY_LEFT else (1.0 if event.keycode == KEY_RIGHT else 0.0)) * (1.0 if pitching_view() else -1.0)
+		var y := 1.0 if event.keycode == KEY_UP else (-1.0 if event.keycode == KEY_DOWN else 0.0)
+		set_player_aim(aim + Vector2(x, y) * 0.055)
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and is_instance_valid(pause_button):
+		cancel_inputs()
+		if not paused_play:
+			toggle_pause()

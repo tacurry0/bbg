@@ -4,6 +4,9 @@ const MatchState = preload("res://engine/match_state.gd")
 const VisualTheme = preload("res://ui/visual_theme.gd")
 const HeroPreview = preload("res://visual/hero_preview.gd")
 const Intelligence = preload("res://engine/match_intelligence.gd")
+const ControlSettings = preload("res://engine/control_settings.gd")
+var control_dialog: AcceptDialog
+var options_data := ControlSettings.read()
 var length: OptionButton
 var difficulty: OptionButton
 var confirm: ConfirmationDialog
@@ -32,7 +35,7 @@ func _ready() -> void:
 		margin.add_theme_constant_override("margin_" + side, 32)
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 10)
 	margin.add_child(column)
 	var kicker := label("NIGHT PARK  /  ANDROID EDITION", 22)
 	kicker.modulate = Color("#a8c7d9")
@@ -46,7 +49,7 @@ func _ready() -> void:
 	title.add_theme_font_override("font",heavy)
 	title.modulate = Color("#b8ff83")
 	column.add_child(title)
-	column.add_child(label("MATCH INTELLIGENCE  /  0.5.0", 22))
+	column.add_child(label("CLASSIC CONTROLS  /  0.5.1", 22))
 	var description := label("配球を読み、継投で守り、データで強くなる。", 24)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(description)
@@ -78,7 +81,8 @@ func _ready() -> void:
 	column.add_child(continuation)
 	column.add_child(make_button("打撃練習", practice))
 	column.add_child(make_button("NIGHTBALL LAB  /  試合分析", open_lab))
-	column.add_child(label("v0.5.0  /  Native Godot", 20))
+	column.add_child(make_button("操作設定", open_control_settings))
+	column.add_child(label("v0.5.1  /  Native Godot", 20))
 	confirm = ConfirmationDialog.new()
 	confirm.title = "新しく試合を始めますか？"
 	confirm.dialog_text = "中断した試合は上書きされます。"
@@ -95,7 +99,7 @@ func label(value: String, font_size: int) -> Label:
 func make_button(value: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = value
-	b.custom_minimum_size.y = 76
+	b.custom_minimum_size.y = 68
 	b.add_theme_font_size_override("font_size", 30)
 	b.pressed.connect(action)
 	return b
@@ -126,3 +130,50 @@ func practice() -> void:
 
 func open_lab() -> void:
 	get_tree().change_scene_to_file("res://scenes/lab.tscn")
+
+func open_control_settings() -> void:
+	if is_instance_valid(control_dialog):
+		control_dialog.popup_centered()
+		return
+	options_data = ControlSettings.read()
+	control_dialog = AcceptDialog.new()
+	control_dialog.title = "操作設定"
+	control_dialog.theme = theme
+	control_dialog.min_size = Vector2i(540, 0)
+	control_dialog.ok_button_text = "保存して閉じる"
+	add_child(control_dialog)
+	var controls := VBoxContainer.new()
+	controls.add_theme_constant_override("separation", 12)
+	control_dialog.add_child(controls)
+	for spec in [["release_action","指を離して打つ・投げる"], ["left_handed","左利き（ボタン・補正を反転）"], ["auto_pitch","打撃時の自動投球"]]:
+		var toggle := CheckButton.new()
+		toggle.text = spec[1]
+		toggle.button_pressed = bool(options_data[spec[0]])
+		toggle.custom_minimum_size.y = 60
+		controls.add_child(toggle)
+		toggle.toggled.connect(store_toggle.bind(str(spec[0])))
+	add_offset_slider(controls, "shift", "指とカーソルの横方向の差", 120.0)
+	add_offset_slider(controls, "lift", "指より上に表示する量", 140.0)
+	control_dialog.confirmed.connect(save_control_settings)
+	control_dialog.canceled.connect(func(): control_dialog.queue_free())
+	control_dialog.popup_centered()
+
+func store_toggle(value: bool, key: String) -> void:
+	options_data[key] = value
+
+func add_offset_slider(parent: VBoxContainer, key: String, caption: String, maximum: float) -> void:
+	var value_label := label("%s  %.0f" % [caption, options_data[key]], 21)
+	parent.add_child(value_label)
+	var slider := HSlider.new()
+	slider.min_value = 0
+	slider.max_value = maximum
+	slider.step = 4
+	slider.value = float(options_data[key])
+	slider.custom_minimum_size.y = 54
+	parent.add_child(slider)
+	slider.value_changed.connect(func(value: float): options_data[key] = value; value_label.text = "%s  %.0f" % [caption, value])
+
+func save_control_settings() -> void:
+	if not ControlSettings.save(options_data):
+		control_dialog.title = "操作設定の保存に失敗"
+		control_dialog.popup_centered()

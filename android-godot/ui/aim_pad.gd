@@ -7,6 +7,14 @@ var observed: Vector2 = Vector2.ZERO
 var show_observed: bool = false
 var pitching: bool = false
 
+func set_aim(value: Vector2) -> void:
+	aim = value
+	queue_redraw()
+
+func cancel_input() -> void:
+	finger = -1
+	mouse_drag = false
+
 func set_pitching(value: bool) -> void:
 	pitching = value
 	queue_redraw()
@@ -71,6 +79,10 @@ func update_aim(p: Vector2) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
+		if event.canceled:
+			if finger == event.index:
+				finger = -1
+			return
 		if event.pressed and finger == -1:
 			finger = event.index
 			update_aim(event.position)

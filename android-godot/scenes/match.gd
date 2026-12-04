@@ -33,6 +33,9 @@ var planned_plate := Vector2.ZERO
 var did_swing: bool = false
 var hit_direction: float = 0.0
 var cpu_power: bool = false
+var auto_defense: bool = false
+var auto_defense_button: Button
+var half_wait: bool = false
 
 func _ready() -> void:
 	var restored = MatchSave.load_match()
@@ -83,6 +86,13 @@ func build_ui() -> void:
 	top.add_child(count_strip)
 	top.move_child(count_strip, navigation.get_index())
 	speed_select.hide()
+	auto_defense_button = button("自動守備 OFF")
+	auto_defense_button.toggle_mode = true
+	auto_defense_button.custom_minimum_size.y = 54
+	auto_defense_button.add_theme_font_size_override("font_size", 20)
+	auto_defense_button.focus_mode = Control.FOCUS_NONE
+	sound_toggle.get_parent().add_child(auto_defense_button)
+	auto_defense_button.toggled.connect(set_auto_defense)
 	line_label = label("", 19)
 	line_label.hide()
 	top.add_child(line_label)
@@ -125,8 +135,18 @@ func recolor(model: Node3D, color: Color) -> void:
 		actor.set_uniform(color)
 
 func start() -> void:
-	if replay.active or state.finished or pending or active_play or pitch_pending or sim.phase == "pitch":
+	if paused_play or replay.active or state.finished or pending or active_play or pitch_pending or sim.phase == "pitch":
 		return
+	if half_wait:
+		half_wait = false
+		reset_field()
+		view_prepared = true
+		status.text = "プレイボール"
+		idle_clock = 0.0
+		refresh()
+		return
+	idle_clock = 0.0
+	view_prepared = false
 	# CPU uses the same bullpen limits as the player; substitutions are
 	# made only between plate appearances, before a new delivery.
 	if batting() and state.can_relieve(1) and current_fatigue(1) >= 0.62:
@@ -173,7 +193,7 @@ func release_pitch() -> void:
 	refresh()
 
 func swing() -> void:
-	if replay.active or not batting() or sim.phase != "pitch" or not pitch_pending:
+	if paused_play or replay.active or not batting() or sim.phase != "pitch" or not pitch_pending:
 		return
 	attempt_swing(aim, power.button_pressed)
 
@@ -222,6 +242,9 @@ func finish_pitch(event: String) -> void:
 	active_play = false
 	pending = false
 	sim.phase = "done"
+	cancel_inputs()
+	idle_clock = 0.0
+	var half_before := state.half
 	var inning_before := state.inning
 	var balls_before := state.balls
 	var strikes_before := state.strikes
@@ -247,6 +270,10 @@ func finish_pitch(event: String) -> void:
 		Input.vibrate_handheld(55)
 	if save_failed:
 		status.text += "  /  保存エラー"
+	if not state.finished and half_before != state.half:
+		half_wait = true
+		set_auto_defense(false)
+		status.text += "  /  攻守交代"
 	refresh()
 	if state.finished:
 		show_final()
@@ -285,11 +312,22 @@ func refresh() -> void:
 	role_label.modulate = Color("#ffbd7b") if tired >= 0.62 else VisualTheme.PALE
 	refresh_relief()
 	count_strip.set_state(state.balls,state.strikes,state.outs,state.bases)
-	pitch_button.text = "投球開始" if batting() else "投げる"
-	pitch_button.disabled = pending or pitch_pending or state.finished
-	swing_button.disabled = not batting() or sim.phase != "pitch" or state.finished
-	kind.disabled = batting() or pitch_pending
-	power.disabled = not batting() or state.finished
+	refresh_controls()
+	if half_wait:
+		pitch_button.visible = true
+		pitch_button.text = "攻撃開始" if batting() else "守備開始"
+		pitch_button.disabled = paused_play or replay.active
+		swing_button.disabled = true
+	else:
+		pitch_button.text = "次の投球"
+	if auto_defense:
+		swing_button.disabled = true
+	for b in pitch_keys:
+		b.disabled = b.disabled or auto_defense or half_wait or state.finished
+	auto_defense_button.visible = not batting() and not state.finished
+	auto_defense_button.disabled = paused_play or replay.active or half_wait
+	if state.finished:
+		auto_defense_button.hide()
 	if state.finished:
 		show_final()
 
@@ -299,11 +337,11 @@ func current_fatigue(side: int) -> float:
 func refresh_relief() -> void:
 	if not is_instance_valid(relief_button):
 		return
-	relief_button.disabled = batting() or replay.active or pending or pitch_pending or active_play or not state.can_relieve(user_side)
+	relief_button.disabled = paused_play or half_wait or auto_defense or batting() or replay.active or pending or pitch_pending or active_play or not state.can_relieve(user_side)
 	relief_button.text = "継投 (%d)" % (2 - state.pitcher_slots[user_side])
 
 func change_pitcher() -> void:
-	if batting() or replay.active or pending or pitch_pending or active_play:
+	if paused_play or half_wait or auto_defense or batting() or replay.active or pending or pitch_pending or active_play:
 		return
 	var previous_slot := state.pitcher_slots[user_side]
 	var previous_count := state.pitcher_pitches[user_side]
@@ -318,9 +356,59 @@ func change_pitcher() -> void:
 	status.text = "投手交代  /  #%d" % Intelligence.NUMBERS[state.pitcher_slots[user_side]]
 	refresh()
 
+	
 func toggle_replay() -> void:
 	super.toggle_replay()
 	refresh_relief()
+	auto_defense_button.disabled = replay.active or paused_play or half_wait
+
+func field_aim_allowed() -> bool:
+	return super.field_aim_allowed() and not state.finished and not active_play and not half_wait and not auto_defense and (batting() or idle_for_action())
+
+func idle_for_action() -> bool:
+	return super.idle_for_action() and not pitch_pending and not active_play and not state.finished
+
+func prepare_input_view() -> void:
+	if view_prepared or not idle_for_action():
+		return
+	reset_field()
+	ball.position = (pitcher as Athlete).release_point()
+	view_prepared = true
+
+func auto_should_start() -> bool:
+	return not half_wait and (auto_defense if not batting() else bool(control_options["auto_pitch"]))
+
+func set_auto_defense(value: bool) -> void:
+	auto_defense = value and not batting() and not state.finished and not half_wait
+	cancel_inputs()
+	idle_clock = 0.0
+	auto_defense_button.set_pressed_no_signal(auto_defense)
+	auto_defense_button.text = "自動守備 ON" if auto_defense else "自動守備 OFF"
+	refresh()
+
+func tick_auto_start(delta: float) -> void:
+	if not auto_defense:
+		super.tick_auto_start(delta)
+		return
+	if not idle_for_action() or half_wait:
+		idle_clock = 0.0
+		return
+	idle_clock += delta
+	if idle_clock < 0.9:
+		return
+	var plan := Intelligence.cpu_pitch(rng, state.balls, state.strikes, 1, current_fatigue(user_side))
+	set_player_aim(plan["target"])
+	for i in range(kind.item_count):
+		if kind.get_item_metadata(i) == plan["kind"]:
+			select_pitch_index(i)
+			break
+	start()
+
+func primary_action() -> void:
+	if half_wait:
+		start()
+	elif not auto_defense:
+		super.primary_action()
 
 func update_runners(dt: float) -> void:
 	for i in range(fielders.size()):
@@ -353,11 +441,14 @@ func update_runners(dt: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(ball) or not is_instance_valid(camera) or not is_instance_valid(aim_pad):
 		return
+	if paused_play:
+		return
 	if tick_replay(delta):
 		return
 	if state.finished:
 		capture_replay(delta, true)
 		return
+	tick_auto_start(delta)
 	if pending:
 		elapsed += delta
 		if elapsed >= 0.8:

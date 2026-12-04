@@ -1,6 +1,8 @@
 extends SceneTree
 const Sim = preload("res://engine/ball_sim.gd")
 const State = preload("res://engine/match_state.gd")
+const Gesture = preload("res://ui/field_gesture.gd")
+const Settings = preload("res://engine/control_settings.gd")
 var failed: bool = false
 
 func check(ok: bool, description: String) -> void:
@@ -12,6 +14,17 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func run() -> void:
+	var g := Gesture.new()
+	check(g.begin(1) and not g.begin(2), "one finger owns direct aim")
+	check(not g.release(2, true) and g.owns(1), "second finger cannot fire")
+	g.cancel()
+	check(not g.release(1, true), "cancelled pointer cannot fire")
+	check(g.begin(1) and g.release(1, true) and not g.release(1, true), "one action per release")
+	var opts := {"left_handed":false, "shift":64.0, "lift":80.0}
+	check(Settings.adjusted(Vector2(200, 400), 390, opts, true) == Vector2(136, 320), "classic right thumb offset")
+	opts["left_handed"] = true
+	check(Settings.adjusted(Vector2(200, 400), 390, opts, true) == Vector2(264, 320), "classic left thumb offset")
+	check(Settings.adjusted(Vector2(200, 400), 390, opts, false) == Vector2(200, 400), "mouse has no offset")
 	for path in ["res://scenes/menu.tscn", "res://scenes/practice.tscn", "res://scenes/match.tscn", "res://scenes/lab.tscn"]:
 		var resource: Resource = load(path)
 		check(resource is PackedScene, "scene loads: " + path)
@@ -28,6 +41,8 @@ func run() -> void:
 				scene.free()
 				quit(1)
 				return
+			scene.control_options["auto_pitch"] = false
+			scene.control_options["release_action"] = true
 			scene.start()
 			check(scene.pending, "practice starts")
 			scene.release_pitch()
@@ -42,8 +57,13 @@ func run() -> void:
 				if scene.sim.phase != "pitch":
 					break
 				if scene.sim.position.z <= 0.22:
-					scene.aim = Vector2(scene.sim.position.x,scene.sim.position.y)
-					scene.swing()
+					var world_target := Vector3(scene.sim.position.x, scene.sim.position.y, 0)
+					var screen_target: Vector2 = scene.camera.unproject_position(world_target)
+					scene.field_move(screen_target, false)
+					check(scene.aim.distance_to(Vector2(world_target.x, world_target.y)) < 0.004, "field cursor tracks projected plate")
+					check(scene.gesture.begin(3), "start direct batting gesture")
+					check(scene.field_release(3, screen_target, false), "release drives real swing")
+					check(not scene.field_release(3, screen_target, false), "duplicate release ignored")
 					break
 				scene._physics_process(Sim.DT)
 			check(scene.contacts == 1 and scene.sim.exit_kmh > 100, "real swing callback makes contact")
@@ -70,6 +90,8 @@ func run() -> void:
 			check(scene.state.inning >= 1, "match rules connected")
 			scene.set_physics_process(false)
 			scene.state = State.new(3,3)
+			scene.control_options["auto_pitch"] = false
+			scene.control_options["release_action"] = true
 			scene.reset_field()
 			scene.refresh()
 			scene.rng.seed = 441
@@ -94,6 +116,22 @@ func run() -> void:
 			scene.reset_field()
 			scene.refresh()
 			check(scene.aim_pad.pitching and scene.catcher.visible, "pitching view and controls flip")
+			var target := Vector3(0.12, 0.92, 0.0)
+			var screen_target: Vector2 = scene.camera.unproject_position(target)
+			scene.field_move(screen_target, false)
+			check(scene.aim.distance_to(Vector2(target.x, target.y)) < 0.004, "defense cursor uses same plate coordinates")
+			check(scene.gesture.begin(7), "capture pitching finger")
+			scene.field_release(7, screen_target, false, true)
+			check(not scene.pitch_pending, "cancelled touch does not pitch")
+			check(scene.gesture.begin(8), "capture fresh pitching finger")
+			scene.toggle_pause()
+			scene.field_release(8, screen_target, false)
+			check(not scene.pitch_pending, "pause invalidates touch")
+			scene.toggle_pause()
+			scene.gesture.begin(9)
+			scene.field_release(9, screen_target, false)
+			check(scene.pitch_pending and scene.pending, "release directly starts pitch")
+			check(not scene.field_release(9, screen_target, false), "duplicate pitch ignored")
 		elif path.ends_with("lab.tscn"):
 			check(is_instance_valid(scene.side_select) and is_instance_valid(scene.kind_select) and scene.content.get_child_count() > 0, "LAB renders saved data")
 		else:
