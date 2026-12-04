@@ -5,6 +5,8 @@ const Gesture = preload("res://ui/field_gesture.gd")
 const Settings = preload("res://engine/control_settings.gd")
 const Graphics = preload("res://visual/graphics_settings.gd")
 const Stadium = preload("res://visual/stadium.gd")
+const Rosters = preload("res://engine/rosters.gd")
+const Intelligence = preload("res://engine/match_intelligence.gd")
 var failed: bool = false
 
 func check(ok: bool, description: String) -> void:
@@ -16,6 +18,29 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func run() -> void:
+	for club in range(6):
+		check(Rosters.players(club).size() == 16 and Rosters.players(club,true).size() == 14,"30 ported players per club")
+		for profile in Rosters.players(club,true):
+			check(not Rosters.pitches(profile).is_empty(),"every pitcher has a playable repertoire")
+		check(Rosters.defense_order(club,Rosters.DEFAULT_BATTING).size()==8,"eight non-pitcher field roles")
+	var real_state := State.new()
+	real_state.roster_mode = true
+	real_state.batting_order[0][0] = 10
+	real_state.pitching_order[1][0] = 4
+	var real_copy := State.new()
+	check(real_copy.restore(real_state.snapshot()) and real_copy.batter_profile(0,0)["id"] == real_state.batter_profile(0,0)["id"] and real_copy.pitcher_profile(1,0)["id"] == real_state.pitcher_profile(1,0)["id"],"roster and lineup round trip")
+	var corrupt := real_state.snapshot()
+	corrupt["batting_order"][0][0] = 1
+	check(not real_copy.restore(corrupt),"duplicate lineup rejected")
+	var velo := Sim.new()
+	velo.start_pitch("SLIDER",Vector2(0,1),Sim.RELEASE,1.0,135.0,1.2,true)
+	check(is_equal_approx(velo.pitch_kmh,135.0) and velo.spin.y < 0.0,"individual velocity and left spin")
+	check(Rosters.contact_scale({"contact":90})>Rosters.contact_scale({"contact":40}) and Rosters.run_speed({"run":90})>Rosters.run_speed({"run":40}),"ratings affect actual abilities")
+	var random := RandomNumberGenerator.new()
+	random.seed = 55
+	var allowed: Array[String] = ["CURVE"]
+	for i in range(10):
+		check(Intelligence.cpu_pitch(random,0,2,1,0.0,"",allowed)["kind"]=="CURVE","CPU respects repertoire")
 	var club_state := State.new()
 	club_state.clubs = [4,2]
 	var restored := State.new()
@@ -24,7 +49,7 @@ func run() -> void:
 	invalid["clubs"] = [2,2]
 	check(not restored.restore(invalid),"duplicate clubs rejected")
 	invalid.erase("clubs")
-	check(restored.restore(invalid) and restored.clubs == [1,0],"legacy club defaults")
+	check(restored.restore(invalid) and restored.clubs == [1,0] and not restored.roster_mode,"legacy club defaults")
 	Graphics.override_options = {"park":0,"quality":0,"lighting":0,"fps":60}
 	for park in [1,2]:
 		var venue := Stadium.new()
@@ -162,10 +187,27 @@ func run() -> void:
 			scene.field_release(9, screen_target, false)
 			check(scene.pitch_pending and scene.pending, "release directly starts pitch")
 			check(not scene.field_release(9, screen_target, false), "duplicate pitch ignored")
+			scene.state = State.new(3,3)
+			scene.state.roster_mode = true
+			scene.state.pitching_order[1] = [1,0,2]
+			scene.pending = false
+			scene.pitch_pending = false
+			scene.sim.phase = "idle"
+			scene.reset_field()
+			scene.refresh()
+			check(scene.active_pitcher["name"] == "德保拉" and scene.pitcher.handedness == "L","real left-handed pitcher")
+			check(scene.batter_model.handedness == "L" and scene.batter_model.position.x < 0.0,"real left-handed batting box")
+			scene.pitcher.pose("windup",1.0)
+			var left_release: Vector3 = scene.pitcher.release_point()
+			scene.pitcher.pose("throw",0.0)
+			check(left_release.distance_to(scene.pitcher.release_point()) < 0.001,"left delivery continuity")
+			check(scene.current_repertoire == Rosters.pitches(scene.active_pitcher),"active repertoire reflects player")
 		elif path.ends_with("lab.tscn"):
 			check(is_instance_valid(scene.side_select) and is_instance_valid(scene.kind_select) and scene.content.get_child_count() > 0, "LAB renders saved data")
 		else:
 			check(is_instance_valid(scene.length) and is_instance_valid(scene.difficulty), "menu ready")
+			scene.sync_roster_draft()
+			check(scene.draft_batting[0].size()==9 and scene.draft_pitching[1].size()==3,"pregame order ready")
 		root.remove_child(scene)
 		scene.free()
 	print("NIGHTBALL scene smoke: ", "FAIL" if failed else "PASS")

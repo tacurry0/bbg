@@ -43,6 +43,8 @@ var current_pose: String = "ready"
 var pose_time: float = 0.0
 var expression: String = "normal"
 var player_no: int = 7
+var handedness: String = "R"
+var motion_style: int = 0
 var jersey_material: StandardMaterial3D
 var kit_key: String = ""
 static var stripe_textures: Dictionary = {}
@@ -371,15 +373,33 @@ func leg(i: int, foot: Vector3, knee_forward: float) -> void:
 	line(socks[i], knee.lerp(ankle, 0.64), ankle)
 	feet[i].position = foot
 
+func mirror(v: Vector3) -> Vector3:
+	return Vector3(-v.x,v.y,v.z)
+
+func set_identity(no: int,hand: String = "R",style: int = 0) -> void:
+	if player_no != no:
+		set_number(no)
+	handedness = "L" if hand == "L" else "R"
+	motion_style = clampi(style,0,2)
+	if is_instance_valid(glove):
+		var target := hands[1] if handedness == "L" else hands[0]
+		if glove.get_parent() != target:
+			glove.reparent(target,false)
+			glove.position = Vector3(0,0,0.035)
+
 func grip_bat(grip: Vector3, axis: Vector3) -> void:
+	var lefty := handedness == "L"
+	if lefty:
+		grip = mirror(grip)
+		axis = mirror(axis)
 	var d := axis.normalized()
 	bat_root.position = grip
-	bat_root.quaternion = Quaternion(Vector3.UP, d)
-	arm(1, grip + d * 0.027, Vector3(0.07, -0.10, -0.04))
-	arm(0, grip + d * 0.162, Vector3(-0.075, -0.09, -0.03))
+	bat_root.quaternion = Quaternion(Vector3.UP,d)
+	arm(0 if lefty else 1,grip+d*0.027,Vector3(-0.07 if lefty else 0.07,-0.10,-0.04))
+	arm(1 if lefty else 0,grip+d*0.162,Vector3(0.075 if lefty else -0.075,-0.09,-0.03))
 
 func release_point() -> Vector3:
-	return hands[1].global_position
+	return hands[0 if handedness == "L" else 1].global_position
 
 func pose(mode: String, t: float) -> void:
 	current_pose = mode
@@ -476,6 +496,23 @@ func pose(mode: String, t: float) -> void:
 		left = Vector3(-0.39, 0.68, 0.02)
 		right = Vector3(0.39, 0.78, 0.02)
 		torso.position.y += absf(sin(t * 9.0)) * 0.07
+	if role == "pitcher" and mode in ["windup","throw"]:
+		var weight := smoothstep(0.24,0.74,clampf(t,0.0,1.0)) if mode == "windup" else 1.0-smoothstep(0.0,0.7,clampf(t,0.0,1.0))
+		right += Vector3(float(motion_style)*0.11,-float(motion_style)*0.13,0)*weight
+	if handedness == "L":
+		torso.position.x = -torso.position.x
+		torso.rotation.y = -torso.rotation.y
+		torso.rotation.z = -torso.rotation.z
+		head.rotation.y = -head.rotation.y
+		var old_left := left
+		left = mirror(right)
+		right = mirror(old_left)
+		var old_foot := left_foot
+		left_foot = mirror(right_foot)
+		right_foot = mirror(old_foot)
+		var old_rotation := feet[0].rotation
+		feet[0].rotation = Vector3(feet[1].rotation.x,-feet[1].rotation.y,-feet[1].rotation.z)
+		feet[1].rotation = Vector3(old_rotation.x,-old_rotation.y,-old_rotation.z)
 	if role != "batter":
 		arm(0, left, Vector3(-0.06, -0.045, -0.025))
 		arm(1, right, Vector3(0.06, -0.045, -0.025))

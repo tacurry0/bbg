@@ -9,6 +9,10 @@ const STARTS: Array[Vector3] = [
 ]
 const RUN_SPEED: float = 7.3
 const FIRST := Vector3(-19.4, 0, 19.4)
+var runner_speed: float = RUN_SPEED
+var defender_speeds: Array[float] = [7.1,7.1,7.1,7.1,7.1,7.8,7.8,7.8]
+var defender_arms: Array[float] = [32.0,32.0,32.0,32.0,32.0,32.0,32.0,32.0]
+var defender_reach: Array[float] = [1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]
 var positions: Array[Vector3] = []
 var target: int = -1
 var elapsed: float = 0.0
@@ -44,11 +48,20 @@ func reset() -> void:
 	predict_timer = 0.0
 	predicted = Vector3.ZERO
 
+func configure(runner: float, profiles: Array[Dictionary]) -> void:
+	runner_speed = clampf(runner,5.4,8.85)
+	for i in range(8):
+		var profile: Dictionary = profiles[i] if i < profiles.size() else {}
+		var speed := 7.8 if i >= 5 else 7.1
+		defender_speeds[i] = clampf(speed+(float(profile.get("run",65))-65.0)*0.035,5.4,9.0)
+		defender_arms[i] = clampf(32.0+(float(profile.get("arm",65))-65.0)*0.16,25.0,37.6)
+		defender_reach[i] = clampf(1.0+(float(profile.get("field",65))-65.0)*0.005,0.8,1.18)
+
 func select(target_pos: Vector3) -> int:
 	var index := 0
 	var best := INF
 	for i in range(positions.size()):
-		var eta := positions[i].distance_to(target_pos) / (7.8 if i >= 5 else 7.1)
+		var eta := positions[i].distance_to(target_pos) / defender_speeds[i]
 		if eta < best:
 			best = eta
 			index = i
@@ -75,7 +88,7 @@ func update(ball: BallSim, dt: float) -> String:
 	if not outcome.is_empty():
 		return outcome
 	elapsed += dt
-	runner_progress = minf(3.0, maxf(0.0, elapsed - 0.22) * RUN_SPEED / 27.44)
+	runner_progress = minf(3.0, maxf(0.0, elapsed - 0.22) * runner_speed / 27.44)
 	if possession:
 		runner_progress = minf(runner_progress, float(safe_bases))
 		throw_time += dt
@@ -83,7 +96,7 @@ func update(ball: BallSim, dt: float) -> String:
 		throw_pos = throw_origin.lerp(throw_target + Vector3.UP * 0.9, u) + Vector3.UP * sin(u * PI) * 1.2
 		if u >= 1.0:
 			arrival = elapsed
-			var first_time := 0.22 + 27.44 / RUN_SPEED
+			var first_time := 0.22 + 27.44 / runner_speed
 			if safe_bases == 1 and arrival + 0.04 < first_time:
 				outcome = "OUT"
 			else:
@@ -103,18 +116,18 @@ func update(ball: BallSim, dt: float) -> String:
 		target = select(predicted)
 	# First baseman covers first; if he fields it another infielder covers.
 	var cover := 2 if target == 1 else 1
-	positions[cover] = positions[cover].move_toward(FIRST, 7.1 * dt)
+	positions[cover] = positions[cover].move_toward(FIRST, defender_speeds[cover]*dt)
 	if elapsed >= 0.18:
 		var pursuit := Vector3(ball.position.x, 0, ball.position.z) if ball.landed else predicted
-		positions[target] = positions[target].move_toward(pursuit, (7.8 if target >= 5 else 7.1) * dt)
+		positions[target] = positions[target].move_toward(pursuit, defender_speeds[target]*dt)
 	var ground := Vector3(ball.position.x, 0, ball.position.z)
 	var gap := positions[target].distance_to(ground)
 	var fair: bool = ground.z >= absf(ground.x)
-	if fair and not ball.landed and ball.velocity.y < 0 and ball.position.y >= 0.07 and ball.position.y <= 2.12 and gap <= 1.05:
+	if fair and not ball.landed and ball.velocity.y < 0 and ball.position.y >= 0.07 and ball.position.y <= 2.12 and gap <= 1.05*defender_reach[target]:
 		outcome = "OUT"
 		holder = target
 		return outcome
-	if fair and (ball.landed or ball.phase == "done") and gap <= 0.95 and ball.position.y <= 1.25:
+	if fair and (ball.landed or ball.phase == "done") and gap <= 0.95*defender_reach[target] and ball.position.y <= 1.25:
 		possession = true
 		holder = target
 		pickup_time = elapsed
@@ -124,13 +137,13 @@ func update(ball: BallSim, dt: float) -> String:
 		# A runner can stop safely; force outs at second/third are deferred.
 		var destinations: Array[Vector3] = [FIRST, Vector3(0, 0, 38.8), Vector3(19.4, 0, 19.4)]
 		for j in range(2, 0, -1):
-			var time_to_base := 0.22 + float(j + 1) * 27.44 / RUN_SPEED
-			var time_of_throw := elapsed + 0.23 + throw_origin.distance_to(destinations[j]) / 32.0
+			var time_to_base := 0.22 + float(j + 1) * 27.44 / runner_speed
+			var time_of_throw := elapsed + 0.23 + throw_origin.distance_to(destinations[j]) / defender_arms[holder]
 			if time_to_base + 0.30 < time_of_throw:
 				safe_bases = j + 1
 				break
 		throw_target = destinations[safe_bases - 1]
-		throw_duration = maxf(0.12, throw_origin.distance_to(throw_target) / 32.0)
+		throw_duration = maxf(0.12, throw_origin.distance_to(throw_target) / defender_arms[holder])
 	if elapsed >= 18.0 and not possession:
 		outcome = "TRIPLE" if fair else "FOUL"
 	return outcome

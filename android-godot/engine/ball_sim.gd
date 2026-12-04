@@ -52,10 +52,13 @@ static func predict_plate(start: Vector3, initial: Vector3, angular: Vector3, br
 			return before.lerp(p, u)
 	return p
 
-func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed_scale: float = 1.0) -> void:
+func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed_scale: float = 1.0, base_kmh: float = 0.0, break_scale: float = 1.0, lefty: bool = false) -> void:
 	var spec: Dictionary = PITCHES.get(kind, PITCHES["FAST"])
-	var speed: float = float(spec["kmh"]) / 3.6 * clampf(speed_scale, 0.75, 1.10)
-	spin = spec["spin"] * (TAU / 60.0)
+	var speed: float = (clampf(base_kmh,75.0,170.0) if base_kmh > 0 else float(spec["kmh"])) / 3.6 * clampf(speed_scale, 0.75, 1.10)
+	spin = spec["spin"] * (TAU / 60.0) * clampf(break_scale,0.60,1.50)
+	if lefty:
+		spin.y = -spin.y
+		spin.z = -spin.z
 	position = origin if origin.z > 10.0 and origin.z < 21.0 else RELEASE
 	var time := position.z / speed
 	velocity = Vector3((target.x - position.x) / time, (target.y - position.y) / time, -speed)
@@ -82,11 +85,11 @@ func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed
 	exit_kmh = 0.0
 	launch_angle = 0.0
 
-func swing(aim: Vector2, power: bool = false) -> bool:
+func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_scale: float = 1.0) -> bool:
 	if phase != "pitch":
 		return false
 	var error := Vector2(position.x, position.y) - aim
-	var tolerance := 0.20 if power else 0.30
+	var tolerance := (0.20 if power else 0.30)*clampf(contact_scale,0.75,1.25)
 	timing_ms = position.z / maxf(1.0, -velocity.z) * 1000.0
 	contact_error = error.length()
 	if absf(position.z) > 1.05 or contact_error > tolerance:
@@ -96,7 +99,7 @@ func swing(aim: Vector2, power: bool = false) -> bool:
 		return false
 	var quality := clampf(1.0 - error.length() / tolerance * 0.60 - absf(position.z) / 1.05 * 0.32, 0.15, 1.0)
 	contact_quality = quality
-	var speed := lerpf(15.0, 51.0 if power else 45.0, quality)
+	var speed := lerpf(15.0,(51.0 if power else 45.0)*clampf(power_scale,0.80,1.18),quality)
 	var elevation := deg_to_rad(clampf(20.0 + error.y * 125.0, -12.0, 64.0))
 	var direction := clampf(position.z * 0.47 + error.x * 0.70, -1.05, 1.05)
 	velocity = Vector3(sin(direction) * cos(elevation), sin(elevation), cos(direction) * cos(elevation)) * speed

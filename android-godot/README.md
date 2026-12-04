@@ -96,3 +96,9 @@ Godot 4.6で project.godot をインポートし、F5で起動。PCはマウス�
 
 ## 0.8.0 / CLUB IDENTITY
 Six original fictional clubs, home/away kits, cap marks, chest lettering, pinstripes and team selection. Match saves preserve club IDs; old saves use FOX/OWL. No licensed real-team roster or exact uniform reproduction yet.
+
+## 0.9.0 / PLAYER DNA
+- Web版 `dist/ratings-data.js` (stats2026-v2-bench30, frozen 2026-11-05) のCPBL 6球団・野手96人・投手84人を移植。選手ID・氏名・背番号・利き腕・守備位置・能力・球種別球速・推定フラグ・元ソース情報を保持。元Webの基礎データであり、後続補足データや全リーグ、現在の登録状況までは未移植。
+- 新規試合は選手能力を使用。両球団の打順9人と投手3人を選択可能。守備位置は適性優先で自動決定。セーブで打順・投手登録を保持。旧セーブは従来の中立能力と匿名選手を維持。
+- ミート・パワー・走力・守備・肩・制球・スタミナ・変化をゲームに反映。球速は元データの実測・推定値を利用し疲労で補正。現在対応している6球種のみ投球可能。左投げは回転軸とリリース位置、左打ちは打席と構えを反転。個別投球フォーム3タイプは背番号によるゲーム内の演出差であり、実在フォームの計測再現ではない。
+- LABの履歴に投手・打者名を表示。選手選択の保存、能力差、球種制限、左投げのリリース連続性、旧セーブ互換性のテストを追加。

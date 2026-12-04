@@ -1,6 +1,10 @@
 extends "res://scenes/practice.gd"
 ## Player is the away side. Bat in the top; pitch in the bottom.
 const Clubs = preload("res://engine/clubs.gd")
+const Rosters = preload("res://engine/rosters.gd")
+var active_batter: Dictionary = {}
+var active_pitcher: Dictionary = {}
+var current_repertoire: Array[String] = []
 const MatchState = preload("res://engine/match_state.gd")
 const Intelligence = preload("res://engine/match_intelligence.gd")
 const CountStrip = preload("res://ui/count_strip.gd")
@@ -91,15 +95,37 @@ func build_ui() -> void:
 
 func reset_field() -> void:
 	field.reset()
+	active_batter = state.batter_profile(state.half,state.lineup[state.half])
+	active_pitcher = state.pitcher_profile(1-state.half,state.pitcher_slots[1-state.half])
+	var defense: Array[Dictionary] = []
+	if state.roster_mode:
+		defense = Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])
+	var field_profiles: Array[Dictionary] = [active_pitcher]
+	for i in range(1,8):
+		field_profiles.append(defense[i] if state.roster_mode else {})
+	field.configure(Rosters.run_speed(active_batter),field_profiles)
 	for i in range(fielders.size()):
 		fielders[i].position = field.positions[i] + Vector3.UP * (0.16 if i == 0 else 0.0)
 		fielders[i].rotation = Vector3(0, PI, 0)
 		(fielders[i] as Athlete).pose("ready", 0.0)
 		(fielders[i] as Athlete).set_kit(Clubs.kit(state.clubs[1-state.half],state.half == 0))
-	(pitcher as Athlete).set_number(Intelligence.NUMBERS[state.pitcher_slots[1 - state.half]])
+	for i in range(1,fielders.size()):
+		if state.roster_mode:
+			(fielders[i] as Athlete).set_identity(int(defense[i]["no"]))
+		else:
+			(fielders[i] as Athlete).set_identity(i+2)
+	catcher.set_identity(int(defense[0]["no"]) if state.roster_mode else 2)
+	(pitcher as Athlete).set_identity(int(active_pitcher["no"]),str(active_pitcher["hand"]),int(active_pitcher["no"])%3 if state.roster_mode else 0)
+	current_repertoire = Rosters.pitches(active_pitcher)
+	pitch_grid.set_repertoire(current_repertoire,active_pitcher["hand"] == "L")
+	if not selected_pitch() in current_repertoire:
+		for i in range(kind.item_count):
+			if kind.get_item_metadata(i) == current_repertoire[0]:
+				kind.select(i)
+				break
 	(batter_model as Athlete).set_kit(Clubs.kit(state.clubs[state.half],state.half == 1))
-	(batter_model as Athlete).set_number(state.lineup[state.half] + 1)
-	(runner_model as Athlete).set_number(state.lineup[state.half] + 1)
+	(batter_model as Athlete).set_identity(int(active_batter["no"]),str(active_batter["hand"]))
+	(runner_model as Athlete).set_identity(int(active_batter["no"]))
 	catcher.set_kit(Clubs.kit(state.clubs[1-state.half],state.half == 0))
 	(runner_model as Athlete).set_kit(Clubs.kit(state.clubs[state.half],state.half == 1))
 	runner_model.visible = false
@@ -109,9 +135,16 @@ func reset_field() -> void:
 		base_models[i].position = BASE_POS[i + 1]
 		base_models[i].visible = state.bases[i] != -1
 		if state.bases[i] != -1:
-			(base_models[i] as Athlete).set_number(state.bases[i] + 1)
+			(base_models[i] as Athlete).set_identity(int(state.batter_profile(state.half,state.bases[i])["no"]))
 		(base_models[i] as Athlete).pose("ready", 0.0)
 	reset_camera()
+	if active_batter["hand"] == "L":
+		batter_model.position.x = -0.91
+		batter_model.rotation.y = PI/2.0
+	else:
+		batter_model.position.x = 0.91
+	(batter_model as Athlete).pose("ready",0.0)
+	(pitcher as Athlete).pose("ready",0.0)
 	if not batting():
 		# Classic Web camera stays on the catcher side during pitching, too.
 		catcher.show()
@@ -168,14 +201,18 @@ func release_pitch() -> void:
 		var last_kind := ""
 		if not state.pitch_log.is_empty() and int(state.pitch_log.back()["side"]) == state.half:
 			last_kind = str(state.pitch_log.back()["kind"])
-		var plan := Intelligence.cpu_pitch(rng, state.balls, state.strikes, state.difficulty, tired, last_kind)
+		var plan := Intelligence.cpu_pitch(rng,state.balls,state.strikes,state.difficulty,tired,last_kind,current_repertoire,Rosters.control_scale(active_pitcher))
 		pitch_type = str(plan["kind"])
 		target = plan["target"]
 	else:
 		pitch_type = selected_pitch()
-		var spread := Intelligence.control_spread(tired)
+		var spread := Intelligence.control_spread(tired)*Rosters.control_scale(active_pitcher)
 		target = batter_aim + Vector2(rng.randfn(0, spread), rng.randfn(0, spread))
-	begin_delivery(pitch_type, target, Intelligence.speed_scale(tired))
+	if not pitch_type in current_repertoire:
+		pitch_type = current_repertoire[0]
+	var spec := Rosters.pitch_spec(active_pitcher,pitch_type)
+	var movement := clampf(1.0+(float(active_pitcher.get("movement",65))-65.0)*0.004,0.82,1.14)
+	begin_delivery(pitch_type,target,Intelligence.speed_scale(tired),float(spec.get("speed",0.0)),float(spec.get("break_scale",1.0))*movement,active_pitcher["hand"] == "L")
 	var projection := BallSim.predict_plate(sim.position, sim.velocity, sim.spin, sim.wind)
 	planned_plate = Vector2(projection.x, projection.y)
 	status.text = "投球  /  %s" % str(PITCH_NAMES.get(pitch_type, pitch_type)) if not batting() else "ボールを見極めよう"
@@ -192,7 +229,7 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 	did_swing = true
 	swing_left = 0.34
 	(batter_model as Athlete).pose("swing", 0.36)
-	var hit := sim.swing(target, strong)
+	var hit := sim.swing(target,strong,Rosters.contact_scale(active_batter),Rosters.power_scale(active_batter))
 	if batting():
 		swing_feedback(hit)
 	if hit:
@@ -216,7 +253,7 @@ func cpu_bat() -> void:
 	if not cpu_decided and sim.position.z <= 3.2:
 		cpu_decided = true
 		var estimate := BallSim.predict_plate(sim.position, sim.velocity, sim.spin, sim.wind)
-		var decision := Intelligence.cpu_batter(rng, Vector2(estimate.x, estimate.y), state.strikes, state.difficulty)
+		var decision := Intelligence.cpu_batter(rng,Vector2(estimate.x,estimate.y),state.strikes,state.difficulty,Rosters.contact_scale(active_batter),Rosters.power_scale(active_batter))
 		cpu_aim = decision["aim"]
 		cpu_swing_z = float(decision["z"])
 		cpu_will_swing = bool(decision["swing"])
@@ -299,9 +336,11 @@ func refresh() -> void:
 	stadium.update_board("%d  —  %d" % [state.scores[0], state.scores[1]], "%s %d   B%d S%d O%d" % ["TOP" if state.half == 0 else "BOT", state.inning, state.balls, state.strikes, state.outs])
 	var pitching_side := 1 - state.half
 	var tired := current_fatigue(pitching_side)
-	pitcher_name.text = "%s  投手  #%d" % ["CPU" if batting() else "YOU",Intelligence.NUMBERS[state.pitcher_slots[pitching_side]]]
-	batter_name.text = "%s  %d番打者" % ["YOU" if batting() else "CPU",state.lineup[state.half]+1]
-	batter_detail.text = "安打 %d   得点 %d" % [state.hits[state.half],state.scores[state.half]]
+	var display_pitcher := state.pitcher_profile(pitching_side,state.pitcher_slots[pitching_side])
+	var display_batter := state.batter_profile(state.half,state.lineup[state.half])
+	pitcher_name.text = "%s  #%d" % [display_pitcher["name"],display_pitcher["no"]]
+	batter_name.text = "%d番 %s" % [state.lineup[state.half]+1,display_batter["name"]]
+	batter_detail.text = "ミ%d パ%d  %s打" % [display_batter["contact"],display_batter["power"],"左" if display_batter["hand"] == "L" else "右"] if state.roster_mode else "安打 %d   得点 %d" % [state.hits[state.half],state.scores[state.half]]
 	role_label.text = "体力 %d%%   %d球" % [roundi((1.0 - tired) * 100.0), state.pitcher_pitches[pitching_side]]
 	role_label.modulate = Color("#ffbd7b") if tired >= 0.62 else VisualTheme.PALE
 	refresh_relief()
@@ -329,7 +368,7 @@ func refresh() -> void:
 		show_final()
 
 func current_fatigue(side: int) -> float:
-	return Intelligence.fatigue(state.pitcher_pitches[side], state.scheduled_innings)
+	return Intelligence.fatigue(state.pitcher_pitches[side],state.scheduled_innings,Rosters.stamina_scale(state.pitcher_profile(side,state.pitcher_slots[side])))
 
 func refresh_relief() -> void:
 	if not is_instance_valid(relief_button):
@@ -351,7 +390,7 @@ func change_pitcher() -> void:
 		status.text = "継投を保存できませんでした"
 		return
 	reset_field()
-	status.text = "投手交代  /  #%d" % Intelligence.NUMBERS[state.pitcher_slots[user_side]]
+	status.text = "投手交代  /  %s" % state.pitcher_profile(user_side,state.pitcher_slots[user_side])["name"]
 	refresh()
 
 	
@@ -394,13 +433,18 @@ func tick_auto_start(delta: float) -> void:
 	idle_clock += delta
 	if idle_clock < 0.9:
 		return
-	var plan := Intelligence.cpu_pitch(rng, state.balls, state.strikes, 1, current_fatigue(user_side))
+	var plan := Intelligence.cpu_pitch(rng,state.balls,state.strikes,1,current_fatigue(user_side),"",current_repertoire,Rosters.control_scale(active_pitcher))
 	set_player_aim(plan["target"])
 	for i in range(kind.item_count):
 		if kind.get_item_metadata(i) == plan["kind"]:
 			select_pitch_index(i)
 			break
 	start()
+
+func select_pitch_index(index: int) -> void:
+	if index < 0 or index >= kind.item_count or (not current_repertoire.is_empty() and not str(kind.get_item_metadata(index)) in current_repertoire):
+		return
+	super.select_pitch_index(index)
 
 func primary_action() -> void:
 	if half_wait:
@@ -433,7 +477,7 @@ func update_runners(dt: float) -> void:
 	for i in range(3):
 		if base_snapshot[i] != -1 and sim.landed:
 			var target := BASE_POS[mini(i + 2, 4)]
-			base_models[i].position = base_models[i].position.move_toward(target, 7.3 * dt)
+			base_models[i].position = base_models[i].position.move_toward(target,Rosters.run_speed(state.batter_profile(state.half,base_snapshot[i]))*dt)
 			(base_models[i] as Athlete).pose("run", visual_clock)
 
 func _physics_process(delta: float) -> void:

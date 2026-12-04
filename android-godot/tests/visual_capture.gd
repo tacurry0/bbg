@@ -20,6 +20,8 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 		scene.control_options["auto_pitch"] = false
 		if scene_path.ends_with("match.tscn"):
 			scene.state = State.new(3,3)
+			scene.state.roster_mode = true
+			scene.state.pitching_order[1] = [1,0,2]
 			if defense:
 				for i in range(3):
 					scene.state.apply("OUT")

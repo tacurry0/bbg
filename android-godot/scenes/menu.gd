@@ -11,6 +11,13 @@ var graphics_dialog: AcceptDialog
 var control_dialog: AcceptDialog
 var options_data := ControlSettings.read()
 const Clubs = preload("res://engine/clubs.gd")
+const Rosters = preload("res://engine/rosters.gd")
+var draft_clubs: Array[int] = [-1,-1]
+var draft_batting: Array = [[],[]]
+var draft_pitching: Array = [[],[]]
+var roster_dialog: AcceptDialog
+var roster_content: VBoxContainer
+var roster_side: int = 0
 var away_club: OptionButton
 var home_club: OptionButton
 var length: OptionButton
@@ -55,7 +62,7 @@ func _ready() -> void:
 	title.add_theme_font_override("font",heavy)
 	title.modulate = Color("#b8ff83")
 	column.add_child(title)
-	column.add_child(label("CLUB IDENTITY  /  0.8.0", 22))
+	column.add_child(label("PLAYER DNA  /  0.9.0", 22))
 	var description := label("配球を読み、継投で守り、データで強くなる。", 24)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(description)
@@ -93,7 +100,12 @@ func _ready() -> void:
 	if not continuation.disabled:
 		continuation.text = "つづきから  /  %d回" % existing.inning
 	column.add_child(continuation)
-	column.add_child(make_button("打撃練習", practice))
+	var training := HBoxContainer.new()
+	column.add_child(training)
+	for b in [make_button("打撃練習",practice),make_button("選手・オーダー",open_roster)]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size",25)
+		training.add_child(b)
 	column.add_child(make_button("NIGHTBALL LAB  /  試合分析", open_lab))
 	var settings := HBoxContainer.new()
 	column.add_child(settings)
@@ -103,7 +115,7 @@ func _ready() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size",25)
 		settings.add_child(b)
-	column.add_child(label("v0.8.0  /  Native Godot", 20))
+	column.add_child(label("v0.9.0  /  Native Godot", 20))
 	confirm = ConfirmationDialog.new()
 	confirm.title = "新しく試合を始めますか？"
 	confirm.dialog_text = "中断した試合は上書きされます。"
@@ -137,6 +149,10 @@ func begin_match() -> void:
 	var next := MatchState.new(selected, 3)
 	next.difficulty = difficulty.get_selected_id()
 	next.clubs = [away_club.selected,home_club.selected]
+	sync_roster_draft()
+	next.roster_mode = true
+	next.batting_order = draft_batting.duplicate(true)
+	next.pitching_order = draft_pitching.duplicate(true)
 	if not MatchSave.save(next):
 		confirm.dialog_text = "保存できませんでした。以前の試合は保持されます。"
 		confirm.hide()
@@ -255,3 +271,107 @@ func club_selector(prefix: String, selected: int) -> OptionButton:
 func avoid_duplicate(changed: OptionButton, other: OptionButton) -> void:
 	if changed.selected == other.selected:
 		other.select((changed.selected+1)%Clubs.CLUBS.size())
+
+func sync_roster_draft() -> void:
+	var selected: Array[int] = [away_club.selected,home_club.selected]
+	for side in range(2):
+		if draft_clubs[side] != selected[side]:
+			draft_clubs[side] = selected[side]
+			draft_batting[side] = Rosters.DEFAULT_BATTING.duplicate()
+			draft_pitching[side] = Rosters.DEFAULT_PITCHING.duplicate()
+
+func open_roster() -> void:
+	sync_roster_draft()
+	if is_instance_valid(roster_dialog):
+		roster_dialog.queue_free()
+	roster_dialog = AcceptDialog.new()
+	roster_dialog.title = "選手・試合オーダー"
+	roster_dialog.theme = theme
+	roster_dialog.ok_button_text = "閉じる"
+	roster_dialog.min_size = Vector2i(620,900)
+	add_child(roster_dialog)
+	var body := VBoxContainer.new()
+	roster_dialog.add_child(body)
+	var selector := OptionButton.new()
+	selector.add_item("YOU / "+str(Clubs.CLUBS[draft_clubs[0]][0]))
+	selector.add_item("CPU / "+str(Clubs.CLUBS[draft_clubs[1]][0]))
+	selector.select(roster_side)
+	selector.custom_minimum_size.y = 58
+	body.add_child(selector)
+	var explanation := label("次の新規試合に反映 • 2026年Web版のゲーム用能力値\n重複選択は自動で入れ替え。守備位置は自動割当。",19)
+	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(explanation)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(580,690)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(scroll)
+	roster_content = VBoxContainer.new()
+	roster_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	roster_content.add_theme_constant_override("separation",10)
+	scroll.add_child(roster_content)
+	selector.item_selected.connect(func(i: int): roster_side=i; render_roster())
+	render_roster()
+	roster_dialog.popup_centered()
+
+func render_roster() -> void:
+	for child in roster_content.get_children():
+		roster_content.remove_child(child)
+		child.queue_free()
+	var club := draft_clubs[roster_side]
+	var heading := label("打順  /  野手16人から9人選択",25)
+	heading.modulate = VisualTheme.ACCENT
+	roster_content.add_child(heading)
+	for i in range(9):
+		add_roster_slot(club,i,false)
+	var pitchers := label("投手  /  14人から3人選択",25)
+	pitchers.modulate = VisualTheme.ACCENT
+	roster_content.add_child(pitchers)
+	for i in range(3):
+		add_roster_slot(club,i,true)
+	var note := label("能力・球速は元データの推定を含みます。\n現時点の一軍登録ではありません。\n球種は現エンジン対応の6種類のみ使用。",19)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	roster_content.add_child(note)
+
+func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
+	var order: Array = draft_pitching[roster_side] if pitching else draft_batting[roster_side]
+	var players := Rosters.players(club,pitching)
+	var row := HBoxContainer.new()
+	roster_content.add_child(row)
+	var slot_label := label(str(slot+1)+"番" if not pitching else ["先発","救援1","救援2"][slot],22)
+	slot_label.custom_minimum_size.x = 86
+	row.add_child(slot_label)
+	var choice := OptionButton.new()
+	choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	choice.custom_minimum_size.y = 52
+	choice.add_theme_font_size_override("font_size",21)
+	for profile in players:
+		choice.add_item("#%d  %s  %s/%s" % [profile["no"],profile["name"],profile.get("role",profile["pos"]),profile["hand"]])
+	choice.select(int(order[slot]))
+	row.add_child(choice)
+	var selected: Dictionary = players[int(order[slot])]
+	var info := label(Rosters.summary(selected,pitching),21)
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	roster_content.add_child(info)
+	var notes: Array[String] = []
+	if pitching:
+		for kind in Rosters.pitches(selected):
+			var spec := Rosters.pitch_spec(selected,kind)
+			notes.append("%s %.0f%s" % [kind,float(spec["speed"]),"※" if "推定" in str(spec["basis"]) else ""])
+	if not selected["estimates"].is_empty() or selected["provisional"]:
+		notes.append("推定能力あり")
+	if not notes.is_empty():
+		var details := label(" / ".join(notes),18)
+		details.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.modulate = VisualTheme.PALE
+		roster_content.add_child(details)
+	choice.item_selected.connect(func(i: int):
+		var old := int(order[slot])
+		var conflict := order.find(i)
+		if conflict >= 0 and conflict != slot:
+			order[conflict] = old
+		order[slot] = i
+		call_deferred("render_roster")
+	)

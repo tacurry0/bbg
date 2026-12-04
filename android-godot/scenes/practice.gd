@@ -279,10 +279,10 @@ func update_overlay(live_hit: bool) -> void:
 	var on := not live_hit and not paused_play and not replay.active and (pending or sim.phase in ["idle", "pitch"] or (view_prepared and idle_for_action()))
 	overlay.update_view(camera, aim, on, power.button_pressed, pitching_view(), ball.position, sim.phase == "pitch" and sim.position.z < 6.5 and not pitching_view(), elapsed / 0.8, pending, replay.active)
 
-func begin_delivery(pitch_type: String, target: Vector2, speed_scale: float = 1.0) -> void:
+func begin_delivery(pitch_type: String,target: Vector2,speed_scale: float = 1.0,base_kmh: float = 0.0,break_scale: float = 1.0,lefty: bool = false) -> void:
 	var actor := pitcher as Athlete
 	actor.pose("throw", 0.0)
-	sim.start_pitch(pitch_type, target, actor.release_point(), speed_scale)
+	sim.start_pitch(pitch_type,target,actor.release_point(),speed_scale,base_kmh,break_scale,lefty)
 	ball.position = sim.position
 	practice_accum = 0.0
 

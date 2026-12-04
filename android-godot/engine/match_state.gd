@@ -22,6 +22,10 @@ var last_scored: int = 0
 var last_batter: int = 0
 var last_side: int = 0
 const Clubs = preload("res://engine/clubs.gd")
+const Rosters = preload("res://engine/rosters.gd")
+var roster_mode: bool = false
+var batting_order: Array = [[0,1,2,3,4,5,6,7,8],[0,1,2,3,4,5,6,7,8]]
+var pitching_order: Array = [[0,1,2],[0,1,2]]
 var clubs: Array[int] = [1,0]
 var difficulty: int = 1
 # Indexed by defending team: 0 = player, 1 = CPU. Three pitchers per side.
@@ -171,6 +175,16 @@ func apply(event: String, extra_on_single: bool = false) -> bool:
 		next_half()
 	return true
 
+func batter_profile(side: int,slot: int) -> Dictionary:
+	if not roster_mode:
+		return Rosters.NEUTRAL_BATTER.merged({"name":"%d番打者" % (slot+1),"no":slot+1})
+	return Rosters.player(clubs[side],int(batting_order[side][slot]))
+
+func pitcher_profile(side: int,slot: int) -> Dictionary:
+	if not roster_mode:
+		return Rosters.NEUTRAL_PITCHER.merged({"name":"投手","no":[18,21,47][slot]})
+	return Rosters.player(clubs[side],int(pitching_order[side][slot]),true)
+
 func snapshot() -> Dictionary:
 	return {
 		"version": 1, "scheduled": scheduled_innings, "max": max_innings,
@@ -179,7 +193,7 @@ func snapshot() -> Dictionary:
 		"lineup": lineup.duplicate(), "hits": hits.duplicate(), "errors": errors.duplicate(),
 		"line_score": line_score.duplicate(true), "finished": finished,
 		"pitches": pitches, "last_event": last_event,
-		"clubs": clubs.duplicate(), "difficulty": difficulty, "pitcher_slots": pitcher_slots.duplicate(),
+		"clubs": clubs.duplicate(), "roster_mode":roster_mode, "batting_order":batting_order.duplicate(true), "pitching_order":pitching_order.duplicate(true), "difficulty": difficulty, "pitcher_slots": pitcher_slots.duplicate(),
 		"pitcher_pitches": pitcher_pitches.duplicate(), "pitch_log": pitch_log.duplicate(true)
 	}
 
@@ -255,7 +269,20 @@ func restore(data: Dictionary) -> bool:
 			return false
 	if int(saved_clubs[0]) == int(saved_clubs[1]):
 		return false
+	var use_roster: Variant = data.get("roster_mode",false)
+	if not use_roster is bool:
+		return false
+	var saved_batting: Variant = data.get("batting_order",[Rosters.DEFAULT_BATTING.duplicate(),Rosters.DEFAULT_BATTING.duplicate()])
+	var saved_pitching: Variant = data.get("pitching_order",[Rosters.DEFAULT_PITCHING.duplicate(),Rosters.DEFAULT_PITCHING.duplicate()])
+	if not saved_batting is Array or not saved_pitching is Array or saved_batting.size()!=2 or saved_pitching.size()!=2:
+		return false
+	for side in range(2):
+		if not Rosters.valid_order(saved_batting[side],int(saved_clubs[side])) or not Rosters.valid_order(saved_pitching[side],int(saved_clubs[side]),true):
+			return false
 	clubs.assign(saved_clubs.map(func(id): return int(id)))
+	roster_mode = use_roster
+	batting_order = [saved_batting[0].map(func(id): return int(id)),saved_batting[1].map(func(id): return int(id))]
+	pitching_order = [saved_pitching[0].map(func(id): return int(id)),saved_pitching[1].map(func(id): return int(id))]
 	difficulty = int(level)
 	for side in range(2):
 		pitcher_slots[side] = int(slots[side])
