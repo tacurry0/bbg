@@ -36,7 +36,8 @@ jobs:
           mv /tmp/godot/Godot_v4.6-stable_linux.x86_64 /tmp/godot/godot
           chmod +x /tmp/godot/godot
           sudo apt-get update -qq
-          sudo apt-get install -y fonts-noto-cjk
+          sudo apt-get install -y fonts-noto-cjk ffmpeg
+          bash android-godot/tools/convert_menu_motion.sh
       - name: Import and targeted UI navigation
         shell: bash
         run: |

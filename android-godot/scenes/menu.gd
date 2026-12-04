@@ -31,7 +31,7 @@ var roster_slot_buttons: Array[Button] = []
 var reaction_tween: Tween
 var notice_index := 0
 var notice_button: Button
-const NOTICES := ["v0.20.1  試合HUD・ベンチ・結果画面を再構築","v0.20.0  ホーム・対戦設定を再構築","v0.19.0  グラフィック工程完了","打撃速度45%・65%・等速は画質設定から変更"]
+const NOTICES := ["v0.20.2  ホーム動画・球場検索・打順交換","v0.20.1  試合HUD・ベンチ・結果画面を再構築","v0.20.0  ホーム・対戦設定を再構築","v0.19.0  グラフィック工程完了","打撃速度45%・65%・等速は画質設定から変更"]
 const HERO = preload("res://assets/menu/motion-hero.webp")
 const MATCH_ART = preload("res://assets/menu/motion-match.webp")
 const SEASON_ART = preload("res://assets/menu/motion-season.webp")
@@ -155,7 +155,7 @@ func build_home() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	hero.add_child(title)
 	title.position = Vector2(20,75)
-	var version := label("NIGHTBALL 2.0   /   v0.20.1",19)
+	var version := label("NIGHTBALL 2.0   /   v0.20.2",19)
 	hero.add_child(version)
 	version.position = Vector2(20,176)
 	var mascot_button := Button.new()

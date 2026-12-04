@@ -77,6 +77,11 @@ jobs:
           mv /tmp/godot/Godot_v4.6-stable_linux.x86_64 /tmp/godot/godot
           chmod +x /tmp/godot/godot
           /tmp/godot/godot --version
+      - name: Convert source menu motion
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          bash android-godot/tools/convert_menu_motion.sh
       - name: Import and test game
         shell: bash
         run: |
