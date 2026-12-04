@@ -1,6 +1,15 @@
 name: NIGHTBALL Godot tests and Android APK
 on:
+  push:
+    branches: [android-godot]
+    paths:
+      - android-godot/tests/playability_hotfix_test.gd
   workflow_dispatch:
+    inputs:
+      scope:
+        type: choice
+        default: full
+        options: [full, hotfix]
 permissions:
   contents: read
 concurrency:
@@ -47,6 +56,8 @@ jobs:
     needs: generate-web-visuals
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      BUILD_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.scope || 'hotfix' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,12 +84,15 @@ jobs:
           export NIGHTBALL_REQUIRE_WEB_VISUALS=1
           /tmp/godot/godot --headless --path android-godot --editor --import --quit 2>&1 | tee /tmp/godot-import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/godot-import.log; then exit 1; fi
-          for test in ball_sim_test match_state_test scene_smoke_test progression_test graphics_parity_test; do
+          tests="playability_hotfix_test"
+          if [ "$BUILD_SCOPE" = full ]; then tests="ball_sim_test match_state_test scene_smoke_test progression_test graphics_parity_test playability_hotfix_test"; fi
+          for test in $tests; do
             timeout 120 /tmp/godot/godot --headless --path android-godot --script "res://tests/${test}.gd" 2>&1 | tee "/tmp/${test}.log"
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' "/tmp/${test}.log"; then exit 1; fi
             grep -q 'PASS' "/tmp/${test}.log"
           done
       - name: Render real GL preview images
+        if: env.BUILD_SCOPE == 'full'
         shell: bash
         run: |
           set -euo pipefail
@@ -90,7 +104,7 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:' /tmp/godot-preview.log; then exit 1; fi
           grep -q 'NIGHTBALL screenshots: PASS' /tmp/godot-preview.log
       - name: Upload visual previews
-        if: always()
+        if: always() && env.BUILD_SCOPE == 'full'
         uses: actions/upload-artifact@v4
         with:
           name: NIGHTBALL-visual-previews

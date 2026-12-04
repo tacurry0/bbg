@@ -6,12 +6,17 @@ const MASCOTS := ["通常選手","モモンガ","もちにゃみ","もちにゃ�
 const MASCOT_IDS := ["normal","momonga","mochi","mochi-lion","mie","yosi"]
 const QUALITY := ["省電力","標準","高画質"]
 const LIGHTING := ["ナイトゲーム","デーゲーム"]
+const BATTING_SPEED_LABELS := ["ゆっくり 45%（推奨）","ややゆっくり 65%","等速 100%"]
+const BATTING_RATES := [0.45,0.65,1.0]
+
+static func batting_rate(options: Dictionary) -> float:
+	return float(BATTING_RATES[clampi(int(options.get("batting_speed",0)),0,2)])
 static var override_options: Dictionary = {}
 
 static func read() -> Dictionary:
 	if not override_options.is_empty():
 		var overridden := override_options.duplicate()
-		return {"park":0,"quality":1,"lighting":0,"fps":60,"weather":0,"mascot":0}.merged(overridden,true)
+		return {"park":0,"quality":1,"lighting":0,"fps":60,"weather":0,"mascot":0,"batting_speed":0}.merged(overridden,true)
 	var config := ConfigFile.new()
 	config.load(PATH)
 	return {
@@ -20,7 +25,8 @@ static func read() -> Dictionary:
 		"mascot":clampi(int(config.get_value("graphics","mascot",0)),0,MASCOTS.size()-1),
 		"quality": clampi(int(config.get_value("graphics","quality",1)),0,2),
 		"lighting": clampi(int(config.get_value("graphics","lighting",0)),0,1),
-		"fps": 30 if int(config.get_value("graphics","fps",60)) == 30 else 60
+		"fps": 30 if int(config.get_value("graphics","fps",60)) == 30 else 60,
+		"batting_speed": clampi(int(config.get_value("graphics","batting_speed",0)),0,2)
 	}
 
 static func save(options: Dictionary) -> bool:

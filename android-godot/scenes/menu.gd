@@ -9,7 +9,14 @@ const Intelligence = preload("res://engine/match_intelligence.gd")
 const ControlSettings = preload("res://engine/control_settings.gd")
 const GraphicsSettings = preload("res://visual/graphics_settings.gd")
 var graphics_data := GraphicsSettings.read()
-var graphics_dialog: AcceptDialog
+var graphics_dialog: Control
+var graphics_scroll: ScrollContainer
+var graphics_status: Label
+var graphics_save_button: Button
+var graphics_cancel_button: Button
+var graphics_close_button: Button
+var graphics_selectors: Dictionary = {}
+var previous_quit_on_back: bool = true
 var control_dialog: AcceptDialog
 var options_data := ControlSettings.read()
 const Clubs = preload("res://engine/clubs.gd")
@@ -101,7 +108,7 @@ func _ready() -> void:
 	hero_caption.modulate = Color("#b7edff")
 	hero_caption.position = Vector2(20,18)
 	hero.add_child(hero_caption)
-	var hero_version := label("v0.18.6  /  NATIVE",20)
+	var hero_version := label("v0.18.7  /  NATIVE",20)
 	hero_version.position = Vector2(20,220)
 	hero.add_child(hero_version)
 	var match_body := section(column,"PLAY  /  対CPU戦")
@@ -325,49 +332,146 @@ func save_control_settings() -> void:
 		control_dialog.title = "操作設定の保存に失敗"
 		control_dialog.popup_centered()
 
+# In-tree full-screen modal, not a platform Window/AcceptDialog.
+# Header and footer remain visible even when the settings list scrolls.
 func open_graphics_settings() -> void:
 	if is_instance_valid(graphics_dialog):
-		graphics_dialog.popup_centered()
 		return
 	graphics_data = GraphicsSettings.read()
-	graphics_dialog = AcceptDialog.new()
-	graphics_dialog.title = "画質・球場設定"
-	graphics_dialog.theme = theme
-	graphics_dialog.min_size = Vector2i(530,0)
-	graphics_dialog.ok_button_text = "保存して閉じる"
+	graphics_selectors.clear()
+	previous_quit_on_back = get_tree().quit_on_go_back
+	get_tree().quit_on_go_back = false
+	graphics_dialog = Control.new()
+	graphics_dialog.name = "GraphicsSettingsOverlay"
+	graphics_dialog.z_index = 100
+	graphics_dialog.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(graphics_dialog)
+	graphics_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shade := ColorRect.new()
+	shade.color = Color("#061522e8")
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	graphics_dialog.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var margin := MarginContainer.new()
+	graphics_dialog.add_child(margin)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left","top","right","bottom"]:
+		margin.add_theme_constant_override("margin_"+side,20)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel",VisualTheme.style(Color("#10283c"),Color("#6f9db7"),18,16))
+	margin.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",12)
+	panel.add_child(column)
+	var header := HBoxContainer.new()
+	column.add_child(header)
+	var title_label := label("画質・球場・打撃設定",27)
+	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	header.add_child(title_label)
+	graphics_close_button = Button.new()
+	graphics_close_button.text = "閉じる ×"
+	graphics_close_button.custom_minimum_size = Vector2(130,64)
+	header.add_child(graphics_close_button)
+	graphics_close_button.pressed.connect(close_graphics_settings)
+	graphics_scroll = ScrollContainer.new()
+	graphics_scroll.name = "SettingsScroll"
+	graphics_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	graphics_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(graphics_scroll)
 	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation",10)
-	graphics_dialog.add_child(body)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation",8)
+	graphics_scroll.add_child(body)
 	add_graphics_option(body,"park","球場",GraphicsSettings.ParkCatalog.names())
 	add_graphics_option(body,"quality","描画品質",GraphicsSettings.QUALITY)
 	add_graphics_option(body,"lighting","照明",GraphicsSettings.LIGHTING)
 	add_graphics_option(body,"weather","天候（描画のみ）",GraphicsSettings.WEATHER)
 	add_graphics_option(body,"mascot","選手外観（描画のみ）",GraphicsSettings.MASCOTS)
 	add_graphics_option(body,"fps","フレームレート",["30 FPS","60 FPS"])
-	var note := label("次の試合・練習から適用\n省電力: 3D解像度80%・簡易観客\n標準/高画質: 3D解像度100%・観客席強化\nHUDと試合ルールは共通。",20)
+	add_graphics_option(body,"batting_speed","打撃時の投球速度",GraphicsSettings.BATTING_SPEED_LABELS)
+	var note := label("投球速度は打撃時だけ調整。次の試合・練習から適用します。\n45% / 65%では到達予測とタイミング目印も表示します。",20)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(note)
-	graphics_dialog.confirmed.connect(save_graphics_settings)
-	graphics_dialog.canceled.connect(func(): graphics_dialog.queue_free())
-	graphics_dialog.popup_centered()
+	graphics_status = label("保存して適用、または戻る（変更を破棄）",19)
+	graphics_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(graphics_status)
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation",12)
+	column.add_child(footer)
+	graphics_cancel_button = Button.new()
+	graphics_cancel_button.text = "戻る"
+	graphics_cancel_button.custom_minimum_size.y = 76
+	graphics_cancel_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(graphics_cancel_button)
+	graphics_cancel_button.pressed.connect(close_graphics_settings)
+	graphics_save_button = Button.new()
+	graphics_save_button.text = "保存して閉じる"
+	graphics_save_button.custom_minimum_size.y = 76
+	graphics_save_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	VisualTheme.primary(graphics_save_button)
+	footer.add_child(graphics_save_button)
+	graphics_save_button.pressed.connect(save_graphics_settings)
 
 func add_graphics_option(body: VBoxContainer,key: String,caption: String,values: Array) -> void:
-	body.add_child(label(caption,24))
+	var heading := label(caption,22)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	body.add_child(heading)
 	var selector := OptionButton.new()
-	selector.custom_minimum_size.y = 54
+	selector.custom_minimum_size.y = 60
+	selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	selector.fit_to_longest_item = false
 	for value in values:
 		selector.add_item(str(value))
 	selector.select((0 if int(graphics_data[key]) == 30 else 1) if key == "fps" else int(graphics_data[key]))
 	body.add_child(selector)
+	graphics_selectors[key] = selector
 	selector.item_selected.connect(func(i: int): graphics_data[key] = (30 if i == 0 else 60) if key == "fps" else i)
 
 func save_graphics_settings() -> void:
+	if not is_instance_valid(graphics_dialog):
+		return
 	if GraphicsSettings.save(graphics_data):
 		GraphicsSettings.apply(get_viewport(),graphics_data)
+		close_graphics_settings()
 	else:
-		graphics_dialog.title = "保存に失敗しました"
-		graphics_dialog.popup_centered()
+		graphics_status.text = "保存できませんでした。再試行するか、戻るを押してください。"
+
+func close_graphics_settings() -> void:
+	if not is_instance_valid(graphics_dialog):
+		return
+	for selector in graphics_selectors.values():
+		if is_instance_valid(selector):
+			selector.get_popup().hide()
+	graphics_dialog.hide()
+	graphics_dialog.queue_free()
+	graphics_dialog = null
+	graphics_selectors.clear()
+	# Defer restoration so the Android back notification cannot quit the app.
+	restore_back_policy.call_deferred()
+
+func restore_back_policy() -> void:
+	if not is_instance_valid(graphics_dialog) and is_inside_tree():
+		get_tree().quit_on_go_back = previous_quit_on_back
+
+func handle_graphics_back() -> bool:
+	if not is_instance_valid(graphics_dialog):
+		return false
+	for selector in graphics_selectors.values():
+		if is_instance_valid(selector) and selector.get_popup().visible:
+			selector.get_popup().hide()
+			return true
+	close_graphics_settings()
+	return true
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		handle_graphics_back()
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		if handle_graphics_back():
+			get_viewport().set_input_as_handled()
 
 func club_selector(prefix: String, selected: int) -> OptionButton:
 	var selector := OptionButton.new()

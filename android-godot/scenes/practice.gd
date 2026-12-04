@@ -59,7 +59,10 @@ var replay_status: String = ""
 var follow_ready: bool = false
 var practice_accum: float = 0.0
 var speed_select: OptionButton
-var practice_speed: float = 1.0
+var practice_speed: float = GraphicsSettings.batting_rate(graphics_options)
+var pitch_destination := Vector2.ZERO
+var pitch_path: Array[Vector3] = []
+var pitch_path_clock: float = 0.0
 var last_feedback: String = ""
 var last_pitch_position := Vector3.ZERO
 const PITCH_NAMES := {"FAST":"ストレート","SLIDER":"スライダー","FORK":"フォーク","CURVE":"カーブ","CHANGE":"チェンジアップ","CUTTER":"カットボール"}
@@ -288,6 +291,19 @@ func animate_visuals(dt: float, live_hit: bool) -> void:
 		var rpm_axis := sim.spin.normalized()
 		if rpm_axis.length_squared() > 0.1:
 			ball.rotate(rpm_axis, sim.spin.length() * dt)
+	# Larger presentation-only pitch ball; use a screen-space marker as well.
+	var assisted_pitch := sim.phase=="pitch" and not pitching_view()
+	ball.scale = Vector3.ONE*(1.65 if assisted_pitch else 1.0)
+	if assisted_pitch:
+		pitch_path_clock += dt
+		if pitch_path.is_empty() or pitch_path_clock>=0.065:
+			pitch_path_clock = 0.0
+			pitch_path.append(ball.position)
+			if pitch_path.size()>8:
+				pitch_path.pop_front()
+	else:
+		pitch_path.clear()
+		pitch_path_clock = 0.0
 	update_overlay(live_hit)
 	if live_hit:
 		trail_time += dt
@@ -311,7 +327,21 @@ func pitching_view() -> bool:
 	return false
 
 func forecast_aim() -> Vector2:
-	return aim
+	return pitch_destination if sim.phase=="pitch" else aim
+
+# Advance the existing SI simulation at a slower playback rate only for
+# human batting. Spin, target, recorded km/h and fielding physics stay intact.
+func batting_rate() -> float:
+	return 1.0 if pitching_view() else practice_speed
+
+func batting_timing_limit() -> float:
+	return 2.0 if not pitching_view() and batting_rate()<=0.5 else (1.55 if not pitching_view() and batting_rate()<0.99 else 1.05)
+
+func step_pitch_for_player(delta: float) -> void:
+	practice_accum += delta*batting_rate()
+	while practice_accum+0.000001>=BallSim.DT and sim.phase=="pitch":
+		sim.step(BallSim.DT)
+		practice_accum -= BallSim.DT
 
 func render_ball_position() -> Vector3:
 	if sim.phase == "pitch":
@@ -324,7 +354,10 @@ func update_overlay(live_hit: bool) -> void:
 	if not is_instance_valid(overlay):
 		return
 	var on := not live_hit and not paused_play and not replay.active and (pending or sim.phase in ["idle", "pitch"] or (view_prepared and idle_for_action()))
-	overlay.update_view(camera, aim, on, power.button_pressed, pitching_view(), ball.position, sim.phase == "pitch" and sim.position.z < 6.5 and not pitching_view(), elapsed / 0.8,pending,replay.active,forecast_aim(),pitching_view())
+	var live_pitch := sim.phase=="pitch" and not pitching_view()
+	var guided := live_pitch and batting_rate()<0.99
+	var contact_ready := live_pitch and sim.position.z<=batting_timing_limit() and sim.position.z>=-1.05
+	overlay.update_view(camera,aim,on,power.button_pressed,pitching_view(),ball.position,live_pitch,elapsed/0.8,pending,replay.active,forecast_aim(),pitching_view() or guided,pitch_path,contact_ready)
 
 func begin_delivery(pitch_type: String,target: Vector2,speed_scale: float = 1.0,base_kmh: float = 0.0,break_scale: float = 1.0,lefty: bool = false) -> void:
 	if is_instance_valid(highlight):
@@ -332,7 +365,11 @@ func begin_delivery(pitch_type: String,target: Vector2,speed_scale: float = 1.0,
 	var actor := pitcher as Athlete
 	actor.pose("throw", 0.0)
 	sim.start_pitch(pitch_type,target,actor.release_point(),speed_scale,base_kmh,break_scale,lefty)
+	var projected := BallSim.predict_plate(sim.position,sim.velocity,sim.spin,sim.wind)
+	pitch_destination = Vector2(projected.x,projected.y)
 	ball.position = render_ball_position()
+	pitch_path.clear()
+	pitch_path_clock = 0.0
 	practice_accum = 0.0
 
 func swing_feedback(hit: bool) -> String:
@@ -591,12 +628,13 @@ func build_ui() -> void:
 	row.add_child(sound_toggle)
 	sound_toggle.toggled.connect(audio.set_enabled)
 	speed_select = OptionButton.new()
-	for pair in [["等速",1.0],["80%",0.8],["60%",0.6]]:
+	for pair in [["45%",0.45],["65%",0.65],["100%",1.0]]:
 		speed_select.add_item(pair[0])
 		speed_select.set_item_metadata(speed_select.item_count-1,pair[1])
 	speed_select.add_theme_font_size_override("font_size",19)
 	speed_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(speed_select)
+	speed_select.select(clampi(int(graphics_options.get("batting_speed",0)),0,2))
 	speed_select.item_selected.connect(func(index: int): practice_speed = float(speed_select.get_item_metadata(index)))
 	bottom_panel.hide()
 	block_controls.append(bottom_panel)
@@ -661,7 +699,7 @@ func release_pitch() -> void:
 	var target := Vector2(rng.randf_range(-0.28, 0.28), rng.randf_range(0.72, 1.34))
 	begin_delivery(selected_pitch(), target)
 	pitches += 1
-	status.text = "ボールを見極めよう"
+	status.text = "到達予測を狙おう  /  %d%%" % roundi(batting_rate()*100.0) if batting_rate()<0.99 else "ボールを見極めよう"
 	swing_button.disabled = false
 	refresh()
 
@@ -670,7 +708,7 @@ func swing() -> void:
 		return
 	swing_left = SWING_DURATION
 	(batter_model as Athlete).pose("swing", 0.36)
-	var hit := sim.swing(aim, power.button_pressed)
+	var hit := sim.swing(aim,power.button_pressed,1.0,1.0,batting_timing_limit())
 	swing_feedback(hit)
 	if hit:
 		(batter_model as Athlete).face("happy")
@@ -709,11 +747,14 @@ func _physics_process(delta: float) -> void:
 		if elapsed >= 0.8:
 			release_pitch()
 	var previous: String = sim.phase
-	practice_accum += delta * (practice_speed if sim.phase == "pitch" else 1.0)
-	while practice_accum + 0.000001 >= BallSim.DT:
-		sim.step(BallSim.DT)
-		practice_accum -= BallSim.DT
-	aim_pad.set_observed(Vector2(sim.position.x, sim.position.y), sim.phase == "pitch" and sim.position.z < 6.0)
+	if sim.phase=="pitch":
+		step_pitch_for_player(delta)
+	elif sim.phase=="hit":
+		practice_accum += delta
+		while practice_accum+0.000001>=BallSim.DT and sim.phase=="hit":
+			sim.step(BallSim.DT)
+			practice_accum -= BallSim.DT
+	aim_pad.set_observed(pitch_destination,sim.phase=="pitch" and batting_rate()<0.99)
 	ball.position = render_ball_position()
 	if sim.phase == "hit" or previous == "hit":
 		var point := ball.position

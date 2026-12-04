@@ -569,7 +569,7 @@ func release_pitch() -> void:
 	begin_delivery(pitch_type,target,Intelligence.speed_scale(tired),float(spec.get("speed",0.0)),float(spec.get("break_scale",1.0))*movement,active_pitcher["hand"] == "L")
 	var projection := BallSim.predict_plate(sim.position, sim.velocity, sim.spin, sim.wind)
 	planned_plate = Vector2(projection.x, projection.y)
-	status.text = "投球  /  %s" % str(PITCH_NAMES.get(pitch_type, pitch_type)) if not batting() else "ボールを見極めよう"
+	status.text = "投球  /  %s" % str(PITCH_NAMES.get(pitch_type,pitch_type)) if not batting() else ("到達予測を狙おう  /  %d%%" % roundi(batting_rate()*100.0) if batting_rate()<0.99 else "ボールを見極めよう")
 	refresh()
 
 func swing() -> void:
@@ -585,7 +585,8 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 	bunt_attempt = batting() and bunt_button.button_pressed
 	swing_left = SWING_DURATION
 	(batter_model as Athlete).pose("bunt" if bunt_attempt else "swing",0.36)
-	var hit := sim.bunt(target,Rosters.contact_scale(active_batter)) if bunt_attempt else sim.swing(target,strong,Rosters.contact_scale(active_batter),Rosters.power_scale(active_batter))
+	var timing_limit := batting_timing_limit() if batting() else 1.05
+	var hit := sim.bunt(target,Rosters.contact_scale(active_batter),timing_limit) if bunt_attempt else sim.swing(target,strong,Rosters.contact_scale(active_batter),Rosters.power_scale(active_batter),timing_limit)
 	if batting():
 		swing_feedback(hit)
 	if hit:
@@ -1013,9 +1014,12 @@ func _physics_process(delta: float) -> void:
 		if elapsed >= 0.8:
 			release_pitch()
 	if sim.phase == "pitch":
-		sim.step(delta)
+		if batting():
+			step_pitch_for_player(delta)
+		else:
+			sim.step(delta)
 		cpu_bat()
-		aim_pad.set_observed(Vector2(sim.position.x, sim.position.y), batting() and sim.phase == "pitch" and sim.position.z < 6.0)
+		aim_pad.set_observed(pitch_destination,batting() and sim.phase=="pitch" and batting_rate()<0.99)
 		if pitch_pending and not active_play and sim.phase == "done":
 			audio.cue("mitt")
 			finish_pitch(called_pitch())

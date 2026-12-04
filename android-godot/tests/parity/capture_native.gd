@@ -146,7 +146,7 @@ func capture(c: Dictionary,spec: Dictionary) -> void:
 				meshes += 1
 			row["mascot_meshes"] = meshes
 			row["mascot_bounds"] = vector(bounds.size)
-			var pos := scene.camera.unproject_position(bounds.get_center())
+			var pos: Vector2 = scene.camera.unproject_position(bounds.get_center())
 			var view_size := root.get_visible_rect().size
 			row["mascot_uv"] = [pos.x/view_size.x,pos.y/view_size.y]
 			if meshes<2 or bounds.size.length_squared()<.01:

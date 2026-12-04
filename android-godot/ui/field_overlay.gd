@@ -13,6 +13,8 @@ var show_ball: bool = false
 var progress: float = 0.0
 var show_meter: bool = false
 var replaying: bool = false
+var pitch_path: Array[Vector3] = []
+var contact_ready: bool = false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -20,9 +22,11 @@ func _ready() -> void:
 func project(p: Vector3) -> Vector2:
 	return get_global_transform_with_canvas().affine_inverse() * camera.unproject_position(p)
 
-func update_view(cam: Camera3D, target: Vector2, on: bool, power: bool, throw_mode: bool, ball_pos: Vector3, live_pitch: bool, windup: float, preparing: bool, playback: bool, prediction: Vector2 = Vector2.ZERO, guide: bool = false) -> void:
+func update_view(cam: Camera3D, target: Vector2, on: bool, power: bool, throw_mode: bool, ball_pos: Vector3, live_pitch: bool, windup: float, preparing: bool, playback: bool, prediction: Vector2 = Vector2.ZERO, guide: bool = false,path: Array[Vector3] = [],ready: bool = false) -> void:
 	forecast = prediction
 	show_forecast = guide
+	pitch_path = path.duplicate()
+	contact_ready = ready
 	camera = cam
 	aim = target
 	enabled = on
@@ -80,8 +84,10 @@ func _draw() -> void:
 	for i in range(4):
 		var axis := Vector2.RIGHT.rotated(float(i)*PI/2)
 		draw_line(center+axis*4,center+axis*11,Color.WHITE,2.8,true)
-	if show_forecast and pitching:
+	if show_forecast:
 		var fp := project(PlateView.point(forecast))
+		draw_circle(fp,16.0,Color("#071523b0"))
+		draw_circle(fp,5.0,Color("#9feaff"))
 		for i in range(16):
 			var a0 := TAU*float(i)/16
 			draw_arc(fp,31.0,a0,a0+0.14,3,Color("#9feaff"),2.5,true)
@@ -92,7 +98,22 @@ func _draw() -> void:
 		draw_string(font,fp+Vector2(-w/2,54),label,HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#d9faff"))
 	if show_ball and not camera.is_position_behind(observed):
 		var bp := project(observed)
-		draw_arc(bp,9.0,0,TAU,24,Color(1,1,0.91,0.72),2,true)
+		var previous := bp
+		for i in range(pitch_path.size()-1,-1,-1):
+			if camera.is_position_behind(pitch_path[i]):
+				continue
+			var point := project(pitch_path[i])
+			var alpha := 0.18+0.62*float(i+1)/maxf(1.0,float(pitch_path.size()))
+			draw_line(previous,point,Color(0.03,0.08,0.14,alpha),6.0,true)
+			draw_line(previous,point,Color(0.65,0.94,1.0,alpha),3.0,true)
+			previous = point
+		var rim := Color("#a6ff70") if contact_ready else Color("#fff1a1")
+		draw_circle(bp,8.0,Color("#17202c"))
+		draw_circle(bp,6.0,Color("#fffdf2"))
+		draw_arc(bp,13.0,0,TAU,32,Color("#081624"),5.0,true)
+		draw_arc(bp,13.0,0,TAU,32,rim,2.5,true)
+		if contact_ready:
+			draw_arc(bp,19.0,0,TAU,32,rim,2.0,true)
 	if show_meter:
 		var p := Vector2(size.x*0.25,rect.end.y+18)
 		var w := size.x*0.5

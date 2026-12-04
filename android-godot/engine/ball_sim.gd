@@ -85,19 +85,21 @@ func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed
 	exit_kmh = 0.0
 	launch_angle = 0.0
 
-func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_scale: float = 1.0) -> bool:
+func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_scale: float = 1.0,timing_limit: float = 1.05) -> bool:
 	if phase != "pitch":
 		return false
 	var error := Vector2(position.x, position.y) - aim
 	var tolerance := (0.20 if power else 0.30)*clampf(contact_scale,0.75,1.25)
 	timing_ms = position.z / maxf(1.0, -velocity.z) * 1000.0
 	contact_error = error.length()
-	if absf(position.z) > 1.05 or contact_error > tolerance:
-		miss_reason = ("EARLY" if timing_ms > 0 else "LATE") if absf(position.z) > 1.05 else "AIM"
+	timing_limit = clampf(timing_limit,1.05,2.0)
+	var timing_miss := position.z>timing_limit or position.z< -1.05
+	if timing_miss or contact_error > tolerance:
+		miss_reason = ("EARLY" if timing_ms > 0 else "LATE") if timing_miss else "AIM"
 		result = "MISS"
 		phase = "done"
 		return false
-	var quality := clampf(1.0 - error.length() / tolerance * 0.60 - absf(position.z) / 1.05 * 0.32, 0.15, 1.0)
+	var quality := clampf(1.0 - error.length() / tolerance * 0.60 - absf(position.z) / timing_limit * 0.32, 0.15, 1.0)
 	contact_quality = quality
 	var speed := lerpf(15.0,(51.0 if power else 45.0)*clampf(power_scale,0.80,1.18),quality)
 	var elevation := deg_to_rad(clampf(20.0 + error.y * 125.0, -12.0, 64.0))
@@ -111,19 +113,21 @@ func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_
 	flight_time = 0.0
 	return true
 
-func bunt(aim: Vector2, contact_scale: float = 1.0) -> bool:
+func bunt(aim: Vector2, contact_scale: float = 1.0,timing_limit: float = 1.05) -> bool:
 	if phase != "pitch":
 		return false
 	var error := Vector2(position.x,position.y)-aim
 	var tolerance := 0.36*clampf(contact_scale,0.75,1.25)
 	timing_ms = position.z/maxf(1.0,-velocity.z)*1000.0
 	contact_error = error.length()
-	if absf(position.z)>1.05 or contact_error>tolerance:
-		miss_reason = ("EARLY" if timing_ms>0 else "LATE") if absf(position.z)>1.05 else "AIM"
+	timing_limit = clampf(timing_limit,1.05,2.0)
+	var timing_miss := position.z>timing_limit or position.z< -1.05
+	if timing_miss or contact_error>tolerance:
+		miss_reason = ("EARLY" if timing_ms>0 else "LATE") if timing_miss else "AIM"
 		result = "MISS"
 		phase = "done"
 		return false
-	contact_quality = clampf(1.0-contact_error/tolerance*0.58-absf(position.z)/1.05*0.26,0.15,1.0)
+	contact_quality = clampf(1.0-contact_error/tolerance*0.58-absf(position.z)/timing_limit*0.26,0.15,1.0)
 	var speed := lerpf(7.5,15.0,contact_quality)
 	var elevation := deg_to_rad(clampf(-5.0+error.y*55.0,-15.0,15.0))
 	var direction := clampf(position.z*0.52+error.x*2.0,-1.05,1.05)
