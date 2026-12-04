@@ -77,12 +77,15 @@ func capture(c: Dictionary,spec: Dictionary) -> void:
 		errors += 1
 	else:
 		var row := {"id":c["id"],"park":int(c["native_park"]),"park_model":scene.stadium.venue_name,
-			"lighting_requested":c["lighting"],"lighting_effective":"night" if int(c["native_park"])==2 else c["lighting"],
-			"weather":"clear-only","role":c["role"],"hand":batter.handedness,
+			"lighting_requested":c["lighting"],"lighting_effective":"day" if scene.stadium.effective_lighting==1 else "night",
+			"weather":"clear","role":c["role"],"hand":batter.handedness,
 			"width":img.get_width(),"height":img.get_height(),"viewport":vector(Vector3(root.get_visible_rect().size.x,root.get_visible_rect().size.y,0)),
 			"renderer":"gl_compatibility","vertical_fov":scene.camera.fov,"camera":vector(scene.camera.position),
 			"batter":measure(batter,scene.camera),"pitcher":measure(pitcher,scene.camera),
-			"fence":[Sim.WALL_DISTANCE,Sim.WALL_DISTANCE,Sim.WALL_DISTANCE,Sim.WALL_DISTANCE,Sim.WALL_DISTANCE],"fence_height":Sim.WALL_HEIGHT}
+			"fence":scene.stadium.park_data.get("radii",[Sim.WALL_DISTANCE,Sim.WALL_DISTANCE,Sim.WALL_DISTANCE,Sim.WALL_DISTANCE,Sim.WALL_DISTANCE]),"fence_height":scene.stadium.park_data.get("heights",[Sim.WALL_HEIGHT])[0],"source_geometry":scene.stadium.using_web_geometry}
+		if not scene.stadium.using_web_geometry:
+			push_error("Missing pinned Web venue "+str(c["id"]))
+			errors += 1
 		if img.get_width()!=int(c["width"]) or img.get_height()!=int(c["height"]) or batter.handedness!=c["hand"] or batter.player_no!=int(spec["batter_no"]) or pitcher.player_no!=int(spec["pitcher_no"]):
 			push_error("Native capture conditions mismatch "+str(row))
 			errors += 1

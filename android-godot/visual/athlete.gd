@@ -4,6 +4,16 @@ extends Node3D
 const UNIFORM = preload("res://assets/models/jersey.glb")
 const ClassicShapes = preload("res://visual/classic_shapes.gd")
 const JerseyArt = preload("res://visual/jersey_art.gd")
+const Mascots = preload("res://visual/mascot_model.gd")
+var visual_factor: float = 1.0
+var mascot: Node3D
+var mascot_kind: String = "normal"
+var human_visibility: Dictionary = {}
+var mascot_paws: Array[MeshInstance3D] = []
+var mascot_arms: Array[MeshInstance3D] = []
+var mascot_feet: Array[MeshInstance3D] = []
+var shoe_material: StandardMaterial3D
+var elbow_guard: MeshInstance3D
 var active_kit: Dictionary = {}
 var sleeve_material: StandardMaterial3D
 var smile: Node3D
@@ -181,115 +191,124 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	team = color
 	role = player_role
 	player_no = no
-	var skin_options: Array[Color] = [Color("#e0ae8d"), Color("#d3a383"), Color("#ba896a"), Color("#b78367")]
+	visual_factor = (1.70 if role=="catcher" else 2.0)/canonical_scale(role)
+	var skin_options: Array[Color] = [Color("#d3a383"), Color("#ba896a"), Color("#e0ae8d"), Color("#b78367")]
 	skin = skin_options[posmod(no, skin_options.size())]
-	var skin_mat := surface(skin.lightened(0.10),0.84).duplicate() as StandardMaterial3D
+	var skin_mat := surface(skin,0.68).duplicate() as StandardMaterial3D
 	face_material = skin_mat
 	# A little fill on skin only keeps faces readable under the visor.
 	skin_mat.emission_enabled = true
 	skin_mat.emission = skin
-	skin_mat.emission_energy_multiplier = 0.13
+	skin_mat.emission_energy_multiplier = 0.075
 	pants_material = surface(PANTS,0.92).duplicate() as StandardMaterial3D
 	var pants_mat := pants_material
-	var shoe_mat := surface(INK, 0.52)
+	shoe_material = surface(INK,0.50).duplicate() as StandardMaterial3D
+	var shoe_mat := shoe_material
 	var dark := surface(FACE_INK, 0.37)
 	jersey_material = surface(team,0.91).duplicate() as StandardMaterial3D
 	jersey_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sleeve_material = surface(team,0.88).duplicate() as StandardMaterial3D
-	helmet_material = surface(team.darkened(0.16), 0.40 if role in ["batter", "runner", "catcher"] else 0.85).duplicate() as StandardMaterial3D
+	helmet_material = surface(team.darkened(0.16),0.30 if role in ["batter", "runner", "catcher"] else 0.96).duplicate() as StandardMaterial3D
 	helmet_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if role in ["batter","runner","catcher"]:
+		helmet_material.clearcoat_enabled = true
+		helmet_material.clearcoat = 0.72
+		helmet_material.clearcoat_roughness = 0.26
 	uniform_trim = surface(team.lightened(0.20),0.72).duplicate() as StandardMaterial3D
 	build_contact_shadow()
 	torso = pivot(self, Vector3(0, 0.58, 0))
 	var shirt := UNIFORM.instantiate() as Node3D
 	torso.add_child(shirt)
-	shirt.position = Vector3(0, -0.42, 0)
-	shirt.scale = Vector3(0.98, 0.93, 1.04)
+	shirt.position = Vector3(0,-0.58,0)
+	shirt.scale = Vector3.ONE*visual_factor
 	apply_uniform_mesh(shirt)
-	oval(torso, Vector3(0, -0.07, 0), Vector3(0.54, 0.29, 0.44), pants_mat)
-	tube(torso, Vector3(0, 0.015, 0), 0.261, 0.261, 0.055, helmet_material)
-	oval(torso, Vector3(0, 0.017, 0.264), Vector3(0.095, 0.065, 0.038), surface(Color("#f1c96a")), true)
-	oval(torso, Vector3(0, 0.53, 0), Vector3(0.28,0.32,0.28),skin_mat)
+	oval(torso, body_point(Vector3(0,.415,0)),Vector3(.464,.256,.412)*visual_factor,pants_mat)
+	tube(torso,body_point(Vector3(0,.46,0)),.268*visual_factor,.263*visual_factor,.046*visual_factor,helmet_material)
+	oval(torso,body_point(Vector3(0,.46,.264)),Vector3(.074,.054,.030)*visual_factor,surface(Color("#f1c96a")),true)
+	oval(torso,body_point(Vector3(0,1.083,0)),Vector3(.216,.228,.216)*visual_factor,skin_mat)
 	# Oversized round head, compact body and oversized shoes are deliberate.
-	head = pivot(torso, Vector3(0,0.92,0))
+	head = pivot(torso,body_point(Vector3(0,1.36,0)))
 	var face_mesh := shape(head,head_sphere(),Vector3.ZERO,skin_mat)
-	face_mesh.scale = Vector3(1.03,0.96,0.96)
-	head.scale = Vector3(0.91,0.91,0.91)
+	face_mesh.scale = Vector3(.86,.80,.81)
+	head.scale = Vector3(.72,.72,.70)*visual_factor
 	for sign_value in [-1, 1]:
 		var sign_f := float(sign_value)
-		oval(head, Vector3(sign_f * 0.48, -0.055, 0.022), Vector3(0.15, 0.18, 0.15), skin_mat)
-		var eye := pivot(head, Vector3(sign_f * 0.171, -0.008, 0.449))
+		oval(head, Vector3(sign_f*.401,-.055,.020),Vector3(.126,.166,.134), skin_mat)
+		var eye := pivot(head, Vector3(sign_f*.143,-.007,.377))
 		eyes.append(eye)
-		eye.rotation.y = sign_f*0.22
-		oval(eye, Vector3.ZERO, Vector3(0.153,0.181,0.062), dark, true)
-		oval(eye, Vector3(-0.025, 0.038, 0.032), Vector3(0.044, 0.050, 0.015), surface(Color("#fff9ef"), 0.45), true)
-		oval(eye, Vector3(0.026, -0.034, 0.032), Vector3(0.015, 0.018, 0.011), surface(Color.WHITE), true)
-		var cheek := oval(head, Vector3(sign_f * 0.255, -0.133, 0.397), Vector3(0.16,0.052,0.022),surface(skin.lerp(BLUSH,0.52),0.95), true)
-		cheek.rotation.y = sign_f * 0.50
-		var brow := oval(head, Vector3(sign_f * 0.171, 0.114, 0.446), Vector3(0.115, 0.025, 0.029), dark, true)
+		eye.rotation.y = sign_f*0.11
+		oval(eye, Vector3.ZERO, Vector3(.146,.184,.060), dark, true)
+		oval(eye, Vector3(-.020,.033,.029),Vector3(.042,.050,.020),glint(), true)
+		oval(eye, Vector3(.025,-.030,.028),Vector3(.016,.018,.012),glint(), true)
+		var cheek := oval(head, Vector3(sign_f*.227,-.112,.326),Vector3(.142,.052,.024),surface(Color("#e6a08b"),.90), true)
+		cheek.rotation.y = sign_f*.42
+		var brow := oval(head, Vector3(sign_f*.143,.103,.374),Vector3(.104,.026,.028),surface(Color("#574237")), true)
 		brows.append(brow)
 		brow.rotation.z = sign_f * -0.12
-	oval(head, Vector3(0, -0.103, 0.469), Vector3(0.071, 0.052, 0.065), skin_mat, true)
-	mouth = oval(head,Vector3(0,-0.186,0.441),Vector3(0.10,0.033,0.035),surface(Color("#70463f")),true)
+	oval(head, Vector3(0,-.090,.399),Vector3(.054,.042,.050), skin_mat, true)
+	mouth = oval(head,Vector3(0,-.173,.374),Vector3(.10,.033,.025),surface(Color("#70463f")),true)
 	smile = pivot(head)
 	var lip := surface(Color("#70463f"),0.82)
-	var points: Array[Vector3] = [Vector3(-0.059,-0.161,0.445),Vector3(-0.030,-0.183,0.441),Vector3(0,-0.191,0.438),Vector3(0.030,-0.183,0.441),Vector3(0.059,-0.161,0.445)]
+	var points: Array[Vector3] = [Vector3(-.051,-.151,.374),Vector3(-.026,-.173,.373),Vector3(0,-.181,.365),Vector3(.026,-.173,.373),Vector3(.051,-.151,.374)]
 	for i in range(points.size()-1):
-		var part := tube(smile,Vector3.ZERO,0.010,0.010,1,lip,true)
+		var part := tube(smile,Vector3.ZERO,0.008,0.008,1,lip,true)
 		line(part,points[i],points[i+1])
-		oval(smile,points[i],Vector3(0.020,0.020,0.020),lip,true)
+		oval(smile,points[i],Vector3(.016,.016,.016),lip,true)
 	oval(smile,points[-1],Vector3(0.020,0.020,0.020),lip,true)
 	mouth.hide()
 	var helmet_role: bool = role in ["batter","runner","catcher"]
 	helmet_shell = shape(head,ClassicShapes.crown(helmet_role),Vector3.ZERO,helmet_material)
 	visor_mesh = shape(head,ClassicShapes.visor(helmet_role),Vector3.ZERO,helmet_material)
+	helmet_shell.scale = Vector3(.827,.87,.86)
+	visor_mesh.scale = Vector3(.827,.87,.86)
 	if helmet_role:
 		for sign_value in [-1,1]:
 			var sign_f := float(sign_value)
-			oval(head,Vector3(sign_f*0.485,-0.075,0.045),Vector3(0.18,0.29,0.25),helmet_material)
-			oval(head,Vector3(sign_f*0.568,-0.045,0.075),Vector3(0.025,0.085,0.10),surface(Color("#26313e"),0.56),true)
+			oval(head,Vector3(sign_f*.412,-.077,.048),Vector3(.140,.286,.206),helmet_material)
+			oval(head,Vector3(sign_f*.478,-.045,.075),Vector3(.020,.070,.080),surface(Color("#26313e"),0.56),true)
 	else:
-		oval(head,Vector3(0,0.485,0),Vector3(0.085,0.040,0.085),helmet_material,true)
-	cap_logo = face_label(head,"N",Vector3(0,0.28,0.472),0.0038)
+		oval(head,Vector3(0,.435,0),Vector3(.068,.034,.068),helmet_material,true)
+	cap_logo = face_label(head,"N",Vector3(0,.242,.430),0.0035)
 	number = face_label(torso,"%02d" % player_no,Vector3(0,0.267,-0.259),0.0056,true)
 	chest_mark = face_label(torso,"NIGHT",Vector3(0,0.367,0.281),0.0018)
 	front_number = face_label(torso,"%02d" % player_no,Vector3(0.105,0.203,0.264),0.0026)
 	var collar := TorusMesh.new()
-	collar.inner_radius = 0.098
-	collar.outer_radius = 0.137
+	collar.inner_radius = .092*visual_factor
+	collar.outer_radius = .138*visual_factor
 	collar.rings = 16
 	collar.ring_segments = 8
-	shape(torso,collar,Vector3(0,0.514,0),uniform_trim,true)
+	shape(torso,collar,body_point(Vector3(0,1.01,0)),uniform_trim,true)
 	# Round hands, short connected sleeves and legs, large cleats.
 	for i in range(2):
 		var side := -1.0 if i == 0 else 1.0
-		upper_arms.append(tube(torso, Vector3.ZERO, 0.087, 0.082, 1, skin_mat))
-		forearms.append(tube(torso, Vector3.ZERO, 0.074, 0.063, 1, skin_mat))
-		sleeves.append(tube(torso, Vector3.ZERO, 0.124, 0.103, 1, sleeve_material))
-		cuffs.append(tube(torso,Vector3.ZERO,0.108,0.108,0.04,uniform_trim,true))
-		shoulder_rounds.append(oval(torso,Vector3.ZERO,Vector3(0.249,0.249,0.249),sleeve_material))
-		elbows.append(oval(torso,Vector3.ZERO,Vector3(0.157,0.157,0.157),skin_mat))
+		upper_arms.append(tube(torso, Vector3.ZERO, 0.08*visual_factor,.073*visual_factor,1,skin_mat))
+		forearms.append(tube(torso, Vector3.ZERO, 0.063*visual_factor,.058*visual_factor,1,skin_mat))
+		sleeves.append(tube(torso, Vector3.ZERO, 0.099*visual_factor,.086*visual_factor,1,sleeve_material))
+		cuffs.append(tube(torso,Vector3.ZERO,0.084*visual_factor,.084*visual_factor,.04,uniform_trim,true))
+		shoulder_rounds.append(oval(torso,Vector3.ZERO,Vector3(.196,.196,.196)*visual_factor,sleeve_material))
+		elbows.append(oval(torso,Vector3.ZERO,Vector3(.126,.126,.126)*visual_factor,skin_mat))
 		var hand := pivot(torso)
 		hands.append(hand)
-		oval(hand, Vector3.ZERO, Vector3(0.225, 0.23, 0.23), pants_mat if role == "batter" else skin_mat)
+		oval(hand, Vector3.ZERO, Vector3(.190,.210,.204)*visual_factor,pants_mat if role == "batter" else skin_mat)
 		oval(hand, Vector3(side * -0.074, 0.004, 0.048), Vector3(0.11, 0.13, 0.13), pants_mat if role == "batter" else skin_mat)
 		if role == "batter":
 			oval(hand, Vector3(0, 0, 0.115), Vector3(0.13, 0.13, 0.03), helmet_material, true)
-		thighs.append(tube(self, Vector3.ZERO, 0.13, 0.115, 1, pants_mat))
-		shins.append(tube(self,Vector3.ZERO,0.121,0.108,1,pants_mat))
-		knees.append(oval(self,Vector3.ZERO,Vector3(0.238,0.238,0.238),pants_mat))
-		socks.append(tube(self, Vector3.ZERO, 0.111, 0.109, 1, helmet_material))
+		thighs.append(tube(self, Vector3.ZERO, 0.10*visual_factor,.094*visual_factor,1,pants_mat))
+		shins.append(tube(self,Vector3.ZERO,0.079*visual_factor,.074*visual_factor,1,pants_mat))
+		knees.append(oval(self,Vector3.ZERO,Vector3(.18,.18,.18)*visual_factor,pants_mat))
+		socks.append(tube(self, Vector3.ZERO, 0.079*visual_factor,.079*visual_factor,1,helmet_material))
 		var foot := pivot(self)
 		feet.append(foot)
-		oval(foot, Vector3(0, 0.105, 0.075), Vector3(0.35,0.22,0.49), shoe_mat)
-		oval(foot, Vector3(0, 0.037, 0.075), Vector3(0.36,0.066,0.48), pants_mat)
-		oval(foot,Vector3(0,0.192,0.10),Vector3(0.205,0.054,0.25),pants_mat,true)
-		oval(foot,Vector3(0,0.212,0.12),Vector3(0.15,0.032,0.18),helmet_material,true)
+		oval(foot, Vector3(0,.105,.075),Vector3(.250,.172,.454)*visual_factor,shoe_mat)
+		oval(foot, Vector3(0,.037,.075),Vector3(.253,.052,.45)*visual_factor,pants_mat)
+		oval(foot,Vector3(0,.105+.075*visual_factor,.10),Vector3(.176,.052,.30)*visual_factor,pants_mat,true)
+		oval(foot,Vector3(0,.105+.095*visual_factor,.15),Vector3(.124,.030,.16)*visual_factor,helmet_material,true)
 		for lace in range(2):
-			oval(foot,Vector3(0,0.231,0.075+0.046*float(lace)),Vector3(0.115,0.018,0.025),pants_mat,true)
+			oval(foot,Vector3(0,.105+.115*visual_factor,.075+.046*float(lace)),Vector3(0.115,0.018,0.025),pants_mat,true)
 	if role == "batter":
 		bat_root = pivot(torso)
-		bat = tube(bat_root,Vector3(0,0.73,0),0.084,0.050,0.63,surface(Color("#f1d59d"),0.38))
+		bat_root.scale = Vector3.ONE*visual_factor
+		bat = tube(bat_root,Vector3(0,0.73,0),0.076,0.048,0.58,surface(Color("#f1d59d"),0.26))
 		oval(bat_root,Vector3(0,1.045,0),Vector3(0.168,0.047,0.168),surface(Color("#f1d59d"),0.38))
 		tube(bat_root,Vector3(0,0.215,0),0.05,0.033,0.40,surface(Color("#281812"),0.46))
 		tube(bat_root,Vector3(0,0.42,0),0.052,0.050,0.042,surface(Color("#a66c37"),0.36))
@@ -317,6 +336,8 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 		for side in [-1, 1]:
 			tube(head, Vector3(float(side) * 0.26, 0, 0.477), 0.021, 0.021, 0.44, surface(INK))
 	active_kit = {"shirt":team,"trim":team.lightened(0.20),"letters":Color.WHITE,"short":"NIGHT","mark":"N","pattern":"plain"}
+	if role=="batter":
+		elbow_guard = oval(torso,Vector3.ZERO,Vector3(.152,.184,.152)*visual_factor,helmet_material,true)
 	refresh_jersey_art()
 	pose("ready",0.0)
 	face("normal")
@@ -352,6 +373,8 @@ func refresh_jersey_art() -> void:
 	jersey_material.uv1_scale = Vector3.ONE
 	sleeve_material.albedo_color = active_kit.get("sleeve",active_kit["shirt"])
 	pants_material.albedo_color = active_kit.get("pants",PANTS)
+	if shoe_material!=null:
+		shoe_material.albedo_color = active_kit.get("cap",team).darkened(.18)
 	number.hide()
 	front_number.hide()
 	chest_mark.hide()
@@ -367,6 +390,8 @@ func set_kit(kit: Dictionary) -> void:
 	uniform_trim.albedo_color = kit["trim"]
 	cap_logo.text = kit["mark"]
 	refresh_jersey_art()
+	if is_instance_valid(mascot):
+		Mascots.apply_kit(mascot,jersey_material,helmet_material)
 
 func set_uniform(color: Color) -> void:
 	if team == color and kit_key.is_empty():
@@ -389,18 +414,24 @@ func face(mode: String) -> void:
 	expression = mode
 	if not is_instance_valid(mouth):
 		return
-	mouth.visible = mode in ["happy","surprise"]
+	if is_instance_valid(mascot):
+		Mascots.expression(mascot,mascot_kind,mode)
+		return
+	mouth.visible = mode in ["happy","surprise","sad"]
 	smile.visible = not mouth.visible
 	mouth.scale = Vector3(0.14, 0.075, 0.035) if mode == "happy" else (Vector3(0.067, 0.067, 0.035) if mode == "surprise" else Vector3(0.10, 0.033, 0.035))
 	for i in range(2):
 		var sign_f := -1.0 if i == 0 else 1.0
-		brows[i].rotation.z = sign_f * (0.30 if mode == "focus" else -0.12)
+		brows[i].rotation.z = sign_f * (0.30 if mode == "focus" else (-.35 if mode=="sad" else -.08))
 
 func blink(clock: float) -> void:
 	var cycle := fposmod(clock + float(player_no) * 0.73, 4.1)
 	var openness := 1.0
 	if cycle > 3.93:
 		openness = maxf(0.09, absf(cycle - 4.015) / 0.085)
+	if is_instance_valid(mascot):
+		Mascots.expression(mascot,mascot_kind,"blink" if openness<.55 else expression)
+		return
 	if expression == "happy":
 		openness *= 0.67
 	elif expression == "surprise":
@@ -410,7 +441,7 @@ func blink(clock: float) -> void:
 
 func arm(i: int, hand: Vector3, bend: Vector3) -> void:
 	var sign_f := -1.0 if i == 0 else 1.0
-	var shoulder := Vector3(sign_f * 0.27, 0.38, 0.0)
+	var shoulder := body_point(Vector3(sign_f*.245,.94,0))
 	var elbow := shoulder.lerp(hand, 0.53) + bend
 	line(upper_arms[i], shoulder, elbow)
 	var sleeve_end := shoulder.lerp(elbow,0.83)
@@ -418,12 +449,14 @@ func arm(i: int, hand: Vector3, bend: Vector3) -> void:
 	line(cuffs[i],shoulder.lerp(elbow,0.70),sleeve_end)
 	shoulder_rounds[i].position = shoulder
 	elbows[i].position = elbow
+	if role=="batter" and i==(1 if handedness=="L" else 0) and is_instance_valid(elbow_guard):
+		elbow_guard.position = elbow+Vector3(0,0,.030)
 	line(forearms[i], elbow, hand)
 	hands[i].position = hand
 
 func leg(i: int, foot: Vector3, knee_forward: float) -> void:
 	var side := -1.0 if i == 0 else 1.0
-	var hip := torso.transform * Vector3(side*0.15,-0.10,0)
+	var hip := torso.transform*body_point(Vector3(side*.15,.46,0))
 	var ankle := foot + Vector3(0, 0.13, 0)
 	var knee := hip.lerp(ankle, 0.5) + Vector3(0, 0, knee_forward)
 	line(thighs[i], hip, knee)
@@ -438,6 +471,10 @@ func mirror(v: Vector3) -> Vector3:
 func set_player_identity(no: int,hand: String = "R",style: int = 0) -> void:
 	if player_no != no:
 		set_number(no)
+		var tones: Array[Color] = [Color("#d3a383"),Color("#ba896a"),Color("#e0ae8d"),Color("#b78367")]
+		skin = tones[posmod(no,tones.size())]
+		face_material.albedo_color = skin
+		face_material.emission = skin
 	handedness = "L" if hand == "L" else "R"
 	motion_style = clampi(style,0,2)
 	if is_instance_valid(glove):
@@ -452,10 +489,12 @@ func grip_bat(grip: Vector3, axis: Vector3) -> void:
 		grip = mirror(grip)
 		axis = mirror(axis)
 	var d := axis.normalized()
+	# Grip placement is presentation-only; hit contact is evaluated by BallSim.
+	grip.y += .27
 	bat_root.position = grip
 	bat_root.quaternion = Quaternion(Vector3.UP,d)
-	arm(0 if lefty else 1,grip+d*0.027,Vector3(-0.07 if lefty else 0.07,-0.10,-0.04))
-	arm(1 if lefty else 0,grip+d*0.162,Vector3(0.075 if lefty else -0.075,-0.09,-0.03))
+	arm(0 if lefty else 1,grip+d*(.015*visual_factor),Vector3(-.07 if lefty else .07,-.10,-.04))
+	arm(1 if lefty else 0,grip-d*(.120*visual_factor),Vector3(.075 if lefty else -.075,-.09,-.03))
 
 func release_point() -> Vector3:
 	return hands[0 if handedness == "L" else 1].global_position
@@ -646,3 +685,92 @@ func pose(mode: String, t: float) -> void:
 		arm(1, right, Vector3(0.06, -0.045, -0.025))
 	leg(0, left_foot, knee_bend)
 	leg(1, right_foot, knee_bend)
+	if is_instance_valid(mascot):
+		update_mascot_limbs()
+
+# The old gameplay root and hand transforms remain authoritative. Only the
+# visual rig is enlarged to match Web v323. No change to release_point().
+static func canonical_scale(player_role: String) -> float:
+	return 1.24 if player_role=="batter" else (1.34 if player_role in ["pitcher","runner"] else (1.0 if player_role=="catcher" else 1.22))
+
+func body_point(web_local: Vector3) -> Vector3:
+	return web_local*visual_factor-Vector3(0,.58,0)
+
+static func glint() -> StandardMaterial3D:
+	var m := surface(Color("#fffaf0"),.34).duplicate() as StandardMaterial3D
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m
+
+func set_mascot(kind: String) -> bool:
+	if mascot_kind==kind and (kind=="normal" or is_instance_valid(mascot)):
+		return true
+	if is_instance_valid(mascot):
+		mascot.free()
+		mascot = null
+	for part in mascot_paws+mascot_arms+mascot_feet:
+		if is_instance_valid(part):
+			part.free()
+	mascot_paws.clear()
+	mascot_arms.clear()
+	mascot_feet.clear()
+	for node in human_visibility:
+		if is_instance_valid(node):
+			node.visible = human_visibility[node]
+	human_visibility.clear()
+	mascot_kind = "normal"
+	if kind=="normal":
+		face(expression)
+		return true
+	var model := Mascots.instantiate(kind,role)
+	if model==null:
+		face(expression)
+		return false
+	# Hide human surfaces, not the gameplay rig. Equipment remains attached
+	# to the same hands and the native motion clock remains unchanged.
+	for child in torso.get_children():
+		if child==bat_root or child in hands:
+			continue
+		hide_human(child)
+	for child in get_children():
+		if child==torso or child==contact_shadow or child in feet:
+			continue
+		hide_human(child)
+	for hand in hands:
+		for child in hand.get_children():
+			if child!=glove:
+				hide_human(child)
+	for foot in feet:
+		for child in foot.get_children():
+			hide_human(child)
+	mascot = model
+	mascot_kind = kind
+	torso.add_child(mascot)
+	mascot.position = Vector3(0,-.58,0)
+	mascot.scale = Vector3.ONE*visual_factor
+	Mascots.apply_kit(mascot,jersey_material,helmet_material)
+	var fur := surface(Color("#fffefd"),.87)
+	for i in range(2):
+		var paw_size := Mascots.paw_size(kind)*visual_factor
+		mascot_paws.append(oval(hands[i],Vector3.ZERO,paw_size,fur))
+		mascot_arms.append(oval(torso,Vector3.ZERO,Vector3(.20,.24,.20)*visual_factor,fur))
+		mascot_feet.append(oval(feet[i],Vector3(0,.09,0),Vector3(.24,.19,.24)*visual_factor,fur))
+	update_mascot_limbs()
+	face(expression)
+	return true
+
+func hide_human(node: Node) -> void:
+	if node is Node3D:
+		human_visibility[node] = node.visible
+		node.hide()
+
+func update_mascot_limbs() -> void:
+	for i in range(2):
+		var side := -1.0 if i==0 else 1.0
+		var anchor := body_point(Vector3(side*.40,.65,.04))
+		var end := hands[i].position
+		var arm_mesh := mascot_arms[i]
+		arm_mesh.position = anchor.lerp(end,.5)
+		var delta := end-anchor
+		if delta.length_squared()>.00001:
+			arm_mesh.quaternion = Quaternion(Vector3.UP,delta.normalized())
+		arm_mesh.scale = Vector3(.18*visual_factor,maxf(.16,delta.length()+.13),.18*visual_factor)

@@ -16,7 +16,7 @@ pairs=root/"pairs"
 pairs.mkdir(exist_ok=True)
 report=["# 1-01 actual renderer comparison","",
         "Matched canvas dimensions and specified conditions; different existing kits and poses are retained.",
-        "Tokyo Dome daylight is intentionally reported as unsupported by the native baseline.",
+        "The native build uses generated Web venue geometry if present; compare source_geometry and lighting_effective in metadata.",
         "No automated aesthetic score: inspect the paired images.","",
         "| Case | Web / Android head width (batter) | Web / Android head height (batter) | Web / Android head center Y (batter) |",
         "|---|---:|---:|---:|"]

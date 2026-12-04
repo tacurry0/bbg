@@ -8,6 +8,13 @@ const Graphics = preload("res://visual/graphics_settings.gd")
 const PARK_OPEN = preload("res://assets/models/intercontinental.glb")
 const PARK_DOME = preload("res://assets/models/tokyo-dome.glb")
 const Crowd = preload("res://visual/crowd.gd")
+const Catalog = preload("res://visual/park_catalog.gd")
+const Weather = preload("res://visual/weather_layer.gd")
+var park_data: Dictionary = {}
+var effective_weather: int = 0
+var effective_lighting: int = 0
+var using_web_geometry: bool = false
+var weather_layer: Node3D
 var crowd_visual: Crowd
 var board_light: StandardMaterial3D
 var board_pulse: float = 0.0
@@ -81,17 +88,28 @@ func board_label(value: String, p: Vector3, pixel: float, color: Color) -> Label
 func make(options: Dictionary = {}) -> void:
 	graphics = Graphics.read() if options.is_empty() else options.duplicate()
 	var quality := int(graphics["quality"])
-	var park := int(graphics["park"])
-	var day: bool = int(graphics["lighting"]) == 1 and park != 2
-	venue_name = ["NIGHT PARK","INTERCONTINENTAL","TOKYO DOME STYLE"][park]
+	var requested_park := clampi(int(graphics["park"]),0,Catalog.PARKS.size()-1)
+	var park := mini(requested_park,2) if requested_park<=2 else 0
+	var indoor := Catalog.indoor(requested_park)
+	var day: bool = int(graphics["lighting"])==1
+	effective_lighting = int(graphics["lighting"])
+	effective_weather = 0 if indoor else clampi(int(graphics.get("weather",0)),0,2)
+	var overcast := effective_weather>0
+	park_data = Catalog.metadata(requested_park) if Catalog.available(requested_park) else {}
+	venue_name = str(Catalog.PARKS[requested_park][1])
 	var world := WorldEnvironment.new()
 	world.environment = Environment.new()
 	var env := world.environment
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#378bd5") if day else Color("#0b2043")
-	sky_mat.sky_horizon_color = Color("#d9ebf7") if day else Color("#4a6f9c")
+	sky_mat.sky_top_color = Color("#3476bd") if day else Color("#050c23")
+	sky_mat.sky_horizon_color = Color("#c5dff3") if day else Color("#253f62")
+	if overcast:
+		sky_mat.sky_top_color = Color("#74899f") if day else Color("#1c2d43")
+		sky_mat.sky_horizon_color = Color("#c4cdd5") if day else Color("#43576a")
+	if effective_weather==2:
+		sky_mat.sky_top_color = sky_mat.sky_top_color.darkened(.24)
 	sky_mat.ground_bottom_color = Color("#162d3a")
 	sky_mat.ground_horizon_color = Color("#607b87")
 	sky_mat.sun_angle_max = 0.0
@@ -99,7 +117,15 @@ func make(options: Dictionary = {}) -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#f3f5ff") if day else Color("#dce8ff")
-	env.ambient_light_energy = 0.50 if day else 0.55
+	env.ambient_light_energy = 0.62 if day else 0.49
+	if indoor:
+		env.ambient_light_energy = .68 if day else .56
+	elif overcast:
+		env.ambient_light_energy = .67 if day else .51
+	if effective_weather>0:
+		env.fog_enabled = true
+		env.fog_light_color = Color("#9aaebf") if day else Color("#33495f")
+		env.fog_density = .003 if effective_weather==2 else .0018
 	env.ambient_light_sky_contribution = 0.0
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	add_child(world)
@@ -107,7 +133,11 @@ func make(options: Dictionary = {}) -> void:
 	add_child(light)
 	light.rotation_degrees = Vector3(-62, -34, 0)
 	light.light_color = Color("#fff1de") if day else Color("#edf3ff")
-	light.light_energy = 0.79 if day else 0.66
+	light.light_energy = .92 if day else .86
+	if indoor:
+		light.light_energy = .85 if day else .96
+	elif overcast:
+		light.light_energy *= .68 if effective_weather==1 else .52
 	light.shadow_blur = 2.2
 	light.shadow_enabled = quality > 0
 	light.directional_shadow_max_distance = 90 if quality == 2 else 48
@@ -117,7 +147,25 @@ func make(options: Dictionary = {}) -> void:
 	add_child(fill)
 	fill.rotation_degrees = Vector3(-30, 155, 0)
 	fill.light_color = Color("#fff1df")
-	fill.light_energy = 0.23 if day else 0.30
+	fill.light_energy = .27 if day else .32
+	var rim := DirectionalLight3D.new()
+	add_child(rim)
+	rim.rotation_degrees = Vector3(-25,180,0)
+	rim.light_color = Color("#c5e5ff") if day else Color("#8eceff")
+	rim.light_energy = .22 if day else .30
+	if overcast:
+		rim.light_energy *= .65
+	if effective_weather==2:
+		weather_layer = Weather.new()
+		add_child(weather_layer)
+		weather_layer.make(quality)
+	if not park_data.is_empty() and make_web_venue(requested_park,quality):
+		using_web_geometry = true
+		set_process(false)
+		return
+	# The retained v0.17 venue is a local-development fallback when generated
+	# Web assets have not been built. It remains collision-aligned at 110m.
+	park_data = {}
 	# Subtle mowing stripes and a fine procedural blade texture, no external map.
 	var turf := box(Vector3(0, -0.20, 52), Vector3(208, 0.38, 160), GRASS)
 	var shader := Shader.new()
@@ -140,8 +188,13 @@ func make(options: Dictionary = {}) -> void:
 	}"""
 	var sm := ShaderMaterial.new()
 	sm.shader = shader
-	sm.set_shader_parameter("grass_dark",Color("#397346") if park != 2 else Color("#3f7153"))
-	sm.set_shader_parameter("grass_light",Color("#487f4d") if park != 2 else Color("#4b805c"))
+	var grass_dark := Color("#6e8f52") if park!=2 else Color("#6aae70")
+	var grass_light := Color("#849e60") if park!=2 else Color("#89c892")
+	if effective_weather==2:
+		grass_dark = grass_dark.darkened(.20)
+		grass_light = grass_light.darkened(.20)
+	sm.set_shader_parameter("grass_dark",grass_dark)
+	sm.set_shader_parameter("grass_light",grass_light)
 	turf.material_override = sm
 	# Diamond, base cutouts and track use the same scale as the rules.
 	var diamond := box(Vector3(0, 0.012, 19.4), Vector3(30.5, 0.025, 30.5), DIRT)
@@ -156,16 +209,16 @@ func make(options: Dictionary = {}) -> void:
 	box(Vector3(0, 0.184, 18.44), Vector3(0.61, 0.03, 0.15), Color("#fff5df"))
 	for p in [Vector3(-19.4, 0.10, 19.4), Vector3(0, 0.10, 38.8), Vector3(19.4, 0.10, 19.4)]:
 		disk(Vector3(p.x,0.046,p.z),1.7,0.026,DIRT).material_override = soil
-		var bag := box(p, Vector3(0.42, 0.13, 0.42), Color("#fff8e7"))
+		var bag := box(p, Vector3(.56,.11,.56), Color("#fff8e7"))
 		bag.rotation.y = PI / 4.0
 	home_plate()
 	for side in [-1, 1]:
 		bar(Vector3(0, 0.061, 0), Vector3(side * 77.78, 0.061, 77.78), 0.095, 0.012, Color("#fff4d5"))
-		var x := float(side)*1.23
-		for dx in [-0.55,0.55]:
-			bar(Vector3(x+dx,0.082,-1.45),Vector3(x+dx,0.082,0.85),0.042,0.012,Color("#fff4d5"))
-		for z in [-1.45,0.85]:
-			bar(Vector3(x-0.55,0.082,z),Vector3(x+0.55,0.082,z),0.042,0.012,Color("#fff4d5"))
+		var x := float(side)*1.40
+		for dx in [-.43,.43]:
+			bar(Vector3(x+dx,.082,-1.20),Vector3(x+dx,.082,.50),.042,.012,Color("#fff4d5"))
+		for z in [-1.20,.50]:
+			bar(Vector3(x-.43,.082,z),Vector3(x+.43,.082,z),.042,.012,Color("#fff4d5"))
 	# Outfield padding, warning track, seating decks, roof rim and concourse.
 	for i in range(40):
 		var a := lerpf(-PI / 4, PI / 4, float(i) / 40.0)
@@ -269,7 +322,8 @@ func dirt_surface() -> ShaderMaterial:
 	}"""
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
-	mat.set_shader_parameter("soil_color",Color("#976249") if int(graphics.get("park",0)) == 2 else Color("#a17554"))
+	var clay := Color("#d08d5a") if int(graphics.get("park",0))==2 else Color("#d18d6c")
+	mat.set_shader_parameter("soil_color",clay.darkened(.26) if effective_weather==2 else clay)
 	return mat
 
 func update_board(score: String, detail: String = "NIGHTBALL  /  2.0") -> void:
@@ -462,3 +516,86 @@ func add_dome_roof() -> void:
 func roof_point(r: float, angle: float) -> Vector3:
 	return Vector3(sin(angle)*132.0*r,34.0+25.0*sqrt(maxf(0,1.0-r*r)),48.0+cos(angle)*132.0*r)
 
+
+func map_point(point: Vector3) -> Vector3:
+	return Catalog.map_point(point,park_data) if using_web_geometry else point
+
+func set_crowd_colors(home: Color,away: Color) -> void:
+	if is_instance_valid(crowd_visual):
+		crowd_visual.set_team_colors(home,away)
+
+func make_web_venue(index: int,quality: int) -> bool:
+	var packed := load(Catalog.path(index)) as PackedScene
+	if packed==null:
+		return false
+	venue_model = packed.instantiate() as Node3D
+	if venue_model==null:
+		return false
+	venue_model.name = "WebV323Venue"
+	add_child(venue_model)
+	var bounds := AABB()
+	var found_vision := false
+	var vision_area := 0.0
+	for part in MascotMeshes.meshes(venue_model):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var label := str(part.name).to_lower()
+		if label.begins_with("vision"):
+			var candidate := part.global_transform*part.get_aabb()
+			var area := candidate.size.x*candidate.size.y
+			if area>vision_area and candidate.size.z<8.0 and candidate.size.y>1.0:
+				vision_area = area
+				bounds = candidate
+				found_vision = true
+		apply_venue_surface(part)
+	var b: Array = park_data.get("board",[0,16,135,36,12])
+	var center := Vector3(float(b[0]),float(b[1]),float(b[2])-1.0)
+	var width := float(b[3])
+	var height := float(b[4])
+	if found_vision:
+		center = bounds.get_center()
+		center.z = bounds.position.z-.14
+		width = bounds.size.x
+		height = bounds.size.y
+	# Compact live-score inset on the exported board; source architectural
+	# artwork and venue-specific screen frame remain visible.
+	var w := clampf(width*.52,8.0,24.0)
+	var h := clampf(height*.30,2.2,4.5)
+	var score_panel := box(center+Vector3(0,-height*.12,-.18),Vector3(w,h,.13),Color("#071d29"),.11)
+	score_panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	board = board_label("PLAY BALL",center+Vector3(0,-height*.12+h*.13,-.30),h/120.0,Color("#f6f5d9"))
+	detail_board = board_label("NIGHTBALL",center+Vector3(0,-height*.12-h*.26,-.30),h/210.0,Color("#a9d9e6"))
+	board_light = score_panel.material_override.duplicate() as StandardMaterial3D
+	board_light.emission_enabled = true
+	board_light.emission = Color("#214e61")
+	board_light.emission_energy_multiplier = .22
+	score_panel.material_override = board_light
+	crowd_visual = Crowd.new()
+	add_child(crowd_visual)
+	var seats: Array = park_data.get("seats",[])
+	if not seats.is_empty():
+		crowd_visual.make_from_seats(seats,quality)
+	else:
+		crowd_visual.make(quality)
+	crowd_count = crowd_visual.count
+	return true
+
+const MascotMeshes = preload("res://visual/mascot_model.gd")
+
+func apply_venue_surface(part: MeshInstance3D) -> void:
+	if effective_weather!=2:
+		return
+	var kind := str(part.name).to_lower()
+	for i in range(part.mesh.get_surface_count()):
+		var source := part.get_active_material(i) as StandardMaterial3D
+		if source==null:
+			continue
+		var label := kind+" "+str(source.resource_name).to_lower()
+		if not ("turf" in label or "grass" in label or "clay" in label or "soil" in label or "track" in label):
+			continue
+		var key := "wet:"+str(source.get_instance_id())
+		if not materials.has(key):
+			var wet := source.duplicate() as StandardMaterial3D
+			wet.albedo_color = wet.albedo_color.darkened(.22)
+			wet.roughness = .48
+			materials[key] = wet
+		part.set_surface_override_material(i,materials[key])

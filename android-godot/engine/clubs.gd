@@ -13,4 +13,4 @@ static func valid(id: int) -> bool:
 
 static func kit(id: int, home: bool) -> Dictionary:
 	var row: Array = CLUBS[clampi(id,0,CLUBS.size()-1)]
-	return {"name":row[0],"short":row[1],"mark":row[2],"cap":Color(row[3]),"shirt":Color(row[4]) if home else Color(row[3]),"trim":Color(row[5]),"pattern":row[6],"letters":Color(row[3]) if home else Color.WHITE}
+	return {"name":row[0],"short":row[1],"mark":row[2],"cap":Color(row[3]),"shirt":Color(row[4]) if home else Color(row[3]),"pants":Color("#f4f1e7") if home else Color("#dfdfdf"),"trim":Color(row[5]),"pattern":row[6],"letters":Color(row[3]) if home else Color.WHITE}

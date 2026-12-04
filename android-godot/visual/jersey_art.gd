@@ -159,20 +159,21 @@ static func texture(kit: Dictionary,no: int) -> Texture2D:
 		if y < 20 or y > 226:
 			var shade := 0.04*(1.0-float(mini(y,255-y))/29.0)
 			rect(image,0,y,512,1,shirt.darkened(maxf(0.0,shade)))
-	if kit.get("pattern") == "stripe":
+	if kit.get("pattern") in ["stripe","pinstripe"]:
 		for x in range(0,512,16):
 			rect(image,x,0,2,256,shirt.darkened(0.19))
 	for x in [124,380]:
 		rect(image,x,0,4,256,shirt.darkened(0.10))
-	rect(image,0,245,512,11,trim)
-	rect(image,0,241,512,2,outline)
+	rect(image,0,0,512,10,trim)
+	rect(image,0,10,512,2,outline)
+	rect(image,0,247,512,9,shirt.darkened(.05))
 	rect(image,248,0,2,241,trim.darkened(0.12))
 	rect(image,262,0,2,241,trim.darkened(0.12))
 	rect(image,252,0,8,245,shirt.darkened(0.18))
 	rect(image,254,0,4,245,shirt)
 	for y in range(18,242,34):
 		rect(image,254,y,5,5,shirt.lightened(0.42))
-	var word := word_art(str(kit["short"]).to_upper(),letters,outline)
+	var word := word_art(str(kit.get("wordmark",kit["short"])).to_upper(),letters,outline)
 	if not word.is_empty():
 		image.blend_rect(word,Rect2i(Vector2i.ZERO,word.get_size()),Vector2i(256-word.get_width()/2,61))
 	else:

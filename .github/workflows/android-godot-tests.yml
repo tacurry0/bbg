@@ -12,7 +12,44 @@ concurrency:
   group: nightball-android-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  generate-web-visuals:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [mascots, parks-0, parks-1, parks-2, parks-3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: android-godot
+          persist-credentials: false
+      - name: Checkout pinned Web v323 visual source
+        uses: actions/checkout@v4
+        with:
+          ref: '496de56e013247e0a0bbe33febdc9d37eab91d0f'
+          path: web-baseline
+          sparse-checkout: source/NIGHTBALL-v56/dist
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install offline asset export tools
+        working-directory: android-godot/tools
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1 three@0.170.0
+          npx playwright install chromium
+      - name: Export source meshes, materials, artwork and seat metadata
+        run: node android-godot/tools/export_web_visuals.mjs web-baseline/source/NIGHTBALL-v56/dist android-godot/assets/generated ${{ matrix.part }}
+      - name: Upload native visual assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightball-generated-${{ matrix.part }}
+          path: android-godot/assets/generated/
+          if-no-files-found: error
+          retention-days: 30
   test-and-build:
+    needs: generate-web-visuals
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -20,6 +57,12 @@ jobs:
         with:
           sparse-checkout: android-godot
           persist-credentials: false
+      - name: Merge generated native resources
+        uses: actions/download-artifact@v4
+        with:
+          pattern: nightball-generated-*
+          path: android-godot/assets/generated
+          merge-multiple: true
       - name: Install Godot 4.6
         run: |
           curl --fail --location --retry 3 --output /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.6-stable/Godot_v4.6-stable_linux.x86_64.zip
@@ -32,15 +75,15 @@ jobs:
         run: |
           set -euo pipefail
           export XDG_DATA_HOME="$(mktemp -d)"
+          export NIGHTBALL_REQUIRE_WEB_VISUALS=1
           /tmp/godot/godot --headless --path android-godot --editor --import --quit 2>&1 | tee /tmp/godot-import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/godot-import.log; then exit 1; fi
-          for test in ball_sim_test match_state_test scene_smoke_test progression_test; do
+          for test in ball_sim_test match_state_test scene_smoke_test progression_test graphics_parity_test; do
             timeout 120 /tmp/godot/godot --headless --path android-godot --script "res://tests/${test}.gd" 2>&1 | tee "/tmp/${test}.log"
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' "/tmp/${test}.log"; then exit 1; fi
             grep -q 'PASS' "/tmp/${test}.log"
           done
       - name: Render real GL preview images
-        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -48,14 +91,14 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y fonts-noto-cjk
           fi
-          timeout 180 xvfb-run -a -s "-screen 0 900x1400x24" env LIBGL_ALWAYS_SOFTWARE=1 /tmp/godot/godot --path android-godot --audio-driver Dummy --rendering-method gl_compatibility --resolution 540x960 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/godot-preview.log
+          timeout 420 xvfb-run -a -s "-screen 0 900x1400x24" env LIBGL_ALWAYS_SOFTWARE=1 /tmp/godot/godot --path android-godot --audio-driver Dummy --rendering-method gl_compatibility --resolution 540x960 --script res://tests/visual_capture.gd 2>&1 | tee /tmp/godot-preview.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:' /tmp/godot-preview.log; then exit 1; fi
           grep -q 'NIGHTBALL screenshots: PASS' /tmp/godot-preview.log
       - name: Upload visual previews
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: NIGHTBALL-0.17.0-visual-previews
+          name: NIGHTBALL-0.18.0-visual-previews
           path: /tmp/nightball-preview/*.png
           if-no-files-found: ignore
           retention-days: 30

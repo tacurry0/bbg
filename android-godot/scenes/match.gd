@@ -447,7 +447,7 @@ func reset_field() -> void:
 		throw_choice = -1
 	field.configure_tactics(0 if batting() else defense_shift,state.bases,speeds,batting() and manual_run,-1 if batting() or auto_defense else throw_choice,state.outs,tag_mode if batting() else 0)
 	for i in range(fielders.size()):
-		fielders[i].position = field.positions[i] + Vector3.UP * (0.16 if i == 0 else 0.0)
+		fielders[i].position = stadium.map_point(field.positions[i])+Vector3.UP*(.16 if i==0 else 0.0)
 		fielders[i].rotation = Vector3(0, PI, 0)
 		(fielders[i] as Athlete).pose("ready", 0.0)
 		(fielders[i] as Athlete).set_kit(Clubs.kit(state.clubs[1-state.half],state.half == 0))
@@ -469,6 +469,13 @@ func reset_field() -> void:
 	(batter_model as Athlete).set_player_identity(int(active_batter["no"]),str(active_batter["hand"]))
 	(runner_model as Athlete).set_player_identity(int(active_batter["no"]))
 	catcher.set_kit(Clubs.kit(state.clubs[1-state.half],state.half == 0))
+	stadium.set_crowd_colors(Clubs.kit(state.clubs[1],true)["cap"],Clubs.kit(state.clubs[0],false)["cap"])
+	var appearance := int(graphics_options.get("mascot",0))
+	if appearance>0:
+		for actor in fielders:
+			(actor as Athlete).set_mascot(GraphicsSettings.mascot_kind(appearance,(actor as Athlete).player_no))
+		for actor in [batter_model,catcher,runner_model]:
+			(actor as Athlete).set_mascot(GraphicsSettings.mascot_kind(appearance,(actor as Athlete).player_no))
 	(runner_model as Athlete).set_kit(Clubs.kit(state.clubs[state.half],state.half == 1))
 	runner_model.visible = false
 	base_snapshot = state.bases.duplicate()
@@ -921,12 +928,12 @@ func primary_action() -> void:
 func update_runners(dt: float) -> void:
 	for i in range(fielders.size()):
 		var model := fielders[i] as Athlete
-		var target := field.positions[i]+Vector3.UP*(0.16 if i==0 else 0.0)
+		var target := stadium.map_point(field.positions[i])+Vector3.UP*(.16 if i==0 else 0.0)
 		var direction := target-model.position
-		var to_ball := sim.position-model.position
+		var to_ball := stadium.map_point(sim.position)-model.position
 		var running := direction.length_squared()>0.0001
 		if i==field.holder and field.possession:
-			var to_base := field.throw_target-model.position
+			var to_base := stadium.map_point(field.throw_target)-model.position
 			if Vector2(to_base.x,to_base.z).length_squared()>0.01:
 				model.rotation.y = lerp_angle(model.rotation.y,atan2(to_base.x,to_base.z),1.0-exp(-dt*22.0))
 			if field.self_cover:
@@ -1025,10 +1032,10 @@ func _physics_process(delta: float) -> void:
 		update_runners(delta)
 		if had_possession!=field.possession or field.manual_running:
 			refresh_tactics()
-		var p: Vector3 = field.throw_pos if field.possession else render_ball_position()
+		var p: Vector3 = stadium.map_point(field.throw_pos) if field.possession else render_ball_position()
 		ball.position = p
 		var point := Vector3(p.x, maxf(0.5, p.y), p.z)
-		follow_camera(point,delta,field.throw_target if field.possession else Vector3.INF)
+		follow_camera(point,delta,stadium.map_point(field.throw_target) if field.possession else Vector3.INF)
 		if not outcome.is_empty():
 			if outcome in ["OUT","DOUBLE_PLAY","FORCE_OUT","TAG_DOUBLE","SF"]:
 				audio.cue("mitt")

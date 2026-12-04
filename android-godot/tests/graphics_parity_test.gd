@@ -1,0 +1,64 @@
+extends SceneTree
+const Catalog = preload("res://visual/park_catalog.gd")
+const Mascots = preload("res://visual/mascot_model.gd")
+const Graphics = preload("res://visual/graphics_settings.gd")
+const Athlete = preload("res://visual/athlete.gd")
+const Stadium = preload("res://visual/stadium.gd")
+const Sim = preload("res://engine/ball_sim.gd")
+var failed := false
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func check(ok: bool,msg: String) -> void:
+	if not ok:
+		failed = true
+		push_error(msg)
+
+func run() -> void:
+	check(Catalog.id(1)=="night" and Catalog.id(2)=="tokyo-dome","legacy park indexes preserved")
+	check(Sim.WALL_DISTANCE==110.0 and Sim.WALL_HEIGHT==3.8,"physics remains v0.17.0")
+	var required := OS.get_environment("NIGHTBALL_REQUIRE_WEB_VISUALS")=="1"
+	for i in range(1,Catalog.PARKS.size()):
+		var data := Catalog.metadata(i)
+		if data.is_empty():
+			check(not required,"missing source park "+Catalog.id(i))
+			continue
+		check(Catalog.available(i),"source GLB exists "+Catalog.id(i))
+		check(data["heights"].size()==97 and int(data["meshCount"])>7,"source metadata "+Catalog.id(i))
+		var center := Catalog.map_point(Vector3(0,3.8,110),data)
+		check(absf(center.z-float(data["radii"][48]))<.01 and absf(center.y-float(data["heights"][48]))<.01,"visual center-field fence mapping "+Catalog.id(i))
+		check(Catalog.map_point(Sim.RELEASE,data).is_equal_approx(Sim.RELEASE),"release coordinate unaffected "+Catalog.id(i))
+	for role in ["pitcher","batter"]:
+		var actor := Athlete.new()
+		root.add_child(actor)
+		actor.build(Color("#2765a6"),role,18)
+		actor.scale = Vector3.ONE*Athlete.canonical_scale(role)
+		check(actor.head.global_position.y>2.5,"web head center height "+role)
+		if role=="pitcher":
+			actor.pose("throw",0.0)
+		var old := actor.release_point()
+		for kind in Mascots.KINDS:
+			if not ResourceLoader.exists(Mascots.model_path(kind,role),"PackedScene"):
+				check(not required,"missing mascot "+kind+" "+role)
+				continue
+			check(actor.set_mascot(kind),"source model "+kind)
+			check(is_instance_valid(actor.mascot) and not actor.head.visible and actor.mascot_arms.size()==2,"native mascot rig "+kind)
+			check(actor.release_point().distance_to(old)<.001,"mascot does not change hand anchor "+kind)
+			actor.face("happy")
+			actor.blink(3.99)
+			check(actor.set_mascot("normal") and actor.head.visible,"human rig restored "+kind)
+		actor.free()
+	for spec in [[1,0,2],[2,1,2],[Catalog.PARKS.size()-4,1,0]]:
+		if not Catalog.available(spec[0]):
+			continue
+		var stadium := Stadium.new()
+		root.add_child(stadium)
+		stadium.make({"park":spec[0],"lighting":spec[1],"quality":0,"weather":spec[2],"fps":60})
+		check(stadium.using_web_geometry and stadium.crowd_count>0,"source geometry and crowd "+Catalog.id(spec[0]))
+		check(stadium.effective_lighting==int(spec[1]),"lighting request honored")
+		check(stadium.effective_weather==(0 if Catalog.indoor(spec[0]) else int(spec[2])),"indoor weather suppression")
+		check(is_instance_valid(stadium.weather_layer)==(stadium.effective_weather==2),"rain presentation")
+		stadium.free()
+	print("NIGHTBALL graphics parity: ","FAIL" if failed else "PASS")
+	quit(1 if failed else 0)

@@ -147,7 +147,10 @@ func player(pos: Vector3, color: Color, role: String = "fielder", number: int = 
 	n.visual_quality = int(graphics_options["quality"])
 	n.build(color,role,number)
 	# Match the Web silhouette without changing base distances or the rule engine.
-	n.scale = Vector3.ONE*(1.24 if role == "batter" else (1.34 if role == "pitcher" or role == "runner" else (1.0 if role == "catcher" else 1.22)))
+	n.scale = Vector3.ONE*Athlete.canonical_scale(role)
+	var appearance := int(graphics_options.get("mascot",0))
+	if appearance>0:
+		n.set_mascot(GraphicsSettings.mascot_kind(appearance,number))
 	return n
 
 func build_field() -> void:
@@ -165,12 +168,12 @@ func build_field() -> void:
 	catcher.pose("catch", 0.0)
 	var jersey_no := 3
 	for p in [Vector3(-18, 0, 26), Vector3(18, 0, 26), Vector3(-9, 0, 35), Vector3(9, 0, 35), Vector3(-42, 0, 72), Vector3(0, 0, 86), Vector3(42, 0, 72)]:
-		var f := player(p, Color("#2765a6"), "fielder", jersey_no)
+		var f := player(stadium.map_point(p), Color("#2765a6"), "fielder", jersey_no)
 		jersey_no += 1
 		f.rotation.y = PI
 		fielders.append(f)
-	ball = sphere(self, BallSim.RELEASE, BallSim.RADIUS, Color("#fff8e8"))
-	BallMark.add_to(ball, BallSim.RADIUS)
+	ball = sphere(self, BallSim.RELEASE,.078,Color("#fff8e8"))
+	BallMark.add_to(ball,.078)
 	var bm := ball.material_override as StandardMaterial3D
 	bm.emission_enabled = true
 	bm.emission = Color("#fff8e8")
@@ -193,7 +196,7 @@ func build_field() -> void:
 	add_child(camera)
 	camera.current = true
 	camera.fov = 43.0
-	camera.far = 300.0
+	camera.far = 750.0
 	reset_camera()
 	audio = BallparkAudio.new()
 	add_child(audio)
@@ -207,7 +210,7 @@ func frame_batter() -> void:
 	actor.show()
 	var lefty := actor.handedness == "L"
 	actor.scale = Vector3.ONE*1.24*fit
-	actor.position.x = (-1.16 if lefty else 1.16)*fit
+	actor.position.x = (-1.24 if lefty else 1.24)*fit
 	actor.rotation.y = 0.65 if lefty else -0.65
 	actor.pose("ready",0.0)
 
@@ -315,7 +318,7 @@ func render_ball_position() -> Vector3:
 		return PlateView.pitch_ball(sim.position)
 	if sim.phase == "hit" and sim.flight_time < 0.12:
 		return PlateView.pitch_ball(sim.position).lerp(sim.position,smoothstep(0.0,0.12,sim.flight_time))
-	return sim.position
+	return stadium.map_point(sim.position) if is_instance_valid(stadium) else sim.position
 
 func update_overlay(live_hit: bool) -> void:
 	if not is_instance_valid(overlay):
@@ -713,8 +716,9 @@ func _physics_process(delta: float) -> void:
 	aim_pad.set_observed(Vector2(sim.position.x, sim.position.y), sim.phase == "pitch" and sim.position.z < 6.0)
 	ball.position = render_ball_position()
 	if sim.phase == "hit" or previous == "hit":
-		var point := Vector3(sim.position.x, maxf(0.5, sim.position.y), sim.position.z)
-		follow_camera(point, delta)
+		var point := ball.position
+		point.y = maxf(.5,point.y)
+		follow_camera(point,delta)
 	if sim.phase == "done" and not practice_result_seen:
 		practice_result_seen = true
 		cancel_inputs()

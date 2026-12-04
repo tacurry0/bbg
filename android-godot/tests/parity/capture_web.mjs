@@ -62,7 +62,9 @@ try {
         });
         game.half=c.role==='batting'?'top':'bottom';
         const side=game.side,def=side==='home'?'away':'home';
+        game.battingIndex[side]=0;
         game.lineups[side][0]={...game.lineups[side][0],no:spec.batter_no,hand:c.hand};
+        // Renderer stylePlayer caches appearance; explicitly force the agreed visual identity after each draw.
         game.pitchingStaff[def]=game.pitchingStaff[def].slice();
         game.pitchingStaff[def][0]={...game.pitchingStaff[def][0],no:spec.pitcher_no,hand:'R'};
         game.setPhase('aim');
@@ -75,6 +77,8 @@ try {
         // One repeated draw, no time progression. Park and model loads must finish first.
         await new Promise(requestAnimationFrame);
         r.render(game,0);
+        r.stylePlayer(r.batter,side,spec.batter_no,game.teams[side]);
+        r.stylePlayer(r.pitcher,def,spec.pitcher_no,game.teams[def]);
         if(c.view!=='play'){
           const actor=c.view==='batter'?r.batter:r.pitcher;
           const origin=actor.root.getWorldPosition(new T.Vector3());

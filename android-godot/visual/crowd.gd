@@ -1,6 +1,10 @@
 extends Node3D
 ## Decorative crowd only. Batched bodies/heads; no node or physics body per fan.
 var count: int = 0
+var body_batch: MultiMeshInstance3D
+var body_positions: Array[Vector3] = []
+var body_colors: Array[Color] = []
+var color_key: String = ""
 var flags: MultiMesh
 var flag_origins: Array[Vector3] = []
 var flag_tints: Array[Color] = []
@@ -68,7 +72,9 @@ func make(quality: int) -> void:
 	capsule.height = 0.72
 	capsule.radial_segments = 6 if quality<2 else 8
 	capsule.rings = 2 if quality<2 else 3
-	batch(capsule,positions,scales,colors,"FanBodies")
+	body_positions = positions
+	body_colors = colors
+	body_batch = batch(capsule,positions,scales,colors,"FanBodies")
 	if quality>0:
 		var head := SphereMesh.new()
 		head.radius = 0.17
@@ -126,3 +132,70 @@ func _process(delta: float) -> void:
 	if cheer_time<=0.0:
 		update_flags(0.0)
 		set_process(false)
+
+func make_from_seats(seats: Array,quality: int) -> void:
+	var limit := int([1400,4200,8500][clampi(quality,0,2)])
+	var step := maxi(1,ceili(float(seats.size())/float(limit)))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 323
+	var positions: Array[Vector3] = []
+	var scales: Array[Vector3] = []
+	var colors: Array[Color] = []
+	var heads: Array[Vector3] = []
+	var head_scales: Array[Vector3] = []
+	var skins: Array[Color] = []
+	for i in range(0,seats.size(),step):
+		var seat: Array = seats[i]
+		if seat.size()!=3:
+			continue
+		var point := Vector3(float(seat[0]),float(seat[1])+.22,float(seat[2]))
+		if point.is_finite():
+			add_fan(point,rng,positions,scales,colors,heads,head_scales,skins)
+	count = positions.size()
+	if count==0:
+		make(quality)
+		return
+	var capsule := CapsuleMesh.new()
+	capsule.radius = .25
+	capsule.height = .72
+	capsule.radial_segments = 6 if quality<2 else 8
+	capsule.rings = 2 if quality<2 else 3
+	body_positions = positions
+	body_colors = colors
+	body_batch = batch(capsule,positions,scales,colors,"WebSeatBodies")
+	if quality>0:
+		var head := SphereMesh.new()
+		head.radius = .17
+		head.height = .34
+		head.radial_segments = 6
+		head.rings = 3
+		batch(head,heads,head_scales,skins,"WebSeatHeads")
+		var flag_mesh := BoxMesh.new()
+		flag_mesh.size = Vector3(1.40,.72,.035)
+		var flag_scales: Array[Vector3] = []
+		var flag_count := mini(count,8 if quality==1 else 14)
+		for i in range(flag_count):
+			var point := positions[mini(count-1,floori((float(i)+.5)*count/flag_count))]
+			flag_origins.append(point+Vector3.UP*.9)
+			flag_tints.append(colors[mini(count-1,floori((float(i)+.5)*count/flag_count))])
+			flag_scales.append(Vector3.ONE)
+		flags = batch(flag_mesh,flag_origins,flag_scales,flag_tints,"WebSeatFlags").multimesh
+		update_flags(0.0)
+	set_process(false)
+
+func set_team_colors(home: Color,away: Color) -> void:
+	if not is_instance_valid(body_batch):
+		return
+	var key := str(home)+":"+str(away)
+	if key==color_key:
+		return
+	color_key = key
+	for i in range(body_positions.size()):
+		var side := home if body_positions[i].x<0 else away
+		var tint := body_colors[i]
+		if i%5!=0:
+			tint = side.lerp(Color.WHITE,.18+float(i%4)*.09)
+		body_batch.multimesh.set_instance_color(i,tint)
+	if flags!=null:
+		for i in range(flag_origins.size()):
+			flags.set_instance_color(i,home if flag_origins[i].x<0 else away)

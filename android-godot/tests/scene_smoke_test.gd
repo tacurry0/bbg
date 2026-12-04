@@ -75,7 +75,7 @@ func run() -> void:
 		var venue := Stadium.new()
 		root.add_child(venue)
 		venue.make({"park":park,"quality":0,"lighting":0,"fps":60})
-		check(is_instance_valid(venue.venue_model) and venue.crowd_count == 1200,"ported venue + low quality crowd")
+		check(is_instance_valid(venue.venue_model) and venue.crowd_count>0 and venue.crowd_count<=1400,"ported venue + low quality crowd")
 		venue.free()
 	var g := Gesture.new()
 	check(g.begin(1) and not g.begin(2), "one finger owns direct aim")
@@ -118,8 +118,8 @@ func run() -> void:
 			check(scene.sim.position.distance_to(scene.pitcher.release_point()) < 0.001, "pitch uses visual hand release")
 			check(is_instance_valid(scene.batter_model.bat_root) and scene.batter_model.jersey.size() > 0,"ported uniform and chibi bat")
 			check(scene.batter_model.jersey_material.albedo_texture != null and not scene.batter_model.number.visible,"jersey number is painted into UV texture")
-			check(scene.batter_model.hands[0].position.distance_to(scene.batter_model.hands[1].position) < 0.18, "two-handed grip")
-			check(scene.batter_model.head.position.y > 0.85, "chibi head proportions")
+			check(scene.batter_model.hands[0].position.distance_to(scene.batter_model.hands[1].position) < 0.25, "two-handed grip")
+			check(scene.batter_model.head.position.y > 1.45, "chibi head proportions")
 			check(scene.batter_model.elbows.size()==2 and scene.batter_model.knees.size()==2,"rounded connected joints")
 			check(is_instance_valid(scene.batter_model.helmet_shell) and is_instance_valid(scene.batter_model.visor_mesh), "classic headgear")
 			check(is_instance_valid(scene.batter_model.smile) and is_instance_valid(scene.batter_model.contact_shadow), "face and contact shadow")
@@ -139,8 +139,8 @@ func run() -> void:
 			var follow_grip: Vector3 = scene.batter_model.bat_root.position
 			scene.batter_model.pose("swing",2.0)
 			var recovery_grip: Vector3 = scene.batter_model.bat_root.position
-			check(follow_grip.distance_to(recovery_grip)>0.1 and recovery_grip.distance_to(Vector3(-0.29,0.42,0.37))<0.001,"swing follows through and recovers")
-			check(scene.batter_model.hands[0].position.distance_to(scene.batter_model.hands[1].position)<0.18,"two-handed grip through recovery")
+			check(follow_grip.distance_to(recovery_grip)>0.1 and recovery_grip.distance_to(Vector3(-.29,.69,.37))<.001,"swing follows through and recovers")
+			check(scene.batter_model.hands[0].position.distance_to(scene.batter_model.hands[1].position)<.25,"two-handed grip through recovery")
 			scene.batter_model.pose("ready",0.0)
 			# Drive a full contact and result through actual scene callbacks.
 			scene.set_physics_process(false)
