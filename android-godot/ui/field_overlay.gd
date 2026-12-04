@@ -39,23 +39,42 @@ func _draw() -> void:
 	var a := project(Vector3(-0.216, 0.50, 0))
 	var b := project(Vector3(0.216, 1.38, 0))
 	var rect := Rect2(Vector2(minf(a.x,b.x),minf(a.y,b.y)),Vector2(absf(a.x-b.x),absf(a.y-b.y)))
-	draw_rect(rect, Color(0.66,0.88,1.0,0.08))
-	draw_rect(rect, Color(0.85,0.96,1.0,0.88), false, 2.0)
+	draw_rect(rect, Color(0.80,0.93,1.0,0.045))
+	draw_rect(rect, Color(1,1,1,0.36), false, 1.5)
+	for corner in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)]:
+		var pt: Vector2 = rect.position + corner * rect.size
+		var d: Vector2 = Vector2.ONE - corner * 2.0
+		draw_polyline(PackedVector2Array([pt+Vector2(d.x*12,0),pt,pt+Vector2(0,d.y*12)]),Color.WHITE,3,true)
 	for i in [1,2]:
 		var x := rect.position.x + rect.size.x * float(i) / 3.0
 		var y := rect.position.y + rect.size.y * float(i) / 3.0
 		draw_line(Vector2(x,rect.position.y), Vector2(x,rect.end.y), Color(0.9,0.96,1.0,0.23), 1, true)
 		draw_line(Vector2(rect.position.x,y),Vector2(rect.end.x,y),Color(0.9,0.96,1.0,0.23),1,true)
 	var center := project(Vector3(aim.x,aim.y,0))
-	var color := Color("#ffce74") if strong or pitching else Color("#c8ff8c")
-	var rx := absf(project(Vector3(aim.x + (0.20 if strong else 0.30),aim.y,0)).x - center.x)
-	var radius := clampf(rx, 12, 66)
-	draw_circle(center,radius,Color(color.r,color.g,color.b,0.11))
-	draw_arc(center,radius,0,TAU,48,Color("#142631"),5,true)
-	draw_arc(center,radius,0,TAU,48,color,2.5,true)
+	var color := Color("#ffce96") if pitching else (Color("#ff9233") if strong else Color("#ffec47"))
+	var tolerance := 0.20 if strong else 0.30
+	var rx := maxf(11.0,absf(project(Vector3(aim.x+tolerance,aim.y,0)).x-center.x))
+	var ry := maxf(10.0,absf(project(Vector3(aim.x,aim.y+tolerance,0)).y-center.y))
+	if pitching:
+		rx = 20.0
+		ry = 20.0
+	# Match the original yellow/orange cursor and white center ticks.
+	var points := PackedVector2Array()
+	for i in range(64):
+		var t := float(i)*TAU/64.0
+		points.append(center+Vector2(cos(t)*rx,sin(t)*ry))
+	draw_colored_polygon(points,Color(color.r,color.g,color.b,0.08))
+	points.append(points[0])
+	draw_polyline(points,Color("#18212c"),4.0,true)
+	draw_polyline(points,color,2.8,true)
+	if not pitching:
+		var inner := PackedVector2Array()
+		for point in points:
+			inner.append(center+(point-center)*0.42)
+		draw_polyline(inner,Color(1,0.95,0.73,0.78),1.8,true)
 	for i in range(4):
 		var axis := Vector2.RIGHT.rotated(float(i)*PI/2)
-		draw_line(center+axis*radius*0.56,center+axis*radius*1.14,color,2.5,true)
+		draw_line(center+axis*4,center+axis*11,Color.WHITE,2.2,true)
 	if show_ball and not camera.is_position_behind(observed):
 		var bp := project(observed)
 		draw_arc(bp,9.0,0,TAU,24,Color(1,1,0.91,0.72),2,true)

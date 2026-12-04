@@ -11,12 +11,29 @@ const ReplayTape = preload("res://visual/replay_tape.gd")
 const BallMark = preload("res://visual/ball_mark.gd")
 const ControlSettings = preload("res://engine/control_settings.gd")
 const FieldGesture = preload("res://ui/field_gesture.gd")
+const BroadcastStyle = preload("res://ui/broadcast_style.gd")
+const PitchWheel = preload("res://ui/pitch_wheel.gd")
+var hud_root: Control
+var score_body: VBoxContainer
+var pitcher_body: VBoxContainer
+var batter_body: VBoxContainer
+var batter_name: Label
+var pitcher_name: Label
+var pitcher_detail: Label
+var batter_detail: Label
+var speed_value: Label
+var pitch_caption: Label
+var pad_toggle: Button
+var pad_open: bool = false
+var batting_actions: VBoxContainer
+var left_handed: bool = false
+var block_controls: Array[Control] = []
 var control_options := ControlSettings.read()
 var gesture := FieldGesture.new()
 var top_panel: PanelContainer
 var bottom_panel: PanelContainer
 var action_deck: HBoxContainer
-var pitch_grid: GridContainer
+var pitch_grid: PitchWheel
 var pitch_keys: Array[Button] = []
 var instruction: Label
 var pause_button: Button
@@ -170,8 +187,8 @@ func build_field() -> void:
 	add_child(audio)
 
 func reset_camera() -> void:
-	camera.position = Vector3(0.26, 1.70, -5.65)
-	camera.look_at(Vector3(0.12, 1.14, 8.5))
+	camera.position = Vector3(0.18, 3.6, -8.8)
+	camera.look_at(Vector3(0.0, 1.05, 18.4))
 	camera.fov = 49.0
 	follow_ready = false
 	if is_instance_valid(catcher):
@@ -202,7 +219,7 @@ func flash(value: String, accent: bool = false) -> void:
 	if banner_tween != null and banner_tween.is_valid():
 		banner_tween.kill()
 	event_banner.text = value
-	event_banner.modulate = Color("#c5ff94") if accent else Color.WHITE
+	event_banner.modulate = BroadcastStyle.YELLOW if accent else Color.WHITE
 	event_banner.show()
 	banner_tween = create_tween()
 	banner_tween.tween_interval(0.75)
@@ -281,11 +298,14 @@ func follow_camera(point: Vector3, dt: float) -> void:
 		follow = point
 		follow_ready = true
 	follow = follow.lerp(point, 1.0 - exp(-dt * 8.0))
-	var target := Vector3(follow.x, maxf(follow.y, 0.5), follow.z)
-	var desired := target + Vector3(0, 8.8 + clampf(target.y * 0.20, 0, 7), -15.5)
+	var target := Vector3(follow.x, maxf(follow.y * 0.70, 0.7), follow.z)
+	var elevation := clampf(13.0 + maxf(0.0, follow.z) * 0.15 + follow.y * 0.45, 13.0, 43.0)
+	# Broadcast-style higher field framing leaves the landing area and nearby
+	# defenders visible instead of zooming tightly onto the ball.
+	var desired := Vector3(follow.x * 0.91, elevation + target.y * 0.35, follow.z - elevation * 0.90)
 	camera.position = camera.position.lerp(desired, 1.0 - exp(-dt * 4.3))
 	camera.look_at(target + Vector3(0, 0, 1.6))
-	camera.fov = lerpf(camera.fov, 51.0, 1.0 - exp(-dt * 2.0))
+	camera.fov = lerpf(camera.fov, 56.0, 1.0 - exp(-dt * 2.0))
 
 func replay_actors() -> Array[Node3D]:
 	var actors: Array[Node3D] = []
@@ -323,14 +343,14 @@ func toggle_replay() -> void:
 	if banner_tween != null and banner_tween.is_valid():
 		banner_tween.kill()
 	event_banner.text = "REPLAY"
-	event_banner.modulate = Color("#dbff9d")
+	event_banner.modulate = BroadcastStyle.LIGHT
 	event_banner.show()
 	for dot in trail:
 		dot.hide()
 
 func finish_replay() -> void:
 	idle_clock = 0.0
-	replay_button.text = "リプレイ"
+	replay_button.text = "再生"
 	status.text = replay_status
 	event_banner.hide()
 	refresh()
@@ -360,162 +380,181 @@ func button(text: String) -> Button:
 	b.add_theme_font_size_override("font_size", 25)
 	return b
 
+func small_button(text: String, height: int = 48, font_size: int = 20) -> Button:
+	var b := button(text)
+	b.custom_minimum_size.y = height
+	b.add_theme_font_size_override("font_size", font_size)
+	BroadcastStyle.button(b)
+	return b
+
+func hud_label(text: String, font_size: int, color: Color = Color.WHITE) -> Label:
+	var l := label(text, font_size)
+	l.modulate = color
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_color_override("font_outline_color", Color("#04142c"))
+	l.add_theme_constant_override("outline_size", 3)
+	return l
+
 func build_ui() -> void:
 	var canvas := CanvasLayer.new()
 	add_child(canvas)
-	var root := Control.new()
-	canvas.add_child(root)
-	root.theme = VisualTheme.make()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_root = Control.new()
+	canvas.add_child(hud_root)
+	hud_root.theme = VisualTheme.make()
+	hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay = FieldOverlay.new()
-	root.add_child(overlay)
+	hud_root.add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var top := PanelContainer.new()
-	top_panel = top
-	root.add_child(top)
-	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_left = 18
-	top.offset_right = -18
-	top.offset_top = 26
-	var topbox := VBoxContainer.new()
-	top.add_child(topbox)
-	var brand := label("NIGHTBALL  /  NIGHT PARK", 20)
-	brand.modulate = VisualTheme.ACCENT
-	topbox.add_child(brand)
-	hud = label("", 27)
-	topbox.add_child(hud)
-	status = label("", 23)
-	topbox.add_child(status)
-	feedback = label(" ", 18)
-	feedback.modulate = Color("#a8d5e6")
-	topbox.add_child(feedback)
+	left_handed = bool(control_options["left_handed"])
+	top_panel = PanelContainer.new()
+	top_panel.add_theme_stylebox_override("panel", BroadcastStyle.box(Color("#0a4185"), Color("#55b8ff"), 0, 6))
+	hud_root.add_child(top_panel)
+	top_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top_panel.offset_bottom = 73
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 7)
+	top_panel.add_child(bar)
+	var brand := hud_label("NIGHTBALL", 26)
+	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	bar.add_child(brand)
 	navigation = HBoxContainer.new()
-	topbox.add_child(navigation)
-	home_button = button("メニュー")
-	home_button.custom_minimum_size.y = 42
-	home_button.add_theme_font_size_override("font_size",19)
-	home_button.focus_mode = Control.FOCUS_NONE
+	navigation.add_theme_constant_override("separation", 5)
+	bar.add_child(navigation)
+	home_button = small_button("戻る", 52, 20)
 	navigation.add_child(home_button)
 	home_button.pressed.connect(exit_to_menu)
-	replay_button = button("リプレイ")
-	replay_button.custom_minimum_size.y = 42
-	replay_button.add_theme_font_size_override("font_size",19)
-	replay_button.disabled = true
-	replay_button.focus_mode = Control.FOCUS_NONE
+	replay_button = small_button("再生", 52, 20)
 	navigation.add_child(replay_button)
+	replay_button.disabled = true
 	replay_button.pressed.connect(toggle_replay)
-	pause_button = button("一時停止")
-	pause_button.custom_minimum_size.y = 42
-	pause_button.add_theme_font_size_override("font_size", 19)
-	pause_button.focus_mode = Control.FOCUS_NONE
+	pause_button = small_button("停止", 52, 20)
 	navigation.add_child(pause_button)
 	pause_button.pressed.connect(toggle_pause)
-	var bottom := PanelContainer.new()
-	bottom_panel = bottom
-	root.add_child(bottom)
-	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_left = 18
-	bottom.offset_right = -18
-	bottom.offset_top = -316
-	bottom.offset_bottom = -22
-	var controls := VBoxContainer.new()
-	bottom.add_child(controls)
-	instruction = label("画面を押して狙い、離してスイング", 19)
-	controls.add_child(instruction)
-	var deck := HBoxContainer.new()
-	action_deck = deck
-	deck.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	controls.add_child(deck)
-	aim_pad = AimPad.new()
-	aim_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	aim_pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	deck.add_child(aim_pad)
-	var actions := VBoxContainer.new()
-	actions.custom_minimum_size.x = 228
-	actions.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	deck.add_child(actions)
-	pitch_button = button("投球開始")
-	swing_button = button("スイング")
-	swing_button.custom_minimum_size.y = 94
-	VisualTheme.primary(swing_button)
-	pitch_button.focus_mode = Control.FOCUS_NONE
-	swing_button.focus_mode = Control.FOCUS_NONE
-	actions.add_child(pitch_button)
-	actions.add_child(swing_button)
-	pitch_button.pressed.connect(start)
-	swing_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
-	swing_button.pressed.connect(primary_action)
-	aim_pad.aim_changed.connect(set_player_aim)
-	if bool(control_options["left_handed"]):
-		deck.move_child(actions, 0)
-	var row := HBoxContainer.new()
-	controls.add_child(row)
+	pad_toggle = small_button("パッド", 52, 19)
+	pad_toggle.toggle_mode = true
+	navigation.add_child(pad_toggle)
+	pad_toggle.toggled.connect(toggle_pad)
+	block_controls.append(top_panel)
+	# Independently anchored cards leave the 3D view exposed.
+	score_body = BroadcastStyle.card(hud_root, Vector2.ZERO, Rect2(12, 86, 260, 176))
+	hud = hud_label("PRACTICE", 25)
+	score_body.add_child(hud)
+	block_controls.append(score_body.get_parent() as Control)
+	pitcher_body = BroadcastStyle.card(hud_root, Vector2(1,0), Rect2(-408,86,396,116))
+	pitcher_name = hud_label("投手   #18", 28)
+	pitcher_body.add_child(pitcher_name)
+	pitcher_detail = hud_label("投球練習相手", 20, BroadcastStyle.LIGHT)
+	pitcher_body.add_child(pitcher_detail)
+	block_controls.append(pitcher_body.get_parent() as Control)
+	batter_body = BroadcastStyle.card(hud_root, Vector2(0,1), Rect2(12,-126,406,114))
+	batter_name = hud_label("打者   #9", 28)
+	batter_body.add_child(batter_name)
+	batter_detail = hud_label("打撃練習", 21, BroadcastStyle.LIGHT)
+	batter_body.add_child(batter_detail)
+	block_controls.append(batter_body.get_parent() as Control)
+	var speed_body := BroadcastStyle.card(hud_root, Vector2.ONE, Rect2(-240,-126,228,114), Color("#132134f5"))
+	pitch_caption = hud_label("READY", 19)
+	speed_body.add_child(pitch_caption)
+	speed_value = hud_label("— km/h", 36, BroadcastStyle.YELLOW)
+	speed_body.add_child(speed_value)
+	block_controls.append(speed_body.get_parent() as Control)
+	status = hud_label("", 26)
+	feedback = hud_label("", 19, Color("#c4e7ff"))
+	BroadcastStyle.place(status,hud_root,Vector2(0.5,0),Rect2(-350,270,700,39))
+	BroadcastStyle.place(feedback,hud_root,Vector2(0.5,0),Rect2(-350,312,700,30))
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	kind = OptionButton.new()
 	for key in BallSim.PITCHES.keys():
-		kind.add_item(str(PITCH_NAMES.get(key, key)))
-		kind.set_item_metadata(kind.item_count - 1, key)
-	kind.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	kind.custom_minimum_size.y = 55
-	kind.add_theme_font_size_override("font_size", 24)
-	row.add_child(kind)
+		kind.add_item(str(PITCH_NAMES.get(key,key)))
+		kind.set_item_metadata(kind.item_count-1,key)
+	hud_root.add_child(kind)
 	kind.hide()
-	pitch_grid = GridContainer.new()
-	pitch_grid.columns = 3
-	controls.add_child(pitch_grid)
-	var pitch_group := ButtonGroup.new()
-	for i in range(kind.item_count):
-		var key_button := button(kind.get_item_text(i))
-		key_button.toggle_mode = true
-		key_button.button_group = pitch_group
-		key_button.custom_minimum_size.y = 48
-		key_button.add_theme_font_size_override("font_size", 20)
-		key_button.focus_mode = Control.FOCUS_NONE
-		pitch_grid.add_child(key_button)
-		pitch_keys.append(key_button)
-		key_button.pressed.connect(select_pitch_index.bind(i))
-	pitch_keys[0].set_pressed_no_signal(true)
+	pitch_grid = PitchWheel.new()
+	BroadcastStyle.place(pitch_grid,hud_root,Vector2.ZERO,Rect2(10,350,340,306))
+	pitch_keys.assign(pitch_grid.keys)
+	pitch_grid.chosen.connect(select_pitch_index)
 	power = CheckButton.new()
-	power.text = "強振"
-	power.add_theme_font_size_override("font_size", 22)
-	row.add_child(power)
+	hud_root.add_child(power)
 	power.hide()
+	# Batting switches above the speed plate, like the Web edition.
+	batting_actions = VBoxContainer.new()
+	batting_actions.add_theme_constant_override("separation",5)
+	var action_x := 12.0 if left_handed else -198.0
+	var action_anchor := Vector2(0 if left_handed else 1,1)
+	BroadcastStyle.place(batting_actions,hud_root,action_anchor,Rect2(action_x,-355,186,118))
 	var batting_group := ButtonGroup.new()
-	contact_button = button("ミート")
-	strong_button = button("強振")
-	for b in [contact_button, strong_button]:
+	contact_button = small_button("ミート",55,25)
+	strong_button = small_button("強振",55,25)
+	for b in [contact_button,strong_button]:
 		b.toggle_mode = true
 		b.button_group = batting_group
-		b.custom_minimum_size.y = 54
-		b.focus_mode = Control.FOCUS_NONE
-		row.add_child(b)
+		batting_actions.add_child(b)
+		block_controls.append(b)
 	contact_button.set_pressed_no_signal(true)
 	contact_button.pressed.connect(func(): power.button_pressed = false)
 	strong_button.pressed.connect(func(): power.button_pressed = true)
+	pitch_button = small_button("次の投球",62,22)
+	BroadcastStyle.place(pitch_button,hud_root,Vector2(0.5,1),Rect2(-112,-209,224,62))
+	pitch_button.pressed.connect(start)
+	block_controls.append(pitch_button)
+	swing_button = small_button("スイング",80,23)
+	BroadcastStyle.place(swing_button,hud_root,action_anchor,Rect2(action_x,-218,186,80))
+	swing_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	swing_button.pressed.connect(primary_action)
+	block_controls.append(swing_button)
+	# The older aim pad is opt-in; a full-width control strip is never required.
+	bottom_panel = PanelContainer.new()
+	bottom_panel.add_theme_stylebox_override("panel",BroadcastStyle.box(Color("#082653e8"),BroadcastStyle.LIGHT))
+	BroadcastStyle.place(bottom_panel,hud_root,Vector2(1 if left_handed else 0,1),Rect2(-315 if left_handed else 12,-365,303,230))
+	var controls := VBoxContainer.new()
+	bottom_panel.add_child(controls)
+	instruction = hud_label("カーソル微調整",18)
+	controls.add_child(instruction)
+	action_deck = HBoxContainer.new()
+	controls.add_child(action_deck)
+	aim_pad = AimPad.new()
+	aim_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action_deck.add_child(aim_pad)
+	aim_pad.aim_changed.connect(set_player_aim)
+	var row := HBoxContainer.new()
+	controls.add_child(row)
 	sound_toggle = CheckButton.new()
 	sound_toggle.text = "音"
 	sound_toggle.button_pressed = true
+	sound_toggle.add_theme_font_size_override("font_size",19)
 	row.add_child(sound_toggle)
 	sound_toggle.toggled.connect(audio.set_enabled)
 	speed_select = OptionButton.new()
-	speed_select.add_item("等速")
-	speed_select.set_item_metadata(0,1.0)
-	speed_select.add_item("80%")
-	speed_select.set_item_metadata(1,0.8)
-	speed_select.add_item("60%")
-	speed_select.set_item_metadata(2,0.6)
-	speed_select.add_theme_font_size_override("font_size",20)
+	for pair in [["等速",1.0],["80%",0.8],["60%",0.6]]:
+		speed_select.add_item(pair[0])
+		speed_select.set_item_metadata(speed_select.item_count-1,pair[1])
+	speed_select.add_theme_font_size_override("font_size",19)
+	speed_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(speed_select)
 	speed_select.item_selected.connect(func(index: int): practice_speed = float(speed_select.get_item_metadata(index)))
-	event_banner = label("", 53)
+	bottom_panel.hide()
+	block_controls.append(bottom_panel)
+	event_banner = hud_label("", 49)
 	event_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(event_banner)
-	event_banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	event_banner.offset_top = 340
-	event_banner.offset_bottom = 425
-	event_banner.add_theme_color_override("font_outline_color", Color("#091827"))
-	event_banner.add_theme_constant_override("outline_size", 12)
+	BroadcastStyle.place(event_banner,hud_root,Vector2(0.5,0),Rect2(-355,370,710,80))
+	event_banner.add_theme_constant_override("outline_size", 9)
 	event_banner.hide()
+
+func toggle_pad(value: bool) -> void:
+	cancel_inputs()
+	pad_open = value
+	bottom_panel.visible = value
+	# Controls are on the opposite side, so both thumbs remain usable.
+
+func update_speed_panel() -> void:
+	if sim.phase in ["pitch","hit","done"] and sim.pitch_kmh > 0.0:
+		pitch_caption.text = str(PITCH_NAMES.get(sim.pitch_name,sim.pitch_name))
+		speed_value.text = "%.0f km/h" % sim.pitch_kmh
+	else:
+		pitch_caption.text = "READY"
+		speed_value.text = "— km/h"
 
 func start() -> void:
 	if paused_play or replay.active or pending or sim.phase == "pitch" or sim.phase == "hit":
@@ -567,7 +606,10 @@ func swing() -> void:
 	refresh()
 
 func refresh() -> void:
-	hud.text = "投球 %d  打球 %d  HR %d  最長 %.1f m" % [pitches, contacts, homers, best]
+	hud.text = "投球 %d / HR %d" % [pitches, homers]
+	batter_detail.text = "打球 %d   最長 %.1f m" % [contacts,best]
+	pitcher_detail.text = "練習  /  %s" % str(PITCH_NAMES.get(selected_pitch(),selected_pitch()))
+	update_speed_panel()
 	refresh_controls()
 	if sim.phase == "idle" and not pending:
 		status.text = "打撃練習  /  自動投球" if bool(control_options["auto_pitch"]) else "打撃練習  /  投球開始をタップ"
@@ -620,7 +662,8 @@ func select_pitch_index(index: int) -> void:
 	if paused_play or replay.active or pending or sim.phase in ["pitch", "hit"]:
 		return
 	kind.select(index)
-	pitch_keys[index].set_pressed_no_signal(true)
+	pitch_grid.update_state(index,true)
+	update_speed_panel()
 
 func set_player_aim(value: Vector2) -> void:
 	if paused_play or replay.active:
@@ -674,36 +717,46 @@ func refresh_controls() -> void:
 	var defense := pitching_view()
 	var locked := paused_play or replay.active
 	var idle := idle_for_action()
-	pitch_button.visible = not defense
+	var live_hit := sim.phase == "hit"
+	pitch_button.visible = not defense and not bool(control_options["auto_pitch"]) and idle
 	pitch_button.disabled = locked or not idle
 	swing_button.text = "投げる" if defense else "スイング"
+	swing_button.visible = not live_hit and not replay.active
 	swing_button.disabled = locked or (not idle if defense else sim.phase != "pitch")
-	contact_button.visible = not defense
-	strong_button.visible = not defense
+	batting_actions.visible = not defense and not live_hit and not replay.active
 	contact_button.disabled = locked
 	strong_button.disabled = locked
-	# Practice also needs one-tap selection of the CPU's pitch.
-	pitch_grid.visible = defense or speed_select.visible
-	for b in pitch_keys:
-		b.disabled = locked or not idle
+	var practice := speed_select.visible
+	pitch_grid.visible = not live_hit and not replay.active
+	pitch_grid.scale = Vector2.ONE if defense or practice else Vector2(0.78,0.78)
+	pitch_grid.update_state(kind.selected, not locked and idle and (defense or practice), defense or practice)
 	power.disabled = defense or locked
-	bottom_panel.offset_top = -420 if pitch_grid.visible else -320
-	instruction.text = ("画面を押してコースを狙い、離して投球" if defense else "画面を押して狙い、離してスイング") if bool(control_options["release_action"]) else "画面・パッドで狙い、右のボタンで操作"
-	if bool(control_options["left_handed"]) and not bool(control_options["release_action"]):
-		instruction.text = "画面・パッドで狙い、左のボタンで操作"
+	bottom_panel.visible = pad_open and not replay.active
+	instruction.text = "コース微調整" if defense else "カーソル微調整"
 	if paused_play:
 		instruction.text = "一時停止中"
+	update_speed_panel()
 
 func toggle_pause() -> void:
 	cancel_inputs()
 	paused_play = not paused_play
-	pause_button.text = "再開" if paused_play else "一時停止"
+	pause_button.text = "再開" if paused_play else "停止"
 	idle_clock = 0.0
 	refresh()
 	replay_button.disabled = paused_play or (not replay.active and not replay.ready())
 
 func field_contains(point: Vector2) -> bool:
-	return is_instance_valid(top_panel) and is_instance_valid(bottom_panel) and point.y > top_panel.get_global_rect().end.y and point.y < bottom_panel.get_global_rect().position.y
+	if not is_instance_valid(hud_root) or not hud_root.get_global_rect().has_point(point):
+		return false
+	for c in block_controls:
+		if is_instance_valid(c) and c.is_visible_in_tree() and c.get_global_rect().has_point(point):
+			return false
+	# Only interactive pills block aiming, not the decorative wheel.
+	if pitch_grid.is_visible_in_tree() and pitch_grid.interactive:
+		for b in pitch_keys:
+			if b.get_global_rect().has_point(point):
+				return false
+	return true
 
 func field_move(point: Vector2, touch: bool) -> void:
 	var adjusted := ControlSettings.adjusted(point, get_viewport().get_visible_rect().size.x, control_options, touch)
@@ -769,7 +822,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		else:
 			primary_action()
 	elif event.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN] and field_aim_allowed():
-		var x := (-1.0 if event.keycode == KEY_LEFT else (1.0 if event.keycode == KEY_RIGHT else 0.0)) * (1.0 if pitching_view() else -1.0)
+		var x := (-1.0 if event.keycode == KEY_LEFT else (1.0 if event.keycode == KEY_RIGHT else 0.0)) * -1.0
 		var y := 1.0 if event.keycode == KEY_UP else (-1.0 if event.keycode == KEY_DOWN else 0.0)
 		set_player_aim(aim + Vector2(x, y) * 0.055)
 

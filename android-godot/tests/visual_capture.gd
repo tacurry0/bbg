@@ -1,18 +1,28 @@
 extends SceneTree
 ## Run with a real GL context (e.g. xvfb-run), not --headless.
 const OUTPUT := "/tmp/nightball-preview"
+const State = preload("res://engine/match_state.gd")
 var errors: int = 0
 
 func _initialize() -> void:
 	call_deferred("run")
 
-func capture(scene_path: String, file_name: String, portrait: bool = false) -> void:
+func capture(scene_path: String, file_name: String, portrait: bool = false, defense: bool = false) -> void:
 	var packed := load(scene_path) as PackedScene
 	if packed == null:
 		errors += 1
 		return
 	var scene = packed.instantiate()
 	root.add_child(scene)
+	if scene_path.ends_with("practice.tscn") or scene_path.ends_with("match.tscn"):
+		scene.control_options["auto_pitch"] = false
+		if scene_path.ends_with("match.tscn"):
+			scene.state = State.new(3,3)
+			if defense:
+				for i in range(3):
+					scene.state.apply("OUT")
+			scene.reset_field()
+			scene.refresh()
 	for i in range(7):
 		await process_frame
 		await RenderingServer.frame_post_draw
@@ -39,5 +49,6 @@ func run() -> void:
 	await capture("res://scenes/practice.tscn","batting.png")
 	await capture("res://scenes/practice.tscn","character.png",true)
 	await capture("res://scenes/match.tscn","match.png")
+	await capture("res://scenes/match.tscn","pitching.png",false,true)
 	print("NIGHTBALL screenshots: ", "PASS" if errors == 0 else "FAIL")
 	quit(1 if errors else 0)

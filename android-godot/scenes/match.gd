@@ -71,32 +71,22 @@ func replay_actors() -> Array[Node3D]:
 
 func build_ui() -> void:
 	super.build_ui()
-	var top := status.get_parent()
-	role_label = label("", 23)
-	top.add_child(role_label)
-	top.move_child(role_label, navigation.get_index())
-	home_button.text = "保存・メニュー"
-	relief_button = button("継投")
-	relief_button.custom_minimum_size.y = 42
-	relief_button.add_theme_font_size_override("font_size", 19)
-	relief_button.focus_mode = Control.FOCUS_NONE
+	role_label = pitcher_detail
+	home_button.text = "戻る"
+	relief_button = small_button("継投",52,19)
 	navigation.add_child(relief_button)
 	relief_button.pressed.connect(change_pitcher)
 	count_strip = CountStrip.new()
-	top.add_child(count_strip)
-	top.move_child(count_strip, navigation.get_index())
+	score_body.add_child(count_strip)
 	speed_select.hide()
-	auto_defense_button = button("自動守備 OFF")
+	auto_defense_button = small_button("自動守備 OFF",52,20)
 	auto_defense_button.toggle_mode = true
-	auto_defense_button.custom_minimum_size.y = 54
-	auto_defense_button.add_theme_font_size_override("font_size", 20)
-	auto_defense_button.focus_mode = Control.FOCUS_NONE
-	sound_toggle.get_parent().add_child(auto_defense_button)
+	BroadcastStyle.place(auto_defense_button,hud_root,Vector2(1,0),Rect2(-233,315,221,52))
+	block_controls.append(auto_defense_button)
 	auto_defense_button.toggled.connect(set_auto_defense)
-	line_label = label("", 19)
+	line_label = hud_label("",22)
 	line_label.hide()
-	top.add_child(line_label)
-	top.move_child(line_label, navigation.get_index())
+	BroadcastStyle.place(line_label,hud_root,Vector2(0.5,0.5),Rect2(-340,-90,680,180))
 
 func reset_field() -> void:
 	field.reset()
@@ -122,11 +112,9 @@ func reset_field() -> void:
 		(base_models[i] as Athlete).pose("ready", 0.0)
 	reset_camera()
 	if not batting():
-		# Behind-pitcher view; maintain the same aim-pad axes as batting.
-		camera.position = Vector3(2.2, 3.4, 23.7)
-		camera.look_at(Vector3(0, 1.05, 0))
+		# Classic Web camera stays on the catcher side during pitching, too.
 		catcher.show()
-		aim_pad.set_pitching(true)
+		aim_pad.set_pitching(false)
 	aim_pad.set_observed(Vector2.ZERO, false)
 
 func recolor(model: Node3D, color: Color) -> void:
@@ -300,20 +288,27 @@ func show_final() -> void:
 		rows.append(("YOU  " if side == 0 else "CPU  ") + "  ".join(values))
 	line_label.text = "\n".join(rows)
 	line_label.show()
+	pitch_button.hide()
+	swing_button.hide()
 	pitch_button.disabled = true
 	swing_button.disabled = true
 
 func refresh() -> void:
-	hud.text = "YOU %d  —  %d CPU   |   %d回%s" % [state.scores[0], state.scores[1], state.inning, "表" if state.half == 0 else "裏"]
+	hud.text = "%d回%s   %s\nYOU %d  –  %d CPU" % [state.inning, "表" if state.half == 0 else "裏", "攻撃" if batting() else "守備", state.scores[0],state.scores[1]]
 	stadium.update_board("%d  —  %d" % [state.scores[0], state.scores[1]], "%s %d   B%d S%d O%d" % ["TOP" if state.half == 0 else "BOT", state.inning, state.balls, state.strikes, state.outs])
 	var pitching_side := 1 - state.half
 	var tired := current_fatigue(pitching_side)
-	role_label.text = "%s / %d番   %sP #%d  体力%d%% (%d球)" % ["攻撃" if batting() else "守備", state.lineup[state.half] + 1, "相手" if batting() else "自軍", Intelligence.NUMBERS[state.pitcher_slots[pitching_side]], roundi((1.0 - tired) * 100.0), state.pitcher_pitches[pitching_side]]
+	pitcher_name.text = "%s  投手  #%d" % ["CPU" if batting() else "YOU",Intelligence.NUMBERS[state.pitcher_slots[pitching_side]]]
+	batter_name.text = "%s  %d番打者" % ["YOU" if batting() else "CPU",state.lineup[state.half]+1]
+	batter_detail.text = "安打 %d   得点 %d" % [state.hits[state.half],state.scores[state.half]]
+	role_label.text = "体力 %d%%   %d球" % [roundi((1.0 - tired) * 100.0), state.pitcher_pitches[pitching_side]]
 	role_label.modulate = Color("#ffbd7b") if tired >= 0.62 else VisualTheme.PALE
 	refresh_relief()
 	count_strip.set_state(state.balls,state.strikes,state.outs,state.bases)
 	refresh_controls()
 	if half_wait:
+		pitch_grid.hide()
+		batting_actions.hide()
 		pitch_button.visible = true
 		pitch_button.text = "攻撃開始" if batting() else "守備開始"
 		pitch_button.disabled = paused_play or replay.active
@@ -322,13 +317,14 @@ func refresh() -> void:
 		pitch_button.text = "次の投球"
 	if auto_defense:
 		swing_button.disabled = true
-	for b in pitch_keys:
-		b.disabled = b.disabled or auto_defense or half_wait or state.finished
+	if auto_defense or half_wait or state.finished:
+		pitch_grid.update_state(kind.selected,false,not batting())
 	auto_defense_button.visible = not batting() and not state.finished
 	auto_defense_button.disabled = paused_play or replay.active or half_wait
 	if state.finished:
 		auto_defense_button.hide()
-	if state.finished:
+		pitch_grid.hide()
+		batting_actions.hide()
 		show_final()
 
 func current_fatigue(side: int) -> float:
@@ -337,8 +333,9 @@ func current_fatigue(side: int) -> float:
 func refresh_relief() -> void:
 	if not is_instance_valid(relief_button):
 		return
+	relief_button.visible = not batting() and not state.finished
 	relief_button.disabled = paused_play or half_wait or auto_defense or batting() or replay.active or pending or pitch_pending or active_play or not state.can_relieve(user_side)
-	relief_button.text = "継投 (%d)" % (2 - state.pitcher_slots[user_side])
+	relief_button.text = "継投%d" % (2 - state.pitcher_slots[user_side])
 
 func change_pitcher() -> void:
 	if paused_play or half_wait or auto_defense or batting() or replay.active or pending or pitch_pending or active_play:

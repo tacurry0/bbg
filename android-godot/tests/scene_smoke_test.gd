@@ -43,6 +43,11 @@ func run() -> void:
 				return
 			scene.control_options["auto_pitch"] = false
 			scene.control_options["release_action"] = true
+			check(not scene.bottom_panel.visible, "optional pad hidden by default")
+			scene.toggle_pad(true)
+			check(scene.bottom_panel.visible, "pad can be restored")
+			scene.toggle_pad(false)
+			check(scene.camera.position.is_equal_approx(Vector3(0.18,3.6,-8.8)), "classic camera location")
 			scene.start()
 			check(scene.pending, "practice starts")
 			scene.release_pitch()
@@ -115,7 +120,8 @@ func run() -> void:
 				scene.state.apply("OUT")
 			scene.reset_field()
 			scene.refresh()
-			check(scene.aim_pad.pitching and scene.catcher.visible, "pitching view and controls flip")
+			check(not scene.aim_pad.pitching and scene.catcher.visible, "classic catcher-side pitching view")
+			check(scene.pitch_grid.visible and scene.pitch_keys.size() == 6, "six-pitch wheel")
 			var target := Vector3(0.12, 0.92, 0.0)
 			var screen_target: Vector2 = scene.camera.unproject_position(target)
 			scene.field_move(screen_target, false)
