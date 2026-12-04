@@ -18,6 +18,8 @@ var throw_pos := Vector3.ZERO
 var throw_time: float = 0.0
 var throw_duration: float = 0.0
 var throw_origin := Vector3.ZERO
+var throw_target := FIRST
+var safe_bases: int = 1
 var arrival: float = 0.0
 var outcome: String = ""
 var runner_progress: float = 0.0
@@ -37,6 +39,8 @@ func reset() -> void:
 	runner_progress = 0.0
 	extra_advance = false
 	pickup_time = 0.0
+	safe_bases = 1
+	throw_target = FIRST
 	predict_timer = 0.0
 	predicted = Vector3.ZERO
 
@@ -73,18 +77,18 @@ func update(ball: BallSim, dt: float) -> String:
 	elapsed += dt
 	runner_progress = minf(3.0, maxf(0.0, elapsed - 0.22) * RUN_SPEED / 27.44)
 	if possession:
+		runner_progress = minf(runner_progress, float(safe_bases))
 		throw_time += dt
 		var u := clampf((throw_time - 0.23) / maxf(throw_duration, 0.01), 0.0, 1.0)
-		throw_pos = throw_origin.lerp(FIRST + Vector3.UP * 0.9, u) + Vector3.UP * sin(u * PI) * 1.2
+		throw_pos = throw_origin.lerp(throw_target + Vector3.UP * 0.9, u) + Vector3.UP * sin(u * PI) * 1.2
 		if u >= 1.0:
 			arrival = elapsed
 			var first_time := 0.22 + 27.44 / RUN_SPEED
-			if arrival + 0.04 < first_time:
+			if safe_bases == 1 and arrival + 0.04 < first_time:
 				outcome = "OUT"
 			else:
-				var secured_time := pickup_time
-				outcome = "TRIPLE" if secured_time > 10.8 else ("DOUBLE" if secured_time > 6.6 else "SINGLE")
-				extra_advance = secured_time > 5.2
+				outcome = ["SINGLE", "DOUBLE", "TRIPLE"][safe_bases - 1]
+				extra_advance = arrival > 5.2
 		return outcome
 	if ball.result == "OVER FENCE":
 		outcome = "HR"
@@ -116,7 +120,17 @@ func update(ball: BallSim, dt: float) -> String:
 		pickup_time = elapsed
 		throw_origin = positions[target] + Vector3.UP * 0.95
 		throw_pos = throw_origin
-		throw_duration = maxf(0.12, throw_origin.distance_to(FIRST) / 32.0)
+		# Pick the furthest reachable base with a safety margin.
+		# A runner can stop safely; force outs at second/third are deferred.
+		var destinations: Array[Vector3] = [FIRST, Vector3(0, 0, 38.8), Vector3(19.4, 0, 19.4)]
+		for j in range(2, 0, -1):
+			var time_to_base := 0.22 + float(j + 1) * 27.44 / RUN_SPEED
+			var time_of_throw := elapsed + 0.23 + throw_origin.distance_to(destinations[j]) / 32.0
+			if time_to_base + 0.30 < time_of_throw:
+				safe_bases = j + 1
+				break
+		throw_target = destinations[safe_bases - 1]
+		throw_duration = maxf(0.12, throw_origin.distance_to(throw_target) / 32.0)
 	if elapsed >= 18.0 and not possession:
 		outcome = "TRIPLE" if fair else "FOUL"
 	return outcome
