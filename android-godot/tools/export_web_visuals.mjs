@@ -131,9 +131,11 @@ try {
       m.model.traverseVisible(o=>{
         if(!o.isMesh||!o.geometry||Array.isArray(o.material)||!o.material) return;
         const jersey=o===m.torso;
-        const cap=o.material===p.capMat||o.material===p.visorMat;
+        const cap=o.material===p.capMat;
+        const visor=o.material===p.visorMat;
+        const logo=!!p.logoTex&&o.material.map===p.logoTex;
         const facePart=o===face||o.name==='momonga-ear-front';
-        const name=jersey?'NativeJersey':cap?'NativeCap':facePart?'NativeFace':o.name||'MascotPart';
+        const name=jersey?'NativeJersey':logo?'NativeCapLogo':visor?'NativeVisor':cap?'NativeCap':facePart?'NativeFace':o.name||'MascotPart';
         const mesh=new T.Mesh(state.geometry(o.geometry,o.material.side===T.BackSide),state.cleanMaterial(o.material,name));
         mesh.name=name;mesh.matrixAutoUpdate=false;
         mesh.matrix.copy(inverse).multiply(o.matrixWorld);

@@ -387,7 +387,7 @@ func refresh_jersey_art() -> void:
 	front_number.hide()
 	chest_mark.hide()
 	if is_instance_valid(mascot):
-		Mascots.apply_kit(mascot,jersey_material,helmet_material,visor_material)
+		Mascots.apply_kit(mascot,jersey_material,helmet_material,visor_material,str(active_kit.get("mark","N")))
 
 func set_kit(kit: Dictionary) -> void:
 	var key := str(kit)
@@ -764,13 +764,16 @@ func set_mascot(kind: String) -> bool:
 	torso.add_child(mascot)
 	mascot.position = Vector3(0,-.58,0)
 	mascot.scale = Vector3.ONE*visual_factor
-	Mascots.apply_kit(mascot,jersey_material,helmet_material,visor_material)
-	var fur := surface(Color("#fffefd"),.87)
+	Mascots.apply_kit(mascot,jersey_material,helmet_material,visor_material,str(active_kit.get("mark","N")))
+	var fur := surface(Mascots.fur_color(kind),.87)
 	for i in range(2):
 		var paw_size := Mascots.paw_size(kind)*visual_factor
+		var foot_size := Mascots.foot_size(kind)*visual_factor
 		mascot_paws.append(oval(hands[i],Vector3.ZERO,paw_size,fur))
-		mascot_arms.append(oval(torso,Vector3.ZERO,Vector3(.20,.24,.20)*visual_factor,fur))
-		mascot_feet.append(oval(feet[i],Vector3(0,.09,0),Vector3(.24,.19,.24)*visual_factor,fur))
+		mascot_arms.append(oval(torso,Vector3.ZERO,Vector3.ONE*.20*visual_factor,fur))
+		# Keep the native foot pivot and motion, but place the sculpted foot
+		# above the ground based on its own source dimensions.
+		mascot_feet.append(oval(feet[i],Vector3(0,foot_size.y*.5+.012,.03*visual_factor),foot_size,fur))
 	update_mascot_limbs()
 	face(expression)
 	return true
@@ -783,11 +786,12 @@ func hide_human(node: Node) -> void:
 func update_mascot_limbs() -> void:
 	for i in range(2):
 		var side := -1.0 if i==0 else 1.0
-		var anchor := body_point(Vector3(side*.40,.65,.04))
+		var anchor := body_point(Mascots.arm_anchor(mascot_kind,side))
 		var end := hands[i].position
 		var arm_mesh := mascot_arms[i]
 		arm_mesh.position = anchor.lerp(end,.5)
 		var delta := end-anchor
 		if delta.length_squared()>.00001:
 			arm_mesh.quaternion = Quaternion(Vector3.UP,delta.normalized())
-		arm_mesh.scale = Vector3(.18*visual_factor,maxf(.16,delta.length()+.13),.18*visual_factor)
+		var width := Mascots.arm_width(mascot_kind)*visual_factor
+		arm_mesh.scale = Vector3(width,maxf(width,delta.length()+width*.50),width*(.55 if mascot_kind=="yosi-chick" else 1.0))

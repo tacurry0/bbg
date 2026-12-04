@@ -97,6 +97,8 @@ func run() -> void:
 			check(actor.set_mascot(kind),"source model "+kind)
 			check(is_instance_valid(actor.mascot) and not actor.head.visible and actor.mascot_arms.size()==2,"native mascot rig "+kind)
 			check(actor.release_point().distance_to(old)<.001,"mascot does not change hand anchor "+kind)
+			check(actor.mascot_paws[0].scale.is_equal_approx(Mascots.paw_size(kind)*actor.visual_factor),"source mascot paw size "+kind)
+			check(actor.mascot_feet[0].scale.is_equal_approx(Mascots.foot_size(kind)*actor.visual_factor),"source mascot foot size "+kind)
 			actor.face("happy")
 			actor.blink(3.99)
 			for part in Mascots.meshes(actor.mascot):
@@ -106,6 +108,9 @@ func run() -> void:
 					actor.set_number(19)
 					check(mat.albedo_texture==Mascots.glb_texture(actor.jersey_material.albedo_texture),"mascot number refreshed "+kind)
 					actor.set_number(18)
+				if str(part.name).to_lower().begins_with("nativecaplogo"):
+					var logo_mat := part.material_override as StandardMaterial3D
+					check(logo_mat!=null and logo_mat.albedo_texture==Mascots.cap_logo(str(actor.active_kit["mark"]),actor.helmet_material.albedo_color),"dynamic mascot cap logo "+kind)
 				if str(part.name).to_lower().begins_with("nativeface"):
 					var face_mat := part.material_override as StandardMaterial3D
 					check(face_mat!=null and face_mat.albedo_texture!=null,"mascot expression texture "+kind)
