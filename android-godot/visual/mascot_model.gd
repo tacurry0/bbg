@@ -65,7 +65,7 @@ static func glb_texture(source: Texture2D) -> Texture2D:
 	return tex
 
 static func apply_kit(root: Node3D,jersey: StandardMaterial3D,helmet: StandardMaterial3D,visor: StandardMaterial3D = null) -> void:
-	var mascot_jersey := root.get_meta("kit_material",null) as StandardMaterial3D
+	var mascot_jersey: StandardMaterial3D = root.get_meta("kit_material") as StandardMaterial3D if root.has_meta("kit_material") else null
 	if mascot_jersey==null:
 		mascot_jersey = jersey.duplicate() as StandardMaterial3D
 		root.set_meta("kit_material",mascot_jersey)
