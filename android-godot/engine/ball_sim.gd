@@ -9,7 +9,10 @@ const RELEASE := Vector3(0.0, 1.85, 16.7)
 const PITCHES := {
 	"FAST": {"kmh": 148.0, "spin": Vector3(2250.0, 80.0, 0.0)},
 	"SLIDER": {"kmh": 130.0, "spin": Vector3(650.0, 2100.0, 400.0)},
-	"FORK": {"kmh": 133.0, "spin": Vector3(-350.0, 180.0, 200.0)}
+	"FORK": {"kmh": 133.0, "spin": Vector3(-350.0, 180.0, 200.0)},
+	"CURVE": {"kmh": 112.0, "spin": Vector3(-2100.0, 650.0, 0.0)},
+	"CHANGE": {"kmh": 121.0, "spin": Vector3(750.0, -650.0, 120.0)},
+	"CUTTER": {"kmh": 141.0, "spin": Vector3(1850.0, 1250.0, 120.0)}
 }
 var position := RELEASE
 var velocity := Vector3.ZERO
@@ -93,8 +96,9 @@ func step(dt: float = DT) -> void:
 	if phase != "pitch" and phase != "hit":
 		return
 	var before := position
+	var rolling := landed and position.y <= RADIUS + 0.005 and velocity.y <= 0.1
 	flight_time += dt
-	if not landed or position.y > RADIUS + 0.005 or velocity.y > 0.1:
+	if not rolling:
 		velocity += acceleration(velocity, spin, wind) * dt
 	else:
 		# Ground rolling resistance; no continuous wind acceleration on ground.
@@ -124,7 +128,7 @@ func step(dt: float = DT) -> void:
 		position = Vector3(normal.x * (WALL_DISTANCE - RADIUS), position.y, normal.z * (WALL_DISTANCE - RADIUS))
 		velocity = velocity.bounce(normal) * 0.58
 		bounced_wall = true
-	if position.y <= RADIUS:
+	if position.y <= RADIUS and not rolling:
 		position.y = RADIUS
 		if not landed:
 			distance = horizontal_range
@@ -138,6 +142,8 @@ func step(dt: float = DT) -> void:
 		velocity.z *= 0.76
 		if velocity.y < 0.75:
 			velocity.y = 0.0
+	if rolling:
+		position.y = RADIUS
 	if flight_time > 15.0 or (landed and velocity.length() < 0.6):
 		phase = "done"
 		if not landed:
