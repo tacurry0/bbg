@@ -386,6 +386,8 @@ func refresh_jersey_art() -> void:
 	number.hide()
 	front_number.hide()
 	chest_mark.hide()
+	if is_instance_valid(mascot):
+		Mascots.apply_kit(mascot,jersey_material,helmet_material,visor_material)
 
 func set_kit(kit: Dictionary) -> void:
 	var key := str(kit)
@@ -403,8 +405,6 @@ func set_kit(kit: Dictionary) -> void:
 	cap_logo.modulate = Color("#172033") if bright else Color.WHITE
 	cap_logo.outline_modulate = Color.WHITE if bright else Color("#1d2633")
 	refresh_jersey_art()
-	if is_instance_valid(mascot):
-		Mascots.apply_kit(mascot,jersey_material,helmet_material)
 
 func set_uniform(color: Color) -> void:
 	if team == color and kit_key.is_empty():
@@ -764,7 +764,7 @@ func set_mascot(kind: String) -> bool:
 	torso.add_child(mascot)
 	mascot.position = Vector3(0,-.58,0)
 	mascot.scale = Vector3.ONE*visual_factor
-	Mascots.apply_kit(mascot,jersey_material,helmet_material)
+	Mascots.apply_kit(mascot,jersey_material,helmet_material,visor_material)
 	var fur := surface(Color("#fffefd"),.87)
 	for i in range(2):
 		var paw_size := Mascots.paw_size(kind)*visual_factor

@@ -11,7 +11,7 @@ var render_stats: Array = []
 func _initialize() -> void:
 	call_deferred("run")
 
-func capture(scene_path: String, file_name: String, portrait: bool = false, defense: bool = false, park: int = 0, pose_name: String = "", pose_t: float = 0.0, break_view: bool = false, profile_view: bool = false, clubhouse_view: String = "",quality: int = 1,lighting: int = 0,weather: int = 0,appearance: int = 0) -> void:
+func capture(scene_path: String, file_name: String, portrait: bool = false, defense: bool = false, park: int = 0, pose_name: String = "", pose_t: float = 0.0, break_view: bool = false, profile_view: bool = false, clubhouse_view: String = "",quality: int = 1,lighting: int = 0,weather: int = 0,appearance: int = 0,mascot_no: int = -1) -> void:
 	Graphics.override_options = {"park":park,"quality":quality,"lighting":lighting,"weather":weather,"mascot":appearance,"fps":60}
 	var packed := load(scene_path) as PackedScene
 	if packed == null:
@@ -102,9 +102,17 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 		await RenderingServer.frame_post_draw
 	if portrait:
 		scene.set_physics_process(false)
+		if mascot_no>=0:
+			scene.batter_model.set_number(mascot_no)
+			if not scene.batter_model.set_mascot(Graphics.mascot_kind(appearance,mascot_no)):
+				errors += 1
+				push_error("Missing mascot in preview "+file_name)
 		scene.batter_model.rotation.y = PI-.42
 		var direction: Vector3 = scene.batter_model.global_transform.basis.z.normalized()
-		scene.camera.position = scene.batter_model.position+direction*7.6+Vector3.UP*2.1
+		# Mascots are much wider than the ordinary chibi head. Frame their
+		# full silhouette instead of cropping the ears at the screen edges.
+		var distance := 10.8 if appearance>0 else 7.6
+		scene.camera.position = scene.batter_model.position+direction*distance+Vector3.UP*2.1
 		scene.camera.look_at(scene.batter_model.position+Vector3(0,1.7,0))
 		scene.camera.fov = 36
 		for child in scene.get_children():
@@ -163,6 +171,8 @@ func run() -> void:
 	await capture("res://scenes/match.tscn","stage1-tokyo-day.png",false,true,2,"",0.0,false,false,"",2,1,2)
 	for appearance in range(1,6):
 		await capture("res://scenes/practice.tscn","stage1-mascot-%d.png" % appearance,true,false,1,"",0.0,false,false,"",1,1,0,appearance)
+	for no in range(6):
+		await capture("res://scenes/practice.tscn","stage1-yosi-%s.png" % Graphics.mascot_kind(5,no),true,false,1,"",0.0,false,false,"",1,1,0,5,no)
 	for i in range(Graphics.ParkCatalog.PARKS.size()-8,Graphics.ParkCatalog.PARKS.size()):
 		await capture("res://scenes/match.tscn","stage1-park-%s.png" % Graphics.ParkCatalog.id(i),false,false,i,"",0.0,false,false,"",1,1)
 	for quality in range(3):

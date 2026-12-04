@@ -33,6 +33,16 @@ func run() -> void:
 		var center := Catalog.map_point(Vector3(0,3.8,110),data)
 		check(absf(center.z-float(data["radii"][48]))<.01 and absf(center.y-float(data["heights"][48]))<.01,"visual center-field fence mapping "+Catalog.id(i))
 		check(Catalog.map_point(Sim.RELEASE,data).is_equal_approx(Sim.RELEASE),"release coordinate unaffected "+Catalog.id(i))
+	# An asymmetric test texture catches the original upside-down GLB override.
+	var sample_img := Image.create(8,8,false,Image.FORMAT_RGBA8)
+	sample_img.fill(Color.RED)
+	sample_img.fill_rect(Rect2i(0,4,8,4),Color.BLUE)
+	var sample_tex := ImageTexture.create_from_image(sample_img)
+	var flipped := Mascots.glb_texture(sample_tex)
+	var flipped_img := flipped.get_image()
+	check(flipped_img.get_pixel(3,1).is_equal_approx(Color.BLUE) and flipped_img.get_pixel(3,6).is_equal_approx(Color.RED),"GLB texture orientation")
+	check(sample_tex.get_image().get_pixel(3,1).is_equal_approx(Color.RED),"source jersey texture stays unchanged")
+	check(Mascots.glb_texture(sample_tex)==flipped,"GLB texture cache")
 	var sample_crowd := Crowd.new()
 	root.add_child(sample_crowd)
 	sample_crowd.make_from_seats([[1.0,4.0,120.0,"#d4b090",.43,.60,.31],[2.0,4.0,120.0,"#a04020",.43,.60,.31]],1)
@@ -68,6 +78,16 @@ func run() -> void:
 			check(actor.release_point().distance_to(old)<.001,"mascot does not change hand anchor "+kind)
 			actor.face("happy")
 			actor.blink(3.99)
+			for part in Mascots.meshes(actor.mascot):
+				if str(part.name).to_lower().begins_with("nativejersey"):
+					var mat := part.material_override as StandardMaterial3D
+					check(mat!=null and mat!=actor.jersey_material and mat.albedo_texture==Mascots.glb_texture(actor.jersey_material.albedo_texture),"mascot jersey orientation "+kind)
+					actor.set_number(19)
+					check(mat.albedo_texture==Mascots.glb_texture(actor.jersey_material.albedo_texture),"mascot number refreshed "+kind)
+					actor.set_number(18)
+				if str(part.name).to_lower().begins_with("nativeface"):
+					var face_mat := part.material_override as StandardMaterial3D
+					check(face_mat!=null and face_mat.albedo_texture!=null,"mascot expression texture "+kind)
 			check(actor.set_mascot("normal") and actor.head.visible,"human rig restored "+kind)
 		actor.free()
 	for spec in [[1,0,2],[2,1,2],[Catalog.PARKS.size()-4,1,0]]:

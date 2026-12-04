@@ -114,6 +114,11 @@ func make(options: Dictionary = {}) -> void:
 	sky_mat.ground_horizon_color = Color("#607b87")
 	sky_mat.sun_angle_max = 0.0
 	sky.sky_material = sky_mat
+	if not indoor and not overcast:
+		var sky_shader := ShaderMaterial.new()
+		sky_shader.shader = preload("res://visual/stadium_sky.gdshader")
+		sky_shader.set_shader_parameter("night_game",not day)
+		sky.sky_material = sky_shader
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#f3f5ff") if day else Color("#dce8ff")
@@ -141,6 +146,9 @@ func make(options: Dictionary = {}) -> void:
 	elif overcast:
 		light.light_energy *= .68 if effective_weather==1 else .52
 	light.shadow_blur = 2.2
+	# Softer ground shadows: the original Web view uses contact shadows
+	# in addition to a softer directional shadow.
+	light.shadow_opacity = .70
 	light.shadow_enabled = quality > 0
 	light.directional_shadow_max_distance = 90 if quality == 2 else 48
 	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
