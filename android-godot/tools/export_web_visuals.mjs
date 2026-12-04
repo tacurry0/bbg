@@ -78,10 +78,11 @@ try {
       return state.base64(new Uint8Array(buffer));
     };
     state.materials=new Map();
-    state.cleanMaterial=(m,name='')=>{
-      const key=m.uuid+':'+name;
+    state.cleanMaterial=(m,name='',instanceColors=false)=>{
+      const key=m.uuid+':'+name+':'+instanceColors;
       if(state.materials.has(key))return state.materials.get(key);
       let mat=m.clone();
+      if(instanceColors)mat.vertexColors=true;
       // GLTF does not represent back-side-only materials. Reverse winding
       // in the geometry below, and keep the existing ink color.
       if(mat.side===T.BackSide)mat.side=T.FrontSide;
@@ -175,12 +176,12 @@ try {
       r.scene.updateMatrixWorld(true);
       const inv=r.scene.matrixWorld.clone().invert(),group=new T.Group();
       const seats=[],batches=new Map(),skip=new Set(r.lightBeams||[]);
-      let sourceMeshes=0,sourceInstances=0;
-      const matrix=new T.Matrix4(),position=new T.Vector3();
+      let sourceMeshes=0,sourceInstances=0,coloredInstances=0,tintedInstances=0;
+      const matrix=new T.Matrix4(),position=new T.Vector3(),instanceColor=new T.Color();
       // Match the original screen handedness: scene local +Z faces field;
       // Godot views from -Z, so mirror X in the exported park once.
       const reflect=new T.Matrix4().makeScale(-1,1,1);
-      const add=(o,world)=>{
+      const add=(o,world,tint=null)=>{
         const mat=o.material;
         if(!mat||Array.isArray(mat)||mat.isShaderMaterial||skip.has(o)||!o.geometry?.attributes?.position)return;
         const transform=reflect.clone().multiply(inv).multiply(world);
@@ -192,10 +193,31 @@ try {
         // Most architecture uses uniform materials; keep the original vertex
         // colors where present, and never batch unlike attribute layouts.
         geo.deleteAttribute('tangent');geo.deleteAttribute('uv1');
-        const label=mat===r.grassMaterial||/turf|grass/i.test(o.name||"")?"Turf":mat===r.dirt||/clay|soil|warning.track/i.test(o.name||"")?"Clay":/vision|scoreboard|led wing/i.test(o.name||"")?"Vision":"Architecture";
-        const nativeMat=state.cleanMaterial(mat,label);
+        // Three multiplies instanceColor with the material and any enabled
+        // geometry vertex colors. Once instances are flattened that tint must
+        // be baked into COLOR_0; otherwise white buildings/stands replace the
+        // original colored architecture. Keep linear RGB and existing alpha.
+        if(tint){
+          const original=mat.vertexColors?geo.getAttribute('color'):null;
+          const size=original?.itemSize===4?4:3;
+          const count=geo.attributes.position.count;
+          const colors=new Float32Array(count*size);
+          for(let j=0;j<count;j++){
+            colors[j*size]=(original?original.getX(j):1)*tint.r;
+            colors[j*size+1]=(original?original.getY(j):1)*tint.g;
+            colors[j*size+2]=(original?original.getZ(j):1)*tint.b;
+            if(size===4)colors[j*size+3]=original.getW(j);
+          }
+          geo.setAttribute('color',new T.BufferAttribute(colors,size));
+          coloredInstances++;
+          if(Math.min(tint.r,tint.g,tint.b)<.95)tintedInstances++;
+        }else if(!mat.vertexColors){
+          geo.deleteAttribute('color');
+        }
+        const label=mat===r.grassMaterial||/turf|grass/i.test(o.name||"")?"Turf":mat===r.dirt||/clay|soil|dirt|warning.track/i.test(o.name||"")?"Clay":/vision|scoreboard|led wing/i.test(o.name||"")?"Vision":"Architecture";
+        const nativeMat=state.cleanMaterial(mat,label,tint!==null);
         const pos=position.setFromMatrixPosition(transform);
-        const key=nativeMat.uuid+':'+label+':'+Math.floor(pos.x/40)+':'+Math.floor(pos.z/40)+':'+Object.keys(geo.attributes).sort().join(',');
+        const key=nativeMat.uuid+':'+label+':'+Math.floor(pos.x/40)+':'+Math.floor(pos.z/40)+':'+Object.keys(geo.attributes).sort().map(k=>k+':'+geo.attributes[k].itemSize).join(',');
         if(!batches.has(key))batches.set(key,{mat:nativeMat,label,items:[]});
         batches.get(key).items.push(geo);
         sourceMeshes++;
@@ -213,7 +235,9 @@ try {
               if([v.x,v.y,v.z].every(Number.isFinite))seats.push([+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)]);
             }
           }else for(let i=0;i<o.count;i++){
-            o.getMatrixAt(i,matrix);add(o,o.matrixWorld.clone().multiply(matrix));
+            o.getMatrixAt(i,matrix);
+            if(o.instanceColor)o.getColorAt(i,instanceColor);
+            add(o,o.matrixWorld.clone().multiply(matrix),o.instanceColor?instanceColor:null);
           }
         }else add(o,o.matrixWorld);
       };
@@ -246,7 +270,7 @@ try {
       const radii=[],heights=[];
       for(let i=0;i<=96;i++){const a=-Math.PI/4+i*Math.PI/192;radii.push(NightPlayers.wallDistance(p,a));heights.push(NightPlayers.fenceHeight(p,a));}
       const board=p.board||[0,16,p.center+8,36,12];
-      const metadata={id,name:p.name,indoor:p.theme==='dome',radii,heights,board:[-board[0],board[1],board[2],board[3],board[4]],turf:p.turf,clay:p.clay,sourceMeshes,sourceInstances,meshCount:group.children.length,seats:seats.filter((_,i)=>i%Math.max(1,Math.ceil(seats.length/10000))===0)};
+      const metadata={id,name:p.name,indoor:p.theme==='dome',radii,heights,board:[-board[0],board[1],board[2],board[3],board[4]],turf:p.turf,clay:p.clay,sourceMeshes,sourceInstances,coloredInstances,tintedInstances,meshCount:group.children.length,seats:seats.filter((_,i)=>i%Math.max(1,Math.ceil(seats.length/10000))===0)};
       const glb=await state.exportGLB(group,p.custom||id==='tokyo-dome'?1024:512);
       for(const b of batches.values())for(const g of b.items)g.dispose();
       return {glb,metadata};
@@ -266,10 +290,20 @@ try {
   }
   for(const id of selectedParks){
     const result=await page.evaluate(id=>window.nativeVisualExport.park(id),id);
-    await writeFile(resolve(out,'parks',id+'.glb'),Buffer.from(result.glb,'base64'));
+    const binary=Buffer.from(result.glb,'base64');
+    // Regression: inspect the actual serialized GLB, not merely input geometry.
+    // Taichung has explicitly colored box batches and trees in Web v323.
+    if(id==='night')assert.ok(result.metadata.tintedInstances>0,'Taichung instance colors missing');
+    if(result.metadata.coloredInstances>0){
+      const gltf=JSON.parse(binary.subarray(20,20+binary.readUInt32LE(12)).toString('utf8'));
+      const colorAccessors=gltf.meshes.flatMap(m=>m.primitives).map(p=>p.attributes.COLOR_0).filter(Number.isInteger).map(i=>gltf.accessors[i]);
+      assert.ok(colorAccessors.length>0,'No exported COLOR_0 in '+id);
+      if(result.metadata.tintedInstances>0)assert.ok(colorAccessors.some(a=>a.min?.slice(0,3).some(v=>v<.95)),'Only white vertex colors in '+id);
+    }
+    await writeFile(resolve(out,'parks',id+'.glb'),binary);
     await writeFile(resolve(out,'parks',id+'.json'),JSON.stringify(result.metadata));
     report.parks.push({...result.metadata,seats:result.metadata.seats.length});
-    console.log('PARK',id,result.metadata.meshCount,result.metadata.sourceMeshes,'seats',result.metadata.seats.length);
+    console.log('PARK',id,result.metadata.meshCount,result.metadata.sourceMeshes,'seats',result.metadata.seats.length,'colored instances',result.metadata.coloredInstances);
   }
   assert.equal(report.mascots.length,selectedKinds.length?13:0);
   assert.equal(report.parks.length,selectedParks.length);

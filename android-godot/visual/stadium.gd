@@ -117,11 +117,11 @@ func make(options: Dictionary = {}) -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#f3f5ff") if day else Color("#dce8ff")
-	env.ambient_light_energy = 0.62 if day else 0.49
+	env.ambient_light_energy = 0.54 if day else 0.39
 	if indoor:
-		env.ambient_light_energy = .68 if day else .56
+		env.ambient_light_energy = .58 if day else .47
 	elif overcast:
-		env.ambient_light_energy = .67 if day else .51
+		env.ambient_light_energy = .61 if day else .46
 	if effective_weather>0:
 		env.fog_enabled = true
 		env.fog_light_color = Color("#9aaebf") if day else Color("#33495f")
@@ -131,11 +131,11 @@ func make(options: Dictionary = {}) -> void:
 	add_child(world)
 	var light := DirectionalLight3D.new()
 	add_child(light)
-	light.rotation_degrees = Vector3(-62, -34, 0)
+	light.rotation_degrees = Vector3(-74, -34, 0)
 	light.light_color = Color("#fff1de") if day else Color("#edf3ff")
-	light.light_energy = .92 if day else .86
+	light.light_energy = .82 if day else .75
 	if indoor:
-		light.light_energy = .85 if day else .96
+		light.light_energy = .77 if day else .83
 	elif overcast:
 		light.light_energy *= .68 if effective_weather==1 else .52
 	light.shadow_blur = 2.2
@@ -147,12 +147,12 @@ func make(options: Dictionary = {}) -> void:
 	add_child(fill)
 	fill.rotation_degrees = Vector3(-30, 155, 0)
 	fill.light_color = Color("#fff1df")
-	fill.light_energy = .27 if day else .32
+	fill.light_energy = .20 if day else .23
 	var rim := DirectionalLight3D.new()
 	add_child(rim)
 	rim.rotation_degrees = Vector3(-25,180,0)
 	rim.light_color = Color("#c5e5ff") if day else Color("#8eceff")
-	rim.light_energy = .22 if day else .30
+	rim.light_energy = .17 if day else .24
 	if overcast:
 		rim.light_energy *= .65
 	if effective_weather==2:
@@ -582,20 +582,25 @@ func make_web_venue(index: int,quality: int) -> bool:
 const MascotMeshes = preload("res://visual/mascot_model.gd")
 
 func apply_venue_surface(part: MeshInstance3D) -> void:
-	if effective_weather!=2:
-		return
 	var kind := str(part.name).to_lower()
 	for i in range(part.mesh.get_surface_count()):
 		var source := part.get_active_material(i) as StandardMaterial3D
-		if source==null:
+		if source==null or source.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED:
 			continue
 		var label := kind+" "+str(source.resource_name).to_lower()
-		if not ("turf" in label or "grass" in label or "clay" in label or "soil" in label or "track" in label):
+		var turf := "turf" in label or "grass" in label
+		var clay := "clay" in label or "soil" in label or "dirt" in label or "track" in label
+		if not turf and not clay:
 			continue
-		var key := "wet:"+str(source.get_instance_id())
+		# The GL Compatibility renderer lacks the Web material's lighting
+		# shader. Keep its real texture/vertex colors, attenuating only the
+		# lit ground material to reduce clipping. Never tint signs or kits.
+		var key := "ground:%s:%d:%d:%s" % [str(source.get_instance_id()),effective_lighting,effective_weather,str(turf)]
 		if not materials.has(key):
-			var wet := source.duplicate() as StandardMaterial3D
-			wet.albedo_color = wet.albedo_color.darkened(.22)
-			wet.roughness = .48
-			materials[key] = wet
+			var ground := source.duplicate() as StandardMaterial3D
+			ground.albedo_color = ground.albedo_color.darkened(.08 if turf else .10)
+			if effective_weather==2:
+				ground.albedo_color = ground.albedo_color.darkened(.18)
+				ground.roughness = .48
+			materials[key] = ground
 		part.set_surface_override_material(i,materials[key])

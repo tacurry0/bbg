@@ -4,6 +4,10 @@ on:
     branches: [android-godot]
     paths:
       - 'android-godot/tests/parity/**'
+      - 'android-godot/visual/**'
+      - 'android-godot/tools/export_web_visuals.mjs'
+      - 'android-godot/scenes/match.gd'
+      - 'android-godot/project.godot'
       - '.github/workflows/android-visual-parity.yml'
   workflow_dispatch:
 permissions:

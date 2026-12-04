@@ -181,3 +181,8 @@ Six original fictional clubs, home/away kits, cap marks, chest lettering, pinstr
 ## 0.18.0 / STAGE 1 — GRAPHICS & DESIGN
 
 [Stage 1 implementation and remaining validation](docs/STAGE_1_GRAPHICS.md). Native GLBs, artwork and source seating metadata are generated from the pinned Web v323 files at build time. Godot runs them offline. To build locally, check out Web commit `496de56e013247e0a0bbe33febdc9d37eab91d0f` separately, then run in `android-godot/tools`: `npm install --no-save --no-package-lock playwright@1.56.1 three@0.170.0`, `npx playwright install chromium`, `node export_web_visuals.mjs /absolute/path/to/dist ../assets/generated all`. Open Godot and import. The previous procedural parks remain a development fallback if assets have not been generated. No WebView, server connection or JS is used in the Android app.
+
+
+## 0.18.1 / STAGE 1 — COLOR & LIGHTING FIX
+
+v0.18.0のWeb/Android描画比較で確認した球場インスタンス色の欠落を修正。芝・土の色、照明と影を調整し、出力GLBと比較画像の検証を強化。工程1の検証継続中。詳細は [工程1](docs/STAGE_1_GRAPHICS.md) と [移植計画](PORTING_PLAN.md)。
