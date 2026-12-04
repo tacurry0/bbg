@@ -6,6 +6,8 @@ const Settings = preload("res://engine/control_settings.gd")
 const Graphics = preload("res://visual/graphics_settings.gd")
 const Stadium = preload("res://visual/stadium.gd")
 const PlateView = preload("res://visual/plate_view.gd")
+const ClassicShapes = preload("res://visual/classic_shapes.gd")
+const FieldCamera = preload("res://visual/field_camera.gd")
 const Rosters = preload("res://engine/rosters.gd")
 const Intelligence = preload("res://engine/match_intelligence.gd")
 var failed: bool = false
@@ -19,6 +21,13 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func run() -> void:
+	check(ClassicShapes.crown_edge(0.0,true)>0.14 and ClassicShapes.crown_edge(PI,true)<0.0,"helmet face opening and back coverage")
+	check(ClassicShapes.crown_point(0.0,0.0,true).y>0.14,"front shell no longer crosses eyes")
+	for point in [Vector3(0,1,0),Vector3(26,8,55),Vector3(-60,34,105)]:
+		var shot := FieldCamera.frame(point,0.45,Vector3(-19.4,0,19.4))
+		var camera_pos: Vector3 = shot["position"]
+		var focus_pos: Vector3 = shot["target"]
+		check(camera_pos.is_finite() and focus_pos.is_finite() and camera_pos.y>0 and camera_pos.z<point.z and float(shot["fov"])>=53.0,"bounded broadcast framing")
 	for club in range(6):
 		check(Rosters.players(club).size() == 16 and Rosters.players(club,true).size() == 14,"30 ported players per club")
 		for profile in Rosters.players(club,true):
@@ -108,6 +117,17 @@ func run() -> void:
 			var release: Vector3 = scene.pitcher.release_point()
 			scene.pitcher.pose("throw",0.0)
 			check(release.distance_to(scene.pitcher.release_point()) < 0.001,"continuous windup to release")
+			scene.pitcher.pose("throw",2.0)
+			var settled: Vector3 = scene.pitcher.release_point()
+			scene.pitcher.pose("ready",0.0)
+			check(settled.distance_to(scene.pitcher.release_point())<0.001,"pitch recovery returns exactly to ready")
+			scene.batter_model.pose("swing",1.0)
+			var follow_grip: Vector3 = scene.batter_model.bat_root.position
+			scene.batter_model.pose("swing",2.0)
+			var recovery_grip: Vector3 = scene.batter_model.bat_root.position
+			check(follow_grip.distance_to(recovery_grip)>0.1 and recovery_grip.distance_to(Vector3(-0.29,0.42,0.37))<0.001,"swing follows through and recovers")
+			check(scene.batter_model.hands[0].position.distance_to(scene.batter_model.hands[1].position)<0.18,"two-handed grip through recovery")
+			scene.batter_model.pose("ready",0.0)
 			# Drive a full contact and result through actual scene callbacks.
 			scene.set_physics_process(false)
 			for i in range(220):
@@ -214,6 +234,11 @@ func run() -> void:
 			scene.pitcher.pose("throw",0.0)
 			check(left_release.distance_to(scene.pitcher.release_point()) < 0.001,"left delivery continuity")
 			check(scene.current_repertoire == Rosters.pitches(scene.active_pitcher),"active repertoire reflects player")
+			scene.field.runner_progress = 0.10
+			scene.update_runners(Sim.DT)
+			check(scene.runner_model.visible and not scene.batter_model.visible,"one visible batter/runner after departure")
+			scene.reset_field()
+			check(not scene.runner_model.visible and scene.batter_model.visible,"next batter restored at plate")
 			scene.state = State.new(3,3)
 			for i in range(3):
 				scene.state.apply("OUT")

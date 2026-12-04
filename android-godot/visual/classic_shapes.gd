@@ -3,36 +3,48 @@ extends RefCounted
 ## existing Godot head size. Cached meshes shared by all athletes.
 static var cache: Dictionary = {}
 
+static func crown_edge(angle: float, helmet: bool) -> float:
+	if not helmet:
+		return 0.145
+	# The old straight lower edge at -.075 ran across both eyes.
+	# Raised forehead, smoothly descending sides and a longer back shell.
+	return lerpf(-0.085,0.158,smoothstep(0.0,0.84,maxf(0.0,cos(angle))))
+
+static func crown_point(angle: float, progress: float, helmet: bool) -> Vector3:
+	var latitude := lerpf(acos(crown_edge(angle,helmet)/0.510),0.002,progress)
+	var radius := maxf(0.001,sin(latitude)*0.542)
+	return Vector3(radius*sin(angle),cos(latitude)*0.510,radius*cos(angle)*0.94)
+
 static func crown(helmet: bool) -> ArrayMesh:
 	var key := "helmet" if helmet else "cap"
 	if cache.has(key):
 		return cache[key]
-	var profile: Array[Vector2] = []
-	# The shell must envelop the actual 1.03 x .96 x .96 head ellipsoid.
-	# Older profiles intersected the skin, producing a jagged lower edge.
-	var low := -0.075 if helmet else 0.145
-	for i in range(23):
-		var angle := lerpf(acos(low/0.51),0.002,float(i)/22.0)
-		profile.append(Vector2(maxf(0.001,sin(angle)*0.542),cos(angle)*0.510))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(profile.size()-1):
-		for j in range(48):
-			var a := TAU*float(j)/48
-			var b := TAU*float(j+1)/48
-			var p := ring(profile[i],a,0.94)
-			var q := ring(profile[i],b,0.94)
-			var r := ring(profile[i+1],a,0.94)
-			var s := ring(profile[i+1],b,0.94)
+	for i in range(24):
+		for j in range(64):
+			var a := TAU*float(j)/64.0
+			var b := TAU*float(j+1)/64.0
+			var p := crown_point(a,float(i)/24.0,helmet)
+			var q := crown_point(b,float(i)/24.0,helmet)
+			var r := crown_point(a,float(i+1)/24.0,helmet)
+			var s := crown_point(b,float(i+1)/24.0,helmet)
 			tri(st,p,r,q)
 			tri(st,q,r,s)
+	# A narrow inward bevel closes the edge without obstructing the face.
+	for j in range(64):
+		var a := TAU*float(j)/64.0
+		var b := TAU*float(j+1)/64.0
+		var p := crown_point(a,0.0,helmet)
+		var q := crown_point(b,0.0,helmet)
+		var inner_p := Vector3(p.x*0.955,p.y+0.010,p.z*0.955)
+		var inner_q := Vector3(q.x*0.955,q.y+0.010,q.z*0.955)
+		tri(st,p,q,inner_p)
+		tri(st,inner_p,q,inner_q)
 	st.generate_normals()
 	var mesh := st.commit()
 	cache[key] = mesh
 	return mesh
-
-static func ring(p: Vector2, a: float, depth: float) -> Vector3:
-	return Vector3(p.x*sin(a),p.y,p.x*cos(a)*depth)
 
 static func tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 	st.add_vertex(a)
@@ -71,6 +83,14 @@ static func visor(helmet: bool) -> ArrayMesh:
 		tri(st,rb,sb,qb)
 		tri(st,r,s,rb)
 		tri(st,rb,s,sb)
+		tri(st,p,pb,q)
+		tri(st,pb,qb,q)
+		if i == 0:
+			tri(st,p,r,pb)
+			tri(st,pb,r,rb)
+		if i == 23:
+			tri(st,q,qb,s)
+			tri(st,qb,sb,s)
 	st.generate_normals()
 	var mesh := st.commit()
 	cache[key] = mesh

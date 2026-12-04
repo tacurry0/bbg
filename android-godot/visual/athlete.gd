@@ -165,7 +165,11 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	player_no = no
 	var skin_options: Array[Color] = [Color("#e0ae8d"), Color("#d3a383"), Color("#ba896a"), Color("#b78367")]
 	skin = skin_options[posmod(no, skin_options.size())]
-	var skin_mat := surface(skin, 0.73)
+	var skin_mat := surface(skin.lightened(0.055), 0.82).duplicate() as StandardMaterial3D
+	# A little fill on skin only keeps faces readable under the visor.
+	skin_mat.emission_enabled = true
+	skin_mat.emission = skin
+	skin_mat.emission_energy_multiplier = 0.085
 	pants_material = surface(PANTS,0.92).duplicate() as StandardMaterial3D
 	var pants_mat := pants_material
 	var shoe_mat := surface(INK, 0.52)
@@ -196,9 +200,10 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 		oval(head, Vector3(sign_f * 0.48, -0.055, 0.022), Vector3(0.15, 0.18, 0.15), skin_mat)
 		var eye := pivot(head, Vector3(sign_f * 0.171, -0.008, 0.449))
 		eyes.append(eye)
-		oval(eye, Vector3.ZERO, Vector3(0.178, 0.192, 0.064), dark, true)
-		oval(eye, Vector3(-0.032, 0.041, 0.038), Vector3(0.059, 0.063, 0.017), surface(Color("#fff9ef"), 0.45), true)
-		oval(eye, Vector3(0.033, -0.042, 0.034), Vector3(0.018, 0.022, 0.012), surface(Color.WHITE), true)
+		eye.rotation.y = sign_f*0.22
+		oval(eye, Vector3.ZERO, Vector3(0.145, 0.172, 0.061), dark, true)
+		oval(eye, Vector3(-0.025, 0.038, 0.032), Vector3(0.044, 0.050, 0.015), surface(Color("#fff9ef"), 0.45), true)
+		oval(eye, Vector3(0.026, -0.034, 0.032), Vector3(0.015, 0.018, 0.011), surface(Color.WHITE), true)
 		var cheek := oval(head, Vector3(sign_f * 0.255, -0.133, 0.397), Vector3(0.18, 0.060, 0.023), surface(BLUSH, 0.95), true)
 		cheek.rotation.y = sign_f * 0.50
 		var brow := oval(head, Vector3(sign_f * 0.171, 0.114, 0.446), Vector3(0.115, 0.025, 0.029), dark, true)
@@ -220,7 +225,9 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	visor_mesh = shape(head,ClassicShapes.visor(helmet_role),Vector3.ZERO,helmet_material)
 	if helmet_role:
 		for sign_value in [-1,1]:
-			oval(head,Vector3(float(sign_value)*0.485,-0.075,0.045),Vector3(0.18,0.32,0.27),helmet_material)
+			var sign_f := float(sign_value)
+			oval(head,Vector3(sign_f*0.485,-0.075,0.045),Vector3(0.18,0.29,0.25),helmet_material)
+			oval(head,Vector3(sign_f*0.568,-0.045,0.075),Vector3(0.025,0.085,0.10),surface(Color("#26313e"),0.56),true)
 	else:
 		oval(head,Vector3(0,0.485,0),Vector3(0.085,0.040,0.085),helmet_material,true)
 	cap_logo = face_label(head,"N",Vector3(0,0.265,0.489),0.0040)
@@ -249,15 +256,17 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 		if role == "batter":
 			oval(hand, Vector3(0, 0, 0.115), Vector3(0.13, 0.13, 0.03), helmet_material, true)
 		thighs.append(tube(self, Vector3.ZERO, 0.13, 0.115, 1, pants_mat))
-		shins.append(tube(self,Vector3.ZERO,0.116,0.101,1,pants_mat))
+		shins.append(tube(self,Vector3.ZERO,0.121,0.108,1,pants_mat))
 		knees.append(oval(self,Vector3.ZERO,Vector3(0.238,0.238,0.238),pants_mat))
-		socks.append(tube(self, Vector3.ZERO, 0.099, 0.098, 1, helmet_material))
+		socks.append(tube(self, Vector3.ZERO, 0.111, 0.109, 1, helmet_material))
 		var foot := pivot(self)
 		feet.append(foot)
 		oval(foot, Vector3(0, 0.105, 0.075), Vector3(0.35,0.22,0.49), shoe_mat)
 		oval(foot, Vector3(0, 0.037, 0.075), Vector3(0.36,0.066,0.48), pants_mat)
 		oval(foot,Vector3(0,0.192,0.10),Vector3(0.205,0.054,0.25),pants_mat,true)
-		oval(foot,Vector3(0,0.221,0.12),Vector3(0.14,0.019,0.16),helmet_material,true)
+		oval(foot,Vector3(0,0.212,0.12),Vector3(0.15,0.032,0.18),helmet_material,true)
+		for lace in range(2):
+			oval(foot,Vector3(0,0.231,0.075+0.046*float(lace)),Vector3(0.115,0.018,0.025),pants_mat,true)
 	if role == "batter":
 		bat_root = pivot(torso)
 		bat = tube(bat_root,Vector3(0,0.73,0),0.084,0.050,0.63,surface(Color("#f1d59d"),0.38))
@@ -271,6 +280,10 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 		var glove_mat := surface(Color("#965d38"), 0.74)
 		oval(glove, Vector3.ZERO, Vector3(0.37, 0.39, 0.24), glove_mat)
 		oval(glove, Vector3(0, 0, 0.107), Vector3(0.26, 0.29, 0.074), surface(Color("#65402c")), true)
+		var welt := surface(Color("#c79162"),0.85)
+		for k in range(9):
+			var a := lerpf(-0.9,PI+0.9,float(k)/8.0)
+			oval(glove,Vector3(0.139*cos(a),0.15*sin(a),0.115),Vector3(0.026,0.020,0.023),welt,true)
 		for i in range(4):
 			oval(glove, Vector3(-0.121 + float(i) * 0.080, 0.14, 0.035), Vector3(0.101, 0.18, 0.13), glove_mat)
 		oval(glove, Vector3(-0.17, -0.03, 0.035), Vector3(0.16, 0.22, 0.14), glove_mat)
@@ -368,6 +381,10 @@ func blink(clock: float) -> void:
 	var openness := 1.0
 	if cycle > 3.93:
 		openness = maxf(0.09, absf(cycle - 4.015) / 0.085)
+	if expression == "happy":
+		openness *= 0.67
+	elif expression == "surprise":
+		openness *= 1.12
 	for eye in eyes:
 		eye.scale.y = openness
 
@@ -478,6 +495,48 @@ func pose(mode: String, t: float) -> void:
 		right_foot = Vector3(0.20,0.24*sin(u*PI),-0.10+0.48*follow)
 		left = Vector3(-0.32,0.26,0.27).lerp(Vector3(-0.17,0.07,-0.02),follow)
 		right = Vector3(0.25,1.11,0.42).lerp(Vector3(-0.12,0.08,0.32),follow)
+		var settle := smoothstep(1.0,2.0,t)
+		torso.position = torso.position.lerp(Vector3(0,0.58,0),settle)
+		torso.rotation = torso.rotation.lerp(Vector3.ZERO,settle)
+		head.rotation = head.rotation.lerp(Vector3.ZERO,settle)
+		left_foot = left_foot.lerp(Vector3(-0.205,0,0),settle)
+		right_foot = right_foot.lerp(Vector3(0.205,0,0),settle)
+		left = left.lerp(Vector3(-0.43,0.10,0.16),settle)
+		right = right.lerp(Vector3(0.43,0.10,0.16),settle)
+	elif mode == "field_low":
+		var u := smoothstep(0.0,1.0,clampf(t,0.0,1.0))
+		torso.position.y = lerpf(0.51,0.28,u)
+		torso.rotation.x = lerpf(0.15,0.40,u)
+		head.rotation.x = -0.18*u
+		left_foot = Vector3(-0.32,0,0.10)
+		right_foot = Vector3(0.28,0,-0.13)
+		knee_bend = 0.22
+		left = Vector3(-0.25,0.10,0.32).lerp(Vector3(-0.12,-0.14,0.60),u)
+		right = Vector3(0.25,0.10,0.32).lerp(Vector3(0.14,0.03,0.46),u)
+	elif mode == "field_high":
+		var u := smoothstep(0.0,1.0,clampf(t,0.0,1.0))
+		torso.position.y = 0.51+0.075*u
+		torso.rotation.x = -0.10*u
+		head.rotation.x = -0.28*u
+		left_foot = Vector3(-0.26,0,0.13)
+		right_foot = Vector3(0.25,0,-0.10)
+		knee_bend = 0.08
+		left = Vector3(-0.25,0.10,0.32).lerp(Vector3(-0.24,0.98,0.30),u)
+		right = Vector3(0.25,0.10,0.32).lerp(Vector3(0.10,0.48,0.25),u)
+	elif mode == "field_throw":
+		var u := clampf(t,0.0,1.0)
+		var collect := smoothstep(0.0,0.38,u)
+		var drive := smoothstep(0.38,1.0,u)
+		var follow := smoothstep(1.0,2.0,t)
+		torso.position.y = lerpf(0.28,0.58,collect)-0.08*follow
+		torso.rotation.x = lerpf(0.40,0.0,collect)+0.25*follow
+		torso.rotation.y = -0.66*collect+0.96*drive+0.30*follow
+		head.rotation.y = -torso.rotation.y*0.55
+		left_foot = Vector3(-0.32,0,0.10+0.40*drive)
+		right_foot = Vector3(0.28,0,-0.13+0.20*follow)
+		knee_bend = lerpf(0.22,0.06,collect)
+		left = Vector3(-0.12,-0.14,0.60).lerp(Vector3(-0.23,0.34,0.24),collect)
+		right = Vector3(0.14,0.03,0.46).lerp(Vector3(0.50,0.70,-0.25),collect).lerp(Vector3(0.20,0.75,0.48),drive).lerp(Vector3(-0.16,0.10,0.28),follow)
 	elif mode == "catch" or role == "catcher":
 		torso.position.y = 0.34
 		torso.rotation.x = 0.12
@@ -494,15 +553,24 @@ func pose(mode: String, t: float) -> void:
 		torso.rotation.y = -0.26
 		var idle := sin(t*3.1+float(player_no)*0.5)*0.012
 		if mode == "swing":
-			var u := clampf(t, 0.0, 1.0)
-			torso.rotation.y = lerpf(-0.75, 1.10, smoothstep(0.0, 0.72, u))
-			head.rotation.y = -torso.rotation.y * 0.66
-			torso.rotation.x = 0.12 * sin(u * PI)
-			left_foot.z += 0.18 * smoothstep(0, 0.45, u)
-			var angle := lerpf(-1.18, 1.85, smoothstep(0.0, 0.82, u))
-			grip_bat(Vector3(0.04,0.36+u*0.12,0.34),Vector3(sin(angle),0.20+u*0.75,cos(angle)))
-			feet[1].rotation.y = -0.65*smoothstep(0.30,0.95,u)
-			torso.position.z = 0.08*smoothstep(0.30,0.90,u)
+			var u := clampf(t,0.0,1.0)
+			var recover := smoothstep(1.0,2.0,t)
+			var load := smoothstep(0.0,0.23,u)
+			var turn := smoothstep(0.0,0.75,u)
+			torso.rotation.y = lerpf(lerpf(-0.26,-0.75,load),1.10,turn)
+			torso.rotation.y = lerpf(torso.rotation.y,-0.26,recover)
+			head.rotation.y = lerpf(-torso.rotation.y*0.66,0.22,recover)
+			torso.rotation.x = 0.12*sin(u*PI)*(1.0-recover)
+			left_foot.z += 0.18*smoothstep(0.0,0.45,u)*(1.0-recover)
+			var angle := lerpf(-1.18,1.85,smoothstep(0.0,0.82,u))
+			var axis := Vector3(sin(angle),0.20+u*0.75,cos(angle)).normalized()
+			var ready_axis := Vector3(-0.63,0.76,-0.12).normalized()
+			axis = ready_axis.lerp(axis,load).normalized().lerp(ready_axis,recover).normalized()
+			var grip := Vector3(-0.29,0.42,0.37).lerp(Vector3(0.04,0.36+u*0.12,0.34),load)
+			grip = grip.lerp(Vector3(-0.29,0.42,0.37),recover)
+			grip_bat(grip,axis)
+			feet[1].rotation.y = -0.65*smoothstep(0.30,0.95,u)*(1.0-recover)
+			torso.position.z = 0.08*smoothstep(0.30,0.90,u)*(1.0-recover)
 		else:
 			head.rotation.y = 0.22
 			grip_bat(Vector3(-0.29,0.42+idle,0.37),Vector3(-0.63+idle,0.76,-0.12))

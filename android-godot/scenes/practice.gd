@@ -4,6 +4,7 @@ const BallSim = preload("res://engine/ball_sim.gd")
 const AimPad = preload("res://ui/aim_pad.gd")
 const VisualStadium = preload("res://visual/stadium.gd")
 const PlateView = preload("res://visual/plate_view.gd")
+const FieldCamera = preload("res://visual/field_camera.gd")
 const GraphicsSettings = preload("res://visual/graphics_settings.gd")
 var graphics_options := GraphicsSettings.read()
 const Athlete = preload("res://visual/athlete.gd")
@@ -94,6 +95,7 @@ var pitcher: Node3D
 var batter_model: Node3D
 var fielders: Array[Node3D] = []
 var bat: MeshInstance3D
+const SWING_DURATION := 0.58
 var swing_left: float = 0.0
 
 func _ready() -> void:
@@ -198,9 +200,10 @@ func frame_batter() -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	var fit := clampf((viewport_size.x/maxf(1.0,viewport_size.y))/(720.0/1472.0),0.76,1.0)
 	var actor := batter_model as Athlete
+	actor.show()
 	var lefty := actor.handedness == "L"
 	actor.scale = Vector3.ONE*1.24*fit
-	actor.position.x = (-1.23 if lefty else 1.23)*fit
+	actor.position.x = (-1.16 if lefty else 1.16)*fit
 	actor.rotation.y = 0.65 if lefty else -0.65
 	actor.pose("ready",0.0)
 
@@ -209,6 +212,7 @@ func reset_camera() -> void:
 	camera.look_at(Vector3(0.0, 1.05, 18.4))
 	camera.fov = 49.0
 	follow_ready = false
+	swing_left = 0.0
 	if is_instance_valid(catcher):
 		# Catcher is physically behind the plate but would occlude the classic camera.
 		catcher.hide()
@@ -255,13 +259,17 @@ func animate_visuals(dt: float, live_hit: bool) -> void:
 		ball.position = p.release_point()
 	elif sim.phase == "pitch":
 		p.pose("throw", sim.flight_time / 0.24)
+	elif not live_hit and p.current_pose == "throw" and p.pose_time < 2.0:
+		p.pose("throw",minf(2.0,p.pose_time+dt/0.24))
 	elif not live_hit and sim.phase != "done":
 		p.pose("ready", visual_clock)
 	if swing_left > 0:
-		swing_left = maxf(0.0, swing_left - dt)
-		hitter.pose("swing", 0.36 + 0.64 * (1.0 - swing_left / 0.34))
+		swing_left = maxf(0.0,swing_left-dt)
+		var age := SWING_DURATION-swing_left
+		var swing_phase := lerpf(0.36,1.0,clampf(age/0.26,0.0,1.0)) if age<0.26 else 1.0+clampf((age-0.26)/(SWING_DURATION-0.26),0.0,1.0)
+		hitter.pose("swing",swing_phase)
 	else:
-		hitter.pose("ready", visual_clock)
+		hitter.pose("ready",visual_clock)
 	hitter.blink(visual_clock)
 	p.blink(visual_clock)
 	if catcher.visible:
@@ -322,19 +330,21 @@ func swing_feedback(hit: bool) -> String:
 	last_feedback = msg
 	return timing
 
-func follow_camera(point: Vector3, dt: float) -> void:
+func follow_camera(point: Vector3, dt: float, destination: Vector3 = Vector3.INF) -> void:
 	if not follow_ready:
 		follow = point
 		follow_ready = true
-	follow = follow.lerp(point, 1.0 - exp(-dt * 8.0))
-	var target := Vector3(follow.x, maxf(follow.y * 0.70, 0.7), follow.z)
-	var elevation := clampf(13.0 + maxf(0.0, follow.z) * 0.15 + follow.y * 0.45, 13.0, 43.0)
-	# Broadcast-style higher field framing leaves the landing area and nearby
-	# defenders visible instead of zooming tightly onto the ball.
-	var desired := Vector3(follow.x * 0.91, elevation + target.y * 0.35, follow.z - elevation * 0.90)
-	camera.position = camera.position.lerp(desired, 1.0 - exp(-dt * 4.3))
-	camera.look_at(target + Vector3(0, 0, 1.6))
-	camera.fov = lerpf(camera.fov, 56.0, 1.0 - exp(-dt * 2.0))
+	follow = follow.lerp(point,1.0-exp(-dt*8.0))
+	var viewport_size := get_viewport().get_visible_rect().size
+	var shot := FieldCamera.frame(follow,viewport_size.x/maxf(1.0,viewport_size.y),destination)
+	var desired: Vector3 = shot["position"]
+	var target: Vector3 = shot["target"]
+	camera.position = camera.position.lerp(desired,1.0-exp(-dt*4.8))
+	var direction := target-camera.position
+	if direction.length_squared()>0.001 and Vector2(direction.x,direction.z).length_squared()>0.0001:
+		var target_rotation := Basis.looking_at(direction,Vector3.UP).get_rotation_quaternion()
+		camera.quaternion = camera.quaternion.slerp(target_rotation,1.0-exp(-dt*9.0))
+	camera.fov = lerpf(camera.fov,float(shot["fov"]),1.0-exp(-dt*3.0))
 
 func replay_actors() -> Array[Node3D]:
 	var actors: Array[Node3D] = []
@@ -623,7 +633,7 @@ func release_pitch() -> void:
 func swing() -> void:
 	if paused_play or replay.active or sim.phase != "pitch":
 		return
-	swing_left = 0.34
+	swing_left = SWING_DURATION
 	(batter_model as Athlete).pose("swing", 0.36)
 	var hit := sim.swing(aim, power.button_pressed)
 	swing_feedback(hit)

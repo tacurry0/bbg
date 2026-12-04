@@ -113,7 +113,7 @@ func make(options: Dictionary = {}) -> void:
 	add_child(fill)
 	fill.rotation_degrees = Vector3(-30, 155, 0)
 	fill.light_color = Color("#ffe6ca")
-	fill.light_energy = 0.18 if day else 0.23
+	fill.light_energy = 0.21 if day else 0.27
 	# Subtle mowing stripes and a fine procedural blade texture, no external map.
 	var turf := box(Vector3(0, -0.20, 52), Vector3(208, 0.38, 160), GRASS)
 	var shader := Shader.new()
@@ -124,11 +124,14 @@ func make(options: Dictionary = {}) -> void:
 	varying vec3 world_pos;
 	void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 	void fragment() {
-		float stripe = 0.5+0.5*cos((world_pos.z + world_pos.x*0.12)*0.35);
-		float grain = sin(world_pos.x*37.1+world_pos.z*19.2)*sin(world_pos.z*42.5-world_pos.x*7.8);
+		float stripe = 0.5+0.5*cos((world_pos.z+world_pos.x*0.12)*0.35);
+		float phase_a = world_pos.x*37.1+world_pos.z*19.2;
+		float phase_b = world_pos.z*42.5-world_pos.x*7.8;
+		float pixel_filter = 1.0-smoothstep(0.35,2.0,max(fwidth(phase_a),fwidth(phase_b)));
+		float grain = sin(phase_a)*sin(phase_b)*pixel_filter;
 		float fade = 1.0-smoothstep(8.0,36.0,length(VERTEX));
 		float mottling = sin(world_pos.x*0.6+world_pos.z*0.27)*sin(world_pos.z*0.9);
-		ALBEDO = mix(grass_dark.rgb,grass_light.rgb,stripe)*(1.0+grain*0.022*fade+mottling*0.035);
+		ALBEDO = mix(grass_dark.rgb,grass_light.rgb,stripe)*(1.0+grain*0.012*fade+mottling*0.026);
 		ROUGHNESS = 0.94;
 	}"""
 	var sm := ShaderMaterial.new()
@@ -166,6 +169,8 @@ func make(options: Dictionary = {}) -> void:
 		bar(polar(a, 106.2, 0.012), polar(b, 106.2, 0.012), 7.4, 0.03, Color("#a87c59"))
 		bar(polar(a, 110, 1.9), polar(b, 110, 1.9), 0.46, 3.8, WALL if i % 2 == 0 else Color("#204653"))
 		bar(polar(a, 110, 3.82), polar(b, 110, 3.82), 0.58, 0.12, Color("#a1e7cf"))
+		if quality>0:
+			bar(polar(a,110.2,3.55),polar(b,110.2,3.55),0.14,0.065,Color("#7dcbd0"),0.32)
 		bar(polar(a, 112.1, 1.55), polar(b, 112.1, 1.55), 3.6, 2.6, INK)
 		for row in range(12):
 			var rad := 114.0 + float(row) * 1.08
@@ -187,7 +192,16 @@ func make(options: Dictionary = {}) -> void:
 				var off := Vector3(float(side) * shift, 1.2 + float(row) * 0.72, -shift)
 				bar(a + off, b + off, 1.3, 0.74, Color("#3d5067"))
 		var dugout := box(Vector3(float(side) * 13, 1.6, 5.5), Vector3(12, 0.22, 4.6), INK)
-		dugout.rotation.y = float(side) * -0.65
+		dugout.rotation.y = float(side)*-0.65
+		# Recessed bench, padded fascia and rail detail. Same non-colliding stadium layer.
+		var bench := box(Vector3(float(side)*13,0.55,5.9),Vector3(10.5,0.20,0.65),Color("#63899b"))
+		bench.rotation.y = dugout.rotation.y
+		var fascia := box(Vector3(float(side)*13,1.49,4.15),Vector3(11.8,0.25,0.18),Color("#a9cdd4"))
+		fascia.rotation.y = dugout.rotation.y
+		for j in range(5):
+			var local := Vector3(-4.6+2.3*float(j),0.76,-1.75)
+			var support := Vector3(float(side)*13,0,5.5)+local.rotated(Vector3.UP,dugout.rotation.y)
+			box(support,Vector3(0.10,1.47,0.10),Color("#87a1b1"))
 		var pole := box(Vector3(float(side) * 77.8, 9.0, 77.8), Vector3(0.16, 18.0, 0.16), Color("#f4cc55"), 0.20)
 		pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for a in [-0.66, -0.25, 0.25, 0.66]:
@@ -259,15 +273,18 @@ func dirt_surface() -> ShaderMaterial:
 	varying vec3 world_pos;
 	void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz; }
 	void fragment() {
-		float fine = sin(world_pos.x*24.7+world_pos.z*39.1)*sin(world_pos.z*28.5-world_pos.x*16.4);
+		float phase_a = world_pos.x*24.7+world_pos.z*39.1;
+		float phase_b = world_pos.z*28.5-world_pos.x*16.4;
+		float pixel_filter = 1.0-smoothstep(0.30,1.8,max(fwidth(phase_a),fwidth(phase_b)));
+		float fine = sin(phase_a)*sin(phase_b)*pixel_filter;
 		float coarse = sin(world_pos.x*1.3+world_pos.z*0.7)*sin(world_pos.z*0.84);
 		float fade = 1.0-smoothstep(8.0,32.0,length(VERTEX));
-		ALBEDO=soil_color.rgb*(1.0+fine*0.020*fade+coarse*0.037);
+		ALBEDO=soil_color.rgb*(1.0+fine*0.012*fade+coarse*0.028);
 		ROUGHNESS = 1.0;
 	}"""
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
-	mat.set_shader_parameter("soil_color",Color("#a55c44") if int(graphics.get("park",0)) == 2 else Color("#a4664b"))
+	mat.set_shader_parameter("soil_color",Color("#976249") if int(graphics.get("park",0)) == 2 else Color("#a17554"))
 	return mat
 
 func update_board(score: String, detail: String = "NIGHTBALL  /  2.0") -> void:

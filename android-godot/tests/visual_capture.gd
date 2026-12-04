@@ -3,6 +3,7 @@ extends SceneTree
 const OUTPUT := "/tmp/nightball-preview"
 const State = preload("res://engine/match_state.gd")
 const Graphics = preload("res://visual/graphics_settings.gd")
+const Athlete = preload("res://visual/athlete.gd")
 var errors: int = 0
 
 func _initialize() -> void:
@@ -34,7 +35,14 @@ func capture(scene_path: String, file_name: String, portrait: bool = false, defe
 		await RenderingServer.frame_post_draw
 	if not pose_name.is_empty():
 		scene.set_physics_process(false)
-		if pose_name == "windup" or pose_name == "throw":
+		if pose_name == "field_low" or pose_name == "field_high" or pose_name == "field_throw":
+			var actor := scene.fielders[1] as Athlete
+			actor.pose(pose_name,pose_t)
+			actor.rotation.y = PI-0.35
+			scene.camera.position = actor.position+Vector3(1.6,1.7,-4.0)
+			scene.camera.look_at(actor.position+Vector3(0,1.0,0))
+			scene.camera.fov = 34.0
+		elif pose_name == "windup" or pose_name == "throw":
 			scene.pitcher.pose(pose_name,pose_t)
 			scene.camera.position = Vector3(3.2,2.0,14.4)
 			scene.camera.look_at(Vector3(0,1.15,18.44))
@@ -82,6 +90,10 @@ func run() -> void:
 	await capture("res://scenes/practice.tscn","windup.png",false,false,0,"windup",0.46)
 	await capture("res://scenes/practice.tscn","release.png",false,false,0,"throw",0.0)
 	await capture("res://scenes/practice.tscn","swing.png",false,false,0,"swing",0.52)
+	await capture("res://scenes/practice.tscn","swing-follow.png",false,false,0,"swing",1.0)
+	await capture("res://scenes/practice.tscn","field-low.png",false,false,0,"field_low",1.0)
+	await capture("res://scenes/practice.tscn","field-high.png",false,false,0,"field_high",1.0)
+	await capture("res://scenes/practice.tscn","field-throw.png",false,false,0,"field_throw",1.0)
 	root.size = Vector2i(720,1600)
 	await capture("res://scenes/match.tscn","tall-batting.png")
 	await capture("res://scenes/match.tscn","tall-pitching.png",false,true,2)

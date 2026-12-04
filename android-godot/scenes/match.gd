@@ -276,7 +276,7 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 	if sim.phase != "pitch":
 		return
 	did_swing = true
-	swing_left = 0.34
+	swing_left = SWING_DURATION
 	(batter_model as Athlete).pose("swing", 0.36)
 	var hit := sim.swing(target,strong,Rosters.contact_scale(active_batter),Rosters.power_scale(active_batter))
 	if batting():
@@ -287,7 +287,7 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 		active_play = true
 		audio.cue("hit")
 		flash("NICE CONTACT" if sim.exit_kmh >= 140.0 else "CONTACT", true)
-		runner_model.visible = true
+		runner_model.visible = false
 		status.text = "%.1f km/h  •  %.1f deg" % [sim.exit_kmh, sim.launch_angle]
 		Input.vibrate_handheld(35)
 		refresh()
@@ -539,31 +539,53 @@ func primary_action() -> void:
 
 func update_runners(dt: float) -> void:
 	for i in range(fielders.size()):
-		var model := fielders[i]
-		var target := field.positions[i] + Vector3.UP * (0.16 if i == 0 else 0.0)
-		var direction := target - model.position
-		if direction.length_squared() > 0.0001:
-			model.rotation.y = atan2(direction.x, direction.z)
-			(model as Athlete).pose("run", visual_clock)
+		var model := fielders[i] as Athlete
+		var target := field.positions[i]+Vector3.UP*(0.16 if i==0 else 0.0)
+		var direction := target-model.position
+		var to_ball := sim.position-model.position
+		var running := direction.length_squared()>0.0001
+		if i==field.holder and field.possession:
+			var to_base := field.throw_target-model.position
+			if Vector2(to_base.x,to_base.z).length_squared()>0.01:
+				model.rotation.y = lerp_angle(model.rotation.y,atan2(to_base.x,to_base.z),1.0-exp(-dt*22.0))
+			var phase := field.throw_time/0.23 if field.throw_time<=0.23 else 1.0+(field.throw_time-0.23)/0.28
+			model.pose("field_throw",minf(2.0,phase))
+		elif i==field.holder:
+			# A catch already resolved by FieldPlay; choose a visible glove pose.
+			if Vector2(to_ball.x,to_ball.z).length_squared()>0.01:
+				model.rotation.y = atan2(to_ball.x,to_ball.z)
+			model.pose("field_high" if sim.position.y>=0.90 else "field_low",1.0)
+		elif i==field.target and Vector2(to_ball.x,to_ball.z).length()<2.2 and sim.position.y<=2.4:
+			if Vector2(to_ball.x,to_ball.z).length_squared()>0.01:
+				model.rotation.y = lerp_angle(model.rotation.y,atan2(to_ball.x,to_ball.z),1.0-exp(-dt*20.0))
+			var reach := 1.0-smoothstep(0.6,2.2,Vector2(to_ball.x,to_ball.z).length())
+			model.pose("field_low" if sim.landed or sim.position.y<0.90 else "field_high",reach)
+		elif running:
+			model.rotation.y = lerp_angle(model.rotation.y,atan2(direction.x,direction.z),1.0-exp(-dt*18.0))
+			model.pose("run",visual_clock)
 		else:
-			if i == field.holder and field.possession:
-				(model as Athlete).pose("throw", clampf(field.throw_time / 0.3,0,1))
-			else:
-				(model as Athlete).pose("catch" if i == field.holder else "ready", 0.0)
+			model.pose("ready",visual_clock)
 		model.position = target
-	var leg := clampi(int(field.runner_progress), 0, 2)
-	var u := clampf(field.runner_progress - float(leg), 0.0, 1.0)
-	runner_model.position = BASE_POS[leg].lerp(BASE_POS[leg + 1], u)
-	var heading := BASE_POS[leg + 1] - BASE_POS[leg]
-	runner_model.rotation.y = atan2(heading.x, heading.z)
-	(runner_model as Athlete).pose("run", visual_clock)
-	# Existing runners move conservatively after ground contact. Official
-	# advancement is resolved in MatchState at the end of the play.
+	var leg := clampi(int(field.runner_progress),0,2)
+	var u := clampf(field.runner_progress-float(leg),0.0,1.0)
+	runner_model.position = BASE_POS[leg].lerp(BASE_POS[leg+1],u)
+	var heading := BASE_POS[leg+1]-BASE_POS[leg]
+	runner_model.rotation.y = atan2(heading.x,heading.z)
+	# Keep a single visible representation of the batter while he leaves the box.
+	var running_batter := field.runner_progress*27.44>=1.0
+	runner_model.visible = running_batter
+	batter_model.visible = not running_batter
+	(runner_model as Athlete).pose("run",visual_clock)
 	for i in range(3):
-		if base_snapshot[i] != -1 and sim.landed:
-			var target := BASE_POS[mini(i + 2, 4)]
-			base_models[i].position = base_models[i].position.move_toward(target,Rosters.run_speed(state.batter_profile(state.half,base_snapshot[i]))*dt)
-			(base_models[i] as Athlete).pose("run", visual_clock)
+		if base_snapshot[i]!=-1 and sim.landed:
+			var target := BASE_POS[mini(i+2,4)]
+			var delta_pos := target-base_models[i].position
+			if delta_pos.length_squared()>0.001:
+				base_models[i].rotation.y = atan2(delta_pos.x,delta_pos.z)
+				base_models[i].position = base_models[i].position.move_toward(target,Rosters.run_speed(state.batter_profile(state.half,base_snapshot[i]))*dt)
+				(base_models[i] as Athlete).pose("run",visual_clock)
+			else:
+				(base_models[i] as Athlete).pose("ready",visual_clock)
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(ball) or not is_instance_valid(camera) or not is_instance_valid(aim_pad):
@@ -595,7 +617,7 @@ func _physics_process(delta: float) -> void:
 		var p: Vector3 = field.throw_pos if field.possession else render_ball_position()
 		ball.position = p
 		var point := Vector3(p.x, maxf(0.5, p.y), p.z)
-		follow_camera(point, delta)
+		follow_camera(point,delta,field.throw_target if field.possession else Vector3.INF)
 		if not outcome.is_empty():
 			if outcome == "OUT":
 				audio.cue("mitt")
