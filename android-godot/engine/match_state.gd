@@ -198,7 +198,10 @@ func restore(data: Dictionary) -> bool:
 		errors[i] = int(data["errors"][i])
 	for i in range(3):
 		bases[i] = int(data["bases"][i])
-	line_score = lines.duplicate(true)
+	line_score = [[], []]
+	for side in range(2):
+		for value in lines[side]:
+			line_score[side].append(int(value))
 	finished = bool(data["finished"])
 	pitches = int(data["pitches"])
 	last_event = str(data.get("last_event", "PLAY BALL"))
