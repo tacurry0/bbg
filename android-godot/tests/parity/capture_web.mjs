@@ -64,7 +64,7 @@ try {
         const side=game.side,def=side==='home'?'away':'home';
         game.battingIndex[side]=0;
         game.lineups[side][0]={...game.lineups[side][0],no:spec.batter_no,hand:c.hand};
-        // Renderer stylePlayer caches appearance; explicitly force the agreed visual identity after each draw.
+        // The actual jersey number is tracked in styleNo, not the constructor's no. Verify the rendered kit identity.
         game.pitchingStaff[def]=game.pitchingStaff[def].slice();
         game.pitchingStaff[def][0]={...game.pitchingStaff[def][0],no:spec.pitcher_no,hand:'R'};
         game.setPhase('aim');
@@ -99,7 +99,7 @@ try {
           dimensions.multiply(new T.Vector3(Math.abs(scale.x),Math.abs(scale.y),Math.abs(scale.z)));
           const position=p.head.getWorldPosition(new T.Vector3());
           const screen=position.clone().project(r.camera);
-          return {number:p.no,root:vector(p.root.getWorldPosition(new T.Vector3())),root_scale:vector(p.root.scale),
+          return {number:p.styleNo??p.no,root:vector(p.root.getWorldPosition(new T.Vector3())),root_scale:vector(p.root.scale),
             head_center:vector(position),head_size:vector(dimensions),head_uv:[(screen.x+1)/2,(1-screen.y)/2]};
         };
         const metadata={id:c.id,park:game.park.id,park_model:canvas.dataset.parkModel||null,

@@ -4,13 +4,17 @@ on:
     branches: [android-godot]
     paths:
       - 'android-godot/**'
+      - '!android-godot/tests/parity/**'
+      - '!android-godot/docs/**'
+      - '!android-godot/PORTING_PLAN.md'
+      - '!android-godot/README.md'
       - '.github/workflows/android-godot-tests.yml'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: nightball-android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   generate-web-visuals:
     runs-on: ubuntu-24.04
