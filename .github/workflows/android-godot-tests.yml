@@ -102,7 +102,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: NIGHTBALL-0.18.4-visual-previews
+          name: NIGHTBALL-0.18.5-visual-previews
           path: |
             /tmp/nightball-preview/*.png
             /tmp/nightball-preview/render-stats.json

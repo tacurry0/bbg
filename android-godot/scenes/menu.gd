@@ -101,7 +101,7 @@ func _ready() -> void:
 	hero_caption.modulate = Color("#b7edff")
 	hero_caption.position = Vector2(20,18)
 	hero.add_child(hero_caption)
-	var hero_version := label("v0.18.4  /  NATIVE",20)
+	var hero_version := label("v0.18.5  /  NATIVE",20)
 	hero_version.position = Vector2(20,220)
 	hero.add_child(hero_version)
 	var match_body := section(column,"PLAY  /  対CPU戦")

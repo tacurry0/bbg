@@ -21,20 +21,20 @@
 | 項目 | 現在 |
 |---|---|
 | 工程 | **1 / 8 — グラフィック・デザイン** |
-| 次の作業 | **v0.18.4の回帰・実描画・特殊キャラ全種・夜空/影・APKとAndroid実機検証。工程2には移らない** |
-| 今回の作業 | v0.18.3の全素材生成・回帰・APK・同一キット9ケース比較成功を確認し、実画像と品質別統計を取得。v0.18.4で特殊キャラの表情/ユニフォーム上下反転、背番号更新、接写の見切れ、夜空と影を修正。新CI・実機未確認。 |
+| 次の作業 | **v0.18.5の回帰・観客ポリゴン削減・夜空・全種特殊キャラの再確認、APKとAndroid実機検証。工程2には移らない** |
+| 今回の作業 | v0.18.4の同一キット比較9組、素材生成と回帰の成功を確認。APK/プレビューは処理中。v0.18.5でWeb型の観客ボックスメッシュを採用し、密度・配色維持と形状ポリゴン予算の回帰・計測を追加。霧が晴天の夜空を覆わないよう調整。新CI・実機未確認。 |
 | Android基準 | v0.17.0 / 7e6fb2fe4be5ebfe8761edabaeff5eb7d408d7f9 |
 | Web基準 | v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f |
 | 直近成功ビルド | [v0.18.3 Actions #47354008145](https://github.com/tacurry0/bbg/actions/runs/47354008145) |
 | APK | 上記ビルドの NIGHTBALL-2.0-Android-debug |
 | 描画比較資料 | [1-01比較基準](docs/STAGE_1_01_VISUAL_BASELINE.md) / [工程1一括改修](docs/STAGE_1_GRAPHICS.md) |
 | 実機確認 | 未実施 |
-| 未解決 | v0.18.4の画像・新CI・実機確認。右打者画面位置・縦長時の頭寸法、顔・書体・姿勢、専用球場の元画像比較、GPU負荷（標準/高画質の描画数が多い）。[検証手順と計測記録](docs/STAGE_1_QA.md)。 |
+| 未解決 | v0.18.4特殊キャラ・APKの結果、v0.18.5再比較、削減後のGPU負荷、画角/書体/姿勢、専用球場比較、実機動作。v0.18.4の実画像では夜空がほぼ単色のため霧の空への適用を外した。 |
 | 次工程への移行 | 1 の完了条件を満たすまで 2 に進まない |
 
 再開時は、まずこの表とチェックリスト、直近コミット、最新Actions結果を確認する。ユーザーが「続き」「次」と指示した場合、現在の工程内の未完了項目をまとめて進める。2026-12-04の追加指示により、1-01など個別項目ごとの細切れリリースではなく、原則1〜8の工程単位で作業する。変更のたびに再開位置を更新する。
 
-v0.18.0基準コミット: `85a5cb7207a999c011fcd82c357f09bb4b1eebb8`。資産生成/回帰/APK: [#47300458492](https://github.com/tacurry0/bbg/actions/runs/47300458492)。Web/Native 9ケース実描画・比較: [#47300458517](https://github.com/tacurry0/bbg/actions/runs/47300458517)（比較アーティファクトを取得して全9枚組を確認）。v0.18.1 [APK/回帰 #47301832382](https://github.com/tacurry0/bbg/actions/runs/47301832382)・[比較 #47301831885](https://github.com/tacurry0/bbg/actions/runs/47301831885) は成功。v0.18.2 `5cb304d53302cba3eaf43aeb77e6cd8120280afd` [APK/回帰 #47353339782](https://github.com/tacurry0/bbg/actions/runs/47353339782) は失敗（素材生成は成功）、[比較 #47353339849](https://github.com/tacurry0/bbg/actions/runs/47353339849) はv0.18.3反映前に実行中。v0.18.3 `c0b9a63650941b2a039bb6441d3345d22eb45007` [APK/回帰 #47354008145](https://github.com/tacurry0/bbg/actions/runs/47354008145) は素材生成・Import and test game成功、画像とAPK処理中。[比較 #47354008212](https://github.com/tacurry0/bbg/actions/runs/47354008212) はWeb実描画処理中。v0.18.2比較は後続pushでcancelled。v0.18.3の両Actionsは最終的に成功。比較ZIP artifact 15850594113・プレビューZIP artifact 15850869977・APK ZIP artifact 15851831330。v0.18.4を次のコミットで追跡する。
+v0.18.0基準コミット: `85a5cb7207a999c011fcd82c357f09bb4b1eebb8`。資産生成/回帰/APK: [#47300458492](https://github.com/tacurry0/bbg/actions/runs/47300458492)。Web/Native 9ケース実描画・比較: [#47300458517](https://github.com/tacurry0/bbg/actions/runs/47300458517)（比較アーティファクトを取得して全9枚組を確認）。v0.18.1 [APK/回帰 #47301832382](https://github.com/tacurry0/bbg/actions/runs/47301832382)・[比較 #47301831885](https://github.com/tacurry0/bbg/actions/runs/47301831885) は成功。v0.18.2 `5cb304d53302cba3eaf43aeb77e6cd8120280afd` [APK/回帰 #47353339782](https://github.com/tacurry0/bbg/actions/runs/47353339782) は失敗（素材生成は成功）、[比較 #47353339849](https://github.com/tacurry0/bbg/actions/runs/47353339849) はv0.18.3反映前に実行中。v0.18.3 `c0b9a63650941b2a039bb6441d3345d22eb45007` [APK/回帰 #47354008145](https://github.com/tacurry0/bbg/actions/runs/47354008145) は素材生成・Import and test game成功、画像とAPK処理中。[比較 #47354008212](https://github.com/tacurry0/bbg/actions/runs/47354008212) はWeb実描画処理中。v0.18.2比較は後続pushでcancelled。v0.18.3の両Actionsは最終的に成功。比較ZIP artifact 15850594113・プレビューZIP artifact 15850869977・APK ZIP artifact 15851831330。v0.18.4 `38dbf1416dd0265e19d32f1ee0b29d3b719bbfc1` [比較 #47357366338](https://github.com/tacurry0/bbg/actions/runs/47357366338) 成功・artifact 15851533686。[APK/回帰 #47357366838](https://github.com/tacurry0/bbg/actions/runs/47357366838) は素材生成・回帰成功、APK処理中（後続ビルドで中断しない設定）。v0.18.5の新CIを確認する。
 
 ## 全体進捗
 
@@ -53,7 +53,7 @@ v0.18.0基準コミット: `85a5cb7207a999c011fcd82c357f09bb4b1eebb8`。資産�
 
 ## 1. グラフィック・デザイン
 
-- [ ] 1-01 比較基準（[ソース寸法差・固定条件](docs/STAGE_1_01_VISUAL_BASELINE.md)を記録済み。v0.18.3の同一キット9ケース実描画と計測成功、v0.18.4再比較待ち）: 同一球場、昼夜、左右打席、投打視点、選手、画面比率でWeb/Androidを比較。Webの座標・縮尺・カメラ・モデル形状・質感とAndroidの差分を整理する。
+- [ ] 1-01 比較基準（[ソース寸法差・固定条件](docs/STAGE_1_01_VISUAL_BASELINE.md)を記録済み。v0.18.4の同一キット9ケース実描画と計測成功、v0.18.5再比較待ち）: 同一球場、昼夜、左右打席、投打視点、選手、画面比率でWeb/Androidを比較。Webの座標・縮尺・カメラ・モデル形状・質感とAndroidの差分を整理する。
 - [ ] 1-02 通常選手のモデル: Webのパワプロ風の可愛い頭身、丸い輪郭、胴体、手足、手、装備を再現。既存のリリース位置と当たり判定は不用意に変えない。
 - [ ] 1-03 顔・表情: 目、ハイライト、鼻、口、頬、まばたき、表情の立体造形。
 - [ ] 1-04 ユニフォーム・装備: 既存GLB、UV、ホーム/ビジターの色、ロゴ、背番号、帽子・ヘルメット・バット・グローブの形状と質感。チーム素材の表示を整え、完全なデータ登録は工程6で扱う。
