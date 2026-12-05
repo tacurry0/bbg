@@ -194,8 +194,8 @@ func advance_virtual_sacrifice(mask: int) -> void:
 func record_virtual_loose_ball(kind: String,actual_mask: int) -> void:
 	var masks := {}
 	if kind=="wild_pitch":
-		for row in virtual_pending_runs:
-			var pitcher := int(row["pitcher"])
+		for index in range(pitcher_slots[1-half]+1):
+			var pitcher := pitcher_id(1-half,index)
 			var view := virtual_diamond_for(pitcher)
 			if view["conflict"] or int(view["outs"])>=3:
 				continue
@@ -274,8 +274,8 @@ func reconcile_virtual_walk() -> void:
 			break
 		mask |= 1<<i
 	var force_masks := {}
-	for row in virtual_pending_runs:
-		var pitcher := int(row["pitcher"])
+	for index in range(pitcher_slots[1-half]+1):
+		var pitcher := pitcher_id(1-half,index)
 		var view := virtual_diamond_for(pitcher)
 		if view["conflict"] or int(view["outs"])>=3:
 			continue

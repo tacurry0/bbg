@@ -92,3 +92,6 @@ Expose all pitcher virtual diamond views; add live throw update regression. Not 
 
 ## v0.22.50
 v0.22.49 #47552193835 success. Connect active runner clean-hit advancement debt to replay; use pitcher-specific outs at closure. Add actual field update loop for two force throws (not injected retirement timeline); diagnostic margin. Full tag/review correction path and full independent all-event replay remain open; release gate not met.
+
+## v0.22.51
+v0.22.50 #47552415100 success. Record force-award and wild-pitch masks for every entered pitcher, including active-only runner cases; add regression coverage. Full independent runner replay and physical tag/review gate remain open pending further implementation and CI.

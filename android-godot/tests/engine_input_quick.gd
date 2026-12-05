@@ -735,6 +735,13 @@ func run() -> void:
 	# The timing margin is measured from the final physical runner position.
 	if game.field.out_timeline.size()==2:
 		print("PHYSICAL_RELAY margin=",game.field.base_progress[0]-2.0," arrival=",game.field.arrival)
+	var stage351_award := State.new(3,3)
+	check(stage351_award.apply("SINGLE") and stage351_award.apply_intentional_walk(),"active-only replay award setup")
+	check(int(stage351_award.virtual_events.back()["force_masks"].get("0",0))==1,"active-only force award recorded")
+	check(stage351_award.replay_virtual_runner(0,1,stage351_award.virtual_events.size()-1)==2,"active-only force replay")
+	var stage351_wild := State.new(3,3)
+	check(stage351_wild.apply("SINGLE") and stage351_wild.apply_loose_ball("wild_pitch"),"active-only wild pitch setup")
+	check(stage351_wild.replay_virtual_runner(0,1,stage351_wild.virtual_events.size()-1)==2,"active-only wild pitch replay")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
