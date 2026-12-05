@@ -110,3 +110,6 @@ Capture per-identity virtual transitions for active and pending runners, use the
 
 ## v0.22.56
 Persist direct virtual positions by runner identity; record terminal retirement transitions for runner-out and compound-out, and add persistence/retirement regressions. Legacy debt bootstrap and earned-run classification still require convergence; release gate remains open pending CI and further work.
+
+## v0.22.57
+v0.22.56 #47554185110 failed three earned-run reconstruction regressions. Seed virtual positions at entry, preserve passed-ball virtual origin, use direct positions in scoring and pending classification and reconstructed diamonds, record steal before removing actual origin. Add direct passed-ball reconstruction test. Legacy debt still used for compatibility and selected advancement paths; gate remains open pending CI.
