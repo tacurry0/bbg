@@ -1,4 +1,5 @@
 extends SceneTree
+const Rosters = preload("res://engine/rosters.gd")
 const Practice = preload("res://scenes/practice.gd")
 const Match = preload("res://scenes/match.gd")
 const State = preload("res://engine/match_state.gd")
@@ -342,6 +343,15 @@ func run() -> void:
 	check(not uncaught.can_uncaught_third_strike(),"occupied first with fewer than two outs blocks uncaught third strike")
 	uncaught.outs = 2
 	check(uncaught.can_uncaught_third_strike() and uncaught.apply_uncaught_third_strike(false) and uncaught.half==1,"two out uncaught strike can end inning")
+	var identity := Rosters.player(0,0)
+	check(Rosters.profile_id(0,identity)==0,"roster profile resolves stable index")
+	check(Rosters.profile_id(0,{"no":999})==-1,"unknown roster profile rejected")
+	game.loose_recovery_event = "STRIKE"
+	game.loose_run_pressed = false
+	game.loose_throw_pressed = false
+	game.primary_action()
+	check(game.loose_run_pressed or game.loose_throw_pressed,"uncaught third strike primary command")
+	game.loose_recovery_event = ""
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

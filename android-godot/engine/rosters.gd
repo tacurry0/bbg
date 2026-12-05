@@ -9,6 +9,13 @@ const NEUTRAL_PITCHER := {"control":65,"stamina":65,"movement":65,"hand":"R","pi
 static func players(club: int,pitching: bool = false) -> Array:
 	return Database.DATA[clampi(club,0,5)]["pitchers" if pitching else "batters"]
 
+static func profile_id(club: int,profile: Dictionary,pitching: bool = false) -> int:
+	var list := players(club,pitching)
+	for i in range(list.size()):
+		if list[i]==profile:
+			return i
+	return -1
+
 static func player(club: int,index: int,pitching: bool = false) -> Dictionary:
 	var list := players(club,pitching)
 	return list[clampi(index,0,list.size()-1)]

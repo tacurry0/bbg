@@ -2,6 +2,7 @@ extends RefCounted
 const State = preload("res://engine/match_state.gd")
 const Disk = preload("res://engine/disk_store.gd")
 const Box = preload("res://engine/box_score.gd")
+const PitchLog = preload("res://engine/pitch_log.gd")
 const Clubs = preload("res://engine/clubs.gd")
 const Rosters = preload("res://engine/rosters.gd")
 const INDEX := "nightball_history_v1.json"
@@ -32,6 +33,8 @@ static func valid_index(data: Dictionary) -> bool:
 		var bat_limits: Array = [Rosters.players(int(row["clubs"][0])).size(),Rosters.players(int(row["clubs"][1])).size()] if row["roster"] else [9,9]
 		var arm_limits: Array = [Rosters.players(int(row["clubs"][0]),true).size(),Rosters.players(int(row["clubs"][1]),true).size()] if row["roster"] else [3,3]
 		if not Box.validate(row.get("bat"),bat_limits,false,int(row["pitches"])) or not Box.validate(row.get("arm"),arm_limits,true,int(row["pitches"])):
+			return false
+		if row.has("defense") and not PitchLog.valid_defense_book(row["defense"],int(row["pitches"])):
 			return false
 		seen[row["id"]] = true
 	return true
@@ -85,7 +88,7 @@ static func record(game: State) -> bool:
 	# Snapshot first, index second; re-saving after interruption is idempotent.
 	if not Disk.write(filename(game.match_id),game.snapshot()):
 		return false
-	data["games"].append({"id":game.match_id,"clubs":game.clubs.duplicate(),"scores":game.scores.duplicate(),"hits":game.hits.duplicate(),"pitches":game.pitches,"stats_from_pitch":game.stats_from_pitch,"roster":game.roster_mode,"bat":game.batting_book.duplicate(true),"arm":game.pitching_book.duplicate(true),"ended":int(Time.get_unix_time_from_system())})
+	data["games"].append({"id":game.match_id,"clubs":game.clubs.duplicate(),"scores":game.scores.duplicate(),"hits":game.hits.duplicate(),"pitches":game.pitches,"stats_from_pitch":game.stats_from_pitch,"roster":game.roster_mode,"bat":game.batting_book.duplicate(true),"arm":game.pitching_book.duplicate(true),"defense":game.defense_book.duplicate(true),"ended":int(Time.get_unix_time_from_system())})
 	return Disk.write(INDEX,data)
 
 static func totals(games: Array,club: int,pitching: bool) -> Dictionary:
@@ -103,3 +106,24 @@ static func totals(games: Array,club: int,pitching: bool) -> Dictionary:
 				for key in book[id]:
 					totals_by_id[id][key] += int(book[id][key])
 	return totals_by_id
+
+static func defense_totals(games: Array,club: int) -> Dictionary:
+	var totals := PitchLog.empty_defense_totals()
+	var seen := {}
+	for row in games:
+		if not row.get("roster",false) or seen.has(row["id"]):
+			continue
+		seen[row["id"]] = true
+		var book: Array = row.get("defense",[])
+		if book.is_empty():
+			var game = load_game(row["id"])
+			if game==null:
+				continue
+			book = game.defense_book
+		for side in range(2):
+			if int(row["clubs"][side])!=club:
+				continue
+			for key in totals:
+				for id in book[side][key]:
+					totals[key][id] = int(totals[key].get(id,0))+int(book[side][key][id])
+	return totals

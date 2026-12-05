@@ -399,6 +399,9 @@ func cycle_shift() -> void:
 	refresh_tactics()
 
 func select_throw_base(choice: int) -> void:
+	if loose_recovery_event=="STRIKE" and not batting() and choice==0:
+		loose_throw_pressed = true
+		return
 	if not active_play or batting() or paused_play or replay.active or half_wait or state.finished or auto_defense or detail_open():
 		return
 	if field.possession:
@@ -652,6 +655,9 @@ func recolor(model: Node3D, color: Color) -> void:
 		actor.set_uniform(color)
 
 func start() -> void:
+	if loose_recovery_event=="STRIKE" and not batting():
+		loose_throw_pressed = true
+		return
 	if paused_play or replay.active or detail_open() or state.finished or pending or active_play or pitch_pending or sim.phase == "pitch":
 		return
 	if half_wait:
@@ -724,6 +730,9 @@ func release_pitch() -> void:
 	refresh()
 
 func swing() -> void:
+	if loose_recovery_event=="STRIKE" and batting():
+		loose_run_pressed = true
+		return
 	if paused_play or replay.active or detail_open() or not batting() or sim.phase != "pitch" or not pitch_pending:
 		return
 	attempt_swing(aim, power.button_pressed)
@@ -816,13 +825,13 @@ func defense_error_player(side: int) -> int:
 		return state.last_pitcher_id
 	if state.roster_mode:
 		var order := Rosters.defense_order(state.clubs[1-side],state.batting_order[1-side])
-		return int(order[actor].get("id",-1)) if actor<order.size() else -1
+		return Rosters.profile_id(state.clubs[1-side],order[actor]) if actor<order.size() else -1
 	return actor+1
 
 func defense_catcher_player(side: int) -> int:
 	if state.roster_mode:
 		var order := Rosters.defense_order(state.clubs[1-side],state.batting_order[1-side])
-		return int(order[0].get("id",-1))
+		return Rosters.profile_id(state.clubs[1-side],order[0])
 	return 1
 
 var loose_recovery_event := ""
@@ -834,6 +843,10 @@ var loose_throw_clock := 0.0
 var loose_throw_duration := 0.0
 var loose_throw_origin := Vector3.ZERO
 var loose_uncaught_safe := false
+var loose_run_pressed := false
+var loose_throw_pressed := false
+var loose_runner_distance := 0.0
+var loose_recovery_manual := false
 
 func detect_loose_pitch(event: String) -> String:
 	if not event in ["BALL","STRIKE"] or not sim.crossed_plate:
@@ -855,6 +868,19 @@ func begin_loose_recovery(event: String,kind: String) -> void:
 	loose_throw_clock = 0.0
 	loose_throw_duration = 0.0
 	loose_uncaught_safe = false
+	loose_run_pressed = false
+	loose_throw_pressed = false
+	loose_runner_distance = 0.0
+	loose_recovery_manual = event=="STRIKE" and (manual_run if batting() else not auto_defense)
+	if loose_recovery_manual:
+		if batting():
+			swing_button.show()
+			swing_button.disabled = false
+			swing_button.text = "一塁へ走る"
+		else:
+			pitch_button.show()
+			pitch_button.disabled = false
+			pitch_button.text = "一塁送球"
 	loose_catcher_start = catcher.position
 	loose_recovery_target = Vector3(clampf(sim.last_plate.x*3.0,-5.0,5.0),0,-5.5 if kind=="wild_pitch" else -3.0)
 	catcher.show()
@@ -863,6 +889,11 @@ func begin_loose_recovery(event: String,kind: String) -> void:
 
 func tick_loose_recovery(dt: float) -> void:
 	loose_recovery_elapsed += dt
+	if loose_recovery_event=="STRIKE" and (not loose_recovery_manual or not batting() or loose_run_pressed):
+		loose_runner_distance = minf(27.44,loose_runner_distance+Rosters.run_speed(active_batter)*dt)
+		runner_model.show()
+		runner_model.position = stadium.map_point(field.FIRST*loose_runner_distance/27.44)
+		(runner_model as Athlete).pose("run",loose_recovery_elapsed)
 	if loose_throw_duration<=0.0:
 		catcher.position = catcher.position.move_toward(loose_recovery_target,5.4*dt)
 		catcher.pose("run",loose_recovery_elapsed)
@@ -870,6 +901,9 @@ func tick_loose_recovery(dt: float) -> void:
 		if catcher.position.distance_to(loose_recovery_target)>0.4:
 			return
 		if loose_recovery_event=="STRIKE":
+			if loose_recovery_manual and not batting() and not loose_throw_pressed and loose_recovery_elapsed<6.0:
+				catcher.pose("catch",1.0)
+				return
 			loose_throw_origin = catcher.position+Vector3.UP
 			loose_throw_duration = 0.23+loose_throw_origin.distance_to(stadium.map_point(field.FIRST))/27.0
 			return
@@ -878,7 +912,7 @@ func tick_loose_recovery(dt: float) -> void:
 		ball.position = loose_throw_origin.lerp(stadium.map_point(field.FIRST)+Vector3.UP,clampf(loose_throw_clock/loose_throw_duration,0.0,1.0))
 		if loose_throw_clock<loose_throw_duration:
 			return
-		loose_uncaught_safe = loose_recovery_elapsed+0.04>=27.44/Rosters.run_speed(active_batter)
+		loose_uncaught_safe = loose_runner_distance>=27.44-0.01
 	var event := loose_recovery_event
 	loose_recovery_event = ""
 	catcher.position = loose_catcher_start
@@ -1180,6 +1214,12 @@ func select_pitch_index(index: int) -> void:
 	super.select_pitch_index(index)
 
 func primary_action() -> void:
+	if loose_recovery_event=="STRIKE":
+		if batting():
+			loose_run_pressed = true
+		else:
+			loose_throw_pressed = true
+		return
 	if half_wait:
 		start()
 	elif not auto_defense:
