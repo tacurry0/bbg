@@ -6,6 +6,8 @@ on:
       - android-godot/engine/**
       - android-godot/scenes/practice.gd
       - android-godot/scenes/match.gd
+      - android-godot/scenes/club_records.gd
+      - source/NIGHTBALL-v56/tests/android-parity-v323.cjs
       - android-godot/ui/aim_pad.gd
       - android-godot/ui/field_overlay.gd
       - android-godot/tests/engine_input_quick.gd
@@ -60,11 +62,17 @@ jobs:
           import json
           def result(path):
               rows=[line.split('PARITY_RULES ',1)[1] for line in open(path) if line.startswith('PARITY_RULES ')]
-              assert len(rows)==1, (path,rows)
-              return json.loads(rows[0])
+              assert len(rows)==5, (path,rows)
+              values=[json.loads(row) for row in rows]
+              assert len({v['id'] for v in values})==5
+              return {v.pop('id'):v for v in values}
           web=result('/tmp/web-parity.log')
           native=result('/tmp/engine_input_quick.log')
-          assert web==native==dict(runs=2,pitches=14,half=1,outs=0), (web,native)
+          expected=dict(runs=2,pitches=14,half=1,outs=0)
+          assert web['walk_hr_k']==native['walk_hr_k']==expected
+          for key in web:
+              print('PARITY_CASE',key,web[key],native.get(key), 'PASS' if web[key]==native.get(key) else 'DIFF')
+          assert web==native, (web,native)
           print('WEB_ANDROID_RULES_PARITY PASS',web)
           PY
       - uses: actions/upload-artifact@v4

@@ -680,6 +680,11 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 			if event == "ERROR":
 				errors[1 - half] += 1
 				error_outs += 1
+				# Existing runners gained bases on a misplay, not a clean hit.
+				for slot in bases:
+					if slot>=0:
+						var debt_key := str(slot)
+						passed_ball_debt[debt_key] = mini(3,int(passed_ball_debt.get(debt_key,0))+error_bases)
 			else:
 				hits[half] += 1
 			var amount: int = {"SINGLE":1, "DOUBLE":2, "TRIPLE":3, "HR":4, "ERROR":error_bases}[event]

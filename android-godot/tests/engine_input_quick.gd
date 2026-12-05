@@ -524,11 +524,29 @@ func run() -> void:
 	for i in range(9):
 		check(parity_case.apply("STRIKE"),"parity strike pitch")
 	check(parity_case.half==1 and parity_case.outs==0 and parity_case.pitches==14,"parity side change")
-	print("PARITY_RULES ",JSON.stringify({"runs":parity_case.scores[0],"pitches":parity_case.pitches,"half":parity_case.half,"outs":parity_case.outs}))
+	print("PARITY_RULES ",JSON.stringify({"id":"walk_hr_k","runs":parity_case.scores[0],"pitches":parity_case.pitches,"half":parity_case.half,"outs":parity_case.outs}))
 	var mixed_charge := State.new(3,3)
 	check(mixed_charge.apply("SINGLE") and mixed_charge.relieve(1),"mixed inherited setup")
 	check(mixed_charge.apply_live_outs([{"slot":1,"kind":"force","time":1.0}],[1,-1,-1,-1],[0.0,0.0,0.0,0.0]),"mixed force replaces runner")
 	check(mixed_charge.apply("HR") and mixed_charge.player_stats(1,0,true)["r"]==1,"mixed inherited run charged")
+	for spec in [{"id":"grand_slam","events":["SINGLE","SINGLE","SINGLE","HR"]},{"id":"double_play","events":["SINGLE","DOUBLE_PLAY"]},{"id":"sacrifice","events":["SINGLE","SAC"]},{"id":"walkoff","events":["HR"]}]:
+		var fixture := State.new(3,3)
+		if spec["id"]=="walkoff":
+			fixture.half = 1
+			fixture.inning = fixture.scheduled_innings
+			fixture.ensure_line()
+		var side := fixture.half
+		for event in spec["events"]:
+			check(fixture.apply(event,false,1,1 if event=="SAC" else 0),"parity "+str(spec["id"])+" "+event)
+		print("PARITY_RULES ",JSON.stringify({"id":spec["id"],"runs":fixture.scores[side],"pitches":fixture.pitches,"outs":fixture.outs,"bases":fixture.bases.map(func(slot): return slot>=0),"finished":fixture.finished}))
+	var error_inning := State.new(3,3)
+	check(error_inning.apply("ERROR") and error_inning.apply("OUT") and error_inning.apply("OUT"),"virtual third out")
+	check(error_inning.apply("HR") and error_inning.player_stats(1,0,true)["r"]==2 and error_inning.player_stats(1,0,true)["er"]==0,"virtual third out excludes later runs")
+	var debt_test := State.new(3,3)
+	check(debt_test.apply("SINGLE") and debt_test.apply("ERROR") and debt_test.apply("DOUBLE"),"error advance debt")
+	check(debt_test.player_stats(1,0,true)["er_unknown"]==1,"error-assisted run kept uncertain")
+	var archive_rules = preload("res://engine/match_archive.gd")
+	check(archive_rules.era_text(27,3,0)=="3.00" and archive_rules.era_text(0,0,0)=="—" and archive_rules.era_text(27,3,1)=="—","career ERA unknown handling")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

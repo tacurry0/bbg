@@ -26,5 +26,26 @@ try {
  g.changeHalf();
  const result={runs:g.awayScore,pitches:count,half:g.half==='bottom'?1:0,outs:g.outs};
  assert.deepEqual(result,{runs:2,pitches:14,half:1,outs:0});
- console.log('PARITY_RULES '+JSON.stringify(result));
+ console.log('PARITY_RULES '+JSON.stringify({id:'walk_hr_k',...result}));
+ function fixture(id,events,bottom=false){
+  const g=new NightGame('match','standard',()=>{},{userHome:false,innings:3,weather:'clear'});
+  g.half=bottom?'bottom':'top';g.inning=bottom?g.totalInnings:1;
+  g.awayScore=0;g.homeScore=0;
+  const side=bottom?'home':'away';
+  const pitcher=g.pitcher.id;
+  for(let i=0;i<events.length;i++){
+   g.createPitch(NightGame.TYPES[0],{x:0,y:0});
+   g.setPhase('windup');g.phaseTime=10000;g.update(1);
+   assert(g.pitch.delivered);g.pitch.loosePitch=null;
+   g.startField(40,35,0,false);
+   g.finishBall(events[i]);
+   if(i<events.length-1)g.prepare();
+  }
+  const value={id,runs:g[side+'Score'],pitches:g.pitchingStats[pitcher].pitches,outs:g.outs,bases:g.bases.map(Boolean),finished:g.next==='finish'};
+  console.log('PARITY_RULES '+JSON.stringify(value));
+ }
+ fixture('grand_slam',['single','single','single','hr']);
+ fixture('double_play',['single','doubleplay']);
+ fixture('sacrifice',['single','sacrifice']);
+ fixture('walkoff',['hr'],true);
 }finally{Math.random=old;}

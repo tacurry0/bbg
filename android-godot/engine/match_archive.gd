@@ -154,3 +154,8 @@ static func earned_run_totals(games: Array,club: int) -> Dictionary:
 				else:
 					totals[id]["er_unknown"] += runs
 	return totals
+
+static func era_text(outs: int,earned: int,unknown: int) -> String:
+	if outs<=0 or unknown>0:
+		return "—"
+	return "%.2f" % (float(earned)*27.0/float(outs))

@@ -268,6 +268,7 @@ func render_players(totals: bool) -> void:
 	sort.item_selected.connect(func(index: int): sort_mode=index; render())
 	var games := Archive.entries()
 	var stats := Archive.totals(games,club,pitching) if totals else {}
+	var earned := Archive.earned_run_totals(games,club) if totals and pitching else {}
 	var roster := Rosters.players(club,pitching)
 	var ids: Array = range(roster.size())
 	var key := ""
@@ -291,6 +292,10 @@ func render_players(totals: bool) -> void:
 			var row: Dictionary = stats[str(id)]
 			var value := "%s回  %d球  奪三振%d  被安打%d  四球%d  登板中失点%d" % [Box.innings(int(row["outs"])),row["pitches"],row["k"],row["h"],row["bb"],row["r"]] if pitching else "%s  %d打数%d安打  %d本  %d打点  %d盗塁" % [Box.avg(row),row["ab"],row["h"],row["hr"],row["rbi"],row["sb"]]
 			p.add_child(line(value,21))
+			if pitching:
+				var er: Dictionary = earned.get(str(id),{"er":0,"er_unknown":int(row["r"])})
+				var unknown := int(er["er_unknown"])
+				p.add_child(line("自責点 %d  /  防御率 %s%s" % [er["er"],Archive.era_text(int(row["outs"]),int(er["er"]),unknown),"  (判定不明%d)" % unknown if unknown>0 else ""],20,Style.LIGHT))
 		else:
 			p.add_child(line(Rosters.summary(profile,pitching),21))
 	if totals and stats.is_empty():

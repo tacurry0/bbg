@@ -34,3 +34,6 @@ Web app.js の bindFieldAim() / settingsControlRows() / field-speed / timing cue
 
 ## v0.22.32
 Web実エンジンの共通ケースをNodeで実行し、Androidテストの実測JSONとCI比較する。結果はCI確認待ち。複合フォース時の責任継承と得点時点の仮想アウト数を改善。完全な仮想進塁再構成は未完。
+
+## v0.22.33
+v0.22.32 #47536373976 実測一致 (runs=2,pitches=14,half=1,outs=0)。満塁HR、併殺、犠打、サヨナラの共通比較追加。失策進塁の自責点不明区分と通算ERA表示（不明または0アウトは—）。全仮想進塁再構成は残件。
