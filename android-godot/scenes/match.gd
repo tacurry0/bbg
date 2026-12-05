@@ -659,6 +659,7 @@ func reset_field() -> void:
 	var alignment := Intelligence.alignment(state.bases,state.outs,state.inning,state.scheduled_innings,state.scores[1-state.half]-state.scores[state.half],Rosters.power_scale(active_batter),state.difficulty) if batting() else defense_shift
 	field.configure_tactics(alignment,state.bases,speeds,batting() and manual_run,-1 if batting() or auto_defense else throw_choice,state.outs,tag_mode if batting() else 0)
 	field.cpu_tactics_level = state.difficulty if batting() else 0
+	field.cpu_runner_level = 0 if batting() else state.difficulty
 	if not batting() and not auto_defense:
 		for index in fielder_offsets.keys():
 			field.adjust_fielder(int(index),fielder_offsets[index])
@@ -1086,6 +1087,9 @@ func finish_pitch(event: String) -> void:
 		for slot in state.bases:
 			speeds.append(Rosters.run_speed(state.batter_profile(state.half,maxi(0,slot))))
 		destinations = Intelligence.runner_destinations(state.bases,speeds,int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3}[resolved]),field.arrival,state.outs,state.difficulty)
+		for i in range(3):
+			if state.bases[i]>=0 and field.base_targets[i]==i+1:
+				destinations[i] = i+1
 	if not destinations.is_empty() and not state.valid_runner_destinations(destinations,int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"ERROR":error_bases}.get(resolved,1))):
 		destinations.clear()
 	var applied := false

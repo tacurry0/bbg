@@ -516,6 +516,14 @@ func run() -> void:
 			check(bench_test.substitute(0,0,runners[0],"PR"),"CPU legal pinch runner")
 		var bench_copy := State.new()
 		check(bench_copy.restore(bench_test.snapshot()),"substitution snapshot")
+	var parity_case := State.new(3,2)
+	for i in range(4):
+		check(parity_case.apply("BALL"),"parity walk pitch")
+	check(parity_case.bases[0]==0 and parity_case.balls==0,"parity walk boundary")
+	check(parity_case.apply("HR") and parity_case.scores[0]==2,"parity two run home run")
+	for i in range(9):
+		check(parity_case.apply("STRIKE"),"parity strike pitch")
+	check(parity_case.half==1 and parity_case.outs==0 and parity_case.pitches==14,"parity side change")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

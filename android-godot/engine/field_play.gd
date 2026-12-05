@@ -34,6 +34,8 @@ var throw_origin := Vector3.ZERO
 var throw_target := FIRST
 var safe_bases: int = 1
 var cpu_tactics_level: int = 0
+var cpu_runner_level: int = 0
+const RunnerAI = preload("res://engine/match_intelligence.gd")
 var arrival: float = 0.0
 var outcome: String = ""
 var runner_progress: float = 0.0
@@ -651,6 +653,18 @@ func predict_ground(ball: BallSim) -> Vector3:
 var predicted := Vector3.ZERO
 var predict_timer: float = 0.0
 
+func cpu_return_targets() -> void:
+	if cpu_runner_level<3 or manual_running or not possession or tag_attempt:
+		return
+	var eta := maxf(0.0,0.23+throw_duration-throw_time)
+	for i in range(3):
+		if occupied[i]<0 or Tactics.forced(occupied,i+1) or (tag_mask & (1<<i))!=0:
+			continue
+		if i>0 and occupied[i-1]>=0 and base_targets[i-1]>=i+1:
+			continue
+		if RunnerAI.return_decision(base_progress[i],i+1,eta,base_speeds[i],false):
+			base_targets[i] = i+1
+
 func update(ball: BallSim, dt: float) -> String:
 	if not outcome.is_empty():
 		return outcome
@@ -663,9 +677,10 @@ func update(ball: BallSim, dt: float) -> String:
 	else:
 		runner_progress = minf(float(run_limit),maxf(0.0,elapsed-0.22)*runner_speed/27.44)
 	if ball.landed and not tag_attempt:
+		cpu_return_targets()
 		for i in range(2,-1,-1):
 			if occupied[i]>=0 and (tag_mask & (1<<i))==0:
-				var destination := float(base_targets[i]) if manual_running else float(i+2)
+				var destination := float(base_targets[i]) if manual_running or cpu_runner_level>=3 else float(i+2)
 				if manual_running:
 					for j in range(i+1,3):
 						if occupied[j]>=0 and (tag_mask & (1<<j))==0 and base_progress[j]<4.0:
