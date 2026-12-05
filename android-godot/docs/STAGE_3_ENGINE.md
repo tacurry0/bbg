@@ -89,3 +89,6 @@ v0.22.47 #47551235364 success. Record wild pitch and passed ball events, conserv
 
 ## v0.22.49
 Expose all pitcher virtual diamond views; add live throw update regression. Not full independent runner replay or end-to-end compound review. Release gate remains open.
+
+## v0.22.50
+v0.22.49 #47552193835 success. Connect active runner clean-hit advancement debt to replay; use pitcher-specific outs at closure. Add actual field update loop for two force throws (not injected retirement timeline); diagnostic margin. Full tag/review correction path and full independent all-event replay remain open; release gate not met.

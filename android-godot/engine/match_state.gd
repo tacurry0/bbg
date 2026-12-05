@@ -131,8 +131,10 @@ func reconcile_clean_advance(slot: int,origin: int,destination: int,amount: int)
 	var key := str(slot)
 	if not passed_ball_debt.has(key):
 		return
-	var virtual_origin := maxi(0,origin-int(passed_ball_debt[key]))
-	var virtual_destination := mini(4,virtual_origin+amount)
+	var virtual_origin := maxi(1,origin-int(passed_ball_debt[key]))
+	var responsibility: Dictionary = runner_responsibility.get(key,{})
+	var pitcher := int(responsibility.get("pitcher",current_responsible_pitcher()))
+	var virtual_destination := replay_virtual_runner(pitcher,virtual_origin,maxi(0,virtual_events.size()-1))
 	var remaining := maxi(0,destination-virtual_destination)
 	if remaining==0:
 		passed_ball_debt.erase(key)
@@ -382,6 +384,8 @@ func close_virtual_inning() -> void:
 	for row in virtual_pending_runs:
 		var key := str(int(row["pitcher"]))
 		var side := 1-half
+		if virtual_outs_for(int(row["pitcher"]))<3:
+			continue
 		var remaining := int(unknown_earned_runs[side].get(key,0))-1
 		if remaining<=0:
 			unknown_earned_runs[side].erase(key)

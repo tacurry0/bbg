@@ -713,6 +713,28 @@ func run() -> void:
 	check(game.field.elapsed>stage349_time and game.field.throw_time>0.0,"physical throw and runner clock advanced")
 	var stage349_views := game.state.virtual_runner_states()
 	check(stage349_views.has("0") and stage349_views["0"]["bases"].size()==3,"virtual runner views available")
+	game.state = State.new(3,3)
+	game.user_side = 0
+	check(game.state.apply("SINGLE") and game.state.apply("SINGLE"),"physical relay setup")
+	game.reset_field()
+	game.field.configure_tactics(0,game.state.bases,[7.3,7.3,7.3],true,2,0)
+	game.field.possession = true
+	game.field.selected_throw = 2
+	game.field.runner_progress = 1.0
+	game.field.base_progress = [1.1,2.1,3.0]
+	game.field.base_targets = [2,3,4]
+	game.sim.landed = true
+	game.field.begin_throw(game.field.runner_world(3.0),1)
+	check(game.field.queue_relay(1),"physical relay queued")
+	var stage350_result := ""
+	for stage350_frame in range(600):
+		stage350_result = game.field.update(game.sim,1.0/120.0)
+		if not stage350_result.is_empty():
+			break
+	check(game.field.out_timeline.size()==2 and stage350_result=="OUT","physical relay two retirements")
+	# The timing margin is measured from the final physical runner position.
+	if game.field.out_timeline.size()==2:
+		print("PHYSICAL_RELAY margin=",game.field.base_progress[0]-2.0," arrival=",game.field.arrival)
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
