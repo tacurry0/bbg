@@ -69,6 +69,10 @@ static func normalize(raw: Variant) -> Dictionary:
 				if not whole(detail[key],-1,255):
 					return {}
 				clean["defense_play"][key] = int(detail[key])
+		if detail.has("uncaught_safe"):
+			if not detail["uncaught_safe"] is bool:
+				return {}
+			clean["defense_play"]["uncaught_safe"] = detail["uncaught_safe"]
 		if detail.has("loose_pitch"):
 			if not detail["loose_pitch"] in ["","wild_pitch","passed_ball"]:
 				return {}
@@ -145,22 +149,45 @@ static func summarize(rows: Array) -> Dictionary:
 			s["strikeouts"] += 1
 	return s
 
+static func empty_defense_totals() -> Dictionary:
+	return {"errors":{},"wild_pitches":{},"passed_balls":{}}
+
+static func accumulate_defense(result: Dictionary,row: Dictionary) -> void:
+	var detail: Dictionary = row.get("defense_play",{})
+	var error_id := int(detail.get("error_player",-1))
+	var catcher_id := int(detail.get("catcher_player",-1))
+	var pitcher_id := int(row.get("pitcher_id",row.get("pitcher",-1)))
+	if row.get("event")=="ERROR" and error_id>=0:
+		var key := str(error_id)
+		result["errors"][key] = int(result["errors"].get(key,0))+1
+	if detail.get("loose_pitch")=="wild_pitch" and pitcher_id>=0:
+		var key := str(pitcher_id)
+		result["wild_pitches"][key] = int(result["wild_pitches"].get(key,0))+1
+	if detail.get("loose_pitch")=="passed_ball" and catcher_id>=0:
+		var key := str(catcher_id)
+		result["passed_balls"][key] = int(result["passed_balls"].get(key,0))+1
+
+static func valid_defense_book(raw: Variant,total: int) -> bool:
+	if not raw is Array or raw.size()!=2:
+		return false
+	for side in raw:
+		if not side is Dictionary or side.size()!=3:
+			return false
+		for key in ["errors","wild_pitches","passed_balls"]:
+			if not side.get(key) is Dictionary or side[key].size()>256:
+				return false
+			var count := 0
+			for id in side[key]:
+				if not id is String or not id.is_valid_int() or str(int(id))!=id or int(id)<0 or int(id)>255 or not whole(side[key][id],0,total):
+					return false
+				count += int(side[key][id])
+			if count>total:
+				return false
+	return true
+
 static func defense_totals(rows: Array, side: int) -> Dictionary:
-	var result := {"errors":{},"wild_pitches":{},"passed_balls":{}}
+	var result := empty_defense_totals()
 	for row in rows:
-		if int(row.get("side",-1))!=1-side:
-			continue
-		var detail: Dictionary = row.get("defense_play",{})
-		var error_id := int(detail.get("error_player",-1))
-		var catcher_id := int(detail.get("catcher_player",-1))
-		var pitcher_id := int(row.get("pitcher_id",row.get("pitcher",-1)))
-		if row.get("event")=="ERROR" and error_id>=0:
-			var key := str(error_id)
-			result["errors"][key] = int(result["errors"].get(key,0))+1
-		if detail.get("loose_pitch")=="wild_pitch" and pitcher_id>=0:
-			var key := str(pitcher_id)
-			result["wild_pitches"][key] = int(result["wild_pitches"].get(key,0))+1
-		if detail.get("loose_pitch")=="passed_ball" and catcher_id>=0:
-			var key := str(catcher_id)
-			result["passed_balls"][key] = int(result["passed_balls"].get(key,0))+1
+		if int(row.get("side",-1))==1-side:
+			accumulate_defense(result,row)
 	return result

@@ -334,6 +334,14 @@ func run() -> void:
 	loose_walk.balls = 3
 	loose_walk.bases = [-1,-1,2]
 	check(loose_walk.apply_loose_ball("wild_pitch") and loose_walk.last_event=="WALK" and loose_walk.bases[0]==0 and loose_walk.scores[0]==1,"wild pitch ball four advances unforced runner")
+	var uncaught := State.new(3,3)
+	uncaught.strikes = 2
+	check(uncaught.can_uncaught_third_strike() and uncaught.apply_uncaught_third_strike(true) and uncaught.bases[0]==0 and uncaught.outs==0 and uncaught.last_event=="STRIKEOUT","uncaught third strike safe preserves strikeout")
+	check(uncaught.player_stats(1,0,true)["k"]==1 and uncaught.player_stats(1,0,true)["outs"]==0,"strikeout without pitcher out")
+	uncaught.strikes = 2
+	check(not uncaught.can_uncaught_third_strike(),"occupied first with fewer than two outs blocks uncaught third strike")
+	uncaught.outs = 2
+	check(uncaught.can_uncaught_third_strike() and uncaught.apply_uncaught_third_strike(false) and uncaught.half==1,"two out uncaught strike can end inning")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

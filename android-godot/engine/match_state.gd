@@ -33,6 +33,7 @@ var difficulty: int = 1
 var pitcher_slots: Array[int] = [0, 0]
 var pitcher_pitches: Array[int] = [0, 0]
 var pitch_log: Array[Dictionary] = []
+var defense_book: Array = [PitchLog.empty_defense_totals(),PitchLog.empty_defense_totals()]
 var steals: Array[int] = [0,0]
 var caught_stealing: Array[int] = [0,0]
 var pickoff_at_pitch: int = -1
@@ -179,6 +180,7 @@ func record_pitch(details: Dictionary) -> bool:
 	var clean := PitchLog.normalize(row)
 	if clean.is_empty():
 		return false
+	PitchLog.accumulate_defense(defense_book[1-last_side],clean)
 	pitch_log.append(clean)
 	if pitch_log.size() > PitchLog.LIMIT:
 		pitch_log.pop_front()
@@ -254,6 +256,31 @@ func advance_after_out(mask: int) -> void:
 		elif bases[i+1]<0:
 			bases[i+1] = bases[i]
 			bases[i] = -1
+
+func can_uncaught_third_strike() -> bool:
+	return not finished and strikes==2 and (bases[0]<0 or outs==2)
+
+func apply_uncaught_third_strike(safe: bool) -> bool:
+	if not can_uncaught_third_strike():
+		return false
+	if not safe:
+		return apply("STRIKE")
+	last_scored = 0
+	last_batter = lineup[half]
+	last_side = half
+	last_batter_id = batter_id(half,last_batter)
+	last_pitcher_id = pitcher_id(1-half,pitcher_slots[1-half])
+	last_event = "STRIKEOUT"
+	pitches += 1
+	pitcher_pitches[1-half] += 1
+	advance_after_out(7)
+	if not is_walkoff():
+		bases[0] = lineup[half]
+	end_pa()
+	BoxScore.commit(batting_book,pitching_book,last_side,last_batter_id,last_pitcher_id,last_event,0,0)
+	if is_walkoff():
+		finished = true
+	return true
 
 func apply_loose_ball(kind: String) -> bool:
 	if finished or not kind in ["wild_pitch","passed_ball"]:
@@ -489,6 +516,10 @@ func batter_id(side: int,slot: int) -> int:
 func pitcher_id(side: int,slot: int) -> int:
 	return int(pitching_order[side][slot]) if roster_mode else slot
 
+func defense_stats(side: int,id: int) -> Dictionary:
+	var row: Dictionary = defense_book[side]
+	return {"errors":int(row["errors"].get(str(id),0)),"wild_pitches":int(row["wild_pitches"].get(str(id),0)),"passed_balls":int(row["passed_balls"].get(str(id),0))}
+
 func player_stats(side: int,id: int,pitching: bool) -> Dictionary:
 	return BoxScore.read(pitching_book if pitching else batting_book,side,id,pitching)
 
@@ -574,7 +605,7 @@ func snapshot() -> Dictionary:
 		"line_score": line_score.duplicate(true), "finished": finished,
 		"pitches": pitches, "last_event": last_event,
 		"clubs": clubs.duplicate(), "roster_mode":roster_mode, "batting_order":batting_order.duplicate(true), "pitching_order":pitching_order.duplicate(true), "difficulty": difficulty, "pitcher_slots": pitcher_slots.duplicate(),
-		"pitcher_pitches": pitcher_pitches.duplicate(), "pitch_log": pitch_log.duplicate(true),
+		"pitcher_pitches": pitcher_pitches.duplicate(), "pitch_log": pitch_log.duplicate(true), "defense_book":defense_book.duplicate(true),
 		"steals":steals.duplicate(), "caught_stealing":caught_stealing.duplicate(), "pickoff_at_pitch":pickoff_at_pitch,
 		"retired":retired.duplicate(true), "batting_book":batting_book.duplicate(true), "pitching_book":pitching_book.duplicate(true), "stats_from_pitch":stats_from_pitch,
 		"season_bat":season_bat.duplicate(true),"season_arm":season_arm.duplicate(true),"season_fatigue":season_fatigue.duplicate(true)
@@ -647,6 +678,9 @@ func restore(data: Dictionary) -> bool:
 			return false
 		previous_number = int(clean["number"])
 		normalized.append(clean)
+	var saved_defense: Variant = data.get("defense_book",[PitchLog.defense_totals(normalized,0),PitchLog.defense_totals(normalized,1)])
+	if not PitchLog.valid_defense_book(saved_defense,int(data["pitches"])):
+		return false
 	var saved_clubs: Variant = data.get("clubs",[1,0])
 	if not saved_clubs is Array or saved_clubs.size() != 2:
 		return false
@@ -723,6 +757,11 @@ func restore(data: Dictionary) -> bool:
 		pitcher_slots[side] = int(slots[side])
 		pitcher_pitches[side] = int(counts[side])
 	pitch_log = normalized
+	defense_book = saved_defense.duplicate(true)
+	for side in range(2):
+		for key in defense_book[side]:
+			for id in defense_book[side][key]:
+				defense_book[side][key][id] = int(defense_book[side][key][id])
 	scheduled_innings = int(data["scheduled"])
 	max_innings = int(data["max"])
 	inning = n_inning

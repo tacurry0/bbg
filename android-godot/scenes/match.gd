@@ -213,6 +213,9 @@ func open_player_detail(pitching: bool) -> void:
 	var profile := state.pitcher_profile(side,state.pitcher_slots[side]) if pitching else state.batter_profile(state.half,state.lineup[state.half])
 	var row := state.player_stats(side if pitching else state.half,state.pitcher_id(side,state.pitcher_slots[side]) if pitching else state.batter_id(state.half,state.lineup[state.half]),pitching)
 	var game_line := "今試合  %s回  %d球  奪三振%d" % [BoxScore.innings(int(row["outs"])),row["pitches"],row["k"]] if pitching else "今試合  %d打数%d安打  %d本  %d打点" % [row["ab"],row["h"],row["hr"],row["rbi"]]
+	var id := state.pitcher_id(side,state.pitcher_slots[side]) if pitching else state.batter_id(state.half,state.lineup[state.half])
+	var defense_row := state.defense_stats(side if pitching else state.half,id)
+	game_line += "  暴投%d" % defense_row["wild_pitches"] if pitching else "  失策%d 捕逸%d" % [defense_row["errors"],defense_row["passed_balls"]]
 	if state.stats_from_pitch>0:
 		game_line = "更新後の記録  "+game_line
 	highlight.dismiss()
@@ -822,6 +825,67 @@ func defense_catcher_player(side: int) -> int:
 		return int(order[0].get("id",-1))
 	return 1
 
+var loose_recovery_event := ""
+var loose_recovery_kind := ""
+var loose_recovery_elapsed := 0.0
+var loose_recovery_target := Vector3.ZERO
+var loose_catcher_start := Vector3.ZERO
+var loose_throw_clock := 0.0
+var loose_throw_duration := 0.0
+var loose_throw_origin := Vector3.ZERO
+var loose_uncaught_safe := false
+
+func detect_loose_pitch(event: String) -> String:
+	if not event in ["BALL","STRIKE"] or not sim.crossed_plate:
+		return ""
+	if event=="STRIKE" and not state.can_uncaught_third_strike():
+		return ""
+	if event=="BALL" and state.bases==[-1,-1,-1]:
+		return ""
+	var skill := 65.0
+	if state.roster_mode:
+		var defense := Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])
+		skill = float(defense[0].get("field",65))
+	return field.loose_pitch_kind(sim.last_plate,skill)
+
+func begin_loose_recovery(event: String,kind: String) -> void:
+	loose_recovery_event = event
+	loose_recovery_kind = kind
+	loose_recovery_elapsed = 0.0
+	loose_throw_clock = 0.0
+	loose_throw_duration = 0.0
+	loose_uncaught_safe = false
+	loose_catcher_start = catcher.position
+	loose_recovery_target = Vector3(clampf(sim.last_plate.x*3.0,-5.0,5.0),0,-5.5 if kind=="wild_pitch" else -3.0)
+	catcher.show()
+	ball.position = loose_recovery_target+Vector3.UP*0.04
+	status.text = "暴投 / 回収中" if kind=="wild_pitch" else "捕逸 / 回収中"
+
+func tick_loose_recovery(dt: float) -> void:
+	loose_recovery_elapsed += dt
+	if loose_throw_duration<=0.0:
+		catcher.position = catcher.position.move_toward(loose_recovery_target,5.4*dt)
+		catcher.pose("run",loose_recovery_elapsed)
+		ball.position = loose_recovery_target+Vector3.UP*0.04
+		if catcher.position.distance_to(loose_recovery_target)>0.4:
+			return
+		if loose_recovery_event=="STRIKE":
+			loose_throw_origin = catcher.position+Vector3.UP
+			loose_throw_duration = 0.23+loose_throw_origin.distance_to(stadium.map_point(field.FIRST))/27.0
+			return
+	else:
+		loose_throw_clock += dt
+		ball.position = loose_throw_origin.lerp(stadium.map_point(field.FIRST)+Vector3.UP,clampf(loose_throw_clock/loose_throw_duration,0.0,1.0))
+		if loose_throw_clock<loose_throw_duration:
+			return
+		loose_uncaught_safe = loose_recovery_elapsed+0.04>=27.44/Rosters.run_speed(active_batter)
+	var event := loose_recovery_event
+	loose_recovery_event = ""
+	catcher.position = loose_catcher_start
+	catcher.pose("catch",0.0)
+	finish_pitch(event)
+	loose_recovery_kind = ""
+
 func finish_pitch(event: String) -> void:
 	if not pitch_pending:
 		return
@@ -846,20 +910,14 @@ func finish_pitch(event: String) -> void:
 			advance_mask = field.sacrifice_mask()
 			if advance_mask>0:
 				resolved = "SAC"
-	var loose_kind := ""
-	if resolved=="BALL" and sim.crossed_plate and state.bases!=[-1,-1,-1]:
-		var catcher_skill := 65.0
-		if state.roster_mode:
-			var defense := Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])
-			catcher_skill = float(defense[0].get("field",65))
-		loose_kind = field.loose_pitch_kind(sim.last_plate,catcher_skill)
+	var loose_kind := loose_recovery_kind if not loose_recovery_kind.is_empty() else detect_loose_pitch(resolved)
 	var error_bases := clampi(field.safe_bases,1,3) if resolved=="ERROR" else 1
 	var destinations: Array[int] = []
 	if field.manual_running and resolved in ["SINGLE","DOUBLE","TRIPLE","ERROR"]:
 		destinations = field.completed_runner_destinations(int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"ERROR":error_bases}[resolved]))
 	var applied := false
 	if not loose_kind.is_empty():
-		applied = state.apply_loose_ball(loose_kind)
+		applied = state.apply_uncaught_third_strike(loose_uncaught_safe) if resolved=="STRIKE" else state.apply_loose_ball(loose_kind)
 	elif field.mixed_relay:
 		applied = state.apply_live_outs(field.out_timeline,field.live_out_destinations(),field.live_home_times())
 	else:
@@ -868,7 +926,7 @@ func finish_pitch(event: String) -> void:
 		return
 	var location := Vector2(sim.last_plate.x, sim.last_plate.y) if sim.crossed_plate else planned_plate
 	state.record_pitch({
-		"defense_play":{"throws":field.throw_history.duplicate(),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"tag_mask":field.tag_mask,"batter_out":field.relay_first_out,"runs":state.last_scored,"outs_timeline":field.out_timeline.duplicate(true),"misfield":field.error_actor,"recovery":field.recovery_actor,"overthrow":field.throwing_error_actor,"loose_pitch":loose_kind,"error_player":defense_error_player(half_before) if resolved=="ERROR" else -1,"catcher_player":defense_catcher_player(half_before) if loose_kind=="passed_ball" else -1},
+		"defense_play":{"throws":field.throw_history.duplicate(),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"tag_mask":field.tag_mask,"batter_out":field.relay_first_out,"runs":state.last_scored,"outs_timeline":field.out_timeline.duplicate(true),"misfield":field.error_actor,"recovery":field.recovery_actor,"overthrow":field.throwing_error_actor,"loose_pitch":loose_kind,"uncaught_safe":loose_uncaught_safe if resolved=="STRIKE" and not loose_kind.is_empty() else false,"error_player":defense_error_player(half_before) if resolved=="ERROR" else -1,"catcher_player":defense_catcher_player(half_before) if loose_kind=="passed_ball" else -1},
 		"inning": inning_before, "balls": balls_before, "strikes": strikes_before, "outs": outs_before,
 		"kind": sim.pitch_name, "kmh": sim.pitch_kmh, "x": location.x, "y": location.y,
 		"projected": not sim.crossed_plate, "swing": did_swing, "exit": sim.exit_kmh,
@@ -887,6 +945,8 @@ func finish_pitch(event: String) -> void:
 	var call_text := VisualTheme.event_text(pitch_event)
 	if not loose_kind.is_empty():
 		call_text = "暴投" if loose_kind=="wild_pitch" else "捕逸"
+		if resolved=="STRIKE":
+			call_text += " / 振り逃げ成功" if loose_uncaught_safe else " / 三振アウト"
 		status.text += " / "+call_text
 	if not steal_result.is_empty():
 		status.text += " / "+steal_result
@@ -1229,6 +1289,13 @@ func _physics_process(delta: float) -> void:
 		capture_replay(delta, true)
 		return
 	var steps := live_speed_steps()
+	if not loose_recovery_event.is_empty():
+		for i in range(steps):
+			if loose_recovery_event.is_empty():
+				break
+			tick_loose_recovery(delta)
+		capture_replay(delta*float(steps),loose_recovery_event.is_empty())
+		return
 	var play_delta := delta*float(steps)
 	tick_auto_start(play_delta)
 	if pending:
@@ -1247,7 +1314,12 @@ func _physics_process(delta: float) -> void:
 		aim_pad.set_observed(pitch_destination,batting() and sim.phase=="pitch" and batting_rate()<0.99 and bool(control_options.get("arrival_guide",true)))
 		if pitch_pending and not active_play and sim.phase == "done":
 			audio.cue("mitt")
-			finish_pitch(called_pitch())
+			var call := called_pitch()
+			var loose := detect_loose_pitch(call)
+			if not loose.is_empty():
+				begin_loose_recovery(call,loose)
+				return
+			finish_pitch(call)
 	elif active_play:
 		var had_possession := field.possession
 		var old_relay := field.relay_stage
