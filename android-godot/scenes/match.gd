@@ -307,7 +307,7 @@ func build_tactics() -> void:
 	runner_map = RunnerMap.new()
 	BroadcastStyle.place(runner_map,hud_root,Vector2(0.5,1),Rect2(-85,-375,170,170))
 	runner_map.hide()
-	runner_map.batter_command.connect(command_map_batter)
+	runner_map.runner_command.connect(command_map_runner)
 	block_controls.append(runner_map)
 	# Web diamond orientation: first right, second top, third left, home bottom.
 	var diamond: Array[Vector2] = [Vector2(-70,-110),Vector2(-132,-172),Vector2(-194,-110),Vector2(-132,-48)]
@@ -374,6 +374,15 @@ func cycle_throw() -> void:
 	elif tactics_idle():
 		# Previous play can still be marked done; next delivery uses this setting.
 		throw_choice = choice
+	refresh_tactics()
+
+func command_map_runner(slot: int,destination: int) -> void:
+	if not batting() or not active_play or paused_play or replay.active or detail_open() or field.tag_attempt:
+		return
+	if slot==0:
+		command_map_batter(destination)
+	else:
+		field.command_existing_runner(slot,destination)
 	refresh_tactics()
 
 func command_map_batter(destination: int) -> void:
@@ -758,7 +767,10 @@ func finish_pitch(event: String) -> void:
 			advance_mask = field.sacrifice_mask()
 			if advance_mask>0:
 				resolved = "SAC"
-	if not state.apply(resolved,field.extra_advance,field.selected_throw,advance_mask):
+	var destinations: Array[int] = []
+	if field.manual_running and resolved in ["SINGLE","DOUBLE","TRIPLE"]:
+		destinations = field.completed_runner_destinations(int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3}[resolved]))
+	if not state.apply(resolved,field.extra_advance,field.selected_throw,advance_mask,destinations):
 		return
 	var location := Vector2(sim.last_plate.x, sim.last_plate.y) if sim.crossed_plate else planned_plate
 	state.record_pitch({
@@ -1060,12 +1072,15 @@ func update_runners(dt: float) -> void:
 	else:
 		(runner_model as Athlete).pose("run",visual_clock)
 	var markers: Array[float] = []
+	var marker_slots: Array[int] = []
 	if not field.tag_attempt:
 		markers.append(field.runner_progress)
+		marker_slots.append(0)
 	for i in range(3):
 		if field.occupied[i]>=0:
 			markers.append(3.0+field.tag_progress if i==2 and field.tag_attempt else field.base_progress[i])
-	runner_map.update_positions(markers,not field.tag_attempt)
+			marker_slots.append(i+1)
+	runner_map.update_positions(markers,marker_slots)
 	if field.tag_attempt:
 		batter_model.hide()
 		var runner := base_models[2] as Athlete
@@ -1079,7 +1094,8 @@ func update_runners(dt: float) -> void:
 		return
 	for i in range(3):
 		if field.occupied[i]>=0:
-			var target := BASE_POS[i+1].lerp(BASE_POS[i+2],clampf(field.base_progress[i]-float(i+1),0.0,1.0))
+			var runner_leg := mini(3,floori(field.base_progress[i]))
+			var target := BASE_POS[runner_leg].lerp(BASE_POS[runner_leg+1],field.base_progress[i]-float(runner_leg))
 			var delta_pos := target-base_models[i].position
 			if delta_pos.length_squared()>0.001:
 				base_models[i].rotation.y = atan2(delta_pos.x,delta_pos.z)

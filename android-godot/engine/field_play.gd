@@ -39,6 +39,7 @@ var manual_running: bool = false
 var occupied: Array[int] = [-1,-1,-1]
 var runner_times: Array[float] = [0.0,0.0,0.0]
 var base_progress: Array[float] = [1.0,2.0,3.0]
+var base_targets: Array[int] = [2,3,4]
 var base_speeds: Array[float] = [RUN_SPEED,RUN_SPEED,RUN_SPEED]
 var outs_before: int = 2
 var relay_stage: int = 0
@@ -77,6 +78,7 @@ func reset() -> void:
 	occupied = [-1,-1,-1]
 	runner_times = [0.0,0.0,0.0]
 	base_progress = [1.0,2.0,3.0]
+	base_targets = [2,3,4]
 	base_speeds = [RUN_SPEED,RUN_SPEED,RUN_SPEED]
 	outs_before = 2
 	relay_stage = 0
@@ -149,6 +151,31 @@ func set_run_limit(limit: int) -> bool:
 	run_limit = limit
 	returning = false
 	return true
+
+func command_existing_runner(slot: int,destination: int) -> bool:
+	if not manual_running or possession or tag_attempt or not outcome.is_empty() or slot<1 or slot>3:
+		return false
+	var i := slot-1
+	if occupied[i]<0 or destination<slot or destination>4:
+		return false
+	if absf(float(destination)-base_progress[i])>1.001:
+		return false
+	# A forced runner may not stop at the occupied origin.
+	if destination==slot and Tactics.forced(occupied,slot):
+		return false
+	base_targets[i] = destination
+	return true
+
+func completed_runner_destinations(batter_base: int) -> Array[int]:
+	# Allocate leading runners first; forced minimum and unique bags are mandatory.
+	var result: Array[int] = [-1,-1,-1]
+	var minimum := batter_base
+	for i in range(3):
+		if occupied[i]>=0:
+			minimum = mini(4,minimum+1) if minimum>=i+1 else i+1
+			result[i] = mini(4,maxi(minimum,floori(base_progress[i]+0.001)))
+			minimum = result[i]
+	return result
 
 func can_return() -> bool:
 	return manual_running and not possession and outcome.is_empty() and runner_progress>1.01 and runner_progress-float(floori(runner_progress))>0.01 and not returning
@@ -277,9 +304,20 @@ func update(ball: BallSim, dt: float) -> String:
 	else:
 		runner_progress = minf(float(run_limit),maxf(0.0,elapsed-0.22)*runner_speed/27.44)
 	if ball.landed and not tag_attempt:
-		for i in range(3):
+		for i in range(2,-1,-1):
 			if occupied[i]>=0:
-				base_progress[i] = move_toward(base_progress[i],float(i+2),base_speeds[i]*dt/27.44)
+				var destination := float(base_targets[i]) if manual_running else float(i+2)
+				if manual_running:
+					for j in range(i+1,3):
+						if occupied[j]>=0 and base_progress[j]<4.0:
+							destination = minf(destination,base_progress[j]-0.04)
+							break
+				base_progress[i] = move_toward(base_progress[i],maxf(float(i+1),destination),base_speeds[i]*dt/27.44)
+		if manual_running:
+			for i in range(3):
+				if occupied[i]>=0 and base_progress[i]<4.0:
+					runner_progress = minf(runner_progress,maxf(0.0,base_progress[i]-0.04))
+					break
 	if possession:
 		if not manual_running:
 			runner_progress = minf(runner_progress,float(safe_bases))

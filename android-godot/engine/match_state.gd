@@ -101,6 +101,36 @@ func advance(amount: int, extra_on_single: bool = false) -> void:
 	if amount == 4:
 		add_run(lineup[half])
 
+func valid_runner_destinations(destinations: Array, batter_base: int) -> bool:
+	if destinations.size()!=3 or batter_base<1 or batter_base>3:
+		return false
+	var previous := batter_base
+	for i in range(3):
+		var d := int(destinations[i])
+		if bases[i]<0:
+			if d!=-1:
+				return false
+			continue
+		if d<i+1 or d>4 or (previous<4 and d<=previous) or (previous==4 and d!=4):
+			return false
+		previous = d
+	return true
+
+func advance_explicit(amount: int,destinations: Array) -> void:
+	for i in range(2,-1,-1):
+		var runner := bases[i]
+		if runner<0:
+			continue
+		bases[i] = -1
+		var destination := int(destinations[i])
+		if destination==4:
+			add_run(runner)
+			if is_walkoff():
+				return
+		else:
+			bases[destination-1] = runner
+	bases[amount-1] = lineup[half]
+
 func end_pa() -> void:
 	lineup[half] = (lineup[half] + 1) % 9
 	balls = 0
@@ -225,7 +255,7 @@ func advance_after_out(mask: int) -> void:
 			bases[i+1] = bases[i]
 			bases[i] = -1
 
-func apply(event: String, extra_on_single: bool = false, force_base: int = -1, advance_mask: int = 0) -> bool:
+func apply(event: String, extra_on_single: bool = false, force_base: int = -1, advance_mask: int = 0, runner_destinations: Array = []) -> bool:
 	if finished or not VALID.has(event):
 		return false
 	if event in ["FORCE_OUT","FC_SAFE"] and (force_base<1 or not Tactics.forced(bases,force_base)):
@@ -236,6 +266,9 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 		return false
 	if event in ["SF","TAG_DOUBLE"] and (outs>=2 or bases[2]<0):
 		return false
+	if not runner_destinations.is_empty():
+		if not event in ["SINGLE","DOUBLE","TRIPLE"] or not valid_runner_destinations(runner_destinations,int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3}.get(event,0))):
+			return false
 	last_scored = 0
 	last_batter = lineup[half]
 	last_side = half
@@ -294,7 +327,10 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 			else:
 				hits[half] += 1
 			var amount: int = {"SINGLE":1, "DOUBLE":2, "TRIPLE":3, "HR":4, "ERROR":1}[event]
-			advance(amount, extra_on_single)
+			if runner_destinations.is_empty():
+				advance(amount, extra_on_single)
+			else:
+				advance_explicit(amount,runner_destinations)
 			end_pa()
 	var credited_runs := last_scored if last_event in ["SINGLE","DOUBLE","TRIPLE","HR","WALK","SAC","SF","FC_SAFE"] else 0
 	BoxScore.commit(batting_book,pitching_book,last_side,last_batter_id,last_pitcher_id,last_event,outs-previous_outs,credited_runs)

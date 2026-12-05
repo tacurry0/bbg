@@ -164,7 +164,7 @@ func run() -> void:
 	check(map_script.swipe_destination(1.0,Vector2(-60,-60))==2,"swipe first toward second")
 	check(map_script.swipe_destination(1.5,Vector2(60,60))==1,"swipe return to first")
 	check(map_script.swipe_destination(1.0,Vector2(2,2))==-1,"short swipe ignored")
-	check(map_script.swipe_destination(3.0,Vector2(60,60))==-1,"unsupported home command rejected")
+	check(map_script.swipe_destination(3.0,Vector2(60,60))==4,"third to home swipe")
 	game.field.reset()
 	game.field.configure_tactics(0,[0,1,-1],[5.4,8.85,7.3],false,-1)
 	game.sim.landed = true
@@ -172,6 +172,17 @@ func run() -> void:
 	check(game.field.base_progress[0]>1.0 and game.field.base_progress[1]-2.0>game.field.base_progress[0]-1.0 and game.field.base_progress[2]==3.0,"occupied runners progress independently at fixed tick")
 	game.field.reset()
 	check(game.field.base_progress==[1.0,2.0,3.0],"runner progress resets between plays")
+	game.field.reset()
+	game.field.configure_tactics(0,[-1,-1,2],[7.3,7.3,7.3],true,-1)
+	check(game.field.command_existing_runner(3,3),"unforced runner can hold third")
+	check(game.field.command_existing_runner(3,4),"third runner can target home")
+	game.field.base_progress[2] = 4.0
+	var scoring := State.new(3,3)
+	scoring.bases = [-1,-1,2]
+	check(scoring.apply("SINGLE",false,-1,0,game.field.completed_runner_destinations(1)) and scoring.scores[0]==1 and scoring.bases[0]==0,"manual completed home scores once")
+	var held := State.new(3,3)
+	held.bases = [-1,-1,2]
+	check(held.apply("SINGLE",false,-1,0,[-1,-1,3]) and held.scores[0]==0 and held.bases[2]==2,"manual hold prevents automatic score")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
