@@ -1556,8 +1556,63 @@ func live_speed_steps() -> int:
 		return ControlSettings.speed_steps(control_options,"defense_speed")
 	return field_speed_steps() if active_play else 1
 
+func offer_compound_request(event: String) -> bool:
+	# Review the final retirement only; earlier recorded retirements remain intact.
+	var timeline: Array = field.out_timeline.duplicate(true)
+	var last: Dictionary = timeline.back()
+	var slot := int(last["slot"])
+	var bag := maxi(1,field.selected_throw+1)
+	if bag>3 or slot<0 or slot>3:
+		return false
+	var progress := field.runner_progress if slot==0 else field.base_progress[slot-1]
+	var margin := progress-float(bag)
+	if absf(margin)>0.10 or (last["kind"]=="tag" and slot==0):
+		return false
+	var safe_timeline := timeline.duplicate(true)
+	safe_timeline.pop_back()
+	var safe_dest := field.review_destinations(safe_timeline)
+	var out_dest := field.review_destinations(timeline)
+	if safe_dest.size()!=4 or out_dest.size()!=4:
+		return false
+	var call := ABSReview.base_call(false,margin,rng.randf())
+	var disadvantaged := 1-state.half if call else state.half
+	if state.base_challenges_left[disadvantaged]<=0:
+		return false
+	var safe_candidate := MatchState.new()
+	var out_candidate := MatchState.new()
+	var boundary := state.snapshot()
+	if not safe_candidate.restore(boundary) or not out_candidate.restore(boundary):
+		return false
+	var home_times := field.live_home_times()
+	if not out_candidate.apply_live_outs(timeline,out_dest,home_times):
+		return false
+	if safe_timeline.is_empty():
+		var batter_base := safe_dest[0]
+		if batter_base<1 or batter_base>3 or not safe_candidate.apply(["SINGLE","DOUBLE","TRIPLE"][batter_base-1],false,-1,0,safe_dest.slice(1)):
+			return false
+	elif not safe_candidate.apply_live_outs(safe_timeline,safe_dest,home_times):
+		return false
+	var details := {"inning":state.inning,"balls":state.balls,"strikes":state.strikes,"outs":state.outs,"kind":sim.pitch_name,"kmh":sim.pitch_kmh,"x":sim.last_plate.x,"y":sim.last_plate.y,"projected":not sim.crossed_plate,"swing":did_swing,"exit":sim.exit_kmh,"angle":sim.launch_angle,"direction":hit_direction,"distance":sim.distance}
+	if not safe_candidate.record_pitch(details) or not out_candidate.record_pitch(details):
+		return false
+	if not state.prepare_base_review(disadvantaged,bag,call,false,safe_candidate.snapshot(),out_candidate.snapshot()):
+		return false
+	if not MatchSave.save(state):
+		state.pending_base_review.clear()
+		return false
+	pitch_pending = false
+	active_play = false
+	if disadvantaged!=user_side:
+		complete_base_review(rng.randf()<0.65)
+	else:
+		present_base_review()
+	return true
+
 func offer_field_request(event: String) -> bool:
-	if bunt_attempt or field.mixed_relay or field.relay_force_mask!=0 or field.tag_mask!=0 or field.tag_attempt or not field.possession or not event in ["OUT","SINGLE","FORCE_OUT","FC_SAFE"]:
+	if field.possession and not field.tag_attempt and not field.out_timeline.is_empty() and (field.mixed_relay or field.tag_mask!=0 or field.relay_force_mask!=0):
+		if offer_compound_request(event):
+			return true
+	if field.mixed_relay or field.relay_force_mask!=0 or field.tag_mask!=0 or field.tag_attempt or not field.possession or not event in ["OUT","SINGLE","FORCE_OUT","FC_SAFE"]:
 		return false
 	var bag := maxi(1,field.selected_throw+1)
 	if bag>3 or (bag==1 and field.safe_bases!=1):
@@ -1578,7 +1633,8 @@ func offer_field_request(event: String) -> bool:
 	var boundary := state.snapshot()
 	if not safe_candidate.restore(boundary) or not out_candidate.restore(boundary):
 		return false
-	if not safe_candidate.apply("SINGLE" if bag==1 else "FC_SAFE",false,bag-1) or not out_candidate.apply("OUT" if bag==1 else "FORCE_OUT",false,bag-1):
+	var sacrifice := field.sacrifice_mask() if bunt_attempt and bag==1 and state.outs<2 else 0
+	if not safe_candidate.apply("SINGLE" if bag==1 else "FC_SAFE",false,bag-1) or not out_candidate.apply("SAC" if sacrifice>0 else ("OUT" if bag==1 else "FORCE_OUT"),false,bag-1,sacrifice):
 		return false
 	var details := {"inning":state.inning,"balls":state.balls,"strikes":state.strikes,"outs":state.outs,"kind":sim.pitch_name,"kmh":sim.pitch_kmh,"x":sim.last_plate.x,"y":sim.last_plate.y,"projected":not sim.crossed_plate,"swing":did_swing,"exit":sim.exit_kmh,"angle":sim.launch_angle,"direction":hit_direction,"distance":sim.distance}
 	if not safe_candidate.record_pitch(details) or not out_candidate.record_pitch(details):

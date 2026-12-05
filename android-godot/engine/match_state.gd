@@ -881,7 +881,7 @@ func restore(data: Dictionary) -> bool:
 		return false
 	# Optional v0.5 fields: older saves load without inventing historic data.
 	var level: Variant = data.get("difficulty", 1)
-	if not PitchLog.whole(level, 0, 2):
+	if not PitchLog.whole(level, 0, 4):
 		return false
 	var slots: Variant = data.get("pitcher_slots", [0, 0])
 	var counts: Variant = data.get("pitcher_pitches", [0, 0])

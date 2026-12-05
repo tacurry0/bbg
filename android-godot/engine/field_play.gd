@@ -441,6 +441,35 @@ func live_out_destinations() -> Array[int]:
 		previous = result[slot]
 	return result
 
+func review_destinations(retirements: Array) -> Array[int]:
+	var result: Array[int] = [-1,-1,-1,-1]
+	var previous := 0
+	for slot in range(4):
+		if slot>0 and occupied[slot-1]<0:
+			continue
+		var retired := false
+		for row in retirements:
+			if int(row["slot"])==slot:
+				retired = true
+				break
+		if retired:
+			continue
+		var progress := runner_progress if slot==0 else base_progress[slot-1]
+		var d := maxi(maxi(slot,1),floori(progress+0.001))
+		if d>floori(progress+0.001):
+			return []
+		if previous<4:
+			if d<=previous:
+				return []
+		else:
+			if d!=4:
+				return []
+		if d>=4 and progress<3.999:
+			return []
+		result[slot] = mini(4,d)
+		previous = result[slot]
+	return result
+
 func live_home_times() -> Array[float]:
 	return [batter_home_time,home_crossed_at[0],home_crossed_at[1],home_crossed_at[2]]
 

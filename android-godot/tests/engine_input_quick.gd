@@ -439,6 +439,22 @@ func run() -> void:
 	check(base_resume.restore(base_pending.snapshot()) and not base_resume.pending_base_review.is_empty(),"base request restored")
 	check(base_resume.commit_base_review(true) and base_resume.bases[1]==0 and base_resume.outs==0 and base_resume.steals[0]==1 and base_resume.base_challenges_left[0]==2,"base request overturn applies once")
 	check(not base_resume.commit_base_review(true),"base request not applied twice")
+	var cpu_levels = preload("res://engine/match_intelligence.gd")
+	check(cpu_levels.DIFFICULTY.size()==5,"five CPU difficulties")
+	var high := State.new(3,3)
+	high.difficulty = 4
+	var high_restore := State.new()
+	check(high_restore.restore(high.snapshot()) and high_restore.difficulty==4,"ultimate CPU difficulty persisted")
+	var r0 := RandomNumberGenerator.new()
+	var r4 := RandomNumberGenerator.new()
+	r0.seed = 200
+	r4.seed = 200
+	var low_error := 0.0
+	var high_error := 0.0
+	for i in range(60):
+		low_error += Vector2(cpu_levels.cpu_batter(r0,Vector2(0.1,0.9),1,0)["aim"]).distance_to(Vector2(0.1,0.9))
+		high_error += Vector2(cpu_levels.cpu_batter(r4,Vector2(0.1,0.9),1,4)["aim"]).distance_to(Vector2(0.1,0.9))
+	check(high_error<low_error,"ultimate aim more accurate")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
