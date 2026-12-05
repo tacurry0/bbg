@@ -116,3 +116,15 @@ v0.22.56 #47554185110 failed three earned-run reconstruction regressions. Seed v
 
 ## v0.22.58
 Remove live passed_ball_debt storage and writes; migrate legacy save debt at restore only. Use direct positions and recorded transitions for clean advancement and live compound scoring. Add legacy conversion regression. Release gate pending CI and remaining edge-case audit.
+
+## 工程3正式完了 — 2026-12-06 JST / v0.22.58
+
+ユーザー指定の節目完了条件を達成。最終ビルド `17e71468e786e890267a415a4791fb5f4fd7bbf1`、versionCode 98。
+
+- 3-08: 独立走者ID・仮想位置・投手責任の境界テスト（継投、複合フォース、保存復元、後続HR、先発R/ER 1・救援R/ER 2） #47555084191 成功。保存復元回帰3件を ee9b7ac で修正、シーン動作回帰5件は ABS 判定を受け入れる実際のコールバックを使うテスト修正 6a0b6f1 で解消。
+- 3-09: 物理非フォースタッグとリクエスト経路の回帰 #47553265772 成功。
+- 3-10/11: 既存CPU・代表ケース比較、修正後の軽量CI [#47556646211](https://github.com/tacurry0/bbg/actions/runs/47556646211) 全成功。
+- [フルセット回帰・APK #47557073302](https://github.com/tacurry0/bbg/actions/runs/47557073302) 成功、[core9 #47557073255](https://github.com/tacurry0/bbg/actions/runs/47557073255) 成功、[UI quick #47557073178](https://github.com/tacurry0/bbg/actions/runs/47557073178) 成功、[公開 #47557073138](https://github.com/tacurry0/bbg/actions/runs/47557073138) 成功。
+- APK署名v2/v3 true、[Release v0.22.58](https://github.com/tacurry0/bbg/releases/tag/android-v0.22.58) 公開済み。ZIP SHA256 `3f65de1991d53bccd04ad53f44936020559d0101b57e1afad68f253b68cbbec0`、公開台帳更新済み。
+
+上記は自動検証と公開ゲートの完了判定。実機操作・個別画像目視・全ルール組合せの完全検証を意味しない。PORTING_PLAN の実機未確認リストと v0.19.0 遡及保留を維持。工程4は未着手。スピードモード維持。
