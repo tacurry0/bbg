@@ -532,7 +532,7 @@ func roof_point(r: float, angle: float) -> Vector3:
 
 
 func map_point(point: Vector3) -> Vector3:
-	return Catalog.map_point(point,park_data) if using_web_geometry else point
+	return point # Physical and rendered venue coordinates now share metres.
 
 func set_crowd_colors(home: Color,away: Color) -> void:
 	if is_instance_valid(crowd_visual):
@@ -637,4 +637,4 @@ func apply_venue_surface(part: MeshInstance3D) -> void:
 		part.set_surface_override_material(i,materials[key])
 
 func accepts_fielder_position(p: Vector3) -> bool:
-	return Catalog.fielder_inside_wall(p,park_data if using_web_geometry else {})
+	return Vector2(p.x,p.z).length()<=preload("res://engine/park_physics.gd").wall(park_data,atan2(p.x,p.z))-1.5

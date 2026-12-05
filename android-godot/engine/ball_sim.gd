@@ -2,6 +2,7 @@ extends RefCounted
 ## SI units; plate is z=0 and center field is +z. No dependence on visual nodes.
 const WebPitch = preload("res://engine/web_pitch_model.gd")
 const WebBat = preload("res://engine/web_batting_model.gd")
+const Park = preload("res://engine/park_physics.gd")
 # Shared logical strike-zone mapping (same physical dimensions as PlateView/ABS).
 const ZONE_HALF_WIDTH := 0.216
 const ZONE_HALF_HEIGHT := 0.44
@@ -52,6 +53,13 @@ var hit_back_rpm: float = 0.0
 var hit_side_rpm: float = 0.0
 var hit_axis := Vector3.RIGHT
 var fair_status: String = "pending"
+var park_data: Dictionary = {}
+var wet_field := false
+
+func configure_park(data: Dictionary,wet: bool) -> void:
+	park_data = data
+	wet_field = wet and not bool(data.get("indoor",false))
+	wind = Park.wind(data,wet_field)
 
 static func acceleration(v: Vector3, angular: Vector3, breeze: Vector3) -> Vector3:
 	var relative := v - breeze
@@ -94,19 +102,19 @@ func settle_ground_fair() -> void:
 			phase = "done"
 
 # Web v323 neutral dry surface: infield and outfield have distinct drag.
-static func ground_speed(speed: float,range_m: float,dt: float) -> float:
+static func ground_speed(speed: float,range_m: float,dt: float, roll: float = 1.0, wet: bool = false) -> float:
 	var outer := range_m>54.0
-	return maxf(0.0,speed-((1.65 if outer else 2.2)+(0.52 if outer else 0.65)*speed)*dt)
+	return maxf(0.0,speed-((1.65 if outer else 2.2)*(1.22 if wet else 1.0)+(0.52 if outer else 0.65)*(1.12 if wet else 1.0)*speed)*dt/clampf(roll,0.35,2.5))
 
-static func bounce_velocity(v: Vector3,first: bool,back: float,side: float) -> Vector3:
+static func bounce_velocity(v: Vector3,first: bool,back: float,side: float,surface: Vector2 = Vector2.ONE,wet: bool = false,bounce: float = 1.0) -> Vector3:
 	var vertical := absf(v.y)
 	var speed := Vector2(v.x,v.z).length()
 	var steep := vertical/maxf(0.001,sqrt(speed*speed+vertical*vertical))
 	var spin_ratio := clampf(Vector2(back,side).length()/3600.0,0.0,1.0)
-	var loss := clampf((0.91 if first else 0.94)-(0.30 if first else 0.17)*steep-0.045*spin_ratio,0.53,0.96)
+	var loss := clampf((0.91 if first else 0.94)-(0.30 if first else 0.17)*steep-0.045*spin_ratio+(surface.x-1.0)*0.18-(0.025 if wet else 0.0),0.53,0.96)
 	var turn := clampf(side/2200.0,-1.0,1.0)*minf(0.045,vertical*0.003)
 	var flat := Vector2(v.x,v.z).rotated(turn)*loss
-	var up := vertical*0.37
+	var up := vertical*0.37*clampf(surface.y*bounce,0.35,1.8)*(0.94 if wet else 1.0)
 	return Vector3(flat.x,up if up>=1.5 else 0.0,flat.y)
 
 static func predict_plate(start: Vector3, initial: Vector3, angular: Vector3, breeze: Vector3) -> Vector3:
@@ -269,7 +277,8 @@ func step(dt: float = DT) -> void:
 		velocity.y = 0.0
 		var horizontal := Vector2(velocity.x, velocity.z)
 		var old_speed := horizontal.length()
-		var next_speed := ground_speed(old_speed,Vector2(position.x,position.z).length(),dt)
+		var surface := Park.surface(park_data,position)
+		var next_speed := ground_speed(old_speed,Vector2(position.x,position.z).length(),dt,surface.x*float(park_data.get("roll",1.0)),wet_field)
 		if next_speed<=0.6:
 			velocity = Vector3.ZERO
 		else:
@@ -280,19 +289,33 @@ func step(dt: float = DT) -> void:
 	position += velocity * integration_dt
 	var horizontal_range := Vector2(position.x, position.z).length()
 	var in_fair := fair_position(position)
-	if in_fair and horizontal_range >= WALL_DISTANCE and Vector2(before.x, before.z).length() < WALL_DISTANCE:
+	if not landed and not bounced_wall and Park.pole(park_data,before,position):
+		fair_status = "fair"
+		result = "OVER FENCE"
+		phase = "done"
+		distance = estimate_web_carry(position,velocity,wind,hit_lift,hit_rate,hit_back_rpm,hit_side_rpm,hit_axis)
+		return
+	if in_fair and Park.gap(park_data,position)>=0.0 and Park.gap(park_data,before)<0.0:
 		# Resolve at the actual crossing point rather than the overshot frame.
 		var lo := 0.0
 		var hi := 1.0
 		for i in range(12):
 			var mid := (lo+hi)*0.5
 			var probe := before.lerp(position,mid)
-			if Vector2(probe.x,probe.z).length()>=WALL_DISTANCE:
+			if Park.gap(park_data,probe)>=0.0:
 				hi = mid
 			else:
 				lo = mid
 		var crossing := before.lerp(position,hi)
-		if not landed and fair_position(crossing) and crossing.y-RADIUS>WALL_HEIGHT:
+		var angle := atan2(crossing.x,crossing.z)
+		var wall := Park.wall(park_data,angle)
+		if landed and not bounced_wall and fair_position(crossing) and crossing.y-RADIUS>Park.height(park_data,angle):
+			fair_status = "fair"
+			position = crossing
+			result = "GROUND RULE DOUBLE"
+			phase = "done"
+			return
+		if not landed and not bounced_wall and fair_position(crossing) and crossing.y-RADIUS>Park.height(park_data,angle):
 			fair_status = "fair"
 			position = crossing
 			result = "OVER FENCE"
@@ -300,15 +323,14 @@ func step(dt: float = DT) -> void:
 			distance = estimate_web_carry(position,velocity,wind,hit_lift,hit_rate,hit_back_rpm,hit_side_rpm,hit_axis)
 			return
 		var normal := Vector3(position.x, 0.0, position.z).normalized()
-		position = Vector3(normal.x * (WALL_DISTANCE - RADIUS), position.y, normal.z * (WALL_DISTANCE - RADIUS))
-		velocity = velocity.bounce(normal) * 0.58
+		position = Vector3(normal.x*(wall-0.25),crossing.y,normal.z*(wall-0.25))
+		velocity = Park.reflect(park_data,velocity,angle)
+		fair_status = "fair"
+		result = "FAIR BALL"
 		bounced_wall = true
 	if position.y <= RADIUS and not rolling:
 		position.y = RADIUS
 		var first_bounce := not landed
-		if landed and fair_status=="pending":
-			fair_status = "fair" if fair_position(position) else "foul"
-			result = "FAIR BALL" if fair_status=="fair" else "FOUL"
 		if not landed:
 			distance = horizontal_range
 			landed = true
@@ -319,7 +341,7 @@ func step(dt: float = DT) -> void:
 				if not in_fair:
 					phase = "done"
 					return
-		velocity = bounce_velocity(velocity,first_bounce,hit_back_rpm,hit_side_rpm)
+		velocity = bounce_velocity(velocity,first_bounce,hit_back_rpm,hit_side_rpm,Park.surface(park_data,before),wet_field,float(park_data.get("bounce",1.0)))
 		hit_side_rpm *= 0.55
 		hit_back_rpm *= 0.60
 	if rolling:

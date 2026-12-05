@@ -18,3 +18,6 @@ Previous live pitch CI #47559657740 all success including 252 reference and 252 
 
 ### 4-03/04 comparison fixture correction
 #47560086104: import/affected regression and Web rules passed; physics diagnostic stopped on GDScript type inference for `logical` in the new batting fixture (Array iteration yields Variant). Explicit Vector2 annotation; no game behavior or tolerance changes. Retry quick CI before 4-05/06.
+
+## 4-05/06 first venue and surface integration
+#47560523842 all steps passed including batting comparison. Use generated Web 97-sample radii/heights mirrored into native coordinates, no render-only radial distortion. Actual fence crossing, normal/tangent reflection, pole contact and bounced clearance DOUBLE. Ground factors per surface, custom roll/bounce and rain, park wind and indoor suppression; export metadata extended. Quick synthetic fence/surface/weather regression added. No generated assets rebuilt this increment; absent metadata uses legacy fence and default natural/dirt, so named venue render/physics agreement requires milestone asset generation and verification. Roof, full custom boundary, exact source numeric comparison and 4-07 interception remain open. Fix stale match forecast call to projected_plate and remove premature second-bounce fair lock. CI pending; no version bump/APK.

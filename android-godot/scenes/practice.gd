@@ -170,6 +170,7 @@ func build_field() -> void:
 	add_child(stadium)
 	GraphicsSettings.apply(get_viewport(),graphics_options)
 	stadium.make(graphics_options)
+	sim.configure_park(stadium.park_data,stadium.effective_weather==2)
 	pitcher = player(Vector3(0, 0.16, 18.44), Color("#2765a6"), "pitcher", 18)
 	pitcher.rotation.y = PI
 	fielders.append(pitcher)

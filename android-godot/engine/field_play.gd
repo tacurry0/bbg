@@ -812,6 +812,9 @@ func update(ball: BallSim, dt: float) -> String:
 		if error_candidate and outcome in ["SINGLE","DOUBLE","TRIPLE","FC_SAFE"]:
 			outcome = "ERROR"
 		return outcome
+	if ball.result == "GROUND RULE DOUBLE":
+		outcome = "DOUBLE"
+		return outcome
 	if ball.result == "OVER FENCE":
 		outcome = "HR"
 		return outcome

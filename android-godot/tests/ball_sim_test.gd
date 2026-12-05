@@ -49,5 +49,35 @@ func _initialize() -> void:
 		if a.phase=="done":
 			break
 	check(a.landed and a.result=="FAIR BALL","centered bunt becomes a fair ground ball")
+	var Park = preload("res://engine/park_physics.gd")
+	var radii: Array = []
+	var heights: Array = []
+	for i in range(97):
+		radii.append(80.0+float(i)*0.5)
+		heights.append(2.0+float(i)*0.02)
+	var venue := {"radii":radii,"heights":heights,"surface":"artificial","wind_z":3.0}
+	check(absf(Park.wall(venue,-PI/4.0)-128.0)<0.001,"mirrored left fence")
+	check(absf(Park.wall(venue,PI/4.0)-80.0)<0.001,"mirrored right fence")
+	check(absf(Park.height(venue,0)-2.96)<0.001,"center fence height")
+	check(Park.reflect(venue,Vector3(0,2,30),0).z<0.0,"wall reflect inward")
+	check(Park.surface(venue,Vector3.ZERO).is_equal_approx(Vector2(1.13,1.10)),"artificial surface")
+	check(Sim.ground_speed(20,30,Sim.DT,1.13,true)<Sim.ground_speed(20,30,Sim.DT,1.13,false),"rain brakes roll")
+	check(Sim.bounce_velocity(Vector3(0,-8,20),true,2200,0,Vector2(1.13,1.10),true).y<Sim.bounce_velocity(Vector3(0,-8,20),true,2200,0,Vector2(1.13,1.10),false).y,"rain lowers bounce")
+	check(Park.wind(venue,true).is_equal_approx(Vector3(0,0,1.8)),"rain wind offset")
+	check(Park.wind({"indoor":true,"wind_z":3},true)==Vector3.ZERO,"indoor wind disabled")
+	var fence_ball := Sim.new()
+	fence_ball.configure_park(venue,false)
+	fence_ball.phase = "hit"
+	fence_ball.position = Vector3(0,8,103.95)
+	fence_ball.velocity = Vector3(0,0,30)
+	fence_ball.step()
+	check(fence_ball.result=="OVER FENCE","actual sampled fence crossing")
+	fence_ball.phase = "hit"
+	fence_ball.result = ""
+	fence_ball.landed = true
+	fence_ball.position = Vector3(0,8,103.95)
+	fence_ball.velocity = Vector3(0,0,30)
+	fence_ball.step()
+	check(fence_ball.result=="GROUND RULE DOUBLE","bounced fence clearance")
 	print("NIGHTBALL physics tests: ", "PASS" if failures == 0 else "FAIL")
 	quit(0 if failures == 0 else 1)

@@ -839,7 +839,7 @@ func release_pitch() -> void:
 	var spec := Rosters.pitch_spec(active_pitcher,pitch_type)
 	var movement := clampf(1.0+(float(active_pitcher.get("movement",65))-65.0)*0.004,0.82,1.14)
 	begin_delivery(pitch_type,target,Intelligence.speed_scale(tired),float(spec.get("speed",0.0)),float(spec.get("break_scale",1.0))*movement,active_pitcher["hand"] == "L",1150.0 if state.difficulty==0 else (760.0 if state.difficulty>=2 else 900.0))
-	var projection := BallSim.predict_plate(sim.position, sim.velocity, sim.spin, sim.wind)
+	var projection := sim.projected_plate()
 	planned_plate = Vector2(projection.x, projection.y)
 	status.text = "投球  /  %s" % str(PITCH_NAMES.get(pitch_type,pitch_type)) if not batting() else ("到達予測を狙おう  /  %d%%" % roundi(batting_rate()*100.0) if batting_rate()<0.99 else "ボールを見極めよう")
 	refresh()
@@ -885,7 +885,7 @@ func cpu_bat() -> void:
 		return
 	if not cpu_decided and sim.position.z <= 3.2:
 		cpu_decided = true
-		var estimate := BallSim.predict_plate(sim.position, sim.velocity, sim.spin, sim.wind)
+		var estimate := sim.projected_plate()
 		var decision := Intelligence.cpu_batter(rng,Vector2(estimate.x,estimate.y),state.strikes,state.difficulty,Rosters.contact_scale(active_batter),Rosters.power_scale(active_batter))
 		cpu_aim = decision["aim"]
 		cpu_swing_z = float(decision["z"])
