@@ -364,7 +364,9 @@ func cycle_shift() -> void:
 func select_throw_base(choice: int) -> void:
 	if not active_play or batting() or paused_play or replay.active or half_wait or state.finished or auto_defense or detail_open():
 		return
-	if field.set_throw_choice(choice):
+	if field.possession:
+		field.queue_relay(choice)
+	elif field.set_throw_choice(choice):
 		throw_choice = choice
 	refresh_tactics()
 
@@ -484,16 +486,16 @@ func refresh_tactics() -> void:
 	steal_button.disabled = not idle
 	steal_button.text = "盗塁なし" if steal_origin<0 else ("二盗予約" if steal_origin==0 else "三盗予約")
 	runner_map.visible = open and attack and active_play
-	runner_map.set_interactive(runner_map.visible and field.manual_running and not field.possession and not field.tag_attempt)
+	runner_map.set_interactive(runner_map.visible and field.manual_running and not field.tag_attempt)
 	group_advance.visible = runner_map.interactive
 	group_return.visible = runner_map.interactive
 	group_advance.disabled = runner_map.selected_slots.is_empty()
 	group_return.disabled = runner_map.selected_slots.is_empty()
 	advance_button.visible = open and attack and active_play and field.manual_running
 	hold_button.visible = advance_button.visible
-	advance_button.disabled = field.possession or field.run_limit>=3
-	hold_button.disabled = field.possession or field.run_limit<=1 or float(field.run_limit-1)+0.001<field.runner_progress
-	advance_button.text = "進塁 → "+Tactics.BASE_NAMES[field.run_limit] if field.run_limit<3 else "三塁まで"
+	advance_button.disabled = field.tag_attempt or field.run_limit>=4
+	hold_button.disabled = field.tag_attempt or field.run_limit<=1 or float(field.run_limit-1)+0.001<field.runner_progress
+	advance_button.text = "進塁 → "+Tactics.BASE_NAMES[field.run_limit] if field.run_limit<4 else "本塁まで"
 	hold_button.text = "止まる:"+Tactics.BASE_NAMES[field.run_limit-1]
 	shift_button.visible = open and not attack and not active_play
 	shift_button.disabled = not idle or auto_defense
@@ -501,8 +503,8 @@ func refresh_tactics() -> void:
 	for i in range(defense_base_buttons.size()):
 		var b := defense_base_buttons[i]
 		b.visible = open and not attack and active_play and not auto_defense
-		b.disabled = field.possession or not Tactics.forced(state.bases,i)
-		b.set_pressed_no_signal(throw_choice==i)
+		b.disabled = (i!=0 or field.selected_throw!=1 or field.relay_stage!=0 or field.outs_before>=2 or field.tag_attempt) if field.possession else not Tactics.forced(state.bases,i)
+		b.set_pressed_no_signal(field.queued_throw==i if field.possession else throw_choice==i)
 	throw_button.visible = open and not attack and not active_play
 	throw_button.disabled = auto_defense or (field.possession and not idle)
 	throw_button.text = "送球:自動" if throw_choice<0 else "送球:"+Tactics.BASE_NAMES[throw_choice]
@@ -808,6 +810,8 @@ func finish_pitch(event: String) -> void:
 		call_text = steal_result
 	if pitch_event == "HR":
 		call_text = "%dラン ホームラン  %.1f m" % [maxi(1,state.last_scored),sim.distance] if state.last_scored>1 else "ホームラン  %.1f m" % sim.distance
+		if field.inside_park:
+			call_text = "ランニングホームラン"
 	if state.last_event in ["HR","DOUBLE","TRIPLE","SINGLE"]:
 		(batter_model as Athlete).face("happy")
 		(pitcher as Athlete).face("surprise")
@@ -1070,7 +1074,7 @@ func update_runners(dt: float) -> void:
 		else:
 			model.pose("ready",visual_clock)
 		model.position = target
-	var leg := clampi(int(field.runner_progress),0,2)
+	var leg := clampi(int(field.runner_progress),0,3)
 	var u := clampf(field.runner_progress-float(leg),0.0,1.0)
 	runner_model.position = BASE_POS[leg].lerp(BASE_POS[leg+1],u)
 	var heading := BASE_POS[leg+1]-BASE_POS[leg]

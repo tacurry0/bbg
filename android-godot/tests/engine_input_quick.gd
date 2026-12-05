@@ -194,6 +194,21 @@ func run() -> void:
 	game.field.configure_tactics(0,[-1,2,3],[7.3,7.3,7.3],true,-1)
 	var selection: Array[int] = [0,2,3]
 	check(game.field.command_group(selection,true)==3 and game.field.base_targets[1]==3 and game.field.base_targets[2]==4,"group advance sends adjacent commands")
+	game.field.reset()
+	game.field.configure_tactics(0,[-1,-1,-1],[7.3,7.3,7.3],true,-1)
+	game.field.runner_progress = 3.0
+	game.field.possession = true
+	check(game.field.set_run_limit(4),"manual batter can target home during throw")
+	game.field.reset()
+	game.field.configure_tactics(0,[-1,-1,2],[7.3,7.3,7.3],true,-1)
+	game.field.possession = true
+	check(game.field.command_existing_runner(3,3),"existing runner may return during throw")
+	game.field.reset()
+	game.field.configure_tactics(0,[1,-1,-1],[7.3,7.3,7.3],false,1,0)
+	game.field.possession = true
+	game.field.selected_throw = 1
+	check(game.field.queue_relay(0) and game.field.queued_throw==0,"second to first relay reservation")
+	check(not game.field.queue_relay(2),"unsupported relay rejected")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

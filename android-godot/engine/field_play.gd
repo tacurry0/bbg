@@ -35,6 +35,8 @@ var throw_choice: int = -1
 var selected_throw: int = -1
 var receiver: int = -1
 var run_limit: int = 3
+var inside_park: bool = false
+var queued_throw: int = -1
 var manual_running: bool = false
 var occupied: Array[int] = [-1,-1,-1]
 var runner_times: Array[float] = [0.0,0.0,0.0]
@@ -74,6 +76,8 @@ func reset() -> void:
 	selected_throw = -1
 	receiver = -1
 	run_limit = 3
+	inside_park = false
+	queued_throw = -1
 	manual_running = false
 	occupied = [-1,-1,-1]
 	runner_times = [0.0,0.0,0.0]
@@ -143,17 +147,24 @@ func set_throw_choice(choice: int) -> bool:
 	throw_choice = choice
 	return true
 
-func set_run_limit(limit: int) -> bool:
-	if not manual_running or possession or not outcome.is_empty():
+func queue_relay(choice: int) -> bool:
+	# Only the existing second-to-first double play has an authoritative result path.
+	if not possession or tag_attempt or not outcome.is_empty() or relay_stage!=0 or selected_throw!=1 or outs_before>=2 or choice!=0:
 		return false
-	if limit<1 or limit>3 or float(limit)+0.001<runner_progress:
+	queued_throw = choice
+	return true
+
+func set_run_limit(limit: int) -> bool:
+	if not manual_running or tag_attempt or not outcome.is_empty():
+		return false
+	if limit<1 or limit>4 or float(limit)+0.001<runner_progress:
 		return false
 	run_limit = limit
 	returning = false
 	return true
 
 func command_existing_runner(slot: int,destination: int) -> bool:
-	if not manual_running or possession or tag_attempt or not outcome.is_empty() or slot<1 or slot>3:
+	if not manual_running or tag_attempt or not outcome.is_empty() or slot<1 or slot>3:
 		return false
 	var i := slot-1
 	if occupied[i]<0 or destination<slot or destination>4:
@@ -167,7 +178,7 @@ func command_existing_runner(slot: int,destination: int) -> bool:
 	return true
 
 func command_group(slots: Array[int], advance: bool) -> int:
-	if not manual_running or possession or tag_attempt or not outcome.is_empty():
+	if not manual_running or tag_attempt or not outcome.is_empty():
 		return 0
 	var ordered := slots.duplicate()
 	ordered.sort()
@@ -200,7 +211,7 @@ func completed_runner_destinations(batter_base: int) -> Array[int]:
 	return result
 
 func can_return() -> bool:
-	return manual_running and not possession and outcome.is_empty() and runner_progress>1.01 and runner_progress-float(floori(runner_progress))>0.01 and not returning
+	return manual_running and not tag_attempt and outcome.is_empty() and runner_progress>1.01 and runner_progress-float(floori(runner_progress))>0.01 and not returning
 
 func request_return() -> bool:
 	if not can_return():
@@ -371,8 +382,9 @@ func update(ball: BallSim, dt: float) -> String:
 				return ""
 			arrival = elapsed
 			var first_time := batter_eta(1)
+			var batter_out := covered and (runner_progress<0.999 if manual_running else arrival+0.04<first_time)
 			if relay_stage==1:
-				outcome = "DOUBLE_PLAY" if covered and arrival+0.04<first_time else "FORCE_OUT"
+				outcome = "DOUBLE_PLAY" if batter_out else "FORCE_OUT"
 				return outcome
 			if selected_throw>0:
 				var forced_out := covered and (base_progress[selected_throw-1]<float(selected_throw+1)-0.001 if manual_running else arrival+0.04<runner_times[selected_throw-1])
@@ -380,12 +392,13 @@ func update(ball: BallSim, dt: float) -> String:
 					var next_actor := receiver
 					var next_receiver := pick_receiver(FIRST,next_actor)
 					var eta := 0.23+(positions[next_actor]+Vector3.UP*0.95).distance_to(FIRST)/defender_arms[next_actor]
-					if next_receiver>=0 and arrival+maxf(eta,positions[next_receiver].distance_to(FIRST)/defender_speeds[next_receiver])+0.04<first_time:
+					if next_receiver>=0 and (queued_throw==0 or arrival+maxf(eta,positions[next_receiver].distance_to(FIRST)/defender_speeds[next_receiver])+0.04<first_time):
+						queued_throw = -1
 						relay_stage = 1
 						begin_throw(FIRST,next_actor)
 						return ""
 				outcome = "FORCE_OUT" if forced_out else "FC_SAFE"
-			elif covered and (selected_throw==0 or safe_bases==1) and arrival+0.04<first_time:
+			elif (selected_throw==0 or safe_bases==1) and batter_out:
 				outcome = "OUT"
 			else:
 				if manual_running:
@@ -393,7 +406,8 @@ func update(ball: BallSim, dt: float) -> String:
 					safe_bases = clampi(floori(runner_progress+0.001),1,run_limit)
 				elif selected_throw==0:
 					safe_bases = clampi(floori(maxf(0.0,arrival-0.22)*runner_speed/27.44),1,run_limit)
-				outcome = ["SINGLE","DOUBLE","TRIPLE"][safe_bases-1]
+				inside_park = safe_bases==4
+				outcome = ["SINGLE","DOUBLE","TRIPLE","HR"][safe_bases-1]
 				extra_advance = arrival>5.2
 		return outcome
 	if ball.result == "OVER FENCE":
@@ -439,7 +453,7 @@ func update(ball: BallSim, dt: float) -> String:
 			safe_bases = 1 if selected_throw>0 else clampi(int(floorf(maxf(0.0,elapsed+0.23+throw_origin.distance_to(throw_target)/defender_arms[holder]-0.22)*runner_speed/27.44)),1,run_limit)
 		else:
 			# Existing auto choice, bounded by the user's requested batter destination.
-			var destinations: Array[Vector3] = [FIRST,Vector3(0,0,38.8),Vector3(19.4,0,19.4)]
+			var destinations: Array[Vector3] = [FIRST,Vector3(0,0,38.8),Vector3(19.4,0,19.4),Vector3.ZERO]
 			for j in range(run_limit-1,0,-1):
 				var time_to_base := batter_eta(j+1)
 				var time_of_throw := elapsed+0.23+throw_origin.distance_to(destinations[j])/defender_arms[holder]
@@ -452,5 +466,6 @@ func update(ball: BallSim, dt: float) -> String:
 		setup_cover()
 	if elapsed >= 18.0 and not possession:
 		var completed := clampi(floori(runner_progress+0.001),1,run_limit) if manual_running else run_limit
-		outcome = ["SINGLE","DOUBLE","TRIPLE"][completed-1] if fair else "FOUL"
+		inside_park = fair and completed==4
+		outcome = ["SINGLE","DOUBLE","TRIPLE","HR"][completed-1] if fair else "FOUL"
 	return outcome
