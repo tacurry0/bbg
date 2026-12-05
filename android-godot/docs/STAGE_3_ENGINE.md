@@ -68,3 +68,6 @@ v0.22.40 #47544296892 success: all 20 cases, travel 3.678284/3.678284/0.625 seco
 
 ## v0.22.42
 v0.22.41 #47545492161 failed: attempted relief mid-PA (two balls), Chromium not reached. Correct fixture at legal PA boundary. Clean hits recompute active-runner virtual advancement debt from original base and actual destination; tracked unresolved runs at reconstructed third out are finalized unearned, legacy unknowns unchanged. Compound request scene constructs safe candidate by allowing reviewed runner to reach contested bag, then restores measured progress. Complete official virtual replay (force/sacrifice/individual relief innings) and full live scene verification remain open. Release gate not satisfied; no APK this increment.
+
+## v0.22.43
+v0.22.42 #47546724135 success, Chromium WEB_POINTER_PASS center (0,0), drag (.5,-.5), secondary ignored, cancel true, swings 1. Implement conservative virtual sacrifice/force awards, save per-reliever virtual error offsets, separate team vs individual scoring. Ambiguous virtual diamond conflicts remain unknown, individual pending-run reconstruction is not complete. Full compound live scene verification not performed. Stage 3 release remains blocked pending CI and remaining verification.
