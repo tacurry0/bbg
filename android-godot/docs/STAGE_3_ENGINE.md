@@ -59,3 +59,6 @@ v0.22.37 #47541260883 success: 6/6 rules, 9/9 physics. Web/native carry 12deg 64
 
 ## v0.22.39
 v0.22.38 CI success. Timing diagnostic web/native seconds: batter 3.678284/3.898284, existing 3.678284/3.404397, throw 0.805/0.855. No timing correction without matched lead/release/cover. Add stationary catch approach predicate and normalized logical cursor comparison, not actual browser pointer/3D chase. Dropped third strike wild pitch vs passed ball attribution; compound force then tag alternative snapshot test. Full virtual inning and actual scene review integration, full regression/render/APK remain open. No milestone release yet.
+
+## v0.22.40
+v0.22.39 CI failed before measurements: duplicate relay_safe. Rename fixture locals. Match travel-only diagnostic conditions (remove native start delay/lead and both throw release delays); 0.02s tolerance for timing probes. This does not change real gameplay timing. Compound original-call snapshot regression added. No browser pointer execution or complete virtual inning implementation yet. Stage 3 release gate remains open; no APK or release until verified.

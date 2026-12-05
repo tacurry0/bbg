@@ -25,12 +25,12 @@ func _initialize() -> void:
 	field.reset()
 	field.runner_speed = 7.46
 	field.configure_tactics(0,[0,-1,-1],[7.46,7.46,7.46],false,-1)
-	print("PHYSICS ",JSON.stringify({"id":"run_first","seconds":field.batter_eta(1)}))
-	print("PHYSICS ",JSON.stringify({"id":"run_existing","seconds":field.runner_times[0]}))
+	print("PHYSICS ",JSON.stringify({"id":"run_first","seconds":field.batter_eta(1)-0.22}))
+	print("PHYSICS ",JSON.stringify({"id":"run_existing","seconds":field.runner_times[0]-0.08+2.64/7.46}))
 	field.positions[1] = Vector3(0,0,20)
 	field.defender_arms[1] = 32.0
 	field.begin_throw(Vector3(0,0.95,0),1)
-	print("PHYSICS ",JSON.stringify({"id":"throw_20","seconds":field.throw_duration+0.23}))
+	print("PHYSICS ",JSON.stringify({"id":"throw_20","seconds":field.throw_duration}))
 	# Controlled stationary interception: prescribed approach at 6 m/s, height 1.5m.
 	var catch_time := -1.0
 	for frame in range(241):

@@ -27,7 +27,7 @@ const runnerSpeed=new Function(source.match(/const RUNNER_SPEED=rating=>[^;]+;/)
 const speed=runnerSpeed(70);
 console.log('PHYSICS '+JSON.stringify({id:'run_first',seconds:27.44/speed}));
 console.log('PHYSICS '+JSON.stringify({id:'run_existing',seconds:27.44/speed}));
-console.log('PHYSICS '+JSON.stringify({id:'throw_20',seconds:20/32+0.18}));
+console.log('PHYSICS '+JSON.stringify({id:'throw_20',seconds:20/32}));
 
 // Compare the actual ordinary catch predicate with the same prescribed approach.
 // This isolates catch reach; it does not measure chase AI or animation latency.

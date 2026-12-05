@@ -103,6 +103,7 @@ jobs:
               print('PHYSICS_DELTA',k,field,'web',b[k][field],'native',a[k][field],'delta',a[k][field]-b[k][field],'limit',limit)
               if field=='seconds':
                   print('FIELD_TIMING_DIAGNOSTIC',k,'delta_seconds',delta)
+                  assert delta<=0.02,(k,delta)
                   continue
               assert delta<=limit,(k,delta,limit)
               if k=='bounce': assert abs(a[k]['vertical']-b[k]['vertical'])<=0.1
