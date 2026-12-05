@@ -255,7 +255,7 @@ func advance_after_out(mask: int) -> void:
 			bases[i+1] = bases[i]
 			bases[i] = -1
 
-func apply(event: String, extra_on_single: bool = false, force_base: int = -1, advance_mask: int = 0, runner_destinations: Array = []) -> bool:
+func apply(event: String, extra_on_single: bool = false, force_base: int = -1, advance_mask: int = 0, runner_destinations: Array = [], tag_slot: int = -1, prior_runs: int = 0) -> bool:
 	if finished or not VALID.has(event):
 		return false
 	if event in ["FORCE_OUT","FC_SAFE"] and (force_base<1 or not Tactics.forced(bases,force_base)):
@@ -269,6 +269,14 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 	if not runner_destinations.is_empty():
 		if not event in ["SINGLE","DOUBLE","TRIPLE"] or not valid_runner_destinations(runner_destinations,int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3}.get(event,0))):
 			return false
+	if tag_slot!=-1:
+		if event!="OUT" or tag_slot<0 or tag_slot>2 or bases[tag_slot]<0 or prior_runs<0 or prior_runs>7 or (prior_runs & (1<<tag_slot))!=0:
+			return false
+		for i in range(3):
+			if (prior_runs & (1<<i))!=0 and bases[i]<0:
+				return false
+	elif prior_runs!=0:
+		return false
 	last_scored = 0
 	last_batter = lineup[half]
 	last_side = half
@@ -295,7 +303,17 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 			strikes = mini(2, strikes + 1)
 		"OUT", "SAC":
 			outs += 1
-			if event=="SAC":
+			if tag_slot>=0:
+				bases[tag_slot] = -1
+				for i in range(2,-1,-1):
+					if (prior_runs & (1<<i))!=0:
+						add_run(bases[i])
+						bases[i] = -1
+						if is_walkoff():
+							break
+				if outs<3 and not is_walkoff():
+					walk()
+			elif event=="SAC":
 				advance_after_out(advance_mask)
 			end_pa()
 		"DOUBLE_PLAY":

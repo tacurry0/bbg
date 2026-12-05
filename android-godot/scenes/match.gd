@@ -503,7 +503,7 @@ func refresh_tactics() -> void:
 	for i in range(defense_base_buttons.size()):
 		var b := defense_base_buttons[i]
 		b.visible = open and not attack and active_play and not auto_defense
-		b.disabled = (i!=0 or field.selected_throw!=1 or field.relay_stage!=0 or field.outs_before>=2 or field.tag_attempt) if field.possession else not Tactics.forced(state.bases,i)
+		b.disabled = (i!=0 or field.selected_throw!=1 or field.relay_stage!=0 or field.outs_before>=2 or field.tag_attempt) if field.possession else not field.valid_throw_destination(i)
 		b.set_pressed_no_signal(field.queued_throw==i if field.possession else throw_choice==i)
 	throw_button.visible = open and not attack and not active_play
 	throw_button.disabled = auto_defense or (field.possession and not idle)
@@ -546,7 +546,7 @@ func reset_field() -> void:
 	var speeds: Array[float] = []
 	for i in range(3):
 		speeds.append(Rosters.run_speed(state.batter_profile(state.half,maxi(0,state.bases[i]))))
-	if throw_choice>=0 and not Tactics.forced(state.bases,throw_choice):
+	if throw_choice>0 and state.bases[throw_choice-1]<0:
 		throw_choice = -1
 	if not defense_shift in Tactics.available_alignments(state.bases,state.outs):
 		defense_shift = 0
@@ -789,7 +789,7 @@ func finish_pitch(event: String) -> void:
 	var destinations: Array[int] = []
 	if field.manual_running and resolved in ["SINGLE","DOUBLE","TRIPLE"]:
 		destinations = field.completed_runner_destinations(int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3}[resolved]))
-	if not state.apply(resolved,field.extra_advance,field.selected_throw,advance_mask,destinations):
+	if not state.apply(resolved,field.extra_advance,field.selected_throw,advance_mask,destinations,field.tag_out_slot,field.runs_before_tag() if field.tag_out_slot>=0 else 0):
 		return
 	var location := Vector2(sim.last_plate.x, sim.last_plate.y) if sim.crossed_plate else planned_plate
 	state.record_pitch({

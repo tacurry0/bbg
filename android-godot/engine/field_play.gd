@@ -37,6 +37,8 @@ var receiver: int = -1
 var run_limit: int = 3
 var inside_park: bool = false
 var queued_throw: int = -1
+var tag_out_slot: int = -1
+var home_crossed_at: Array[float] = [INF,INF,INF]
 var manual_running: bool = false
 var occupied: Array[int] = [-1,-1,-1]
 var runner_times: Array[float] = [0.0,0.0,0.0]
@@ -78,6 +80,8 @@ func reset() -> void:
 	run_limit = 3
 	inside_park = false
 	queued_throw = -1
+	tag_out_slot = -1
+	home_crossed_at = [INF,INF,INF]
 	manual_running = false
 	occupied = [-1,-1,-1]
 	runner_times = [0.0,0.0,0.0]
@@ -141,11 +145,19 @@ func set_alignment(shift: int) -> void:
 			for i in range(5,8):
 				positions[i].z -= 10.0
 
+func valid_throw_destination(choice: int) -> bool:
+	return choice==0 or (choice>=1 and choice<=3 and occupied[choice-1]>=0)
+
 func set_throw_choice(choice: int) -> bool:
-	if possession or not outcome.is_empty() or (choice!=-1 and not Tactics.forced(occupied,choice)):
+	if possession or not outcome.is_empty() or (choice!=-1 and not valid_throw_destination(choice)):
 		return false
 	throw_choice = choice
 	return true
+
+func tag_contact(progress: float, destination: int, reach: float = 0.045) -> bool:
+	# Bag contact alone cannot retire an unforced runner. Require proximity
+	# to the receiver while the runner is off the bag.
+	return progress<float(destination)-0.001 and progress>=float(destination)-reach
 
 func queue_relay(choice: int) -> bool:
 	# Only the existing second-to-first double play has an authoritative result path.
@@ -198,6 +210,13 @@ func command_group(slots: Array[int], advance: bool) -> int:
 			if command_existing_runner(slot,destination):
 				changed += 1
 	return changed
+
+func runs_before_tag() -> int:
+	var mask := 0
+	for i in range(3):
+		if occupied[i]>=0 and i!=tag_out_slot and home_crossed_at[i]<arrival:
+			mask |= 1<<i
+	return mask
 
 func completed_runner_destinations(batter_base: int) -> Array[int]:
 	# Allocate leading runners first; forced minimum and unique bags are mandatory.
@@ -360,6 +379,9 @@ func update(ball: BallSim, dt: float) -> String:
 				if occupied[i]>=0 and base_progress[i]<4.0:
 					runner_progress = minf(runner_progress,maxf(0.0,base_progress[i]-0.04))
 					break
+	for i in range(3):
+		if occupied[i]>=0 and base_progress[i]>=4.0 and is_inf(home_crossed_at[i]):
+			home_crossed_at[i] = elapsed
 	if possession:
 		if not manual_running:
 			runner_progress = minf(runner_progress,float(safe_bases))
@@ -385,6 +407,15 @@ func update(ball: BallSim, dt: float) -> String:
 			var batter_out := covered and (runner_progress<0.999 if manual_running else arrival+0.04<first_time)
 			if relay_stage==1:
 				outcome = "DOUBLE_PLAY" if batter_out else "FORCE_OUT"
+				return outcome
+			if selected_throw>0 and not Tactics.forced(occupied,selected_throw):
+				var slot := selected_throw-1
+				if covered and tag_contact(base_progress[slot],selected_throw+1):
+					tag_out_slot = slot
+					outcome = "OUT"
+				else:
+					safe_bases = clampi(floori(runner_progress+0.001),1,3)
+					outcome = ["SINGLE","DOUBLE","TRIPLE"][safe_bases-1]
 				return outcome
 			if selected_throw>0:
 				var forced_out := covered and (base_progress[selected_throw-1]<float(selected_throw+1)-0.001 if manual_running else arrival+0.04<runner_times[selected_throw-1])

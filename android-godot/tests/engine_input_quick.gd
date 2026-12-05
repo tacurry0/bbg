@@ -209,6 +209,24 @@ func run() -> void:
 	game.field.selected_throw = 1
 	check(game.field.queue_relay(0) and game.field.queued_throw==0,"second to first relay reservation")
 	check(not game.field.queue_relay(2),"unsupported relay rejected")
+	game.field.reset()
+	game.field.configure_tactics(0,[-1,1,2],[7.3,7.3,7.3],false,-1,2)
+	check(game.field.set_throw_choice(2),"nonforce third base target allowed")
+	check(game.field.tag_contact(2.98,3) and not game.field.tag_contact(2.5,3) and not game.field.tag_contact(3.0,3),"tag requires runner off bag and within reach")
+	game.field.tag_out_slot = 1
+	game.field.arrival = 5.0
+	game.field.home_crossed_at[2] = 4.9
+	check(game.field.runs_before_tag()==4,"prior crossing counted")
+	game.field.home_crossed_at[2] = 5.0
+	check(game.field.runs_before_tag()==0,"simultaneous crossing not counted")
+	var timed := State.new(3,3)
+	timed.bases = [-1,1,2]
+	timed.outs = 2
+	check(timed.apply("OUT",false,-1,0,[],1,4) and timed.scores[0]==1 and timed.half==1,"run before nonforce third out counts")
+	var force := State.new(3,3)
+	force.bases = [1,2,3]
+	force.outs = 2
+	check(force.apply("FORCE_OUT",false,1) and force.scores[0]==0,"third force cancels runs")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
