@@ -75,6 +75,8 @@ var roster_dialog: MenuPage
 var roster_content: VBoxContainer
 var roster_side: int = 0
 var away_club: OptionButton
+var batting_side_option: OptionButton
+var tiebreak_option: CheckButton
 var home_club: OptionButton
 var length: OptionButton
 var difficulty: OptionButton
@@ -432,6 +434,16 @@ func build_setup() -> void:
 	difficulty.select(existing.difficulty if existing!=null else 1)
 	difficulty.custom_minimum_size.y = 70
 	options.add_child(difficulty)
+	batting_side_option = OptionButton.new()
+	batting_side_option.add_item("先攻（YOU）",0)
+	batting_side_option.add_item("後攻（YOU）",1)
+	batting_side_option.select(existing.user_side if existing!=null else 0)
+	batting_side_option.custom_minimum_size.y = 64
+	body.add_child(batting_side_option)
+	tiebreak_option = CheckButton.new()
+	tiebreak_option.text = "延長タイブレーク（無死二塁）"
+	tiebreak_option.button_pressed = existing.tiebreak if existing!=null else false
+	body.add_child(tiebreak_option)
 	var presets := HBoxContainer.new()
 	body.add_child(presets)
 	for entry in [["短時間",1],["通常",9]]:
@@ -775,6 +787,12 @@ func begin_match() -> void:
 	next.roster_mode = true
 	next.batting_order = draft_batting.duplicate(true)
 	next.pitching_order = draft_pitching.duplicate(true)
+	next.user_side = batting_side_option.get_selected_id()
+	next.tiebreak = tiebreak_option.button_pressed
+	if next.user_side==1:
+		next.clubs.reverse()
+		next.batting_order.reverse()
+		next.pitching_order.reverse()
 	if not MatchSave.save(next):
 		report_match_error("保存できませんでした。以前の試合は保持されます。")
 		return

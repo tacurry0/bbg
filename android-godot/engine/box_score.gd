@@ -21,7 +21,7 @@ static func add(book: Array,side: int,id: int,key: String,count: int,pitching: b
 	row[key] = int(row[key])+count
 	book[side][str(id)] = row
 
-static func validate(raw: Variant, limits: Array, pitching: bool, total: int) -> bool:
+static func validate(raw: Variant, limits: Array, pitching: bool, total: int, no_pitch_pa: int = 0) -> bool:
 	if not raw is Array or raw.size()!=2:
 		return false
 	var keys: Array = ARM if pitching else BAT
@@ -35,7 +35,7 @@ static func validate(raw: Variant, limits: Array, pitching: bool, total: int) ->
 			if not row is Dictionary or row.size()!=keys.size():
 				return false
 			for key in keys:
-				if not PitchLog.whole(row.get(key),0,4*total+6):
+				if not PitchLog.whole(row.get(key),0,4*(total+no_pitch_pa)+6):
 					return false
 			if pitching:
 				if int(row["h"])>int(row["bf"]) or int(row["hr"])>int(row["h"]) or int(row["k"])>int(row["bf"]) or int(row["pitches"])>total:

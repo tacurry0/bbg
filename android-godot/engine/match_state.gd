@@ -4,6 +4,9 @@ const PitchLog = preload("res://engine/pitch_log.gd")
 const VALID := ["BALL", "STRIKE", "FOUL", "OUT", "SINGLE", "DOUBLE", "TRIPLE", "HR", "ERROR", "SAC", "FORCE_OUT", "FC_SAFE", "DOUBLE_PLAY", "SF", "TAG_DOUBLE"]
 const Tactics = preload("res://engine/tactics.gd")
 var scheduled_innings: int = 9
+var user_side: int = 0
+var tiebreak: bool = false
+var intentional_walks: int = 0
 var max_innings: int = 12
 var inning: int = 1
 var half: int = 0 # 0 away attacks, 1 home attacks
@@ -153,6 +156,8 @@ func next_half() -> void:
 	balls = 0
 	strikes = 0
 	bases = [-1, -1, -1]
+	if tiebreak and inning>scheduled_innings:
+		bases[1] = posmod(lineup[half]-1,9)
 	ensure_line()
 
 func can_relieve(side: int) -> bool:
@@ -258,7 +263,7 @@ func advance_after_out(mask: int) -> void:
 			bases[i] = -1
 
 func apply_intentional_walk() -> bool:
-	if finished:
+	if finished or intentional_walks>=1000000:
 		return false
 	last_scored = 0
 	last_batter = lineup[half]
@@ -266,6 +271,7 @@ func apply_intentional_walk() -> bool:
 	last_batter_id = batter_id(half,last_batter)
 	last_pitcher_id = pitcher_id(1-half,pitcher_slots[1-half])
 	last_event = "WALK"
+	intentional_walks += 1
 	walk()
 	end_pa()
 	BoxScore.add(batting_book,last_side,last_batter_id,"pa",1,false)
@@ -618,7 +624,7 @@ static func normalize_modifiers(raw: Array) -> Array:
 
 func snapshot() -> Dictionary:
 	return {
-		"version": 1, "match_id":match_id, "scheduled": scheduled_innings, "max": max_innings,
+		"version": 1, "match_id":match_id, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
 		"inning": inning, "half": half, "balls": balls, "strikes": strikes,
 		"outs": outs, "bases": bases.duplicate(), "scores": scores.duplicate(),
 		"lineup": lineup.duplicate(), "hits": hits.duplicate(), "errors": errors.duplicate(),
@@ -634,6 +640,11 @@ func snapshot() -> Dictionary:
 func restore(data: Dictionary) -> bool:
 	# Validate before mutating. Only pitch-boundary snapshots are supported.
 	if data.get("version") != 1:
+		return false
+	var saved_user: Variant = data.get("user_side",0)
+	var saved_tiebreak: Variant = data.get("tiebreak",false)
+	var saved_ibb: Variant = data.get("intentional_walks",0)
+	if not PitchLog.whole(saved_user,0,1) or not saved_tiebreak is bool or not PitchLog.whole(saved_ibb,0,1000000):
 		return false
 	var saved_id: Variant = data.get("match_id","")
 	if not saved_id is String or (not saved_id.is_empty() and not valid_match_id(saved_id)):
@@ -751,7 +762,7 @@ func restore(data: Dictionary) -> bool:
 	var saved_bat: Variant = data.get("batting_book",[{},{}])
 	var saved_arm: Variant = data.get("pitching_book",[{},{}])
 	var saved_start: Variant = data.get("stats_from_pitch",int(data["pitches"]))
-	if not PitchLog.whole(saved_start,0,int(data["pitches"])) or not BoxScore.validate(saved_bat,batter_limits,false,int(data["pitches"])) or not BoxScore.validate(saved_arm,pitcher_limits,true,int(data["pitches"])):
+	if not PitchLog.whole(saved_start,0,int(data["pitches"])) or not BoxScore.validate(saved_bat,batter_limits,false,int(data["pitches"]),int(saved_ibb)) or not BoxScore.validate(saved_arm,pitcher_limits,true,int(data["pitches"]),int(saved_ibb)):
 		return false
 	var saved_season_bat: Variant = data.get("season_bat",[{},{}])
 	var saved_season_arm: Variant = data.get("season_arm",[{},{}])
@@ -803,6 +814,9 @@ func restore(data: Dictionary) -> bool:
 	finished = bool(data["finished"])
 	pitches = int(data["pitches"])
 	last_event = str(data.get("last_event", "PLAY BALL"))
+	user_side = int(saved_user)
+	tiebreak = saved_tiebreak
+	intentional_walks = int(saved_ibb)
 	match_id = saved_id
 	return true
 

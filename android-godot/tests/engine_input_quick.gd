@@ -363,6 +363,19 @@ func run() -> void:
 	ibb.bases = [1,2,3]
 	check(ibb.apply_intentional_walk() and ibb.pitches==0 and ibb.scores[0]==1 and ibb.last_event=="WALK","intentional walk scores forced runner without pitch")
 	check(ibb.player_stats(0,0,false)["bb"]==1 and ibb.player_stats(1,0,true)["pitches"]==0,"intentional walk stats")
+	var no_pitch := State.new(1,2)
+	for i in range(12):
+		check(no_pitch.apply_intentional_walk(),"repeated intentional walk")
+	var resumed := State.new()
+	check(resumed.restore(no_pitch.snapshot()) and resumed.intentional_walks==12 and resumed.pitches==0 and resumed.scores==no_pitch.scores,"intentional walk save restore")
+	var extra_game := State.new(1,2)
+	extra_game.user_side = 1
+	extra_game.tiebreak = true
+	extra_game.half = 1
+	extra_game.next_half()
+	check(extra_game.inning==2 and extra_game.half==0 and extra_game.bases[1]==8,"extra inning automatic runner")
+	var extra_resume := State.new()
+	check(extra_resume.restore(extra_game.snapshot()) and extra_resume.user_side==1 and extra_resume.tiebreak,"home side and tiebreak saved")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

@@ -32,7 +32,8 @@ static func valid_index(data: Dictionary) -> bool:
 			return false
 		var bat_limits: Array = [Rosters.players(int(row["clubs"][0])).size(),Rosters.players(int(row["clubs"][1])).size()] if row["roster"] else [9,9]
 		var arm_limits: Array = [Rosters.players(int(row["clubs"][0]),true).size(),Rosters.players(int(row["clubs"][1]),true).size()] if row["roster"] else [3,3]
-		if not Box.validate(row.get("bat"),bat_limits,false,int(row["pitches"])) or not Box.validate(row.get("arm"),arm_limits,true,int(row["pitches"])):
+		var ibb: Variant = row.get("intentional_walks",0)
+		if not PitchLog.whole(ibb,0,1000000) or not Box.validate(row.get("bat"),bat_limits,false,int(row["pitches"]),int(ibb)) or not Box.validate(row.get("arm"),arm_limits,true,int(row["pitches"]),int(ibb)):
 			return false
 		if row.has("defense") and not PitchLog.valid_defense_book(row["defense"],int(row["pitches"])):
 			return false
@@ -88,7 +89,7 @@ static func record(game: State) -> bool:
 	# Snapshot first, index second; re-saving after interruption is idempotent.
 	if not Disk.write(filename(game.match_id),game.snapshot()):
 		return false
-	data["games"].append({"id":game.match_id,"clubs":game.clubs.duplicate(),"scores":game.scores.duplicate(),"hits":game.hits.duplicate(),"pitches":game.pitches,"stats_from_pitch":game.stats_from_pitch,"roster":game.roster_mode,"bat":game.batting_book.duplicate(true),"arm":game.pitching_book.duplicate(true),"defense":game.defense_book.duplicate(true),"ended":int(Time.get_unix_time_from_system())})
+	data["games"].append({"id":game.match_id,"clubs":game.clubs.duplicate(),"scores":game.scores.duplicate(),"hits":game.hits.duplicate(),"pitches":game.pitches,"intentional_walks":game.intentional_walks,"stats_from_pitch":game.stats_from_pitch,"roster":game.roster_mode,"bat":game.batting_book.duplicate(true),"arm":game.pitching_book.duplicate(true),"defense":game.defense_book.duplicate(true),"ended":int(Time.get_unix_time_from_system())})
 	return Disk.write(INDEX,data)
 
 static func totals(games: Array,club: int,pitching: bool) -> Dictionary:

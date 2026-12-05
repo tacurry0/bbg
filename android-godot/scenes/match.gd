@@ -85,12 +85,14 @@ const Clubhouse = preload("res://ui/clubhouse_panel.gd")
 const BoxScore = preload("res://engine/box_score.gd")
 var clubhouse: Clubhouse
 var bench_button: Button
+var intentional_walk_button: Button
 var announced_pa: String = ""
 
 func _ready() -> void:
 	var restored = MatchSave.load_match()
 	if restored != null:
 		state = restored
+	user_side = state.user_side
 	rng.randomize()
 	build_field()
 	build_ui()
@@ -238,6 +240,7 @@ func open_bench() -> void:
 		elif not auto_defense:
 			options["shift"] = shift_button.text
 			options["throw"] = throw_button.text
+			options["ibb"] = "申告敬遠"
 	clubhouse.present_bench(state,user_side,options)
 
 func apply_bench_tactic(action: String) -> void:
@@ -250,6 +253,30 @@ func apply_bench_tactic(action: String) -> void:
 		"tag": cycle_tag()
 		"shift": cycle_shift()
 		"throw": cycle_throw()
+		"ibb": intentional_walk()
+
+func intentional_walk() -> void:
+	if not tactics_idle() or batting() or auto_defense:
+		return
+	var before := state.snapshot()
+	if not state.apply_intentional_walk():
+		return
+	if not MatchSave.save(state):
+		state.restore(before)
+		status.text = "保存エラー / 敬遠取消"
+		return
+	cancel_inputs()
+	cancel_steal()
+	idle_clock = 0.0
+	announced_pa = ""
+	sim.phase = "idle"
+	reset_field()
+	view_prepared = true
+	status.text = "申告敬遠" + (" / 押し出し" if state.last_scored>0 else "")
+	flash(status.text,true)
+	refresh()
+	if state.finished:
+		show_final()
 
 func handle_game_back() -> void:
 	if is_instance_valid(detail_panel) and detail_panel.visible:
@@ -319,6 +346,7 @@ func build_tactics() -> void:
 	tag_button = tactical_button("タッチアップ:自動",Vector2(side,1),Rect2(x,-340,227,50),cycle_tag)
 	return_button = tactical_button("帰塁",Vector2(side,1),Rect2(x,-340,227,50),return_runner)
 	pickoff_button = tactical_button("一塁牽制",Vector2(1,0),Rect2(-172,726,156,60),attempt_pickoff)
+	intentional_walk_button = tactical_button("申告敬遠",Vector2(1,0),Rect2(-172,792,156,60),intentional_walk)
 	replay_speed_button = tactical_button("再生 0.72×",Vector2(1,0),Rect2(-204,355,188,60),cycle_replay_speed)
 	runner_map = RunnerMap.new()
 	BroadcastStyle.place(runner_map,hud_root,Vector2(0.5,1),Rect2(-85,-375,170,170))
@@ -510,6 +538,9 @@ func cycle_replay_speed() -> void:
 	refresh_tactics()
 
 func refresh_tactics() -> void:
+	if is_instance_valid(intentional_walk_button):
+		intentional_walk_button.visible = not batting() and not auto_defense and not state.finished
+		intentional_walk_button.disabled = not tactics_idle()
 	if not is_instance_valid(bunt_button):
 		return
 	var open := not paused_play and not replay.active and not half_wait and not state.finished and not detail_open()
@@ -940,7 +971,7 @@ func finish_pitch(event: String) -> void:
 	if bunt_attempt:
 		if event=="FOUL" and state.strikes==2:
 			resolved = "STRIKE"
-		elif event=="OUT" and state.outs<2:
+		elif event=="OUT" and state.outs<2 and not field.mixed_relay and field.tag_mask==0 and field.relay_force_mask==0:
 			advance_mask = field.sacrifice_mask()
 			if advance_mask>0:
 				resolved = "SAC"
