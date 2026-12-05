@@ -35,5 +35,22 @@ func run() -> void:
 				actor.pose(mode,0.36)
 				check(actor.hands[0].global_position.is_finite() and actor.hands[1].global_position.is_finite(),"finite grip "+form+hand+mode)
 			actor.free()
+	var runner := Athlete.new()
+	root.add_child(runner)
+	runner.build(Color.BLUE,"runner",18)
+	runner.set_motion_profile({"id":"runner-test","run":90})
+	runner.pose("slide",0.8)
+	var feet_angle := runner.torso.rotation.x
+	runner.pose("slide_head",0.8)
+	check(feet_angle<0.0 and runner.torso.rotation.x>0.0,"distinct slides")
+	runner.free()
+	var defender := Athlete.new()
+	root.add_child(defender)
+	defender.build(Color.BLUE,"fielder",18)
+	for mode in ["field_jump","field_wall","field_robbery","field_dive","field_stop","field_bobble"]:
+		for u in [0.0,0.2,0.5,1.0]:
+			defender.pose(mode,u)
+			check(defender.hands[0].global_position.is_finite() and defender.feet[0].global_position.is_finite(),"special pose "+mode)
+	defender.free()
 	print("NIGHTBALL form motion: ","FAIL" if failed else "PASS")
 	quit(1 if failed else 0)

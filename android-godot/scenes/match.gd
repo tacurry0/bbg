@@ -673,8 +673,10 @@ func reset_field() -> void:
 	for i in range(1,fielders.size()):
 		if state.roster_mode:
 			(fielders[i] as Athlete).set_player_identity(int(defense[i]["no"]))
+			(fielders[i] as Athlete).set_motion_profile(defense[i])
 		else:
 			(fielders[i] as Athlete).set_player_identity(i+2)
+			(fielders[i] as Athlete).set_motion_profile({"no":i+2})
 	catcher.set_player_identity(int(defense[0]["no"]) if state.roster_mode else 2)
 	(pitcher as Athlete).set_player_identity(int(active_pitcher["no"]),str(active_pitcher["hand"]),int(active_pitcher["no"])%3 if state.roster_mode else 0)
 	current_repertoire = Rosters.pitches(active_pitcher)
@@ -690,6 +692,7 @@ func reset_field() -> void:
 	(batter_model as Athlete).set_motion_profile(active_batter if state.roster_mode else {})
 	(pitcher as Athlete).from_set = state.bases.any(func(value): return value>=0)
 	(runner_model as Athlete).set_player_identity(int(active_batter["no"]))
+	(runner_model as Athlete).set_motion_profile(active_batter)
 	catcher.set_kit(Clubs.kit(state.clubs[1-state.half],state.half == 0))
 	stadium.set_crowd_colors(Clubs.kit(state.clubs[1],true)["cap"],Clubs.kit(state.clubs[0],false)["cap"])
 	var appearance := int(graphics_options.get("mascot",0))
@@ -707,6 +710,7 @@ func reset_field() -> void:
 		base_models[i].visible = state.bases[i] != -1
 		if state.bases[i] != -1:
 			(base_models[i] as Athlete).set_player_identity(int(state.batter_profile(state.half,state.bases[i])["no"]))
+			(base_models[i] as Athlete).set_motion_profile(state.batter_profile(state.half,state.bases[i]))
 		(base_models[i] as Athlete).pose("ready", 0.0)
 	reset_camera()
 	frame_batter()
@@ -1533,6 +1537,9 @@ func primary_action() -> void:
 	elif not auto_defense:
 		super.primary_action()
 
+func slide_pose(actor: Athlete) -> String:
+	return "slide_head" if str(actor.gait["slide"])=="head" else "slide"
+
 func update_runners(dt: float) -> void:
 	for i in range(fielders.size()):
 		var model := fielders[i] as Athlete
@@ -1540,7 +1547,14 @@ func update_runners(dt: float) -> void:
 		var direction := target-model.position
 		var to_ball := stadium.map_point(sim.position)-model.position
 		var running := direction.length_squared()>0.0001
-		if i==field.holder and field.possession:
+		if i==field.catch_actor and field.catch_action in ["jump","dive","wall","robbery","stop"] and not field.possession:
+			if Vector2(to_ball.x,to_ball.z).length_squared()>0.01:
+				model.rotation.y = atan2(to_ball.x,to_ball.z)
+			var action := "field_"+field.catch_action
+			model.pose(action,minf(1.0,model.pose_time+dt/0.92) if model.current_pose==action else 0.20)
+		elif field.recovery_active and i==field.error_actor:
+			model.pose("field_bobble",clampf(1.0-(field.recovery_until-field.elapsed)/0.35,0.0,1.0))
+		elif i==field.holder and field.possession:
 			var to_base := stadium.map_point(field.throw_target)-model.position
 			if Vector2(to_base.x,to_base.z).length_squared()>0.01:
 				model.rotation.y = lerp_angle(model.rotation.y,atan2(to_base.x,to_base.z),1.0-exp(-dt*22.0))
@@ -1578,7 +1592,7 @@ func update_runners(dt: float) -> void:
 	batter_model.visible = not running_batter
 	var slide := field.possession and leg>=1 and u>0.90 and not field.returning
 	if slide:
-		(runner_model as Athlete).pose("slide",smoothstep(0.90,1.0,u))
+		(runner_model as Athlete).pose(slide_pose(runner_model as Athlete),smoothstep(0.90,1.0,u))
 	elif field.manual_running and is_equal_approx(field.runner_progress,float(field.run_limit)):
 		(runner_model as Athlete).pose("ready",0.0)
 	else:
@@ -1600,7 +1614,7 @@ func update_runners(dt: float) -> void:
 		var path := BASE_POS[4]-BASE_POS[3]
 		runner.rotation.y = atan2(path.x,path.z)
 		if field.tag_progress>0.90:
-			runner.pose("slide",smoothstep(0.90,1.0,field.tag_progress))
+			runner.pose(slide_pose(runner),smoothstep(0.90,1.0,field.tag_progress))
 		else:
 			runner.pose("run",visual_clock)
 		return

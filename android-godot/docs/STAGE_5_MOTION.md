@@ -4,3 +4,6 @@
 
 ## 5-01/02 初回
 Web 4投球・6打撃プリセット、明示フォームと安定ID選択、セット490ms/通常700ms、足上げ・構え・グリップ・利き手を既存 native rig に適応。実際の手からのリリースを維持し、投球終了姿勢とリリース姿勢の連続性を検証。投打判定式は変更しない。新規フォーム回帰を軽量CIへ追加。Webとの厳密な関節位置・動画比較、全フォームの実投球/バント操作同期、セット開始姿勢の詳細は未検証。CI結果待ち、バージョン変更・APKなし。
+
+## 5-03/04 initial running and field motion
+#47565836740 passed. Port Web stable movementStyle cadence/stride/arm/lean/phase and slide choice; use profiles for fielders and runners. Add head-first slide, jump/dive/wall/robbery/stop/bobble pose envelopes and connect actual FieldPlay catch_action/recovery state. No physics or scoring changes. Add pose finite and slide distinction tests. Existing runner roots and throw clocks unchanged. Full catch celebration duration after play resolution, existing-runner slides, exact source throw/pickup variants and motion capture comparisons remain open. CI pending; no APK/version bump.

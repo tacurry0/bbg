@@ -492,10 +492,12 @@ var pitch_form := "overhand"
 var bat_form := "standard"
 var from_set := false
 var pitch_progress := 0.0
+var gait: Dictionary = Forms.movement({})
 
 func set_motion_profile(profile: Dictionary) -> void:
 	pitch_form = Forms.pitching(profile)
 	bat_form = Forms.batting(profile)
+	gait = Forms.movement(profile)
 
 func set_player_identity(no: int,hand: String = "R",style: int = 0) -> void:
 	if player_no != no:
@@ -539,7 +541,7 @@ func pose(mode: String, t: float) -> void:
 	var knee_bend := 0.035
 	for foot in feet:
 		foot.rotation = Vector3.ZERO
-	if mode == "slide":
+	if mode == "slide" or mode == "slide_head":
 		var u := clampf(t,0.0,1.0)
 		torso.position = Vector3(0,lerpf(0.58,0.24,u),-0.12*u)
 		torso.rotation.x = -0.62*u
@@ -551,19 +553,25 @@ func pose(mode: String, t: float) -> void:
 		left = Vector3(-0.39,0.18,-0.12)
 		right = Vector3(0.39,0.24,0.02)
 		knee_bend = 0.09
+		if mode=="slide_head":
+			torso.rotation.x = 1.23*u
+			left_foot.z = -0.44*u
+			right_foot.z = -0.44*u
+			left = Vector3(-0.27,0.32,0.65*u)
+			right = Vector3(0.27,0.32,0.65*u)
 	elif mode == "run":
-		var cycle := t*13.5+float(player_no)*0.42
+		var cycle := t*13.5*float(gait["cadence"])+float(gait["phase"])
 		var wave := sin(cycle)
 		var kick := cos(cycle)
 		torso.position.y += absf(wave)*0.055
-		torso.rotation.x = 0.18
+		torso.rotation.x = float(gait["lean"])
 		torso.rotation.y = wave*0.15
 		torso.rotation.z = -wave*0.05
 		head.rotation.y = -torso.rotation.y*0.6
-		left = Vector3(-0.30,0.26-wave*0.10,wave*0.25)
-		right = Vector3(0.30,0.26+wave*0.10,-wave*0.25)
-		left_foot = Vector3(-0.18,maxf(0,kick)*0.19,-wave*0.34)
-		right_foot = Vector3(0.18,maxf(0,-kick)*0.19,wave*0.34)
+		left = Vector3(-0.30,0.26-wave*0.10,wave*0.25*float(gait["arm"]))
+		right = Vector3(0.30,0.26+wave*0.10,-wave*0.25*float(gait["arm"]))
+		left_foot = Vector3(-0.18,maxf(0,kick)*0.19,-wave*0.34*float(gait["stride"]))
+		right_foot = Vector3(0.18,maxf(0,-kick)*0.19,wave*0.34*float(gait["stride"]))
 		feet[0].rotation.x = -wave*0.32
 		feet[1].rotation.x = wave*0.32
 		knee_bend = 0.09
@@ -601,6 +609,30 @@ func pose(mode: String, t: float) -> void:
 		right_foot = right_foot.lerp(Vector3(0.205,0,0),settle)
 		left = left.lerp(Vector3(-0.43,0.10,0.16),settle)
 		right = right.lerp(Vector3(0.43,0.10,0.16),settle)
+	elif mode in ["field_jump","field_wall","field_robbery","field_dive","field_stop","field_bobble"]:
+		var u := clampf(t,0.0,1.0)
+		var extend := minf(1.0,u*5.0)*(1.0-clampf((u-0.39)/0.61,0.0,1.0))
+		var reach := sin(PI*clampf(u*1.65,0.0,1.0))
+		if mode in ["field_jump","field_wall","field_robbery"]:
+			var height := (1.0 if mode=="field_robbery" else 0.72)*reach
+			torso.position.y += height
+			left_foot.y += height
+			right_foot.y += height
+			torso.rotation.x = -0.16*extend
+			left = Vector3(-0.29,0.72+0.86*extend,0.26+0.18*extend)
+			right = Vector3(0.25,0.40,0.22)
+		elif mode in ["field_dive","field_stop"]:
+			torso.rotation.x = 1.45*extend
+			torso.position.y = maxf(0.12,0.58-0.55*extend+0.16*reach)
+			left = Vector3(-0.26,0.20,0.46+0.76*extend)
+			right = Vector3(0.30,0.10,0.52*extend)
+			left_foot.z = -0.38*extend
+			right_foot.z = -0.38*extend
+		else:
+			torso.rotation.x = 0.62*reach
+			torso.position.y -= 0.30*reach
+			left = Vector3(-0.28,0.26,0.40+0.45*reach)
+			right = Vector3(0.34,0.24,0.28+0.35*reach)
 	elif mode == "field_low":
 		var u := smoothstep(0.0,1.0,clampf(t,0.0,1.0))
 		torso.position.y = lerpf(0.51,0.28,u)

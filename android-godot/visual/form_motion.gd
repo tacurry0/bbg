@@ -30,3 +30,10 @@ static func windup_seconds(from_set: bool) -> float:
 static func batting_load(form: String,progress: float) -> float:
 	var f: Array = BAT.get(form,BAT["standard"])
 	return clampf((progress-float(f[3]))/maxf(0.1,0.89-float(f[3])),0.0,1.0)
+
+static func movement(profile: Dictionary) -> Dictionary:
+	var n := stable_hash(str(profile.get("id",profile.get("name",profile.get("no","default")))))
+	var kind := n%3
+	var run := clampf(float(profile.get("run",65)),0.0,100.0)
+	var field := clampf(float(profile.get("field",65)),0.0,100.0)
+	return {"cadence":[1.15,1.0,0.89][kind],"stride":[0.86,1.0,1.14][kind],"arm":[1.16,1.0,0.87][kind],"lean":0.12+run*0.001,"ready":0.035+field*0.001,"phase":float(n%97)/97.0*TAU,"slide":"head" if ((n>>5)%2)==1 else "feet"}
