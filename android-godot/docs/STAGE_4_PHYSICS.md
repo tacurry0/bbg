@@ -36,3 +36,6 @@ Previous live pitch CI #47559657740 all success including 252 reference and 252 
 
 ## 4-08 pre-milestone corrections
 #47562777421 passed. Add custom full outline containment for foul-side loose balls, preserve fair fence precedence, use player run and supplied numeric condition in special catch odds, derive deterministic per-match/per-pitch seed, explicitly connect match park/weather (previous practice-only connection). Add boundary and player odds tests. Full generated-venue assets and visual validation remain gated. Quick regression before milestone version bump; no release until gates succeed.
+
+## v0.23.0 milestone gate
+Final correction a6e3d94 engine quick #47563444044 succeeded. Set project/export version 0.23.0, versionCode 99. Trigger full source asset regeneration, full regression including generated venue boundary samples, core9 actual GL comparison, UI quick, APK and gated signature/release. Stage 4 stays pending until all gates and release ledger succeed. Fixed-step synthetic checks do not establish actual device FPS or exhaustive mesh-level agreement; outstanding device acceptance and special animation follow-up remain tracked.
