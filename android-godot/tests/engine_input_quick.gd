@@ -644,6 +644,36 @@ func run() -> void:
 	check(stage343_relief.apply("ERROR") and stage343_relief.apply("OUT") and stage343_relief.apply("OUT"),"reliever virtual outs setup")
 	check(stage343_relief.relieve(1) and stage343_relief.apply("HR"),"reliever after team virtual third")
 	check(stage343_relief.player_stats(1,0,true)["er"]==0 and stage343_relief.player_stats(1,1,true)["er"]==1,"relief individual earned run")
+	# Exercise the real match scene request handler with a controlled completed field timeline.
+	game.state = State.new(3,3)
+	game.user_side = 0
+	check(game.state.apply("SINGLE") and game.state.apply("SINGLE"),"scene relay setup")
+	game.reset_field()
+	game.field.configure_tactics(0,game.state.bases,[7.3,7.3,7.3],true,-1,0)
+	game.field.runner_progress = 1.0
+	game.field.base_progress[0] = 1.95
+	game.field.base_progress[1] = 3.0
+	game.field.selected_throw = 1
+	game.field.out_timeline.assign([{"slot":2,"kind":"force","time":1.0},{"slot":1,"kind":"tag","time":2.0}])
+	game.sim.pitch_name = "FAST"
+	game.sim.pitch_kmh = 145.0
+	game.sim.last_plate = Vector3(0,0.94,0)
+	game.sim.crossed_plate = true
+	game.sim.exit_kmh = 100.0
+	game.sim.launch_angle = 5.0
+	game.sim.distance = 20.0
+	game.did_swing = true
+	# Find a deterministic non-overturned initial call.
+	for stage344_seed in range(100):
+		game.rng.seed = stage344_seed
+		if game.rng.randf()>=0.25:
+			game.rng.seed = stage344_seed
+			break
+	var stage344_offered := game.offer_compound_request("OUT")
+	check(stage344_offered and game.abs_panel.visible,"scene compound request panel")
+	if stage344_offered:
+		game.accept_abs_call()
+		check(game.state.outs==2 and game.state.pitches==3 and game.state.pending_base_review.is_empty(),"scene compound accept commits once")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

@@ -138,11 +138,14 @@ func reconcile_clean_advance(slot: int,origin: int,destination: int,amount: int)
 	else:
 		passed_ball_debt[key] = remaining
 
+func virtual_outs_for(pitcher: int) -> int:
+	return outs+error_outs-int(relief_virtual_offsets.get(str(pitcher),0))
+
 func advance_virtual_sacrifice(mask: int) -> void:
-	if outs+error_outs>=3:
-		return
 	for i in range(virtual_pending_runs.size()-1,-1,-1):
 		var row: Dictionary = virtual_pending_runs[i]
+		if virtual_outs_for(int(row["pitcher"]))>=3:
+			continue
 		var base := 4-int(row["remaining"])
 		if base>=1 and base<=3 and (mask & (1<<(base-1)))!=0:
 			row["remaining"] = int(row["remaining"])-1
@@ -155,10 +158,10 @@ func advance_virtual_sacrifice(mask: int) -> void:
 				virtual_pending_runs.remove_at(i)
 
 func advance_virtual_runs(amount: int) -> void:
-	if outs+error_outs>=3:
-		return
 	for i in range(virtual_pending_runs.size()-1,-1,-1):
 		var row: Dictionary = virtual_pending_runs[i]
+		if virtual_outs_for(int(row["pitcher"]))>=3:
+			continue
 		row["remaining"] = int(row["remaining"])-amount
 		if int(row["remaining"])<=0:
 			var key := str(int(row["pitcher"]))
