@@ -13,6 +13,7 @@ on:
       - android-godot/tests/engine_input_quick.gd
       - android-godot/tests/physics_parity_probe.gd
       - source/NIGHTBALL-v56/tests/android-physics-parity.cjs
+      - source/NIGHTBALL-v56/tests/android-pointer-parity.cjs
       - .github/workflows/android-engine-quick.yml
   workflow_dispatch:
 permissions:
@@ -108,6 +109,13 @@ jobs:
               assert delta<=limit,(k,delta,limit)
               if k=='bounce': assert abs(a[k]['vertical']-b[k]['vertical'])<=0.1
           PY
+      - name: Browser pointer lifecycle parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+          node source/NIGHTBALL-v56/tests/android-pointer-parity.cjs | tee /tmp/web-pointer.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -119,5 +127,6 @@ jobs:
             /tmp/web-parity.log
             /tmp/native-physics.log
             /tmp/web-physics.log
+            /tmp/web-pointer.log
           if-no-files-found: warn
           retention-days: 30

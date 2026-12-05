@@ -143,6 +143,8 @@ func is_walkoff() -> bool:
 	return half == 1 and inning >= scheduled_innings and scores[1] > scores[0]
 
 func walk() -> void:
+	# Do not infer virtual force advancement from a real-world loaded diamond:
+	# the virtual runner may occupy a different base. Keep uncertainty until clean evidence.
 	assign_runner_responsibility(lineup[half])
 	if bases[0] != -1:
 		if bases[1] != -1:
