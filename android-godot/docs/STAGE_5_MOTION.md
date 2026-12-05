@@ -19,3 +19,6 @@ Web 4投球・6打撃プリセット、明示フォームと安定ID選択、セ
 
 ## 5-08/09 review excerpt integration
 #47567682573 succeeded. Independent bounded excerpt from actual render tape (last 0.75 s), half-speed alternate camera during pending ABS/base review, restore before acceptance or correction. If no recorded footage (including restored saves), retain measured-position cinematic fallback. No scoring calls in excerpt; existing review commit path unchanged. Added excerpt isolation/skip regression. Actual review-frame alignment, integrated score snapshot comparison and Web motion visual comparison remain unverified; no version bump or milestone yet.
+
+### Review excerpt fixture correction
+#47567991136 stopped in form_motion_test.gd: Godot cannot infer saved from dynamically typed tape.frames. Explicit Array annotation, no gameplay or assertion changes. Retry quick before integrated verification and milestone.

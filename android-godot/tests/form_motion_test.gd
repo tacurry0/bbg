@@ -82,7 +82,7 @@ func run() -> void:
 	check(replay_actor.bat_form=="legkick" and absf(replay_actor.pitch_progress-0.72)<0.001,"recorded form restored")
 	tape.stop(replay_ball,replay_cam,actors)
 	check(replay_actor.bat_form=="upright" and replay_actor.pitch_progress==0.0,"live form restored on skip")
-	var saved := tape.frames.duplicate(true)
+	var saved: Array = tape.frames.duplicate(true)
 	var clip = tape.review_excerpt(0.75)
 	check(clip.start(replay_ball,replay_cam,actors),"review excerpt starts independently")
 	clip.speed = 0.5
