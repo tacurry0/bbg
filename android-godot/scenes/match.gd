@@ -538,6 +538,9 @@ func cycle_replay_speed() -> void:
 	refresh_tactics()
 
 func refresh_tactics() -> void:
+	if is_instance_valid(bunt_button):
+		bunt_button.text = "バント（2S）" if state.strikes==2 else "バント"
+		bunt_button.tooltip_text = "2ストライクからのファウルバントは三振" if state.strikes==2 else "バントを選択して打撃"
 	if is_instance_valid(intentional_walk_button):
 		intentional_walk_button.visible = not batting() and not auto_defense and not state.finished
 		intentional_walk_button.disabled = not tactics_idle()

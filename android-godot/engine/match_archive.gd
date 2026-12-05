@@ -37,6 +37,9 @@ static func valid_index(data: Dictionary) -> bool:
 			return false
 		if row.has("defense") and not PitchLog.valid_defense_book(row["defense"],int(row["pitches"])):
 			return false
+		for key in ["earned_runs","unknown_earned_runs"]:
+			if row.has(key) and not State.valid_modifiers(row[key],arm_limits,0,int(row["scores"][0])+int(row["scores"][1])):
+				return false
 		seen[row["id"]] = true
 	return true
 
@@ -89,7 +92,7 @@ static func record(game: State) -> bool:
 	# Snapshot first, index second; re-saving after interruption is idempotent.
 	if not Disk.write(filename(game.match_id),game.snapshot()):
 		return false
-	data["games"].append({"id":game.match_id,"clubs":game.clubs.duplicate(),"scores":game.scores.duplicate(),"hits":game.hits.duplicate(),"pitches":game.pitches,"intentional_walks":game.intentional_walks,"stats_from_pitch":game.stats_from_pitch,"roster":game.roster_mode,"bat":game.batting_book.duplicate(true),"arm":game.pitching_book.duplicate(true),"defense":game.defense_book.duplicate(true),"ended":int(Time.get_unix_time_from_system())})
+	data["games"].append({"id":game.match_id,"clubs":game.clubs.duplicate(),"scores":game.scores.duplicate(),"hits":game.hits.duplicate(),"pitches":game.pitches,"intentional_walks":game.intentional_walks,"stats_from_pitch":game.stats_from_pitch,"roster":game.roster_mode,"bat":game.batting_book.duplicate(true),"arm":game.pitching_book.duplicate(true),"defense":game.defense_book.duplicate(true),"earned_runs":game.earned_runs.duplicate(true),"unknown_earned_runs":game.unknown_earned_runs.duplicate(true),"ended":int(Time.get_unix_time_from_system())})
 	return Disk.write(INDEX,data)
 
 static func totals(games: Array,club: int,pitching: bool) -> Dictionary:
@@ -128,4 +131,26 @@ static func defense_totals(games: Array,club: int) -> Dictionary:
 			for key in totals:
 				for id in book[side][key]:
 					totals[key][id] = int(totals[key].get(id,0))+int(book[side][key][id])
+	return totals
+
+static func earned_run_totals(games: Array,club: int) -> Dictionary:
+	var totals := {}
+	var seen := {}
+	for row in games:
+		if not row.get("roster",false) or seen.has(row["id"]):
+			continue
+		seen[row["id"]] = true
+		for side in range(2):
+			if int(row["clubs"][side])!=club:
+				continue
+			for id in row["arm"][side]:
+				if not totals.has(id):
+					totals[id] = {"r":0,"er":0,"er_unknown":0}
+				var runs := int(row["arm"][side][id]["r"])
+				totals[id]["r"] += runs
+				if row.has("earned_runs") and row.has("unknown_earned_runs"):
+					totals[id]["er"] += int(row["earned_runs"][side].get(id,0))
+					totals[id]["er_unknown"] += int(row["unknown_earned_runs"][side].get(id,0))
+				else:
+					totals[id]["er_unknown"] += runs
 	return totals

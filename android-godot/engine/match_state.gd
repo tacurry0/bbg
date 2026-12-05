@@ -19,6 +19,7 @@ var runner_responsibility: Dictionary = {}
 var earned_runs: Array = [{},{}]
 var unknown_earned_runs: Array = [{},{}]
 var error_outs: int = 0
+var passed_ball_debt: Dictionary = {}
 var lineup: Array[int] = [0, 0]
 var hits: Array[int] = [0, 0]
 var errors: Array[int] = [0, 0]
@@ -71,6 +72,7 @@ func current_responsible_pitcher() -> int:
 	return pitcher_id(1-half,pitcher_slots[1-half])
 
 func assign_runner_responsibility(slot: int, earned: bool = true, automatic: bool = false) -> void:
+	passed_ball_debt.erase(str(slot))
 	runner_responsibility[str(slot)] = {"pitcher":current_responsible_pitcher(),"earned":earned,"automatic":automatic,"known":true}
 
 func prepare_runner_responsibility() -> void:
@@ -78,6 +80,7 @@ func prepare_runner_responsibility() -> void:
 	for key in runner_responsibility.keys():
 		if not int(key) in bases:
 			runner_responsibility.erase(key)
+			passed_ball_debt.erase(key)
 	for slot in bases:
 		if slot>=0 and not runner_responsibility.has(str(slot)):
 			runner_responsibility[str(slot)] = {"pitcher":current_responsible_pitcher(),"earned":false,"automatic":false,"known":false}
@@ -92,10 +95,11 @@ func add_run(runner_slot: int) -> void:
 	var responsible := int(responsibility["pitcher"])
 	BoxScore.add(pitching_book,1-half,responsible,"r",1,true)
 	var key := str(responsible)
-	if not bool(responsibility["known"]):
+	if not bool(responsibility["known"]) or (bool(responsibility["earned"]) and int(passed_ball_debt.get(str(runner_slot),0))>0 and outs+error_outs<3):
 		unknown_earned_runs[1-half][key] = int(unknown_earned_runs[1-half].get(key,0))+1
 	elif bool(responsibility["earned"]) and outs+error_outs<3:
 		earned_runs[1-half][key] = int(earned_runs[1-half].get(key,0))+1
+	passed_ball_debt.erase(str(runner_slot))
 	runner_responsibility.erase(str(runner_slot))
 
 func is_walkoff() -> bool:
@@ -185,6 +189,7 @@ func next_half() -> void:
 	strikes = 0
 	bases = [-1, -1, -1]
 	runner_responsibility.clear()
+	passed_ball_debt.clear()
 	error_outs = 0
 	if tiebreak and inning>scheduled_innings:
 		bases[1] = posmod(lineup[half]-1,9)
@@ -347,10 +352,8 @@ func apply_loose_ball(kind: String) -> bool:
 	if finished or not kind in ["wild_pitch","passed_ball"]:
 		return false
 	prepare_runner_responsibility()
-	if kind=="passed_ball":
-		for slot in bases:
-			if slot>=0:
-				runner_responsibility[str(slot)]["earned"] = false
+	# Mark only runners who actually advance because of the passed ball.
+	# On ball four the forced advancement itself is ordinary advancement.
 	if balls==3:
 		# Advance existing runners before awarding first to the batter; never advance the batter twice.
 		# Keep the normal walk transaction for forced runs, then advance only unforced original runners.
@@ -359,11 +362,19 @@ func apply_loose_ball(kind: String) -> bool:
 			return false
 		if not finished:
 			for i in range(2,0,-1):
-				if original[i]>=0 and bases[i]==original[i]:
+				if original[i]>=0 and bases[i]==original[i] and (i==2 or bases[i+1]<0):
+					if kind=="passed_ball":
+						var key := str(original[i])
+						passed_ball_debt[key] = mini(3,int(passed_ball_debt.get(key,0))+1)
 					advance_after_out(1<<i)
 	else:
 		if not apply("BALL"):
 			return false
+		if kind=="passed_ball":
+			for slot in bases:
+				if slot>=0:
+					var key := str(slot)
+					passed_ball_debt[key] = mini(3,int(passed_ball_debt.get(key,0))+1)
 		advance_after_out(7)
 	if is_walkoff():
 		finished = true
@@ -489,6 +500,8 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 	last_pitcher_id = pitcher_id(1-half,pitcher_slots[1-half])
 	prepare_runner_responsibility()
 	var previous_outs := outs
+	if event=="HR":
+		passed_ball_debt.clear()
 	last_event = event
 	pitches += 1
 	pitcher_pitches[1 - half] += 1
@@ -553,10 +566,17 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 		"FORCE_OUT":
 			outs += 1
 			if outs<3:
+				var retired_runner := bases[force_base-1]
+				var inherited: Dictionary = runner_responsibility.get(str(retired_runner),{}).duplicate(true)
+				var inherited_debt := int(passed_ball_debt.get(str(retired_runner),0))
 				for i in range(force_base-1,0,-1):
 					bases[i] = bases[i-1]
 				bases[0] = lineup[half]
 				assign_runner_responsibility(lineup[half])
+				if not inherited.is_empty():
+					runner_responsibility[str(lineup[half])] = inherited
+					if inherited_debt>0:
+						passed_ball_debt[str(lineup[half])] = inherited_debt
 			end_pa()
 		"FC_SAFE":
 			assign_runner_responsibility(lineup[half])
@@ -675,7 +695,7 @@ static func normalize_modifiers(raw: Array) -> Array:
 
 func snapshot() -> Dictionary:
 	return {
-		"runner_responsibility":runner_responsibility.duplicate(true),"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
+		"passed_ball_debt":passed_ball_debt.duplicate(true),"runner_responsibility":runner_responsibility.duplicate(true),"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
 		"version": 1, "match_id":match_id, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
 		"inning": inning, "half": half, "balls": balls, "strikes": strikes,
 		"outs": outs, "bases": bases.duplicate(), "scores": scores.duplicate(),
@@ -824,6 +844,12 @@ func restore(data: Dictionary) -> bool:
 	var saved_er: Variant = data.get("earned_runs",[{},{}])
 	var saved_unknown: Variant = data.get("unknown_earned_runs",[{},{}])
 	var saved_error_outs: Variant = data.get("error_outs",0)
+	var saved_debt: Variant = data.get("passed_ball_debt",{})
+	if not saved_debt is Dictionary or saved_debt.size()>9:
+		return false
+	for key in saved_debt:
+		if not key is String or not key.is_valid_int() or str(int(key))!=key or int(key)<0 or int(key)>8 or not PitchLog.whole(saved_debt[key],1,3):
+			return false
 	var saved_responsibility: Variant = data.get("runner_responsibility",{})
 	var run_limit := int(data["scores"][0])+int(data["scores"][1])
 	if not valid_modifiers(saved_er,pitcher_limits,0,run_limit) or not valid_modifiers(saved_unknown,pitcher_limits,0,run_limit) or not PitchLog.whole(saved_error_outs,0,int(data["pitches"])) or not saved_responsibility is Dictionary or saved_responsibility.size()>9:
@@ -881,6 +907,7 @@ func restore(data: Dictionary) -> bool:
 	tiebreak = saved_tiebreak
 	intentional_walks = int(saved_ibb)
 	match_id = saved_id
+	passed_ball_debt = saved_debt.duplicate(true)
 	runner_responsibility = saved_responsibility.duplicate(true)
 	earned_runs = normalize_modifiers(saved_er)
 	unknown_earned_runs = normalize_modifiers(saved_unknown)

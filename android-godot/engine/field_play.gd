@@ -497,7 +497,7 @@ func sacrifice_mask() -> int:
 		return 0
 	var mask := 0
 	for i in range(2,-1,-1):
-		if occupied[i]>=0 and runner_times[i]<=arrival and (i==2 or occupied[i+1]<0 or (mask & (1<<(i+1)))!=0):
+		if occupied[i]>=0 and (base_progress[i]>=float(i+2)-0.001 if manual_running else runner_times[i]<=arrival) and (i==2 or occupied[i+1]<0 or (mask & (1<<(i+1)))!=0):
 			mask |= 1<<i
 	return mask
 

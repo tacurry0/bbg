@@ -388,6 +388,13 @@ func run() -> void:
 	automatic.half = 1
 	automatic.next_half()
 	check(automatic.apply("DOUBLE") and automatic.player_stats(1,0,true)["r"]==1 and automatic.player_stats(1,0,true)["er"]==0,"automatic runner unearned")
+	var passed := State.new(3,3)
+	check(passed.apply("SINGLE") and passed.apply_loose_ball("passed_ball"),"passed ball advances runner")
+	check(passed.apply("HR") and passed.player_stats(1,0,true)["er"]==2,"later home run restores earned status")
+	var inherited_force := State.new(3,3)
+	check(inherited_force.apply("SINGLE") and inherited_force.relieve(1),"force responsibility setup")
+	check(inherited_force.apply("FORCE_OUT",false,1),"force replaces runner")
+	check(inherited_force.apply("HR") and inherited_force.player_stats(1,0,true)["r"]==1,"force replacement retains original responsibility")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
