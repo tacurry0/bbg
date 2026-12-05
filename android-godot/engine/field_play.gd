@@ -213,8 +213,8 @@ func begin_overthrow(ball: BallSim) -> void:
 	if direction.length_squared()<0.01:
 		direction = Vector3(0,0,1)
 	ball.position = throw_target+Vector3(0,0.04,0)
-	# Keep the loose ball in playable territory until foul-area recovery is implemented.
-	ball.velocity = Vector3(direction.normalized().x*0.4,0,1).normalized()*9.0
+	# Preserve the actual throw direction, including foul territory.
+	ball.velocity = direction.normalized()*9.0
 	ball.phase = "hit"
 	ball.landed = true
 	ball.result = ""
@@ -229,13 +229,18 @@ func begin_overthrow(ball: BallSim) -> void:
 	if not manual_running:
 		safe_bases = mini(3,safe_bases+1)
 
-func begin_recovery(ball: BallSim, index: int) -> void:
+func should_drop_fly(index: int, speed: float, gap: float) -> bool:
+	return recovery_count==0 and index>=0 and index<8 and defender_skill[index]<50.0 and speed>12.0 and gap>0.45*defender_reach[index]
+
+func begin_recovery(ball: BallSim, index: int, fly: bool = false) -> void:
 	recovery_active = true
 	recovery_count += 1
 	error_actor = index
 	recovery_until = elapsed+0.35
 	# Only an ordinary infield grounder with a plausible first-base out is an error candidate.
-	error_candidate = index<5 and elapsed+0.23+positions[index].distance_to(FIRST)/defender_arms[index]+0.25<batter_eta(1)
+	error_candidate = fly or (index<5 and elapsed+0.23+positions[index].distance_to(FIRST)/defender_arms[index]+0.25<batter_eta(1))
+	if fly:
+		ball.position.y = 0.04
 	var direction := Vector3(ball.velocity.x,0,ball.velocity.z).normalized()
 	if direction.length_squared()<0.01:
 		direction = Vector3(0,0,1)
@@ -716,7 +721,7 @@ func update(ball: BallSim, dt: float) -> String:
 	if ball.result == "OVER FENCE":
 		outcome = "HR"
 		return outcome
-	if ball.result == "FOUL":
+	if ball.result == "FOUL" and recovery_count==0:
 		outcome = "FOUL"
 		return outcome
 	predict_timer -= dt
@@ -734,8 +739,11 @@ func update(ball: BallSim, dt: float) -> String:
 		positions[target] = positions[target].move_toward(pursuit, defender_speeds[target]*dt)
 	var ground := Vector3(ball.position.x, 0, ball.position.z)
 	var gap := positions[target].distance_to(ground)
-	var fair: bool = ground.z >= absf(ground.x)
+	var fair: bool = ground.z >= absf(ground.x) or recovery_count>0
 	if fair and not ball.landed and ball.velocity.y < 0 and ball.position.y >= 0.07 and ball.position.y <= 2.12 and gap <= 1.05*defender_reach[target]:
+		if should_drop_fly(target,ball.velocity.length(),gap):
+			begin_recovery(ball,target,true)
+			return ""
 		if try_tag_up(ball):
 			return ""
 		outcome = "OUT"

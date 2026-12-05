@@ -805,6 +805,23 @@ func resolve_steal(pitch_event: String, half_before: int) -> String:
 	steal_origin = -1
 	return "盗塁成功" if success else "盗塁失敗"
 
+func defense_error_player(side: int) -> int:
+	var actor := field.throwing_error_actor if field.throwing_error_actor>=0 else field.error_actor
+	if actor<0:
+		return -1
+	if actor==0:
+		return state.last_pitcher_id
+	if state.roster_mode:
+		var order := Rosters.defense_order(state.clubs[1-side],state.batting_order[1-side])
+		return int(order[actor].get("id",-1)) if actor<order.size() else -1
+	return actor+1
+
+func defense_catcher_player(side: int) -> int:
+	if state.roster_mode:
+		var order := Rosters.defense_order(state.clubs[1-side],state.batting_order[1-side])
+		return int(order[0].get("id",-1))
+	return 1
+
 func finish_pitch(event: String) -> void:
 	if not pitch_pending:
 		return
@@ -830,7 +847,7 @@ func finish_pitch(event: String) -> void:
 			if advance_mask>0:
 				resolved = "SAC"
 	var loose_kind := ""
-	if resolved=="BALL" and sim.crossed_plate and state.balls<3 and state.bases!=[-1,-1,-1] and steal_origin<0:
+	if resolved=="BALL" and sim.crossed_plate and state.bases!=[-1,-1,-1]:
 		var catcher_skill := 65.0
 		if state.roster_mode:
 			var defense := Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])
@@ -851,7 +868,7 @@ func finish_pitch(event: String) -> void:
 		return
 	var location := Vector2(sim.last_plate.x, sim.last_plate.y) if sim.crossed_plate else planned_plate
 	state.record_pitch({
-		"defense_play":{"throws":field.throw_history.duplicate(),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"tag_mask":field.tag_mask,"batter_out":field.relay_first_out,"runs":state.last_scored,"outs_timeline":field.out_timeline.duplicate(true),"misfield":field.error_actor,"recovery":field.recovery_actor,"overthrow":field.throwing_error_actor,"loose_pitch":loose_kind},
+		"defense_play":{"throws":field.throw_history.duplicate(),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"tag_mask":field.tag_mask,"batter_out":field.relay_first_out,"runs":state.last_scored,"outs_timeline":field.out_timeline.duplicate(true),"misfield":field.error_actor,"recovery":field.recovery_actor,"overthrow":field.throwing_error_actor,"loose_pitch":loose_kind,"error_player":defense_error_player(half_before) if resolved=="ERROR" else -1,"catcher_player":defense_catcher_player(half_before) if loose_kind=="passed_ball" else -1},
 		"inning": inning_before, "balls": balls_before, "strikes": strikes_before, "outs": outs_before,
 		"kind": sim.pitch_name, "kmh": sim.pitch_kmh, "x": location.x, "y": location.y,
 		"projected": not sim.crossed_plate, "swing": did_swing, "exit": sim.exit_kmh,
@@ -860,7 +877,11 @@ func finish_pitch(event: String) -> void:
 	if event in ["BALL","STRIKE"] and sim.crossed_plate:
 		feedback.text = "%s  %.0f km/h" % [str(PITCH_NAMES.get(sim.pitch_name,sim.pitch_name)),sim.pitch_kmh] if sim.miss_reason.is_empty() else feedback.text
 	var pitch_event := state.last_event
-	var steal_result := resolve_steal(pitch_event,half_before)
+	var steal_result := ""
+	if not loose_kind.is_empty():
+		cancel_steal()
+	else:
+		steal_result = resolve_steal(pitch_event,half_before)
 	save_failed = not MatchSave.save(state)
 	status.text = VisualTheme.event_text(pitch_event)
 	var call_text := VisualTheme.event_text(pitch_event)

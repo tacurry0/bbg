@@ -256,11 +256,22 @@ func advance_after_out(mask: int) -> void:
 			bases[i] = -1
 
 func apply_loose_ball(kind: String) -> bool:
-	if finished or balls>=3 or not kind in ["wild_pitch","passed_ball"]:
+	if finished or not kind in ["wild_pitch","passed_ball"]:
 		return false
-	if not apply("BALL"):
-		return false
-	advance_after_out(7)
+	if balls==3:
+		# Advance existing runners before awarding first to the batter; never advance the batter twice.
+		# Keep the normal walk transaction for forced runs, then advance only unforced original runners.
+		var original := bases.duplicate()
+		if not apply("BALL"):
+			return false
+		if not finished:
+			for i in range(2,0,-1):
+				if original[i]>=0 and bases[i]==original[i]:
+					advance_after_out(1<<i)
+	else:
+		if not apply("BALL"):
+			return false
+		advance_after_out(7)
 	if is_walkoff():
 		finished = true
 	return true

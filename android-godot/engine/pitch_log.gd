@@ -64,6 +64,11 @@ static func normalize(raw: Variant) -> Dictionary:
 				if not whole(detail[key],-1,7):
 					return {}
 				clean["defense_play"][key] = int(detail[key])
+		for key in ["error_player","catcher_player"]:
+			if detail.has(key):
+				if not whole(detail[key],-1,255):
+					return {}
+				clean["defense_play"][key] = int(detail[key])
 		if detail.has("loose_pitch"):
 			if not detail["loose_pitch"] in ["","wild_pitch","passed_ball"]:
 				return {}
@@ -139,3 +144,23 @@ static func summarize(rows: Array) -> Dictionary:
 		if event == "STRIKEOUT":
 			s["strikeouts"] += 1
 	return s
+
+static func defense_totals(rows: Array, side: int) -> Dictionary:
+	var result := {"errors":{},"wild_pitches":{},"passed_balls":{}}
+	for row in rows:
+		if int(row.get("side",-1))!=1-side:
+			continue
+		var detail: Dictionary = row.get("defense_play",{})
+		var error_id := int(detail.get("error_player",-1))
+		var catcher_id := int(detail.get("catcher_player",-1))
+		var pitcher_id := int(row.get("pitcher_id",row.get("pitcher",-1)))
+		if row.get("event")=="ERROR" and error_id>=0:
+			var key := str(error_id)
+			result["errors"][key] = int(result["errors"].get(key,0))+1
+		if detail.get("loose_pitch")=="wild_pitch" and pitcher_id>=0:
+			var key := str(pitcher_id)
+			result["wild_pitches"][key] = int(result["wild_pitches"].get(key,0))+1
+		if detail.get("loose_pitch")=="passed_ball" and catcher_id>=0:
+			var key := str(catcher_id)
+			result["passed_balls"][key] = int(result["passed_balls"].get(key,0))+1
+	return result

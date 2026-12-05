@@ -325,6 +325,15 @@ func run() -> void:
 	check(game.field.loose_pitch_kind(Vector3(0.55,1,0),90)=="","strong catcher handles pitch")
 	var extra_error := State.new(3,3)
 	check(extra_error.apply("ERROR",false,-1,0,[],-1,0,0,false,0,2) and extra_error.errors[1]==1 and extra_error.hits[0]==0 and extra_error.bases[1]==0,"two-base error without hit")
+	game.field.reset()
+	game.field.defender_skill[5] = 30.0
+	check(game.field.should_drop_fly(5,20.0,0.8),"difficult fly may drop")
+	game.field.defender_skill[5] = 90.0
+	check(not game.field.should_drop_fly(5,20.0,0.8),"skilled fielder catches fly")
+	var loose_walk := State.new(3,3)
+	loose_walk.balls = 3
+	loose_walk.bases = [-1,-1,2]
+	check(loose_walk.apply_loose_ball("wild_pitch") and loose_walk.last_event=="WALK" and loose_walk.bases[0]==0 and loose_walk.scores[0]==1,"wild pitch ball four advances unforced runner")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
