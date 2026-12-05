@@ -1092,8 +1092,14 @@ static func normalize_modifiers(raw: Array) -> Array:
 	return result
 
 func snapshot() -> Dictionary:
+	# Only active runners belong to the saved responsibility map. Terminal identities
+	# remain in virtual_positions and virtual_events for replay.
+	var active_responsibility := {}
+	for slot in bases:
+		if slot>=0 and runner_responsibility.has(str(slot)):
+			active_responsibility[str(slot)] = runner_responsibility[str(slot)].duplicate(true)
 	return {
-		"runner_serial":runner_serial,"virtual_positions":virtual_positions.duplicate(true),"virtual_events":virtual_events.duplicate(true),"relief_virtual_offsets":relief_virtual_offsets.duplicate(true),"virtual_pending_runs":virtual_pending_runs.duplicate(true),"runner_responsibility":runner_responsibility.duplicate(true),"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
+		"runner_serial":runner_serial,"virtual_positions":virtual_positions.duplicate(true),"virtual_events":virtual_events.duplicate(true),"relief_virtual_offsets":relief_virtual_offsets.duplicate(true),"virtual_pending_runs":virtual_pending_runs.duplicate(true),"runner_responsibility":active_responsibility,"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
 		"version": 1, "match_id":match_id, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true),"review_history":review_history.duplicate(true),"pending_review":pending_review.duplicate(true),"base_review_history":base_review_history.duplicate(true),"pending_base_review":pending_base_review.duplicate(true),"base_challenges_left":base_challenges_left.duplicate(),"umpire_profile":umpire_profile, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
 		"inning": inning, "half": half, "balls": balls, "strikes": strikes,
 		"outs": outs, "bases": bases.duplicate(), "scores": scores.duplicate(),
@@ -1106,6 +1112,23 @@ func snapshot() -> Dictionary:
 		"retired":retired.duplicate(true), "batting_book":batting_book.duplicate(true), "pitching_book":pitching_book.duplicate(true), "stats_from_pitch":stats_from_pitch,
 		"season_bat":season_bat.duplicate(true),"season_arm":season_arm.duplicate(true),"season_fatigue":season_fatigue.duplicate(true)
 	}
+
+static func normalize_runner_save(value: Variant) -> Variant:
+	# JSON parses integral values as floats. These runner records contain only
+	# integer counters, IDs, positions, strings and booleans.
+	if value is Dictionary:
+		var result := {}
+		for key in value:
+			result[key] = normalize_runner_save(value[key])
+		return result
+	if value is Array:
+		var result: Array = []
+		for item in value:
+			result.append(normalize_runner_save(item))
+		return result
+	if value is float and is_finite(value) and value==floorf(value):
+		return int(value)
+	return value
 
 func restore(data: Dictionary) -> bool:
 	# Validate before mutating. Only pitch-boundary snapshots are supported.
@@ -1401,11 +1424,11 @@ func restore(data: Dictionary) -> bool:
 	umpire_profile = int(saved_umpire)
 	match_id = saved_id
 	runner_serial = int(saved_serial)
-	virtual_positions = saved_positions.duplicate(true)
-	virtual_events = saved_events.duplicate(true)
-	relief_virtual_offsets = saved_offsets.duplicate(true)
-	virtual_pending_runs = saved_virtual.duplicate(true)
-	runner_responsibility = saved_responsibility.duplicate(true)
+	virtual_positions = normalize_runner_save(saved_positions)
+	virtual_events = normalize_runner_save(saved_events)
+	relief_virtual_offsets = normalize_runner_save(saved_offsets)
+	virtual_pending_runs = normalize_runner_save(saved_virtual)
+	runner_responsibility = normalize_runner_save(saved_responsibility)
 	earned_runs = normalize_modifiers(saved_er)
 	unknown_earned_runs = normalize_modifiers(saved_unknown)
 	error_outs = int(saved_error_outs)
