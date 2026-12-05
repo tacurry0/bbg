@@ -833,7 +833,7 @@ func update(ball: BallSim, dt: float) -> String:
 		positions[target] = positions[target].move_toward(pursuit, defender_speeds[target]*dt)
 	var ground := Vector3(ball.position.x, 0, ball.position.z)
 	var gap := positions[target].distance_to(ground)
-	var fair: bool = ground.z >= absf(ground.x) or recovery_count>0
+	var fair: bool = ball.fair_status=="fair" or (ball.fair_status=="pending" and BallSim.fair_position(ground)) or recovery_count>0
 	if fair and not ball.landed and ball.velocity.y < 0 and ordinary_air_catch(ball.position.y,gap,defender_reach[target]):
 		if should_drop_fly(target,ball.velocity.length(),gap):
 			begin_recovery(ball,target,true)
@@ -852,6 +852,9 @@ func update(ball: BallSim, dt: float) -> String:
 		if recovery_active:
 			recovery_actor = target
 			recovery_active = false
+		if recovery_count==0 and ball.fair_status=="pending":
+			ball.fair_status = "fair"
+			ball.result = "FAIR BALL"
 		possession = true
 		holder = target
 		pickup_time = elapsed

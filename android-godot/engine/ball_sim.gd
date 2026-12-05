@@ -1,6 +1,7 @@
 extends RefCounted
 ## SI units; plate is z=0 and center field is +z. No dependence on visual nodes.
 const WebPitch = preload("res://engine/web_pitch_model.gd")
+const WebBat = preload("res://engine/web_batting_model.gd")
 # Shared logical strike-zone mapping (same physical dimensions as PlateView/ABS).
 const ZONE_HALF_WIDTH := 0.216
 const ZONE_HALF_HEIGHT := 0.44
@@ -50,6 +51,7 @@ var hit_rate: float = 1.0
 var hit_back_rpm: float = 0.0
 var hit_side_rpm: float = 0.0
 var hit_axis := Vector3.RIGHT
+var fair_status: String = "pending"
 
 static func acceleration(v: Vector3, angular: Vector3, breeze: Vector3) -> Vector3:
 	var relative := v - breeze
@@ -68,15 +70,28 @@ static func hit_acceleration(v: Vector3,breeze: Vector3,lift: float,back_rpm: fl
 	var angular := axis*(-back_rpm*0.68)+Vector3.UP*(-side_rpm*1.4)
 	return Vector3.DOWN*13.0*lift-relative*(0.0042*speed)+angular.cross(relative)*(0.000001*speed)
 
-func configure_hit_flight(angle: float,direction: float,quality: float) -> void:
+func configure_hit_flight(angle: float,direction: float,quality: float,side: float = 0.0,timing: float = 0.0) -> void:
 	hit_lift = flight_lift(angle)
 	hit_rate = flight_rate(angle)
-	var fly := clampf((angle-4.0)/34.0,0.0,1.0)
-	var under := clampf((angle-40.0)/25.0,0.0,1.0)*(1.0-quality)
-	hit_back_rpm = roundf(clampf(fly*(750.0+2050.0*quality)+under*1300.0-clampf((8.0-angle)/20.0,0.0,1.0)*(500.0+650.0*quality),-1300.0,3600.0))
-	hit_side_rpm = roundf(clampf(-signf(direction)*clampf(absf(direction)/(PI/4.0),0.0,1.0)*700.0,-2200.0,2200.0)*clampf((angle+15.0)/38.0,0.35,1.0))
+	var rotations := WebBat.spin_for(angle,direction,quality,side,timing)
+	hit_back_rpm = rotations.x
+	hit_side_rpm = rotations.y
 	hit_axis = Vector3(cos(direction),0,-sin(direction))
 	velocity.y *= hit_lift
+	fair_status = "pending"
+
+static func fair_position(p: Vector3) -> bool:
+	return p.z+0.0000001>=absf(p.x)
+
+func settle_ground_fair() -> void:
+	if fair_status!="pending" or not landed:
+		return
+	# A batted ground ball remains undecided until passing first/third or stopping.
+	if position.z>=19.4 or (Vector2(velocity.x,velocity.z).length()<=0.6 and position.y<=RADIUS+0.025 and velocity.y<=0.0):
+		fair_status = "fair" if fair_position(position) else "foul"
+		result = "FAIR BALL" if fair_status=="fair" else "FOUL"
+		if fair_status=="foul":
+			phase = "done"
 
 # Web v323 neutral dry surface: infield and outfield have distinct drag.
 static func ground_speed(speed: float,range_m: float,dt: float) -> float:
@@ -151,7 +166,7 @@ func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed
 	exit_kmh = 0.0
 	launch_angle = 0.0
 
-func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_scale: float = 1.0,timing_limit: float = 1.05) -> bool:
+func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_scale: float = 1.0,timing_limit: float = 1.05, lefty: bool = false, rating: float = 65.0, cpu: bool = false, spray_noise: float = 0.0, launch_noise: float = 0.0) -> bool:
 	if phase != "pitch":
 		return false
 	var error := Vector2(position.x, position.y) - aim
@@ -165,16 +180,23 @@ func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_
 		result = "MISS"
 		phase = "done"
 		return false
-	var quality := clampf(1.0 - error.length() / tolerance * 0.60 - absf(position.z) / timing_limit * 0.32, 0.15, 1.0)
-	contact_quality = quality
-	var speed := lerpf(15.0,(51.0 if power else 45.0)*clampf(power_scale,0.80,1.18),quality)
-	var elevation := deg_to_rad(clampf(20.0 + error.y * 125.0, -12.0, 64.0))
-	var direction := clampf(position.z * 0.47 + error.x * 0.70, -1.05, 1.05)
-	velocity = Vector3(sin(direction) * cos(elevation), sin(elevation), cos(direction) * cos(elevation)) * speed
-	spin = Vector3(-1900.0, direction * 850.0, 0.0) * (TAU / 60.0)
-	exit_kmh = speed * 3.6
+	# Preserve the verified native aim/timing acceptance; use Web contact output
+	# after contact. Native physical y is up, Web logical y is down.
+	var normalized := Vector2(-error.x,error.y)/tolerance
+	var logical := Vector2(-error.x/ZONE_HALF_WIDTH,error.y/ZONE_HALF_HEIGHT)
+	var timing_offset := clampf(-position.z/(timing_limit if position.z>=0.0 else 1.05),-1.0,1.0)
+	var output := WebBat.contact_with_aim(normalized,logical,timing_offset,0.185*0.93,power,rating,lefty,pitch_target.x/ZONE_HALF_WIDTH,cpu,spray_noise,launch_noise)
+	contact_quality = float(output["quality"])
+	var speed := float(output["speed"])*clampf(power_scale,0.80,1.18) if rating==65.0 else float(output["speed"])
+	var elevation := deg_to_rad(float(output["launch"]))
+	var direction := float(output["spray"])
+	velocity = Vector3(sin(direction)*cos(elevation),sin(elevation),cos(direction)*cos(elevation))*speed
+	spin = Vector3.ZERO
+	exit_kmh = speed*3.6
 	launch_angle = rad_to_deg(elevation)
-	configure_hit_flight(launch_angle,direction,contact_quality)
+	# Web starts batted-ball flight at home plate, height one metre.
+	position = Vector3(0,1,0)
+	configure_hit_flight(launch_angle,direction,contact_quality,clampf(normalized.x,-1.0,1.0),timing_offset)
 	phase = "hit"
 	result = "IN PLAY"
 	flight_time = 0.0
@@ -257,9 +279,22 @@ func step(dt: float = DT) -> void:
 			velocity.z = horizontal.y
 	position += velocity * integration_dt
 	var horizontal_range := Vector2(position.x, position.z).length()
-	var in_fair := position.z >= absf(position.x)
+	var in_fair := fair_position(position)
 	if in_fair and horizontal_range >= WALL_DISTANCE and Vector2(before.x, before.z).length() < WALL_DISTANCE:
-		if position.y - RADIUS > WALL_HEIGHT:
+		# Resolve at the actual crossing point rather than the overshot frame.
+		var lo := 0.0
+		var hi := 1.0
+		for i in range(12):
+			var mid := (lo+hi)*0.5
+			var probe := before.lerp(position,mid)
+			if Vector2(probe.x,probe.z).length()>=WALL_DISTANCE:
+				hi = mid
+			else:
+				lo = mid
+		var crossing := before.lerp(position,hi)
+		if not landed and fair_position(crossing) and crossing.y-RADIUS>WALL_HEIGHT:
+			fair_status = "fair"
+			position = crossing
 			result = "OVER FENCE"
 			phase = "done"
 			distance = estimate_web_carry(position,velocity,wind,hit_lift,hit_rate,hit_back_rpm,hit_side_rpm,hit_axis)
@@ -271,18 +306,27 @@ func step(dt: float = DT) -> void:
 	if position.y <= RADIUS and not rolling:
 		position.y = RADIUS
 		var first_bounce := not landed
+		if landed and fair_status=="pending":
+			fair_status = "fair" if fair_position(position) else "foul"
+			result = "FAIR BALL" if fair_status=="fair" else "FOUL"
 		if not landed:
 			distance = horizontal_range
 			landed = true
-			result = "FAIR BALL" if in_fair else "FOUL"
-			if not in_fair:
-				phase = "done"
-				return
+			# Beyond the bases the first landing fixes fair/foul immediately.
+			if position.z>=19.4 or horizontal_range>=27.44:
+				fair_status = "fair" if in_fair else "foul"
+				result = "FAIR BALL" if in_fair else "FOUL"
+				if not in_fair:
+					phase = "done"
+					return
 		velocity = bounce_velocity(velocity,first_bounce,hit_back_rpm,hit_side_rpm)
 		hit_side_rpm *= 0.55
 		hit_back_rpm *= 0.60
 	if rolling:
 		position.y = RADIUS
+	settle_ground_fair()
+	if phase=="done":
+		return
 	if flight_time > 15.0 or (landed and velocity.length() < 0.6):
 		phase = "done"
 		if not landed:

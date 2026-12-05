@@ -1,7 +1,17 @@
 extends SceneTree
 const Sim = preload("res://engine/ball_sim.gd")
 const WebPitch = preload("res://engine/web_pitch_model.gd")
+const WebBat = preload("res://engine/web_batting_model.gd")
 func _initialize() -> void:
+	for power in [false,true]:
+		for lefty in [false,true]:
+			for offset in [-0.8,0.0,0.8]:
+				for error in [Vector2.ZERO,Vector2(0.3,-0.4),Vector2(-0.6,0.2)]:
+					var logical := error*0.25
+					var row := WebBat.contact_with_aim(error,logical,offset,0.185*0.93,power,65.0,lefty,0.2)
+					var rotations := WebBat.spin_for(row["launch"],row["spray"],row["quality"],error.x,offset)
+					print("BAT_PARITY ",JSON.stringify({"id":"%s:%s:%.1f:%.1f:%.1f" % ["P" if power else "N","L" if lefty else "R",offset,error.x,error.y],"quality":row["quality"],"speed":row["speed"],"launch":row["launch"],"spray":row["spray"],"back":rotations.x,"side":rotations.y}))
+
 	for id in WebPitch.TYPES:
 		for lefty in [false,true]:
 			var spec := WebPitch.spec(id,148.0,82.0,lefty)

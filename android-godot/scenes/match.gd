@@ -861,7 +861,7 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 	swing_left = SWING_DURATION
 	(batter_model as Athlete).pose("bunt" if bunt_attempt else "swing",0.36)
 	var timing_limit := batting_timing_limit() if batting() else 1.05
-	var hit := sim.bunt(target,Rosters.contact_scale(active_batter),timing_limit) if bunt_attempt else sim.swing(target,strong,Rosters.contact_scale(active_batter),Rosters.power_scale(active_batter),timing_limit)
+	var hit := sim.bunt(target,Rosters.contact_scale(active_batter),timing_limit) if bunt_attempt else sim.swing(target,strong,Rosters.contact_scale(active_batter),Rosters.power_scale(active_batter),timing_limit,str(active_batter["hand"])=="L",float(active_batter.get("power",65)),not batting())
 	if batting():
 		swing_feedback(hit)
 	if hit:

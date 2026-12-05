@@ -52,3 +52,15 @@ for(const id of ["fast","slider","curve","fork","sinker","change","cutter","shoo
   console.log('LIVE_PITCH '+JSON.stringify({id:id+':'+hand+':'+u.toFixed(2),kmh:spec.speed,rpm:spec.spinRpm,ms,x:point.x,y:point.y,z:16.7*(1-u),elapsed:u*ms/1000,crossed:u>=1}));
  }
 }
+
+// Invoke the actual Web attempt method with a controlled contact context and midpoint RNG.
+const spinProbe=new Function('clamp',source.slice(source.indexOf('function contactSpin302('),source.indexOf('function groundFairDecision302('))+'return contactSpin302;')((x,a,b)=>Math.max(a,Math.min(x,b)));
+const savedRandom=Math.random;Math.random=()=>.5;
+try{
+for(const power of [false,true])for(const hand of ['R','L'])for(const offset of [-.8,0,.8])for(const error of [[0,0],[.3,-.4],[-.6,.2]]){
+ let hit;
+ const ctx={paused:false,derby:null,pitch:{id:'fast',targetX:.2,targetY:0},power,batter:{},difficulty:'standard',battingHand:hand,session:{swings:0,contacts:0,perfect:0},batSize:{rx:.18,ry:.18},bases:[false,false,false],emit(){},notify(){},setPhase(v){throw Error(v)},matchup(){return {power:65}},startField(speed,launch,spray,cpu,perfect,contact){const sp=spinProbe(launch,spray,contact.quality,contact);hit={quality:contact.quality,speed,launch,spray,back:sp.spinBack,side:sp.spinSide}}};
+ NightGame.prototype.attempt.call(ctx,{x:.2+error[0]*.25,y:error[1]*.25},power,offset*.185*.93,false);
+ console.log('BAT_PARITY '+JSON.stringify({id:(power?'P':'N')+':'+hand+':'+offset.toFixed(1)+':'+error[0].toFixed(1)+':'+error[1].toFixed(1),...hit}));
+}
+}finally{Math.random=savedRandom;}

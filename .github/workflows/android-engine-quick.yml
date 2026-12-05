@@ -115,6 +115,16 @@ jobs:
                   assert abs(ln[k][field]-lw[k][field])<=tolerance,(k,field,ln[k],lw[k])
               assert ln[k]['crossed']==lw[k]['crossed'],(k,ln[k],lw[k])
           print('WEB_LIVE_PITCH_PARITY PASS',len(ln))
+          def batting(p):
+              rows=[json.loads(x.split('BAT_PARITY ',1)[1]) for x in open(p) if x.startswith('BAT_PARITY ')]
+              assert len(rows)==36 and len({r['id'] for r in rows})==36
+              return {r['id']:r for r in rows}
+          bn,bw=batting('/tmp/native-physics.log'),batting('/tmp/web-physics.log')
+          assert bn.keys()==bw.keys()
+          for k in bn:
+              for field,tolerance in dict(quality=0.0001,speed=0.0001,launch=0.0001,spray=0.0001,back=1,side=1).items():
+                  assert abs(bn[k][field]-bw[k][field])<=tolerance,(k,field,bn[k],bw[k])
+          print('WEB_BATTING_PARITY PASS',len(bn))
           a,b=read('/tmp/native-physics.log'),read('/tmp/web-physics.log')
           assert a.keys()==b.keys()
           for k in a:

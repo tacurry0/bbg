@@ -843,7 +843,7 @@ func swing() -> void:
 		return
 	swing_left = SWING_DURATION
 	(batter_model as Athlete).pose("swing", 0.36)
-	var hit := sim.swing(aim,power.button_pressed,1.0,1.0,batting_timing_limit())
+	var hit := sim.swing(aim,power.button_pressed,1.0,1.0,batting_timing_limit(),(batter_model as Athlete).handedness=="L")
 	swing_feedback(hit)
 	if hit:
 		(batter_model as Athlete).face("happy")
