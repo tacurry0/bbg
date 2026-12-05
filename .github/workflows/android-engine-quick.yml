@@ -50,11 +50,12 @@ jobs:
           export XDG_DATA_HOME="$(mktemp -d)"
           /tmp/godot/godot --headless --path android-godot --editor --import --quit 2>&1 | tee /tmp/engine-import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/engine-import.log; then exit 1; fi
-          for test in match_state_test scene_smoke_test engine_input_quick menu_ui_test; do
+          for test in ball_sim_test match_state_test scene_smoke_test engine_input_quick menu_ui_test; do
             export XDG_DATA_HOME="$(mktemp -d)"
             timeout 120 /tmp/godot/godot --headless --path android-godot --script "res://tests/${test}.gd" 2>&1 | tee "/tmp/${test}.log"
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' "/tmp/${test}.log"; then exit 1; fi
           done
+          grep -q 'NIGHTBALL physics tests: PASS' /tmp/ball_sim_test.log
           grep -q 'NIGHTBALL match tests: PASS' /tmp/match_state_test.log
           grep -q 'NIGHTBALL scene smoke: PASS' /tmp/scene_smoke_test.log
           grep -q 'NIGHTBALL engine quick: PASS' /tmp/engine_input_quick.log
@@ -93,6 +94,16 @@ jobs:
               rows=[json.loads(x.split('PHYSICS ',1)[1]) for x in open(p) if x.startswith('PHYSICS ')]
               assert len(rows)==14
               return {r['id']:r for r in rows}
+          def pitches(p):
+              rows=[json.loads(x.split('PITCH_PARITY ',1)[1]) for x in open(p) if x.startswith('PITCH_PARITY ')]
+              assert len(rows)==252 and len({r['id'] for r in rows})==252
+              return {r['id']:r for r in rows}
+          pn,pw=pitches('/tmp/native-physics.log'),pitches('/tmp/web-physics.log')
+          assert pn.keys()==pw.keys()
+          for k in pn:
+              for field,tolerance in dict(kmh=0.001,rpm=0,bx=0.0001,by=0.0001,ms=0.001,x=0.0001,y=0.0001).items():
+                  assert abs(pn[k][field]-pw[k][field])<=tolerance,(k,field,pn[k],pw[k])
+          print('WEB_PITCH_REFERENCE_PARITY PASS',len(pn))
           a,b=read('/tmp/native-physics.log'),read('/tmp/web-physics.log')
           assert a.keys()==b.keys()
           for k in a:
@@ -125,6 +136,7 @@ jobs:
           name: NIGHTBALL-engine-quick
           path: |
             /tmp/engine-import.log
+            /tmp/ball_sim_test.log
             /tmp/match_state_test.log
             /tmp/scene_smoke_test.log
             /tmp/engine_input_quick.log

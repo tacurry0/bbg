@@ -40,3 +40,14 @@ const setter=source.match(/setCursor\(x,y\)\{[^\n]+\}/)[0];
 const cursor=new Function('clamp','return ({'+setter+'}).setCursor;')((x,a,b)=>Math.max(a,Math.min(x,b)));
 const ctx={};cursor.call(ctx,0.775,-0.775);
 console.log('PHYSICS '+JSON.stringify({id:'aim_normalized',x:ctx.cursor.x/1.55,y:ctx.cursor.y/1.55}));
+
+// Stage 4: actual Web pitchAt, neutral pitcher, both hands, six progress samples.
+for(const id of ["fast","slider","curve","fork","sinker","change","cutter","shoot","split","vslider","slowcurve","knuckle","twoseam","sweeper","knucklecurve","slurve","powercurve","screw","oneseam","palm","slowball"])for(const hand of ['R','L']){
+ const spec=NightGame.pitchSpec({velocity:148,movement:82,control:70,hand},id);
+ const bx=spec.bx*(hand==='L'?-1:1),by=spec.by,releaseX=(hand==='L'?1:-1)*.76/.68;
+ const flight=NightGame.stretchPitchSpeed(spec.speed),ms=900*148/(flight*(1+Math.max(0,flight-135)*.016));
+ for(const u of [0,.25,.5,.75,1,1.24]){
+  const point=NightGame.prototype.pitchAt.call({pitch:{...spec,bx,by,releaseX,releaseY:0,targetX:.4,targetY:-.3}},u);
+  console.log('PITCH_PARITY '+JSON.stringify({id:id+':'+hand+':'+u.toFixed(2),kmh:spec.speed,rpm:spec.spinRpm,bx,by,ms,x:point.x,y:point.y}));
+ }
+}

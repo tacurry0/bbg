@@ -1,6 +1,15 @@
 extends SceneTree
 const Sim = preload("res://engine/ball_sim.gd")
+const WebPitch = preload("res://engine/web_pitch_model.gd")
 func _initialize() -> void:
+	for id in WebPitch.TYPES:
+		for lefty in [false,true]:
+			var spec := WebPitch.spec(id,148.0,82.0,lefty)
+			var release := Vector2((1.0 if lefty else -1.0)*0.76/0.68,0.0)
+			for u in [0.0,0.25,0.5,0.75,1.0,1.24]:
+				var point := WebPitch.point(id,u,Vector2(0.4,-0.3),release,Vector2(spec["bx"],spec["by"]))
+				print("PITCH_PARITY ",JSON.stringify({"id":"%s:%s:%.2f" % [id,"L" if lefty else "R",u],"kmh":spec["kmh"],"rpm":spec["rpm"],"bx":spec["bx"],"by":spec["by"],"ms":WebPitch.duration_ms(spec["kmh"]),"x":point.x,"y":point.y}))
+
 	for spec in [["FAST",148.0],["SLIDER",129.0],["CURVE",108.0]]:
 		var ball := Sim.new()
 		ball.start_pitch(spec[0],Vector2(0.0,0.94),Sim.RELEASE,1.0,spec[1])
