@@ -65,6 +65,7 @@ var manual_run: bool = false
 var steal_origin: int = -1
 var defense_shift: int = 0
 var throw_choice: int = -1
+var defense_base_buttons: Array[Button] = []
 const PlayerDetail = preload("res://ui/player_detail.gd")
 var detail_panel: PlayerDetail
 var tag_button: Button
@@ -301,6 +302,13 @@ func build_tactics() -> void:
 	return_button = tactical_button("帰塁",Vector2(side,1),Rect2(x,-340,227,50),return_runner)
 	pickoff_button = tactical_button("一塁牽制",Vector2(1,0),Rect2(-172,726,156,60),attempt_pickoff)
 	replay_speed_button = tactical_button("再生 0.72×",Vector2(1,0),Rect2(-204,355,188,60),cycle_replay_speed)
+	# Web diamond orientation: first right, second top, third left, home bottom.
+	var diamond: Array[Vector2] = [Vector2(-70,-110),Vector2(-132,-172),Vector2(-194,-110),Vector2(-132,-48)]
+	for i in range(4):
+		var base_button := tactical_button(Tactics.BASE_NAMES[i],Vector2(1,1),Rect2(diamond[i]+Vector2(-12,-190),Vector2(60,60)),select_throw_base.bind(i))
+		base_button.toggle_mode = true
+		base_button.hide()
+		defense_base_buttons.append(base_button)
 	for b in [run_mode_button,steal_button,advance_button,hold_button,shift_button,throw_button,tag_button,return_button,pickoff_button,replay_speed_button]:
 		b.hide()
 
@@ -336,6 +344,13 @@ func cycle_shift() -> void:
 	defense_shift = (defense_shift+1)%Tactics.ALIGNMENTS.size()
 	reset_field()
 	ball.position = (pitcher as Athlete).release_point()
+	refresh_tactics()
+
+func select_throw_base(choice: int) -> void:
+	if not active_play or batting() or paused_play or replay.active or half_wait or state.finished or auto_defense or detail_open():
+		return
+	if field.set_throw_choice(choice):
+		throw_choice = choice
 	refresh_tactics()
 
 func cycle_throw() -> void:
@@ -437,7 +452,12 @@ func refresh_tactics() -> void:
 	shift_button.visible = open and not attack and not active_play
 	shift_button.disabled = not idle or auto_defense
 	shift_button.text = Tactics.ALIGNMENTS[defense_shift]
-	throw_button.visible = open and not attack
+	for i in range(defense_base_buttons.size()):
+		var b := defense_base_buttons[i]
+		b.visible = open and not attack and active_play and not auto_defense
+		b.disabled = field.possession or not Tactics.forced(state.bases,i)
+		b.set_pressed_no_signal(throw_choice==i)
+	throw_button.visible = open and not attack and not active_play
 	throw_button.disabled = auto_defense or (field.possession and not idle)
 	throw_button.text = "送球:自動" if throw_choice<0 else "送球:"+Tactics.BASE_NAMES[throw_choice]
 	tag_button.visible = open and attack and not active_play and not pad_open and state.bases[2]>=0 and state.outs<2

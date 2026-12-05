@@ -135,6 +135,17 @@ func run() -> void:
 	game.set_auto_defense(true)
 	check(game.live_speed_steps()==2 and game.tempo_key()=="defense_speed" and not game.field_aim_allowed(),"auto defense uses separate speed and locks aim")
 	game.set_auto_defense(false)
+	game.active_play = true
+	game.field.configure_tactics(0,[-1,-1,-1],[7.3,7.3,7.3],false,-1)
+	game.select_throw_base(0)
+	check(game.field.throw_choice==0 and game.throw_choice==0,"direct first base reservation")
+	game.select_throw_base(1)
+	check(game.field.throw_choice==0,"non-force destination does not replace reservation")
+	game.field.possession = true
+	game.select_throw_base(0)
+	check(game.field.throw_choice==0,"possession retains reservation")
+	game.active_play = false
+	game.field.possession = false
 	check(game.live_speed_steps()==1 and game.tempo_key()=="field_speed","manual defense pitch remains normal")
 	game.free()
 	Graphics.override_options.clear()
