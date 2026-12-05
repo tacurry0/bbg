@@ -94,7 +94,10 @@ jobs:
           for k in a:
               field='metres' if k.startswith('carry_') else 'kmh'
               assert math.isfinite(a[k][field]) and math.isfinite(b[k][field])
-              print('PHYSICS_DELTA',k,field,'web',b[k][field],'native',a[k][field],'delta',a[k][field]-b[k][field])
+              delta=abs(a[k][field]-b[k][field])
+              limit=max(2.0,0.03*abs(b[k][field])) if field=='metres' else 0.5
+              print('PHYSICS_DELTA',k,field,'web',b[k][field],'native',a[k][field],'delta',a[k][field]-b[k][field],'limit',limit)
+              assert delta<=limit,(k,delta,limit)
           PY
       - uses: actions/upload-artifact@v4
         if: always()

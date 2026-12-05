@@ -34,11 +34,38 @@ var contact_error: float = 0.0
 var pitch_kmh: float = 0.0
 var pitch_name: String = "FAST"
 var miss_reason: String = ""
+var hit_lift: float = 1.0
+var hit_rate: float = 1.0
+var hit_back_rpm: float = 0.0
+var hit_side_rpm: float = 0.0
+var hit_axis := Vector3.RIGHT
 
 static func acceleration(v: Vector3, angular: Vector3, breeze: Vector3) -> Vector3:
 	var relative := v - breeze
 	# Empirical prototype coefficients; not a calibrated aerodynamics model.
 	return Vector3.DOWN * GRAVITY - relative * relative.length() * 0.006 + angular.cross(relative) * 0.00045
+
+static func flight_lift(angle: float) -> float:
+	return 1.0-0.28*clampf((angle-12.0)/30.0,0.0,1.0)
+
+static func flight_rate(angle: float) -> float:
+	return 1.0+0.53*clampf((angle-12.0)/30.0,0.0,1.0)
+
+static func hit_acceleration(v: Vector3,breeze: Vector3,lift: float,back_rpm: float,side_rpm: float,axis: Vector3) -> Vector3:
+	var relative := v-breeze
+	var speed := relative.length()
+	var angular := axis*(-back_rpm*0.68)+Vector3.UP*(-side_rpm*1.4)
+	return Vector3.DOWN*13.0*lift-relative*(0.0042*speed)+angular.cross(relative)*(0.000001*speed)
+
+func configure_hit_flight(angle: float,direction: float,quality: float) -> void:
+	hit_lift = flight_lift(angle)
+	hit_rate = flight_rate(angle)
+	var fly := clampf((angle-4.0)/34.0,0.0,1.0)
+	var under := clampf((angle-40.0)/25.0,0.0,1.0)*(1.0-quality)
+	hit_back_rpm = roundf(clampf(fly*(750.0+2050.0*quality)+under*1300.0-clampf((8.0-angle)/20.0,0.0,1.0)*(500.0+650.0*quality),-1300.0,3600.0))
+	hit_side_rpm = roundf(clampf(-signf(direction)*clampf(absf(direction)/(PI/4.0),0.0,1.0)*700.0,-2200.0,2200.0)*clampf((angle+15.0)/38.0,0.35,1.0))
+	hit_axis = Vector3(cos(direction),0,-sin(direction))
+	velocity.y *= hit_lift
 
 static func predict_plate(start: Vector3, initial: Vector3, angular: Vector3, breeze: Vector3) -> Vector3:
 	var p := start
@@ -108,6 +135,7 @@ func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_
 	spin = Vector3(-1900.0, direction * 850.0, 0.0) * (TAU / 60.0)
 	exit_kmh = speed * 3.6
 	launch_angle = rad_to_deg(elevation)
+	configure_hit_flight(launch_angle,direction,contact_quality)
 	phase = "hit"
 	result = "IN PLAY"
 	flight_time = 0.0
@@ -135,6 +163,7 @@ func bunt(aim: Vector2, contact_scale: float = 1.0,timing_limit: float = 1.05) -
 	spin = Vector3(360.0,direction*180.0,0)*TAU/60.0
 	exit_kmh = speed*3.6
 	launch_angle = rad_to_deg(elevation)
+	configure_hit_flight(launch_angle,direction,contact_quality)
 	phase = "hit"
 	result = "IN PLAY"
 	flight_time = 0.0
@@ -146,7 +175,11 @@ func step(dt: float = DT) -> void:
 	var before := position
 	var rolling := landed and position.y <= RADIUS + 0.005 and velocity.y <= 0.1
 	flight_time += dt
-	if not rolling:
+	var integration_dt := dt
+	if phase=="hit" and not landed:
+		integration_dt *= hit_rate
+		velocity += hit_acceleration(velocity,wind,hit_lift,hit_back_rpm,hit_side_rpm,hit_axis)*integration_dt
+	elif not rolling:
 		velocity += acceleration(velocity, spin, wind) * dt
 	else:
 		# Ground rolling resistance; no continuous wind acceleration on ground.
@@ -155,7 +188,7 @@ func step(dt: float = DT) -> void:
 		horizontal = horizontal.move_toward(Vector2.ZERO, 5.2 * dt)
 		velocity.x = horizontal.x
 		velocity.z = horizontal.y
-	position += velocity * dt
+	position += velocity * integration_dt
 	if phase == "pitch":
 		if not crossed_plate and before.z > 0.0 and position.z <= 0.0:
 			last_plate = before.lerp(position, before.z / maxf(before.z - position.z, 0.00001))
@@ -170,7 +203,7 @@ func step(dt: float = DT) -> void:
 		if position.y - RADIUS > WALL_HEIGHT:
 			result = "OVER FENCE"
 			phase = "done"
-			distance = estimate_landing_range(position, velocity, spin, wind)
+			distance = estimate_web_carry(position,velocity,wind,hit_lift,hit_rate,hit_back_rpm,hit_side_rpm,hit_axis)
 			return
 		var normal := Vector3(position.x, 0.0, position.z).normalized()
 		position = Vector3(normal.x * (WALL_DISTANCE - RADIUS), position.y, normal.z * (WALL_DISTANCE - RADIUS))
@@ -208,4 +241,13 @@ static func estimate_landing_range(p: Vector3, v: Vector3, angular: Vector3, bre
 			var u := (before.y - RADIUS) / maxf(before.y - p.y, 0.00001)
 			var landed_pos := before.lerp(p, clampf(u,0,1))
 			return Vector2(landed_pos.x, landed_pos.z).length()
+	return Vector2(p.x,p.z).length()
+
+static func estimate_web_carry(p: Vector3,v: Vector3,breeze: Vector3,lift: float,rate: float,back_rpm: float,side_rpm: float,axis: Vector3) -> float:
+	for i in range(1600):
+		var step := DT*rate
+		v += hit_acceleration(v,breeze,lift,back_rpm,side_rpm,axis)*step
+		p += v*step
+		if p.y<0.0:
+			return Vector2(p.x,p.z).length()
 	return Vector2(p.x,p.z).length()
