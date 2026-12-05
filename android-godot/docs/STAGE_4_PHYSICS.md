@@ -39,3 +39,14 @@ Previous live pitch CI #47559657740 all success including 252 reference and 252 
 
 ## v0.23.0 milestone gate
 Final correction a6e3d94 engine quick #47563444044 succeeded. Set project/export version 0.23.0, versionCode 99. Trigger full source asset regeneration, full regression including generated venue boundary samples, core9 actual GL comparison, UI quick, APK and gated signature/release. Stage 4 stays pending until all gates and release ledger succeed. Fixed-step synthetic checks do not establish actual device FPS or exhaustive mesh-level agreement; outstanding device acceptance and special animation follow-up remain tracked.
+
+## 工程4正式完了 — 2026-12-06 JST / v0.23.0
+
+ユーザー指定の節目ゲートを達成。最終ビルド `2c567ff19d3d61bc91684d4fa0e83310b3626aa3`、versionCode 99。
+
+- 最終軽量回帰 [#47563444044](https://github.com/tacurry0/bbg/actions/runs/47563444044) 成功。投球基準252、実投球252、打撃36、捕球48の比較を含む。
+- [フル回帰・APK #47563879611](https://github.com/tacurry0/bbg/actions/runs/47563879611) 成功。生成ジョブ5/5、生成素材統合、全球場の97方向境界データ照合を含む graphics parity、ゲーム回帰、実GLプレビュー、APK生成・アップロード成功。球場メニュー専用プレビューはスキップ。
+- [core9 #47563879625](https://github.com/tacurry0/bbg/actions/runs/47563879625) 成功、[UI quick #47563879531](https://github.com/tacurry0/bbg/actions/runs/47563879531) 成功。
+- [公開 #47563879622](https://github.com/tacurry0/bbg/actions/runs/47563879622) 成功。APK署名v2/v3 true、[Release v0.23.0](https://github.com/tacurry0/bbg/releases/tag/android-v0.23.0) 公開済み。ZIP SHA-256 `be0b371f73d54fc08a55b10c08c43127647d85a76d04d0214bdc93885995b926`、公開台帳更新コミット 7ccf048。
+
+正式完了は代表ケース自動検証および公開ゲートの達成を指す。全球場のメッシュ頂点・個別画面の全目視、実機FPS・操作感、全条件でのWeb完全一致は未確認。専用捕球アニメーションは工程5への引継ぎ。実機未確認リストとv0.19.0遡及保留は維持。工程5未着手。スピードモード維持。
