@@ -119,7 +119,7 @@ func add_run(runner_slot: int,actual_outs_at_run: int = -1) -> void:
 	var key := str(responsible)
 	var virtual_outs := (outs if actual_outs_at_run<0 else actual_outs_at_run)+error_outs-int(relief_virtual_offsets.get(str(responsible),0))
 	if bool(responsibility["known"]) and bool(responsibility["earned"]) and virtual_outs<3 and int(passed_ball_debt.get(str(runner_slot),0))>0:
-		virtual_pending_runs.append({"pitcher":responsible,"remaining":int(passed_ball_debt[str(runner_slot)]),"origin":4-int(passed_ball_debt[str(runner_slot)]),"event_index":virtual_events.size()})
+		virtual_pending_runs.append({"slot":runner_slot,"pitcher":responsible,"remaining":int(passed_ball_debt[str(runner_slot)]),"origin":4-int(passed_ball_debt[str(runner_slot)]),"event_index":virtual_events.size()})
 	if not bool(responsibility["known"]) or (bool(responsibility["earned"]) and int(passed_ball_debt.get(str(runner_slot),0))>0 and virtual_outs<3):
 		unknown_earned_runs[1-half][key] = int(unknown_earned_runs[1-half].get(key,0))+1
 	elif bool(responsibility["earned"]) and virtual_outs<3:
@@ -148,7 +148,7 @@ func append_virtual_event(kind: String,amount: int = 0,force_masks: Dictionary =
 		views[str(id)] = virtual_outs_for(id)
 	virtual_events.append({"kind":kind,"amount":amount,"outs":views,"force_masks":force_masks.duplicate(true)})
 
-func replay_virtual_runner(pitcher: int,start_base: int,start_event: int = 0) -> int:
+func replay_virtual_runner(pitcher: int,start_base: int,start_event: int = 0,runner_slot: int = -1) -> int:
 	var position := clampi(start_base,1,4)
 	for i in range(maxi(0,start_event),virtual_events.size()):
 		var row: Dictionary = virtual_events[i]
@@ -158,6 +158,8 @@ func replay_virtual_runner(pitcher: int,start_base: int,start_event: int = 0) ->
 			break
 		if row["kind"]=="hit":
 			position = mini(4,position+int(row["amount"]))
+		elif row["kind"]=="steal" and runner_slot>=0 and int(row["amount"])==runner_slot:
+			position = mini(4,position+1)
 		elif row["kind"]=="sacrifice" and position<4 and (int(row["amount"]) & (1<<(position-1)))!=0:
 			position += 1
 		elif row["kind"] in ["force_award","wild_pitch"] and position<4 and (int(row.get("force_masks",{}).get(str(pitcher),0)) & (1<<(position-1)))!=0:
@@ -209,6 +211,10 @@ func record_virtual_loose_ball(kind: String,actual_mask: int) -> void:
 			masks[str(pitcher)] = mask & actual_mask
 	append_virtual_event(kind,actual_mask,masks)
 	settle_virtual_pending()
+	if kind=="wild_pitch":
+		for i in range(3):
+			if bases[i]>=0 and (actual_mask & (1<<i))!=0 and (i==2 or bases[i+1]<0 or (actual_mask & (1<<(i+1)))!=0):
+				reconcile_clean_advance(bases[i],i+1,i+2,1)
 
 func advance_virtual_runs(amount: int) -> void:
 	append_virtual_event("hit",amount)
@@ -467,6 +473,8 @@ func commit_steal(origin: int, success: bool) -> bool:
 	bases[origin] = -1
 	last_scored = 0
 	if success:
+		# A steal belongs to the runner, not to every virtual occupant of the origin.
+		append_virtual_event("steal",runner)
 		bases[origin+1] = runner
 		steals[half] += 1
 		BoxScore.add(batting_book,half,batter_id(half,runner),"sb",1,false)
@@ -499,6 +507,9 @@ func commit_pickoff(result: String) -> bool:
 		if outs>=3:
 			next_half()
 	elif result=="PICKOFF_ERROR":
+		prepare_runner_responsibility()
+		var debt_key := str(bases[0])
+		passed_ball_debt[debt_key] = mini(3,int(passed_ball_debt.get(debt_key,0))+1)
 		bases[1] = bases[0]
 		bases[0] = -1
 		errors[1-half] += 1
@@ -1229,10 +1240,10 @@ func restore(data: Dictionary) -> bool:
 	var saved_unknown: Variant = data.get("unknown_earned_runs",[{},{}])
 	var saved_error_outs: Variant = data.get("error_outs",0)
 	var saved_events: Variant = data.get("virtual_events",[])
-	if not saved_events is Array or saved_events.size()>int(data.get("pitches",0))+int(data.get("intentional_walks",0))+9:
+	if not saved_events is Array or saved_events.size()>3*int(data.get("pitches",0))+int(data.get("intentional_walks",0))+9:
 		return false
 	for row in saved_events:
-		if not row is Dictionary or not row.get("kind") in ["hit","sacrifice","force_award","error","wild_pitch","passed_ball","compound_out"] or not PitchLog.whole(row.get("amount"),0,7) or not row.get("outs") is Dictionary or row["outs"].size()>3:
+		if not row is Dictionary or not row.get("kind") in ["hit","sacrifice","force_award","error","wild_pitch","passed_ball","compound_out","steal"] or not PitchLog.whole(row.get("amount"),0,8) or not row.get("outs") is Dictionary or row["outs"].size()>3:
 			return false
 		for key in row["outs"]:
 			if not key is String or not key.is_valid_int() or not PitchLog.whole(row["outs"][key],0,1000000):

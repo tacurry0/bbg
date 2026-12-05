@@ -98,3 +98,6 @@ v0.22.50 #47552415100 success. Record force-award and wild-pitch masks for every
 
 ## v0.22.52
 Record retirement bag and runner progress at contact; use measured evidence for compound review. Add non-force physical tag and request regression, reconcile active runner sacrifice advances. Full independent replay and release gate not yet certified.
+
+## v0.22.53
+v0.22.52 #47553265772 success, including physical tag/request regression. Extend active wild-pitch reconciliation, pickoff-error debt and runner-specific steal replay; test scoring reconstruction and snapshot compatibility. Full independent replay remains open; no milestone release yet.
