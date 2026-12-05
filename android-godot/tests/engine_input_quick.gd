@@ -158,6 +158,16 @@ func run() -> void:
 	game.active_play = false
 	game.field.possession = false
 	check(game.live_speed_steps()==1 and game.tempo_key()=="field_speed","manual defense pitch remains normal")
+	var map_script = preload("res://ui/runner_map.gd")
+	check(map_script.point(1.5).is_equal_approx(Vector2(140,60)),"runner diamond interpolates first to second")
+	check(map_script.point(4.0).is_equal_approx(Vector2(100,180)),"runner diamond home")
+	game.field.reset()
+	game.field.configure_tactics(0,[0,1,-1],[5.4,8.85,7.3],false,-1)
+	game.sim.landed = true
+	game.field.update(game.sim,0.1)
+	check(game.field.base_progress[0]>1.0 and game.field.base_progress[1]-2.0>game.field.base_progress[0]-1.0 and game.field.base_progress[2]==3.0,"occupied runners progress independently at fixed tick")
+	game.field.reset()
+	check(game.field.base_progress==[1.0,2.0,3.0],"runner progress resets between plays")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

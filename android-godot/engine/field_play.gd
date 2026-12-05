@@ -38,6 +38,8 @@ var run_limit: int = 3
 var manual_running: bool = false
 var occupied: Array[int] = [-1,-1,-1]
 var runner_times: Array[float] = [0.0,0.0,0.0]
+var base_progress: Array[float] = [1.0,2.0,3.0]
+var base_speeds: Array[float] = [RUN_SPEED,RUN_SPEED,RUN_SPEED]
 var outs_before: int = 2
 var relay_stage: int = 0
 var tag_mode: int = 0 # 0 auto, 1 aggressive, 2 hold
@@ -74,6 +76,8 @@ func reset() -> void:
 	manual_running = false
 	occupied = [-1,-1,-1]
 	runner_times = [0.0,0.0,0.0]
+	base_progress = [1.0,2.0,3.0]
+	base_speeds = [RUN_SPEED,RUN_SPEED,RUN_SPEED]
 	outs_before = 2
 	relay_stage = 0
 	tag_mode = 0
@@ -99,7 +103,8 @@ func configure_tactics(shift: int, bases: Array[int], speeds: Array[float], manu
 	tag_mode = clampi(tag,0,2)
 	occupied.assign(bases)
 	for i in range(3):
-		runner_times[i] = 0.08+24.8/clampf(speeds[i],5.4,8.85)
+		base_speeds[i] = clampf(speeds[i],5.4,8.85)
+		runner_times[i] = 0.08+24.8/base_speeds[i]
 	manual_running = manual
 	run_limit = 1 if manual else 3
 	set_alignment(shift)
@@ -271,6 +276,10 @@ func update(ball: BallSim, dt: float) -> String:
 			returning = false
 	else:
 		runner_progress = minf(float(run_limit),maxf(0.0,elapsed-0.22)*runner_speed/27.44)
+	if ball.landed and not tag_attempt:
+		for i in range(3):
+			if occupied[i]>=0:
+				base_progress[i] = move_toward(base_progress[i],float(i+2),base_speeds[i]*dt/27.44)
 	if possession:
 		if not manual_running:
 			runner_progress = minf(runner_progress,float(safe_bases))

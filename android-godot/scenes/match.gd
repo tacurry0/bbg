@@ -66,6 +66,8 @@ var steal_origin: int = -1
 var defense_shift: int = 0
 var throw_choice: int = -1
 var defense_base_buttons: Array[Button] = []
+const RunnerMap = preload("res://ui/runner_map.gd")
+var runner_map: RunnerMap
 const PlayerDetail = preload("res://ui/player_detail.gd")
 var detail_panel: PlayerDetail
 var tag_button: Button
@@ -302,6 +304,9 @@ func build_tactics() -> void:
 	return_button = tactical_button("帰塁",Vector2(side,1),Rect2(x,-340,227,50),return_runner)
 	pickoff_button = tactical_button("一塁牽制",Vector2(1,0),Rect2(-172,726,156,60),attempt_pickoff)
 	replay_speed_button = tactical_button("再生 0.72×",Vector2(1,0),Rect2(-204,355,188,60),cycle_replay_speed)
+	runner_map = RunnerMap.new()
+	BroadcastStyle.place(runner_map,hud_root,Vector2(0.5,1),Rect2(-85,-375,170,170))
+	runner_map.hide()
 	# Web diamond orientation: first right, second top, third left, home bottom.
 	var diamond: Array[Vector2] = [Vector2(-70,-110),Vector2(-132,-172),Vector2(-194,-110),Vector2(-132,-48)]
 	for i in range(4):
@@ -444,6 +449,7 @@ func refresh_tactics() -> void:
 	steal_button.visible = open and attack and not active_play and not pad_open and (state.can_steal(0) or state.can_steal(1) or steal_origin>=0)
 	steal_button.disabled = not idle
 	steal_button.text = "盗塁なし" if steal_origin<0 else ("二盗予約" if steal_origin==0 else "三盗予約")
+	runner_map.visible = open and attack and active_play
 	advance_button.visible = open and attack and active_play and field.manual_running
 	hold_button.visible = advance_button.visible
 	advance_button.disabled = field.possession or field.run_limit>=3
@@ -1040,6 +1046,13 @@ func update_runners(dt: float) -> void:
 		(runner_model as Athlete).pose("ready",0.0)
 	else:
 		(runner_model as Athlete).pose("run",visual_clock)
+	var markers: Array[float] = []
+	if not field.tag_attempt:
+		markers.append(field.runner_progress)
+	for i in range(3):
+		if field.occupied[i]>=0:
+			markers.append(3.0+field.tag_progress if i==2 and field.tag_attempt else field.base_progress[i])
+	runner_map.update_positions(markers)
 	if field.tag_attempt:
 		batter_model.hide()
 		var runner := base_models[2] as Athlete
@@ -1052,15 +1065,15 @@ func update_runners(dt: float) -> void:
 			runner.pose("run",visual_clock)
 		return
 	for i in range(3):
-		if base_snapshot[i]!=-1 and sim.landed:
-			var target := BASE_POS[mini(i+2,4)]
+		if field.occupied[i]>=0:
+			var target := BASE_POS[i+1].lerp(BASE_POS[i+2],clampf(field.base_progress[i]-float(i+1),0.0,1.0))
 			var delta_pos := target-base_models[i].position
 			if delta_pos.length_squared()>0.001:
 				base_models[i].rotation.y = atan2(delta_pos.x,delta_pos.z)
-				base_models[i].position = base_models[i].position.move_toward(target,Rosters.run_speed(state.batter_profile(state.half,base_snapshot[i]))*dt)
 				(base_models[i] as Athlete).pose("run",visual_clock)
 			else:
 				(base_models[i] as Athlete).pose("ready",visual_clock)
+			base_models[i].position = target
 
 func tempo_key() -> String:
 	return "defense_speed" if auto_defense and not batting() else "field_speed"
