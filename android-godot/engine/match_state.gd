@@ -27,6 +27,7 @@ var outs: int = 0
 var bases: Array[int] = [-1, -1, -1] # batting order IDs, -1 empty
 var scores: Array[int] = [0, 0]
 var runner_responsibility: Dictionary = {}
+var runner_serial: int = 0
 var earned_runs: Array = [{},{}]
 var unknown_earned_runs: Array = [{},{}]
 var error_outs: int = 0
@@ -86,13 +87,20 @@ func current_responsible_pitcher() -> int:
 	return pitcher_id(1-half,pitcher_slots[1-half])
 
 func assign_runner_responsibility(slot: int, earned: bool = true, automatic: bool = false) -> void:
+	runner_serial += 1
 	passed_ball_debt.erase(str(slot))
-	runner_responsibility[str(slot)] = {"pitcher":current_responsible_pitcher(),"earned":earned,"automatic":automatic,"known":true}
+	runner_responsibility[str(slot)] = {"pitcher":current_responsible_pitcher(),"earned":earned,"automatic":automatic,"known":true,"runner_id":runner_serial}
 
 func inherit_force_responsibility(retired_slot: int,replacement: int) -> void:
 	var key := str(retired_slot)
 	if runner_responsibility.has(key):
+		var replacement_entry: Dictionary = runner_responsibility.get(str(replacement),{})
+		var replacement_id := int(replacement_entry.get("runner_id",-1))
+		if replacement_id<0:
+			runner_serial += 1
+			replacement_id = runner_serial
 		runner_responsibility[str(replacement)] = runner_responsibility[key].duplicate(true)
+		runner_responsibility[str(replacement)]["runner_id"] = replacement_id
 		var debt := int(passed_ball_debt.get(key,0))
 		if debt>0:
 			passed_ball_debt[str(replacement)] = debt
@@ -105,7 +113,11 @@ func prepare_runner_responsibility() -> void:
 			passed_ball_debt.erase(key)
 	for slot in bases:
 		if slot>=0 and not runner_responsibility.has(str(slot)):
-			runner_responsibility[str(slot)] = {"pitcher":current_responsible_pitcher(),"earned":false,"automatic":false,"known":false}
+			runner_serial += 1
+			runner_responsibility[str(slot)] = {"pitcher":current_responsible_pitcher(),"earned":false,"automatic":false,"known":false,"runner_id":runner_serial}
+		elif slot>=0 and not runner_responsibility[str(slot)].has("runner_id"):
+			runner_serial += 1
+			runner_responsibility[str(slot)]["runner_id"] = runner_serial
 
 func add_run(runner_slot: int,actual_outs_at_run: int = -1) -> void:
 	# A walk-off hit (other than HR) stops when the winning run scores.
@@ -119,7 +131,7 @@ func add_run(runner_slot: int,actual_outs_at_run: int = -1) -> void:
 	var key := str(responsible)
 	var virtual_outs := (outs if actual_outs_at_run<0 else actual_outs_at_run)+error_outs-int(relief_virtual_offsets.get(str(responsible),0))
 	if bool(responsibility["known"]) and bool(responsibility["earned"]) and virtual_outs<3 and int(passed_ball_debt.get(str(runner_slot),0))>0:
-		virtual_pending_runs.append({"slot":runner_slot,"pitcher":responsible,"remaining":int(passed_ball_debt[str(runner_slot)]),"origin":4-int(passed_ball_debt[str(runner_slot)]),"event_index":virtual_events.size()})
+		virtual_pending_runs.append({"slot":runner_slot,"runner_id":int(responsibility.get("runner_id",-1)),"pitcher":responsible,"remaining":int(passed_ball_debt[str(runner_slot)]),"origin":4-int(passed_ball_debt[str(runner_slot)]),"event_index":virtual_events.size()})
 	if not bool(responsibility["known"]) or (bool(responsibility["earned"]) and int(passed_ball_debt.get(str(runner_slot),0))>0 and virtual_outs<3):
 		unknown_earned_runs[1-half][key] = int(unknown_earned_runs[1-half].get(key,0))+1
 	elif bool(responsibility["earned"]) and virtual_outs<3:
@@ -141,14 +153,14 @@ func reconcile_clean_advance(slot: int,origin: int,destination: int,amount: int)
 	else:
 		passed_ball_debt[key] = remaining
 
-func append_virtual_event(kind: String,amount: int = 0,force_masks: Dictionary = {}) -> void:
+func append_virtual_event(kind: String,amount: int = 0,force_masks: Dictionary = {},runner_id: int = -1) -> void:
 	var views := {}
 	for index in range(pitcher_slots[1-half]+1):
 		var id := pitcher_id(1-half,index)
 		views[str(id)] = virtual_outs_for(id)
-	virtual_events.append({"kind":kind,"amount":amount,"outs":views,"force_masks":force_masks.duplicate(true)})
+	virtual_events.append({"kind":kind,"amount":amount,"outs":views,"force_masks":force_masks.duplicate(true),"runner_id":runner_id})
 
-func replay_virtual_runner(pitcher: int,start_base: int,start_event: int = 0,runner_slot: int = -1) -> int:
+func replay_virtual_runner(pitcher: int,start_base: int,start_event: int = 0,runner_slot: int = -1,runner_id: int = -1) -> int:
 	var position := clampi(start_base,1,4)
 	for i in range(maxi(0,start_event),virtual_events.size()):
 		var row: Dictionary = virtual_events[i]
@@ -158,7 +170,7 @@ func replay_virtual_runner(pitcher: int,start_base: int,start_event: int = 0,run
 			break
 		if row["kind"]=="hit":
 			position = mini(4,position+int(row["amount"]))
-		elif row["kind"]=="steal" and runner_slot>=0 and int(row["amount"])==runner_slot:
+		elif row["kind"]=="steal" and ((runner_id>=0 and int(row.get("runner_id",-1))==runner_id) or (runner_id<0 and runner_slot>=0 and int(row["amount"])==runner_slot)):
 			position = mini(4,position+1)
 		elif row["kind"]=="sacrifice" and position<4 and (int(row["amount"]) & (1<<(position-1)))!=0:
 			position += 1
@@ -179,7 +191,7 @@ func settle_virtual_pending() -> void:
 		if not row.has("origin") or not row.has("event_index"):
 			row["origin"] = 4-int(row["remaining"])
 			row["event_index"] = maxi(0,virtual_events.size()-1)
-		var position := replay_virtual_runner(pitcher,int(row["origin"]),int(row["event_index"]))
+		var position := replay_virtual_runner(pitcher,int(row["origin"]),int(row["event_index"]),-1,int(row.get("runner_id",-1)))
 		row["remaining"] = 4-position
 		if position==4:
 			var key := str(pitcher)
@@ -474,7 +486,8 @@ func commit_steal(origin: int, success: bool) -> bool:
 	last_scored = 0
 	if success:
 		# A steal belongs to the runner, not to every virtual occupant of the origin.
-		append_virtual_event("steal",runner)
+		var entry: Dictionary = runner_responsibility.get(str(runner),{})
+		append_virtual_event("steal",runner,{},int(entry.get("runner_id",-1)))
 		bases[origin+1] = runner
 		steals[half] += 1
 		BoxScore.add(batting_book,half,batter_id(half,runner),"sb",1,false)
@@ -908,6 +921,7 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 				bases[0] = lineup[half]
 				assign_runner_responsibility(lineup[half])
 				if not inherited.is_empty():
+					inherited["runner_id"] = runner_responsibility[str(lineup[half])]["runner_id"]
 					runner_responsibility[str(lineup[half])] = inherited
 					if inherited_debt>0:
 						passed_ball_debt[str(lineup[half])] = inherited_debt
@@ -1035,7 +1049,7 @@ static func normalize_modifiers(raw: Array) -> Array:
 
 func snapshot() -> Dictionary:
 	return {
-		"virtual_events":virtual_events.duplicate(true),"relief_virtual_offsets":relief_virtual_offsets.duplicate(true),"virtual_pending_runs":virtual_pending_runs.duplicate(true),"passed_ball_debt":passed_ball_debt.duplicate(true),"runner_responsibility":runner_responsibility.duplicate(true),"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
+		"runner_serial":runner_serial,"virtual_events":virtual_events.duplicate(true),"relief_virtual_offsets":relief_virtual_offsets.duplicate(true),"virtual_pending_runs":virtual_pending_runs.duplicate(true),"passed_ball_debt":passed_ball_debt.duplicate(true),"runner_responsibility":runner_responsibility.duplicate(true),"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
 		"version": 1, "match_id":match_id, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true),"review_history":review_history.duplicate(true),"pending_review":pending_review.duplicate(true),"base_review_history":base_review_history.duplicate(true),"pending_base_review":pending_base_review.duplicate(true),"base_challenges_left":base_challenges_left.duplicate(),"umpire_profile":umpire_profile, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
 		"inning": inning, "half": half, "balls": balls, "strikes": strikes,
 		"outs": outs, "bases": bases.duplicate(), "scores": scores.duplicate(),
@@ -1239,6 +1253,9 @@ func restore(data: Dictionary) -> bool:
 	var saved_er: Variant = data.get("earned_runs",[{},{}])
 	var saved_unknown: Variant = data.get("unknown_earned_runs",[{},{}])
 	var saved_error_outs: Variant = data.get("error_outs",0)
+	var saved_serial: Variant = data.get("runner_serial",0)
+	if not PitchLog.whole(saved_serial,0,1000000000):
+		return false
 	var saved_events: Variant = data.get("virtual_events",[])
 	if not saved_events is Array or saved_events.size()>3*int(data.get("pitches",0))+int(data.get("intentional_walks",0))+9:
 		return false
@@ -1333,6 +1350,7 @@ func restore(data: Dictionary) -> bool:
 	base_challenges_left.assign(saved_base_left.map(func(n): return int(n)))
 	umpire_profile = int(saved_umpire)
 	match_id = saved_id
+	runner_serial = int(saved_serial)
 	virtual_events = saved_events.duplicate(true)
 	relief_virtual_offsets = saved_offsets.duplicate(true)
 	virtual_pending_runs = saved_virtual.duplicate(true)

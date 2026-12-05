@@ -101,3 +101,6 @@ Record retirement bag and runner progress at contact; use measured evidence for 
 
 ## v0.22.53
 v0.22.52 #47553265772 success, including physical tag/request regression. Extend active wild-pitch reconciliation, pickoff-error debt and runner-specific steal replay; test scoring reconstruction and snapshot compatibility. Full independent replay remains open; no milestone release yet.
+
+## v0.22.54
+Introduce monotonic runner IDs, retain identity across save/restore, separate force responsibility transfer from replacement identity, and target steal replay by runner ID including pending-run reconstruction. Remaining full independent event coverage and release gate not certified.
