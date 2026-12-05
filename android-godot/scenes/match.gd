@@ -217,7 +217,7 @@ func open_player_detail(pitching: bool) -> void:
 	var game_line := "今試合  %s回  %d球  奪三振%d" % [BoxScore.innings(int(row["outs"])),row["pitches"],row["k"]] if pitching else "今試合  %d打数%d安打  %d本  %d打点" % [row["ab"],row["h"],row["hr"],row["rbi"]]
 	var id := state.pitcher_id(side,state.pitcher_slots[side]) if pitching else state.batter_id(state.half,state.lineup[state.half])
 	var defense_row := state.defense_stats(side if pitching else state.half,id,pitching)
-	game_line += "  暴投%d 失策%d" % [defense_row["wild_pitches"],defense_row["errors"]] if pitching else "  失策%d 捕逸%d" % [defense_row["errors"],defense_row["passed_balls"]]
+	game_line += "  失点%d 自責%d%s 暴投%d 失策%d" % [row["r"],row["er"],"＋不明" if row["er_unknown"]>0 else "",defense_row["wild_pitches"],defense_row["errors"]] if pitching else "  失策%d 捕逸%d" % [defense_row["errors"],defense_row["passed_balls"]]
 	if state.stats_from_pitch>0:
 		game_line = "更新後の記録  "+game_line
 	highlight.dismiss()
@@ -971,7 +971,7 @@ func finish_pitch(event: String) -> void:
 	if bunt_attempt:
 		if event=="FOUL" and state.strikes==2:
 			resolved = "STRIKE"
-		elif event=="OUT" and state.outs<2 and not field.mixed_relay and field.tag_mask==0 and field.relay_force_mask==0:
+		elif event=="OUT" and state.outs<2 and not field.mixed_relay and field.tag_mask==0 and field.relay_force_mask==0 and field.possession and field.selected_throw<=0 and field.safe_bases==1:
 			advance_mask = field.sacrifice_mask()
 			if advance_mask>0:
 				resolved = "SAC"

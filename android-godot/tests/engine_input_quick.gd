@@ -376,6 +376,18 @@ func run() -> void:
 	check(extra_game.inning==2 and extra_game.half==0 and extra_game.bases[1]==8,"extra inning automatic runner")
 	var extra_resume := State.new()
 	check(extra_resume.restore(extra_game.snapshot()) and extra_resume.user_side==1 and extra_resume.tiebreak,"home side and tiebreak saved")
+	var inherited := State.new(3,3)
+	check(inherited.apply("SINGLE") and inherited.relieve(1),"inherited runner setup")
+	check(inherited.apply("HR"),"inherited runner scores")
+	check(inherited.player_stats(1,0,true)["r"]==1 and inherited.player_stats(1,1,true)["r"]==1,"runs charged to original pitcher")
+	check(inherited.player_stats(1,0,true)["er"]==1 and inherited.player_stats(1,1,true)["er"]==1,"earned runs follow responsible pitcher")
+	var inherited_resume := State.new()
+	check(inherited_resume.restore(inherited.snapshot()) and inherited_resume.player_stats(1,0,true)["er"]==1,"earned runs saved")
+	var automatic := State.new(1,2)
+	automatic.tiebreak = true
+	automatic.half = 1
+	automatic.next_half()
+	check(automatic.apply("DOUBLE") and automatic.player_stats(1,0,true)["r"]==1 and automatic.player_stats(1,0,true)["er"]==0,"automatic runner unearned")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
