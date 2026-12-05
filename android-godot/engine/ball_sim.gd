@@ -1,5 +1,10 @@
 extends RefCounted
 ## SI units; plate is z=0 and center field is +z. No dependence on visual nodes.
+const WebPitch = preload("res://engine/web_pitch_model.gd")
+# Shared logical strike-zone mapping (same physical dimensions as PlateView/ABS).
+const ZONE_HALF_WIDTH := 0.216
+const ZONE_HALF_HEIGHT := 0.44
+const ZONE_CENTER_Y := 0.94
 const DT: float = 1.0 / 120.0
 const RADIUS: float = 0.0366
 const GRAVITY: float = 9.81
@@ -33,6 +38,12 @@ var timing_ms: float = 0.0
 var contact_error: float = 0.0
 var pitch_kmh: float = 0.0
 var pitch_name: String = "FAST"
+var pitch_origin := RELEASE
+var pitch_target := Vector2(0,ZONE_CENTER_Y)
+var pitch_bend := Vector2.ZERO
+var pitch_duration: float = 0.9
+var pitch_rpm: int = 0
+var pitch_id: String = "fast"
 var miss_reason: String = ""
 var hit_lift: float = 1.0
 var hit_rate: float = 1.0
@@ -95,28 +106,40 @@ static func predict_plate(start: Vector3, initial: Vector3, angular: Vector3, br
 			return before.lerp(p, u)
 	return p
 
-func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed_scale: float = 1.0, base_kmh: float = 0.0, break_scale: float = 1.0, lefty: bool = false) -> void:
-	var spec: Dictionary = PITCHES.get(kind, PITCHES["FAST"])
-	var speed: float = (clampf(base_kmh,75.0,170.0) if base_kmh > 0 else float(spec["kmh"])) / 3.6 * clampf(speed_scale, 0.75, 1.10)
-	spin = spec["spin"] * (TAU / 60.0) * clampf(break_scale,0.60,1.50)
+static func logical_pitch_point(p: Vector2) -> Vector2:
+	return Vector2(p.x/ZONE_HALF_WIDTH,(ZONE_CENTER_Y-p.y)/ZONE_HALF_HEIGHT)
+
+func pitch_position_at(u: float) -> Vector3:
+	var release := logical_pitch_point(Vector2(pitch_origin.x,pitch_origin.y))
+	var target := logical_pitch_point(pitch_target)
+	var point := WebPitch.point(pitch_id,u,target,release,pitch_bend)
+	return Vector3(point.x*ZONE_HALF_WIDTH,ZONE_CENTER_Y-point.y*ZONE_HALF_HEIGHT,pitch_origin.z*(1.0-u))
+
+func projected_plate() -> Vector3:
+	return pitch_position_at(1.0)
+
+func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed_scale: float = 1.0, base_kmh: float = 0.0, break_scale: float = 1.0, lefty: bool = false, base_ms: float = 900.0) -> void:
+	pitch_id = kind.to_lower() if WebPitch.TYPES.has(kind.to_lower()) else "fast"
+	var spec := WebPitch.spec(pitch_id,148.0,82.0,lefty)
+	pitch_kmh = (clampf(base_kmh,50.0,170.0) if base_kmh>0.0 else float(spec["kmh"]))*clampf(speed_scale,0.75,1.10)
+	pitch_duration = WebPitch.duration_ms(pitch_kmh,base_ms)/1000.0
+	pitch_origin = origin if origin.z>10.0 and origin.z<21.0 else RELEASE
+	pitch_target = target
+	var movement := clampf(break_scale,0.60,1.50)
+	pitch_bend = Vector2(spec["bx"],spec["by"])*movement
+	pitch_rpm = int(spec["rpm"])
+	var legacy: Dictionary = PITCHES.get(kind,PITCHES["FAST"])
+	spin = Vector3(legacy["spin"]).normalized()*float(pitch_rpm)*TAU/60.0
 	if lefty:
 		spin.y = -spin.y
 		spin.z = -spin.z
-	position = origin if origin.z > 10.0 and origin.z < 21.0 else RELEASE
-	var time := position.z / speed
-	velocity = Vector3((target.x - position.x) / time, (target.y - position.y) / time, -speed)
-	pitch_name = kind
-	pitch_kmh = speed * 3.6
+	position = pitch_origin
+	velocity = (pitch_position_at(DT/pitch_duration)-position)/DT
+	pitch_name = pitch_id.to_upper()
 	contact_quality = 0.0
 	timing_ms = 0.0
 	contact_error = 0.0
 	miss_reason = ""
-	# Correct the launch direction for drag, gravity and spin rather than
-	# teleporting the ball toward the target during its flight.
-	for i in range(7):
-		var endpoint := predict_plate(position, velocity, spin, wind)
-		velocity.x += (target.x - endpoint.x) / time
-		velocity.y += (target.y - endpoint.y) / time
 	phase = "pitch"
 	result = ""
 	flight_time = 0.0
@@ -133,7 +156,7 @@ func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_
 		return false
 	var error := Vector2(position.x, position.y) - aim
 	var tolerance := (0.20 if power else 0.30)*clampf(contact_scale,0.75,1.25)
-	timing_ms = position.z / maxf(1.0, -velocity.z) * 1000.0
+	timing_ms = position.z / pitch_origin.z * pitch_duration * 1000.0
 	contact_error = error.length()
 	timing_limit = clampf(timing_limit,1.05,2.0)
 	var timing_miss := position.z>timing_limit or position.z< -1.05
@@ -162,7 +185,7 @@ func bunt(aim: Vector2, contact_scale: float = 1.0,timing_limit: float = 1.05) -
 		return false
 	var error := Vector2(position.x,position.y)-aim
 	var tolerance := 0.36*clampf(contact_scale,0.75,1.25)
-	timing_ms = position.z/maxf(1.0,-velocity.z)*1000.0
+	timing_ms = position.z/pitch_origin.z*pitch_duration*1000.0
 	contact_error = error.length()
 	timing_limit = clampf(timing_limit,1.05,2.0)
 	var timing_miss := position.z>timing_limit or position.z< -1.05
@@ -185,8 +208,25 @@ func bunt(aim: Vector2, contact_scale: float = 1.0,timing_limit: float = 1.05) -
 	flight_time = 0.0
 	return true
 
+func step_pitch(dt: float) -> void:
+	var before := position
+	var previous := flight_time
+	flight_time = minf(flight_time+dt,pitch_duration*1.24)
+	var u := flight_time/pitch_duration
+	position = pitch_position_at(u)
+	velocity = (position-before)/maxf(flight_time-previous,0.000001)
+	if not crossed_plate and flight_time+0.00000001>=pitch_duration:
+		last_plate = projected_plate()
+		crossed_plate = true
+	if u>=1.24-0.000001 or position.y<=RADIUS:
+		phase = "done"
+		result = "TAKE"
+
 func step(dt: float = DT) -> void:
-	if phase != "pitch" and phase != "hit":
+	if phase == "pitch":
+		step_pitch(dt)
+		return
+	if phase != "hit":
 		return
 	var before := position
 	var rolling := landed and position.y <= RADIUS + 0.005 and velocity.y <= 0.1
@@ -216,14 +256,6 @@ func step(dt: float = DT) -> void:
 			velocity.x = horizontal.x
 			velocity.z = horizontal.y
 	position += velocity * integration_dt
-	if phase == "pitch":
-		if not crossed_plate and before.z > 0.0 and position.z <= 0.0:
-			last_plate = before.lerp(position, before.z / maxf(before.z - position.z, 0.00001))
-			crossed_plate = true
-		if position.z < -1.1 or position.y <= RADIUS or flight_time > 2.0:
-			phase = "done"
-			result = "TAKE"
-		return
 	var horizontal_range := Vector2(position.x, position.z).length()
 	var in_fair := position.z >= absf(position.x)
 	if in_fair and horizontal_range >= WALL_DISTANCE and Vector2(before.x, before.z).length() < WALL_DISTANCE:

@@ -104,6 +104,17 @@ jobs:
               for field,tolerance in dict(kmh=0.001,rpm=0,bx=0.0001,by=0.0001,ms=0.001,x=0.0001,y=0.0001).items():
                   assert abs(pn[k][field]-pw[k][field])<=tolerance,(k,field,pn[k],pw[k])
           print('WEB_PITCH_REFERENCE_PARITY PASS',len(pn))
+          def live(p):
+              rows=[json.loads(x.split('LIVE_PITCH ',1)[1]) for x in open(p) if x.startswith('LIVE_PITCH ')]
+              assert len(rows)==252 and len({r['id'] for r in rows})==252
+              return {r['id']:r for r in rows}
+          ln,lw=live('/tmp/native-physics.log'),live('/tmp/web-physics.log')
+          assert ln.keys()==lw.keys()
+          for k in ln:
+              for field,tolerance in dict(kmh=0.001,rpm=0,ms=0.001,x=0.0001,y=0.0001,z=0.0001,elapsed=0.00001).items():
+                  assert abs(ln[k][field]-lw[k][field])<=tolerance,(k,field,ln[k],lw[k])
+              assert ln[k]['crossed']==lw[k]['crossed'],(k,ln[k],lw[k])
+          print('WEB_LIVE_PITCH_PARITY PASS',len(ln))
           a,b=read('/tmp/native-physics.log'),read('/tmp/web-physics.log')
           assert a.keys()==b.keys()
           for k in a:

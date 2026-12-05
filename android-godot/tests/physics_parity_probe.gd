@@ -10,6 +10,24 @@ func _initialize() -> void:
 				var point := WebPitch.point(id,u,Vector2(0.4,-0.3),release,Vector2(spec["bx"],spec["by"]))
 				print("PITCH_PARITY ",JSON.stringify({"id":"%s:%s:%.2f" % [id,"L" if lefty else "R",u],"kmh":spec["kmh"],"rpm":spec["rpm"],"bx":spec["bx"],"by":spec["by"],"ms":WebPitch.duration_ms(spec["kmh"]),"x":point.x,"y":point.y}))
 
+	# Drive actual BallSim steps at all six progress samples.
+	for id in WebPitch.TYPES:
+		for lefty in [false,true]:
+			var ball := Sim.new()
+			var rx := (1.0 if lefty else -1.0)*0.76/0.68
+			var origin := Vector3(rx*Sim.ZONE_HALF_WIDTH,Sim.ZONE_CENTER_Y,16.7)
+			var target := Vector2(0.4*Sim.ZONE_HALF_WIDTH,Sim.ZONE_CENTER_Y+0.3*Sim.ZONE_HALF_HEIGHT)
+			ball.start_pitch(id.to_upper(),target,origin,1.0,0.0,1.0,lefty)
+			for u in [0.0,0.25,0.5,0.75,1.0,1.24]:
+				var end_time := float(u)*ball.pitch_duration
+				while ball.flight_time<end_time-0.000000001 and ball.phase=="pitch":
+					ball.step(minf(Sim.DT,end_time-ball.flight_time))
+				var logical := Sim.logical_pitch_point(Vector2(ball.position.x,ball.position.y))
+				print("LIVE_PITCH ",JSON.stringify({"id":"%s:%s:%.2f" % [id,"L" if lefty else "R",u],"kmh":ball.pitch_kmh,"rpm":ball.pitch_rpm,"ms":ball.pitch_duration*1000.0,"x":logical.x,"y":logical.y,"z":ball.position.z,"elapsed":ball.flight_time,"crossed":ball.crossed_plate}))
+			if not ball.crossed_plate or not ball.last_plate.is_equal_approx(ball.projected_plate()) or ball.phase!="done":
+				push_error("live pitch crossing/forecast/termination: "+id)
+				quit(1)
+				return
 	for spec in [["FAST",148.0],["SLIDER",129.0],["CURVE",108.0]]:
 		var ball := Sim.new()
 		ball.start_pitch(spec[0],Vector2(0.0,0.94),Sim.RELEASE,1.0,spec[1])

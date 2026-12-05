@@ -447,13 +447,13 @@ func update_overlay(live_hit: bool) -> void:
 	overlay.set_timing_guides(ring,sim.position.z,limit,trace,previous_pitch_point,previous_pitch_projected)
 	overlay.update_view(camera,aim,on,power.button_pressed,pitching_view(),ball.position,live_pitch,elapsed/0.8,pending,replay.active,forecast_aim(),pitching_view() or guided,pitch_path,contact_ready)
 
-func begin_delivery(pitch_type: String,target: Vector2,speed_scale: float = 1.0,base_kmh: float = 0.0,break_scale: float = 1.0,lefty: bool = false) -> void:
+func begin_delivery(pitch_type: String,target: Vector2,speed_scale: float = 1.0,base_kmh: float = 0.0,break_scale: float = 1.0,lefty: bool = false, base_ms: float = 900.0) -> void:
 	if is_instance_valid(highlight):
 		highlight.dismiss()
 	var actor := pitcher as Athlete
 	actor.pose("throw", 0.0)
-	sim.start_pitch(pitch_type,target,actor.release_point(),speed_scale,base_kmh,break_scale,lefty)
-	var projected := BallSim.predict_plate(sim.position,sim.velocity,sim.spin,sim.wind)
+	sim.start_pitch(pitch_type,target,actor.release_point(),speed_scale,base_kmh,break_scale,lefty,base_ms)
+	var projected := sim.projected_plate()
 	pitch_destination = Vector2(projected.x,projected.y)
 	ball.position = render_ball_position()
 	pitch_path.clear()

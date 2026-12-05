@@ -1,7 +1,7 @@
 extends RefCounted
 ## Reference pitch model from pinned Web v323 game.js. Logical zone units:
 ## x positive screen-right, y positive downward. Native SI conversion is separate.
-## Not connected to live delivery until trajectory/timing integration is verified.
+## Live delivery uses this same point and duration model via BallSim.
 const TYPES := {
 	"fast": [148, 0, 0, -0.1, 2250],
 	"slider": [129, 13, 0.85, 0.13, 2450],

@@ -49,5 +49,6 @@ for(const id of ["fast","slider","curve","fork","sinker","change","cutter","shoo
  for(const u of [0,.25,.5,.75,1,1.24]){
   const point=NightGame.prototype.pitchAt.call({pitch:{...spec,bx,by,releaseX,releaseY:0,targetX:.4,targetY:-.3}},u);
   console.log('PITCH_PARITY '+JSON.stringify({id:id+':'+hand+':'+u.toFixed(2),kmh:spec.speed,rpm:spec.spinRpm,bx,by,ms,x:point.x,y:point.y}));
+  console.log('LIVE_PITCH '+JSON.stringify({id:id+':'+hand+':'+u.toFixed(2),kmh:spec.speed,rpm:spec.spinRpm,ms,x:point.x,y:point.y,z:16.7*(1-u),elapsed:u*ms/1000,crossed:u>=1}));
  }
 }
