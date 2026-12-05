@@ -34,7 +34,6 @@ var unknown_earned_runs: Array = [{},{}]
 var error_outs: int = 0
 var relief_virtual_offsets: Dictionary = {}
 var virtual_events: Array = []
-var passed_ball_debt: Dictionary = {}
 var virtual_pending_runs: Array = []
 var lineup: Array[int] = [0, 0]
 var hits: Array[int] = [0, 0]
@@ -89,7 +88,6 @@ func current_responsible_pitcher() -> int:
 
 func assign_runner_responsibility(slot: int, earned: bool = true, automatic: bool = false, initial_base: int = 1) -> void:
 	runner_serial += 1
-	passed_ball_debt.erase(str(slot))
 	runner_responsibility[str(slot)] = {"pitcher":current_responsible_pitcher(),"earned":earned,"automatic":automatic,"known":true,"runner_id":runner_serial}
 	virtual_positions[str(runner_serial)] = initial_base if earned else 0
 
@@ -103,16 +101,13 @@ func inherit_force_responsibility(retired_slot: int,replacement: int) -> void:
 			replacement_id = runner_serial
 		runner_responsibility[str(replacement)] = runner_responsibility[key].duplicate(true)
 		runner_responsibility[str(replacement)]["runner_id"] = replacement_id
-		var debt := int(passed_ball_debt.get(key,0))
-		if debt>0:
-			passed_ball_debt[str(replacement)] = debt
+		# The replacement retains its own position; only liability transfers.
 
 func prepare_runner_responsibility() -> void:
 	# Discard retired runners; imported saves may not identify the original pitcher.
 	for key in runner_responsibility.keys():
 		if not int(key) in bases:
 			runner_responsibility.erase(key)
-			passed_ball_debt.erase(key)
 	for slot in bases:
 		if slot>=0 and not runner_responsibility.has(str(slot)):
 			runner_serial += 1
@@ -127,7 +122,7 @@ func prepare_runner_responsibility() -> void:
 		var entry: Dictionary = runner_responsibility[str(slot)]
 		var identity := str(int(entry["runner_id"]))
 		if not virtual_positions.has(identity):
-			virtual_positions[identity] = maxi(1,i+1-int(passed_ball_debt.get(str(slot),0))) if entry["earned"] else 0
+			virtual_positions[identity] = i+1 if entry["earned"] else 0
 
 func add_run(runner_slot: int,actual_outs_at_run: int = -1) -> void:
 	# A walk-off hit (other than HR) stops when the winning run scores.
@@ -141,7 +136,7 @@ func add_run(runner_slot: int,actual_outs_at_run: int = -1) -> void:
 	var key := str(responsible)
 	var virtual_outs := (outs if actual_outs_at_run<0 else actual_outs_at_run)+error_outs-int(relief_virtual_offsets.get(str(responsible),0))
 	var identity := int(responsibility.get("runner_id",-1))
-	var position := int(virtual_positions.get(str(identity),4-int(passed_ball_debt.get(str(runner_slot),0))))
+	var position := int(virtual_positions.get(str(identity),4))
 	var awaiting := bool(responsibility["earned"]) and virtual_outs<3 and position>0 and position<4
 	if bool(responsibility["known"]) and awaiting:
 		virtual_pending_runs.append({"slot":runner_slot,"runner_id":identity,"pitcher":responsible,"remaining":4-position,"origin":position,"event_index":virtual_events.size()})
@@ -149,26 +144,21 @@ func add_run(runner_slot: int,actual_outs_at_run: int = -1) -> void:
 		unknown_earned_runs[1-half][key] = int(unknown_earned_runs[1-half].get(key,0))+1
 	elif bool(responsibility["earned"]) and virtual_outs<3 and position==4:
 		earned_runs[1-half][key] = int(earned_runs[1-half].get(key,0))+1
-	passed_ball_debt.erase(str(runner_slot))
 	runner_responsibility.erase(str(runner_slot))
 
-func reconcile_clean_advance(slot: int,origin: int,destination: int,amount: int) -> void:
-	var key := str(slot)
-	var entry: Dictionary = runner_responsibility.get(key,{})
+func reconcile_clean_advance(slot: int,origin: int,destination: int,_amount: int) -> void:
+	var entry: Dictionary = runner_responsibility.get(str(slot),{})
 	var identity := str(int(entry.get("runner_id",-1)))
-	if not passed_ball_debt.has(key):
-		if virtual_positions.has(identity) and int(virtual_positions[identity])>0:
-			virtual_positions[identity] = destination
+	if not virtual_positions.has(identity):
 		return
-	var virtual_origin := maxi(1,origin-int(passed_ball_debt[key]))
-	var responsibility: Dictionary = runner_responsibility.get(key,{})
-	var pitcher := int(responsibility.get("pitcher",current_responsible_pitcher()))
-	var virtual_destination := replay_virtual_runner(pitcher,virtual_origin,maxi(0,virtual_events.size()-1),-1,int(responsibility.get("runner_id",-1)))
-	var remaining := maxi(0,destination-virtual_destination)
-	if remaining==0:
-		passed_ball_debt.erase(key)
-	else:
-		passed_ball_debt[key] = remaining
+	# Only grant explicit extra advancement when the event started on the real base.
+	if virtual_events.is_empty():
+		return
+	var event: Dictionary = virtual_events.back()
+	var transition: Dictionary = event.get("transitions",{}).get(identity,{})
+	if not transition.is_empty() and int(transition["from"])==origin and int(transition["to"])>0 and virtual_outs_for(int(entry["pitcher"]))<3:
+		virtual_positions[identity] = destination
+		transition["to"] = destination
 
 func append_virtual_event(kind: String,amount: int = 0,force_masks: Dictionary = {},runner_id: int = -1,retired_ids: Array = []) -> void:
 	var views := {}
@@ -185,7 +175,7 @@ func append_virtual_event(kind: String,amount: int = 0,force_masks: Dictionary =
 		if identity<0 or not entry.get("known",false) or not entry.get("earned",false):
 			continue
 		var pitcher := int(entry["pitcher"])
-		var origin := int(virtual_positions.get(str(identity),maxi(1,i+1-int(passed_ball_debt.get(str(slot),0)))))
+		var origin := int(virtual_positions.get(str(identity),i+1))
 		if origin<1 or origin>=4:
 			continue
 		transitions[str(identity)] = virtual_transition(kind,amount,force_masks,pitcher,origin,identity,runner_id,views)
@@ -329,7 +319,7 @@ func virtual_diamond_for(pitcher: int) -> Dictionary:
 		var entry: Dictionary = runner_responsibility.get(str(slot),{})
 		if not entry.get("known",false) or not entry.get("earned",false):
 			continue
-		var v := int(virtual_positions.get(str(int(entry.get("runner_id",-1))),i+1-int(passed_ball_debt.get(str(slot),0))))-1
+		var v := int(virtual_positions.get(str(int(entry.get("runner_id",-1))),i+1))-1
 		if v<0 or v>2 or diamond[v]!=null:
 			conflict = true
 			continue
@@ -355,7 +345,7 @@ func reconcile_virtual_walk() -> void:
 		var entry: Dictionary = runner_responsibility.get(str(slot),{})
 		if not entry.get("known",false) or not entry.get("earned",false):
 			continue
-		var v := int(virtual_positions.get(str(int(entry.get("runner_id",-1))),i+1-int(passed_ball_debt.get(str(slot),0))))-1
+		var v := int(virtual_positions.get(str(int(entry.get("runner_id",-1))),i+1))-1
 		if v<0 or v>2 or occupied_virtual[v]>=0:
 			return
 		occupied_virtual[v] = slot
@@ -385,23 +375,6 @@ func reconcile_virtual_walk() -> void:
 		force_masks[str(pitcher)] = pitcher_mask
 	append_virtual_event("force_award",0,force_masks)
 	settle_virtual_pending()
-	for i in range(3):
-		var slot := occupied_virtual[i]
-		if slot<0 or (mask & (1<<i))==0:
-			continue
-		var actual := bases.find(slot)
-		if actual<0:
-			continue
-		var forced := true
-		for b in range(actual):
-			if bases[b]<0:
-				forced = false
-				break
-		var debt := maxi(0,actual+1+int(forced)-(i+2))
-		if debt==0:
-			passed_ball_debt.erase(str(slot))
-		else:
-			passed_ball_debt[str(slot)] = debt
 
 func walk(clean_award: bool = true) -> void:
 	if clean_award:
@@ -509,7 +482,6 @@ func next_half() -> void:
 	strikes = 0
 	bases = [-1, -1, -1]
 	runner_responsibility.clear()
-	passed_ball_debt.clear()
 	virtual_pending_runs.clear()
 	relief_virtual_offsets.clear()
 	virtual_events.clear()
@@ -605,7 +577,6 @@ func commit_pickoff(result: String) -> bool:
 		prepare_runner_responsibility()
 		var debt_key := str(bases[0])
 		append_virtual_event("pickoff_error",bases[0],{},int(runner_responsibility.get(debt_key,{}).get("runner_id",-1)))
-		passed_ball_debt[debt_key] = mini(3,int(passed_ball_debt.get(debt_key,0))+1)
 		bases[1] = bases[0]
 		bases[0] = -1
 		errors[1-half] += 1
@@ -731,10 +702,6 @@ func apply_uncaught_third_strike(safe: bool,kind: String = "passed_ball") -> boo
 	assign_runner_responsibility(lineup[half],kind=="wild_pitch")
 	if kind=="passed_ball":
 		error_outs += 1
-		for slot in bases:
-			if slot>=0:
-				var key := str(slot)
-				passed_ball_debt[key] = mini(3,int(passed_ball_debt.get(key,0))+1)
 	last_event = "STRIKEOUT"
 	pitches += 1
 	pitcher_pitches[1-half] += 1
@@ -762,20 +729,12 @@ func apply_loose_ball(kind: String) -> bool:
 		if not finished:
 			for i in range(2,0,-1):
 				if original[i]>=0 and bases[i]==original[i] and (i==2 or bases[i+1]<0):
-					if kind=="passed_ball":
-						var key := str(original[i])
-						passed_ball_debt[key] = mini(3,int(passed_ball_debt.get(key,0))+1)
 					advance_after_out(1<<i)
 			# Record a single loose-ball event after the ordinary forced award.
 			record_virtual_loose_ball(kind,6)
 	else:
 		if not apply("BALL"):
 			return false
-		if kind=="passed_ball":
-			for slot in bases:
-				if slot>=0:
-					var key := str(slot)
-					passed_ball_debt[key] = mini(3,int(passed_ball_debt.get(key,0))+1)
 		record_virtual_loose_ball(kind,7)
 		advance_after_out(7)
 	if is_walkoff():
@@ -860,7 +819,7 @@ func apply_live_outs(retirements: Array, destinations: Array, home_times: Array)
 		if players[slot]>=0 and not slot in retired_slots:
 			var entry: Dictionary = runner_responsibility.get(str(players[slot]),{})
 			var identity := str(int(entry.get("runner_id",-1)))
-			if virtual_positions.has(identity) and int(virtual_positions[identity])>0 and not passed_ball_debt.has(str(players[slot])):
+			if virtual_positions.has(identity) and int(virtual_positions[identity])>0 and (slot==0 or int(virtual_positions[identity])==slot):
 				virtual_positions[identity] = int(destinations[slot])
 	for i in range(scoring.size()-1,-1,-1):
 		var before_run := outs-retirements.size()
@@ -933,8 +892,6 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 	var previous_outs := outs
 	if event in ["SINGLE","DOUBLE","TRIPLE","HR"]:
 		advance_virtual_runs(int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"HR":4}[event]))
-	if event=="HR":
-		passed_ball_debt.clear()
 	last_event = event
 	pitches += 1
 	pitcher_pitches[1 - half] += 1
@@ -1010,7 +967,6 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 			if outs<3:
 				var retired_runner := bases[force_base-1]
 				var inherited: Dictionary = runner_responsibility.get(str(retired_runner),{}).duplicate(true)
-				var inherited_debt := int(passed_ball_debt.get(str(retired_runner),0))
 				for i in range(force_base-1,0,-1):
 					bases[i] = bases[i-1]
 				bases[0] = lineup[half]
@@ -1018,8 +974,6 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 				if not inherited.is_empty():
 					inherited["runner_id"] = runner_responsibility[str(lineup[half])]["runner_id"]
 					runner_responsibility[str(lineup[half])] = inherited
-					if inherited_debt>0:
-						passed_ball_debt[str(lineup[half])] = inherited_debt
 			end_pa()
 		"FC_SAFE":
 			assign_runner_responsibility(lineup[half])
@@ -1031,11 +985,6 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 				errors[1 - half] += 1
 				error_outs += 1
 				append_virtual_event("error",error_bases)
-				# Existing runners gained bases on a misplay, not a clean hit.
-				for slot in bases:
-					if slot>=0:
-						var debt_key := str(slot)
-						passed_ball_debt[debt_key] = mini(3,int(passed_ball_debt.get(debt_key,0))+error_bases)
 			else:
 				hits[half] += 1
 			var amount: int = {"SINGLE":1, "DOUBLE":2, "TRIPLE":3, "HR":4, "ERROR":error_bases}[event]
@@ -1144,7 +1093,7 @@ static func normalize_modifiers(raw: Array) -> Array:
 
 func snapshot() -> Dictionary:
 	return {
-		"runner_serial":runner_serial,"virtual_positions":virtual_positions.duplicate(true),"virtual_events":virtual_events.duplicate(true),"relief_virtual_offsets":relief_virtual_offsets.duplicate(true),"virtual_pending_runs":virtual_pending_runs.duplicate(true),"passed_ball_debt":passed_ball_debt.duplicate(true),"runner_responsibility":runner_responsibility.duplicate(true),"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
+		"runner_serial":runner_serial,"virtual_positions":virtual_positions.duplicate(true),"virtual_events":virtual_events.duplicate(true),"relief_virtual_offsets":relief_virtual_offsets.duplicate(true),"virtual_pending_runs":virtual_pending_runs.duplicate(true),"runner_responsibility":runner_responsibility.duplicate(true),"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
 		"version": 1, "match_id":match_id, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true),"review_history":review_history.duplicate(true),"pending_review":pending_review.duplicate(true),"base_review_history":base_review_history.duplicate(true),"pending_base_review":pending_base_review.duplicate(true),"base_challenges_left":base_challenges_left.duplicate(),"umpire_profile":umpire_profile, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
 		"inning": inning, "half": half, "balls": balls, "strikes": strikes,
 		"outs": outs, "bases": bases.duplicate(), "scores": scores.duplicate(),
@@ -1456,7 +1405,6 @@ func restore(data: Dictionary) -> bool:
 	virtual_events = saved_events.duplicate(true)
 	relief_virtual_offsets = saved_offsets.duplicate(true)
 	virtual_pending_runs = saved_virtual.duplicate(true)
-	passed_ball_debt = saved_debt.duplicate(true)
 	runner_responsibility = saved_responsibility.duplicate(true)
 	earned_runs = normalize_modifiers(saved_er)
 	unknown_earned_runs = normalize_modifiers(saved_unknown)
@@ -1465,6 +1413,18 @@ func restore(data: Dictionary) -> bool:
 		for side in range(2):
 			for id in pitching_book[side]:
 				unknown_earned_runs[side][id] = int(pitching_book[side][id]["r"])
+	# Migrate legacy debt only at load time; never overwrite a stored direct position.
+	for i in range(3):
+		var slot := bases[i]
+		if slot<0 or not runner_responsibility.has(str(slot)):
+			continue
+		var entry: Dictionary = runner_responsibility[str(slot)]
+		if not entry.has("runner_id"):
+			runner_serial += 1
+			entry["runner_id"] = runner_serial
+		var identity := str(int(entry["runner_id"]))
+		if not virtual_positions.has(identity):
+			virtual_positions[identity] = maxi(1,i+1-int(saved_debt.get(str(slot),0))) if entry["earned"] else 0
 	prepare_runner_responsibility()
 	return true
 

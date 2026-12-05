@@ -113,3 +113,6 @@ Persist direct virtual positions by runner identity; record terminal retirement 
 
 ## v0.22.57
 v0.22.56 #47554185110 failed three earned-run reconstruction regressions. Seed virtual positions at entry, preserve passed-ball virtual origin, use direct positions in scoring and pending classification and reconstructed diamonds, record steal before removing actual origin. Add direct passed-ball reconstruction test. Legacy debt still used for compatibility and selected advancement paths; gate remains open pending CI.
+
+## v0.22.58
+Remove live passed_ball_debt storage and writes; migrate legacy save debt at restore only. Use direct positions and recorded transitions for clean advancement and live compound scoring. Add legacy conversion regression. Release gate pending CI and remaining edge-case audit.
