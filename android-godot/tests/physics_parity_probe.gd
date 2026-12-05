@@ -31,4 +31,18 @@ func _initialize() -> void:
 	field.defender_arms[1] = 32.0
 	field.begin_throw(Vector3(0,0.95,0),1)
 	print("PHYSICS ",JSON.stringify({"id":"throw_20","seconds":field.throw_duration+0.23}))
+	# Controlled stationary interception: prescribed approach at 6 m/s, height 1.5m.
+	var catch_time := -1.0
+	for frame in range(241):
+		var t := frame*Sim.DT
+		if field.ordinary_air_catch(1.5,maxf(0.0,10.0-6.0*t),1.0):
+			catch_time = t
+			break
+	print("PHYSICS ",JSON.stringify({"id":"catch_approach","seconds":catch_time}))
+	var pad = preload("res://ui/aim_pad.gd").new()
+	pad.size = Vector2(400,240)
+	pad.set_pitching(true)
+	pad.update_aim(pad.grid_rect().position+pad.grid_rect().size*Vector2(0.75,0.25))
+	print("PHYSICS ",JSON.stringify({"id":"aim_normalized","x":pad.aim.x/0.55,"y":(1.03-pad.aim.y)/0.60}))
+	pad.free()
 	quit(0)

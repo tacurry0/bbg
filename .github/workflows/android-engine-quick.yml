@@ -87,12 +87,16 @@ jobs:
           import json,math
           def read(p):
               rows=[json.loads(x.split('PHYSICS ',1)[1]) for x in open(p) if x.startswith('PHYSICS ')]
-              assert len(rows)==12
+              assert len(rows)==14
               return {r['id']:r for r in rows}
           a,b=read('/tmp/native-physics.log'),read('/tmp/web-physics.log')
           assert a.keys()==b.keys()
           for k in a:
-              field='seconds' if k.startswith(('run_','throw_')) else ('metres' if k.startswith('carry_') else ('horizontal' if k=='bounce' else ('speed' if k=='roll' else 'kmh')))
+              if k=='aim_normalized':
+                  assert abs(a[k]['x']-b[k]['x'])<0.001 and abs(a[k]['y']-b[k]['y'])<0.001
+                  print('AIM_NORMALIZED_PASS',a[k],b[k])
+                  continue
+              field='seconds' if k.startswith(('run_','throw_','catch_')) else ('metres' if k.startswith('carry_') else ('horizontal' if k=='bounce' else ('speed' if k=='roll' else 'kmh')))
               assert math.isfinite(a[k][field]) and math.isfinite(b[k][field])
               delta=abs(a[k][field]-b[k][field])
               limit=max(2.0,0.03*abs(b[k][field])) if field=='metres' else 0.5

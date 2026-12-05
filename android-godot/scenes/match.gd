@@ -1094,7 +1094,7 @@ func finish_pitch(event: String) -> void:
 		destinations.clear()
 	var applied := false
 	if not loose_kind.is_empty():
-		applied = state.apply_uncaught_third_strike(loose_uncaught_safe) if resolved=="STRIKE" else state.apply_loose_ball(loose_kind)
+		applied = state.apply_uncaught_third_strike(loose_uncaught_safe,loose_kind) if resolved=="STRIKE" else state.apply_loose_ball(loose_kind)
 	elif field.mixed_relay:
 		applied = state.apply_live_outs(field.out_timeline,field.live_out_destinations(),field.live_home_times())
 	else:

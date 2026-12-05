@@ -418,7 +418,7 @@ func apply_intentional_walk() -> bool:
 func can_uncaught_third_strike() -> bool:
 	return not finished and strikes==2 and (bases[0]<0 or outs==2)
 
-func apply_uncaught_third_strike(safe: bool) -> bool:
+func apply_uncaught_third_strike(safe: bool,kind: String = "passed_ball") -> bool:
 	if not can_uncaught_third_strike():
 		return false
 	if not safe:
@@ -429,7 +429,13 @@ func apply_uncaught_third_strike(safe: bool) -> bool:
 	last_batter_id = batter_id(half,last_batter)
 	last_pitcher_id = pitcher_id(1-half,pitcher_slots[1-half])
 	prepare_runner_responsibility()
-	assign_runner_responsibility(lineup[half],false)
+	assign_runner_responsibility(lineup[half],kind=="wild_pitch")
+	if kind=="passed_ball":
+		error_outs += 1
+		for slot in bases:
+			if slot>=0:
+				var key := str(slot)
+				passed_ball_debt[key] = mini(3,int(passed_ball_debt.get(key,0))+1)
 	last_event = "STRIKEOUT"
 	pitches += 1
 	pitcher_pitches[1-half] += 1

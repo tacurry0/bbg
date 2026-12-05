@@ -507,6 +507,9 @@ func request_return() -> bool:
 	returning = true
 	return true
 
+static func ordinary_air_catch(height: float,gap: float,reach: float) -> bool:
+	return height>=0.07 and height<=2.12 and gap<=1.05*reach
+
 func batter_eta(base: int) -> float:
 	if not manual_running or base==1:
 		return 0.22+27.44*float(base)/runner_speed
@@ -830,7 +833,7 @@ func update(ball: BallSim, dt: float) -> String:
 	var ground := Vector3(ball.position.x, 0, ball.position.z)
 	var gap := positions[target].distance_to(ground)
 	var fair: bool = ground.z >= absf(ground.x) or recovery_count>0
-	if fair and not ball.landed and ball.velocity.y < 0 and ball.position.y >= 0.07 and ball.position.y <= 2.12 and gap <= 1.05*defender_reach[target]:
+	if fair and not ball.landed and ball.velocity.y < 0 and ordinary_air_catch(ball.position.y,gap,defender_reach[target]):
 		if should_drop_fly(target,ball.velocity.length(),gap):
 			begin_recovery(ball,target,true)
 			return ""

@@ -28,3 +28,15 @@ const speed=runnerSpeed(70);
 console.log('PHYSICS '+JSON.stringify({id:'run_first',seconds:27.44/speed}));
 console.log('PHYSICS '+JSON.stringify({id:'run_existing',seconds:27.44/speed}));
 console.log('PHYSICS '+JSON.stringify({id:'throw_20',seconds:20/32+0.18}));
+
+// Compare the actual ordinary catch predicate with the same prescribed approach.
+// This isolates catch reach; it does not measure chase AI or animation latency.
+const catchProbe=new Function(source.slice(source.indexOf('const catchReach='),source.indexOf('function catchType('))+source.slice(source.indexOf('function catchType('),source.indexOf('function catchType(')+source.slice(source.indexOf('function catchType(')).indexOf('\n}')+2)+'\nreturn catchType;')();
+let catchSeconds=-1;
+for(let frame=0;frame<=240;frame++){const t=frame/120;if(catchProbe({reach:1,catchReach:1},{z:1.5},Math.max(0,10-6*t),false)){catchSeconds=t;break;}}
+console.log('PHYSICS '+JSON.stringify({id:'catch_approach',seconds:catchSeconds}));
+// Web engine cursor setter, normalized logical range. Not a browser pointer test.
+const setter=source.match(/setCursor\(x,y\)\{[^\n]+\}/)[0];
+const cursor=new Function('clamp','return ({'+setter+'}).setCursor;')((x,a,b)=>Math.max(a,Math.min(x,b)));
+const ctx={};cursor.call(ctx,0.775,-0.775);
+console.log('PHYSICS '+JSON.stringify({id:'aim_normalized',x:ctx.cursor.x/1.55,y:ctx.cursor.y/1.55}));
