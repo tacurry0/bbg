@@ -17,4 +17,8 @@ func _initialize() -> void:
 		var lift := Sim.flight_lift(float(launch))
 		var carry := Sim.estimate_web_carry(Vector3(0,1,0),Vector3(0,sin(angle)*lift,cos(angle))*44.0,Vector3.ZERO,lift,Sim.flight_rate(float(launch)),2200.0,0.0,Vector3.RIGHT)
 		print("PHYSICS ",JSON.stringify({"id":"carry_"+str(launch),"metres":carry,"exit_kmh":158.4,"launch":launch}))
+	var bounce := Sim.bounce_velocity(Vector3(0,-8,20),true,2200,0)
+	print("PHYSICS ",JSON.stringify({"id":"bounce","horizontal":bounce.z,"vertical":bounce.y}))
+	var speed := Sim.ground_speed(20.0,30.0,Sim.DT)
+	print("PHYSICS ",JSON.stringify({"id":"roll","speed":speed}))
 	quit(0)

@@ -589,9 +589,9 @@ func run() -> void:
 	aim_test.size = Vector2(400,240)
 	for pitching_mode in [false,true]:
 		aim_test.set_pitching(pitching_mode)
-		var target := Vector2(0.216,1.38)
-		aim_test.update_aim(aim_test.plot(target,aim_test.grid_rect()))
-		check(aim_test.aim.distance_to(target)<0.0001,"aim input/display inverse")
+		var aim_probe_target := Vector2(0.216,1.38)
+		aim_test.update_aim(aim_test.plot(aim_probe_target,aim_test.grid_rect()))
+		check(aim_test.aim.distance_to(aim_probe_target)<0.0001,"aim input/display inverse")
 	aim_test.free()
 	game.free()
 	Graphics.override_options.clear()

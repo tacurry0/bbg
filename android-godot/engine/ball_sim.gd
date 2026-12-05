@@ -67,6 +67,22 @@ func configure_hit_flight(angle: float,direction: float,quality: float) -> void:
 	hit_axis = Vector3(cos(direction),0,-sin(direction))
 	velocity.y *= hit_lift
 
+# Web v323 neutral dry surface: infield and outfield have distinct drag.
+static func ground_speed(speed: float,range_m: float,dt: float) -> float:
+	var outer := range_m>54.0
+	return maxf(0.0,speed-((1.65 if outer else 2.2)+(0.52 if outer else 0.65)*speed)*dt)
+
+static func bounce_velocity(v: Vector3,first: bool,back: float,side: float) -> Vector3:
+	var vertical := absf(v.y)
+	var speed := Vector2(v.x,v.z).length()
+	var steep := vertical/maxf(0.001,sqrt(speed*speed+vertical*vertical))
+	var spin_ratio := clampf(Vector2(back,side).length()/3600.0,0.0,1.0)
+	var loss := clampf((0.91 if first else 0.94)-(0.30 if first else 0.17)*steep-0.045*spin_ratio,0.53,0.96)
+	var turn := clampf(side/2200.0,-1.0,1.0)*minf(0.045,vertical*0.003)
+	var flat := Vector2(v.x,v.z).rotated(turn)*loss
+	var up := vertical*0.37
+	return Vector3(flat.x,up if up>=1.5 else 0.0,flat.y)
+
 static func predict_plate(start: Vector3, initial: Vector3, angular: Vector3, breeze: Vector3) -> Vector3:
 	var p := start
 	var v := initial
@@ -179,15 +195,26 @@ func step(dt: float = DT) -> void:
 	if phase=="hit" and not landed:
 		integration_dt *= hit_rate
 		velocity += hit_acceleration(velocity,wind,hit_lift,hit_back_rpm,hit_side_rpm,hit_axis)*integration_dt
+	elif phase=="hit" and not rolling:
+		var drag := exp(-0.35*dt)
+		velocity.x *= drag
+		velocity.z *= drag
+		velocity.y -= GRAVITY*dt
 	elif not rolling:
 		velocity += acceleration(velocity, spin, wind) * dt
 	else:
 		# Ground rolling resistance; no continuous wind acceleration on ground.
 		velocity.y = 0.0
 		var horizontal := Vector2(velocity.x, velocity.z)
-		horizontal = horizontal.move_toward(Vector2.ZERO, 5.2 * dt)
-		velocity.x = horizontal.x
-		velocity.z = horizontal.y
+		var old_speed := horizontal.length()
+		var next_speed := ground_speed(old_speed,Vector2(position.x,position.z).length(),dt)
+		if next_speed<=0.6:
+			velocity = Vector3.ZERO
+		else:
+			position += Vector3(horizontal.x,0,horizontal.y).normalized()*(old_speed-next_speed)*0.5*dt
+			horizontal = horizontal.normalized()*next_speed
+			velocity.x = horizontal.x
+			velocity.z = horizontal.y
 	position += velocity * integration_dt
 	if phase == "pitch":
 		if not crossed_plate and before.z > 0.0 and position.z <= 0.0:
@@ -211,6 +238,7 @@ func step(dt: float = DT) -> void:
 		bounced_wall = true
 	if position.y <= RADIUS and not rolling:
 		position.y = RADIUS
+		var first_bounce := not landed
 		if not landed:
 			distance = horizontal_range
 			landed = true
@@ -218,11 +246,9 @@ func step(dt: float = DT) -> void:
 			if not in_fair:
 				phase = "done"
 				return
-		velocity.y = absf(velocity.y) * 0.35
-		velocity.x *= 0.76
-		velocity.z *= 0.76
-		if velocity.y < 0.75:
-			velocity.y = 0.0
+		velocity = bounce_velocity(velocity,first_bounce,hit_back_rpm,hit_side_rpm)
+		hit_side_rpm *= 0.55
+		hit_back_rpm *= 0.60
 	if rolling:
 		position.y = RADIUS
 	if flight_time > 15.0 or (landed and velocity.length() < 0.6):
