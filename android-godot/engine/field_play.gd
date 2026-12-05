@@ -166,6 +166,28 @@ func command_existing_runner(slot: int,destination: int) -> bool:
 	base_targets[i] = destination
 	return true
 
+func command_group(slots: Array[int], advance: bool) -> int:
+	if not manual_running or possession or tag_attempt or not outcome.is_empty():
+		return 0
+	var ordered := slots.duplicate()
+	ordered.sort()
+	if advance:
+		ordered.reverse()
+	var changed := 0
+	for slot in ordered:
+		if slot==0:
+			var destination := floori(runner_progress+0.001)+1 if advance else floori(runner_progress)
+			if advance and set_run_limit(destination):
+				changed += 1
+			elif not advance and request_return():
+				changed += 1
+		elif slot>=1 and slot<=3 and occupied[slot-1]>=0:
+			var progress := base_progress[slot-1]
+			var destination := floori(progress+0.001)+1 if advance else ceili(progress-0.001)-1
+			if command_existing_runner(slot,destination):
+				changed += 1
+	return changed
+
 func completed_runner_destinations(batter_base: int) -> Array[int]:
 	# Allocate leading runners first; forced minimum and unique bags are mandatory.
 	var result: Array[int] = [-1,-1,-1]
@@ -312,7 +334,16 @@ func update(ball: BallSim, dt: float) -> String:
 						if occupied[j]>=0 and base_progress[j]<4.0:
 							destination = minf(destination,base_progress[j]-0.04)
 							break
-				base_progress[i] = move_toward(base_progress[i],maxf(float(i+1),destination),base_speeds[i]*dt/27.44)
+				# A returning lead runner must not pass the runner behind him.
+				var lower := float(i+1)
+				if manual_running:
+					lower = maxf(lower,runner_progress+0.04)
+					for j in range(i-1,-1,-1):
+						if occupied[j]>=0:
+							lower = maxf(lower,base_progress[j]+0.04)
+							break
+					lower = minf(lower,base_progress[i])
+				base_progress[i] = move_toward(base_progress[i],maxf(lower,destination),base_speeds[i]*dt/27.44)
 		if manual_running:
 			for i in range(3):
 				if occupied[i]>=0 and base_progress[i]<4.0:
@@ -344,7 +375,7 @@ func update(ball: BallSim, dt: float) -> String:
 				outcome = "DOUBLE_PLAY" if covered and arrival+0.04<first_time else "FORCE_OUT"
 				return outcome
 			if selected_throw>0:
-				var forced_out := covered and arrival+0.04<runner_times[selected_throw-1]
+				var forced_out := covered and (base_progress[selected_throw-1]<float(selected_throw+1)-0.001 if manual_running else arrival+0.04<runner_times[selected_throw-1])
 				if forced_out and selected_throw==1 and outs_before<2 and receiver>=0:
 					var next_actor := receiver
 					var next_receiver := pick_receiver(FIRST,next_actor)

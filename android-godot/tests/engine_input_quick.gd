@@ -183,6 +183,17 @@ func run() -> void:
 	var held := State.new(3,3)
 	held.bases = [-1,-1,2]
 	check(held.apply("SINGLE",false,-1,0,[-1,-1,3]) and held.scores[0]==0 and held.bases[2]==2,"manual hold prevents automatic score")
+	game.field.reset()
+	game.field.configure_tactics(0,[1,2,-1],[7.3,7.3,7.3],true,-1)
+	game.field.base_progress = [2.2,2.4,3.0]
+	game.field.base_targets = [3,2,4]
+	game.sim.landed = true
+	game.field.update(game.sim,0.1)
+	check(game.field.base_progress[1]>=game.field.base_progress[0]+0.039,"returning lead runner cannot cross trailing runner")
+	game.field.reset()
+	game.field.configure_tactics(0,[-1,2,3],[7.3,7.3,7.3],true,-1)
+	var selection: Array[int] = [0,2,3]
+	check(game.field.command_group(selection,true)==3 and game.field.base_targets[1]==3 and game.field.base_targets[2]==4,"group advance sends adjacent commands")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

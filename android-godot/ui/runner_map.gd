@@ -1,6 +1,7 @@
 extends Control
 ## Live diamond with stable origin slots for independent commands.
 signal runner_command(slot: int,destination: int)
+signal selection_changed
 var slots: Array[int] = []
 var selected_slots: Array[int] = []
 var gesture_slot := -1
@@ -121,6 +122,7 @@ func _gui_input(event: InputEvent) -> void:
 					selected_slots.erase(gesture_slot)
 				else:
 					selected_slots.append(gesture_slot)
+				selection_changed.emit()
 			else:
 				var destination := swipe_destination(start_progress,delta)
 				if destination>=1:

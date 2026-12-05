@@ -68,6 +68,8 @@ var throw_choice: int = -1
 var defense_base_buttons: Array[Button] = []
 const RunnerMap = preload("res://ui/runner_map.gd")
 var runner_map: RunnerMap
+var group_advance: Button
+var group_return: Button
 const PlayerDetail = preload("res://ui/player_detail.gd")
 var detail_panel: PlayerDetail
 var tag_button: Button
@@ -309,6 +311,11 @@ func build_tactics() -> void:
 	runner_map.hide()
 	runner_map.runner_command.connect(command_map_runner)
 	block_controls.append(runner_map)
+	group_advance = tactical_button("選択進塁",Vector2(0.5,1),Rect2(-85,-432,82,48),command_selected_runners.bind(true))
+	group_return = tactical_button("選択帰塁",Vector2(0.5,1),Rect2(3,-432,82,48),command_selected_runners.bind(false))
+	group_advance.hide()
+	group_return.hide()
+	runner_map.selection_changed.connect(refresh_tactics)
 	# Web diamond orientation: first right, second top, third left, home bottom.
 	var diamond: Array[Vector2] = [Vector2(-70,-110),Vector2(-132,-172),Vector2(-194,-110),Vector2(-132,-48)]
 	for i in range(4):
@@ -374,6 +381,12 @@ func cycle_throw() -> void:
 	elif tactics_idle():
 		# Previous play can still be marked done; next delivery uses this setting.
 		throw_choice = choice
+	refresh_tactics()
+
+func command_selected_runners(advance: bool) -> void:
+	if not batting() or not active_play or paused_play or replay.active or detail_open() or field.tag_attempt:
+		return
+	field.command_group(runner_map.selected_slots,advance)
 	refresh_tactics()
 
 func command_map_runner(slot: int,destination: int) -> void:
@@ -472,6 +485,10 @@ func refresh_tactics() -> void:
 	steal_button.text = "盗塁なし" if steal_origin<0 else ("二盗予約" if steal_origin==0 else "三盗予約")
 	runner_map.visible = open and attack and active_play
 	runner_map.set_interactive(runner_map.visible and field.manual_running and not field.possession and not field.tag_attempt)
+	group_advance.visible = runner_map.interactive
+	group_return.visible = runner_map.interactive
+	group_advance.disabled = runner_map.selected_slots.is_empty()
+	group_return.disabled = runner_map.selected_slots.is_empty()
 	advance_button.visible = open and attack and active_play and field.manual_running
 	hold_button.visible = advance_button.visible
 	advance_button.disabled = field.possession or field.run_limit>=3
