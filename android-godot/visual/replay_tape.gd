@@ -39,6 +39,15 @@ func capture(dt: float, ball: Node3D, cam: Camera3D, actors: Array[Node3D], fina
 	if final_frame:
 		recording = false
 
+func capture_review_boundary(ball: Node3D, cam: Camera3D, actors: Array[Node3D]) -> void:
+	if not recording:
+		return
+	var row := snapshot(ball,cam,actors)
+	if not frames.is_empty() and is_equal_approx(float(frames.back()["t"]),clock):
+		frames[frames.size()-1] = row
+	elif frames.size()<CAP:
+		frames.append(row)
+
 func ready() -> bool:
 	return not recording and frames.size() >= 3
 

@@ -127,6 +127,22 @@ func run() -> void:
 			break
 		game._physics_process(Sim.DT)
 	check(game.state.snapshot()==normal,"2x commits identical score and pitch record")
+	var motion_before: Dictionary = game.state.snapshot()
+	game.stop_cinematic()
+	var original_camera: Transform3D = game.camera.transform
+	var original_fov: float = game.camera.fov
+	game.begin_cinematic(Vector3(12,8,-12),Vector3(0,1,12),1.1)
+	game.tick_cinematic(0.3)
+	game.tick_cinematic(0.3)
+	game.stop_cinematic()
+	check(game.camera.transform.is_equal_approx(original_camera) and is_equal_approx(game.camera.fov,original_fov),"cinematic skip restores camera")
+	check(game.state.snapshot()==motion_before,"cinematic leaves entire match snapshot unchanged")
+	check(game.replay.ready(),"completed play tape ready")
+	game.toggle_replay()
+	check(game.replay.active,"completed play replay starts")
+	game.tick_replay(0.08)
+	game.toggle_replay()
+	check(not game.replay.active and game.state.snapshot()==motion_before,"normal replay skip leaves score and pitch log unchanged")
 	for i in range(3):
 		game.state.apply("OUT")
 	game.half_wait = false
@@ -672,7 +688,22 @@ func run() -> void:
 	var stage344_offered := game.offer_compound_request("OUT")
 	check(stage344_offered and game.abs_panel.visible,"scene compound request panel")
 	if stage344_offered:
+		var pending_snapshot: Dictionary = game.state.snapshot()
+		game.stop_review_clip()
+		game.replay.begin()
+		for sample in range(4):
+			game.replay.capture(0.04,game.ball,game.camera,game.replay_actors(),false)
+		game.begin_review_clip()
+		check(game.review_clip!=null and game.review_clip.active,"pending base review clip starts")
+		game.tick_review_clip(0.08)
+		check(game.state.snapshot()==pending_snapshot,"review playback does not mutate pending match")
+		game.toggle_replay()
+		check(not game.replay.active,"normal replay blocked during review")
 		game.accept_abs_call()
+		check(game.review_clip==null,"review clip cleared on acceptance")
+		var accepted_snapshot: Dictionary = game.state.snapshot()
+		game.accept_abs_call()
+		check(game.state.snapshot()==accepted_snapshot,"review acceptance cannot duplicate scoring")
 		check(game.state.outs==2 and game.state.pitches==3 and game.state.pending_base_review.is_empty(),"scene compound accept commits once")
 	var stage345_view := State.new(3,3)
 	check(stage345_view.apply("ERROR") and stage345_view.apply("OUT") and stage345_view.apply("OUT") and stage345_view.relieve(1),"pitcher diamond setup")

@@ -118,7 +118,7 @@ func begin_review_clip() -> void:
 	stop_cinematic()
 	# Capture the actual last visible state before taking an independent excerpt.
 	if replay.recording:
-		replay.capture(0.0,ball,camera,replay_actors(),false)
+		replay.capture_review_boundary(ball,camera,replay_actors())
 	review_clip = replay.review_excerpt(0.75)
 	if review_clip.start(ball,camera,replay_actors()):
 		review_clip.speed = 0.5

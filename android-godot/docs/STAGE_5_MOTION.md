@@ -22,3 +22,6 @@ Web 4投球・6打撃プリセット、明示フォームと安定ID選択、セ
 
 ### Review excerpt fixture correction
 #47567991136 stopped in form_motion_test.gd: Godot cannot infer saved from dynamically typed tape.frames. Explicit Array annotation, no gameplay or assertion changes. Retry quick before integrated verification and milestone.
+
+## 5-09 integrated regression
+#47568525456 passed after explicit fixture type. Force capture of actual visible boundary even between sample intervals, without ending recording. Extend real match scene quick test: cinematic camera/FOV restoration and full state snapshot equality, completed-play replay skip, pending compound review clip isolation, normal replay blocked during review, acceptance clears clip and repeated acceptance unchanged. CI pending. No version bump; Web motion visual/video comparison remains open.
