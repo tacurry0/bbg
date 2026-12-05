@@ -334,6 +334,20 @@ func step(dt: float = DT) -> void:
 		fair_status = "fair"
 		result = "FAIR BALL"
 		bounced_wall = true
+	# The playable outline also bounds foul-side loose balls at custom venues.
+	# Fair fence adjudication above has priority over this containment.
+	if bool(park_data.get("custom",false)) and not in_fair and Park.boundary_gap(park_data,before)<0.0 and Park.boundary_gap(park_data,position)>=0.0:
+		if fair_status=="pending" and not landed:
+			fair_status = "foul"
+			result = "FOUL"
+			phase = "done"
+			return
+		var angle := atan2(position.x,position.z)
+		var radial := Vector3(sin(angle),0,cos(angle))
+		position = radial*maxf(0.2,Park.boundary_radius(park_data,angle)-0.25)+Vector3.UP*position.y
+		var outward := velocity.dot(radial)
+		if outward>0.0:
+			velocity = (velocity-1.35*outward*radial)*0.78
 	if position.y <= RADIUS and not rolling:
 		position.y = RADIUS
 		var first_bounce := not landed

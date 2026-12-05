@@ -117,5 +117,20 @@ func _initialize() -> void:
 				for tick in range(2):
 					second.step()
 			check(first.position.is_finite() and first.position.is_equal_approx(second.position) and first.phase==second.phase,"fixed-step extreme pitch "+kind)
+	check(defense.special_chance(70,90,1,false,2)>defense.special_chance(70,40,1,false,-2),"player run and condition affect special catch")
+	var boundary: Array = []
+	boundary.resize(361)
+	boundary.fill(40.0)
+	var custom := {"custom":true,"boundary":boundary}
+	check(absf(Park.boundary_radius(custom,PI/2.0)-40.0)<0.001,"custom full outline")
+	var loose := Sim.new()
+	loose.configure_park(custom,false)
+	loose.phase = "hit"
+	loose.landed = true
+	loose.fair_status = "fair"
+	loose.position = Vector3(39.95,Sim.RADIUS,0)
+	loose.velocity = Vector3(20,0,0)
+	loose.step()
+	check(loose.velocity.x<0.0 and Park.boundary_gap(custom,loose.position)<0.0,"custom loose ball boundary reflection")
 	print("NIGHTBALL physics tests: ", "PASS" if failures == 0 else "FAIL")
 	quit(0 if failures == 0 else 1)

@@ -155,6 +155,8 @@ func configure(runner: float, profiles: Array[Dictionary]) -> void:
 		defender_speeds[i] = clampf(speed+(float(profile.get("run",65))-65.0)*0.035,5.4,9.0)
 		defender_arms[i] = clampf(32.0+(float(profile.get("arm",65))-65.0)*0.16,25.0,37.6)
 		defender_skill[i] = clampf(float(profile.get("field",65)),0.0,100.0)
+		defender_run_ratings[i] = clampf(float(profile.get("run",65)),0.0,100.0)
+		defender_conditions[i] = clampf(float(profile.get("gameCondition",profile.get("condition",0))),-2.0,2.0)
 		defender_reach[i] = clampf(1.0+(float(profile.get("field",65))-65.0)*0.005,0.8,1.18)
 
 func configure_tactics(shift: int, bases: Array[int], speeds: Array[float], manual: bool, choice: int, outs: int = 2, tag: int = 0) -> void:
@@ -660,6 +662,8 @@ var catch_action := ""
 var catch_actor := -1
 var special_attempts: Dictionary = {}
 var field_seed: int = 0
+var defender_run_ratings: Array[float] = [65,65,65,65,65,65,65,65]
+var defender_conditions: Array[float] = [0,0,0,0,0,0,0,0]
 
 static func catch_type(height: float,gap: float,reach: float,rating: float,special: bool = true) -> String:
 	var glove := 1.85+reach*0.22
@@ -674,7 +678,7 @@ static func catch_type(height: float,gap: float,reach: float,rating: float,speci
 		return "dive"
 	return ""
 
-static func special_chance(rating: float,run_rating: float,difficulty: float,wet: bool) -> float:
+static func special_chance(rating: float,run_rating: float,difficulty: float,wet: bool,condition: float = 0.0) -> float:
 	var ratings := [0.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0]
 	var chances := [0.02,0.02,0.05,0.10,0.20,0.30,0.45,0.60,0.75,0.82]
 	rating = clampf(rating,0.0,100.0)
@@ -683,14 +687,14 @@ static func special_chance(rating: float,run_rating: float,difficulty: float,wet
 		if rating<=ratings[i]:
 			chance = lerpf(chances[i-1],chances[i],(rating-ratings[i-1])/(ratings[i]-ratings[i-1]))
 			break
-	return clampf(chance*(0.85+0.15*clampf(run_rating/70.0,0.65,1.35))*(0.84 if wet else 1.0)/maxf(0.65,difficulty),0.01,0.86)
+	return clampf(chance*(0.85+0.15*clampf(run_rating/70.0,0.65,1.35))*(1.0+clampf(condition,-2.0,2.0)*0.045)*(0.84 if wet else 1.0)/maxf(0.65,difficulty),0.01,0.86)
 
 func special_attempt(index: int,difficulty: float,wet: bool) -> bool:
 	if special_attempts.has(index):
 		return false
 	var random := RandomNumberGenerator.new()
 	random.seed = field_seed+index*7919+int(elapsed*120.0+0.5)*104729
-	var success := random.randf()<special_chance(defender_skill[index],65.0,difficulty,wet)
+	var success := random.randf()<special_chance(defender_skill[index],defender_run_ratings[index],difficulty,wet,defender_conditions[index])
 	special_attempts[index] = success
 	return success
 

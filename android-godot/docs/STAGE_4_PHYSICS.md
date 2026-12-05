@@ -33,3 +33,6 @@ Previous live pitch CI #47559657740 all success including 252 reference and 252 
 
 ### 4-08 roof type correction
 #47562386406 failed at import/affected regression: GDScript could not infer `taipei` from Dictionary.get Variant comparison in Park.roof. Explicit bool and String conversion; no physics or test threshold changes. Retry engine quick before milestone.
+
+## 4-08 pre-milestone corrections
+#47562777421 passed. Add custom full outline containment for foul-side loose balls, preserve fair fence precedence, use player run and supplied numeric condition in special catch odds, derive deterministic per-match/per-pitch seed, explicitly connect match park/weather (previous practice-only connection). Add boundary and player odds tests. Full generated-venue assets and visual validation remain gated. Quick regression before milestone version bump; no release until gates succeed.

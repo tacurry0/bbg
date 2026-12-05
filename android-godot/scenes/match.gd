@@ -648,6 +648,8 @@ func reset_field() -> void:
 	for i in range(1,8):
 		field_profiles.append(defense[i] if state.roster_mode else {})
 	field.configure(Rosters.run_speed(active_batter),field_profiles)
+	field.field_seed = int(state.match_id.hash())+state.pitches*65537
+	sim.configure_park(stadium.park_data,stadium.effective_weather==2)
 	var speeds: Array[float] = []
 	for i in range(3):
 		speeds.append(Rosters.run_speed(state.batter_profile(state.half,maxi(0,state.bases[i]))))

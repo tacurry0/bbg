@@ -81,3 +81,17 @@ static func inside_foul(data: Dictionary,p: Vector3) -> bool:
 		return true
 	var foul := Vector2(p.x,p.z).length() if absf(p.x)+p.z<0.0 else maxf(0.0,(absf(p.x)-p.z)/sqrt(2.0))
 	return foul<=float(data.get("foul_width",18.0)) and (absf(p.x)+p.z)/sqrt(2.0)<=wall(data,signf(p.x)*PI/4.0)
+
+static func boundary_radius(data: Dictionary,angle: float) -> float:
+	var samples: Array = data.get("boundary",[])
+	if samples.size()==361:
+		var q := clampf(180.0-rad_to_deg(angle),0.0,360.0)
+		var i := mini(359,floori(q))
+		return lerpf(float(samples[i]),float(samples[i+1]),q-i)
+	if absf(angle)<=PI/4.0:
+		return wall(data,angle)
+	var width := float(data.get("foul_width",18.0))
+	return minf(wall(data,signf(angle)*PI/4.0),width*sqrt(2.0)/maxf(0.12,absf(sin(angle))-cos(angle)))
+
+static func boundary_gap(data: Dictionary,p: Vector3) -> float:
+	return Vector2(p.x,p.z).length()-boundary_radius(data,atan2(p.x,p.z))
