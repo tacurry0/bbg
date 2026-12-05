@@ -297,6 +297,18 @@ func run() -> void:
 	var loose := State.new(3,3)
 	loose.bases = [-1,-1,3]
 	check(loose.apply_loose_ball("wild_pitch") and loose.scores[0]==1 and loose.balls==1 and loose.pitches==1,"loose ball advances runner without PA")
+	game.field.reset()
+	game.field.defender_skill[1] = 30.0
+	check(game.field.should_misfield(1,28.0,0.5),"difficult low-skill ground pickup may misfield")
+	game.field.defender_skill[1] = 90.0
+	check(not game.field.should_misfield(1,28.0,0.5),"high skill pickup stays clean")
+	game.sim.velocity = Vector3(0,0,28)
+	game.field.begin_recovery(game.sim,1)
+	check(game.field.recovery_active and game.field.recovery_count==1 and game.sim.phase=="hit" and game.sim.landed and game.sim.velocity.length()<28.0,"misfield releases rolling ball")
+	check(not game.field.should_misfield(1,28.0,0.5),"no repeated misfield on same play")
+	var err := State.new(3,3)
+	err.bases = [-1,-1,2]
+	check(err.apply("ERROR",false,-1,0,[-1,-1,4]) and err.errors[1]==1 and err.hits[0]==0 and err.scores[0]==1,"error advances without hit")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

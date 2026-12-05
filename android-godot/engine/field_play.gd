@@ -13,6 +13,13 @@ const FIRST := Vector3(-19.4, 0, 19.4)
 var runner_speed: float = RUN_SPEED
 var defender_speeds: Array[float] = [7.1,7.1,7.1,7.1,7.1,7.8,7.8,7.8]
 var defender_arms: Array[float] = [32.0,32.0,32.0,32.0,32.0,32.0,32.0,32.0]
+var defender_skill: Array[float] = [65,65,65,65,65,65,65,65]
+var recovery_active := false
+var recovery_count := 0
+var error_candidate := false
+var recovery_actor := -1
+var error_actor := -1
+var recovery_until := 0.0
 var defender_reach: Array[float] = [1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]
 var positions: Array[Vector3] = []
 var target: int = -1
@@ -71,6 +78,12 @@ var self_cover: bool = false
 
 func reset() -> void:
 	positions.assign(STARTS)
+	recovery_active = false
+	recovery_count = 0
+	error_candidate = false
+	recovery_actor = -1
+	error_actor = -1
+	recovery_until = 0.0
 	target = -1
 	elapsed = 0.0
 	possession = false
@@ -131,6 +144,7 @@ func configure(runner: float, profiles: Array[Dictionary]) -> void:
 		var speed := 7.8 if i >= 5 else 7.1
 		defender_speeds[i] = clampf(speed+(float(profile.get("run",65))-65.0)*0.035,5.4,9.0)
 		defender_arms[i] = clampf(32.0+(float(profile.get("arm",65))-65.0)*0.16,25.0,37.6)
+		defender_skill[i] = clampf(float(profile.get("field",65)),0.0,100.0)
 		defender_reach[i] = clampf(1.0+(float(profile.get("field",65))-65.0)*0.005,0.8,1.18)
 
 func configure_tactics(shift: int, bases: Array[int], speeds: Array[float], manual: bool, choice: int, outs: int = 2, tag: int = 0) -> void:
@@ -169,6 +183,29 @@ func set_alignment(shift: int) -> void:
 		5:
 			for i in range(5,8):
 				positions[i].z -= 10.0
+
+func should_misfield(index: int, speed: float, gap: float) -> bool:
+	# Deterministic difficult pickups by low-skill fielders; one attempt per play.
+	if recovery_count>0 or index<0 or index>=defender_skill.size():
+		return false
+	return defender_skill[index]<60.0 and speed>8.0 and speed+gap*8.0>18.0+defender_skill[index]*0.18
+
+func begin_recovery(ball: BallSim, index: int) -> void:
+	recovery_active = true
+	recovery_count += 1
+	error_actor = index
+	recovery_until = elapsed+0.35
+	# Only an ordinary infield grounder with a plausible first-base out is an error candidate.
+	error_candidate = index<5 and elapsed+0.23+positions[index].distance_to(FIRST)/defender_arms[index]+0.25<batter_eta(1)
+	var direction := Vector3(ball.velocity.x,0,ball.velocity.z).normalized()
+	if direction.length_squared()<0.01:
+		direction = Vector3(0,0,1)
+	ball.velocity = direction*clampf(ball.velocity.length()*0.45,3.0,13.0)
+	ball.phase = "hit"
+	ball.landed = true
+	ball.result = ""
+	target = -1
+	predict_timer = 0.0
 
 func adjust_fielder(index: int, delta: Vector2) -> bool:
 	if elapsed>0.0 or possession or index<1 or index>=positions.size():
@@ -631,6 +668,8 @@ func update(ball: BallSim, dt: float) -> String:
 				inside_park = safe_bases==4
 				outcome = ["SINGLE","DOUBLE","TRIPLE","HR"][safe_bases-1]
 				extra_advance = arrival>5.2
+		if error_candidate and outcome in ["SINGLE","FC_SAFE"]:
+			outcome = "ERROR"
 		return outcome
 	if ball.result == "OVER FENCE":
 		outcome = "HR"
@@ -661,6 +700,14 @@ func update(ball: BallSim, dt: float) -> String:
 		holder = target
 		return outcome
 	if fair and (ball.landed or ball.phase == "done") and gap <= 0.95*defender_reach[target] and ball.position.y <= 1.25:
+		if recovery_active and elapsed<recovery_until:
+			return ""
+		if should_misfield(target,ball.velocity.length(),gap):
+			begin_recovery(ball,target)
+			return ""
+		if recovery_active:
+			recovery_actor = target
+			recovery_active = false
 		possession = true
 		holder = target
 		pickup_time = elapsed

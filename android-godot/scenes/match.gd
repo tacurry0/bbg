@@ -830,8 +830,8 @@ func finish_pitch(event: String) -> void:
 			if advance_mask>0:
 				resolved = "SAC"
 	var destinations: Array[int] = []
-	if field.manual_running and resolved in ["SINGLE","DOUBLE","TRIPLE"]:
-		destinations = field.completed_runner_destinations(int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3}[resolved]))
+	if field.manual_running and resolved in ["SINGLE","DOUBLE","TRIPLE","ERROR"]:
+		destinations = field.completed_runner_destinations(int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"ERROR":1}[resolved]))
 	var applied := false
 	if field.mixed_relay:
 		applied = state.apply_live_outs(field.out_timeline,field.live_out_destinations(),field.live_home_times())
@@ -841,7 +841,7 @@ func finish_pitch(event: String) -> void:
 		return
 	var location := Vector2(sim.last_plate.x, sim.last_plate.y) if sim.crossed_plate else planned_plate
 	state.record_pitch({
-		"defense_play":{"throws":field.throw_history.duplicate(),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"tag_mask":field.tag_mask,"batter_out":field.relay_first_out,"runs":state.last_scored,"outs_timeline":field.out_timeline.duplicate(true)},
+		"defense_play":{"throws":field.throw_history.duplicate(),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"tag_mask":field.tag_mask,"batter_out":field.relay_first_out,"runs":state.last_scored,"outs_timeline":field.out_timeline.duplicate(true),"misfield":field.error_actor,"recovery":field.recovery_actor},
 		"inning": inning_before, "balls": balls_before, "strikes": strikes_before, "outs": outs_before,
 		"kind": sim.pitch_name, "kmh": sim.pitch_kmh, "x": location.x, "y": location.y,
 		"projected": not sim.crossed_plate, "swing": did_swing, "exit": sim.exit_kmh,

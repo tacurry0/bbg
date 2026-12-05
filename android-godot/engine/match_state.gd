@@ -342,7 +342,7 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 	if event in ["SF","TAG_DOUBLE"] and (outs>=2 or bases[2]<0):
 		return false
 	if not runner_destinations.is_empty():
-		if not event in ["SINGLE","DOUBLE","TRIPLE"] or not valid_runner_destinations(runner_destinations,int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3}.get(event,0))):
+		if not event in ["SINGLE","DOUBLE","TRIPLE","ERROR"] or not valid_runner_destinations(runner_destinations,int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"ERROR":1}.get(event,0))):
 			return false
 	if relay_mask!=0 or relay_batter_out:
 		if event!="OUT" or relay_mask<1 or relay_mask>7 or tag_slot!=-1 or prior_runs!=0 or not runner_destinations.is_empty():
