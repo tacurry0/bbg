@@ -104,3 +104,6 @@ v0.22.52 #47553265772 success, including physical tag/request regression. Extend
 
 ## v0.22.54
 Introduce monotonic runner IDs, retain identity across save/restore, separate force responsibility transfer from replacement identity, and target steal replay by runner ID including pending-run reconstruction. Remaining full independent event coverage and release gate not certified.
+
+## v0.22.55
+Capture per-identity virtual transitions for active and pending runners, use them in clean advancement and pending earned-run replay, record runner-out and pickoff-error identities. Add transition persistence regression. Debt-based origin reconstruction and compound retirement identity semantics remain incomplete; release gate stays open.
