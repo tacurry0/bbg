@@ -95,3 +95,6 @@ v0.22.49 #47552193835 success. Connect active runner clean-hit advancement debt 
 
 ## v0.22.51
 v0.22.50 #47552415100 success. Record force-award and wild-pitch masks for every entered pitcher, including active-only runner cases; add regression coverage. Full independent runner replay and physical tag/review gate remain open pending further implementation and CI.
+
+## v0.22.52
+Record retirement bag and runner progress at contact; use measured evidence for compound review. Add non-force physical tag and request regression, reconcile active runner sacrifice advances. Full independent replay and release gate not yet certified.

@@ -331,7 +331,8 @@ func record_retirement(slot: int, kind: String) -> void:
 	for row in out_timeline:
 		if int(row["slot"])==slot:
 			return
-	out_timeline.append({"slot":slot,"kind":kind,"time":elapsed})
+	var progress := runner_progress if slot==0 else base_progress[slot-1]
+	out_timeline.append({"slot":slot,"kind":kind,"time":elapsed,"bag":selected_throw+1,"progress":progress})
 
 func finish_tag(slot: int,actor: int) -> String:
 	tag_out_slot = slot

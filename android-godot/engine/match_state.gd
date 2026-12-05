@@ -190,6 +190,9 @@ func settle_virtual_pending() -> void:
 func advance_virtual_sacrifice(mask: int) -> void:
 	append_virtual_event("sacrifice",mask)
 	settle_virtual_pending()
+	for i in range(3):
+		if bases[i]>=0 and (mask & (1<<i))!=0:
+			reconcile_clean_advance(bases[i],i+1,i+2,1)
 
 func record_virtual_loose_ball(kind: String,actual_mask: int) -> void:
 	var masks := {}

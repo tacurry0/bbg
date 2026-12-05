@@ -742,6 +742,46 @@ func run() -> void:
 	var stage351_wild := State.new(3,3)
 	check(stage351_wild.apply("SINGLE") and stage351_wild.apply_loose_ball("wild_pitch"),"active-only wild pitch setup")
 	check(stage351_wild.replay_virtual_runner(0,1,stage351_wild.virtual_events.size()-1)==2,"active-only wild pitch replay")
+	# Drive the real non-force tag branch without injecting a retirement timeline.
+	game.state = State.new(3,3)
+	game.user_side = 0
+	check(game.state.apply("DOUBLE"),"physical tag setup")
+	game.reset_field()
+	game.field.configure_tactics(0,game.state.bases,[7.3,7.3,7.3],true,2,0)
+	game.field.possession = true
+	game.field.selected_throw = 2
+	game.field.runner_progress = 1.0
+	game.field.base_progress = [1.0,2.97,3.0]
+	game.field.base_targets = [2,3,4]
+	game.sim.landed = false
+	game.field.begin_throw(game.field.runner_world(3.0),1)
+	game.field.positions[game.field.receiver] = game.field.runner_world(3.0)
+	var stage352_result := ""
+	for stage352_frame in range(600):
+		stage352_result = game.field.update(game.sim,1.0/120.0)
+		if not stage352_result.is_empty():
+			break
+	check(stage352_result=="OUT" and game.field.out_timeline.size()==1,"physical non-force retirement")
+	if game.field.out_timeline.size()==1:
+		check(game.field.out_timeline[0]["kind"]=="tag" and int(game.field.out_timeline[0]["bag"])==3,"physical tag evidence")
+		game.sim.pitch_name = "FAST"
+		game.sim.pitch_kmh = 145.0
+		game.sim.last_plate = Vector3(0,0.94,0)
+		game.sim.crossed_plate = true
+		game.sim.exit_kmh = 100.0
+		game.sim.launch_angle = 5.0
+		game.sim.distance = 20.0
+		game.did_swing = true
+		for stage352_seed in range(100):
+			game.rng.seed = stage352_seed
+			if game.rng.randf()>=0.25:
+				game.rng.seed = stage352_seed
+				break
+		var stage352_offered := game.offer_compound_request(stage352_result)
+		check(stage352_offered,"physical tag review offered")
+		if stage352_offered:
+			game.request_abs_challenge()
+			check(game.state.outs==1 and game.state.pitches==2 and game.state.pending_base_review.is_empty(),"physical tag review commits once")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

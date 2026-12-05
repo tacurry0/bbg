@@ -1624,13 +1624,15 @@ func live_speed_steps() -> int:
 func offer_compound_request(event: String) -> bool:
 	# Review the final retirement only; earlier recorded retirements remain intact.
 	var timeline: Array = field.out_timeline.duplicate(true)
+	if timeline.is_empty():
+		return false
 	var last: Dictionary = timeline.back()
 	var slot := int(last["slot"])
 	var bag := int(last.get("bag",maxi(1,field.selected_throw+1)))
 	if bag<1 or bag>3 or slot<0 or slot>3:
 		return false
 	var progress := field.runner_progress if slot==0 else field.base_progress[slot-1]
-	var margin := progress-float(bag)
+	var margin := float(last.get("progress",progress))-float(bag)
 	if absf(margin)>0.10 or (last["kind"]=="tag" and slot==0):
 		return false
 	var safe_timeline := timeline.duplicate(true)
