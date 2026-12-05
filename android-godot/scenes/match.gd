@@ -656,7 +656,9 @@ func reset_field() -> void:
 	if not defense_shift in Tactics.available_alignments(state.bases,state.outs):
 		defense_shift = 0
 	field.position_limit = func(candidate: Vector3) -> bool: return stadium.accepts_fielder_position(candidate)
-	field.configure_tactics(0 if batting() else defense_shift,state.bases,speeds,batting() and manual_run,-1 if batting() or auto_defense else throw_choice,state.outs,tag_mode if batting() else 0)
+	var alignment := Intelligence.alignment(state.bases,state.outs,state.inning,state.scheduled_innings,state.scores[1-state.half]-state.scores[state.half],Rosters.power_scale(active_batter),state.difficulty) if batting() else defense_shift
+	field.configure_tactics(alignment,state.bases,speeds,batting() and manual_run,-1 if batting() or auto_defense else throw_choice,state.outs,tag_mode if batting() else 0)
+	field.cpu_tactics_level = state.difficulty if batting() else 0
 	if not batting() and not auto_defense:
 		for index in fielder_offsets.keys():
 			field.adjust_fielder(int(index),fielder_offsets[index])
@@ -732,13 +734,32 @@ func start() -> void:
 	view_prepared = false
 	# CPU uses the same bullpen limits as the player; substitutions are
 	# made only between plate appearances, before a new delivery.
-	if batting() and state.can_relieve(1) and current_fatigue(1) >= 0.62:
-		state.relieve(1)
+	var defense_side := 1-state.half
+	if batting() and state.can_relieve(defense_side):
+		var arm_id := state.pitcher_id(defense_side,state.pitcher_slots[defense_side])
+		var runs := int(state.player_stats(defense_side,arm_id,true)["r"])
+		var book := Intelligence.scouting(state.pitch_log,state.half,state.batter_id(state.half,state.lineup[state.half]))
+		var matchup := Intelligence.weakness(book,"FAST")
+		var pressure := state.bases[1]>=0 or state.bases[2]>=0
+		if Intelligence.should_relieve(current_fatigue(defense_side),runs,matchup,pressure,state.difficulty):
+			state.relieve(defense_side)
 	reset_field()
 	did_swing = false
 	bunt_attempt = false
 	if not batting() or not state.can_steal(steal_origin):
 		steal_origin = -1
+	if not batting():
+		for origin in [1,0]:
+			if not state.can_steal(origin):
+				continue
+			var runner := state.batter_profile(state.half,state.bases[origin])
+			var catch_arm := 65.0
+			if state.roster_mode:
+				catch_arm = float(Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])[0].get("arm",65))
+			var chance := Tactics.steal_probability(Rosters.run_speed(runner),catch_arm,0.48,origin)
+			if Intelligence.should_steal(chance,state.outs,state.scores[state.half]-state.scores[1-state.half],state.inning,state.scheduled_innings,state.difficulty,rng.randf()):
+				steal_origin = origin
+				break
 	hit_direction = 0.0
 	pending = true
 	elapsed = 0.0
@@ -773,7 +794,8 @@ func release_pitch() -> void:
 		if not state.pitch_log.is_empty() and int(state.pitch_log.back()["side"]) == state.half:
 			last_kind = str(state.pitch_log.back()["kind"])
 		var plan := Intelligence.cpu_pitch(rng,state.balls,state.strikes,state.difficulty,tired,last_kind,current_repertoire,Rosters.control_scale(active_pitcher))
-		pitch_type = str(plan["kind"])
+		var book := Intelligence.scouting(state.pitch_log,state.half,state.batter_id(state.half,state.lineup[state.half]))
+		pitch_type = Intelligence.adaptive_kind(rng,book,current_repertoire,str(plan["kind"]),state.difficulty,last_kind,state.balls)
 		target = plan["target"]
 	else:
 		pitch_type = selected_pitch()
@@ -846,7 +868,7 @@ func cancel_steal() -> void:
 	steal_origin = -1
 
 func show_steal_lead() -> void:
-	if steal_origin<0 or not batting() or not state.can_steal(steal_origin):
+	if steal_origin<0 or not state.can_steal(steal_origin):
 		return
 	var progress := clampf((elapsed-0.40)*0.25,0.0,0.10) if pending else clampf(0.10+sim.flight_time*0.26,0.10,0.26)
 	var model := base_models[steal_origin] as Athlete

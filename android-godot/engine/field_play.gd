@@ -33,6 +33,7 @@ var throw_duration: float = 0.0
 var throw_origin := Vector3.ZERO
 var throw_target := FIRST
 var safe_bases: int = 1
+var cpu_tactics_level: int = 0
 var arrival: float = 0.0
 var outcome: String = ""
 var runner_progress: float = 0.0
@@ -516,6 +517,8 @@ func pick_receiver(destination: Vector3, excluded: int) -> int:
 		if i==excluded:
 			continue
 		var eta := positions[i].distance_to(destination)/defender_speeds[i]
+		if cpu_tactics_level>=3:
+			eta += maxf(0.0,28.0-defender_arms[i])*0.012
 		if eta<best:
 			best = eta
 			result = i
@@ -743,7 +746,7 @@ func update(ball: BallSim, dt: float) -> String:
 					safe_bases = clampi(floori(maxf(0.0,arrival-0.22)*runner_speed/27.44),1,run_limit)
 				inside_park = safe_bases==4
 				outcome = ["SINGLE","DOUBLE","TRIPLE","HR"][safe_bases-1]
-				extra_advance = arrival>5.2
+				extra_advance = arrival>(maxf(4.2,runner_times[1]+1.1) if cpu_tactics_level>=3 and occupied[1]>=0 else 5.2)
 		if error_candidate and outcome in ["SINGLE","DOUBLE","TRIPLE","FC_SAFE"]:
 			outcome = "ERROR"
 		return outcome

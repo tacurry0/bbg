@@ -57,3 +57,75 @@ static func cpu_batter(rng: RandomNumberGenerator, estimate: Vector2, strikes: i
 	var swing_chance: float = [0.72, 0.83, 0.92, 0.95, 0.97][level] if in_zone else ([0.28,0.28,0.28,0.18,0.13][level] if strikes == 2 else [0.26, 0.15, 0.08, 0.055, 0.035][level])
 	var timing: float = [0.67, 0.37, 0.19, 0.13, 0.085][level]
 	return {"aim": aim, "swing": rng.randf() < swing_chance, "z": clampf(rng.randfn(0.0, timing), -0.82, 0.95), "power": rng.randf() < (0.22 + float(level)*0.035)*clampf(power,0.80,1.16)}
+
+# Recent 24 pitches for this batting-side/player ID; no knowledge of future input.
+static func scouting(log: Array,side: int,id: int) -> Dictionary:
+	var result := {}
+	var seen := 0
+	for i in range(log.size()-1,-1,-1):
+		var row: Dictionary = log[i]
+		if int(row.get("side",-1))!=side or int(row.get("batter_id",row.get("batter",-1)))!=id:
+			continue
+		var kind := str(row.get("kind",""))
+		if not kind in PITCHES:
+			continue
+		if not result.has(kind):
+			result[kind] = {"n":0,"weak":0,"contact":0}
+		var entry: Dictionary = result[kind]
+		entry["n"] += 1
+		if row.get("swing",false):
+			if row.get("event","") in ["STRIKE","STRIKEOUT"]:
+				entry["weak"] += 1
+			elif row.get("event","") in ["SINGLE","DOUBLE","TRIPLE","HR"]:
+				entry["contact"] += 1
+		seen += 1
+		if seen>=24:
+			break
+	return result
+
+static func weakness(book: Dictionary,kind: String) -> float:
+	var row: Dictionary = book.get(kind,{})
+	return clampf(1.0+(float(row.get("weak",0))*0.8-float(row.get("contact",0))*0.9)/(float(row.get("n",0))+3.0),0.55,1.8)
+
+static func adaptive_kind(rng: RandomNumberGenerator,book: Dictionary,allowed: Array[String],fallback: String,level: int,last: String,balls: int) -> String:
+	if level<3 or book.is_empty() or allowed.is_empty() or balls==3:
+		return fallback
+	var weights: Array[float] = []
+	var total := 0.0
+	for kind in allowed:
+		var weight := pow(weakness(book,kind),2.0 if level==4 else 1.4)*(0.70 if kind==last else 1.0)
+		weights.append(weight)
+		total += weight
+	var draw := rng.randf()*total
+	for i in range(allowed.size()):
+		draw -= weights[i]
+		if draw<=0.0:
+			return allowed[i]
+	return fallback
+
+static func alignment(bases: Array,outs: int,inning: int,length: int,defense_lead: int,power: float,level: int) -> int:
+	if level<2:
+		return 0
+	if bases[2]>=0 and outs<2 and inning>=length-1 and absi(defense_lead)<=1:
+		return 1
+	if bases[0]>=0 and outs<2:
+		return 4
+	if power>=1.10:
+		return 2
+	return 0
+
+static func should_steal(chance: float,outs: int,lead: int,inning: int,length: int,level: int,draw: float) -> bool:
+	if level<2 or outs>=2 or (inning>=length and lead < -1):
+		return false
+	var threshold := 0.72 if level<4 else 0.64
+	return chance>=threshold and draw<clampf((chance-threshold)*1.4+0.10,0.0,0.45)
+
+static func should_relieve(tired: float,runs: int,matchup: float,pressure: bool,level: int) -> bool:
+	var threshold := 0.62 if level<3 else 0.58
+	if level>=3 and pressure:
+		threshold -= 0.10
+	if level>=3 and runs>=3:
+		threshold -= 0.08
+	if level>=3 and matchup<0.8:
+		threshold -= 0.05
+	return tired>=threshold
