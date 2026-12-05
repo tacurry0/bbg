@@ -21,3 +21,10 @@ console.log('PHYSICS '+JSON.stringify({id:'bounce',horizontal:bounce.vy,vertical
 const roll={x:0,y:30,z:0,vx:0,vy:20,vz:0,bounces:1};
 h.moveBattedBall(roll,1/120,0);
 console.log('PHYSICS '+JSON.stringify({id:'roll',speed:roll.vy}));
+
+// Diagnostic fixture: same runner rating, same flat throw distance and arm; no cover wait.
+const runnerSpeed=new Function(source.match(/const RUNNER_SPEED=rating=>[^;]+;/)[0]+'return RUNNER_SPEED;')();
+const speed=runnerSpeed(70);
+console.log('PHYSICS '+JSON.stringify({id:'run_first',seconds:27.44/speed}));
+console.log('PHYSICS '+JSON.stringify({id:'run_existing',seconds:27.44/speed}));
+console.log('PHYSICS '+JSON.stringify({id:'throw_20',seconds:20/32+0.18}));

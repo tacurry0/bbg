@@ -87,16 +87,19 @@ jobs:
           import json,math
           def read(p):
               rows=[json.loads(x.split('PHYSICS ',1)[1]) for x in open(p) if x.startswith('PHYSICS ')]
-              assert len(rows)==9
+              assert len(rows)==12
               return {r['id']:r for r in rows}
           a,b=read('/tmp/native-physics.log'),read('/tmp/web-physics.log')
           assert a.keys()==b.keys()
           for k in a:
-              field='metres' if k.startswith('carry_') else ('horizontal' if k=='bounce' else ('speed' if k=='roll' else 'kmh'))
+              field='seconds' if k.startswith(('run_','throw_')) else ('metres' if k.startswith('carry_') else ('horizontal' if k=='bounce' else ('speed' if k=='roll' else 'kmh')))
               assert math.isfinite(a[k][field]) and math.isfinite(b[k][field])
               delta=abs(a[k][field]-b[k][field])
               limit=max(2.0,0.03*abs(b[k][field])) if field=='metres' else 0.5
               print('PHYSICS_DELTA',k,field,'web',b[k][field],'native',a[k][field],'delta',a[k][field]-b[k][field],'limit',limit)
+              if field=='seconds':
+                  print('FIELD_TIMING_DIAGNOSTIC',k,'delta_seconds',delta)
+                  continue
               assert delta<=limit,(k,delta,limit)
               if k=='bounce': assert abs(a[k]['vertical']-b[k]['vertical'])<=0.1
           PY

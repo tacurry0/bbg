@@ -592,6 +592,24 @@ func run() -> void:
 		var aim_probe_target := Vector2(0.216,1.38)
 		aim_test.update_aim(aim_test.plot(aim_probe_target,aim_test.grid_rect()))
 		check(aim_test.aim.distance_to(aim_probe_target)<0.0001,"aim input/display inverse")
+	# Input lifecycle: actual touch events, not just coordinate conversion.
+	var touch_probe := InputEventScreenTouch.new()
+	touch_probe.index = 0
+	touch_probe.pressed = true
+	touch_probe.position = aim_test.grid_rect().get_center()
+	aim_test._gui_input(touch_probe)
+	check(aim_test.input_active() and aim_test.aim.distance_to(Vector2(0,1.03))<0.001,"touch center input")
+	var drag_probe := InputEventScreenDrag.new()
+	drag_probe.index = 1
+	drag_probe.position = aim_test.grid_rect().end
+	var aim_before_drag: Vector2 = aim_test.aim
+	aim_test._gui_input(drag_probe)
+	check(aim_test.aim==aim_before_drag,"second finger ignored")
+	drag_probe.index = 0
+	aim_test._gui_input(drag_probe)
+	check(aim_test.aim.distance_to(Vector2(0.55,0.43))<0.001,"pitch touch drag edge")
+	aim_test.set_input_enabled(false)
+	check(not aim_test.input_active(),"disable cancels touch")
 	aim_test.free()
 	game.free()
 	Graphics.override_options.clear()

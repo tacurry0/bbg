@@ -53,3 +53,6 @@ v0.22.35 #47539094002 success、6/6ルール一致。12/22/32/42度のWeb飛距�
 
 ## v0.22.37
 v0.22.36 #47540012795 failed: engine_input_quick.gd target重複宣言。物理測定未到達。変数名修正、乾燥標準面のWeb反発・転がりモデルと診断追加。球場別/雨天、捕球送球走塁時間、Webタッチ比較、3-08/09詳細は未完。節目公開ゲートは維持、CI成功前に完了扱いしない。
+
+## v0.22.38
+v0.22.37 #47541260883 success: 6/6 rules, 9/9 physics. Web/native carry 12deg 64.573491/64.573982, 22deg 93.453963/93.453987, 32deg 109.186078/109.185997, 42deg 113.449204/113.449196. Bounce horizontal 15.419971/15.421657, vertical 2.960726/2.960000, roll 19.873333/19.873333. All within gates. New timing diagnostics compare native actual field methods vs Web runner formula and simplified no-cover throw reference, not full live play; no timing pass threshold yet. Native touch event lifecycle regression added. Web renderer/pointer and capture timing remain untested. 3-08 full virtual reconstruction/multiple force attribution and 3-09 compound tag/relay review paths remain open. Milestone release not yet eligible: these items and full regression/render/APK/signature/release remain. No APK this increment.
