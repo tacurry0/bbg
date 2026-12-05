@@ -106,6 +106,21 @@ var steal_cpu_roll := -1.0
 var base_review_clock := 0.0
 var announced_pa: String = ""
 
+var result_motion_left := 0.0
+var result_motion_actor: Athlete
+var result_motion_kind := ""
+func present_result_motion(actor: Athlete,kind: String) -> void:
+	result_motion_actor = actor
+	result_motion_kind = kind
+	result_motion_left = 0.92
+func tick_result_motion(delta: float) -> void:
+	if result_motion_left<=0.0 or not is_instance_valid(result_motion_actor):
+		return
+	result_motion_left = maxf(0.0,result_motion_left-delta)
+	result_motion_actor.pose(result_motion_kind,0.92-result_motion_left)
+	if result_motion_left<=0.0:
+		result_motion_actor.pose("ready",0.0)
+
 func _ready() -> void:
 	var restored = MatchSave.load_match()
 	if restored != null:
@@ -124,6 +139,8 @@ func _ready() -> void:
 	reset_field()
 	refresh()
 	status.text = "再開  /  %s" % VisualTheme.event_text(state.last_event) if state.pitches > 0 else "プレイボール"
+	if state.pitches==0 and not state.finished:
+		highlight.present("INTRO",Clubs.CLUBS[state.clubs[0]][1]+"  VS  "+Clubs.CLUBS[state.clubs[1]][1],"先発  "+str(active_pitcher["name"])+"  /  先頭打者  "+str(active_batter["name"]),BroadcastStyle.LIGHT,1.4)
 	if state.finished:
 		show_final()
 	RenderingServer.set_default_clear_color(Color("#9abdd4"))
@@ -336,6 +353,7 @@ func commit_substitution(slot: int,id: int,kind: String) -> void:
 	status.text = "%s  /  %s" % [str({"PH":"代打","PR":"代走","DEF":"守備交代"}[kind]),state.batter_profile(user_side,slot)["name"]]
 	clubhouse.hide()
 	flash(status.text,true)
+	highlight.present("CHANGE",status.text,"選手交代",BroadcastStyle.LIGHT,1.2)
 	refresh()
 
 func open_result() -> void:
@@ -1156,6 +1174,9 @@ func finish_pitch(event: String) -> void:
 		(pitcher as Athlete).face("happy")
 	flash(call_text,pitch_event in ["HR","DOUBLE","TRIPLE","SINGLE","SAC","SF","DOUBLE_PLAY"] or steal_result=="盗塁成功")
 	if pitch_event=="STRIKEOUT":
+		(batter_model as Athlete).face("sad")
+		present_result_motion(pitcher as Athlete,"celebrate")
+		highlight.present("K","STRIKEOUT",str(active_pitcher["name"]),BroadcastStyle.LIGHT,1.0)
 		audio.cue("strikeout")
 	elif pitch_event in ["SAC","FORCE_OUT","FC_SAFE","DOUBLE_PLAY","SF","TAG_DOUBLE"] or not steal_result.is_empty():
 		audio.cue("tactical")
@@ -1166,6 +1187,7 @@ func finish_pitch(event: String) -> void:
 	if pitch_event=="HR":
 		audio.cue("home_run")
 		stadium.celebrate(1.0)
+		present_result_motion(batter_model as Athlete,"celebrate")
 		highlight.present("HR","HOME RUN  /  %d点" % maxi(1,state.last_scored),"%.1f m  /  打球 %.0f km/h" % [sim.distance,sim.exit_kmh],BroadcastStyle.YELLOW,1.5)
 	elif state.last_scored>0:
 		audio.cue("cheer")
@@ -1188,6 +1210,9 @@ func finish_pitch(event: String) -> void:
 	refresh()
 	if state.finished:
 		show_final()
+		if half_before==1 and state.last_scored>0 and state.scores[1]>state.scores[0]:
+			break_title.text = "サヨナラ  /  "+final_title()
+			stadium.celebrate(1.0)
 
 func called_pitch() -> String:
 	return ABSReview.truth(sim.last_plate,sim.crossed_plate)
@@ -1348,6 +1373,9 @@ func accept_abs_call() -> void:
 
 func show_final() -> void:
 	status.text = final_title()
+	if state.scores[0]!=state.scores[1]:
+		(batter_model as Athlete).face("happy" if state.scores[state.half]>state.scores[1-state.half] else "sad")
+		(pitcher as Athlete).face("happy" if state.scores[1-state.half]>state.scores[state.half] else "sad")
 	role_label.modulate = VisualTheme.PALE
 	role_label.text = "HITS %d–%d  /  ERR %d–%d" % [state.hits[0],state.hits[1],state.errors[0],state.errors[1]]
 	pitch_button.hide()
@@ -1763,6 +1791,7 @@ func _physics_process(delta: float) -> void:
 	if tick_replay(delta):
 		return
 	if state.finished:
+		tick_result_motion(delta)
 		capture_replay(delta, true)
 		return
 	var steps := live_speed_steps()
@@ -1833,6 +1862,10 @@ func _physics_process(delta: float) -> void:
 	if pending or sim.phase=="pitch":
 		show_steal_lead()
 	animate_visuals(play_delta, active_play)
+	if not pending and not pitch_pending and not active_play:
+		tick_result_motion(delta)
+	else:
+		result_motion_left = 0.0
 	capture_replay(play_delta, not pitch_pending and not pending and sim.phase == "done")
 
 func exit_to_menu() -> void:

@@ -675,6 +675,15 @@ func pose(mode: String, t: float) -> void:
 		knee_bend = 0.21
 		left = Vector3(-0.10, 0.41, 0.48)
 		right = Vector3(0.35, 0.05, 0.14)
+	elif mode == "celebrate":
+		var wave := absf(sin(t*9.0))
+		left = Vector3(-0.39,0.68+wave*0.20,0.16)
+		right = Vector3(0.39,0.78+wave*0.24,0.16)
+		torso.position.y += wave*0.07
+		if is_instance_valid(mascot):
+			left.x -= 0.12
+			right.x += 0.12
+		face("happy")
 	elif role == "batter":
 		left_foot = Vector3(-0.27, 0, 0.02)
 		right_foot = Vector3(0.27, 0, -0.08)
@@ -764,7 +773,7 @@ func pose(mode: String, t: float) -> void:
 		var old_rotation := feet[0].rotation
 		feet[0].rotation = Vector3(feet[1].rotation.x,-feet[1].rotation.y,-feet[1].rotation.z)
 		feet[1].rotation = Vector3(old_rotation.x,-old_rotation.y,-old_rotation.z)
-	if role != "batter":
+	if role != "batter" or mode=="celebrate":
 		arm(0, left, Vector3(-0.06, -0.045, -0.025))
 		arm(1, right, Vector3(0.06, -0.045, -0.025))
 	leg(0, left_foot, knee_bend)

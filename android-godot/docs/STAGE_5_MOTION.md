@@ -7,3 +7,6 @@ Web 4投球・6打撃プリセット、明示フォームと安定ID選択、セ
 
 ## 5-03/04 initial running and field motion
 #47565836740 passed. Port Web stable movementStyle cadence/stride/arm/lean/phase and slide choice; use profiles for fielders and runners. Add head-first slide, jump/dive/wall/robbery/stop/bobble pose envelopes and connect actual FieldPlay catch_action/recovery state. No physics or scoring changes. Add pose finite and slide distinction tests. Existing runner roots and throw clocks unchanged. Full catch celebration duration after play resolution, existing-runner slides, exact source throw/pickup variants and motion capture comparisons remain open. CI pending; no APK/version bump.
+
+## 5-05/06/07 initial presentation
+#47566434097 passed. Add nonblocking opening matchup/starting-player banner, substitution banner, strikeout banner and result motion for pitcher/batter, walkoff final label, team-relative final expressions. Celebration pose now reachable by batter and mascot-specific arm extension. Presentation reads committed results only; no score or save changes. Existing crowd/board celebration retained. Full stadium camera intro, complete lineup, firework/flame, LAST, character-specific reactions, replay persistence and special-catch follow-through remain open. Quick regression pending; no version bump/APK.

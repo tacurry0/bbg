@@ -52,5 +52,13 @@ func run() -> void:
 			defender.pose(mode,u)
 			check(defender.hands[0].global_position.is_finite() and defender.feet[0].global_position.is_finite(),"special pose "+mode)
 	defender.free()
+	var celebrant := Athlete.new()
+	root.add_child(celebrant)
+	celebrant.build(Color.BLUE,"batter",18)
+	celebrant.pose("ready",0.0)
+	var grip_before := celebrant.hands[0].position
+	celebrant.pose("celebrate",0.3)
+	check(celebrant.expression=="happy" and celebrant.hands[0].position.distance_to(grip_before)>0.05,"batter celebration distinct from stance")
+	celebrant.free()
 	print("NIGHTBALL form motion: ","FAIL" if failed else "PASS")
 	quit(1 if failed else 0)
