@@ -829,19 +829,29 @@ func finish_pitch(event: String) -> void:
 			advance_mask = field.sacrifice_mask()
 			if advance_mask>0:
 				resolved = "SAC"
+	var loose_kind := ""
+	if resolved=="BALL" and sim.crossed_plate and state.balls<3 and state.bases!=[-1,-1,-1] and steal_origin<0:
+		var catcher_skill := 65.0
+		if state.roster_mode:
+			var defense := Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])
+			catcher_skill = float(defense[0].get("field",65))
+		loose_kind = field.loose_pitch_kind(sim.last_plate,catcher_skill)
+	var error_bases := clampi(field.safe_bases,1,3) if resolved=="ERROR" else 1
 	var destinations: Array[int] = []
 	if field.manual_running and resolved in ["SINGLE","DOUBLE","TRIPLE","ERROR"]:
-		destinations = field.completed_runner_destinations(int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"ERROR":1}[resolved]))
+		destinations = field.completed_runner_destinations(int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"ERROR":error_bases}[resolved]))
 	var applied := false
-	if field.mixed_relay:
+	if not loose_kind.is_empty():
+		applied = state.apply_loose_ball(loose_kind)
+	elif field.mixed_relay:
 		applied = state.apply_live_outs(field.out_timeline,field.live_out_destinations(),field.live_home_times())
 	else:
-		applied = state.apply(resolved,field.extra_advance,field.selected_throw,advance_mask,destinations,field.tag_out_slot,field.runs_before_tag() if field.tag_out_slot>=0 else 0,field.relay_force_mask,field.relay_first_out,field.tag_mask)
+		applied = state.apply(resolved,field.extra_advance,field.selected_throw,advance_mask,destinations,field.tag_out_slot,field.runs_before_tag() if field.tag_out_slot>=0 else 0,field.relay_force_mask,field.relay_first_out,field.tag_mask,error_bases)
 	if not applied:
 		return
 	var location := Vector2(sim.last_plate.x, sim.last_plate.y) if sim.crossed_plate else planned_plate
 	state.record_pitch({
-		"defense_play":{"throws":field.throw_history.duplicate(),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"tag_mask":field.tag_mask,"batter_out":field.relay_first_out,"runs":state.last_scored,"outs_timeline":field.out_timeline.duplicate(true),"misfield":field.error_actor,"recovery":field.recovery_actor},
+		"defense_play":{"throws":field.throw_history.duplicate(),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"tag_mask":field.tag_mask,"batter_out":field.relay_first_out,"runs":state.last_scored,"outs_timeline":field.out_timeline.duplicate(true),"misfield":field.error_actor,"recovery":field.recovery_actor,"overthrow":field.throwing_error_actor,"loose_pitch":loose_kind},
 		"inning": inning_before, "balls": balls_before, "strikes": strikes_before, "outs": outs_before,
 		"kind": sim.pitch_name, "kmh": sim.pitch_kmh, "x": location.x, "y": location.y,
 		"projected": not sim.crossed_plate, "swing": did_swing, "exit": sim.exit_kmh,
@@ -854,6 +864,9 @@ func finish_pitch(event: String) -> void:
 	save_failed = not MatchSave.save(state)
 	status.text = VisualTheme.event_text(pitch_event)
 	var call_text := VisualTheme.event_text(pitch_event)
+	if not loose_kind.is_empty():
+		call_text = "暴投" if loose_kind=="wild_pitch" else "捕逸"
+		status.text += " / "+call_text
 	if not steal_result.is_empty():
 		status.text += " / "+steal_result
 		call_text = steal_result

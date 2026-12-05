@@ -59,11 +59,15 @@ static func normalize(raw: Variant) -> Dictionary:
 		if not whole(detail.get("force_mask"),0,7) or not whole(detail.get("tag_slot"),-1,2) or not detail.get("batter_out") is bool or not whole(detail.get("runs"),0,4):
 			return {}
 		clean["defense_play"] = {"throws":throws,"force_mask":int(detail["force_mask"]),"tag_slot":int(detail["tag_slot"]),"batter_out":bool(detail["batter_out"]),"runs":int(detail["runs"])}
-		for key in ["misfield","recovery"]:
+		for key in ["misfield","recovery","overthrow"]:
 			if detail.has(key):
 				if not whole(detail[key],-1,7):
 					return {}
 				clean["defense_play"][key] = int(detail[key])
+		if detail.has("loose_pitch"):
+			if not detail["loose_pitch"] in ["","wild_pitch","passed_ball"]:
+				return {}
+			clean["defense_play"]["loose_pitch"] = detail["loose_pitch"]
 		if detail.has("tag_mask"):
 			if not whole(detail["tag_mask"],0,7):
 				return {}

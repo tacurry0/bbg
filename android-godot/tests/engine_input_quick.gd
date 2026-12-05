@@ -309,6 +309,22 @@ func run() -> void:
 	var err := State.new(3,3)
 	err.bases = [-1,-1,2]
 	check(err.apply("ERROR",false,-1,0,[-1,-1,4]) and err.errors[1]==1 and err.hits[0]==0 and err.scores[0]==1,"error advances without hit")
+	game.field.reset()
+	game.field.holder = 5
+	game.field.defender_skill[5] = 30.0
+	game.field.defender_arms[5] = 27.0
+	game.field.throw_origin = Vector3(0,1,80)
+	game.field.throw_target = Vector3(-19.4,0,19.4)
+	game.field.possession = true
+	check(game.field.should_overthrow(),"difficult low-skill long throw")
+	game.field.begin_overthrow(game.sim)
+	check(not game.field.possession and game.field.recovery_active and game.field.throwing_error_actor==5 and game.sim.phase=="hit","overthrow returns ball to recovery")
+	check(not game.field.should_overthrow(),"one recovery per play")
+	check(game.field.loose_pitch_kind(Vector3(0.95,1,0),90)=="wild_pitch","extreme pitch classified wild")
+	check(game.field.loose_pitch_kind(Vector3(0.55,1,0),40)=="passed_ball","catchable pitch missed by weak catcher")
+	check(game.field.loose_pitch_kind(Vector3(0.55,1,0),90)=="","strong catcher handles pitch")
+	var extra_error := State.new(3,3)
+	check(extra_error.apply("ERROR",false,-1,0,[],-1,0,0,false,0,2) and extra_error.errors[1]==1 and extra_error.hits[0]==0 and extra_error.bases[1]==0,"two-base error without hit")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

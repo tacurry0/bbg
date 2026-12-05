@@ -330,8 +330,10 @@ func apply_live_outs(retirements: Array, destinations: Array, home_times: Array)
 		next_half()
 	return true
 
-func apply(event: String, extra_on_single: bool = false, force_base: int = -1, advance_mask: int = 0, runner_destinations: Array = [], tag_slot: int = -1, prior_runs: int = 0, relay_mask: int = 0, relay_batter_out: bool = false, tag_mask: int = 0) -> bool:
-	if finished or not VALID.has(event):
+func apply(event: String, extra_on_single: bool = false, force_base: int = -1, advance_mask: int = 0, runner_destinations: Array = [], tag_slot: int = -1, prior_runs: int = 0, relay_mask: int = 0, relay_batter_out: bool = false, tag_mask: int = 0, error_bases: int = 1) -> bool:
+	if finished or not VALID.has(event) or error_bases<1 or error_bases>3:
+		return false
+	if event!="ERROR" and error_bases!=1:
 		return false
 	if event in ["FORCE_OUT","FC_SAFE"] and (force_base<1 or not Tactics.forced(bases,force_base)):
 		return false
@@ -342,7 +344,7 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 	if event in ["SF","TAG_DOUBLE"] and (outs>=2 or bases[2]<0):
 		return false
 	if not runner_destinations.is_empty():
-		if not event in ["SINGLE","DOUBLE","TRIPLE","ERROR"] or not valid_runner_destinations(runner_destinations,int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"ERROR":1}.get(event,0))):
+		if not event in ["SINGLE","DOUBLE","TRIPLE","ERROR"] or not valid_runner_destinations(runner_destinations,int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"ERROR":error_bases}.get(event,0))):
 			return false
 	if relay_mask!=0 or relay_batter_out:
 		if event!="OUT" or relay_mask<1 or relay_mask>7 or tag_slot!=-1 or prior_runs!=0 or not runner_destinations.is_empty():
@@ -456,7 +458,7 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 				errors[1 - half] += 1
 			else:
 				hits[half] += 1
-			var amount: int = {"SINGLE":1, "DOUBLE":2, "TRIPLE":3, "HR":4, "ERROR":1}[event]
+			var amount: int = {"SINGLE":1, "DOUBLE":2, "TRIPLE":3, "HR":4, "ERROR":error_bases}[event]
 			if runner_destinations.is_empty():
 				advance(amount, extra_on_single)
 			else:

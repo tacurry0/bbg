@@ -14,6 +14,7 @@ var runner_speed: float = RUN_SPEED
 var defender_speeds: Array[float] = [7.1,7.1,7.1,7.1,7.1,7.8,7.8,7.8]
 var defender_arms: Array[float] = [32.0,32.0,32.0,32.0,32.0,32.0,32.0,32.0]
 var defender_skill: Array[float] = [65,65,65,65,65,65,65,65]
+var throwing_error_actor := -1
 var recovery_active := false
 var recovery_count := 0
 var error_candidate := false
@@ -78,6 +79,7 @@ var self_cover: bool = false
 
 func reset() -> void:
 	positions.assign(STARTS)
+	throwing_error_actor = -1
 	recovery_active = false
 	recovery_count = 0
 	error_candidate = false
@@ -184,11 +186,48 @@ func set_alignment(shift: int) -> void:
 			for i in range(5,8):
 				positions[i].z -= 10.0
 
+static func loose_pitch_kind(plate: Vector3, catcher_skill: float) -> String:
+	if absf(plate.x)>0.85 or plate.y<0.12 or plate.y>2.15:
+		return "wild_pitch"
+	if catcher_skill<55.0 and (absf(plate.x)>0.48 or plate.y<0.32 or plate.y>1.78):
+		return "passed_ball"
+	return ""
+
 func should_misfield(index: int, speed: float, gap: float) -> bool:
 	# Deterministic difficult pickups by low-skill fielders; one attempt per play.
 	if recovery_count>0 or index<0 or index>=defender_skill.size():
 		return false
 	return defender_skill[index]<60.0 and speed>8.0 and speed+gap*8.0>18.0+defender_skill[index]*0.18
+
+func should_overthrow() -> bool:
+	return recovery_count==0 and holder>=0 and not self_cover and not tag_attempt and relay_stage==0 and rundown_slot<0 and out_timeline.is_empty() and defender_arms[holder]<30.0 and defender_skill[holder]<55.0 and throw_origin.distance_to(throw_target)>35.0
+
+func begin_overthrow(ball: BallSim) -> void:
+	throwing_error_actor = holder
+	# A first-base throw that would beat the runner is a candidate for an error.
+	error_candidate = selected_throw<=0 and safe_bases==1 and (runner_progress<0.999 if manual_running else elapsed+0.04<batter_eta(1))
+	recovery_count += 1
+	recovery_active = true
+	recovery_until = elapsed+0.35
+	var direction := Vector3(throw_target.x,0,throw_target.z)-Vector3(throw_origin.x,0,throw_origin.z)
+	if direction.length_squared()<0.01:
+		direction = Vector3(0,0,1)
+	ball.position = throw_target+Vector3(0,0.04,0)
+	# Keep the loose ball in playable territory until foul-area recovery is implemented.
+	ball.velocity = Vector3(direction.normalized().x*0.4,0,1).normalized()*9.0
+	ball.phase = "hit"
+	ball.landed = true
+	ball.result = ""
+	ball.flight_time = 0.0
+	possession = false
+	holder = -1
+	receiver = -1
+	target = -1
+	throw_time = 0.0
+	queued_throw = -1
+	predict_timer = 0.0
+	if not manual_running:
+		safe_bases = mini(3,safe_bases+1)
 
 func begin_recovery(ball: BallSim, index: int) -> void:
 	recovery_active = true
@@ -597,6 +636,9 @@ func update(ball: BallSim, dt: float) -> String:
 			if not covered and chase_slot<0 and receiver>=0 and throw_time<0.23+throw_duration+1.5:
 				return ""
 			arrival = elapsed
+			if should_overthrow():
+				begin_overthrow(ball)
+				return ""
 			var first_time := batter_eta(1)
 			var batter_out := covered and (runner_progress<0.999 if manual_running else arrival+0.04<first_time)
 			if directed_relay:
@@ -668,7 +710,7 @@ func update(ball: BallSim, dt: float) -> String:
 				inside_park = safe_bases==4
 				outcome = ["SINGLE","DOUBLE","TRIPLE","HR"][safe_bases-1]
 				extra_advance = arrival>5.2
-		if error_candidate and outcome in ["SINGLE","FC_SAFE"]:
+		if error_candidate and outcome in ["SINGLE","DOUBLE","TRIPLE","FC_SAFE"]:
 			outcome = "ERROR"
 		return outcome
 	if ball.result == "OVER FENCE":
@@ -738,4 +780,7 @@ func update(ball: BallSim, dt: float) -> String:
 		var completed := clampi(floori(runner_progress+0.001),1,run_limit) if manual_running else run_limit
 		inside_park = fair and completed==4
 		outcome = ["SINGLE","DOUBLE","TRIPLE","HR"][completed-1] if fair else "FOUL"
+		if error_candidate and outcome in ["SINGLE","DOUBLE","TRIPLE"]:
+			safe_bases = completed
+			outcome = "ERROR"
 	return outcome
