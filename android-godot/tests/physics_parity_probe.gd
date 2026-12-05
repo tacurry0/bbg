@@ -1,0 +1,19 @@
+extends SceneTree
+const Sim = preload("res://engine/ball_sim.gd")
+func _initialize() -> void:
+	for spec in [["FAST",148.0],["SLIDER",129.0],["CURVE",108.0]]:
+		var ball := Sim.new()
+		ball.start_pitch(spec[0],Vector2(0.0,0.94),Sim.RELEASE,1.0,spec[1])
+		var elapsed := 0.0
+		while not ball.crossed_plate and elapsed<2.0:
+			ball.step()
+			elapsed += Sim.DT
+		if not ball.crossed_plate:
+			quit(1)
+			return
+		print("PHYSICS ",JSON.stringify({"id":str(spec[0]).to_lower(),"kmh":ball.pitch_kmh,"plate_x":ball.last_plate.x,"plate_y":ball.last_plate.y,"seconds":elapsed}))
+	var ball := Sim.new()
+	var angle := deg_to_rad(32.0)
+	var carry := Sim.estimate_landing_range(Vector3(0,1,0),Vector3(0,sin(angle),cos(angle))*44.0,Vector3(-2200,0,0)*TAU/60.0,Vector3.ZERO)
+	print("PHYSICS ",JSON.stringify({"id":"carry","metres":carry,"exit_kmh":158.4,"launch":32}))
+	quit(0)

@@ -31,6 +31,7 @@ var earned_runs: Array = [{},{}]
 var unknown_earned_runs: Array = [{},{}]
 var error_outs: int = 0
 var passed_ball_debt: Dictionary = {}
+var virtual_pending_runs: Array = []
 var lineup: Array[int] = [0, 0]
 var hits: Array[int] = [0, 0]
 var errors: Array[int] = [0, 0]
@@ -115,12 +116,28 @@ func add_run(runner_slot: int,actual_outs_at_run: int = -1) -> void:
 	BoxScore.add(pitching_book,1-half,responsible,"r",1,true)
 	var key := str(responsible)
 	var virtual_outs := (outs if actual_outs_at_run<0 else actual_outs_at_run)+error_outs
+	if bool(responsibility["known"]) and bool(responsibility["earned"]) and virtual_outs<3 and int(passed_ball_debt.get(str(runner_slot),0))>0:
+		virtual_pending_runs.append({"pitcher":responsible,"remaining":int(passed_ball_debt[str(runner_slot)])})
 	if not bool(responsibility["known"]) or (bool(responsibility["earned"]) and int(passed_ball_debt.get(str(runner_slot),0))>0 and virtual_outs<3):
 		unknown_earned_runs[1-half][key] = int(unknown_earned_runs[1-half].get(key,0))+1
 	elif bool(responsibility["earned"]) and virtual_outs<3:
 		earned_runs[1-half][key] = int(earned_runs[1-half].get(key,0))+1
 	passed_ball_debt.erase(str(runner_slot))
 	runner_responsibility.erase(str(runner_slot))
+
+func advance_virtual_runs(amount: int) -> void:
+	if outs+error_outs>=3:
+		return
+	for i in range(virtual_pending_runs.size()-1,-1,-1):
+		var row: Dictionary = virtual_pending_runs[i]
+		row["remaining"] = int(row["remaining"])-amount
+		if int(row["remaining"])<=0:
+			var key := str(int(row["pitcher"]))
+			var side := 1-half
+			if int(unknown_earned_runs[side].get(key,0))>0:
+				unknown_earned_runs[side][key] = int(unknown_earned_runs[side][key])-1
+				earned_runs[side][key] = int(earned_runs[side].get(key,0))+1
+			virtual_pending_runs.remove_at(i)
 
 func is_walkoff() -> bool:
 	return half == 1 and inning >= scheduled_innings and scores[1] > scores[0]
@@ -210,6 +227,7 @@ func next_half() -> void:
 	bases = [-1, -1, -1]
 	runner_responsibility.clear()
 	passed_ball_debt.clear()
+	virtual_pending_runs.clear()
 	error_outs = 0
 	if tiebreak and inning>scheduled_innings:
 		bases[1] = posmod(lineup[half]-1,9)
@@ -509,11 +527,17 @@ func apply_live_outs(retirements: Array, destinations: Array, home_times: Array)
 	pitcher_pitches[1-half] += 1
 	prepare_runner_responsibility()
 	assign_runner_responsibility(lineup[half])
-	if not 0 in retired_slots:
-		for row in retirements:
-			var slot := int(row["slot"])
-			if row["kind"]=="force" and slot>0:
-				inherit_force_responsibility(players[slot],lineup[half])
+	var force_slots: Array[int] = []
+	for row in retirements:
+		if row["kind"]=="force" and int(row["slot"])>0:
+			force_slots.append(int(row["slot"]))
+	force_slots.sort()
+	var assigned: Array[int] = []
+	for forced_slot in force_slots:
+		for replacement in range(forced_slot-1,-1,-1):
+			if players[replacement]>=0 and not replacement in retired_slots and not replacement in assigned:
+				inherit_force_responsibility(players[forced_slot],players[replacement])
+				assigned.append(replacement)
 				break
 	outs += retirements.size()
 	bases.assign(bags)
@@ -586,6 +610,8 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 	last_pitcher_id = pitcher_id(1-half,pitcher_slots[1-half])
 	prepare_runner_responsibility()
 	var previous_outs := outs
+	if event in ["SINGLE","DOUBLE","TRIPLE","HR"]:
+		advance_virtual_runs(int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"HR":4}[event]))
 	if event=="HR":
 		passed_ball_debt.clear()
 	last_event = event
@@ -793,7 +819,7 @@ static func normalize_modifiers(raw: Array) -> Array:
 
 func snapshot() -> Dictionary:
 	return {
-		"passed_ball_debt":passed_ball_debt.duplicate(true),"runner_responsibility":runner_responsibility.duplicate(true),"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
+		"virtual_pending_runs":virtual_pending_runs.duplicate(true),"passed_ball_debt":passed_ball_debt.duplicate(true),"runner_responsibility":runner_responsibility.duplicate(true),"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
 		"version": 1, "match_id":match_id, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true),"review_history":review_history.duplicate(true),"pending_review":pending_review.duplicate(true),"base_review_history":base_review_history.duplicate(true),"pending_base_review":pending_base_review.duplicate(true),"base_challenges_left":base_challenges_left.duplicate(),"umpire_profile":umpire_profile, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
 		"inning": inning, "half": half, "balls": balls, "strikes": strikes,
 		"outs": outs, "bases": bases.duplicate(), "scores": scores.duplicate(),
@@ -997,6 +1023,12 @@ func restore(data: Dictionary) -> bool:
 	var saved_er: Variant = data.get("earned_runs",[{},{}])
 	var saved_unknown: Variant = data.get("unknown_earned_runs",[{},{}])
 	var saved_error_outs: Variant = data.get("error_outs",0)
+	var saved_virtual: Variant = data.get("virtual_pending_runs",[])
+	if not saved_virtual is Array or saved_virtual.size()>int(data.get("pitches",0))+9:
+		return false
+	for row in saved_virtual:
+		if not row is Dictionary or not PitchLog.whole(row.get("pitcher"),0,int(pitcher_limits[1-int(data["half"])])-1) or not PitchLog.whole(row.get("remaining"),1,3):
+			return false
 	var saved_debt: Variant = data.get("passed_ball_debt",{})
 	if not saved_debt is Dictionary or saved_debt.size()>9:
 		return false
@@ -1070,6 +1102,7 @@ func restore(data: Dictionary) -> bool:
 	base_challenges_left.assign(saved_base_left.map(func(n): return int(n)))
 	umpire_profile = int(saved_umpire)
 	match_id = saved_id
+	virtual_pending_runs = saved_virtual.duplicate(true)
 	passed_ball_debt = saved_debt.duplicate(true)
 	runner_responsibility = saved_responsibility.duplicate(true)
 	earned_runs = normalize_modifiers(saved_er)

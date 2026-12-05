@@ -75,6 +75,25 @@ jobs:
           assert web==native, (web,native)
           print('WEB_ANDROID_RULES_PARITY PASS',web)
           PY
+      - name: Physics comparison diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/godot --headless --path android-godot --script res://tests/physics_parity_probe.gd | tee /tmp/native-physics.log
+          node source/NIGHTBALL-v56/tests/android-physics-parity.cjs | tee /tmp/web-physics.log
+          python3 - <<'PY'
+          import json,math
+          def read(p):
+              rows=[json.loads(x.split('PHYSICS ',1)[1]) for x in open(p) if x.startswith('PHYSICS ')]
+              assert len(rows)==4
+              return {r['id']:r for r in rows}
+          a,b=read('/tmp/native-physics.log'),read('/tmp/web-physics.log')
+          assert a.keys()==b.keys()
+          for k in a:
+              field='metres' if k=='carry' else 'kmh'
+              assert math.isfinite(a[k][field]) and math.isfinite(b[k][field])
+              print('PHYSICS_DELTA',k,field,'web',b[k][field],'native',a[k][field],'delta',a[k][field]-b[k][field])
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -84,5 +103,7 @@ jobs:
             /tmp/engine_input_quick.log
             /tmp/menu_ui_test.log
             /tmp/web-parity.log
+            /tmp/native-physics.log
+            /tmp/web-physics.log
           if-no-files-found: warn
           retention-days: 30
