@@ -107,3 +107,6 @@ Introduce monotonic runner IDs, retain identity across save/restore, separate fo
 
 ## v0.22.55
 Capture per-identity virtual transitions for active and pending runners, use them in clean advancement and pending earned-run replay, record runner-out and pickoff-error identities. Add transition persistence regression. Debt-based origin reconstruction and compound retirement identity semantics remain incomplete; release gate stays open.
+
+## v0.22.56
+Persist direct virtual positions by runner identity; record terminal retirement transitions for runner-out and compound-out, and add persistence/retirement regressions. Legacy debt bootstrap and earned-run classification still require convergence; release gate remains open pending CI and further work.
