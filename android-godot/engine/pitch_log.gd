@@ -73,6 +73,10 @@ static func normalize(raw: Variant) -> Dictionary:
 			if not detail["uncaught_safe"] is bool:
 				return {}
 			clean["defense_play"]["uncaught_safe"] = detail["uncaught_safe"]
+		if detail.has("error_pitcher"):
+			if not detail["error_pitcher"] is bool:
+				return {}
+			clean["defense_play"]["error_pitcher"] = detail["error_pitcher"]
 		if detail.has("loose_pitch"):
 			if not detail["loose_pitch"] in ["","wild_pitch","passed_ball"]:
 				return {}
@@ -150,7 +154,7 @@ static func summarize(rows: Array) -> Dictionary:
 	return s
 
 static func empty_defense_totals() -> Dictionary:
-	return {"errors":{},"wild_pitches":{},"passed_balls":{}}
+	return {"errors":{},"pitcher_errors":{},"legacy_errors":{},"wild_pitches":{},"passed_balls":{}}
 
 static func accumulate_defense(result: Dictionary,row: Dictionary) -> void:
 	var detail: Dictionary = row.get("defense_play",{})
@@ -159,7 +163,10 @@ static func accumulate_defense(result: Dictionary,row: Dictionary) -> void:
 	var pitcher_id := int(row.get("pitcher_id",row.get("pitcher",-1)))
 	if row.get("event")=="ERROR" and error_id>=0:
 		var key := str(error_id)
-		result["errors"][key] = int(result["errors"].get(key,0))+1
+		var category := "legacy_errors"
+		if detail.has("error_pitcher"):
+			category = "pitcher_errors" if detail["error_pitcher"] else "errors"
+		result[category][key] = int(result[category].get(key,0))+1
 	if detail.get("loose_pitch")=="wild_pitch" and pitcher_id>=0:
 		var key := str(pitcher_id)
 		result["wild_pitches"][key] = int(result["wild_pitches"].get(key,0))+1
@@ -171,9 +178,9 @@ static func valid_defense_book(raw: Variant,total: int) -> bool:
 	if not raw is Array or raw.size()!=2:
 		return false
 	for side in raw:
-		if not side is Dictionary or side.size()!=3:
+		if not side is Dictionary or not side.size() in [3,5]:
 			return false
-		for key in ["errors","wild_pitches","passed_balls"]:
+		for key in (["errors","wild_pitches","passed_balls"] if side.size()==3 else ["errors","pitcher_errors","legacy_errors","wild_pitches","passed_balls"]):
 			if not side.get(key) is Dictionary or side[key].size()>256:
 				return false
 			var count := 0
@@ -190,4 +197,15 @@ static func defense_totals(rows: Array, side: int) -> Dictionary:
 	for row in rows:
 		if int(row.get("side",-1))==1-side:
 			accumulate_defense(result,row)
+	return result
+
+static func normalize_defense_book(raw: Array) -> Array:
+	var result: Array = []
+	for side in raw:
+		var clean := empty_defense_totals()
+		for key in side:
+			var dest := "legacy_errors" if side.size()==3 and key=="errors" else str(key)
+			for id in side[key]:
+				clean[dest][id] = int(side[key][id])
+		result.append(clean)
 	return result

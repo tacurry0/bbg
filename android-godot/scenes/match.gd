@@ -214,8 +214,8 @@ func open_player_detail(pitching: bool) -> void:
 	var row := state.player_stats(side if pitching else state.half,state.pitcher_id(side,state.pitcher_slots[side]) if pitching else state.batter_id(state.half,state.lineup[state.half]),pitching)
 	var game_line := "今試合  %s回  %d球  奪三振%d" % [BoxScore.innings(int(row["outs"])),row["pitches"],row["k"]] if pitching else "今試合  %d打数%d安打  %d本  %d打点" % [row["ab"],row["h"],row["hr"],row["rbi"]]
 	var id := state.pitcher_id(side,state.pitcher_slots[side]) if pitching else state.batter_id(state.half,state.lineup[state.half])
-	var defense_row := state.defense_stats(side if pitching else state.half,id)
-	game_line += "  暴投%d" % defense_row["wild_pitches"] if pitching else "  失策%d 捕逸%d" % [defense_row["errors"],defense_row["passed_balls"]]
+	var defense_row := state.defense_stats(side if pitching else state.half,id,pitching)
+	game_line += "  暴投%d 失策%d" % [defense_row["wild_pitches"],defense_row["errors"]] if pitching else "  失策%d 捕逸%d" % [defense_row["errors"],defense_row["passed_balls"]]
 	if state.stats_from_pitch>0:
 		game_line = "更新後の記録  "+game_line
 	highlight.dismiss()
@@ -960,7 +960,7 @@ func finish_pitch(event: String) -> void:
 		return
 	var location := Vector2(sim.last_plate.x, sim.last_plate.y) if sim.crossed_plate else planned_plate
 	state.record_pitch({
-		"defense_play":{"throws":field.throw_history.duplicate(),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"tag_mask":field.tag_mask,"batter_out":field.relay_first_out,"runs":state.last_scored,"outs_timeline":field.out_timeline.duplicate(true),"misfield":field.error_actor,"recovery":field.recovery_actor,"overthrow":field.throwing_error_actor,"loose_pitch":loose_kind,"uncaught_safe":loose_uncaught_safe if resolved=="STRIKE" and not loose_kind.is_empty() else false,"error_player":defense_error_player(half_before) if resolved=="ERROR" else -1,"catcher_player":defense_catcher_player(half_before) if loose_kind=="passed_ball" else -1},
+		"defense_play":{"throws":field.throw_history.duplicate(),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"tag_mask":field.tag_mask,"batter_out":field.relay_first_out,"runs":state.last_scored,"outs_timeline":field.out_timeline.duplicate(true),"misfield":field.error_actor,"recovery":field.recovery_actor,"overthrow":field.throwing_error_actor,"loose_pitch":loose_kind,"uncaught_safe":loose_uncaught_safe if resolved=="STRIKE" and not loose_kind.is_empty() else false,"error_player":defense_error_player(half_before) if resolved=="ERROR" else -1,"error_pitcher":(field.throwing_error_actor if field.throwing_error_actor>=0 else field.error_actor)==0,"catcher_player":defense_catcher_player(half_before) if loose_kind=="passed_ball" else -1},
 		"inning": inning_before, "balls": balls_before, "strikes": strikes_before, "outs": outs_before,
 		"kind": sim.pitch_name, "kmh": sim.pitch_kmh, "x": location.x, "y": location.y,
 		"projected": not sim.crossed_plate, "swing": did_swing, "exit": sim.exit_kmh,

@@ -120,6 +120,7 @@ static func defense_totals(games: Array,club: int) -> Dictionary:
 			if game==null:
 				continue
 			book = game.defense_book
+		book = PitchLog.normalize_defense_book(book)
 		for side in range(2):
 			if int(row["clubs"][side])!=club:
 				continue

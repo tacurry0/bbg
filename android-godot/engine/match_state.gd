@@ -257,6 +257,26 @@ func advance_after_out(mask: int) -> void:
 			bases[i+1] = bases[i]
 			bases[i] = -1
 
+func apply_intentional_walk() -> bool:
+	if finished:
+		return false
+	last_scored = 0
+	last_batter = lineup[half]
+	last_side = half
+	last_batter_id = batter_id(half,last_batter)
+	last_pitcher_id = pitcher_id(1-half,pitcher_slots[1-half])
+	last_event = "WALK"
+	walk()
+	end_pa()
+	BoxScore.add(batting_book,last_side,last_batter_id,"pa",1,false)
+	BoxScore.add(batting_book,last_side,last_batter_id,"bb",1,false)
+	BoxScore.add(batting_book,last_side,last_batter_id,"rbi",last_scored,false)
+	BoxScore.add(pitching_book,1-last_side,last_pitcher_id,"bf",1,true)
+	BoxScore.add(pitching_book,1-last_side,last_pitcher_id,"bb",1,true)
+	if is_walkoff():
+		finished = true
+	return true
+
 func can_uncaught_third_strike() -> bool:
 	return not finished and strikes==2 and (bases[0]<0 or outs==2)
 
@@ -516,9 +536,9 @@ func batter_id(side: int,slot: int) -> int:
 func pitcher_id(side: int,slot: int) -> int:
 	return int(pitching_order[side][slot]) if roster_mode else slot
 
-func defense_stats(side: int,id: int) -> Dictionary:
+func defense_stats(side: int,id: int,pitching: bool = false) -> Dictionary:
 	var row: Dictionary = defense_book[side]
-	return {"errors":int(row["errors"].get(str(id),0)),"wild_pitches":int(row["wild_pitches"].get(str(id),0)),"passed_balls":int(row["passed_balls"].get(str(id),0))}
+	return {"errors":int(row["pitcher_errors" if pitching else "errors"].get(str(id),0)),"wild_pitches":int(row["wild_pitches"].get(str(id),0)),"passed_balls":int(row["passed_balls"].get(str(id),0))}
 
 func player_stats(side: int,id: int,pitching: bool) -> Dictionary:
 	return BoxScore.read(pitching_book if pitching else batting_book,side,id,pitching)
@@ -757,7 +777,7 @@ func restore(data: Dictionary) -> bool:
 		pitcher_slots[side] = int(slots[side])
 		pitcher_pitches[side] = int(counts[side])
 	pitch_log = normalized
-	defense_book = saved_defense.duplicate(true)
+	defense_book = PitchLog.normalize_defense_book(saved_defense)
 	for side in range(2):
 		for key in defense_book[side]:
 			for id in defense_book[side][key]:

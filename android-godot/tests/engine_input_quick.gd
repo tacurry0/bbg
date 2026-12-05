@@ -352,6 +352,17 @@ func run() -> void:
 	game.primary_action()
 	check(game.loose_run_pressed or game.loose_throw_pressed,"uncaught third strike primary command")
 	game.loose_recovery_event = ""
+	var defense_log = preload("res://engine/pitch_log.gd")
+	var totals: Dictionary = defense_log.empty_defense_totals()
+	defense_log.accumulate_defense(totals,{"event":"ERROR","defense_play":{"error_player":1,"error_pitcher":true}})
+	defense_log.accumulate_defense(totals,{"event":"ERROR","defense_play":{"error_player":1,"error_pitcher":false}})
+	check(totals["errors"]["1"]==1 and totals["pitcher_errors"]["1"]==1,"pitcher and fielder errors separated")
+	var old_book: Array = [{"errors":{"1":2},"wild_pitches":{},"passed_balls":{}},{"errors":{},"wild_pitches":{},"passed_balls":{}}]
+	check(defense_log.normalize_defense_book(old_book)[0]["legacy_errors"]["1"]==2,"ambiguous legacy errors retained")
+	var ibb := State.new(3,3)
+	ibb.bases = [1,2,3]
+	check(ibb.apply_intentional_walk() and ibb.pitches==0 and ibb.scores[0]==1 and ibb.last_event=="WALK","intentional walk scores forced runner without pitch")
+	check(ibb.player_stats(0,0,false)["bb"]==1 and ibb.player_stats(1,0,true)["pitches"]==0,"intentional walk stats")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
