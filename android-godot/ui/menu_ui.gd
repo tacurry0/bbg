@@ -25,10 +25,10 @@ static func safe_insets(viewport: Viewport) -> Vector4:
 			insets = Vector4(clampf(float(safe.position.x-window.position.x)*scale.x,0,120),clampf(float(safe.position.y-window.position.y)*scale.y,0,120),clampf(float(window.end.x-safe.end.x)*scale.x,0,120),clampf(float(window.end.y-safe.end.y)*scale.y,0,120))
 	return insets
 
-static func safe_margins(margin: MarginContainer) -> void:
+static func safe_margins(margin: MarginContainer,padding: int = 0) -> void:
 	var insets := safe_insets(margin.get_viewport())
 	for i in range(4):
-		margin.add_theme_constant_override("margin_"+["left","top","right","bottom"][i],ceili(insets[i]))
+		margin.add_theme_constant_override("margin_"+["left","top","right","bottom"][i],ceili(insets[i])+padding)
 
 static func preflight_theme() -> Theme:
 	if light_theme!=null:

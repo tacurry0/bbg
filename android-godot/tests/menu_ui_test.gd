@@ -105,6 +105,9 @@ func run() -> void:
 		menu.open_graphics_settings()
 		await settle()
 		check(screen_rect().grow(2).encloses(menu.graphics_save_button.get_global_rect()),"graphics save reachable")
+		check(screen_rect().grow(2).encloses(menu.graphics_cancel_button.get_global_rect()),"graphics cancel reachable")
+		var safe := menu.graphics_dialog.find_child("GraphicsSafeArea",true,false) as MarginContainer
+		check(safe!=null and safe.get_theme_constant("margin_bottom")>=20,"graphics safe padding retained")
 		menu.graphics_data["batting_speed"] = 1
 		menu.save_graphics_settings()
 		await settle()
@@ -114,13 +117,44 @@ func run() -> void:
 		await settle()
 		check(menu.pages.is_empty() and not menu.setup_page.visible,"setup back to home")
 		menu.open_settings_page()
+		await settle()
+		check_footer(menu.settings_page,context+" settings hub")
+		check(menu.settings_graphics_summary.text.contains(Graphics.BATTING_SPEED_LABELS[1]),"saved graphics summary")
+		var before: Dictionary = Controls.read()
+		var old_summary: String = menu.settings_controls_summary.text
 		menu.open_control_settings()
 		await settle()
 		check_footer(menu.control_dialog,context+" controls")
+		var shift := menu.control_dialog.find_child("Control_shift",true,false) as HSlider
+		var lift := menu.control_dialog.find_child("Control_lift",true,false) as HSlider
+		shift.value = 120
+		lift.value = 140
+		menu.store_toggle(false,"left_handed")
+		var right: PackedVector2Array = menu.control_preview.preview_points()
+		var factor: float = menu.control_preview.preview_scale()
+		check((right[1]-right[0]).is_equal_approx(Controls.adjusted(Vector2.ZERO,390.0,menu.options_data,true)*factor),"preview uses actual right-hand correction")
+		menu.store_toggle(true,"left_handed")
+		var left: PackedVector2Array = menu.control_preview.preview_points()
+		check(left[1].x>left[0].x and right[1].x<right[0].x and is_equal_approx(left[1].y,right[1].y),"preview mirrors left hand")
+		check(Rect2(Vector2.ZERO,menu.control_preview.size).has_point(left[1]) and Rect2(Vector2.ZERO,menu.control_preview.size).has_point(right[1]),"maximum preview offset fits")
+		check(menu.control_preview_caption.text.contains("左親指") and menu.control_preview_caption.text.contains("140 px"),"preview caption follows draft")
+		menu.handle_menu_back()
+		await settle()
+		check(Controls.read()==before and menu.settings_controls_summary.text==old_summary,"cancel discards control draft")
+		menu.open_control_settings()
+		await settle()
+		menu.store_toggle(true,"left_handed")
 		menu.options_data["auto_pitch"]=false
 		menu.save_control_settings()
 		await settle()
 		check(not bool(Controls.read()["auto_pitch"]) and menu.pages.size()==1,"control settings saved")
+		check(menu.settings_controls_summary.text.contains("左親指") and menu.settings_controls_summary.text.contains("自動投球 OFF"),"settings summary refreshes after save")
+		menu.open_graphics_settings()
+		await settle()
+		menu.graphics_data["batting_speed"] = 2
+		menu.save_graphics_settings()
+		await settle()
+		check(menu.settings_graphics_summary.text.contains(Graphics.BATTING_SPEED_LABELS[2]),"graphics summary refreshes after save")
 		menu.handle_menu_back()
 		await settle()
 		check(menu.pages.is_empty() and quit_on_go_back==menu.home_back_policy,"back policy restored")

@@ -9,6 +9,12 @@ const MenuUI = preload("res://ui/menu_ui.gd")
 const MenuPage = preload("res://ui/menu_page.gd")
 const ParkPreview = preload("res://ui/menu_park_preview.gd")
 const LoadingUI = preload("res://ui/menu_loading.gd")
+const ControlPreview = preload("res://ui/menu_control_preview.gd")
+var settings_page: MenuPage
+var settings_graphics_summary: Label
+var settings_controls_summary: Label
+var control_preview: ControlPreview
+var control_preview_caption: Label
 var loading_overlay: LoadingUI
 var loading_failed := false
 var park_detail_preview: ParkPreview
@@ -37,7 +43,7 @@ var roster_slot_buttons: Array[Button] = []
 var reaction_tween: Tween
 var notice_index := 0
 var notice_button: Button
-const NOTICES := ["v0.21.0  UI工程の完了候補","v0.20.4  ホーム・対戦設定のデザイン仕上げ","v0.20.3  球場3D・守備配置・ロード画面","v0.20.2  ホーム動画・球場検索・打順交換","v0.20.1  試合HUD・ベンチ・結果画面を再構築","v0.20.0  ホーム・対戦設定を再構築","v0.19.0  グラフィック工程完了","打撃速度45%・65%・等速は画質設定から変更"]
+const NOTICES := ["v0.21.1  設定画面・親指と照準のプレビュー","v0.21.0  UI工程の完了候補","v0.20.4  ホーム・対戦設定のデザイン仕上げ","v0.20.3  球場3D・守備配置・ロード画面","v0.20.2  ホーム動画・球場検索・打順交換","v0.20.1  試合HUD・ベンチ・結果画面を再構築","v0.20.0  ホーム・対戦設定を再構築","v0.19.0  グラフィック工程完了","打撃速度45%・65%・等速は画質設定から変更"]
 const HERO = preload("res://assets/menu/motion-hero.webp")
 const MATCH_ART = preload("res://assets/menu/motion-match.webp")
 const SEASON_ART = preload("res://assets/menu/motion-season.webp")
@@ -166,7 +172,7 @@ func build_home() -> void:
 	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	title.offset_left = 20
 	title.offset_top = -34
-	var version := label("NIGHTBALL 2.0   /   v0.21.0",19)
+	var version := label("NIGHTBALL 2.0   /   v"+str(ProjectSettings.get_setting("application/config/version")),19)
 	hero.add_child(version)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	version.offset_left = 20
@@ -358,6 +364,12 @@ func close_page() -> void:
 			roster_dialog = null
 		if page==control_dialog:
 			control_dialog = null
+			control_preview = null
+			control_preview_caption = null
+		if page==settings_page:
+			settings_page = null
+			settings_graphics_summary = null
+			settings_controls_summary = null
 		if page==confirm_page:
 			confirm_page = null
 		page.queue_free()
@@ -365,6 +377,7 @@ func close_page() -> void:
 		pages.back().show()
 	refresh_team_cards()
 	refresh_park_summary()
+	refresh_settings_summary()
 	update_home_movies()
 	restore_menu_back.call_deferred()
 
@@ -616,12 +629,59 @@ func choose_park(index: int,page: MenuPage) -> void:
 	close_page()
 	close_page()
 
+# The source Web settingsModal groups game, controls, display and system.
+# Native child pages retain their own save/discard semantics. Only supported
+# options are shown; audio, running rules and localization remain later stages.
 func open_settings_page() -> void:
-	var page := make_page("設定")
-	page.body.add_child(MenuUI.button("画質・球場・打撃設定",open_graphics_settings,27,true))
-	page.body.add_child(MenuUI.button("操作設定",open_control_settings,27,true))
-	page.body.add_child(MenuUI.button("更新履歴・お知らせ",open_notices,27,true))
-	push_page(page)
+	if is_instance_valid(settings_page):
+		return
+	settings_page = make_page("設定")
+	var version_card := settings_card(settings_page.body,"アプリの更新","現在のバージョン  v"+str(ProjectSettings.get_setting("application/config/version")))
+	version_card.add_child(MenuUI.button("更新履歴・お知らせ  ›",open_notices,24,true))
+	var graphics_card := settings_card(settings_page.body,"ゲーム・画面表示","")
+	settings_graphics_summary = MenuUI.line("",23)
+	settings_graphics_summary.name = "SavedGraphicsSummary"
+	graphics_card.add_child(settings_graphics_summary)
+	graphics_card.add_child(MenuUI.button("画質・球場・打撃設定  ›",open_graphics_settings,25,true))
+	var controls_card := settings_card(settings_page.body,"操作","")
+	settings_controls_summary = MenuUI.line("",23)
+	settings_controls_summary.name = "SavedControlsSummary"
+	controls_card.add_child(settings_controls_summary)
+	controls_card.add_child(MenuUI.button("操作設定  ›",open_control_settings,25,true))
+	var note := MenuUI.line("保存済みの設定を表示しています。操作・画質の変更は各設定画面で保存してください。",20)
+	note.add_theme_color_override("font_color",Color("#526d80"))
+	settings_page.body.add_child(note)
+	refresh_settings_summary()
+	push_page(settings_page)
+
+func settings_card(parent: VBoxContainer,title: String,detail: String) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel",VisualTheme.style(Color.WHITE,Color("#c7dce9"),14,14))
+	parent.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",10)
+	panel.add_child(column)
+	var heading := MenuUI.line(title,27)
+	heading.add_theme_font_override("font",Broadcast.font())
+	heading.add_theme_color_override("font_color",Color("#0b548e"))
+	column.add_child(heading)
+	if not detail.is_empty():
+		column.add_child(MenuUI.line(detail,23))
+	return column
+
+func refresh_settings_summary() -> void:
+	if not is_instance_valid(settings_page):
+		return
+	var saved := GraphicsSettings.read()
+	var controls := ControlSettings.read()
+	settings_graphics_summary.text = "%s  /  %s  /  %d FPS\n%s  /  %s\n打撃速度：%s" % [
+		GraphicsSettings.QUALITY[int(saved["quality"])],GraphicsSettings.LIGHTING[int(saved["lighting"])],int(saved["fps"]),
+		GraphicsSettings.ParkCatalog.names()[int(saved["park"])],GraphicsSettings.WEATHER[int(saved["weather"])],
+		GraphicsSettings.BATTING_SPEED_LABELS[int(saved["batting_speed"])]]
+	settings_controls_summary.text = "%s親指  /  横 %.0f px・上 %.0f px\n%s  /  自動投球 %s" % [
+		"左" if bool(controls["left_handed"]) else "右",float(controls["shift"]),float(controls["lift"]),
+		"離して打つ・投げる" if bool(controls["release_action"]) else "ボタンで打つ・投げる",
+		"ON" if bool(controls["auto_pitch"]) else "OFF"]
 
 func open_notices() -> void:
 	var page := make_page("お知らせ・更新履歴")
@@ -803,34 +863,68 @@ func open_control_settings() -> void:
 	options_data = ControlSettings.read()
 	control_dialog = make_page("操作設定")
 	var controls: VBoxContainer = control_dialog.body
-	for spec in [["release_action","指を離して打つ・投げる"], ["left_handed","左利き（ボタン・補正を反転）"], ["auto_pitch","打撃時の自動投球"]]:
-		var toggle := CheckButton.new()
-		toggle.text = spec[1]
-		toggle.button_pressed = bool(options_data[spec[0]])
-		toggle.custom_minimum_size.y = 76
-		controls.add_child(toggle)
-		toggle.toggled.connect(store_toggle.bind(str(spec[0])))
-	add_offset_slider(controls, "shift", "指とカーソルの横方向の差", 120.0)
-	add_offset_slider(controls, "lift", "指より上に表示する量", 140.0)
+	var aim := settings_card(controls,"親指と照準","照準が指で隠れないように位置を調整できます。")
+	control_preview = ControlPreview.new()
+	control_preview.name = "ThumbPreview"
+	control_preview.custom_minimum_size.y = 220
+	aim.add_child(control_preview)
+	control_preview_caption = MenuUI.line("",22)
+	aim.add_child(control_preview_caption)
+	add_control_toggle(aim,"left_handed","左親指で操作","照準を指の右上に変更し、操作ボタンの配置も反転します。")
+	add_offset_slider(aim,"shift","指から横への距離",120.0)
+	add_offset_slider(aim,"lift","指から上への距離",140.0)
+	var input_card := settings_card(controls,"投打操作","既存の操作方式を切り替えます。")
+	add_control_toggle(input_card,"release_action","指を離して打つ・投げる","OFFにするとボタンで打撃・投球します。")
+	add_control_toggle(input_card,"auto_pitch","打撃時の自動投球","打撃時にCPU投球を自動で開始します。")
 	control_status = MenuUI.line("保存して適用、または戻る（破棄）",20)
 	controls.add_child(control_status)
+	refresh_control_preview()
 	control_dialog.add_footer("保存して閉じる",save_control_settings,true)
 	push_page(control_dialog)
 
+func add_control_toggle(parent: VBoxContainer,key: String,title: String,detail: String) -> void:
+	var toggle := CheckButton.new()
+	toggle.name = "Control_"+key
+	toggle.text = title
+	toggle.button_pressed = bool(options_data[key])
+	toggle.custom_minimum_size.y = 76
+	toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	toggle.add_theme_font_size_override("font_size",24)
+	parent.add_child(toggle)
+	toggle.toggled.connect(store_toggle.bind(key))
+	var hint := MenuUI.line(detail,20)
+	hint.add_theme_color_override("font_color",Color("#526d80"))
+	parent.add_child(hint)
+
 func store_toggle(value: bool, key: String) -> void:
 	options_data[key] = value
+	refresh_control_preview()
+
+func refresh_control_preview() -> void:
+	if not is_instance_valid(control_preview):
+		return
+	control_preview.set_options(options_data)
+	control_preview_caption.text = "%s親指  →  照準：%s %.0f px / 上 %.0f px" % [
+		"左" if bool(options_data["left_handed"]) else "右",
+		"右" if bool(options_data["left_handed"]) else "左",
+		float(options_data["shift"]),float(options_data["lift"])]
 
 func add_offset_slider(parent: VBoxContainer, key: String, caption: String, maximum: float) -> void:
-	var value_label := label("%s  %.0f" % [caption, options_data[key]], 21)
+	var value_label := MenuUI.line("%s  %.0f px" % [caption, options_data[key]],23)
 	parent.add_child(value_label)
 	var slider := HSlider.new()
+	slider.name = "Control_"+key
 	slider.min_value = 0
 	slider.max_value = maximum
 	slider.step = 4
 	slider.value = float(options_data[key])
-	slider.custom_minimum_size.y = 54
+	slider.custom_minimum_size.y = 64
 	parent.add_child(slider)
-	slider.value_changed.connect(func(value: float): options_data[key] = value; value_label.text = "%s  %.0f" % [caption, value])
+	slider.value_changed.connect(func(value: float):
+		options_data[key] = value
+		value_label.text = "%s  %.0f px" % [caption,value]
+		refresh_control_preview()
+	)
 
 func save_control_settings() -> void:
 	if ControlSettings.save(options_data):
@@ -860,10 +954,11 @@ func open_graphics_settings() -> void:
 	graphics_dialog.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
+	margin.name = "GraphicsSafeArea"
 	graphics_dialog.add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left","top","right","bottom"]:
-		margin.add_theme_constant_override("margin_"+side,20)
+	MenuUI.safe_margins(margin,20)
+	graphics_dialog.resized.connect(func(): MenuUI.safe_margins(margin,20))
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel",VisualTheme.style(Color("#10283c"),Color("#6f9db7"),18,16))
 	margin.add_child(panel)
@@ -955,6 +1050,7 @@ func close_graphics_settings() -> void:
 	graphics_dialog = null
 	graphics_selectors.clear()
 	refresh_park_summary()
+	refresh_settings_summary()
 	# Defer restoration so the Android back notification cannot quit the app.
 	restore_back_policy.call_deferred()
 

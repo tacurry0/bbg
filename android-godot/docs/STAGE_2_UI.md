@@ -55,3 +55,7 @@ push APK #47440766146、手動 APK #47441531725、UI quick #47440766245、core p
 ### v0.21.0 — Release公開成功
 
 [再実行 #47447504835](https://github.com/tacurry0/bbg/actions/runs/47447504835) 成功。既存draft ID 469827007を利用し、ZIP・SHA256添付、公開、台帳更新まで完了。`android-v0.21.0` はAPK生成コミット `13aa5e18b49095e4749177a30944459c1da1c0ee` を指す。 [Release](https://github.com/tacurry0/bbg/releases/tag/android-v0.21.0) / [latest](https://github.com/tacurry0/bbg/releases/latest)。初回作成はPOST応答のIDを使う実装に修正済み。v0.19.0の既存成功artifactから初回作成を再試行する。ゲームコード変更なし、v0.21.0実機受入待ち。
+
+## v0.21.1 — 設定ハブ・親指と照準・安全余白（2-09/2-10）
+
+ユーザー指定でv0.19.0遡及を保留（#47449535992はHTTP 403）、v0.21.0 Release公開を完了扱いとし、工程2の本作業を再開。Web v323 `app.js` の `thumbPreview()` / `settingsModal()` / `settingsControlRows()` を照合。ゲーム・画面表示、操作、更新履歴をカードに整理し、保存済みの球場/画質/FPS/打撃速度/利き手/補正/操作方式を表示。Native `ControlSettings.adjusted()` をそのまま使うプレビューで、左右反転と横/上補正を即時確認。現行のNative設定範囲120/140・保存/破棄・打撃速度45/65/100%は維持。既存画質モーダルにセーフエリア+20の余白を適用し、固定フッターは維持。ホーム版数はProjectSettingsから取得。3画面比の軽量テストにプレビューの実補正式一致、最大値の収まり、左右反転、キャンセル、保存後サマリー更新を追加。設定ハブと左右プレビューをキャプチャ。Webの音量/言語/走塁方式等は後続工程のため偽の操作を追加しない。APK/全回帰/core9はスピードモードで省略、v0.21.0を最新配布版として維持。新CI・実機は未確認。
