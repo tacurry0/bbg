@@ -28,3 +28,6 @@ Web 4投球・6打撃プリセット、明示フォームと安定ID選択、セ
 
 ## 5-09 focused real-renderer form comparison
 #47568895943 passed integrated match snapshot, replay and review acceptance regression. Add motion scope to existing pinned v323 WebGL/native GL capture pipeline: 4 pitch forms x 2 hands at release and 6 batting forms x 2 hands at preparation progress 0.75 (20 still-image pairs). Same park, kits and existing image validity checks. This is diagnostic static pose comparison, not video or automatic joint equivalence. Run focused motion comparison before v0.24.0 milestone. No gameplay/version change.
+
+## v0.24.0 milestone candidate
+Integrated quick #47568895943 success; motion scope #47569286333 success (20 actual renderer still pairs produced, automated capture/kit/image checks only). Bump version 0.24.0 / code 100; include form_motion_test in full suite. Run full assets, full regressions, core9, UI quick, signed APK and gated release. Do not declare full motion parity or formal stage completion: human visual review, multi-frame/video comparisons and device acceptance remain outstanding. Release candidate may be distributed if automated gates pass; stage completion separately assessed. Retain previous device acceptance and v0.19.0 backfill deferral.
