@@ -44,6 +44,21 @@ static func normalize(raw: Variant) -> Dictionary:
 			return {}
 		clean["batter_id"] = int(raw["batter_id"])
 		clean["pitcher_id"] = int(raw["pitcher_id"])
+	if raw.has("defense_play"):
+		var detail: Variant = raw["defense_play"]
+		if not detail is Dictionary:
+			return {}
+		var route: Variant = detail.get("throws",[])
+		if not route is Array or route.size()>8:
+			return {}
+		var throws: Array[int] = []
+		for bag in route:
+			if not whole(bag,0,3):
+				return {}
+			throws.append(int(bag))
+		if not whole(detail.get("force_mask"),0,7) or not whole(detail.get("tag_slot"),-1,2) or not detail.get("batter_out") is bool or not whole(detail.get("runs"),0,4):
+			return {}
+		clean["defense_play"] = {"throws":throws,"force_mask":int(detail["force_mask"]),"tag_slot":int(detail["tag_slot"]),"batter_out":bool(detail["batter_out"]),"runs":int(detail["runs"])}
 	return clean
 
 static func zone(x: float, y: float) -> int:

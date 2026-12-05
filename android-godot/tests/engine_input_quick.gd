@@ -243,6 +243,18 @@ func run() -> void:
 	var relay_safe := State.new(3,3)
 	relay_safe.bases = [1,2,3]
 	check(relay_safe.apply("OUT",false,-1,0,[],-1,0,4,true) and relay_safe.outs==2 and relay_safe.bases==[1,2,-1],"force then batter out recorded once")
+	game.field.reset()
+	game.field.configure_tactics(0,[-1,1,-1],[7.3,7.3,7.3],true,-1,2)
+	game.field.possession = true
+	game.field.selected_throw = 2
+	game.field.base_progress[1] = 2.5
+	check(game.field.queue_relay(1),"nonforce runner rundown return throw")
+	game.field.begin_rundown_throw(1,1)
+	check(game.field.rundown_slot==1 and game.field.selected_throw==1 and game.field.throw_history==[1],"rundown retains original runner identity")
+	check(game.field.command_existing_runner(2,2),"runner can return during rundown")
+	check(game.field.queue_relay(2),"rundown forward throw")
+	game.field.base_progress[1] = 2.0
+	check(not game.field.can_rundown_throw(2),"safe runner ends rundown")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

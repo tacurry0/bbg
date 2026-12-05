@@ -42,6 +42,9 @@ var relay_first_out: bool = false
 var directed_relay: bool = false
 var chase_slot: int = -1
 var chase_elapsed: float = 0.0
+var rundown_slot: int = -1
+var rundown_throws: int = 0
+var throw_history: Array[int] = []
 var tag_out_slot: int = -1
 var home_crossed_at: Array[float] = [INF,INF,INF]
 var manual_running: bool = false
@@ -90,6 +93,9 @@ func reset() -> void:
 	directed_relay = false
 	chase_slot = -1
 	chase_elapsed = 0.0
+	rundown_slot = -1
+	rundown_throws = 0
+	throw_history.clear()
 	tag_out_slot = -1
 	home_crossed_at = [INF,INF,INF]
 	manual_running = false
@@ -169,7 +175,18 @@ func tag_contact(progress: float, destination: int, reach: float = 0.045) -> boo
 	# to the receiver while the runner is off the bag.
 	return progress<float(destination)-0.001 and progress>=float(destination)-reach
 
+func can_rundown_throw(choice: int) -> bool:
+	if not possession or tag_attempt or not outcome.is_empty() or directed_relay or rundown_throws>=4:
+		return false
+	var slot := rundown_slot if rundown_slot>=0 else (selected_throw-1)
+	if slot<0 or slot>2 or occupied[slot]<0 or Tactics.forced(occupied,slot+1):
+		return false
+	var progress := base_progress[slot]
+	return runner_off_bag(progress) and choice>=0 and choice<=3 and choice!=selected_throw and (choice==floori(progress)-1 or choice==ceili(progress)-1)
+
 func can_queue_relay(choice: int) -> bool:
+	if can_rundown_throw(choice):
+		return true
 	if not possession or tag_attempt or not outcome.is_empty() or relay_stage!=0 or outs_before>=2 or not valid_throw_destination(choice):
 		return false
 	if selected_throw<1 or choice==selected_throw:
@@ -183,6 +200,16 @@ func queue_relay(choice: int) -> bool:
 		return false
 	queued_throw = choice
 	return true
+
+func begin_rundown_throw(actor: int,slot: int) -> void:
+	rundown_slot = slot
+	rundown_throws += 1
+	chase_slot = -1
+	chase_elapsed = 0.0
+	selected_throw = queued_throw
+	queued_throw = -1
+	throw_history.append(selected_throw)
+	begin_throw(Tactics.BASES[selected_throw],actor)
 
 func runner_world(progress: float) -> Vector3:
 	var points: Array[Vector3] = [Vector3.ZERO,FIRST,Tactics.BASES[1],Tactics.BASES[2],Vector3.ZERO]
@@ -198,6 +225,7 @@ func begin_directed_relay(actor: int) -> void:
 	directed_relay = true
 	relay_stage = 1
 	selected_throw = next
+	throw_history.append(next)
 	begin_throw(Tactics.BASES[next],actor)
 
 func set_run_limit(limit: int) -> bool:
@@ -449,9 +477,12 @@ func update(ball: BallSim, dt: float) -> String:
 			if relay_stage==1:
 				outcome = "DOUBLE_PLAY" if batter_out else "FORCE_OUT"
 				return outcome
-			if selected_throw>0 and not Tactics.forced(occupied,selected_throw):
-				var slot := selected_throw-1
-				if covered and chase_slot<0 and runner_off_bag(base_progress[slot]) and absf(base_progress[slot]-float(selected_throw+1))<0.30:
+			if rundown_slot>=0 or (selected_throw>0 and not Tactics.forced(occupied,selected_throw)):
+				var slot := rundown_slot if rundown_slot>=0 else selected_throw-1
+				if queued_throw>=0 and can_rundown_throw(queued_throw) and (covered or chase_slot==slot):
+					begin_rundown_throw(holder if chase_slot==slot else receiver,slot)
+					return ""
+				if covered and chase_slot<0 and runner_off_bag(base_progress[slot]) and absf(base_progress[slot]-float(selected_throw+1))<0.45:
 					chase_slot = slot
 					holder = receiver
 				if chase_slot==slot:
@@ -538,6 +569,7 @@ func update(ball: BallSim, dt: float) -> String:
 		if selected_throw<0 and relay_candidate():
 			selected_throw = 1
 		if selected_throw>=0:
+			throw_history.append(selected_throw)
 			throw_target = Tactics.BASES[selected_throw]
 			receiver = pick_receiver(throw_target,holder)
 			safe_bases = 1 if selected_throw>0 else clampi(int(floorf(maxf(0.0,elapsed+0.23+throw_origin.distance_to(throw_target)/defender_arms[holder]-0.22)*runner_speed/27.44)),1,run_limit)
