@@ -1081,6 +1081,13 @@ func finish_pitch(event: String) -> void:
 	var destinations: Array[int] = []
 	if field.manual_running and resolved in ["SINGLE","DOUBLE","TRIPLE","ERROR"]:
 		destinations = field.completed_runner_destinations(int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"ERROR":error_bases}[resolved]))
+	elif not batting() and state.difficulty>=3 and resolved in ["SINGLE","DOUBLE","TRIPLE"]:
+		var speeds: Array[float] = []
+		for slot in state.bases:
+			speeds.append(Rosters.run_speed(state.batter_profile(state.half,maxi(0,slot))))
+		destinations = Intelligence.runner_destinations(state.bases,speeds,int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3}[resolved]),field.arrival,state.outs,state.difficulty)
+	if not destinations.is_empty() and not state.valid_runner_destinations(destinations,int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"ERROR":error_bases}.get(resolved,1))):
+		destinations.clear()
 	var applied := false
 	if not loose_kind.is_empty():
 		applied = state.apply_uncaught_third_strike(loose_uncaught_safe) if resolved=="STRIKE" else state.apply_loose_ball(loose_kind)

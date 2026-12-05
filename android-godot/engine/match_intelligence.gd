@@ -190,3 +190,50 @@ static func substitution_gain(old: Dictionary,new_player: Dictionary,kind: Strin
 	if kind=="DEF" and not old.get("pos","") in new_player.get("positions",[new_player.get("pos","")]):
 		return -100.0
 	return substitute_value(new_player,kind)-substitute_value(old,kind)
+
+# Runner-specific legal destination planning from observed travel/throw time.
+static func runner_destinations(bases: Array,speeds: Array,batter_base: int,available: float,outs: int,level: int) -> Array[int]:
+	var result: Array[int] = [-1,-1,-1]
+	var previous := batter_base
+	for i in range(3):
+		if bases[i]<0:
+			continue
+		var minimum := mini(4,maxi(i+1,previous+1))
+		var speed := clampf(float(speeds[i]),5.4,8.85)
+		var delay := 0.20 if outs==2 else 0.45
+		var reachable := mini(4,i+1+maxi(0,floori((available-delay)*speed/27.44)))
+		var preferred := mini(4,i+1+batter_base)
+		if level>=3:
+			preferred = mini(4,maxi(minimum,reachable))
+		result[i] = maxi(minimum,preferred)
+		previous = result[i]
+	return result
+
+static func return_decision(progress: float,origin: int,throw_eta: float,speed: float,forced: bool) -> bool:
+	if forced or progress<=float(origin) or progress>=float(origin+1):
+		return false
+	var forward := (float(origin+1)-progress)*27.44/maxf(speed,0.1)
+	var back := (progress-float(origin))*27.44/maxf(speed,0.1)
+	return back+0.15<throw_eta and forward+0.15>throw_eta
+
+# Lightweight full-game rules simulation: not a substitute for rendered physics.
+static func simulate_event(rng: RandomNumberGenerator,balls: int,strikes: int,bat_level: int,arm_level: int) -> String:
+	var plan := cpu_pitch(rng,balls,strikes,arm_level,0.0)
+	var target: Vector2 = plan["target"]
+	var bat := cpu_batter(rng,target,strikes,bat_level)
+	var zone := absf(target.x)<=0.25 and target.y>=0.48 and target.y<=1.41
+	if not bat["swing"]:
+		return "STRIKE" if zone else "BALL"
+	var error := Vector2(bat["aim"]).distance_to(target)+absf(float(bat["z"]))*0.20
+	if error>0.26:
+		return "STRIKE"
+	var draw := rng.randf()
+	if draw<0.24:
+		return "FOUL"
+	if draw<0.64+error:
+		return "OUT"
+	if draw>0.975 and error<0.10:
+		return "HR"
+	if draw>0.92:
+		return "DOUBLE"
+	return "SINGLE"

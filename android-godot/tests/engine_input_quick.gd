@@ -475,6 +475,47 @@ func run() -> void:
 			aim_error += Vector2(result["aim"]).distance_to(Vector2(0.1,0.9))
 		check(aim_error<prev_aim,"difficulty comparative aim")
 		prev_aim = aim_error
+	var advances := cpu_levels.runner_destinations([0,1,-1],[8.8,5.4,7.0],1,7.0,0,4)
+	check(advances[0]>=2 and advances[1]>advances[0] and advances[2]==-1,"runner specific legal advancement")
+	check(cpu_levels.return_decision(1.2,1,1.5,7.0,false) and not cpu_levels.return_decision(1.2,1,1.5,7.0,true),"forced runner cannot return")
+	for level in range(5):
+		var finished_count := 0
+		var pitches_total := 0
+		for seed_index in range(4):
+			var simulated := State.new(3,2)
+			simulated.difficulty = level
+			var random := RandomNumberGenerator.new()
+			random.seed = 9000+seed_index
+			for turn in range(1200):
+				if simulated.finished:
+					break
+				var event := cpu_levels.simulate_event(random,simulated.balls,simulated.strikes,level if simulated.half==0 else 1,1 if simulated.half==0 else level)
+				check(simulated.apply(event),"simulation legal event")
+				var used := {}
+				for slot in simulated.bases:
+					if slot>=0:
+						check(not used.has(slot),"simulation unique runner")
+						used[slot] = true
+				if turn%37==0:
+					var copy := State.new()
+					check(copy.restore(simulated.snapshot()),"simulation snapshot valid")
+			check(simulated.finished,"simulation reaches final")
+			finished_count += int(simulated.finished)
+			pitches_total += simulated.pitches
+		print("CPU level ",level," games=",finished_count," pitches=",pitches_total)
+	var bench_test := State.new(3,2)
+	bench_test.roster_mode = true
+	var bench := bench_test.bench_candidates(0)
+	if not bench.is_empty():
+		var old_id := bench_test.batter_id(0,0)
+		check(bench_test.substitute(0,0,bench[0],"PH"),"CPU legal pinch hitter")
+		check(not old_id in bench_test.bench_candidates(0),"retired player cannot reenter")
+		check(bench_test.apply("SINGLE"),"pinch hitter reaches base")
+		var runners := bench_test.bench_candidates(0)
+		if not runners.is_empty():
+			check(bench_test.substitute(0,0,runners[0],"PR"),"CPU legal pinch runner")
+		var bench_copy := State.new()
+		check(bench_copy.restore(bench_test.snapshot()),"substitution snapshot")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

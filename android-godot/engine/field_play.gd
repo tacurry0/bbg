@@ -533,6 +533,25 @@ func sacrifice_mask() -> int:
 			mask |= 1<<i
 	return mask
 
+func cpu_relay_choice(actor: int,from_bag: int) -> int:
+	if cpu_tactics_level<3 or outs_before>=2 or actor<0:
+		return -1
+	var best := 0.10
+	var choice := -1
+	for bag in range(from_bag):
+		if not Tactics.forced(occupied,bag):
+			continue
+		var cover := pick_receiver(Tactics.BASES[bag],actor)
+		if cover<0:
+			continue
+		var eta := elapsed+maxf(0.23+positions[actor].distance_to(Tactics.BASES[bag])/defender_arms[actor],positions[cover].distance_to(Tactics.BASES[bag])/defender_speeds[cover])
+		var runner_eta := batter_eta(1) if bag==0 else runner_times[bag-1]
+		var margin := runner_eta-eta
+		if margin>best:
+			best = margin
+			choice = bag
+	return choice
+
 func cpu_force_choice() -> int:
 	if cpu_tactics_level<3 or holder<0:
 		return -1
@@ -741,6 +760,10 @@ func update(ball: BallSim, dt: float) -> String:
 				return outcome
 			if selected_throw>0:
 				var forced_out := covered and (base_progress[selected_throw-1]<float(selected_throw+1)-0.001 if manual_running else arrival+0.04<runner_times[selected_throw-1])
+				if forced_out and queued_throw<0 and selected_throw>1 and receiver>=0:
+					var relay := cpu_relay_choice(receiver,selected_throw)
+					if relay>=0 and can_queue_relay(relay):
+						queued_throw = relay
 				if forced_out and queued_throw>=0 and receiver>=0 and can_queue_relay(queued_throw):
 					relay_force_mask = 1<<(selected_throw-1)
 					record_retirement(selected_throw,"force")
