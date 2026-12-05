@@ -32,6 +32,8 @@ func field_point(scene: Practice) -> Vector2:
 
 func prepare_hit(scene: Match,speed: int) -> void:
 	scene.state = State.new(3,3)
+	# Both runs represent the same fixture; saving otherwise assigns random IDs.
+	scene.state.match_id = "0123456789abcdef0123456789abcdef"
 	scene.pending = false
 	scene.pitch_pending = false
 	scene.active_play = false
