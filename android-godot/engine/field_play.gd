@@ -48,6 +48,8 @@ var throw_history: Array[int] = []
 var out_timeline: Array[Dictionary] = []
 var tag_out_slot: int = -1
 var tag_mask: int = 0
+var mixed_relay: bool = false
+var batter_home_time: float = INF
 var position_limit: Callable
 var home_crossed_at: Array[float] = [INF,INF,INF]
 var manual_running: bool = false
@@ -102,6 +104,8 @@ func reset() -> void:
 	out_timeline.clear()
 	tag_out_slot = -1
 	tag_mask = 0
+	mixed_relay = false
+	batter_home_time = INF
 	home_crossed_at = [INF,INF,INF]
 	manual_running = false
 	occupied = [-1,-1,-1]
@@ -207,7 +211,22 @@ func can_switch_tag(choice: int) -> bool:
 	var target_slot := choice-1
 	return current>=0 and current<=2 and not Tactics.forced(occupied,current+1) and occupied[target_slot]>=0 and target_slot!=current and (tag_mask & (1<<target_slot))==0 and not Tactics.forced(occupied,choice) and runner_off_bag(base_progress[target_slot]) and outs_before+out_timeline.size()<3
 
+func can_mixed_force(choice: int) -> bool:
+	if not possession or tag_attempt or not outcome.is_empty() or directed_relay or choice<0 or choice>3 or choice==selected_throw or outs_before+out_timeline.size()>=3:
+		return false
+	var current := rundown_slot if rundown_slot>=0 else selected_throw-1
+	if current<0 or current>2 or Tactics.forced(occupied,current+1) or choice>current:
+		return false
+	if not Tactics.forced(occupied,choice):
+		return false
+	for i in range(choice):
+		if (tag_mask & (1<<i))!=0:
+			return false
+	return true
+
 func can_queue_relay(choice: int) -> bool:
+	if can_mixed_force(choice):
+		return true
 	if can_switch_tag(choice) or can_rundown_throw(choice):
 		return true
 	if not possession or tag_attempt or not outcome.is_empty() or relay_stage!=0 or outs_before>=2 or not valid_throw_destination(choice):
@@ -234,6 +253,10 @@ func finish_tag(slot: int,actor: int) -> String:
 	tag_out_slot = slot
 	tag_mask |= 1<<slot
 	record_retirement(slot+1,"tag")
+	if actor>=0 and queued_throw>=0 and can_mixed_force(queued_throw):
+		mixed_relay = true
+		begin_directed_relay(actor)
+		return ""
 	if actor>=0 and queued_throw>=0 and can_switch_tag(queued_throw):
 		begin_rundown_throw(actor,queued_throw-1)
 		return ""
@@ -311,6 +334,34 @@ func command_group(slots: Array[int], advance: bool) -> int:
 			if command_existing_runner(slot,destination):
 				changed += 1
 	return changed
+
+func live_out_destinations() -> Array[int]:
+	var result: Array[int] = [-1,-1,-1,-1]
+	var previous := 0
+	for slot in range(4):
+		if slot>0 and occupied[slot-1]<0:
+			continue
+		var retired := false
+		for row in out_timeline:
+			if int(row["slot"])==slot:
+				retired = true
+				break
+		if retired:
+			continue
+		var progress := runner_progress if slot==0 else base_progress[slot-1]
+		var d := maxi(maxi(slot,1),floori(progress+0.001))
+		if previous<4:
+			d = maxi(d,previous+1)
+		else:
+			d = 4
+		if d>=4 and progress<3.999:
+			return []
+		result[slot] = mini(4,d)
+		previous = result[slot]
+	return result
+
+func live_home_times() -> Array[float]:
+	return [batter_home_time,home_crossed_at[0],home_crossed_at[1],home_crossed_at[2]]
 
 func runs_before_tag() -> int:
 	var cutoff := arrival
@@ -483,6 +534,8 @@ func update(ball: BallSim, dt: float) -> String:
 				if occupied[i]>=0 and (tag_mask & (1<<i))==0 and base_progress[i]<4.0:
 					runner_progress = minf(runner_progress,maxf(0.0,base_progress[i]-0.04))
 					break
+	if runner_progress>=4.0 and is_inf(batter_home_time):
+		batter_home_time = elapsed
 	for i in range(3):
 		if occupied[i]>=0 and (tag_mask & (1<<i))==0 and base_progress[i]>=4.0 and is_inf(home_crossed_at[i]):
 			home_crossed_at[i] = elapsed

@@ -284,6 +284,19 @@ func run() -> void:
 	game.field.position_limit = func(_candidate: Vector3) -> bool: return false
 	check(not game.field.adjust_fielder(1,Vector2(2,0)),"venue restriction enforced")
 	game.field.position_limit = Callable()
+	var mixed := State.new(3,3)
+	mixed.bases = [1,-1,3]
+	mixed.outs = 1
+	var mixed_events: Array = [{"slot":3,"kind":"tag","time":4.0},{"slot":1,"kind":"force","time":5.0}]
+	check(mixed.apply_live_outs(mixed_events,[1,-1,-1,-1],[INF,INF,INF,INF]) and mixed.half==1 and mixed.scores[0]==0,"tag then force closes inning")
+	check(mixed.player_stats(1,0,true)["outs"]==2,"mixed outs credited to pitcher")
+	var timed_mix := State.new(3,3)
+	timed_mix.bases = [1,2,3]
+	timed_mix.outs = 1
+	check(timed_mix.apply_live_outs([{"slot":1,"kind":"force","time":4.0},{"slot":2,"kind":"tag","time":6.0}],[1,-1,-1,4],[INF,INF,INF,5.0]) and timed_mix.scores[0]==1,"run before third tag counts after force")
+	var loose := State.new(3,3)
+	loose.bases = [-1,-1,3]
+	check(loose.apply_loose_ball("wild_pitch") and loose.scores[0]==1 and loose.balls==1 and loose.pitches==1,"loose ball advances runner without PA")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

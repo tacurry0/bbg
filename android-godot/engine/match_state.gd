@@ -255,6 +255,81 @@ func advance_after_out(mask: int) -> void:
 			bases[i+1] = bases[i]
 			bases[i] = -1
 
+func apply_loose_ball(kind: String) -> bool:
+	if finished or balls>=3 or not kind in ["wild_pitch","passed_ball"]:
+		return false
+	if not apply("BALL"):
+		return false
+	advance_after_out(7)
+	if is_walkoff():
+		finished = true
+	return true
+
+func apply_live_outs(retirements: Array, destinations: Array, home_times: Array) -> bool:
+	if finished or retirements.is_empty() or retirements.size()>3-outs or destinations.size()!=4 or home_times.size()!=4:
+		return false
+	var players: Array[int] = [lineup[half],bases[0],bases[1],bases[2]]
+	var retired_slots: Array[int] = []
+	var last_time := -1.0
+	var last_force := false
+	for row in retirements:
+		if not row is Dictionary:
+			return false
+		var slot := int(row.get("slot",-1))
+		var time := float(row.get("time",-1))
+		var kind := str(row.get("kind",""))
+		if slot<0 or slot>3 or players[slot]<0 or slot in retired_slots or not is_finite(time) or time<0.0 or time<last_time or not kind in ["force","tag"]:
+			return false
+		if kind=="force" and slot>0:
+			for j in range(slot):
+				if players[j]<0 or j in retired_slots:
+					return false
+		retired_slots.append(slot)
+		last_time = time
+		last_force = kind=="force"
+	var third := outs+retirements.size()==3
+	var bags: Array[int] = [-1,-1,-1]
+	var scoring: Array[int] = []
+	var previous := 0
+	for slot in range(4):
+		var d := int(destinations[slot])
+		if players[slot]<0 or slot in retired_slots:
+			if d!=-1:
+				return false
+			continue
+		if d<maxi(1,slot) or d>4 or (previous<4 and d<=previous) or (previous==4 and d!=4):
+			return false
+		previous = d
+		if d==4:
+			var crossed := float(home_times[slot])
+			if not is_finite(crossed) or crossed<0.0:
+				return false
+			if not third or (not last_force and crossed<last_time):
+				scoring.append(slot)
+		else:
+			bags[d-1] = players[slot]
+	last_scored = 0
+	last_batter = lineup[half]
+	last_side = half
+	last_batter_id = batter_id(half,last_batter)
+	last_pitcher_id = pitcher_id(1-half,pitcher_slots[1-half])
+	last_event = "OUT"
+	pitches += 1
+	pitcher_pitches[1-half] += 1
+	outs += retirements.size()
+	bases.assign(bags)
+	for i in range(scoring.size()-1,-1,-1):
+		add_run(players[scoring[i]])
+		if is_walkoff():
+			break
+	end_pa()
+	BoxScore.commit(batting_book,pitching_book,last_side,last_batter_id,last_pitcher_id,last_event,retirements.size(),0)
+	if is_walkoff():
+		finished = true
+	elif outs>=3:
+		next_half()
+	return true
+
 func apply(event: String, extra_on_single: bool = false, force_base: int = -1, advance_mask: int = 0, runner_destinations: Array = [], tag_slot: int = -1, prior_runs: int = 0, relay_mask: int = 0, relay_batter_out: bool = false, tag_mask: int = 0) -> bool:
 	if finished or not VALID.has(event):
 		return false
