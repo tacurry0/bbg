@@ -7,6 +7,11 @@ var scheduled_innings: int = 9
 var user_side: int = 0
 var tiebreak: bool = false
 var intentional_walks: int = 0
+const ABSReview = preload("res://engine/abs_review.gd")
+var challenges_left: Array[int] = [2,2]
+var challenge_wins: Array[int] = [0,0]
+var challenge_losses: Array[int] = [0,0]
+var last_review: Dictionary = {}
 var max_innings: int = 12
 var inning: int = 1
 var half: int = 0 # 0 away attacks, 1 home attacks
@@ -298,6 +303,18 @@ func advance_after_out(mask: int) -> void:
 		elif bases[i+1]<0:
 			bases[i+1] = bases[i]
 			bases[i] = -1
+
+func resolve_abs_review(side: int,call: String,truth: String) -> String:
+	if finished or not ABSReview.eligible(side,half,call) or not truth in ["BALL","STRIKE"] or challenges_left[side]<=0:
+		return ""
+	var overturned := call!=truth
+	if overturned:
+		challenge_wins[side] += 1
+	else:
+		challenges_left[side] -= 1
+		challenge_losses[side] += 1
+	last_review = {"side":side,"pitch":pitches+1,"call":call,"truth":truth,"overturned":overturned}
+	return truth
 
 func apply_intentional_walk() -> bool:
 	if finished or intentional_walks>=1000000:
@@ -696,7 +713,7 @@ static func normalize_modifiers(raw: Array) -> Array:
 func snapshot() -> Dictionary:
 	return {
 		"passed_ball_debt":passed_ball_debt.duplicate(true),"runner_responsibility":runner_responsibility.duplicate(true),"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
-		"version": 1, "match_id":match_id, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
+		"version": 1, "match_id":match_id, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true), "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
 		"inning": inning, "half": half, "balls": balls, "strikes": strikes,
 		"outs": outs, "bases": bases.duplicate(), "scores": scores.duplicate(),
 		"lineup": lineup.duplicate(), "hits": hits.duplicate(), "errors": errors.duplicate(),
@@ -712,6 +729,23 @@ func snapshot() -> Dictionary:
 func restore(data: Dictionary) -> bool:
 	# Validate before mutating. Only pitch-boundary snapshots are supported.
 	if data.get("version") != 1:
+		return false
+	var saved_challenges: Variant = data.get("challenges_left",[2,2])
+	var saved_wins: Variant = data.get("challenge_wins",[0,0])
+	var saved_losses: Variant = data.get("challenge_losses",[0,0])
+	var saved_review: Variant = data.get("last_review",{})
+	for values in [saved_challenges,saved_wins,saved_losses]:
+		if not values is Array or values.size()!=2:
+			return false
+		for value in values:
+			if not PitchLog.whole(value,0,1000000):
+				return false
+	for side in range(2):
+		if int(saved_challenges[side])+int(saved_losses[side])!=2:
+			return false
+	if not saved_review is Dictionary:
+		return false
+	if not saved_review.is_empty() and (not PitchLog.whole(saved_review.get("side"),0,1) or not PitchLog.whole(saved_review.get("pitch"),1,int(data.get("pitches",0))) or not saved_review.get("call") in ["BALL","STRIKE"] or not saved_review.get("truth") in ["BALL","STRIKE"] or not saved_review.get("overturned") is bool or saved_review["overturned"]!=(saved_review["call"]!=saved_review["truth"])):
 		return false
 	var saved_user: Variant = data.get("user_side",0)
 	var saved_tiebreak: Variant = data.get("tiebreak",false)
@@ -906,6 +940,10 @@ func restore(data: Dictionary) -> bool:
 	user_side = int(saved_user)
 	tiebreak = saved_tiebreak
 	intentional_walks = int(saved_ibb)
+	challenges_left.assign(saved_challenges.map(func(n): return int(n)))
+	challenge_wins.assign(saved_wins.map(func(n): return int(n)))
+	challenge_losses.assign(saved_losses.map(func(n): return int(n)))
+	last_review = saved_review.duplicate(true)
 	match_id = saved_id
 	passed_ball_debt = saved_debt.duplicate(true)
 	runner_responsibility = saved_responsibility.duplicate(true)
