@@ -83,3 +83,6 @@ v0.22.45 #47549489471 success. Add persisted clean hit/sacrifice event stream wi
 
 ## v0.22.47
 v0.22.46 #47550408305 success. Replay now drives provisional earned-run settlement, including per-pitcher force-award masks and error markers; old pending rows get an anchor on next replay event. This does not fully replay all active runners, outs, loose balls, or every ambiguous force path. Full physics-driven compound request not yet verified. Stage 3 release gate remains open.
+
+## v0.22.48
+v0.22.47 #47551235364 success. Record wild pitch and passed ball events, conservative pitcher-specific virtual advancement on wild pitches, compound retirement markers. Existing real-runner debt scorer remains in place. Full all-runner replay and physics-driven compound review remain unverified. Release gate open.

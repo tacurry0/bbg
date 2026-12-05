@@ -158,7 +158,7 @@ func replay_virtual_runner(pitcher: int,start_base: int,start_event: int = 0) ->
 			position = mini(4,position+int(row["amount"]))
 		elif row["kind"]=="sacrifice" and position<4 and (int(row["amount"]) & (1<<(position-1)))!=0:
 			position += 1
-		elif row["kind"]=="force_award" and position<4 and (int(row.get("force_masks",{}).get(str(pitcher),0)) & (1<<(position-1)))!=0:
+		elif row["kind"] in ["force_award","wild_pitch"] and position<4 and (int(row.get("force_masks",{}).get(str(pitcher),0)) & (1<<(position-1)))!=0:
 			position += 1
 		if position==4:
 			break
@@ -187,6 +187,22 @@ func settle_virtual_pending() -> void:
 
 func advance_virtual_sacrifice(mask: int) -> void:
 	append_virtual_event("sacrifice",mask)
+	settle_virtual_pending()
+
+func record_virtual_loose_ball(kind: String,actual_mask: int) -> void:
+	var masks := {}
+	if kind=="wild_pitch":
+		for row in virtual_pending_runs:
+			var pitcher := int(row["pitcher"])
+			var view := virtual_diamond_for(pitcher)
+			if view["conflict"] or int(view["outs"])>=3:
+				continue
+			var mask := 0
+			for b in range(2,-1,-1):
+				if view["bases"][b]!=null and (b==2 or view["bases"][b+1]==null or (mask & (1<<(b+1)))!=0):
+					mask |= 1<<b
+			masks[str(pitcher)] = mask & actual_mask
+	append_virtual_event(kind,actual_mask,masks)
 	settle_virtual_pending()
 
 func advance_virtual_runs(amount: int) -> void:
@@ -590,6 +606,7 @@ func apply_uncaught_third_strike(safe: bool,kind: String = "passed_ball") -> boo
 	last_batter_id = batter_id(half,last_batter)
 	last_pitcher_id = pitcher_id(1-half,pitcher_slots[1-half])
 	prepare_runner_responsibility()
+	record_virtual_loose_ball(kind,7)
 	assign_runner_responsibility(lineup[half],kind=="wild_pitch")
 	if kind=="passed_ball":
 		error_outs += 1
@@ -628,6 +645,8 @@ func apply_loose_ball(kind: String) -> bool:
 						var key := str(original[i])
 						passed_ball_debt[key] = mini(3,int(passed_ball_debt.get(key,0))+1)
 					advance_after_out(1<<i)
+			# Record a single loose-ball event after the ordinary forced award.
+			record_virtual_loose_ball(kind,6)
 	else:
 		if not apply("BALL"):
 			return false
@@ -636,6 +655,7 @@ func apply_loose_ball(kind: String) -> bool:
 				if slot>=0:
 					var key := str(slot)
 					passed_ball_debt[key] = mini(3,int(passed_ball_debt.get(key,0))+1)
+		record_virtual_loose_ball(kind,7)
 		advance_after_out(7)
 	if is_walkoff():
 		finished = true
@@ -707,6 +727,7 @@ func apply_live_outs(retirements: Array, destinations: Array, home_times: Array)
 				assigned.append(replacement)
 				break
 	outs += retirements.size()
+	append_virtual_event("compound_out",retirements.size())
 	bases.assign(bags)
 	for i in range(scoring.size()-1,-1,-1):
 		var before_run := outs-retirements.size()
@@ -1197,7 +1218,7 @@ func restore(data: Dictionary) -> bool:
 	if not saved_events is Array or saved_events.size()>int(data.get("pitches",0))+int(data.get("intentional_walks",0))+9:
 		return false
 	for row in saved_events:
-		if not row is Dictionary or not row.get("kind") in ["hit","sacrifice","force_award","error"] or not PitchLog.whole(row.get("amount"),0,7) or not row.get("outs") is Dictionary or row["outs"].size()>3:
+		if not row is Dictionary or not row.get("kind") in ["hit","sacrifice","force_award","error","wild_pitch","passed_ball","compound_out"] or not PitchLog.whole(row.get("amount"),0,7) or not row.get("outs") is Dictionary or row["outs"].size()>3:
 			return false
 		for key in row["outs"]:
 			if not key is String or not key.is_valid_int() or not PitchLog.whole(row["outs"][key],0,1000000):
