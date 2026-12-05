@@ -80,3 +80,6 @@ v0.22.44 #47548567164 success including controlled Match scene compound request.
 
 ## v0.22.46
 v0.22.45 #47549489471 success. Add persisted clean hit/sacrifice event stream with pitcher-specific virtual outs and independent runner replay function. Existing scoring remains authoritative; force awards, errors, full historical replay and physics-driven compound request integration remain incomplete. Stage 3 release gate not met; no APK.
+
+## v0.22.47
+v0.22.46 #47550408305 success. Replay now drives provisional earned-run settlement, including per-pitcher force-award masks and error markers; old pending rows get an anchor on next replay event. This does not fully replay all active runners, outs, loose balls, or every ambiguous force path. Full physics-driven compound request not yet verified. Stage 3 release gate remains open.

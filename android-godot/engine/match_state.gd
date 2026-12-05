@@ -139,22 +139,26 @@ func reconcile_clean_advance(slot: int,origin: int,destination: int,amount: int)
 	else:
 		passed_ball_debt[key] = remaining
 
-func append_virtual_event(kind: String,amount: int = 0) -> void:
+func append_virtual_event(kind: String,amount: int = 0,force_masks: Dictionary = {}) -> void:
 	var views := {}
 	for index in range(pitcher_slots[1-half]+1):
 		var id := pitcher_id(1-half,index)
 		views[str(id)] = virtual_outs_for(id)
-	virtual_events.append({"kind":kind,"amount":amount,"outs":views})
+	virtual_events.append({"kind":kind,"amount":amount,"outs":views,"force_masks":force_masks.duplicate(true)})
 
 func replay_virtual_runner(pitcher: int,start_base: int,start_event: int = 0) -> int:
 	var position := clampi(start_base,1,4)
 	for i in range(maxi(0,start_event),virtual_events.size()):
 		var row: Dictionary = virtual_events[i]
-		if int(row["outs"].get(str(pitcher),3))>=3:
+		if not row["outs"].has(str(pitcher)):
+			continue
+		if int(row["outs"][str(pitcher)])>=3:
 			break
 		if row["kind"]=="hit":
 			position = mini(4,position+int(row["amount"]))
 		elif row["kind"]=="sacrifice" and position<4 and (int(row["amount"]) & (1<<(position-1)))!=0:
+			position += 1
+		elif row["kind"]=="force_award" and position<4 and (int(row.get("force_masks",{}).get(str(pitcher),0)) & (1<<(position-1)))!=0:
 			position += 1
 		if position==4:
 			break
@@ -163,37 +167,31 @@ func replay_virtual_runner(pitcher: int,start_base: int,start_event: int = 0) ->
 func virtual_outs_for(pitcher: int) -> int:
 	return outs+error_outs-int(relief_virtual_offsets.get(str(pitcher),0))
 
-func advance_virtual_sacrifice(mask: int) -> void:
-	append_virtual_event("sacrifice",mask)
+func settle_virtual_pending() -> void:
 	for i in range(virtual_pending_runs.size()-1,-1,-1):
 		var row: Dictionary = virtual_pending_runs[i]
-		if virtual_outs_for(int(row["pitcher"]))>=3:
-			continue
-		var base := 4-int(row["remaining"])
-		if base>=1 and base<=3 and (mask & (1<<(base-1)))!=0:
-			row["remaining"] = int(row["remaining"])-1
-			if int(row["remaining"])==0:
-				var key := str(int(row["pitcher"]))
-				var side := 1-half
-				if int(unknown_earned_runs[side].get(key,0))>0:
-					unknown_earned_runs[side][key] = int(unknown_earned_runs[side][key])-1
-					earned_runs[side][key] = int(earned_runs[side].get(key,0))+1
-				virtual_pending_runs.remove_at(i)
-
-func advance_virtual_runs(amount: int) -> void:
-	append_virtual_event("hit",amount)
-	for i in range(virtual_pending_runs.size()-1,-1,-1):
-		var row: Dictionary = virtual_pending_runs[i]
-		if virtual_outs_for(int(row["pitcher"]))>=3:
-			continue
-		row["remaining"] = int(row["remaining"])-amount
-		if int(row["remaining"])<=0:
-			var key := str(int(row["pitcher"]))
+		var pitcher := int(row["pitcher"])
+		# Legacy snapshots lacked replay anchors. Anchor them immediately before the latest event.
+		if not row.has("origin") or not row.has("event_index"):
+			row["origin"] = 4-int(row["remaining"])
+			row["event_index"] = maxi(0,virtual_events.size()-1)
+		var position := replay_virtual_runner(pitcher,int(row["origin"]),int(row["event_index"]))
+		row["remaining"] = 4-position
+		if position==4:
+			var key := str(pitcher)
 			var side := 1-half
 			if int(unknown_earned_runs[side].get(key,0))>0:
 				unknown_earned_runs[side][key] = int(unknown_earned_runs[side][key])-1
 				earned_runs[side][key] = int(earned_runs[side].get(key,0))+1
 			virtual_pending_runs.remove_at(i)
+
+func advance_virtual_sacrifice(mask: int) -> void:
+	append_virtual_event("sacrifice",mask)
+	settle_virtual_pending()
+
+func advance_virtual_runs(amount: int) -> void:
+	append_virtual_event("hit",amount)
+	settle_virtual_pending()
 
 func is_walkoff() -> bool:
 	return half == 1 and inning >= scheduled_innings and scores[1] > scores[0]
@@ -250,26 +248,20 @@ func reconcile_virtual_walk() -> void:
 		if occupied_virtual[i]==-1:
 			break
 		mask |= 1<<i
-	for i in range(virtual_pending_runs.size()-1,-1,-1):
-		var row: Dictionary = virtual_pending_runs[i]
+	var force_masks := {}
+	for row in virtual_pending_runs:
 		var pitcher := int(row["pitcher"])
 		var view := virtual_diamond_for(pitcher)
 		if view["conflict"] or int(view["outs"])>=3:
 			continue
-		var forced := true
-		for b in range(4-int(row["remaining"])):
-			if view["bases"][b]==null:
-				forced = false
+		var pitcher_mask := 0
+		for base in range(3):
+			if view["bases"][base]==null:
 				break
-		if forced:
-			row["remaining"] = int(row["remaining"])-1
-			if int(row["remaining"])==0:
-				var key := str(pitcher)
-				var side := 1-half
-				if int(unknown_earned_runs[side].get(key,0))>0:
-					unknown_earned_runs[side][key] = int(unknown_earned_runs[side][key])-1
-					earned_runs[side][key] = int(earned_runs[side].get(key,0))+1
-				virtual_pending_runs.remove_at(i)
+			pitcher_mask |= 1<<base
+		force_masks[str(pitcher)] = pitcher_mask
+	append_virtual_event("force_award",0,force_masks)
+	settle_virtual_pending()
 	for i in range(3):
 		var slot := occupied_virtual[i]
 		if slot<0 or (mask & (1<<i))==0:
@@ -883,6 +875,7 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 			if event == "ERROR":
 				errors[1 - half] += 1
 				error_outs += 1
+				append_virtual_event("error",error_bases)
 				# Existing runners gained bases on a misplay, not a clean hit.
 				for slot in bases:
 					if slot>=0:
@@ -1204,7 +1197,7 @@ func restore(data: Dictionary) -> bool:
 	if not saved_events is Array or saved_events.size()>int(data.get("pitches",0))+int(data.get("intentional_walks",0))+9:
 		return false
 	for row in saved_events:
-		if not row is Dictionary or not row.get("kind") in ["hit","sacrifice"] or not PitchLog.whole(row.get("amount"),0,7) or not row.get("outs") is Dictionary or row["outs"].size()>3:
+		if not row is Dictionary or not row.get("kind") in ["hit","sacrifice","force_award","error"] or not PitchLog.whole(row.get("amount"),0,7) or not row.get("outs") is Dictionary or row["outs"].size()>3:
 			return false
 		for key in row["outs"]:
 			if not key is String or not key.is_valid_int() or not PitchLog.whole(row["outs"][key],0,1000000):
