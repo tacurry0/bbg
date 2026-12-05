@@ -686,6 +686,9 @@ func reset_field() -> void:
 				break
 	(batter_model as Athlete).set_kit(Clubs.kit(state.clubs[state.half],state.half == 1))
 	(batter_model as Athlete).set_player_identity(int(active_batter["no"]),str(active_batter["hand"]))
+	(pitcher as Athlete).set_motion_profile(active_pitcher if state.roster_mode else {})
+	(batter_model as Athlete).set_motion_profile(active_batter if state.roster_mode else {})
+	(pitcher as Athlete).from_set = state.bases.any(func(value): return value>=0)
 	(runner_model as Athlete).set_player_identity(int(active_batter["no"]))
 	catcher.set_kit(Clubs.kit(state.clubs[1-state.half],state.half == 0))
 	stadium.set_crowd_colors(Clubs.kit(state.clubs[1],true)["cap"],Clubs.kit(state.clubs[0],false)["cap"])
@@ -1760,7 +1763,7 @@ func _physics_process(delta: float) -> void:
 	tick_auto_start(play_delta)
 	if pending:
 		elapsed += play_delta
-		if elapsed >= 0.8:
+		if elapsed >= Athlete.Forms.windup_seconds((pitcher as Athlete).from_set):
 			release_pitch()
 	if sim.phase == "pitch":
 		if batting():

@@ -4,6 +4,9 @@ on:
     branches: [android-godot]
     paths:
       - android-godot/engine/**
+      - android-godot/visual/athlete.gd
+      - android-godot/visual/form_motion.gd
+      - android-godot/tests/form_motion_test.gd
       - android-godot/scenes/practice.gd
       - android-godot/scenes/match.gd
       - android-godot/scenes/club_records.gd
@@ -50,11 +53,12 @@ jobs:
           export XDG_DATA_HOME="$(mktemp -d)"
           /tmp/godot/godot --headless --path android-godot --editor --import --quit 2>&1 | tee /tmp/engine-import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/engine-import.log; then exit 1; fi
-          for test in ball_sim_test match_state_test scene_smoke_test engine_input_quick menu_ui_test; do
+          for test in form_motion_test ball_sim_test match_state_test scene_smoke_test engine_input_quick menu_ui_test; do
             export XDG_DATA_HOME="$(mktemp -d)"
             timeout 120 /tmp/godot/godot --headless --path android-godot --script "res://tests/${test}.gd" 2>&1 | tee "/tmp/${test}.log"
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' "/tmp/${test}.log"; then exit 1; fi
           done
+          grep -q 'NIGHTBALL form motion: PASS' /tmp/form_motion_test.log
           grep -q 'NIGHTBALL physics tests: PASS' /tmp/ball_sim_test.log
           grep -q 'NIGHTBALL match tests: PASS' /tmp/match_state_test.log
           grep -q 'NIGHTBALL scene smoke: PASS' /tmp/scene_smoke_test.log

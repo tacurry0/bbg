@@ -1,0 +1,39 @@
+extends SceneTree
+const Forms = preload("res://visual/form_motion.gd")
+const Athlete = preload("res://visual/athlete.gd")
+var failed := false
+func check(ok: bool,message: String) -> void:
+	if not ok:
+		failed = true
+		push_error(message)
+func _initialize() -> void:
+	call_deferred("run")
+func run() -> void:
+	check(Forms.PITCH.size()==4 and Forms.BAT.size()==6,"source form counts")
+	check(Forms.windup_seconds(true)==0.49 and Forms.windup_seconds(false)==0.70,"source delivery duration")
+	for form in Forms.PITCH:
+		for hand in ["R","L"]:
+			var actor := Athlete.new()
+			root.add_child(actor)
+			actor.build(Color.BLUE,"pitcher",18)
+			actor.set_player_identity(18,hand)
+			actor.set_motion_profile({"pitchingForm":form})
+			actor.pose("windup",1.0)
+			var before := actor.release_point()
+			actor.pose("throw",0.0)
+			check(actor.release_point().is_finite() and before.distance_to(actor.release_point())<0.001,"continuous release "+form+hand)
+			actor.free()
+	for form in Forms.BAT:
+		for hand in ["R","L"]:
+			var actor := Athlete.new()
+			root.add_child(actor)
+			actor.build(Color.BLUE,"batter",18)
+			actor.set_player_identity(18,hand)
+			actor.set_motion_profile({"battingForm":form})
+			actor.pitch_progress = 0.75
+			for mode in ["ready","swing","bunt"]:
+				actor.pose(mode,0.36)
+				check(actor.hands[0].global_position.is_finite() and actor.hands[1].global_position.is_finite(),"finite grip "+form+hand+mode)
+			actor.free()
+	print("NIGHTBALL form motion: ","FAIL" if failed else "PASS")
+	quit(1 if failed else 0)

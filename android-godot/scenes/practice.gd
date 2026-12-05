@@ -309,7 +309,7 @@ func animate_visuals(dt: float, live_hit: bool) -> void:
 	var p := pitcher as Athlete
 	var hitter := batter_model as Athlete
 	if pending:
-		p.pose("windup", elapsed / 0.8)
+		p.pose("windup", elapsed / Athlete.Forms.windup_seconds(p.from_set))
 		ball.position = p.release_point()
 	elif sim.phase == "pitch":
 		p.pose("throw", sim.flight_time / 0.24)
@@ -317,6 +317,7 @@ func animate_visuals(dt: float, live_hit: bool) -> void:
 		p.pose("throw",minf(2.0,p.pose_time+dt/0.24))
 	elif not live_hit and sim.phase != "done":
 		p.pose("ready", visual_clock)
+	hitter.pitch_progress = clampf(sim.flight_time/maxf(0.001,sim.pitch_duration),0.0,1.0) if sim.phase=="pitch" else 0.0
 	if visual_bunt():
 		swing_left = maxf(0.0,swing_left-dt)
 		hitter.pose("bunt",visual_clock)
@@ -880,7 +881,7 @@ func _physics_process(delta: float) -> void:
 	tick_auto_start(delta)
 	if pending:
 		elapsed += delta
-		if elapsed >= 0.8:
+		if elapsed >= Athlete.Forms.windup_seconds((pitcher as Athlete).from_set):
 			release_pitch()
 	var previous: String = sim.phase
 	var play_delta := delta

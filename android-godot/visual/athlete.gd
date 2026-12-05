@@ -487,6 +487,16 @@ func set_visual_skin(tint: Color) -> void:
 	face_material.albedo_color = skin
 	face_material.emission = skin
 
+const Forms = preload("res://visual/form_motion.gd")
+var pitch_form := "overhand"
+var bat_form := "standard"
+var from_set := false
+var pitch_progress := 0.0
+
+func set_motion_profile(profile: Dictionary) -> void:
+	pitch_form = Forms.pitching(profile)
+	bat_form = Forms.batting(profile)
+
 func set_player_identity(no: int,hand: String = "R",style: int = 0) -> void:
 	if player_no != no:
 		set_number(no)
@@ -639,7 +649,15 @@ func pose(mode: String, t: float) -> void:
 		torso.position.y = 0.53
 		knee_bend = 0.10
 		torso.rotation.y = -0.26
+		var form: Array = Forms.BAT[bat_form]
+		var load_progress := Forms.batting_load(bat_form,pitch_progress)
 		var idle := sin(t*3.1+float(player_no)*0.5)*0.012
+		left_foot.x *= float(form[1])
+		right_foot.x *= float(form[1])
+		torso.position.y -= float(form[7])
+		torso.rotation.y += float(form[0])
+		left_foot.z += float(form[0])*0.34
+		right_foot.z -= float(form[0])*0.12
 		if mode == "bunt":
 			torso.rotation.y = 0.16
 			torso.position.y = 0.47
@@ -655,8 +673,9 @@ func pose(mode: String, t: float) -> void:
 			torso.rotation.y = lerpf(torso.rotation.y,-0.26,recover)
 			head.rotation.y = lerpf(-torso.rotation.y*0.66,0.22,recover)
 			torso.rotation.x = 0.12*sin(u*PI)*(1.0-recover)
-			left_foot.z += 0.18*smoothstep(0.0,0.45,u)*(1.0-recover)
-			var angle := lerpf(-1.18,1.85,smoothstep(0.0,0.82,u))
+			left_foot.z += float(form[4])*0.65*smoothstep(0.0,0.45,u)*(1.0-recover)
+			torso.rotation.y += (float(form[8])-0.65)*turn*(1.0-recover)
+			var angle := lerpf(-1.18+float(form[5])+0.18,1.85+float(form[9])-1.45,smoothstep(0.0,0.82,u))
 			var axis := Vector3(sin(angle),0.20+u*0.75,cos(angle)).normalized()
 			var ready_axis := Vector3(-0.63,0.76,-0.12).normalized()
 			axis = ready_axis.lerp(axis,load).normalized().lerp(ready_axis,recover).normalized()
@@ -667,7 +686,9 @@ func pose(mode: String, t: float) -> void:
 			torso.position.z = 0.08*smoothstep(0.30,0.90,u)*(1.0-recover)
 		else:
 			head.rotation.y = 0.22
-			grip_bat(Vector3(-0.29,0.42+idle,0.37),Vector3(-0.63+idle,0.76,-0.12))
+			left_foot.y += float(form[2])*sin(load_progress*PI*0.82)
+			left_foot.z -= load_progress*0.08
+			grip_bat(Vector3(-0.29,0.42+idle+float(form[6])-0.87,0.37),Vector3(-0.63+idle+float(form[5])+0.18,0.76,-0.12))
 	elif mode == "ready" and role == "fielder":
 		torso.position.y = 0.51
 		torso.rotation.x = 0.15
@@ -681,8 +702,22 @@ func pose(mode: String, t: float) -> void:
 		right = Vector3(0.39, 0.78, 0.02)
 		torso.position.y += absf(sin(t * 9.0)) * 0.07
 	if role == "pitcher" and mode in ["windup","throw"]:
-		var weight := smoothstep(0.24,0.74,clampf(t,0.0,1.0)) if mode == "windup" else 1.0-smoothstep(0.0,0.7,clampf(t,0.0,1.0))
-		right += Vector3(float(motion_style)*0.11,-float(motion_style)*0.13,0)*weight
+		var form: Array = Forms.PITCH[pitch_form]
+		var u := clampf(t,0.0,1.0)
+		var weight := smoothstep(0.24,0.74,u) if mode=="windup" else 1.0-smoothstep(0.0,0.7,u)
+		# Use identical offset at windup end and throw start.
+		right += Vector3((float(form[0])-0.76)*0.5,(float(form[1])-2.10)*0.5,0)*weight
+		if mode=="windup":
+			var lift := sin(u*PI)
+			left_foot.y *= float(form[2])/0.48*(0.42 if from_set else 1.0)
+			right += Vector3((float(form[3])-0.38)*0.4,(float(form[4])-1.35)*0.4,0)*lift
+			torso.rotation.z += float(form[5])*lift
+			if from_set:
+				right = right.lerp(Vector3(0.15,0.42,0.25),1.0-smoothstep(0.0,0.24,u))
+				left = left.lerp(Vector3(-0.16,0.43,0.28),1.0-smoothstep(0.0,0.24,u))
+		else:
+			torso.rotation.z -= float(form[5])*sin(u*PI)
+
 	if handedness == "L":
 		torso.position.x = -torso.position.x
 		torso.rotation.y = -torso.rotation.y
