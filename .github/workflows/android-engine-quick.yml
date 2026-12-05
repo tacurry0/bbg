@@ -10,6 +10,7 @@ on:
       - source/NIGHTBALL-v56/tests/android-parity-v323.cjs
       - android-godot/ui/aim_pad.gd
       - android-godot/ui/field_overlay.gd
+      - android-godot/tests/scene_smoke_test.gd
       - android-godot/tests/engine_input_quick.gd
       - android-godot/tests/physics_parity_probe.gd
       - source/NIGHTBALL-v56/tests/android-physics-parity.cjs
@@ -49,12 +50,13 @@ jobs:
           export XDG_DATA_HOME="$(mktemp -d)"
           /tmp/godot/godot --headless --path android-godot --editor --import --quit 2>&1 | tee /tmp/engine-import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/engine-import.log; then exit 1; fi
-          for test in match_state_test engine_input_quick menu_ui_test; do
+          for test in match_state_test scene_smoke_test engine_input_quick menu_ui_test; do
             export XDG_DATA_HOME="$(mktemp -d)"
             timeout 120 /tmp/godot/godot --headless --path android-godot --script "res://tests/${test}.gd" 2>&1 | tee "/tmp/${test}.log"
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' "/tmp/${test}.log"; then exit 1; fi
           done
           grep -q 'NIGHTBALL match tests: PASS' /tmp/match_state_test.log
+          grep -q 'NIGHTBALL scene smoke: PASS' /tmp/scene_smoke_test.log
           grep -q 'NIGHTBALL engine quick: PASS' /tmp/engine_input_quick.log
           grep -q 'NIGHTBALL UI quick: PASS' /tmp/menu_ui_test.log
       - name: Web v323 and Android same-case comparison
@@ -124,6 +126,7 @@ jobs:
           path: |
             /tmp/engine-import.log
             /tmp/match_state_test.log
+            /tmp/scene_smoke_test.log
             /tmp/engine_input_quick.log
             /tmp/menu_ui_test.log
             /tmp/web-parity.log

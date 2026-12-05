@@ -195,10 +195,15 @@ func run() -> void:
 			# Take a pitch and ensure exactly one result is committed.
 			scene.start()
 			scene.release_pitch()
-			for i in range(240):
+			# A taken pitch can pause at the ABS decision; accept the actual call
+			# through its scene callback rather than bypassing or timing out the review.
+			for i in range(1200):
 				scene._physics_process(Sim.DT)
+				if not scene.abs_call.is_empty():
+					scene.accept_abs_call()
 				if not scene.pitch_pending:
 					break
+			check(scene.abs_call.is_empty() and scene.state.pending_review.is_empty(),"first pitch review resolved before next gesture")
 			check(scene.state.pitches == 1 and not scene.pitch_pending, "match commits one pitch")
 			check(scene.state.pitch_log.size() == 1, "one actual pitch recorded")
 			check(scene.atbat_chart.rows.size() == (1 if scene.state.last_event in ["BALL","STRIKE","FOUL"] else 0),"at-bat chart uses committed current appearance only")
