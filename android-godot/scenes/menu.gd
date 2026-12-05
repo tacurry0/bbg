@@ -77,6 +77,7 @@ var roster_side: int = 0
 var away_club: OptionButton
 var batting_side_option: OptionButton
 var tiebreak_option: CheckButton
+var umpire_option: OptionButton
 var home_club: OptionButton
 var length: OptionButton
 var difficulty: OptionButton
@@ -444,6 +445,12 @@ func build_setup() -> void:
 	tiebreak_option.text = "延長タイブレーク（無死二塁）"
 	tiebreak_option.button_pressed = existing.tiebreak if existing!=null else false
 	body.add_child(tiebreak_option)
+	umpire_option = OptionButton.new()
+	for i in range(5):
+		umpire_option.add_item(["球審：標準","球審：精密","球審：広め","球審：狭め","球審：ばらつき"][i],i)
+	umpire_option.select(existing.umpire_profile if existing!=null else 0)
+	umpire_option.custom_minimum_size.y = 64
+	body.add_child(umpire_option)
 	var presets := HBoxContainer.new()
 	body.add_child(presets)
 	for entry in [["短時間",1],["通常",9]]:
@@ -789,6 +796,7 @@ func begin_match() -> void:
 	next.pitching_order = draft_pitching.duplicate(true)
 	next.user_side = batting_side_option.get_selected_id()
 	next.tiebreak = tiebreak_option.button_pressed
+	next.umpire_profile = umpire_option.get_selected_id()
 	if next.user_side==1:
 		next.clubs.reverse()
 		next.batting_order.reverse()

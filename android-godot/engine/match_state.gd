@@ -12,6 +12,8 @@ var challenges_left: Array[int] = [2,2]
 var challenge_wins: Array[int] = [0,0]
 var challenge_losses: Array[int] = [0,0]
 var last_review: Dictionary = {}
+var review_history: Array = []
+var umpire_profile: int = 0
 var max_innings: int = 12
 var inning: int = 1
 var half: int = 0 # 0 away attacks, 1 home attacks
@@ -305,7 +307,7 @@ func advance_after_out(mask: int) -> void:
 			bases[i] = -1
 
 func resolve_abs_review(side: int,call: String,truth: String) -> String:
-	if finished or not ABSReview.eligible(side,half,call) or not truth in ["BALL","STRIKE"] or challenges_left[side]<=0:
+	if finished or not ABSReview.eligible(side,half,call) or not truth in ["BALL","STRIKE"] or challenges_left[side]<=0 or int(last_review.get("pitch",0))==pitches+1:
 		return ""
 	var overturned := call!=truth
 	if overturned:
@@ -314,6 +316,9 @@ func resolve_abs_review(side: int,call: String,truth: String) -> String:
 		challenges_left[side] -= 1
 		challenge_losses[side] += 1
 	last_review = {"side":side,"pitch":pitches+1,"call":call,"truth":truth,"overturned":overturned}
+	review_history.append(last_review.duplicate(true))
+	if review_history.size()>256:
+		review_history.pop_front()
 	return truth
 
 func apply_intentional_walk() -> bool:
@@ -713,7 +718,7 @@ static func normalize_modifiers(raw: Array) -> Array:
 func snapshot() -> Dictionary:
 	return {
 		"passed_ball_debt":passed_ball_debt.duplicate(true),"runner_responsibility":runner_responsibility.duplicate(true),"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
-		"version": 1, "match_id":match_id, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true), "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
+		"version": 1, "match_id":match_id, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true),"review_history":review_history.duplicate(true),"umpire_profile":umpire_profile, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
 		"inning": inning, "half": half, "balls": balls, "strikes": strikes,
 		"outs": outs, "bases": bases.duplicate(), "scores": scores.duplicate(),
 		"lineup": lineup.duplicate(), "hits": hits.duplicate(), "errors": errors.duplicate(),
@@ -747,6 +752,15 @@ func restore(data: Dictionary) -> bool:
 		return false
 	if not saved_review.is_empty() and (not PitchLog.whole(saved_review.get("side"),0,1) or not PitchLog.whole(saved_review.get("pitch"),1,int(data.get("pitches",0))) or not saved_review.get("call") in ["BALL","STRIKE"] or not saved_review.get("truth") in ["BALL","STRIKE"] or not saved_review.get("overturned") is bool or saved_review["overturned"]!=(saved_review["call"]!=saved_review["truth"])):
 		return false
+	var saved_umpire: Variant = data.get("umpire_profile",0)
+	var saved_history: Variant = data.get("review_history",[] if saved_review.is_empty() else [saved_review])
+	if not PitchLog.whole(saved_umpire,0,4) or not saved_history is Array or saved_history.size()>256:
+		return false
+	var prev_review := 0
+	for item in saved_history:
+		if not item is Dictionary or not PitchLog.whole(item.get("side"),0,1) or not PitchLog.whole(item.get("pitch"),prev_review+1,int(data.get("pitches",0))) or not item.get("call") in ["BALL","STRIKE"] or not item.get("truth") in ["BALL","STRIKE"] or not item.get("overturned") is bool or item["overturned"]!=(item["call"]!=item["truth"]):
+			return false
+		prev_review = int(item["pitch"])
 	var saved_user: Variant = data.get("user_side",0)
 	var saved_tiebreak: Variant = data.get("tiebreak",false)
 	var saved_ibb: Variant = data.get("intentional_walks",0)
@@ -944,6 +958,8 @@ func restore(data: Dictionary) -> bool:
 	challenge_wins.assign(saved_wins.map(func(n): return int(n)))
 	challenge_losses.assign(saved_losses.map(func(n): return int(n)))
 	last_review = saved_review.duplicate(true)
+	review_history = saved_history.duplicate(true)
+	umpire_profile = int(saved_umpire)
 	match_id = saved_id
 	passed_ball_debt = saved_debt.duplicate(true)
 	runner_responsibility = saved_responsibility.duplicate(true)

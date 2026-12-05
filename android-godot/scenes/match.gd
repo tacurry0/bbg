@@ -87,6 +87,8 @@ var clubhouse: Clubhouse
 var bench_button: Button
 var intentional_walk_button: Button
 const ABSReview = preload("res://engine/abs_review.gd")
+const ABSZone = preload("res://ui/abs_zone.gd")
+var abs_zone: Control
 var abs_panel: PanelContainer
 var abs_label: Label
 var abs_challenge_button: Button
@@ -1082,7 +1084,7 @@ func called_pitch() -> String:
 
 func build_abs_panel() -> void:
 	abs_panel = PanelContainer.new()
-	BroadcastStyle.place(abs_panel,hud_root,Vector2(0.5,0.5),Rect2(-225,-130,450,260))
+	BroadcastStyle.place(abs_panel,hud_root,Vector2(0.5,0.5),Rect2(-225,-220,450,440))
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation",12)
 	abs_panel.add_child(content)
@@ -1091,6 +1093,9 @@ func build_abs_panel() -> void:
 	abs_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	abs_label.add_theme_font_size_override("font_size",25)
 	content.add_child(abs_label)
+	abs_zone = ABSZone.new()
+	abs_zone.custom_minimum_size = Vector2(0,175)
+	content.add_child(abs_zone)
 	abs_challenge_button = small_button("ABS チャレンジ",55,24)
 	content.add_child(abs_challenge_button)
 	abs_challenge_button.pressed.connect(request_abs_challenge)
@@ -1100,37 +1105,54 @@ func build_abs_panel() -> void:
 	abs_panel.hide()
 
 func offer_abs_call(call: String) -> bool:
-	if not sim.crossed_plate or did_swing or steal_origin>=0 or not detect_loose_pitch(call).is_empty() or auto_defense:
+	if not sim.crossed_plate or did_swing:
 		return false
 	abs_truth = call
-	var human := ABSReview.umpire(sim.last_plate,true,state.pitches+1)
-	if not detect_loose_pitch(human).is_empty():
-		return false
-	if state.challenges_left[user_side]<=0 or not ABSReview.eligible(user_side,state.half,human):
-		# No review available: keep the original geometry call for this initial implementation.
-		return false
+	var human := ABSReview.umpire(sim.last_plate,true,state.pitches+1,state.umpire_profile)
 	abs_call = human
 	abs_clock = 0.0
 	abs_review_result = false
+	var cpu_side := 1-user_side
+	if ABSReview.eligible(cpu_side,state.half,human) and ABSReview.cpu_challenges(sim.last_plate,human,call,state.pitches+1,state.difficulty,state.challenges_left[cpu_side],state.balls,state.strikes):
+		show_abs_review(cpu_side)
+		return true
+	if state.challenges_left[user_side]<=0 or not ABSReview.eligible(user_side,state.half,human) or auto_defense:
+		abs_call = ""
+		resolve_reviewed_pitch(human)
+		return true
 	cancel_inputs()
-	abs_label.text = "球審判定：%s\n残りチャレンジ %d回" % [VisualTheme.event_text(human),state.challenges_left[user_side]]
+	abs_label.text = "球審：%s\n%s / 残り %d回" % [ABSReview.UMPIRES[state.umpire_profile],VisualTheme.event_text(human),state.challenges_left[user_side]]
+	abs_zone.present(sim.last_plate,false,false)
 	abs_challenge_button.show()
 	abs_accept_button.show()
 	abs_panel.show()
 	return true
 
-func request_abs_challenge() -> void:
+func show_abs_review(side: int) -> void:
 	if abs_call.is_empty() or abs_review_result:
 		return
-	var corrected := state.resolve_abs_review(user_side,abs_call,abs_truth)
+	var original := abs_call
+	var corrected := state.resolve_abs_review(side,original,abs_truth)
 	if corrected.is_empty():
 		return
 	abs_review_result = true
-	abs_label.text = "ABS 判定：%s\n%s\n残り %d回" % [VisualTheme.event_text(corrected),"判定変更" if corrected!=abs_call else "判定維持",state.challenges_left[user_side]]
+	abs_label.text = "%s ABS / %s → %s\n%s / 残り %d回" % ["YOU" if side==user_side else "CPU",VisualTheme.event_text(original),VisualTheme.event_text(corrected),"判定変更" if corrected!=original else "判定維持",state.challenges_left[side]]
+	abs_zone.present(sim.last_plate,true,corrected=="STRIKE")
 	abs_call = corrected
 	abs_challenge_button.hide()
 	abs_accept_button.text = "試合再開"
+	abs_panel.show()
 	abs_clock = 0.0
+
+func request_abs_challenge() -> void:
+	show_abs_review(user_side)
+
+func resolve_reviewed_pitch(resolved: String) -> void:
+	var loose := detect_loose_pitch(resolved)
+	if not loose.is_empty():
+		begin_loose_recovery(resolved,loose)
+	else:
+		finish_pitch(resolved)
 
 func accept_abs_call() -> void:
 	if abs_call.is_empty():
@@ -1139,8 +1161,7 @@ func accept_abs_call() -> void:
 	abs_call = ""
 	abs_panel.hide()
 	abs_accept_button.text = "判定を受け入れる"
-	finish_pitch(resolved)
-
+	resolve_reviewed_pitch(resolved)
 
 func show_final() -> void:
 	status.text = final_title()
@@ -1468,13 +1489,9 @@ func _physics_process(delta: float) -> void:
 		if pitch_pending and not active_play and sim.phase == "done":
 			audio.cue("mitt")
 			var call := called_pitch()
-			var loose := detect_loose_pitch(call)
-			if not loose.is_empty():
-				begin_loose_recovery(call,loose)
-				return
 			if offer_abs_call(call):
 				return
-			finish_pitch(call)
+			resolve_reviewed_pitch(call)
 	elif active_play:
 		var had_possession := field.possession
 		var old_relay := field.relay_stage
@@ -1516,6 +1533,9 @@ func _physics_process(delta: float) -> void:
 func exit_to_menu() -> void:
 	if not abs_call.is_empty():
 		accept_abs_call()
+	if not loose_recovery_event.is_empty():
+		status.text = "プレー確定後に保存してください"
+		return
 	# An unfinished pitch is discarded; the last committed result is saved.
 	if not MatchSave.save(state):
 		status.text = "SAVE ERROR  /  RETRY"

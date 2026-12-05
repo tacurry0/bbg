@@ -405,6 +405,15 @@ func run() -> void:
 	check(review.apply("STRIKE") and review.player_stats(1,0,true)["k"]==1,"confirmed strikeout recorded once")
 	var review_restore := State.new()
 	check(review_restore.restore(review.snapshot()) and review_restore.challenges_left[0]==1 and review_restore.challenge_wins[0]==1 and review_restore.challenge_losses[0]==1,"challenge state saved")
+	check(review_restore.review_history.size()==2,"ABS history persisted")
+	review_restore.umpire_profile = 4
+	var saved_umpire := State.new()
+	check(saved_umpire.restore(review_restore.snapshot()) and saved_umpire.umpire_profile==4,"umpire profile persisted")
+	var duplicate_review := State.new()
+	check(duplicate_review.resolve_abs_review(0,"STRIKE","BALL")=="BALL" and duplicate_review.resolve_abs_review(0,"STRIKE","BALL")=="","one challenge per pitch")
+	for profile in range(5):
+		check(abs_rules.umpire(Vector3(0,0.94,0),true,7,profile)=="STRIKE" and abs_rules.umpire(Vector3(1,0.94,0),true,7,profile)=="BALL","obvious call unchanged")
+	check(not abs_rules.cpu_challenges(Vector3(1,0.94,0),"BALL","BALL",1,2,2,3,2),"CPU ignores obvious call")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
