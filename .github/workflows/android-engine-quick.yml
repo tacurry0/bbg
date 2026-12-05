@@ -125,6 +125,12 @@ jobs:
               for field,tolerance in dict(quality=0.0001,speed=0.0001,launch=0.0001,spray=0.0001,back=1,side=1).items():
                   assert abs(bn[k][field]-bw[k][field])<=tolerance,(k,field,bn[k],bw[k])
           print('WEB_BATTING_PARITY PASS',len(bn))
+          def catches(p):
+              rows=[json.loads(x.split('CATCH_PARITY ',1)[1]) for x in open(p) if x.startswith('CATCH_PARITY ')]
+              assert len(rows)==48 and len({r['id'] for r in rows})==48
+              return {r['id']:r['kind'] for r in rows}
+          assert catches('/tmp/native-physics.log')==catches('/tmp/web-physics.log')
+          print('WEB_CATCH_PARITY PASS',48)
           a,b=read('/tmp/native-physics.log'),read('/tmp/web-physics.log')
           assert a.keys()==b.keys()
           for k in a:

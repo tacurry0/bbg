@@ -79,5 +79,18 @@ func _initialize() -> void:
 	fence_ball.velocity = Vector3(0,0,30)
 	fence_ball.step()
 	check(fence_ball.result=="GROUND RULE DOUBLE","bounced fence clearance")
+	var defense = preload("res://engine/field_play.gd").new()
+	defense.reset()
+	var fly := Sim.new()
+	fly.phase = "hit"
+	fly.position = Vector3(0,3,45)
+	fly.velocity = Vector3(0,2,12)
+	var original := fly.position
+	defense.plan_intercept(fly)
+	check(fly.position==original and fly.flight_time==0.0,"intercept prediction does not mutate live ball")
+	check(defense.target>=0 and defense.target<8,"intercept chooses valid fielder")
+	check(defense.catch_type(2.4,0.8,1.0,95)=="jump","jump catch reach")
+	check(defense.catch_type(0.8,1.5,1.0,95)=="dive","dive catch reach")
+	check(defense.catch_type(3.9,0.8,1.0,95)=="","unreachable fly")
 	print("NIGHTBALL physics tests: ", "PASS" if failures == 0 else "FAIL")
 	quit(0 if failures == 0 else 1)

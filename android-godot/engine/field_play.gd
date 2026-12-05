@@ -104,6 +104,10 @@ func reset() -> void:
 	throw_target = FIRST
 	predict_timer = 0.0
 	predicted = Vector3.ZERO
+	intercept_kind = ""
+	intercept_time = 0.0
+	catch_action = ""
+	catch_actor = -1
 	alignment = 0
 	throw_choice = -1
 	selected_throw = -1
@@ -641,20 +645,84 @@ func select(target_pos: Vector3) -> int:
 	return index
 
 func predict_ground(ball: BallSim) -> Vector3:
-	# Predict the interception point using the SAME integrator, not a preset
-	# fly-ball arc. Bounded prediction horizon keeps mobile CPU cost down.
-	var p: Vector3 = ball.position
-	var v: Vector3 = ball.velocity
-	if ball.landed:
-		return Vector3(p.x + v.x * 0.35, 0, p.z + v.z * 0.35)
+	var copy = ball.flight_copy()
 	for i in range(480):
-		v += BallSim.acceleration(v, ball.spin, ball.wind) * (1.0 / 60.0)
-		p += v * (1.0 / 60.0)
-		if p.y <= 0.8 or Vector2(p.x, p.z).length() > 110.0:
+		if copy.phase!="hit" or copy.landed:
 			break
-	return Vector3(p.x, 0, p.z)
+		copy.step(BallSim.DT)
+	return Vector3(copy.position.x,0,copy.position.z)
 
 var predicted := Vector3.ZERO
+var intercept_kind := ""
+var intercept_time := 0.0
+var catch_action := ""
+var catch_actor := -1
+
+static func catch_type(height: float,gap: float,reach: float,rating: float,special: bool = true) -> String:
+	var glove := 1.85+reach*0.22
+	if gap<=reach and height<=glove:
+		return "catch"
+	var skill := clampf((rating-25.0)/75.0,0.0,1.0) if special else 0.0
+	if skill<=0.0:
+		return ""
+	if height>=1.55 and gap<=reach+0.25 and height<=glove+0.95*skill:
+		return "jump"
+	if height<=1.38 and gap<=reach+0.95*skill:
+		return "dive"
+	return ""
+
+func catch_reach(index: int) -> float:
+	return 0.58+defender_skill[index]*0.006
+
+func chase_speed(index: int,p: Vector3) -> float:
+	return defender_speeds[index]*(0.6 if index<5 and p.z>STARTS[index].z+2.0 else (1.15 if index>=5 else 1.0))
+
+func reaction_time(index: int) -> float:
+	return maxf(0.18,(0.58 if index>=5 else 0.22)+(70.0-defender_skill[index])*0.009)
+
+func available_travel(index: int,p: Vector3,t: float) -> float:
+	var duration := maxf(0.0,t-maxf(0.0,reaction_time(index)-elapsed))
+	return chase_speed(index,p)*maxf(0.0,duration-minf(duration,0.13)*0.5)
+
+func plan_intercept(ball: BallSim) -> void:
+	var copy = ball.flight_copy()
+	var normal: Dictionary = {}
+	var special: Dictionary = {}
+	var ground: Dictionary = {}
+	var fallback := Vector3(ball.position.x,0,ball.position.z)
+	for frame in range(1,481):
+		if copy.phase=="hit":
+			copy.step(BallSim.DT)
+		var point: Vector3 = copy.position
+		var flat := Vector3(point.x,0,point.z)
+		var t := frame*BallSim.DT
+		fallback = flat
+		if copy.result in ["OVER FENCE","GROUND RULE DOUBLE","FOUL"]:
+			break
+		if frame%3!=0:
+			continue
+		if not BallSim.fair_position(point) and copy.fair_status!="fair" and recovery_count==0:
+			continue
+		for i in range(positions.size()):
+			if elapsed+t<reaction_time(i):
+				continue
+			var gap := maxf(0.0,positions[i].distance_to(flat)-available_travel(i,flat,t))
+			if not copy.landed and copy.velocity.y<0.0 and point.y>=BallSim.RADIUS:
+				var kind := catch_type(point.y,gap,catch_reach(i),defender_skill[i])
+				if kind=="catch" and normal.is_empty():
+					normal = {"i":i,"p":flat,"t":t,"kind":kind}
+				elif kind in ["jump","dive"] and special.is_empty():
+					special = {"i":i,"p":flat,"t":t,"kind":kind}
+			elif copy.landed and point.y<=1.25 and gap<=0.95*defender_reach[i] and ground.is_empty():
+				ground = {"i":i,"p":flat,"t":t,"kind":"ground"}
+		if not normal.is_empty() or (copy.landed and not ground.is_empty()):
+			break
+	var best: Dictionary = normal if not normal.is_empty() else (special if not special.is_empty() else ground)
+	predicted = fallback if best.is_empty() else best["p"]
+	target = select(predicted) if best.is_empty() else int(best["i"])
+	intercept_kind = "" if best.is_empty() else str(best["kind"])
+	intercept_time = 0.0 if best.is_empty() else elapsed+float(best["t"])
+
 var predict_timer: float = 0.0
 
 func cpu_return_targets() -> void:
@@ -824,21 +892,29 @@ func update(ball: BallSim, dt: float) -> String:
 	predict_timer -= dt
 	if predict_timer <= 0.0 or target < 0:
 		predict_timer = 0.16
-		predicted = predict_ground(ball)
-		target = select(predicted)
+		plan_intercept(ball)
 	# First baseman covers first; if he fields it another infielder covers.
 	var destination: Vector3 = FIRST if throw_choice<0 else Tactics.BASES[throw_choice]
 	var cover := (2 if target==1 else 1) if throw_choice<0 else pick_receiver(destination,target)
 	if cover>=0:
 		positions[cover] = positions[cover].move_toward(destination,defender_speeds[cover]*dt)
-	if elapsed >= 0.18:
-		var pursuit := Vector3(ball.position.x, 0, ball.position.z) if ball.landed else predicted
-		positions[target] = positions[target].move_toward(pursuit, defender_speeds[target]*dt)
+	if elapsed>=reaction_time(target):
+		var pursuit := predicted
+		if position_limit.is_valid() and not bool(position_limit.call(pursuit)):
+			pursuit = positions[target]
+		positions[target] = positions[target].move_toward(pursuit,chase_speed(target,pursuit)*dt)
 	var ground := Vector3(ball.position.x, 0, ball.position.z)
 	var gap := positions[target].distance_to(ground)
 	var fair: bool = ball.fair_status=="fair" or (ball.fair_status=="pending" and BallSim.fair_position(ground)) or recovery_count>0
-	if fair and not ball.landed and ball.velocity.y < 0 and ordinary_air_catch(ball.position.y,gap,defender_reach[target]):
+	var kind := catch_type(ball.position.y,gap,catch_reach(target),defender_skill[target],intercept_kind!="catch")
+	if fair and not ball.landed and ball.velocity.y<0.0 and elapsed>=reaction_time(target) and not kind.is_empty():
+		catch_action = kind
+		catch_actor = target
+		if kind=="catch" and target>=5 and absf(BallSim.Park.gap(ball.park_data,ball.position))<2.3:
+			catch_action = "wall"
 		if should_drop_fly(target,ball.velocity.length(),gap):
+			catch_action = ""
+			catch_actor = -1
 			begin_recovery(ball,target,true)
 			return ""
 		if try_tag_up(ball):

@@ -2,7 +2,14 @@ extends SceneTree
 const Sim = preload("res://engine/ball_sim.gd")
 const WebPitch = preload("res://engine/web_pitch_model.gd")
 const WebBat = preload("res://engine/web_batting_model.gd")
+const Field = preload("res://engine/field_play.gd")
 func _initialize() -> void:
+	for rating in [30,70,95]:
+		for height in [0.8,1.5,2.4,3.1]:
+			for gap in [0.5,1.0,1.5,2.0]:
+				var reach := 0.58+float(rating)*0.006
+				print("CATCH_PARITY ",JSON.stringify({"id":"%d:%.1f:%.1f" % [rating,height,gap],"kind":Field.catch_type(height,gap,reach,rating)}))
+
 	for power in [false,true]:
 		for lefty in [false,true]:
 			for offset in [-0.8,0.0,0.8]:

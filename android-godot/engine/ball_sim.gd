@@ -375,3 +375,10 @@ static func estimate_web_carry(p: Vector3,v: Vector3,breeze: Vector3,lift: float
 		if p.y<0.0:
 			return Vector2(p.x,p.z).length()
 	return Vector2(p.x,p.z).length()
+
+# Prediction copy uses the real integrator and never mutates the live ball.
+func flight_copy():
+	var copy = get_script().new()
+	for key in ["position","velocity","spin","wind","phase","result","flight_time","distance","landed","bounced_wall","hit_lift","hit_rate","hit_back_rpm","hit_side_rpm","hit_axis","fair_status","park_data","wet_field"]:
+		copy.set(key,get(key))
+	return copy

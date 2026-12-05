@@ -64,3 +64,5 @@ for(const power of [false,true])for(const hand of ['R','L'])for(const offset of 
  console.log('BAT_PARITY '+JSON.stringify({id:(power?'P':'N')+':'+hand+':'+offset.toFixed(1)+':'+error[0].toFixed(1)+':'+error[1].toFixed(1),...hit}));
 }
 }finally{Math.random=savedRandom;}
+
+for(const rating of [30,70,95])for(const height of [.8,1.5,2.4,3.1])for(const gap of [.5,1,1.5,2])console.log('CATCH_PARITY '+JSON.stringify({id:rating+':'+height.toFixed(1)+':'+gap.toFixed(1),kind:catchProbe({fieldRating:rating,catchReach:.58+rating*.006},{z:height},gap,true)||''}));
