@@ -47,6 +47,8 @@ var rundown_throws: int = 0
 var throw_history: Array[int] = []
 var out_timeline: Array[Dictionary] = []
 var tag_out_slot: int = -1
+var tag_mask: int = 0
+var position_limit: Callable
 var home_crossed_at: Array[float] = [INF,INF,INF]
 var manual_running: bool = false
 var occupied: Array[int] = [-1,-1,-1]
@@ -99,6 +101,7 @@ func reset() -> void:
 	throw_history.clear()
 	out_timeline.clear()
 	tag_out_slot = -1
+	tag_mask = 0
 	home_crossed_at = [INF,INF,INF]
 	manual_running = false
 	occupied = [-1,-1,-1]
@@ -169,6 +172,8 @@ func adjust_fielder(index: int, delta: Vector2) -> bool:
 	var candidate := positions[index]+Vector3(delta.x,0,delta.y)
 	if candidate.z<absf(candidate.x)+1.0 or candidate.z<8.0 or Vector2(candidate.x,candidate.z).length()>95.0 or candidate.distance_to(STARTS[index])>25.0:
 		return false
+	if position_limit.is_valid() and not bool(position_limit.call(candidate)):
+		return false
 	positions[index] = candidate
 	return true
 
@@ -190,13 +195,20 @@ func can_rundown_throw(choice: int) -> bool:
 	if not possession or tag_attempt or not outcome.is_empty() or directed_relay or rundown_throws>=4:
 		return false
 	var slot := rundown_slot if rundown_slot>=0 else (selected_throw-1)
-	if slot<0 or slot>2 or occupied[slot]<0 or Tactics.forced(occupied,slot+1):
+	if slot<0 or slot>2 or occupied[slot]<0 or (tag_mask & (1<<slot))!=0 or Tactics.forced(occupied,slot+1):
 		return false
 	var progress := base_progress[slot]
 	return runner_off_bag(progress) and choice>=0 and choice<=3 and choice!=selected_throw and (choice==floori(progress)-1 or choice==ceili(progress)-1)
 
+func can_switch_tag(choice: int) -> bool:
+	if not possession or tag_attempt or not outcome.is_empty() or directed_relay or rundown_throws>=4 or choice<1 or choice>3 or choice==selected_throw:
+		return false
+	var current := rundown_slot if rundown_slot>=0 else selected_throw-1
+	var target_slot := choice-1
+	return current>=0 and current<=2 and not Tactics.forced(occupied,current+1) and occupied[target_slot]>=0 and target_slot!=current and (tag_mask & (1<<target_slot))==0 and not Tactics.forced(occupied,choice) and runner_off_bag(base_progress[target_slot]) and outs_before+out_timeline.size()<3
+
 func can_queue_relay(choice: int) -> bool:
-	if can_rundown_throw(choice):
+	if can_switch_tag(choice) or can_rundown_throw(choice):
 		return true
 	if not possession or tag_attempt or not outcome.is_empty() or relay_stage!=0 or outs_before>=2 or not valid_throw_destination(choice):
 		return false
@@ -217,6 +229,16 @@ func record_retirement(slot: int, kind: String) -> void:
 		if int(row["slot"])==slot:
 			return
 	out_timeline.append({"slot":slot,"kind":kind,"time":elapsed})
+
+func finish_tag(slot: int,actor: int) -> String:
+	tag_out_slot = slot
+	tag_mask |= 1<<slot
+	record_retirement(slot+1,"tag")
+	if actor>=0 and queued_throw>=0 and can_switch_tag(queued_throw):
+		begin_rundown_throw(actor,queued_throw-1)
+		return ""
+	outcome = "OUT"
+	return outcome
 
 func begin_rundown_throw(actor: int,slot: int) -> void:
 	rundown_slot = slot
@@ -258,7 +280,7 @@ func command_existing_runner(slot: int,destination: int) -> bool:
 	if not manual_running or tag_attempt or not outcome.is_empty() or slot<1 or slot>3:
 		return false
 	var i := slot-1
-	if occupied[i]<0 or destination<slot or destination>4:
+	if occupied[i]<0 or (tag_mask & (1<<i))!=0 or destination<slot or destination>4:
 		return false
 	if absf(float(destination)-base_progress[i])>1.001:
 		return false
@@ -291,9 +313,12 @@ func command_group(slots: Array[int], advance: bool) -> int:
 	return changed
 
 func runs_before_tag() -> int:
+	var cutoff := arrival
+	if outs_before+out_timeline.size()>=3 and not out_timeline.is_empty():
+		cutoff = float(out_timeline.back()["time"])
 	var mask := 0
 	for i in range(3):
-		if occupied[i]>=0 and i!=tag_out_slot and home_crossed_at[i]<arrival:
+		if occupied[i]>=0 and i!=tag_out_slot and (tag_mask & (1<<i))==0 and home_crossed_at[i]<cutoff:
 			mask |= 1<<i
 	return mask
 
@@ -436,11 +461,11 @@ func update(ball: BallSim, dt: float) -> String:
 		runner_progress = minf(float(run_limit),maxf(0.0,elapsed-0.22)*runner_speed/27.44)
 	if ball.landed and not tag_attempt:
 		for i in range(2,-1,-1):
-			if occupied[i]>=0:
+			if occupied[i]>=0 and (tag_mask & (1<<i))==0:
 				var destination := float(base_targets[i]) if manual_running else float(i+2)
 				if manual_running:
 					for j in range(i+1,3):
-						if occupied[j]>=0 and base_progress[j]<4.0:
+						if occupied[j]>=0 and (tag_mask & (1<<j))==0 and base_progress[j]<4.0:
 							destination = minf(destination,base_progress[j]-0.04)
 							break
 				# A returning lead runner must not pass the runner behind him.
@@ -448,18 +473,18 @@ func update(ball: BallSim, dt: float) -> String:
 				if manual_running:
 					lower = maxf(lower,runner_progress+0.04)
 					for j in range(i-1,-1,-1):
-						if occupied[j]>=0:
+						if occupied[j]>=0 and (tag_mask & (1<<j))==0:
 							lower = maxf(lower,base_progress[j]+0.04)
 							break
 					lower = minf(lower,base_progress[i])
 				base_progress[i] = move_toward(base_progress[i],maxf(lower,destination),base_speeds[i]*dt/27.44)
 		if manual_running:
 			for i in range(3):
-				if occupied[i]>=0 and base_progress[i]<4.0:
+				if occupied[i]>=0 and (tag_mask & (1<<i))==0 and base_progress[i]<4.0:
 					runner_progress = minf(runner_progress,maxf(0.0,base_progress[i]-0.04))
 					break
 	for i in range(3):
-		if occupied[i]>=0 and base_progress[i]>=4.0 and is_inf(home_crossed_at[i]):
+		if occupied[i]>=0 and (tag_mask & (1<<i))==0 and base_progress[i]>=4.0 and is_inf(home_crossed_at[i]):
 			home_crossed_at[i] = elapsed
 	if possession:
 		if not manual_running:
@@ -499,7 +524,7 @@ func update(ball: BallSim, dt: float) -> String:
 				return outcome
 			if rundown_slot>=0 or (selected_throw>0 and not Tactics.forced(occupied,selected_throw)):
 				var slot := rundown_slot if rundown_slot>=0 else selected_throw-1
-				if queued_throw>=0 and can_rundown_throw(queued_throw) and (covered or chase_slot==slot):
+				if queued_throw>=0 and can_rundown_throw(queued_throw) and not can_switch_tag(queued_throw) and (covered or chase_slot==slot):
 					begin_rundown_throw(holder if chase_slot==slot else receiver,slot)
 					return ""
 				if covered and chase_slot<0 and runner_off_bag(base_progress[slot]) and absf(base_progress[slot]-float(selected_throw+1))<0.45:
@@ -511,15 +536,15 @@ func update(ball: BallSim, dt: float) -> String:
 					positions[holder] = positions[holder].move_toward(runner_pos,defender_speeds[holder]*dt)
 					throw_pos = positions[holder]+Vector3.UP*0.95
 					if runner_off_bag(base_progress[slot]) and positions[holder].distance_to(runner_pos)<=0.8*defender_reach[holder]:
-						tag_out_slot = slot
-						record_retirement(slot+1,"tag")
-						outcome = "OUT"
-						return outcome
+						return finish_tag(slot,holder)
 					if runner_off_bag(base_progress[slot]) and chase_elapsed<2.0:
 						return ""
 				if covered and chase_slot<0 and tag_contact(base_progress[slot],selected_throw+1):
-					tag_out_slot = slot
-					record_retirement(slot+1,"tag")
+					return finish_tag(slot,receiver)
+				elif queued_throw>=0 and can_switch_tag(queued_throw) and (covered or chase_slot==slot):
+					begin_rundown_throw(holder if chase_slot==slot else receiver,queued_throw-1)
+					return ""
+				elif tag_mask!=0:
 					outcome = "OUT"
 				else:
 					safe_bases = clampi(floori(runner_progress+0.001),1,3)

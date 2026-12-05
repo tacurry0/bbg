@@ -255,7 +255,7 @@ func advance_after_out(mask: int) -> void:
 			bases[i+1] = bases[i]
 			bases[i] = -1
 
-func apply(event: String, extra_on_single: bool = false, force_base: int = -1, advance_mask: int = 0, runner_destinations: Array = [], tag_slot: int = -1, prior_runs: int = 0, relay_mask: int = 0, relay_batter_out: bool = false) -> bool:
+func apply(event: String, extra_on_single: bool = false, force_base: int = -1, advance_mask: int = 0, runner_destinations: Array = [], tag_slot: int = -1, prior_runs: int = 0, relay_mask: int = 0, relay_batter_out: bool = false, tag_mask: int = 0) -> bool:
 	if finished or not VALID.has(event):
 		return false
 	if event in ["FORCE_OUT","FC_SAFE"] and (force_base<1 or not Tactics.forced(bases,force_base)):
@@ -279,6 +279,17 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 					return false
 				relay_count += 1
 		if relay_count>2 or outs+relay_count>3:
+			return false
+	if tag_mask!=0:
+		if event!="OUT" or tag_mask<1 or tag_mask>7 or relay_mask!=0 or relay_batter_out or tag_slot<0 or tag_slot>2 or (tag_mask & (1<<tag_slot))==0 or (prior_runs & tag_mask)!=0:
+			return false
+		var count := 0
+		for i in range(3):
+			if (tag_mask & (1<<i))!=0:
+				if bases[i]<0:
+					return false
+				count += 1
+		if outs+count>3:
 			return false
 	if tag_slot!=-1:
 		if event!="OUT" or tag_slot<0 or tag_slot>2 or bases[tag_slot]<0 or prior_runs<0 or prior_runs>7 or (prior_runs & (1<<tag_slot))!=0:
@@ -325,7 +336,12 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 				if outs<3 and not relay_batter_out:
 					walk()
 			elif tag_slot>=0:
-				bases[tag_slot] = -1
+				var retired_mask := tag_mask if tag_mask!=0 else 1<<tag_slot
+				for i in range(3):
+					if (retired_mask & (1<<i))!=0:
+						bases[i] = -1
+						if i!=tag_slot:
+							outs += 1
 				for i in range(2,-1,-1):
 					if (prior_runs & (1<<i))!=0:
 						add_run(bases[i])

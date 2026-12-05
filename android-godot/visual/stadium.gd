@@ -635,3 +635,6 @@ func apply_venue_surface(part: MeshInstance3D) -> void:
 			else:
 				materials[key] = ground
 		part.set_surface_override_material(i,materials[key])
+
+func accepts_fielder_position(p: Vector3) -> bool:
+	return Catalog.fielder_inside_wall(p,park_data if using_web_geometry else {})

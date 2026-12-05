@@ -83,3 +83,13 @@ static func map_point(p: Vector3,data: Dictionary) -> Vector3:
 	var mix := clampf((r-60.0)/50.0,0.0,1.0)
 	var new_r := r+(distance-110.0)*mix
 	return Vector3(p.x*new_r/r,p.y*lerpf(1.0,h/3.8,mix),p.z*new_r/r)
+
+static func fielder_inside_wall(p: Vector3,data: Dictionary,margin: float = 1.5) -> bool:
+	var a := atan2(p.x,p.z)
+	var limit := 110.0
+	if not data.is_empty() and absf(a)<=PI/4.0 and data.get("radii") is Array and data["radii"].size()==97:
+		var sample := clampf(96.0-(a+PI/4.0)/(PI/2.0)*96.0,0.0,96.0)
+		var i := mini(95,floori(sample))
+		limit = lerpf(float(data["radii"][i]),float(data["radii"][i+1]),sample-i)
+	var mapped := map_point(p,data)
+	return Vector2(mapped.x,mapped.z).length()<=limit-margin

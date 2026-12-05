@@ -589,6 +589,7 @@ func reset_field() -> void:
 		throw_choice = -1
 	if not defense_shift in Tactics.available_alignments(state.bases,state.outs):
 		defense_shift = 0
+	field.position_limit = func(candidate: Vector3) -> bool: return stadium.accepts_fielder_position(candidate)
 	field.configure_tactics(0 if batting() else defense_shift,state.bases,speeds,batting() and manual_run,-1 if batting() or auto_defense else throw_choice,state.outs,tag_mode if batting() else 0)
 	if not batting() and not auto_defense:
 		for index in fielder_offsets.keys():
@@ -831,7 +832,7 @@ func finish_pitch(event: String) -> void:
 	var destinations: Array[int] = []
 	if field.manual_running and resolved in ["SINGLE","DOUBLE","TRIPLE"]:
 		destinations = field.completed_runner_destinations(int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3}[resolved]))
-	if not state.apply(resolved,field.extra_advance,field.selected_throw,advance_mask,destinations,field.tag_out_slot,field.runs_before_tag() if field.tag_out_slot>=0 else 0,field.relay_force_mask,field.relay_first_out):
+	if not state.apply(resolved,field.extra_advance,field.selected_throw,advance_mask,destinations,field.tag_out_slot,field.runs_before_tag() if field.tag_out_slot>=0 else 0,field.relay_force_mask,field.relay_first_out,field.tag_mask):
 		return
 	var location := Vector2(sim.last_plate.x, sim.last_plate.y) if sim.crossed_plate else planned_plate
 	state.record_pitch({
@@ -1141,7 +1142,7 @@ func update_runners(dt: float) -> void:
 		markers.append(field.runner_progress)
 		marker_slots.append(0)
 	for i in range(3):
-		if field.occupied[i]>=0:
+		if field.occupied[i]>=0 and (field.tag_mask & (1<<i))==0:
 			markers.append(3.0+field.tag_progress if i==2 and field.tag_attempt else field.base_progress[i])
 			marker_slots.append(i+1)
 	runner_map.update_positions(markers,marker_slots)
@@ -1157,7 +1158,9 @@ func update_runners(dt: float) -> void:
 			runner.pose("run",visual_clock)
 		return
 	for i in range(3):
-		if field.occupied[i]>=0:
+		if (field.tag_mask & (1<<i))!=0:
+			base_models[i].hide()
+		if field.occupied[i]>=0 and (field.tag_mask & (1<<i))==0:
 			var runner_leg := mini(3,floori(field.base_progress[i]))
 			var target := BASE_POS[runner_leg].lerp(BASE_POS[runner_leg+1],field.base_progress[i]-float(runner_leg))
 			var delta_pos := target-base_models[i].position

@@ -266,6 +266,24 @@ func run() -> void:
 	game.field.elapsed = 2.0
 	game.field.record_retirement(0,"force")
 	check(game.field.out_timeline.size()==2 and game.field.out_timeline[1]["time"]==2.0,"retirement timeline ordered and deduplicated")
+	game.field.reset()
+	game.field.configure_tactics(0,[-1,1,2],[7.3,7.3,7.3],true,-1,1)
+	game.field.possession = true
+	game.field.selected_throw = 2
+	game.field.base_progress = [1.0,2.6,3.5]
+	check(game.field.queue_relay(3),"switch to different unforced runner")
+	game.field.elapsed = 5.0
+	check(game.field.finish_tag(1,1)=="" and game.field.tag_mask==2 and game.field.rundown_slot==2,"first tag retained during switch")
+	game.field.elapsed = 6.0
+	check(game.field.finish_tag(2,2)=="OUT" and game.field.tag_mask==6 and game.field.out_timeline.size()==2,"second tag ends play")
+	var tags := State.new(3,3)
+	tags.bases = [-1,1,2]
+	tags.outs = 1
+	check(tags.apply("OUT",false,-1,0,[],2,0,0,false,6) and tags.half==1 and tags.scores[0]==0,"multiple tags counted once")
+	game.field.reset()
+	game.field.position_limit = func(_candidate: Vector3) -> bool: return false
+	check(not game.field.adjust_fielder(1,Vector2(2,0)),"venue restriction enforced")
+	game.field.position_limit = Callable()
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
