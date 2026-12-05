@@ -97,6 +97,10 @@ var abs_call := ""
 var abs_truth := ""
 var abs_clock := 0.0
 var abs_review_result := false
+var base_review_origin := -1
+var base_review_truth := false
+var base_review_call := false
+var steal_review_roll := -1.0
 var announced_pa: String = ""
 
 func _ready() -> void:
@@ -120,6 +124,8 @@ func _ready() -> void:
 	if state.finished:
 		show_final()
 	RenderingServer.set_default_clear_color(Color("#9abdd4"))
+	if not state.pending_review.is_empty():
+		restore_pending_review()
 
 func batting() -> bool:
 	return state.half == user_side
@@ -855,7 +861,14 @@ func resolve_steal(pitch_event: String, half_before: int) -> String:
 	var profile := state.batter_profile(state.half,state.bases[origin])
 	var catcher_profile: Dictionary = Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])[0] if state.roster_mode else {}
 	var chance := Tactics.steal_probability(Rosters.run_speed(profile),float(catcher_profile.get("arm",65)),sim.flight_time,origin)
-	var success := rng.randf()<chance
+	var roll := steal_review_roll if steal_review_roll>=0.0 else rng.randf()
+	steal_review_roll = -1.0
+	var truth := roll<chance
+	var success := ABSReview.base_call(truth,absf(roll-chance),rng.randf())
+	# Close steal calls can be automatically reviewed by CPU; user request is offered before commit in the next UI pass.
+	var disadvantaged := 1-state.half if success else state.half
+	if disadvantaged!=user_side and state.base_challenges_left[disadvantaged]>0 and absf(roll-chance)<0.06 and rng.randf()<0.65:
+		success = state.resolve_base_review(disadvantaged,success,truth,origin+2)
 	if not state.commit_steal(origin,success):
 		cancel_steal()
 		return ""
@@ -1023,6 +1036,8 @@ func finish_pitch(event: String) -> void:
 		cancel_steal()
 	else:
 		steal_result = resolve_steal(pitch_event,half_before)
+	steal_review_roll = -1.0
+	state.pending_review.clear()
 	save_failed = not MatchSave.save(state)
 	status.text = VisualTheme.event_text(pitch_event)
 	var call_text := VisualTheme.event_text(pitch_event)
@@ -1110,6 +1125,9 @@ func offer_abs_call(call: String) -> bool:
 	abs_truth = call
 	var human := ABSReview.umpire(sim.last_plate,true,state.pitches+1,state.umpire_profile)
 	abs_call = human
+	steal_review_roll = rng.randf()
+	state.pending_review = {"pitch":state.pitches+1,"call":human,"truth":call,"reviewed":false,"kind":sim.pitch_name,"x":sim.last_plate.x,"y":sim.last_plate.y,"kmh":sim.pitch_kmh,"flight":sim.flight_time,"roll":steal_review_roll,"steal":steal_origin}
+	MatchSave.save(state)
 	abs_clock = 0.0
 	abs_review_result = false
 	var cpu_side := 1-user_side
@@ -1139,10 +1157,35 @@ func show_abs_review(side: int) -> void:
 	abs_label.text = "%s ABS / %s → %s\n%s / 残り %d回" % ["YOU" if side==user_side else "CPU",VisualTheme.event_text(original),VisualTheme.event_text(corrected),"判定変更" if corrected!=original else "判定維持",state.challenges_left[side]]
 	abs_zone.present(sim.last_plate,true,corrected=="STRIKE")
 	abs_call = corrected
+	state.pending_review["call"] = corrected
+	state.pending_review["reviewed"] = true
+	MatchSave.save(state)
 	abs_challenge_button.hide()
 	abs_accept_button.text = "試合再開"
 	abs_panel.show()
 	abs_clock = 0.0
+
+func restore_pending_review() -> void:
+	var row: Dictionary = state.pending_review
+	abs_call = str(row["call"])
+	abs_truth = str(row["truth"])
+	abs_review_result = bool(row["reviewed"])
+	abs_clock = 0.0
+	sim.last_plate = Vector3(float(row["x"]),float(row["y"]),0)
+	sim.crossed_plate = true
+	sim.pitch_name = str(row["kind"])
+	sim.pitch_kmh = float(row["kmh"])
+	sim.flight_time = float(row["flight"])
+	sim.phase = "done"
+	pitch_pending = true
+	did_swing = false
+	steal_origin = int(row.get("steal",-1))
+	steal_review_roll = float(row["roll"])
+	abs_label.text = "判定再開：%s / 残り%d回" % [VisualTheme.event_text(abs_call),state.challenges_left[user_side]]
+	abs_zone.present(sim.last_plate,abs_review_result,abs_call=="STRIKE")
+	abs_challenge_button.visible = not abs_review_result and ABSReview.eligible(user_side,state.half,abs_call)
+	abs_accept_button.text = "試合再開" if abs_review_result else "判定を受け入れる"
+	abs_panel.show()
 
 func request_abs_challenge() -> void:
 	show_abs_review(user_side)
@@ -1531,8 +1574,7 @@ func _physics_process(delta: float) -> void:
 	capture_replay(play_delta, not pitch_pending and not pending and sim.phase == "done")
 
 func exit_to_menu() -> void:
-	if not abs_call.is_empty():
-		accept_abs_call()
+	# A pending ABS decision is a resumable save boundary.
 	if not loose_recovery_event.is_empty():
 		status.text = "プレー確定後に保存してください"
 		return

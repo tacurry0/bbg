@@ -36,3 +36,19 @@ static func cpu_challenges(p: Vector3,call: String,actual: String,number: int,di
 	if balls==3 or strikes==2:
 		threshold += 12
 	return posmod(number*37+roundi(p.x*1000)+roundi(p.y*1000),100)<threshold
+
+static func valid_pending(raw: Variant) -> bool:
+	if not raw is Dictionary:
+		return false
+	if raw.is_empty():
+		return true
+	if not raw.get("call") in ["BALL","STRIKE"] or not raw.get("truth") in ["BALL","STRIKE"] or not raw.get("reviewed") is bool or not raw.get("kind") is String:
+		return false
+	for key in ["x","y","kmh","flight","roll"]:
+		var v: Variant = raw.get(key)
+		if not (v is int or v is float) or not is_finite(float(v)):
+			return false
+	return raw.get("pitch") is float or raw.get("pitch") is int
+
+static func base_call(truth: bool,margin: float,roll: float) -> bool:
+	return not truth if absf(margin)<0.06 and roll<0.25 else truth

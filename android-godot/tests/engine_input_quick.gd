@@ -414,6 +414,20 @@ func run() -> void:
 	for profile in range(5):
 		check(abs_rules.umpire(Vector3(0,0.94,0),true,7,profile)=="STRIKE" and abs_rules.umpire(Vector3(1,0.94,0),true,7,profile)=="BALL","obvious call unchanged")
 	check(not abs_rules.cpu_challenges(Vector3(1,0.94,0),"BALL","BALL",1,2,2,3,2),"CPU ignores obvious call")
+	var pending := State.new(3,3)
+	pending.pending_review = {"pitch":1,"call":"STRIKE","truth":"BALL","reviewed":false,"kind":"fast","x":0.3,"y":0.9,"kmh":145.0,"flight":0.5,"roll":0.2,"steal":-1}
+	var pending_restored := State.new()
+	check(pending_restored.restore(pending.snapshot()) and pending_restored.pending_review["call"]=="STRIKE" and pending_restored.pitches==0,"pending ABS save")
+	check(pending_restored.resolve_abs_review(0,"STRIKE","BALL")=="BALL","pending review correction")
+	pending_restored.pending_review["call"] = "BALL"
+	pending_restored.pending_review["reviewed"] = true
+	var reviewed_restored := State.new()
+	check(reviewed_restored.restore(pending_restored.snapshot()) and reviewed_restored.challenge_wins[0]==1,"reviewed pending survives save")
+	check(reviewed_restored.resolve_abs_review(0,"STRIKE","BALL")=="","pending review cannot duplicate")
+	check(reviewed_restored.apply("BALL") and reviewed_restored.pitches==1,"resumed corrected pitch once")
+	reviewed_restored.pending_review.clear()
+	check(reviewed_restored.resolve_base_review(0,false,true,2) and reviewed_restored.base_challenges_left[0]==2,"base overturn retains request")
+	check(not reviewed_restored.resolve_base_review(0,false,false,2) and reviewed_restored.base_challenges_left[0]==1,"base upheld consumes request")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
