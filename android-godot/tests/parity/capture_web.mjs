@@ -80,6 +80,14 @@ try {
         r.render(game,0);
         r.stylePlayer(r.batter,side,spec.batter_no,game.teams[side]);
         r.stylePlayer(r.pitcher,def,spec.pitcher_no,game.teams[def]);
+        if(c.pitch_form){
+          r.pitcher.pitchForm=c.pitch_form;r.pitcher.throwHand=c.pitch_hand;r.pitcher.releaseProgress=null;r.pitcher.fromSet=false;
+          r.animatePlayer(r.pitcher,0,18.4,Math.PI,0,false,c.motion_phase);
+        }
+        if(c.bat_form){
+          r.batter.batForm=c.bat_form;r.batter.batHand=c.hand;r.batter.pitchProgress=c.motion_phase;r.batter.swingActive=false;r.batter.bunting=false;
+          r.animatePlayer(r.batter,c.hand==='L'?1.65:-1.65,-.25,c.hand==='L'?-.65:.65,0,false,0);
+        }
         if(c.view!=='play'){
           const actor=c.view==='batter'?r.batter:r.pitcher;
           const origin=actor.root.getWorldPosition(new T.Vector3());

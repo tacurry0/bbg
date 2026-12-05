@@ -24,6 +24,7 @@ on:
           - quick
           - core
           - extended
+          - motion
 permissions:
   contents: read
 concurrency:
@@ -37,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scope: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.scope) || contains(github.event.head_commit.message, '[stage1-milestone]') && '["core","extended"]' || (contains(github.event.head_commit.message, '[stage2-milestone]') || contains(github.event.head_commit.message, '[android-milestone]')) && '["core"]' || '["quick"]') }}
+        scope: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.scope) || contains(github.event.head_commit.message, '[stage1-milestone]') && '["core","extended"]' || (contains(github.event.head_commit.message, '[stage2-milestone]') || contains(github.event.head_commit.message, '[android-milestone]')) && '["core"]' || contains(github.event.head_commit.message, '[motion-parity]') && '["motion"]' || '["quick"]') }}
     env:
       NIGHTBALL_PARITY_SCOPE: ${{ matrix.scope }}
     steps:
@@ -79,6 +80,7 @@ jobs:
           case "$NIGHTBALL_PARITY_SCOPE" in
             quick) part=parity-quick ;;
             extended) part=parity-extended ;;
+            motion) part=parity-quick ;;
           esac
           node android-godot/tools/export_web_visuals.mjs web-baseline/source/NIGHTBALL-v56/dist android-godot/assets/generated "$part"
       - name: Capture Web v323 through actual WebGL renderer

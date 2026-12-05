@@ -11,6 +11,16 @@ if len(spec["cases"])!=9 or len(extra)!=18:
     raise RuntimeError("Unexpected core/extended case count")
 if scope=="extended":
     spec["cases"]=extra
+elif scope=="motion":
+    base=spec["cases"][7]
+    rows=[]
+    for form in ("overhand","threequarter","sidearm","submarine"):
+        for hand in ("R","L"):
+            rows.append(dict(base,id=f"motion-pitch-{form}-{hand}",role="pitching",view="pitcher",pitch_form=form,pitch_hand=hand,motion_phase=1.0))
+    for form in ("standard","open","closed","legkick","nostride","upright"):
+        for hand in ("R","L"):
+            rows.append(dict(base,id=f"motion-bat-{form}-{hand}",hand=hand,bat_form=form,motion_phase=0.75))
+    spec["cases"]=rows
 elif scope=="quick":
     wanted={"01-intercontinental-night-bat-r","07-intercontinental-tall-bat-l","08-intercontinental-model-batter","19-model-mochi"}
     spec["cases"]=[c for c in spec["cases"]+extra if c["id"] in wanted]

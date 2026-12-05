@@ -105,6 +105,14 @@ func capture(c: Dictionary,spec: Dictionary) -> void:
 			child.hide()
 	scene.ball.hide()
 	scene.catcher.hide()
+	if c.has("pitch_form"):
+		pitcher.set_player_identity(int(spec["pitcher_no"]),str(c["pitch_hand"]))
+		pitcher.set_motion_profile({"pitchingForm":c["pitch_form"]})
+		pitcher.pose("windup",float(c["motion_phase"]))
+	if c.has("bat_form"):
+		batter.set_motion_profile({"battingForm":c["bat_form"]})
+		batter.pitch_progress = float(c["motion_phase"])
+		batter.pose("ready",0.0)
 	if c["view"]!="play":
 		var actor: Athlete = batter if c["view"]=="batter" else pitcher
 		var close: Dictionary = spec["closeup"]

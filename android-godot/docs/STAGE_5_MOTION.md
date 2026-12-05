@@ -25,3 +25,6 @@ Web 4投球・6打撃プリセット、明示フォームと安定ID選択、セ
 
 ## 5-09 integrated regression
 #47568525456 passed after explicit fixture type. Force capture of actual visible boundary even between sample intervals, without ending recording. Extend real match scene quick test: cinematic camera/FOV restoration and full state snapshot equality, completed-play replay skip, pending compound review clip isolation, normal replay blocked during review, acceptance clears clip and repeated acceptance unchanged. CI pending. No version bump; Web motion visual/video comparison remains open.
+
+## 5-09 focused real-renderer form comparison
+#47568895943 passed integrated match snapshot, replay and review acceptance regression. Add motion scope to existing pinned v323 WebGL/native GL capture pipeline: 4 pitch forms x 2 hands at release and 6 batting forms x 2 hands at preparation progress 0.75 (20 still-image pairs). Same park, kits and existing image validity checks. This is diagnostic static pose comparison, not video or automatic joint equivalence. Run focused motion comparison before v0.24.0 milestone. No gameplay/version change.
