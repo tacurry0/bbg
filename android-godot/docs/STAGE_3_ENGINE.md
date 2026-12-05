@@ -74,3 +74,6 @@ v0.22.42 #47546724135 success, Chromium WEB_POINTER_PASS center (0,0), drag (.5,
 
 ## v0.22.44
 v0.22.43 #47547664503 success, starter 0/reliever 1 assertion passed. Pending virtual scores now advance on clean hits/sacrifices according to responsible pitcher's virtual outs, not team virtual outs. Add actual Match scene request handler fixture with controlled final field timeline, panel and accept path. Not a full physics-driven play. Independent virtual diamonds for all pitchers and ambiguous advancement remain incomplete. Release gate pending CI and remaining coverage; no APK yet.
+
+## v0.22.45
+v0.22.44 #47548567164 success including controlled Match scene compound request. Derive per-pitcher virtual diamond views from saved responsibility/debt/pending data; use pitcher-specific force conditions for pending scores, preserve ambiguous conflicts. This is not independent historical replay or full official scoring. Physics-driven compound play remains unverified. Stage 3 gate not satisfied; no APK.

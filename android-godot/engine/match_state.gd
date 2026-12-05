@@ -174,6 +174,32 @@ func advance_virtual_runs(amount: int) -> void:
 func is_walkoff() -> bool:
 	return half == 1 and inning >= scheduled_innings and scores[1] > scores[0]
 
+func virtual_diamond_for(pitcher: int) -> Dictionary:
+	var diamond: Array = [null,null,null]
+	var conflict := false
+	for i in range(3):
+		var slot := bases[i]
+		if slot<0:
+			continue
+		var entry: Dictionary = runner_responsibility.get(str(slot),{})
+		if not entry.get("known",false) or not entry.get("earned",false):
+			continue
+		var v := i-int(passed_ball_debt.get(str(slot),0))
+		if v<0 or diamond[v]!=null:
+			conflict = true
+			continue
+		diamond[v] = {"slot":slot,"pitcher":int(entry["pitcher"]),"pending":-1}
+	for i in range(virtual_pending_runs.size()):
+		var row: Dictionary = virtual_pending_runs[i]
+		if int(row["pitcher"])!=pitcher:
+			continue
+		var v := 3-int(row["remaining"])
+		if v<0 or v>2 or diamond[v]!=null:
+			conflict = true
+			continue
+		diamond[v] = {"slot":-1,"pitcher":pitcher,"pending":i}
+	return {"bases":diamond,"outs":virtual_outs_for(pitcher),"conflict":conflict}
+
 func reconcile_virtual_walk() -> void:
 	# Construct the known portion of the virtual diamond. Do not assume an error runner existed.
 	var occupied_virtual: Array[int] = [-1,-1,-1]
@@ -200,7 +226,26 @@ func reconcile_virtual_walk() -> void:
 		if occupied_virtual[i]==-1:
 			break
 		mask |= 1<<i
-	advance_virtual_sacrifice(mask)
+	for i in range(virtual_pending_runs.size()-1,-1,-1):
+		var row: Dictionary = virtual_pending_runs[i]
+		var pitcher := int(row["pitcher"])
+		var view := virtual_diamond_for(pitcher)
+		if view["conflict"] or int(view["outs"])>=3:
+			continue
+		var forced := true
+		for b in range(4-int(row["remaining"])):
+			if view["bases"][b]==null:
+				forced = false
+				break
+		if forced:
+			row["remaining"] = int(row["remaining"])-1
+			if int(row["remaining"])==0:
+				var key := str(pitcher)
+				var side := 1-half
+				if int(unknown_earned_runs[side].get(key,0))>0:
+					unknown_earned_runs[side][key] = int(unknown_earned_runs[side][key])-1
+					earned_runs[side][key] = int(earned_runs[side].get(key,0))+1
+				virtual_pending_runs.remove_at(i)
 	for i in range(3):
 		var slot := occupied_virtual[i]
 		if slot<0 or (mask & (1<<i))==0:

@@ -674,6 +674,11 @@ func run() -> void:
 	if stage344_offered:
 		game.accept_abs_call()
 		check(game.state.outs==2 and game.state.pitches==3 and game.state.pending_base_review.is_empty(),"scene compound accept commits once")
+	var stage345_view := State.new(3,3)
+	check(stage345_view.apply("ERROR") and stage345_view.apply("OUT") and stage345_view.apply("OUT") and stage345_view.relieve(1),"pitcher diamond setup")
+	check(int(stage345_view.virtual_diamond_for(0)["outs"])==3 and int(stage345_view.virtual_diamond_for(1)["outs"])==2,"independent pitcher outs")
+	var stage345_copy := State.new()
+	check(stage345_copy.restore(stage345_view.snapshot()) and stage345_copy.virtual_diamond_for(1)==stage345_view.virtual_diamond_for(1),"pitcher diamond restored")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
