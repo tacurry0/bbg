@@ -31,3 +31,6 @@ Web app.js の bindFieldAim() / settingsControlRows() / field-speed / timing cue
 | 操作 | 照準・手動走塁・ABS・塁上リクエスト | UI/実機未比較 |
 
 節目公開ゲート: 3-08仮想イニング・複合フォース責任・累積成績画面、3-09複合判定、同一ケース比較を整理し、フル回帰・APK署名検証・Releases公開。未確認の実機項目はPORTING_PLANに保持。未実行を成功扱いしない。
+
+## v0.22.32
+Web実エンジンの共通ケースをNodeで実行し、Androidテストの実測JSONとCI比較する。結果はCI確認待ち。複合フォース時の責任継承と得点時点の仮想アウト数を改善。完全な仮想進塁再構成は未完。

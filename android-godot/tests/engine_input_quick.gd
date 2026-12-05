@@ -524,6 +524,11 @@ func run() -> void:
 	for i in range(9):
 		check(parity_case.apply("STRIKE"),"parity strike pitch")
 	check(parity_case.half==1 and parity_case.outs==0 and parity_case.pitches==14,"parity side change")
+	print("PARITY_RULES ",JSON.stringify({"runs":parity_case.scores[0],"pitches":parity_case.pitches,"half":parity_case.half,"outs":parity_case.outs}))
+	var mixed_charge := State.new(3,3)
+	check(mixed_charge.apply("SINGLE") and mixed_charge.relieve(1),"mixed inherited setup")
+	check(mixed_charge.apply_live_outs([{"slot":1,"kind":"force","time":1.0}],[1,-1,-1,-1],[0.0,0.0,0.0,0.0]),"mixed force replaces runner")
+	check(mixed_charge.apply("HR") and mixed_charge.player_stats(1,0,true)["r"]==1,"mixed inherited run charged")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

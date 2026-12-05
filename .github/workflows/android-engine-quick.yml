@@ -24,7 +24,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: android-godot
+          sparse-checkout: |
+            android-godot
+            source/NIGHTBALL-v56/dist
+            source/NIGHTBALL-v56/tests
           persist-credentials: false
       - name: Install Godot and font
         run: |
@@ -48,6 +51,22 @@ jobs:
           done
           grep -q 'NIGHTBALL engine quick: PASS' /tmp/engine_input_quick.log
           grep -q 'NIGHTBALL UI quick: PASS' /tmp/menu_ui_test.log
+      - name: Web v323 and Android same-case comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          node source/NIGHTBALL-v56/tests/android-parity-v323.cjs | tee /tmp/web-parity.log
+          python3 - <<'PY'
+          import json
+          def result(path):
+              rows=[line.split('PARITY_RULES ',1)[1] for line in open(path) if line.startswith('PARITY_RULES ')]
+              assert len(rows)==1, (path,rows)
+              return json.loads(rows[0])
+          web=result('/tmp/web-parity.log')
+          native=result('/tmp/engine_input_quick.log')
+          assert web==native==dict(runs=2,pitches=14,half=1,outs=0), (web,native)
+          print('WEB_ANDROID_RULES_PARITY PASS',web)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -56,5 +75,6 @@ jobs:
             /tmp/engine-import.log
             /tmp/engine_input_quick.log
             /tmp/menu_ui_test.log
+            /tmp/web-parity.log
           if-no-files-found: warn
           retention-days: 30

@@ -86,6 +86,14 @@ func assign_runner_responsibility(slot: int, earned: bool = true, automatic: boo
 	passed_ball_debt.erase(str(slot))
 	runner_responsibility[str(slot)] = {"pitcher":current_responsible_pitcher(),"earned":earned,"automatic":automatic,"known":true}
 
+func inherit_force_responsibility(retired_slot: int,replacement: int) -> void:
+	var key := str(retired_slot)
+	if runner_responsibility.has(key):
+		runner_responsibility[str(replacement)] = runner_responsibility[key].duplicate(true)
+		var debt := int(passed_ball_debt.get(key,0))
+		if debt>0:
+			passed_ball_debt[str(replacement)] = debt
+
 func prepare_runner_responsibility() -> void:
 	# Discard retired runners; imported saves may not identify the original pitcher.
 	for key in runner_responsibility.keys():
@@ -96,7 +104,7 @@ func prepare_runner_responsibility() -> void:
 		if slot>=0 and not runner_responsibility.has(str(slot)):
 			runner_responsibility[str(slot)] = {"pitcher":current_responsible_pitcher(),"earned":false,"automatic":false,"known":false}
 
-func add_run(runner_slot: int) -> void:
+func add_run(runner_slot: int,actual_outs_at_run: int = -1) -> void:
 	# A walk-off hit (other than HR) stops when the winning run scores.
 	scores[half] += 1
 	line_score[half][inning - 1] += 1
@@ -106,9 +114,10 @@ func add_run(runner_slot: int) -> void:
 	var responsible := int(responsibility["pitcher"])
 	BoxScore.add(pitching_book,1-half,responsible,"r",1,true)
 	var key := str(responsible)
-	if not bool(responsibility["known"]) or (bool(responsibility["earned"]) and int(passed_ball_debt.get(str(runner_slot),0))>0 and outs+error_outs<3):
+	var virtual_outs := (outs if actual_outs_at_run<0 else actual_outs_at_run)+error_outs
+	if not bool(responsibility["known"]) or (bool(responsibility["earned"]) and int(passed_ball_debt.get(str(runner_slot),0))>0 and virtual_outs<3):
 		unknown_earned_runs[1-half][key] = int(unknown_earned_runs[1-half].get(key,0))+1
-	elif bool(responsibility["earned"]) and outs+error_outs<3:
+	elif bool(responsibility["earned"]) and virtual_outs<3:
 		earned_runs[1-half][key] = int(earned_runs[1-half].get(key,0))+1
 	passed_ball_debt.erase(str(runner_slot))
 	runner_responsibility.erase(str(runner_slot))
@@ -500,10 +509,20 @@ func apply_live_outs(retirements: Array, destinations: Array, home_times: Array)
 	pitcher_pitches[1-half] += 1
 	prepare_runner_responsibility()
 	assign_runner_responsibility(lineup[half])
+	if not 0 in retired_slots:
+		for row in retirements:
+			var slot := int(row["slot"])
+			if row["kind"]=="force" and slot>0:
+				inherit_force_responsibility(players[slot],lineup[half])
+				break
 	outs += retirements.size()
 	bases.assign(bags)
 	for i in range(scoring.size()-1,-1,-1):
-		add_run(players[scoring[i]])
+		var before_run := outs-retirements.size()
+		for row in retirements:
+			if float(row["time"])<float(home_times[scoring[i]]):
+				before_run += 1
+		add_run(players[scoring[i]],before_run)
 		if is_walkoff():
 			break
 	end_pa()
@@ -590,6 +609,11 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 		"OUT", "SAC":
 			outs += 1
 			if relay_mask!=0:
+				var retired_force_slot := -1
+				for i in range(3):
+					if (relay_mask & (1<<i))!=0:
+						retired_force_slot = bases[i]
+						break
 				outs -= 1
 				for i in range(3):
 					if (relay_mask & (1<<i))!=0:
@@ -599,6 +623,8 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 					outs += 1
 				if outs<3 and not relay_batter_out:
 					walk()
+					if retired_force_slot>=0:
+						inherit_force_responsibility(retired_force_slot,lineup[half])
 			elif tag_slot>=0:
 				var retired_mask := tag_mask if tag_mask!=0 else 1<<tag_slot
 				for i in range(3):
