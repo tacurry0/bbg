@@ -45,6 +45,7 @@ var chase_elapsed: float = 0.0
 var rundown_slot: int = -1
 var rundown_throws: int = 0
 var throw_history: Array[int] = []
+var out_timeline: Array[Dictionary] = []
 var tag_out_slot: int = -1
 var home_crossed_at: Array[float] = [INF,INF,INF]
 var manual_running: bool = false
@@ -96,6 +97,7 @@ func reset() -> void:
 	rundown_slot = -1
 	rundown_throws = 0
 	throw_history.clear()
+	out_timeline.clear()
 	tag_out_slot = -1
 	home_crossed_at = [INF,INF,INF]
 	manual_running = false
@@ -161,6 +163,15 @@ func set_alignment(shift: int) -> void:
 			for i in range(5,8):
 				positions[i].z -= 10.0
 
+func adjust_fielder(index: int, delta: Vector2) -> bool:
+	if elapsed>0.0 or possession or index<1 or index>=positions.size():
+		return false
+	var candidate := positions[index]+Vector3(delta.x,0,delta.y)
+	if candidate.z<absf(candidate.x)+1.0 or candidate.z<8.0 or Vector2(candidate.x,candidate.z).length()>95.0 or candidate.distance_to(STARTS[index])>25.0:
+		return false
+	positions[index] = candidate
+	return true
+
 func valid_throw_destination(choice: int) -> bool:
 	return choice==0 or (choice>=1 and choice<=3 and occupied[choice-1]>=0)
 
@@ -200,6 +211,12 @@ func queue_relay(choice: int) -> bool:
 		return false
 	queued_throw = choice
 	return true
+
+func record_retirement(slot: int, kind: String) -> void:
+	for row in out_timeline:
+		if int(row["slot"])==slot:
+			return
+	out_timeline.append({"slot":slot,"kind":kind,"time":elapsed})
 
 func begin_rundown_throw(actor: int,slot: int) -> void:
 	rundown_slot = slot
@@ -470,8 +487,11 @@ func update(ball: BallSim, dt: float) -> String:
 			if directed_relay:
 				if selected_throw==0:
 					relay_first_out = batter_out
+					if batter_out:
+						record_retirement(0,"force")
 				elif covered and (base_progress[selected_throw-1]<float(selected_throw+1)-0.001 if manual_running else arrival+0.04<runner_times[selected_throw-1]):
 					relay_force_mask |= 1<<(selected_throw-1)
+					record_retirement(selected_throw,"force")
 				outcome = "OUT"
 				return outcome
 			if relay_stage==1:
@@ -492,12 +512,14 @@ func update(ball: BallSim, dt: float) -> String:
 					throw_pos = positions[holder]+Vector3.UP*0.95
 					if runner_off_bag(base_progress[slot]) and positions[holder].distance_to(runner_pos)<=0.8*defender_reach[holder]:
 						tag_out_slot = slot
+						record_retirement(slot+1,"tag")
 						outcome = "OUT"
 						return outcome
 					if runner_off_bag(base_progress[slot]) and chase_elapsed<2.0:
 						return ""
 				if covered and chase_slot<0 and tag_contact(base_progress[slot],selected_throw+1):
 					tag_out_slot = slot
+					record_retirement(slot+1,"tag")
 					outcome = "OUT"
 				else:
 					safe_bases = clampi(floori(runner_progress+0.001),1,3)
@@ -507,6 +529,7 @@ func update(ball: BallSim, dt: float) -> String:
 				var forced_out := covered and (base_progress[selected_throw-1]<float(selected_throw+1)-0.001 if manual_running else arrival+0.04<runner_times[selected_throw-1])
 				if forced_out and queued_throw>=0 and receiver>=0 and can_queue_relay(queued_throw):
 					relay_force_mask = 1<<(selected_throw-1)
+					record_retirement(selected_throw,"force")
 					begin_directed_relay(receiver)
 					return ""
 				if forced_out and selected_throw==1 and outs_before<2 and receiver>=0:

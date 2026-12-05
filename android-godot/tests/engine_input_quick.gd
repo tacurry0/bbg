@@ -255,6 +255,17 @@ func run() -> void:
 	check(game.field.queue_relay(2),"rundown forward throw")
 	game.field.base_progress[1] = 2.0
 	check(not game.field.can_rundown_throw(2),"safe runner ends rundown")
+	game.field.reset()
+	var original: Vector3 = game.field.positions[1]
+	check(game.field.adjust_fielder(1,Vector2(2,0)) and game.field.positions[1].is_equal_approx(original+Vector3(2,0,0)),"individual fielder nudge")
+	check(not game.field.adjust_fielder(0,Vector2(2,0)) and not game.field.adjust_fielder(1,Vector2(200,0)),"invalid position rejected")
+	game.field.elapsed = 1.0
+	check(not game.field.adjust_fielder(1,Vector2(2,0)),"live positioning rejected")
+	game.field.record_retirement(2,"tag")
+	game.field.record_retirement(2,"tag")
+	game.field.elapsed = 2.0
+	game.field.record_retirement(0,"force")
+	check(game.field.out_timeline.size()==2 and game.field.out_timeline[1]["time"]==2.0,"retirement timeline ordered and deduplicated")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

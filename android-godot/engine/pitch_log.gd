@@ -59,6 +59,24 @@ static func normalize(raw: Variant) -> Dictionary:
 		if not whole(detail.get("force_mask"),0,7) or not whole(detail.get("tag_slot"),-1,2) or not detail.get("batter_out") is bool or not whole(detail.get("runs"),0,4):
 			return {}
 		clean["defense_play"] = {"throws":throws,"force_mask":int(detail["force_mask"]),"tag_slot":int(detail["tag_slot"]),"batter_out":bool(detail["batter_out"]),"runs":int(detail["runs"])}
+		if detail.has("outs_timeline"):
+			var timeline: Variant = detail["outs_timeline"]
+			if not timeline is Array or timeline.size()>3:
+				return {}
+			var events: Array[Dictionary] = []
+			var seen: Array[int] = []
+			var previous := -1.0
+			for item in timeline:
+				if not item is Dictionary or not whole(item.get("slot"),0,3) or not item.get("kind") in ["force","tag"] or not number(item.get("time"),0.0,120.0):
+					return {}
+				var slot := int(item["slot"])
+				var time := float(item["time"])
+				if slot in seen or time<previous:
+					return {}
+				seen.append(slot)
+				previous = time
+				events.append({"slot":slot,"kind":str(item["kind"]),"time":time})
+			clean["defense_play"]["outs_timeline"] = events
 	return clean
 
 static func zone(x: float, y: float) -> int:

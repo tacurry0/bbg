@@ -59,6 +59,10 @@ var steal_button: Button
 var advance_button: Button
 var hold_button: Button
 var shift_button: Button
+var position_buttons: Array[Button] = []
+var selected_fielder: int = 1
+var fielder_offsets: Dictionary = {}
+const FIELDER_NAMES := ["投手","一塁","三塁","遊撃","二塁","左翼","中堅","右翼"]
 var throw_button: Button
 var bunt_attempt: bool = false
 var manual_run: bool = false
@@ -301,6 +305,13 @@ func build_tactics() -> void:
 	advance_button = tactical_button("進塁",Vector2(side,1),Rect2(x,-232,227,50),change_run_limit.bind(1))
 	hold_button = tactical_button("止まる",Vector2(side,1),Rect2(x,-286,227,50),change_run_limit.bind(-1))
 	shift_button = tactical_button("守備:通常",Vector2(1,0),Rect2(-172,594,156,60),cycle_shift)
+	position_buttons.append(tactical_button("位置:一塁",Vector2(0,0),Rect2(16,594,148,48),cycle_fielder))
+	for i in range(4):
+		var directions: Array[Vector2] = [Vector2(-2,0),Vector2(2,0),Vector2(0,-2),Vector2(0,2)]
+		position_buttons.append(tactical_button(["←","→","前","後"][i],Vector2(0,0),Rect2(16+(i%2)*76,650+floori(float(i)/2)*52,72,48),nudge_fielder.bind(directions[i])))
+	position_buttons.append(tactical_button("配置リセット",Vector2(0,0),Rect2(16,754,148,48),clear_fielder_offsets))
+	for b in position_buttons:
+		b.hide()
 	throw_button = tactical_button("送球:自動",Vector2(1,0),Rect2(-172,660,156,60),cycle_throw)
 	tag_button = tactical_button("タッチアップ:自動",Vector2(side,1),Rect2(x,-340,227,50),cycle_tag)
 	return_button = tactical_button("帰塁",Vector2(side,1),Rect2(x,-340,227,50),return_runner)
@@ -352,11 +363,34 @@ func cycle_steal() -> void:
 	steal_origin = choices[(choices.find(steal_origin)+1)%choices.size()]
 	refresh_tactics()
 
+func cycle_fielder() -> void:
+	if not tactics_idle() or batting() or auto_defense:
+		return
+	selected_fielder = selected_fielder%7+1
+	refresh_tactics()
+
+func nudge_fielder(delta: Vector2) -> void:
+	if not tactics_idle() or batting() or auto_defense:
+		return
+	if field.adjust_fielder(selected_fielder,delta):
+		fielder_offsets[selected_fielder] = Vector2(fielder_offsets.get(selected_fielder,Vector2.ZERO))+delta
+		fielders[selected_fielder].position = stadium.map_point(field.positions[selected_fielder])
+	refresh_tactics()
+
+func clear_fielder_offsets() -> void:
+	if not tactics_idle() or batting() or auto_defense:
+		return
+	fielder_offsets.clear()
+	reset_field()
+	ball.position = (pitcher as Athlete).release_point()
+	refresh_tactics()
+
 func cycle_shift() -> void:
 	if not tactics_idle() or batting() or auto_defense:
 		return
 	var choices := Tactics.available_alignments(state.bases,state.outs)
 	defense_shift = choices[(choices.find(defense_shift)+1)%choices.size()]
+	fielder_offsets.clear()
 	reset_field()
 	ball.position = (pitcher as Athlete).release_point()
 	refresh_tactics()
@@ -500,6 +534,11 @@ func refresh_tactics() -> void:
 	shift_button.visible = open and not attack and not active_play
 	shift_button.disabled = not idle or auto_defense
 	shift_button.text = Tactics.ALIGNMENTS[defense_shift]
+	for b in position_buttons:
+		b.visible = shift_button.visible and not auto_defense
+		b.disabled = not idle
+	if not position_buttons.is_empty():
+		position_buttons[0].text = "位置:"+FIELDER_NAMES[selected_fielder]
 	for i in range(defense_base_buttons.size()):
 		var b := defense_base_buttons[i]
 		b.visible = open and not attack and active_play and not auto_defense
@@ -551,6 +590,9 @@ func reset_field() -> void:
 	if not defense_shift in Tactics.available_alignments(state.bases,state.outs):
 		defense_shift = 0
 	field.configure_tactics(0 if batting() else defense_shift,state.bases,speeds,batting() and manual_run,-1 if batting() or auto_defense else throw_choice,state.outs,tag_mode if batting() else 0)
+	if not batting() and not auto_defense:
+		for index in fielder_offsets.keys():
+			field.adjust_fielder(int(index),fielder_offsets[index])
 	for i in range(fielders.size()):
 		fielders[i].position = stadium.map_point(field.positions[i])+Vector3.UP*(.16 if i==0 else 0.0)
 		fielders[i].rotation = Vector3(0, PI, 0)
@@ -793,7 +835,7 @@ func finish_pitch(event: String) -> void:
 		return
 	var location := Vector2(sim.last_plate.x, sim.last_plate.y) if sim.crossed_plate else planned_plate
 	state.record_pitch({
-		"defense_play":{"throws":field.throw_history.duplicate(),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"batter_out":field.relay_first_out,"runs":state.last_scored},
+		"defense_play":{"throws":field.throw_history.duplicate(),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"batter_out":field.relay_first_out,"runs":state.last_scored,"outs_timeline":field.out_timeline.duplicate(true)},
 		"inning": inning_before, "balls": balls_before, "strikes": strikes_before, "outs": outs_before,
 		"kind": sim.pitch_name, "kmh": sim.pitch_kmh, "x": location.x, "y": location.y,
 		"projected": not sim.crossed_plate, "swing": did_swing, "exit": sim.exit_kmh,
