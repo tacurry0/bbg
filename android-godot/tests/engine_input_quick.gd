@@ -697,6 +697,22 @@ func run() -> void:
 	var stage348_saved := State.new()
 	check(stage348_saved.restore(stage348_loose.snapshot()),"loose replay persisted")
 	check(stage348_saved.apply("HR") and stage348_saved.player_stats(1,0,true)["er_unknown"]==0,"loose replay clean hit settles")
+	# Exercise live flight/runner integration before the real scene review handler.
+	game.state = State.new(3,3)
+	game.user_side = 0
+	check(game.state.apply("SINGLE") and game.state.apply("SINGLE"),"physical review setup")
+	game.reset_field()
+	game.field.configure_tactics(0,game.state.bases,[7.3,7.3,7.3],true,-1,0)
+	game.field.possession = true
+	game.field.selected_throw = 2
+	game.field.base_progress = [1.95,2.95,3.0]
+	game.field.runner_progress = 1.0
+	game.field.begin_throw(Vector3(-19.4,0,19.4),1)
+	var stage349_time := game.field.elapsed
+	game.field.update(game.sim,0.1)
+	check(game.field.elapsed>stage349_time and game.field.throw_time>0.0,"physical throw and runner clock advanced")
+	var stage349_views := game.state.virtual_runner_states()
+	check(stage349_views.has("0") and stage349_views["0"]["bases"].size()==3,"virtual runner views available")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

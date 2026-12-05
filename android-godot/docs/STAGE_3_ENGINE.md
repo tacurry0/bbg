@@ -86,3 +86,6 @@ v0.22.46 #47550408305 success. Replay now drives provisional earned-run settleme
 
 ## v0.22.48
 v0.22.47 #47551235364 success. Record wild pitch and passed ball events, conservative pitcher-specific virtual advancement on wild pitches, compound retirement markers. Existing real-runner debt scorer remains in place. Full all-runner replay and physics-driven compound review remain unverified. Release gate open.
+
+## v0.22.49
+Expose all pitcher virtual diamond views; add live throw update regression. Not full independent runner replay or end-to-end compound review. Release gate remains open.

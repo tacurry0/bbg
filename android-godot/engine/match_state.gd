@@ -212,6 +212,13 @@ func advance_virtual_runs(amount: int) -> void:
 func is_walkoff() -> bool:
 	return half == 1 and inning >= scheduled_innings and scores[1] > scores[0]
 
+func virtual_runner_states() -> Dictionary:
+	var result := {}
+	for index in range(pitcher_slots[1-half]+1):
+		var id := pitcher_id(1-half,index)
+		result[str(id)] = virtual_diamond_for(id)
+	return result
+
 func virtual_diamond_for(pitcher: int) -> Dictionary:
 	var diamond: Array = [null,null,null]
 	var conflict := false
