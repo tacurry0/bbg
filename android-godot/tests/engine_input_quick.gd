@@ -842,6 +842,18 @@ func run() -> void:
 	var stage358_id := str(int(stage358_copy.runner_responsibility["0"]["runner_id"]))
 	check(int(stage358_copy.virtual_positions.get(stage358_id,-1))==1 and not stage358_copy.snapshot().has("passed_ball_debt"),"legacy debt converted only at load")
 	check(stage358_copy.apply("DOUBLE") and stage358_copy.player_stats(1,0,true)["er_unknown"]==1,"migrated position drives scoring")
+	# Final boundary audit: inherited liability through a physical-play transaction,
+	# then persist and score both surviving runners against the responsible arms.
+	var final_boundary := State.new(3,3)
+	check(final_boundary.apply("SINGLE") and final_boundary.relieve(1) and final_boundary.apply("SINGLE"),"final boundary inherited runners")
+	var final_retired := str(int(final_boundary.runner_responsibility["0"]["runner_id"]))
+	check(final_boundary.apply_live_outs([{"slot":2,"kind":"force","time":1.0}],[1,2,-1,-1],[0.0,0.0,0.0,0.0]),"final boundary compound force")
+	check(int(final_boundary.virtual_positions.get(final_retired,-1))==0,"final boundary retired identity")
+	var final_resume := State.new()
+	check(final_resume.restore(final_boundary.snapshot()),"final boundary save restore")
+	check(final_resume.apply("HR"),"final boundary subsequent scoring")
+	check(final_resume.player_stats(1,0,true)["r"]==1 and final_resume.player_stats(1,1,true)["r"]==2,"final boundary pitcher run responsibility")
+	check(final_resume.player_stats(1,0,true)["er"]==1 and final_resume.player_stats(1,1,true)["er"]==2,"final boundary earned responsibility")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
