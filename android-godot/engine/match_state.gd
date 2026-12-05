@@ -15,6 +15,7 @@ var last_review: Dictionary = {}
 var review_history: Array = []
 var pending_review: Dictionary = {}
 var base_review_history: Array = []
+var pending_base_review: Dictionary = {}
 var base_challenges_left: Array[int] = [2,2]
 var umpire_profile: int = 0
 var max_innings: int = 12
@@ -308,6 +309,37 @@ func advance_after_out(mask: int) -> void:
 		elif bases[i+1]<0:
 			bases[i+1] = bases[i]
 			bases[i] = -1
+
+func prepare_base_review(side: int,bag: int,call: bool,truth: bool,safe_state: Dictionary,out_state: Dictionary) -> bool:
+	if finished or not pending_base_review.is_empty() or side<0 or side>1 or bag<1 or bag>3 or base_challenges_left[side]<=0:
+		return false
+	var safe_candidate = get_script().new()
+	var out_candidate = get_script().new()
+	if not safe_state.get("pending_base_review",{}).is_empty() or not out_state.get("pending_base_review",{}).is_empty() or not safe_candidate.restore(safe_state) or not out_candidate.restore(out_state):
+		return false
+	if safe_candidate.match_id!=match_id or out_candidate.match_id!=match_id or safe_candidate.pitches!=out_candidate.pitches or safe_candidate.pitches<pitches or safe_candidate.pitches>pitches+1:
+		return false
+	pending_base_review = {"side":side,"bag":bag,"call":call,"truth":truth,"safe_state":safe_state.duplicate(true),"out_state":out_state.duplicate(true)}
+	return true
+
+func commit_base_review(requested: bool) -> bool:
+	if pending_base_review.is_empty():
+		return false
+	var row := pending_base_review.duplicate(true)
+	var side := int(row["side"])
+	var call := bool(row["call"])
+	var truth := bool(row["truth"])
+	var selected := truth if requested else call
+	if not restore(row["safe_state"] if selected else row["out_state"]):
+		return false
+	pending_base_review.clear()
+	if requested:
+		if call==truth:
+			base_challenges_left[side] -= 1
+		base_review_history.append({"side":side,"pitch":pitches,"bag":int(row["bag"]),"safe":call,"truth":truth})
+		if base_review_history.size()>256:
+			base_review_history.pop_front()
+	return true
 
 func resolve_base_review(side: int,call: bool,truth: bool,bag: int) -> bool:
 	if finished or side<0 or side>1 or bag<1 or bag>3 or base_challenges_left[side]<=0:
@@ -731,7 +763,7 @@ static func normalize_modifiers(raw: Array) -> Array:
 func snapshot() -> Dictionary:
 	return {
 		"passed_ball_debt":passed_ball_debt.duplicate(true),"runner_responsibility":runner_responsibility.duplicate(true),"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
-		"version": 1, "match_id":match_id, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true),"review_history":review_history.duplicate(true),"pending_review":pending_review.duplicate(true),"base_review_history":base_review_history.duplicate(true),"base_challenges_left":base_challenges_left.duplicate(),"umpire_profile":umpire_profile, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
+		"version": 1, "match_id":match_id, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true),"review_history":review_history.duplicate(true),"pending_review":pending_review.duplicate(true),"base_review_history":base_review_history.duplicate(true),"pending_base_review":pending_base_review.duplicate(true),"base_challenges_left":base_challenges_left.duplicate(),"umpire_profile":umpire_profile, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
 		"inning": inning, "half": half, "balls": balls, "strikes": strikes,
 		"outs": outs, "bases": bases.duplicate(), "scores": scores.duplicate(),
 		"lineup": lineup.duplicate(), "hits": hits.duplicate(), "errors": errors.duplicate(),
@@ -754,6 +786,19 @@ func restore(data: Dictionary) -> bool:
 	if not saved_pending.is_empty() and (data.get("finished",false) or int(saved_pending["pitch"])!=int(data.get("pitches",0))+1):
 		return false
 	var review_bound := int(data.get("pitches",0))+(0 if saved_pending.is_empty() else 1)
+	var saved_base_pending: Variant = data.get("pending_base_review",{})
+	if not saved_base_pending is Dictionary:
+		return false
+	if not saved_base_pending.is_empty():
+		if data.get("finished",false) or not PitchLog.whole(saved_base_pending.get("side"),0,1) or not PitchLog.whole(saved_base_pending.get("bag"),1,3) or not saved_base_pending.get("call") is bool or not saved_base_pending.get("truth") is bool:
+			return false
+		for key in ["safe_state","out_state"]:
+			var candidate: Variant = saved_base_pending.get(key)
+			if not candidate is Dictionary or not candidate.get("pending_base_review",{}).is_empty() or candidate.get("match_id","")!=data.get("match_id",""):
+				return false
+			var probe = get_script().new()
+			if not probe.restore(candidate):
+				return false
 	var saved_base_history: Variant = data.get("base_review_history",[])
 	var saved_base_left: Variant = data.get("base_challenges_left",[2,2])
 	if not saved_base_left is Array or saved_base_left.size()!=2 or not saved_base_history is Array or saved_base_history.size()>256:
@@ -990,6 +1035,7 @@ func restore(data: Dictionary) -> bool:
 	review_history = saved_history.duplicate(true)
 	pending_review = saved_pending.duplicate(true)
 	base_review_history = saved_base_history.duplicate(true)
+	pending_base_review = saved_base_pending.duplicate(true)
 	base_challenges_left.assign(saved_base_left.map(func(n): return int(n)))
 	umpire_profile = int(saved_umpire)
 	match_id = saved_id

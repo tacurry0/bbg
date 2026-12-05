@@ -101,6 +101,9 @@ var base_review_origin := -1
 var base_review_truth := false
 var base_review_call := false
 var steal_review_roll := -1.0
+var steal_call_roll := -1.0
+var steal_cpu_roll := -1.0
+var base_review_clock := 0.0
 var announced_pa: String = ""
 
 func _ready() -> void:
@@ -124,7 +127,9 @@ func _ready() -> void:
 	if state.finished:
 		show_final()
 	RenderingServer.set_default_clear_color(Color("#9abdd4"))
-	if not state.pending_review.is_empty():
+	if not state.pending_base_review.is_empty():
+		present_base_review()
+	elif not state.pending_review.is_empty():
 		restore_pending_review()
 
 func batting() -> bool:
@@ -864,11 +869,22 @@ func resolve_steal(pitch_event: String, half_before: int) -> String:
 	var roll := steal_review_roll if steal_review_roll>=0.0 else rng.randf()
 	steal_review_roll = -1.0
 	var truth := roll<chance
-	var success := ABSReview.base_call(truth,absf(roll-chance),rng.randf())
-	# Close steal calls can be automatically reviewed by CPU; user request is offered before commit in the next UI pass.
+	var call_roll := steal_call_roll if steal_call_roll>=0.0 else rng.randf()
+	var cpu_roll := steal_cpu_roll if steal_cpu_roll>=0.0 else rng.randf()
+	var success := ABSReview.base_call(truth,absf(roll-chance),call_roll)
+	# Close steal decisions are reviewed before changing the base state.
 	var disadvantaged := 1-state.half if success else state.half
-	if disadvantaged!=user_side and state.base_challenges_left[disadvantaged]>0 and absf(roll-chance)<0.06 and rng.randf()<0.65:
+	if disadvantaged!=user_side and state.base_challenges_left[disadvantaged]>0 and absf(roll-chance)<0.06 and cpu_roll<0.65:
 		success = state.resolve_base_review(disadvantaged,success,truth,origin+2)
+	if disadvantaged==user_side and state.base_challenges_left[user_side]>0 and absf(roll-chance)<0.06:
+		var safe_candidate := MatchState.new()
+		var out_candidate := MatchState.new()
+		var boundary := state.snapshot()
+		boundary["pending_review"] = {}
+		if safe_candidate.restore(boundary) and out_candidate.restore(boundary) and safe_candidate.commit_steal(origin,true) and out_candidate.commit_steal(origin,false):
+			if state.prepare_base_review(user_side,origin+2,success,truth,safe_candidate.snapshot(),out_candidate.snapshot()):
+				steal_origin = -1
+				return "リクエスト判定保留"
 	if not state.commit_steal(origin,success):
 		cancel_steal()
 		return ""
@@ -1038,7 +1054,12 @@ func finish_pitch(event: String) -> void:
 		steal_result = resolve_steal(pitch_event,half_before)
 	steal_review_roll = -1.0
 	state.pending_review.clear()
+	steal_call_roll = -1.0
+	steal_cpu_roll = -1.0
 	save_failed = not MatchSave.save(state)
+	if not state.pending_base_review.is_empty():
+		present_base_review()
+		return
 	status.text = VisualTheme.event_text(pitch_event)
 	var call_text := VisualTheme.event_text(pitch_event)
 	if not loose_kind.is_empty():
@@ -1126,7 +1147,9 @@ func offer_abs_call(call: String) -> bool:
 	var human := ABSReview.umpire(sim.last_plate,true,state.pitches+1,state.umpire_profile)
 	abs_call = human
 	steal_review_roll = rng.randf()
-	state.pending_review = {"pitch":state.pitches+1,"call":human,"truth":call,"reviewed":false,"kind":sim.pitch_name,"x":sim.last_plate.x,"y":sim.last_plate.y,"kmh":sim.pitch_kmh,"flight":sim.flight_time,"roll":steal_review_roll,"steal":steal_origin}
+	steal_call_roll = rng.randf()
+	steal_cpu_roll = rng.randf()
+	state.pending_review = {"pitch":state.pitches+1,"call":human,"truth":call,"reviewed":false,"kind":sim.pitch_name,"x":sim.last_plate.x,"y":sim.last_plate.y,"kmh":sim.pitch_kmh,"flight":sim.flight_time,"roll":steal_review_roll,"call_roll":steal_call_roll,"cpu_roll":steal_cpu_roll,"steal":steal_origin}
 	MatchSave.save(state)
 	abs_clock = 0.0
 	abs_review_result = false
@@ -1181,13 +1204,53 @@ func restore_pending_review() -> void:
 	did_swing = false
 	steal_origin = int(row.get("steal",-1))
 	steal_review_roll = float(row["roll"])
+	steal_call_roll = float(row.get("call_roll",0.5))
+	steal_cpu_roll = float(row.get("cpu_roll",0.5))
 	abs_label.text = "判定再開：%s / 残り%d回" % [VisualTheme.event_text(abs_call),state.challenges_left[user_side]]
 	abs_zone.present(sim.last_plate,abs_review_result,abs_call=="STRIKE")
 	abs_challenge_button.visible = not abs_review_result and ABSReview.eligible(user_side,state.half,abs_call)
 	abs_accept_button.text = "試合再開" if abs_review_result else "判定を受け入れる"
 	abs_panel.show()
 
+func present_base_review() -> void:
+	var row: Dictionary = state.pending_base_review
+	base_review_clock = 0.0
+	abs_zone.hide()
+	abs_label.text = "%d塁 / %s\nリクエスト残り%d回" % [int(row["bag"]),"セーフ" if row["call"] else "アウト",state.base_challenges_left[user_side]]
+	abs_challenge_button.text = "リクエスト"
+	abs_challenge_button.show()
+	abs_accept_button.text = "判定を受け入れる"
+	abs_panel.show()
+
+func complete_base_review(requested: bool) -> void:
+	if state.pending_base_review.is_empty():
+		return
+	var row := state.pending_base_review.duplicate(true)
+	var before := state.snapshot()
+	if not state.commit_base_review(requested):
+		return
+	if not MatchSave.save(state):
+		state.restore(before)
+		status.text = "保存エラー / 判定再試行"
+		return
+	abs_panel.hide()
+	abs_zone.show()
+	abs_challenge_button.text = "ABS チャレンジ"
+	pitch_pending = false
+	active_play = false
+	pending = false
+	sim.phase = "done"
+	reset_field()
+	half_wait = not state.finished and int(before["half"])!=state.half
+	status.text = ("判定変更" if row["call"]!=row["truth"] else "判定維持") if requested else "判定確定"
+	refresh()
+	if state.finished:
+		show_final()
+
 func request_abs_challenge() -> void:
+	if not state.pending_base_review.is_empty():
+		complete_base_review(true)
+		return
 	show_abs_review(user_side)
 
 func resolve_reviewed_pitch(resolved: String) -> void:
@@ -1198,6 +1261,9 @@ func resolve_reviewed_pitch(resolved: String) -> void:
 		finish_pitch(resolved)
 
 func accept_abs_call() -> void:
+	if not state.pending_base_review.is_empty():
+		complete_base_review(false)
+		return
 	if abs_call.is_empty():
 		return
 	var resolved := abs_call
@@ -1338,7 +1404,7 @@ func field_aim_allowed() -> bool:
 	return super.field_aim_allowed() and not detail_open() and not state.finished and not active_play and not half_wait and not auto_defense and (batting() or idle_for_action())
 
 func idle_for_action() -> bool:
-	return super.idle_for_action() and not pitch_pending and not active_play and not state.finished
+	return super.idle_for_action() and not pitch_pending and not active_play and not state.finished and state.pending_base_review.is_empty()
 
 func prepare_input_view() -> void:
 	if view_prepared or not idle_for_action():
@@ -1490,8 +1556,50 @@ func live_speed_steps() -> int:
 		return ControlSettings.speed_steps(control_options,"defense_speed")
 	return field_speed_steps() if active_play else 1
 
+func offer_field_request(event: String) -> bool:
+	if bunt_attempt or field.mixed_relay or field.relay_force_mask!=0 or field.tag_mask!=0 or field.tag_attempt or not field.possession or not event in ["OUT","SINGLE","FORCE_OUT","FC_SAFE"]:
+		return false
+	var bag := maxi(1,field.selected_throw+1)
+	if bag>3 or (bag==1 and field.safe_bases!=1):
+		return false
+	var eta := field.batter_eta(1) if bag==1 else field.runner_times[bag-2]
+	var margin := field.arrival+0.04-eta
+	if field.manual_running:
+		margin = (field.runner_progress-1.0) if bag==1 else (field.base_progress[bag-2]-float(bag))
+	if absf(margin)>0.10:
+		return false
+	var truth := event in ["SINGLE","FC_SAFE"]
+	var call := ABSReview.base_call(truth,margin,rng.randf())
+	var disadvantaged := 1-state.half if call else state.half
+	if disadvantaged!=user_side or state.base_challenges_left[user_side]<=0:
+		return false
+	var safe_candidate := MatchState.new()
+	var out_candidate := MatchState.new()
+	var boundary := state.snapshot()
+	if not safe_candidate.restore(boundary) or not out_candidate.restore(boundary):
+		return false
+	if not safe_candidate.apply("SINGLE" if bag==1 else "FC_SAFE",false,bag-1) or not out_candidate.apply("OUT" if bag==1 else "FORCE_OUT",false,bag-1):
+		return false
+	var details := {"inning":state.inning,"balls":state.balls,"strikes":state.strikes,"outs":state.outs,"kind":sim.pitch_name,"kmh":sim.pitch_kmh,"x":sim.last_plate.x,"y":sim.last_plate.y,"projected":not sim.crossed_plate,"swing":did_swing,"exit":sim.exit_kmh,"angle":sim.launch_angle,"direction":hit_direction,"distance":sim.distance}
+	if not safe_candidate.record_pitch(details) or not out_candidate.record_pitch(details):
+		return false
+	if not state.prepare_base_review(user_side,bag,call,truth,safe_candidate.snapshot(),out_candidate.snapshot()):
+		return false
+	if not MatchSave.save(state):
+		state.pending_base_review.clear()
+		return false
+	pitch_pending = false
+	active_play = false
+	present_base_review()
+	return true
+
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(ball) or not is_instance_valid(camera) or not is_instance_valid(aim_pad):
+		return
+	if not state.pending_base_review.is_empty():
+		base_review_clock += delta
+		if base_review_clock>=5.0:
+			complete_base_review(false)
 		return
 	if not abs_call.is_empty():
 		abs_clock += delta
@@ -1563,6 +1671,8 @@ func _physics_process(delta: float) -> void:
 		if not outcome.is_empty():
 			if outcome in ["OUT","DOUBLE_PLAY","FORCE_OUT","TAG_DOUBLE","SF"]:
 				audio.cue("mitt")
+			if offer_field_request(outcome):
+				return
 			finish_pitch(outcome)
 	else:
 		aim_pad.set_observed(Vector2.ZERO, false)
