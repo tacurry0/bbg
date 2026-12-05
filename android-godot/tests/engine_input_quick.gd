@@ -561,7 +561,7 @@ func run() -> void:
 	var closed_virtual := State.new(3,3)
 	check(closed_virtual.apply("DOUBLE") and closed_virtual.apply_loose_ball("passed_ball") and closed_virtual.apply_loose_ball("passed_ball"),"virtual run setup")
 	check(closed_virtual.apply("OUT") and closed_virtual.apply("OUT") and closed_virtual.apply("OUT"),"virtual inning closed")
-	check(closed_virtual.virtual_pending_runs.is_empty() and closed_virtual.player_stats(1,0,true)["er_unknown"]==1,"unresolved run not reassigned in next half")
+	check(closed_virtual.virtual_pending_runs.is_empty() and closed_virtual.player_stats(1,0,true)["er_unknown"]==0,"unresolved run not reassigned in next half")
 	var double_review := State.new(3,3)
 	check(double_review.apply("SINGLE"),"combined review runner")
 	double_review.strikes = 2
@@ -637,7 +637,7 @@ func run() -> void:
 	check(upheld_compound.outs==2 and upheld_compound.pitches==3 and not upheld_compound.commit_base_review(true),"compound one commit only")
 	var stage341_virtual := State.new(3,3)
 	check(stage341_virtual.apply("DOUBLE") and stage341_virtual.apply_loose_ball("passed_ball") and stage341_virtual.apply_loose_ball("passed_ball"),"virtual runner scored")
-	check(stage341_virtual.relieve(1),"virtual runner original pitcher retained")
+	check(stage341_virtual.apply("OUT") and stage341_virtual.relieve(1),"virtual runner original pitcher retained")
 	check(stage341_virtual.apply("DOUBLE"),"virtual runner clean reconstruction")
 	check(stage341_virtual.player_stats(1,0,true)["er"]==1 and stage341_virtual.player_stats(1,1,true)["er"]==0,"virtual reclassification preserves original pitcher")
 	game.free()

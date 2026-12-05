@@ -65,3 +65,6 @@ v0.22.39 CI failed before measurements: duplicate relay_safe. Rename fixture loc
 
 ## v0.22.41
 v0.22.40 #47544296892 success: all 20 cases, travel 3.678284/3.678284/0.625 seconds, catch 1.5 seconds, aim (0.5,-0.5). Add headless Chromium synthetic DOM pointer lifecycle with original Web handler and isolated renderer/capture fixture; not full browser game or physical touchscreen. Add virtual reclassification across relief test. Complete virtual inning and actual compound scene verification remain open; no milestone release until acceptance. No APK this increment.
+
+## v0.22.42
+v0.22.41 #47545492161 failed: attempted relief mid-PA (two balls), Chromium not reached. Correct fixture at legal PA boundary. Clean hits recompute active-runner virtual advancement debt from original base and actual destination; tracked unresolved runs at reconstructed third out are finalized unearned, legacy unknowns unchanged. Compound request scene constructs safe candidate by allowing reviewed runner to reach contested bag, then restores measured progress. Complete official virtual replay (force/sacrifice/individual relief innings) and full live scene verification remain open. Release gate not satisfied; no APK this increment.

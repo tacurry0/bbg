@@ -125,6 +125,18 @@ func add_run(runner_slot: int,actual_outs_at_run: int = -1) -> void:
 	passed_ball_debt.erase(str(runner_slot))
 	runner_responsibility.erase(str(runner_slot))
 
+func reconcile_clean_advance(slot: int,origin: int,destination: int,amount: int) -> void:
+	var key := str(slot)
+	if not passed_ball_debt.has(key):
+		return
+	var virtual_origin := maxi(0,origin-int(passed_ball_debt[key]))
+	var virtual_destination := mini(4,virtual_origin+amount)
+	var remaining := maxi(0,destination-virtual_destination)
+	if remaining==0:
+		passed_ball_debt.erase(key)
+	else:
+		passed_ball_debt[key] = remaining
+
 func advance_virtual_runs(amount: int) -> void:
 	if outs+error_outs>=3:
 		return
@@ -154,7 +166,7 @@ func walk() -> void:
 		bases[1] = bases[0]
 	bases[0] = lineup[half]
 
-func advance(amount: int, extra_on_single: bool = false) -> void:
+func advance(amount: int, extra_on_single: bool = false, clean: bool = false) -> void:
 	# From farthest base first: no overlapping runners and no phantom runs.
 	for i in range(2, -1, -1):
 		var runner := bases[i]
@@ -164,6 +176,8 @@ func advance(amount: int, extra_on_single: bool = false) -> void:
 		var target := i + amount
 		if extra_on_single and i == 1 and amount == 1 and bases[2] == -1:
 			target += 1
+		if clean:
+			reconcile_clean_advance(runner,i+1,mini(4,target+1),amount)
 		if target >= 3:
 			add_run(runner)
 			if amount < 4 and is_walkoff():
@@ -191,13 +205,15 @@ func valid_runner_destinations(destinations: Array, batter_base: int) -> bool:
 		previous = d
 	return true
 
-func advance_explicit(amount: int,destinations: Array) -> void:
+func advance_explicit(amount: int,destinations: Array,clean: bool = false) -> void:
 	for i in range(2,-1,-1):
 		var runner := bases[i]
 		if runner<0:
 			continue
 		bases[i] = -1
 		var destination := int(destinations[i])
+		if clean:
+			reconcile_clean_advance(runner,i+1,destination,amount)
 		if destination==4:
 			add_run(runner)
 			if is_walkoff():
@@ -211,7 +227,21 @@ func end_pa() -> void:
 	balls = 0
 	strikes = 0
 
+func close_virtual_inning() -> void:
+	if outs+error_outs<3:
+		return
+	for row in virtual_pending_runs:
+		var key := str(int(row["pitcher"]))
+		var side := 1-half
+		var remaining := int(unknown_earned_runs[side].get(key,0))-1
+		if remaining<=0:
+			unknown_earned_runs[side].erase(key)
+		else:
+			unknown_earned_runs[side][key] = remaining
+	virtual_pending_runs.clear()
+
 func next_half() -> void:
+	close_virtual_inning()
 	if half == 0 and inning >= scheduled_innings and scores[1] > scores[0]:
 		finished = true
 		return
@@ -723,9 +753,9 @@ func apply(event: String, extra_on_single: bool = false, force_base: int = -1, a
 				hits[half] += 1
 			var amount: int = {"SINGLE":1, "DOUBLE":2, "TRIPLE":3, "HR":4, "ERROR":error_bases}[event]
 			if runner_destinations.is_empty():
-				advance(amount, extra_on_single)
+				advance(amount, extra_on_single,event!="ERROR")
 			else:
-				advance_explicit(amount,runner_destinations)
+				advance_explicit(amount,runner_destinations,event!="ERROR")
 			end_pa()
 	var credited_runs := last_scored if last_event in ["SINGLE","DOUBLE","TRIPLE","HR","WALK","SAC","SF","FC_SAFE"] else 0
 	BoxScore.commit(batting_book,pitching_book,last_side,last_batter_id,last_pitcher_id,last_event,outs-previous_outs,credited_runs)

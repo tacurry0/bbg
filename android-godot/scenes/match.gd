@@ -1626,8 +1626,8 @@ func offer_compound_request(event: String) -> bool:
 	var timeline: Array = field.out_timeline.duplicate(true)
 	var last: Dictionary = timeline.back()
 	var slot := int(last["slot"])
-	var bag := maxi(1,field.selected_throw+1)
-	if bag>3 or slot<0 or slot>3:
+	var bag := int(last.get("bag",maxi(1,field.selected_throw+1)))
+	if bag<1 or bag>3 or slot<0 or slot>3:
 		return false
 	var progress := field.runner_progress if slot==0 else field.base_progress[slot-1]
 	var margin := progress-float(bag)
@@ -1635,7 +1635,17 @@ func offer_compound_request(event: String) -> bool:
 		return false
 	var safe_timeline := timeline.duplicate(true)
 	safe_timeline.pop_back()
+	# The reviewed runner is placed on the contested bag for the safe alternative.
+	# Restore the measured progress immediately; the live field remains unchanged.
+	if slot==0:
+		field.runner_progress = maxf(progress,float(bag))
+	else:
+		field.base_progress[slot-1] = maxf(progress,float(bag))
 	var safe_dest := field.review_destinations(safe_timeline)
+	if slot==0:
+		field.runner_progress = progress
+	else:
+		field.base_progress[slot-1] = progress
 	var out_dest := field.review_destinations(timeline)
 	if safe_dest.size()!=4 or out_dest.size()!=4:
 		return false
