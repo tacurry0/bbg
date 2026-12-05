@@ -365,6 +365,38 @@ func add_concourse(park: int,quality: int) -> void:
 			var p := polar((a+b)*0.5,127.0,12.45)
 			box(p,Vector3(0.24,2.55,0.28),Color("#a4b9c6")).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+var celebration_fx: Node3D
+func clear_celebration_fx() -> void:
+	if is_instance_valid(celebration_fx):
+		celebration_fx.hide()
+		celebration_fx.queue_free()
+	celebration_fx = null
+
+func home_run_fx() -> void:
+	clear_celebration_fx()
+	celebration_fx = Node3D.new()
+	add_child(celebration_fx)
+	# Bounded, deterministic decorative bursts; no physics bodies or gameplay RNG.
+	for side in [-1.0,1.0]:
+		var origin := Vector3(side*24.0,3.0,65.0)
+		var flame := box(origin,Vector3(0.65,5.0,0.65),Color("#ff9b30"),1.6)
+		flame.reparent(celebration_fx)
+		var flame_tween := create_tween()
+		flame_tween.tween_property(flame,"scale",Vector3(0.1,1.8,0.1),0.6)
+		flame_tween.tween_property(flame,"scale",Vector3.ZERO,0.45)
+		for i in range(16):
+			var angle := TAU*float(i)/16.0
+			var center := origin+Vector3.UP*15.0
+			var spark := box(center,Vector3.ONE*0.30,Color("#ffdf75") if i%2==0 else Color("#ff7766"),1.5)
+			spark.reparent(celebration_fx)
+			var tween := create_tween().set_parallel(true)
+			tween.tween_property(spark,"position",center+Vector3(cos(angle)*5.0,sin(angle)*5.0,sin(angle*2.0)*2.0),0.85)
+			tween.tween_property(spark,"scale",Vector3.ZERO,0.85)
+	var fx := celebration_fx
+	get_tree().create_timer(1.2).timeout.connect(func(): 
+		if is_instance_valid(fx):
+			fx.queue_free())
+
 func celebrate(strength: float = 1.0) -> void:
 	if is_instance_valid(crowd_visual):
 		crowd_visual.celebrate(strength)

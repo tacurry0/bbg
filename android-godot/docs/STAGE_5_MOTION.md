@@ -13,3 +13,6 @@ Web 4投球・6打撃プリセット、明示フォームと安定ID選択、セ
 
 ## 5-08/09 first replay integration and residual presentation
 #47566649915 passed. Replay snapshots retain pitch/bat form, set position, pitch progress and gait, including restoration on skip; block replay during live pitch/play and pending ABS/base review. Add pose roundtrip test, committed special-catch follow-through, opening batting order text and final-inning two-out banner. No score/save changes. Opening camera, fireworks/flames, review-specific footage and exact source motion/visual comparisons remain open; no milestone yet. Quick CI pending.
+
+## 5-05/06/07/08 residual presentation pass
+#47567366772 passed. Add reversible opening/HR/review camera moves, bounded decorative HR spark/flame meshes, skip on new delivery or replay, and mascot-specific celebration adjustments. No rule/save calls from camera or effects. ABS/base camera shows actual recorded plate or bag, not reconstructed review footage; current panel remains authoritative. Effects are stylized native approximations, not yet source screenshot/video parity. Existing replay roundtrip regression retained. Quick CI pending. No version bump/APK. Remaining: actual review footage, source motion comparison and integrated score-invariance tests before milestone.

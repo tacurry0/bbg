@@ -683,6 +683,11 @@ func pose(mode: String, t: float) -> void:
 		if is_instance_valid(mascot):
 			left.x -= 0.12
 			right.x += 0.12
+			if mascot_kind=="yosi-chick":
+				torso.rotation.z = sin(t*12.0)*0.12
+			elif mascot_kind=="momonga":
+				left.y += wave*0.18
+				right.y += wave*0.18
 		face("happy")
 	elif role == "batter":
 		left_foot = Vector3(-0.27, 0, 0.02)

@@ -106,6 +106,38 @@ var steal_cpu_roll := -1.0
 var base_review_clock := 0.0
 var announced_pa: String = ""
 
+var cinematic_left := 0.0
+var cinematic_duration := 1.0
+var cinematic_origin := Transform3D.IDENTITY
+var cinematic_target := Transform3D.IDENTITY
+var cinematic_fov := 49.0
+
+func begin_cinematic(position: Vector3,focus: Vector3,duration: float) -> void:
+	stop_cinematic()
+	cinematic_origin = camera.transform
+	cinematic_fov = camera.fov
+	cinematic_target = Transform3D(Basis.looking_at(focus-position,Vector3.UP),position)
+	cinematic_duration = duration
+	cinematic_left = duration
+
+func stop_cinematic() -> void:
+	if cinematic_left>0.0:
+		camera.transform = cinematic_origin
+		camera.fov = cinematic_fov
+	cinematic_left = 0.0
+
+func tick_cinematic(dt: float) -> void:
+	if cinematic_left<=0.0:
+		return
+	var progress := 1.0-cinematic_left/cinematic_duration
+	var blend := sin(PI*progress)
+	camera.transform = cinematic_origin.interpolate_with(cinematic_target,blend)
+	camera.fov = lerpf(cinematic_fov,58.0,blend)
+	if cinematic_left<=dt:
+		stop_cinematic()
+	else:
+		cinematic_left -= dt
+
 var result_motion_left := 0.0
 var result_motion_actor: Athlete
 var result_motion_kind := ""
@@ -140,6 +172,7 @@ func _ready() -> void:
 	refresh()
 	status.text = "再開  /  %s" % VisualTheme.event_text(state.last_event) if state.pitches > 0 else "プレイボール"
 	if state.pitches==0 and not state.finished:
+		begin_cinematic(Vector3(0,32,-26),Vector3(0,0,48),1.4)
 		var lineup_names: PackedStringArray = []
 		for slot in range(9):
 			lineup_names.append(str(state.batter_profile(state.half,slot).get("name","")))
@@ -791,6 +824,8 @@ func start() -> void:
 		idle_clock = 0.0
 		refresh()
 		return
+	stop_cinematic()
+	stadium.clear_celebration_fx()
 	idle_clock = 0.0
 	view_prepared = false
 	# CPU uses the same bullpen limits as the player; substitutions are
@@ -1194,6 +1229,8 @@ func finish_pitch(event: String) -> void:
 	if pitch_event=="HR":
 		audio.cue("home_run")
 		stadium.celebrate(1.0)
+		stadium.home_run_fx()
+		begin_cinematic(Vector3(12,8,-12),Vector3(0,1,12),1.1)
 		present_result_motion(batter_model as Athlete,"celebrate")
 		highlight.present("HR","HOME RUN  /  %d点" % maxi(1,state.last_scored),"%.1f m  /  打球 %.0f km/h" % [sim.distance,sim.exit_kmh],BroadcastStyle.YELLOW,1.5)
 	elif state.last_scored>0:
@@ -1285,6 +1322,7 @@ func show_abs_review(side: int) -> void:
 	abs_review_result = true
 	abs_label.text = "%s ABS / %s → %s\n%s / 残り %d回" % ["YOU" if side==user_side else "CPU",VisualTheme.event_text(original),VisualTheme.event_text(corrected),"判定変更" if corrected!=original else "判定維持",state.challenges_left[side]]
 	abs_zone.present(sim.last_plate,true,corrected=="STRIKE")
+	begin_cinematic(Vector3(3.5,2.1,-3.5),sim.last_plate,1.2)
 	abs_call = corrected
 	state.pending_review["call"] = corrected
 	state.pending_review["reviewed"] = true
@@ -1321,6 +1359,9 @@ func restore_pending_review() -> void:
 func present_base_review() -> void:
 	var row: Dictionary = state.pending_base_review
 	base_review_clock = 0.0
+	var bag := clampi(int(row["bag"]),1,3)
+	var focus: Vector3 = BASE_POS[bag]
+	begin_cinematic(focus+Vector3(5,4,-5),focus,1.5)
 	abs_zone.hide()
 	abs_label.text = "%d塁 / %s\nリクエスト残り%d回" % [int(row["bag"]),"セーフ" if row["call"] else "アウト",state.base_challenges_left[user_side]]
 	abs_challenge_button.text = "リクエスト"
@@ -1339,6 +1380,7 @@ func complete_base_review(requested: bool) -> void:
 		state.restore(before)
 		status.text = "保存エラー / 判定再試行"
 		return
+	stop_cinematic()
 	abs_panel.hide()
 	abs_zone.show()
 	abs_challenge_button.text = "ABS チャレンジ"
@@ -1372,6 +1414,7 @@ func accept_abs_call() -> void:
 		return
 	if abs_call.is_empty():
 		return
+	stop_cinematic()
 	var resolved := abs_call
 	abs_call = ""
 	abs_panel.hide()
@@ -1503,6 +1546,7 @@ func change_pitcher() -> void:
 func toggle_replay() -> void:
 	if detail_open() or not abs_call.is_empty() or not state.pending_base_review.is_empty() or pending or pitch_pending or active_play:
 		return
+	stop_cinematic()
 	super.toggle_replay()
 	refresh_relief()
 	auto_defense_button.disabled = replay.active or paused_play or half_wait
@@ -1784,11 +1828,13 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(ball) or not is_instance_valid(camera) or not is_instance_valid(aim_pad):
 		return
 	if not state.pending_base_review.is_empty():
+		tick_cinematic(delta)
 		base_review_clock += delta
 		if base_review_clock>=5.0:
 			complete_base_review(false)
 		return
 	if not abs_call.is_empty():
+		tick_cinematic(delta)
 		abs_clock += delta
 		if abs_clock>= (2.0 if abs_review_result else 5.0):
 			accept_abs_call()
@@ -1798,6 +1844,7 @@ func _physics_process(delta: float) -> void:
 	if tick_replay(delta):
 		return
 	if state.finished:
+		tick_cinematic(delta)
 		tick_result_motion(delta)
 		capture_replay(delta, true)
 		return
@@ -1870,6 +1917,7 @@ func _physics_process(delta: float) -> void:
 		show_steal_lead()
 	animate_visuals(play_delta, active_play)
 	if not pending and not pitch_pending and not active_play:
+		tick_cinematic(delta)
 		tick_result_motion(delta)
 	else:
 		result_motion_left = 0.0
