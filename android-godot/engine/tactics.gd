@@ -1,7 +1,17 @@
 extends RefCounted
-const ALIGNMENTS := ["通常","前進","長打警戒","俊足警戒"]
+const ALIGNMENTS := ["通常","前進","長打警戒","俊足警戒","併殺シフト","外野前進"]
 const BASE_NAMES := ["一塁","二塁","三塁","本塁"]
 const BASES: Array[Vector3] = [Vector3(-19.4,0,19.4),Vector3(0,0,38.8),Vector3(19.4,0,19.4),Vector3.ZERO]
+
+static func available_alignments(bases: Array, outs: int) -> Array[int]:
+	var result: Array[int] = [0,1,2]
+	if int(bases[0])>=0 and outs<2:
+		result.append(4)
+	elif int(bases[0])>=0 or int(bases[1])>=0 or int(bases[2])>=0:
+		result.append(5)
+	else:
+		result.append(3)
+	return result
 
 static func forced(bases: Array, destination: int) -> bool:
 	if destination<0 or destination>3:

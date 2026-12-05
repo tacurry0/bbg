@@ -341,7 +341,8 @@ func cycle_steal() -> void:
 func cycle_shift() -> void:
 	if not tactics_idle() or batting() or auto_defense:
 		return
-	defense_shift = (defense_shift+1)%Tactics.ALIGNMENTS.size()
+	var choices := Tactics.available_alignments(state.bases,state.outs)
+	defense_shift = choices[(choices.find(defense_shift)+1)%choices.size()]
 	reset_field()
 	ball.position = (pitcher as Athlete).release_point()
 	refresh_tactics()
@@ -500,6 +501,8 @@ func reset_field() -> void:
 		speeds.append(Rosters.run_speed(state.batter_profile(state.half,maxi(0,state.bases[i]))))
 	if throw_choice>=0 and not Tactics.forced(state.bases,throw_choice):
 		throw_choice = -1
+	if not defense_shift in Tactics.available_alignments(state.bases,state.outs):
+		defense_shift = 0
 	field.configure_tactics(0 if batting() else defense_shift,state.bases,speeds,batting() and manual_run,-1 if batting() or auto_defense else throw_choice,state.outs,tag_mode if batting() else 0)
 	for i in range(fielders.size()):
 		fielders[i].position = stadium.map_point(field.positions[i])+Vector3.UP*(.16 if i==0 else 0.0)

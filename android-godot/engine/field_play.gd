@@ -108,22 +108,27 @@ func configure_tactics(shift: int, bases: Array[int], speeds: Array[float], manu
 func set_alignment(shift: int) -> void:
 	if elapsed>0.0 or possession:
 		return
-	alignment = clampi(shift,0,3)
+	alignment = shift if shift in Tactics.available_alignments(occupied,outs_before) else 0
 	positions.assign(STARTS)
 	match alignment:
 		1:
 			for i in range(1,5):
 				positions[i].z -= 5.0
-				positions[i].x *= 0.90
 		2:
 			for i in range(5,8):
-				positions[i].z += 8.0
-				positions[i].x *= 1.08
+				positions[i].z += 10.0
 		3:
-			for i in range(1,5):
-				positions[i].z -= 2.8
-			positions[1].x = -16.0
-			positions[2].x = 16.0
+			for i in range(1,3):
+				positions[i].z -= 7.0
+			for i in range(3,5):
+				positions[i].z -= 2.0
+		4:
+			for i in range(3,5):
+				positions[i].x *= 0.52
+				positions[i].z = minf(positions[i].z,34.0)
+		5:
+			for i in range(5,8):
+				positions[i].z -= 10.0
 
 func set_throw_choice(choice: int) -> bool:
 	if possession or not outcome.is_empty() or (choice!=-1 and not Tactics.forced(occupied,choice)):
