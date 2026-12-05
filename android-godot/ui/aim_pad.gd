@@ -3,6 +3,7 @@ signal aim_changed(aim: Vector2)
 var aim := Vector2(0.0, 1.02)
 var finger: int = -1
 var mouse_drag: bool = false
+var input_enabled: bool = true
 var observed: Vector2 = Vector2.ZERO
 var show_observed: bool = false
 var pitching: bool = false
@@ -14,6 +15,14 @@ func set_aim(value: Vector2) -> void:
 func cancel_input() -> void:
 	finger = -1
 	mouse_drag = false
+
+func input_active() -> bool:
+	return finger>=0 or mouse_drag
+
+func set_input_enabled(value: bool) -> void:
+	input_enabled = value
+	if not value:
+		cancel_input()
 
 func set_pitching(value: bool) -> void:
 	pitching = value
@@ -78,12 +87,15 @@ func update_aim(p: Vector2) -> void:
 	queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
+	if not input_enabled:
+		accept_event()
+		return
 	if event is InputEventScreenTouch:
 		if event.canceled:
 			if finger == event.index:
 				finger = -1
 			return
-		if event.pressed and finger == -1:
+		if event.pressed and finger == -1 and not mouse_drag:
 			finger = event.index
 			update_aim(event.position)
 			accept_event()

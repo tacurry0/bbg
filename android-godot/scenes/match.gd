@@ -632,7 +632,8 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 		flash("BUNT" if bunt_attempt else ("NICE CONTACT" if sim.exit_kmh>=140.0 else "CONTACT"),true)
 		runner_model.visible = false
 		status.text = "%.1f km/h  •  %.1f deg" % [sim.exit_kmh, sim.launch_angle]
-		Input.vibrate_handheld(35)
+		if batting():
+			vibrate_feedback(35)
 		refresh()
 	else:
 		audio.cue("miss")
@@ -694,6 +695,7 @@ func resolve_steal(pitch_event: String, half_before: int) -> String:
 func finish_pitch(event: String) -> void:
 	if not pitch_pending:
 		return
+	remember_pitch()
 	pitch_pending = false
 	active_play = false
 	pending = false
@@ -759,10 +761,12 @@ func finish_pitch(event: String) -> void:
 		stadium.celebrate(0.6)
 	if state.last_scored > 0:
 		status.text += "   +%d 得点" % state.last_scored
-		Input.vibrate_handheld(55)
+		if batting():
+			vibrate_feedback(55)
 	if save_failed:
 		status.text += "  /  保存エラー"
 	if not state.finished and half_before != state.half:
+		previous_pitch_valid = false
 		half_wait = true
 		defense_shift = 0
 		throw_choice = -1
@@ -847,6 +851,7 @@ func refresh() -> void:
 	batter_card.update_player(display_batter,str(state.lineup[state.half]+1),false,state.roster_mode)
 	atbat_chart.update_state(state)
 	refresh_controls()
+	update_tempo_button()
 	if half_wait:
 		pitch_grid.hide()
 		batting_actions.hide()
@@ -930,6 +935,7 @@ func set_auto_defense(value: bool) -> void:
 	idle_clock = 0.0
 	auto_defense_button.set_pressed_no_signal(auto_defense)
 	auto_defense_button.text = "自動守備 ON" if auto_defense else "自動守備 OFF"
+	update_tempo_button()
 	refresh()
 
 func tick_auto_start(delta: float) -> void:
@@ -1033,6 +1039,14 @@ func update_runners(dt: float) -> void:
 			else:
 				(base_models[i] as Athlete).pose("ready",visual_clock)
 
+func tempo_key() -> String:
+	return "defense_speed" if auto_defense and not batting() else "field_speed"
+
+func live_speed_steps() -> int:
+	if auto_defense and not batting() and not half_wait:
+		return ControlSettings.speed_steps(control_options,"defense_speed")
+	return field_speed_steps() if active_play else 1
+
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(ball) or not is_instance_valid(camera) or not is_instance_valid(aim_pad):
 		return
@@ -1043,38 +1057,51 @@ func _physics_process(delta: float) -> void:
 	if state.finished:
 		capture_replay(delta, true)
 		return
-	tick_auto_start(delta)
+	var steps := live_speed_steps()
+	var play_delta := delta*float(steps)
+	tick_auto_start(play_delta)
 	if pending:
-		elapsed += delta
+		elapsed += play_delta
 		if elapsed >= 0.8:
 			release_pitch()
 	if sim.phase == "pitch":
 		if batting():
 			step_pitch_for_player(delta)
 		else:
-			sim.step(delta)
-		cpu_bat()
-		aim_pad.set_observed(pitch_destination,batting() and sim.phase=="pitch" and batting_rate()<0.99)
+			for i in range(steps):
+				if sim.phase!="pitch":
+					break
+				sim.step(delta)
+				cpu_bat()
+		aim_pad.set_observed(pitch_destination,batting() and sim.phase=="pitch" and batting_rate()<0.99 and bool(control_options.get("arrival_guide",true)))
 		if pitch_pending and not active_play and sim.phase == "done":
 			audio.cue("mitt")
 			finish_pitch(called_pitch())
 	elif active_play:
-		if not field.possession and sim.phase == "hit":
-			sim.step(delta)
 		var had_possession := field.possession
 		var old_relay := field.relay_stage
-		var outcome: String = field.update(sim,delta)
+		var outcome := ""
+		# Run identical integration steps at 2x, never double dt. Stop
+		# at the first resolved play so score/log/save cannot be duplicated.
+		play_delta = 0.0
+		for i in range(steps):
+			if not field.possession and sim.phase=="hit":
+				sim.step(delta)
+			outcome = field.update(sim,delta)
+			play_delta += delta
+			if not outcome.is_empty():
+				break
 		if not had_possession and field.tag_attempt:
 			flash("TAG UP  /  本塁へ",true)
 		elif field.relay_stage!=old_relay:
 			flash("DOUBLE PLAY  /  一塁へ",false)
-		update_runners(delta)
+		update_runners(play_delta)
 		if had_possession!=field.possession or field.manual_running:
 			refresh_tactics()
 		var p: Vector3 = stadium.map_point(field.throw_pos) if field.possession else render_ball_position()
 		ball.position = p
 		var point := Vector3(p.x, maxf(0.5, p.y), p.z)
-		follow_camera(point,delta,stadium.map_point(field.throw_target) if field.possession else Vector3.INF)
+		follow_camera(point,play_delta,stadium.map_point(field.throw_target) if field.possession else Vector3.INF)
 		if not outcome.is_empty():
 			if outcome in ["OUT","DOUBLE_PLAY","FORCE_OUT","TAG_DOUBLE","SF"]:
 				audio.cue("mitt")
@@ -1085,8 +1112,8 @@ func _physics_process(delta: float) -> void:
 		ball.position = render_ball_position()
 	if pending or sim.phase=="pitch":
 		show_steal_lead()
-	animate_visuals(delta, active_play)
-	capture_replay(delta, not pitch_pending and not pending and sim.phase == "done")
+	animate_visuals(play_delta, active_play)
+	capture_replay(play_delta, not pitch_pending and not pending and sim.phase == "done")
 
 func exit_to_menu() -> void:
 	# An unfinished pitch is discarded; the last committed result is saved.

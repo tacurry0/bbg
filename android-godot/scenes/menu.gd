@@ -43,7 +43,7 @@ var roster_slot_buttons: Array[Button] = []
 var reaction_tween: Tween
 var notice_index := 0
 var notice_button: Button
-const NOTICES := ["v0.21.1  設定画面・親指と照準のプレビュー","v0.21.0  UI工程の完了候補","v0.20.4  ホーム・対戦設定のデザイン仕上げ","v0.20.3  球場3D・守備配置・ロード画面","v0.20.2  ホーム動画・球場検索・打順交換","v0.20.1  試合HUD・ベンチ・結果画面を再構築","v0.20.0  ホーム・対戦設定を再構築","v0.19.0  グラフィック工程完了","打撃速度45%・65%・等速は画質設定から変更"]
+const NOTICES := ["v0.22.0  投打操作・タイミングガイド・試合速度","v0.21.1  設定画面・親指と照準のプレビュー","v0.21.0  UI工程の完了候補","v0.20.4  ホーム・対戦設定のデザイン仕上げ","v0.20.3  球場3D・守備配置・ロード画面","v0.20.2  ホーム動画・球場検索・打順交換","v0.20.1  試合HUD・ベンチ・結果画面を再構築","v0.20.0  ホーム・対戦設定を再構築","v0.19.0  グラフィック工程完了","打撃速度45%・65%・等速は画質設定から変更"]
 const HERO = preload("res://assets/menu/motion-hero.webp")
 const MATCH_ART = preload("res://assets/menu/motion-match.webp")
 const SEASON_ART = preload("res://assets/menu/motion-season.webp")
@@ -876,6 +876,15 @@ func open_control_settings() -> void:
 	var input_card := settings_card(controls,"投打操作","既存の操作方式を切り替えます。")
 	add_control_toggle(input_card,"release_action","指を離して打つ・投げる","OFFにするとボタンで打撃・投球します。")
 	add_control_toggle(input_card,"auto_pitch","打撃時の自動投球","打撃時にCPU投球を自動で開始します。")
+	var guides := settings_card(controls,"打撃ガイド・振動","打撃速度45% / 65% / 100%は画質・打撃設定で変更できます。")
+	add_control_toggle(guides,"timing_guide","タイミングリング","リングが縮むとスイング可能な時間に近づきます。")
+	add_control_toggle(guides,"arrival_guide","到達位置のガイド","45%・65%の打撃時に到達予測を表示します。")
+	add_control_toggle(guides,"show_trace","前の投球位置を表示","次の投球前に表示。未通過の球は予測と明記します。")
+	add_control_toggle(guides,"vibration","振動","打撃の手応えと得点時の振動を有効にします。")
+	add_control_toggle(guides,"timing_haptic","タイミングの短い振動","打撃可能な時間に入ったとき1回だけ振動します。")
+	var tempo := settings_card(controls,"プレイ速度","倍速でも投球・打球の記録と物理計算の刻みは変えません。")
+	add_speed_toggle(tempo,"field_speed","打球後を2倍速")
+	add_speed_toggle(tempo,"defense_speed","自動守備を2倍速")
 	control_status = MenuUI.line("保存して適用、または戻る（破棄）",20)
 	controls.add_child(control_status)
 	refresh_control_preview()
@@ -895,6 +904,16 @@ func add_control_toggle(parent: VBoxContainer,key: String,title: String,detail: 
 	var hint := MenuUI.line(detail,20)
 	hint.add_theme_color_override("font_color",Color("#526d80"))
 	parent.add_child(hint)
+
+func add_speed_toggle(parent: VBoxContainer,key: String,title: String) -> void:
+	var toggle := CheckButton.new()
+	toggle.name = "Control_"+key
+	toggle.text = title
+	toggle.button_pressed = ControlSettings.speed_steps(options_data,key)==2
+	toggle.custom_minimum_size.y = 76
+	toggle.add_theme_font_size_override("font_size",24)
+	parent.add_child(toggle)
+	toggle.toggled.connect(func(value: bool): options_data[key] = 2 if value else 1)
 
 func store_toggle(value: bool, key: String) -> void:
 	options_data[key] = value

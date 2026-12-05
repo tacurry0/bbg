@@ -68,6 +68,12 @@ var pitch_path: Array[Vector3] = []
 var pitch_path_clock: float = 0.0
 var last_feedback: String = ""
 var last_pitch_position := Vector3.ZERO
+var timing_cue_sent: bool = false
+var previous_pitch_valid: bool = false
+var previous_pitch_point := Vector2.ZERO
+var previous_pitch_projected: bool = false
+var tempo_button: Button
+var action_touch: int = -1
 const PITCH_NAMES := {"FAST":"ストレート","SLIDER":"スライダー","FORK":"フォーク","CURVE":"カーブ","CHANGE":"チェンジアップ","CUTTER":"カットボール"}
 var stadium: VisualStadium
 var audio: BallparkAudio
@@ -379,6 +385,47 @@ func step_pitch_for_player(delta: float) -> void:
 	while practice_accum+0.000001>=BallSim.DT and sim.phase=="pitch":
 		sim.step(BallSim.DT)
 		practice_accum -= BallSim.DT
+		update_timing_cue()
+
+func vibrate_feedback(milliseconds: int) -> void:
+	if bool(control_options.get("vibration",true)) and DisplayServer.get_name()!="headless":
+		Input.vibrate_handheld(milliseconds)
+
+func update_timing_cue() -> void:
+	if timing_cue_sent or pitching_view() or sim.phase!="pitch":
+		return
+	if sim.position.z<=batting_timing_limit() and sim.position.z>=-1.05:
+		timing_cue_sent = true
+		if bool(control_options.get("timing_haptic",true)):
+			vibrate_feedback(12)
+
+func remember_pitch() -> void:
+	if pitching_view():
+		return
+	previous_pitch_valid = true
+	previous_pitch_projected = not sim.crossed_plate
+	previous_pitch_point = Vector2(sim.last_plate.x,sim.last_plate.y) if sim.crossed_plate else pitch_destination
+
+func tempo_key() -> String:
+	return "field_speed"
+
+func field_speed_steps() -> int:
+	return ControlSettings.speed_steps(control_options,"field_speed")
+
+func update_tempo_button() -> void:
+	if is_instance_valid(tempo_button):
+		tempo_button.text = "自動守備 ×%d" % ControlSettings.speed_steps(control_options,tempo_key()) if tempo_key()=="defense_speed" else "打球後 ×%d" % field_speed_steps()
+
+func cycle_live_tempo() -> void:
+	if replay.active:
+		return
+	var key := tempo_key()
+	var old: int = ControlSettings.speed_steps(control_options,key)
+	control_options[key] = 1 if old==2 else 2
+	if not ControlSettings.save(control_options):
+		control_options[key] = old
+		status.text = "速度設定を保存できませんでした"
+	update_tempo_button()
 
 func render_ball_position() -> Vector3:
 	if sim.phase == "pitch":
@@ -392,8 +439,12 @@ func update_overlay(live_hit: bool) -> void:
 		return
 	var on := not live_hit and not paused_play and not replay.active and (pending or sim.phase in ["idle", "pitch"] or (view_prepared and idle_for_action()))
 	var live_pitch := sim.phase=="pitch" and not pitching_view()
-	var guided := live_pitch and batting_rate()<0.99
-	var contact_ready := live_pitch and sim.position.z<=batting_timing_limit() and sim.position.z>=-1.05
+	var guided := live_pitch and batting_rate()<0.99 and bool(control_options.get("arrival_guide",true))
+	var limit := batting_timing_limit()
+	var contact_ready := live_pitch and sim.position.z<=limit and sim.position.z>=-1.05
+	var ring := live_pitch and bool(control_options.get("timing_guide",true)) and sim.position.z<=limit+6.0 and sim.position.z>=-1.05
+	var trace := previous_pitch_valid and bool(control_options.get("show_trace",true)) and not pitching_view() and view_prepared and idle_for_action()
+	overlay.set_timing_guides(ring,sim.position.z,limit,trace,previous_pitch_point,previous_pitch_projected)
 	overlay.update_view(camera,aim,on,power.button_pressed,pitching_view(),ball.position,live_pitch,elapsed/0.8,pending,replay.active,forecast_aim(),pitching_view() or guided,pitch_path,contact_ready)
 
 func begin_delivery(pitch_type: String,target: Vector2,speed_scale: float = 1.0,base_kmh: float = 0.0,break_scale: float = 1.0,lefty: bool = false) -> void:
@@ -408,6 +459,7 @@ func begin_delivery(pitch_type: String,target: Vector2,speed_scale: float = 1.0,
 	pitch_path.clear()
 	pitch_path_clock = 0.0
 	practice_accum = 0.0
+	timing_cue_sent = false
 
 func swing_feedback(hit: bool) -> String:
 	var timing := "ジャスト" if absf(sim.timing_ms) <= 9.0 else ("早い" if sim.timing_ms > 0.0 else "遅い")
@@ -661,7 +713,7 @@ func build_ui() -> void:
 	# The older aim pad is opt-in; a full-width control strip is never required.
 	bottom_panel = PanelContainer.new()
 	bottom_panel.add_theme_stylebox_override("panel",BroadcastStyle.box(Color("#082653e8"),BroadcastStyle.LIGHT))
-	BroadcastStyle.place(bottom_panel,hud_root,Vector2(1 if left_handed else 0,1),Rect2(-315 if left_handed else 12,-398,303,230))
+	BroadcastStyle.place(bottom_panel,hud_root,Vector2(1 if left_handed else 0,1),Rect2(-315 if left_handed else 12,-452,303,284))
 	var controls := VBoxContainer.new()
 	bottom_panel.add_child(controls)
 	instruction = hud_label("カーソル微調整",18)
@@ -689,6 +741,10 @@ func build_ui() -> void:
 	row.add_child(speed_select)
 	speed_select.select(clampi(int(graphics_options.get("batting_speed",0)),0,2))
 	speed_select.item_selected.connect(func(index: int): practice_speed = float(speed_select.get_item_metadata(index)))
+	tempo_button = small_button("打球後 ×1",50,20)
+	controls.add_child(tempo_button)
+	tempo_button.pressed.connect(cycle_live_tempo)
+	update_tempo_button()
 	bottom_panel.hide()
 	block_controls.append(bottom_panel)
 	event_banner = hud_label("", 39)
@@ -795,7 +851,7 @@ func swing() -> void:
 		audio.cue("hit")
 		flash("NICE CONTACT" if sim.exit_kmh >= 140.0 else "CONTACT", true)
 		status.text = "%.1f km/h   |   %.1f deg" % [sim.exit_kmh, sim.launch_angle]
-		Input.vibrate_handheld(35)
+		vibrate_feedback(35)
 	else:
 		audio.cue("miss")
 		(batter_model as Athlete).face("surprise")
@@ -826,21 +882,24 @@ func _physics_process(delta: float) -> void:
 		if elapsed >= 0.8:
 			release_pitch()
 	var previous: String = sim.phase
+	var play_delta := delta
 	if sim.phase=="pitch":
 		step_pitch_for_player(delta)
 	elif sim.phase=="hit":
-		practice_accum += delta
+		play_delta = delta*float(field_speed_steps())
+		practice_accum += play_delta
 		while practice_accum+0.000001>=BallSim.DT and sim.phase=="hit":
 			sim.step(BallSim.DT)
 			practice_accum -= BallSim.DT
-	aim_pad.set_observed(pitch_destination,sim.phase=="pitch" and batting_rate()<0.99)
+	aim_pad.set_observed(pitch_destination,sim.phase=="pitch" and batting_rate()<0.99 and bool(control_options.get("arrival_guide",true)))
 	ball.position = render_ball_position()
 	if sim.phase == "hit" or previous == "hit":
 		var point := ball.position
 		point.y = maxf(.5,point.y)
-		follow_camera(point,delta)
+		follow_camera(point,play_delta)
 	if sim.phase == "done" and not practice_result_seen:
 		practice_result_seen = true
+		remember_pitch()
 		cancel_inputs()
 		idle_clock = 0.0
 		if sim.result == "OVER FENCE":
@@ -857,8 +916,8 @@ func _physics_process(delta: float) -> void:
 		status.text = VisualTheme.event_text(sim.result) + ("   %.1f m" % sim.distance if sim.distance > 0 else "")
 		stadium.update_board(sim.result, "%.1f km/h  /  %.1f m" % [sim.exit_kmh, sim.distance])
 		refresh()
-	animate_visuals(delta, sim.phase == "hit")
-	capture_replay(delta, not pending and sim.phase == "done")
+	animate_visuals(play_delta, sim.phase == "hit")
+	capture_replay(play_delta, not pending and sim.phase == "done")
 
 func exit_to_menu() -> void:
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
@@ -880,6 +939,7 @@ func cancel_inputs() -> void:
 	gesture.cancel()
 	if is_instance_valid(aim_pad):
 		aim_pad.cancel_input()
+		aim_pad.set_input_enabled(true)
 
 func field_aim_allowed() -> bool:
 	return not paused_play and not replay.active and sim.phase != "hit"
@@ -959,7 +1019,7 @@ func field_contains(point: Vector2) -> bool:
 	# Only interactive pills block aiming, not the decorative wheel.
 	if pitch_grid.is_visible_in_tree() and pitch_grid.interactive:
 		for b in pitch_keys:
-			if b.get_global_rect().has_point(point):
+			if b.is_visible_in_tree() and not b.disabled and b.get_global_rect().has_point(point):
 				return false
 	return true
 
@@ -968,8 +1028,9 @@ func field_move(point: Vector2, touch: bool) -> void:
 	set_player_aim(ControlSettings.screen_aim(camera, adjusted, aim))
 
 func field_press(id: int, point: Vector2, touch: bool) -> bool:
-	if not field_aim_allowed() or not field_contains(point) or not gesture.begin(id):
+	if action_touch>=0 or aim_pad.input_active() or not field_aim_allowed() or not field_contains(point) or not gesture.begin(id):
 		return false
+	aim_pad.set_input_enabled(false)
 	prepare_input_view()
 	field_move(point, touch)
 	return true
@@ -980,7 +1041,9 @@ func field_release(id: int, point: Vector2, touch: bool, canceled: bool = false)
 	var valid := not canceled and field_aim_allowed()
 	if valid:
 		field_move(point, touch)
-	if gesture.release(id, valid) and bool(control_options["release_action"]):
+	var fire := gesture.release(id,valid)
+	aim_pad.set_input_enabled(true)
+	if fire and bool(control_options["release_action"]):
 		primary_action()
 	return true
 
@@ -989,21 +1052,30 @@ func _input(event: InputEvent) -> void:
 		return
 	var handled := false
 	if event is InputEventScreenTouch:
-		if event.canceled:
-			handled = field_release(event.index, event.position, true, true)
+		if event.index==action_touch:
+			# Consume the complete action-button gesture, including its up.
+			if event.canceled or not event.pressed:
+				action_touch = -1
+			handled = true
+		elif event.canceled:
+			handled = field_release(event.index,event.position,true,true)
 		elif event.pressed:
-			# Independent action thumb; pressing it invalidates a field release.
 			if not swing_button.disabled and swing_button.is_visible_in_tree() and swing_button.get_global_rect().has_point(event.position):
-				primary_action()
+				if action_touch<0:
+					action_touch = event.index
+					primary_action()
 				handled = true
 			else:
-				handled = field_press(event.index, event.position, true)
+				handled = field_press(event.index,event.position,true)
 		else:
-			handled = field_release(event.index, event.position, true)
-	elif event is InputEventScreenDrag and gesture.owns(event.index):
-		if field_aim_allowed():
-			field_move(event.position, true)
-		handled = true
+			handled = field_release(event.index,event.position,true)
+	elif event is InputEventScreenDrag:
+		if event.index==action_touch:
+			handled = true
+		elif gesture.owns(event.index):
+			if field_aim_allowed():
+				field_move(event.position,true)
+			handled = true
 	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION and event.button_index == MOUSE_BUTTON_LEFT:
 		handled = field_press(FieldGesture.MOUSE, event.position, false) if event.pressed else field_release(FieldGesture.MOUSE, event.position, false)
 	elif event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION and gesture.owns(FieldGesture.MOUSE):
@@ -1037,6 +1109,7 @@ func _notification(what: int) -> void:
 		handle_game_back()
 		return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and is_instance_valid(pause_button):
+		action_touch = -1
 		cancel_inputs()
 		if not paused_play:
 			toggle_pause()

@@ -1,0 +1,140 @@
+extends SceneTree
+const Practice = preload("res://scenes/practice.gd")
+const Match = preload("res://scenes/match.gd")
+const State = preload("res://engine/match_state.gd")
+const Sim = preload("res://engine/ball_sim.gd")
+const Controls = preload("res://engine/control_settings.gd")
+const Graphics = preload("res://visual/graphics_settings.gd")
+const Overlay = preload("res://ui/field_overlay.gd")
+const Plate = preload("res://visual/plate_view.gd")
+var failed := false
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func check(ok: bool,message: String) -> void:
+	if not ok:
+		failed = true
+		push_error(message)
+
+func settle() -> void:
+	for i in range(3):
+		await process_frame
+
+func field_point(scene: Practice) -> Vector2:
+	var bounds := root.get_visible_rect()
+	for y in range(10,90,5):
+		for x in range(10,90,5):
+			var p := bounds.position+bounds.size*Vector2(float(x)/100.0,float(y)/100.0)
+			if scene.field_contains(p):
+				return p
+	return Vector2(-1,-1)
+
+func prepare_hit(scene: Match,speed: int) -> void:
+	scene.state = State.new(3,3)
+	scene.pending = false
+	scene.pitch_pending = false
+	scene.active_play = false
+	scene.half_wait = false
+	scene.auto_defense = false
+	scene.sim.phase = "idle"
+	scene.control_options["field_speed"] = speed
+	scene.reset_field()
+	scene.refresh()
+	scene.rng.seed = 421
+	scene.start()
+	scene.release_pitch()
+	scene.sim.position = Vector3(0,1.02,0.1)
+	scene.attempt_swing(Vector2(0,1.02),false)
+
+func run() -> void:
+	Graphics.override_options = {"park":0,"quality":0,"fps":60,"batting_speed":0}
+	var defaults := Controls.read()
+	check(Controls.speed_steps({}, "field_speed")==1 and Controls.speed_steps({"field_speed":7},"field_speed")==1,"legacy and invalid tempo default to 1")
+	check(bool(defaults["timing_guide"]) and bool(defaults["arrival_guide"]),"legacy assist stays visible")
+	check(Overlay.timing_radius(7,1)>Overlay.timing_radius(3,1) and is_equal_approx(Overlay.timing_radius(1,1),16),"ring closes at actual timing threshold")
+	var practice: Practice = load("res://scenes/practice.tscn").instantiate()
+	root.add_child(practice)
+	practice.set_physics_process(false)
+	await settle()
+	practice.control_options["auto_pitch"] = false
+	practice.control_options["release_action"] = true
+	practice.control_options["vibration"] = false
+	practice.toggle_pad(true)
+	var point := field_point(practice)
+	check(point.x>=0,"unblocked field point")
+	check(practice.field_press(1,point,true) and not practice.aim_pad.input_enabled,"field pointer owns aim")
+	check(not practice.field_press(2,point,true),"second field pointer rejected")
+	check(not practice.field_release(2,point,true),"second pointer cannot release")
+	check(practice.field_release(1,point,true,true) and practice.aim_pad.input_enabled,"cancel releases pad lock")
+	practice.aim_pad.finger = 4
+	check(not practice.field_press(5,point,true),"pad pointer excludes field")
+	practice.cancel_inputs()
+	check(not practice.aim_pad.input_active(),"cancel clears both input paths")
+	practice.toggle_pad(false)
+	practice.start()
+	practice.release_pitch()
+	practice.sim.position = Vector3(0,1.02,1.7)
+	practice.update_timing_cue()
+	check(practice.timing_cue_sent,"assisted timing cue")
+	practice.update_overlay(false)
+	check(practice.overlay.timing_ring and practice.overlay.show_forecast,"assisted ring and forecast")
+	practice.control_options["timing_guide"] = false
+	practice.control_options["arrival_guide"] = false
+	practice.update_overlay(false)
+	check(not practice.overlay.timing_ring and not practice.overlay.show_forecast,"guide switches independent of pitch speed")
+	practice.control_options["release_action"] = false
+	var target := practice.camera.unproject_position(Plate.point(Vector2(0,1.02)))
+	practice.gesture.begin(7)
+	practice.field_release(7,target,false)
+	check(practice.sim.phase=="pitch" and practice.contacts==0,"button-only release does not swing")
+	practice.control_options["release_action"] = true
+	practice.gesture.begin(8)
+	practice.field_release(8,target,false)
+	check(practice.sim.phase=="hit" and practice.contacts==1,"assisted release makes one real contact")
+	check(not practice.field_release(8,target,false),"duplicate release ignored")
+	practice.remember_pitch()
+	check(practice.previous_pitch_valid and practice.previous_pitch_projected,"unobserved plate crossing labelled projected")
+	practice.free()
+	var game: Match = load("res://scenes/match.tscn").instantiate()
+	root.add_child(game)
+	game.set_physics_process(false)
+	await settle()
+	game.control_options["auto_pitch"] = false
+	game.control_options["vibration"] = false
+	prepare_hit(game,1)
+	check(game.active_play and game.sim.phase=="hit","deterministic live play")
+	for i in range(40):
+		game._physics_process(Sim.DT)
+	var ball_position: Vector3 = game.sim.position
+	var elapsed: float = game.field.elapsed
+	var progress: float = game.field.runner_progress
+	for i in range(3000):
+		if not game.active_play:
+			break
+		game._physics_process(Sim.DT)
+	var normal: Dictionary = game.state.snapshot()
+	check(not game.active_play and game.state.pitches==1 and game.state.pitch_log.size()==1,"normal play commits once")
+	prepare_hit(game,2)
+	for i in range(20):
+		game._physics_process(Sim.DT)
+	check(game.sim.position.is_equal_approx(ball_position) and is_equal_approx(game.field.elapsed,elapsed) and is_equal_approx(game.field.runner_progress,progress),"2x equals two fixed steps")
+	for i in range(1500):
+		if not game.active_play:
+			break
+		game._physics_process(Sim.DT)
+	check(game.state.snapshot()==normal,"2x commits identical score and pitch record")
+	for i in range(3):
+		game.state.apply("OUT")
+	game.half_wait = false
+	game.reset_field()
+	game.refresh()
+	game.control_options["defense_speed"] = 2
+	game.set_auto_defense(true)
+	check(game.live_speed_steps()==2 and game.tempo_key()=="defense_speed" and not game.field_aim_allowed(),"auto defense uses separate speed and locks aim")
+	game.set_auto_defense(false)
+	check(game.live_speed_steps()==1 and game.tempo_key()=="field_speed","manual defense pitch remains normal")
+	game.free()
+	Graphics.override_options.clear()
+	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
+	quit(1 if failed else 0)

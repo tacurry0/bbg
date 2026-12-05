@@ -15,6 +15,22 @@ var show_meter: bool = false
 var replaying: bool = false
 var pitch_path: Array[Vector3] = []
 var contact_ready: bool = false
+var timing_ring: bool = false
+var ring_radius: float = 16.0
+var previous_pitch: Vector2 = Vector2.ZERO
+var show_previous: bool = false
+var previous_projected: bool = false
+
+static func timing_radius(z: float,limit: float) -> float:
+	return lerpf(16.0,70.0,clampf((z-limit)/6.0,0.0,1.0))
+
+func set_timing_guides(ring: bool,z: float,limit: float,trace: bool,point: Vector2,projected: bool) -> void:
+	timing_ring = ring
+	ring_radius = timing_radius(z,limit)
+	show_previous = trace
+	previous_pitch = point
+	previous_projected = projected
+	queue_redraw()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -84,6 +100,20 @@ func _draw() -> void:
 	for i in range(4):
 		var axis := Vector2.RIGHT.rotated(float(i)*PI/2)
 		draw_line(center+axis*4,center+axis*11,Color.WHITE,2.8,true)
+	if show_previous:
+		var pp := project(PlateView.point(previous_pitch))
+		var tint := Color("#b9ddff")
+		draw_circle(pp,10,Color("#081624a0"))
+		if previous_projected:
+			for i in range(8):
+				var start := TAU*float(i)/8.0
+				draw_arc(pp,13,start,start+.39,5,tint,2,true)
+		else:
+			draw_arc(pp,13,0,TAU,32,tint,2,true)
+		var trace_text := "前球（予測）" if previous_projected else "前球"
+		var trace_font := get_theme_default_font()
+		var trace_width := trace_font.get_string_size(trace_text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
+		draw_string(trace_font,pp+Vector2(-trace_width*.5,-18),trace_text,HORIZONTAL_ALIGNMENT_LEFT,-1,18,tint)
 	if show_forecast:
 		var fp := project(PlateView.point(forecast))
 		draw_circle(fp,16.0,Color("#071523b0"))
@@ -114,6 +144,13 @@ func _draw() -> void:
 		draw_arc(bp,13.0,0,TAU,32,rim,2.5,true)
 		if contact_ready:
 			draw_arc(bp,19.0,0,TAU,32,rim,2.0,true)
+		if timing_ring:
+			# At normal speed do not disclose a new future course. The ring
+			# follows the visible ball unless the arrival guide is enabled.
+			var ring_center := project(PlateView.point(forecast)) if show_forecast else bp
+			var ring_color := Color("#a6ff70") if contact_ready else Color("#fff4c6")
+			draw_arc(ring_center,ring_radius,0,TAU,48,Color("#071523b0"),5,true)
+			draw_arc(ring_center,ring_radius,0,TAU,48,ring_color,2.5,true)
 	if show_meter:
 		var p := Vector2(size.x*0.25,rect.end.y+18)
 		var w := size.x*0.5
