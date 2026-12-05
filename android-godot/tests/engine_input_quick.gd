@@ -227,6 +227,22 @@ func run() -> void:
 	force.bases = [1,2,3]
 	force.outs = 2
 	check(force.apply("FORCE_OUT",false,1) and force.scores[0]==0,"third force cancels runs")
+	game.field.reset()
+	game.field.configure_tactics(0,[1,2,3],[7.3,7.3,7.3],false,3,0)
+	game.field.possession = true
+	game.field.selected_throw = 3
+	check(game.field.queue_relay(2) and game.field.queued_throw==2,"home to third force relay")
+	check(game.field.queue_relay(1) and game.field.queue_relay(0),"home to second or first relay")
+	check(not game.field.queue_relay(3),"same bag relay rejected")
+	check(game.field.runner_world(1.5).is_equal_approx(Vector3(-9.7,0,29.1)),"runner chase uses field coordinates")
+	check(game.field.runner_off_bag(1.5) and not game.field.runner_off_bag(2.0),"safe bag not taggable")
+	var multi := State.new(3,3)
+	multi.bases = [1,2,3]
+	multi.outs = 1
+	check(multi.apply("OUT",false,-1,0,[],-1,0,6,false) and multi.half==1 and multi.scores[0]==0,"two force outs end inning with no run")
+	var relay_safe := State.new(3,3)
+	relay_safe.bases = [1,2,3]
+	check(relay_safe.apply("OUT",false,-1,0,[],-1,0,4,true) and relay_safe.outs==2 and relay_safe.bases==[1,2,-1],"force then batter out recorded once")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")

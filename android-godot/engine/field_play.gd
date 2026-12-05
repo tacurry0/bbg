@@ -37,6 +37,11 @@ var receiver: int = -1
 var run_limit: int = 3
 var inside_park: bool = false
 var queued_throw: int = -1
+var relay_force_mask: int = 0
+var relay_first_out: bool = false
+var directed_relay: bool = false
+var chase_slot: int = -1
+var chase_elapsed: float = 0.0
 var tag_out_slot: int = -1
 var home_crossed_at: Array[float] = [INF,INF,INF]
 var manual_running: bool = false
@@ -80,6 +85,11 @@ func reset() -> void:
 	run_limit = 3
 	inside_park = false
 	queued_throw = -1
+	relay_force_mask = 0
+	relay_first_out = false
+	directed_relay = false
+	chase_slot = -1
+	chase_elapsed = 0.0
 	tag_out_slot = -1
 	home_crossed_at = [INF,INF,INF]
 	manual_running = false
@@ -159,12 +169,36 @@ func tag_contact(progress: float, destination: int, reach: float = 0.045) -> boo
 	# to the receiver while the runner is off the bag.
 	return progress<float(destination)-0.001 and progress>=float(destination)-reach
 
+func can_queue_relay(choice: int) -> bool:
+	if not possession or tag_attempt or not outcome.is_empty() or relay_stage!=0 or outs_before>=2 or not valid_throw_destination(choice):
+		return false
+	if selected_throw<1 or choice==selected_throw:
+		return false
+	# Retiring the trailing forced runner removes the force on runners ahead.
+	# Reserve any still-forced trailing destination; first is always available.
+	return choice<selected_throw and Tactics.forced(occupied,selected_throw) and Tactics.forced(occupied,choice)
+
 func queue_relay(choice: int) -> bool:
-	# Only the existing second-to-first double play has an authoritative result path.
-	if not possession or tag_attempt or not outcome.is_empty() or relay_stage!=0 or selected_throw!=1 or outs_before>=2 or choice!=0:
+	if not can_queue_relay(choice):
 		return false
 	queued_throw = choice
 	return true
+
+func runner_world(progress: float) -> Vector3:
+	var points: Array[Vector3] = [Vector3.ZERO,FIRST,Tactics.BASES[1],Tactics.BASES[2],Vector3.ZERO]
+	var leg := clampi(floori(progress),0,3)
+	return points[leg].lerp(points[leg+1],clampf(progress-float(leg),0.0,1.0))
+
+func runner_off_bag(progress: float) -> bool:
+	return progress<4.0 and absf(progress-roundf(progress))>0.015
+
+func begin_directed_relay(actor: int) -> void:
+	var next := queued_throw
+	queued_throw = -1
+	directed_relay = true
+	relay_stage = 1
+	selected_throw = next
+	begin_throw(Tactics.BASES[next],actor)
 
 func set_run_limit(limit: int) -> bool:
 	if not manual_running or tag_attempt or not outcome.is_empty():
@@ -386,7 +420,7 @@ func update(ball: BallSim, dt: float) -> String:
 		if not manual_running:
 			runner_progress = minf(runner_progress,float(safe_bases))
 		throw_time += dt
-		if receiver>=0:
+		if receiver>=0 and chase_slot<0:
 			positions[receiver] = positions[receiver].move_toward(throw_target,defender_speeds[receiver]*dt)
 		var u := clampf((throw_time-0.23)/maxf(throw_duration,0.01),0.0,1.0)
 		throw_pos = positions[holder]+Vector3.UP*0.95 if self_cover else throw_origin.lerp(throw_target+Vector3.UP*0.9,u)+Vector3.UP*sin(u*PI)*1.2
@@ -400,17 +434,38 @@ func update(ball: BallSim, dt: float) -> String:
 				arrival = elapsed
 			return outcome
 		if u>=1.0:
-			if not covered and receiver>=0 and throw_time<0.23+throw_duration+1.5:
+			if not covered and chase_slot<0 and receiver>=0 and throw_time<0.23+throw_duration+1.5:
 				return ""
 			arrival = elapsed
 			var first_time := batter_eta(1)
 			var batter_out := covered and (runner_progress<0.999 if manual_running else arrival+0.04<first_time)
+			if directed_relay:
+				if selected_throw==0:
+					relay_first_out = batter_out
+				elif covered and (base_progress[selected_throw-1]<float(selected_throw+1)-0.001 if manual_running else arrival+0.04<runner_times[selected_throw-1]):
+					relay_force_mask |= 1<<(selected_throw-1)
+				outcome = "OUT"
+				return outcome
 			if relay_stage==1:
 				outcome = "DOUBLE_PLAY" if batter_out else "FORCE_OUT"
 				return outcome
 			if selected_throw>0 and not Tactics.forced(occupied,selected_throw):
 				var slot := selected_throw-1
-				if covered and tag_contact(base_progress[slot],selected_throw+1):
+				if covered and chase_slot<0 and runner_off_bag(base_progress[slot]) and absf(base_progress[slot]-float(selected_throw+1))<0.30:
+					chase_slot = slot
+					holder = receiver
+				if chase_slot==slot:
+					chase_elapsed += dt
+					var runner_pos := runner_world(base_progress[slot])
+					positions[holder] = positions[holder].move_toward(runner_pos,defender_speeds[holder]*dt)
+					throw_pos = positions[holder]+Vector3.UP*0.95
+					if runner_off_bag(base_progress[slot]) and positions[holder].distance_to(runner_pos)<=0.8*defender_reach[holder]:
+						tag_out_slot = slot
+						outcome = "OUT"
+						return outcome
+					if runner_off_bag(base_progress[slot]) and chase_elapsed<2.0:
+						return ""
+				if covered and chase_slot<0 and tag_contact(base_progress[slot],selected_throw+1):
 					tag_out_slot = slot
 					outcome = "OUT"
 				else:
@@ -419,6 +474,10 @@ func update(ball: BallSim, dt: float) -> String:
 				return outcome
 			if selected_throw>0:
 				var forced_out := covered and (base_progress[selected_throw-1]<float(selected_throw+1)-0.001 if manual_running else arrival+0.04<runner_times[selected_throw-1])
+				if forced_out and queued_throw>=0 and receiver>=0 and can_queue_relay(queued_throw):
+					relay_force_mask = 1<<(selected_throw-1)
+					begin_directed_relay(receiver)
+					return ""
 				if forced_out and selected_throw==1 and outs_before<2 and receiver>=0:
 					var next_actor := receiver
 					var next_receiver := pick_receiver(FIRST,next_actor)
