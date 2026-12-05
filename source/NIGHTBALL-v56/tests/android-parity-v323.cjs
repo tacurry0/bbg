@@ -48,4 +48,5 @@ try {
  fixture('double_play',['single','doubleplay']);
  fixture('sacrifice',['single','sacrifice']);
  fixture('walkoff',['hr'],true);
+ fixture('runner_advance',['single','single','double']);
 }finally{Math.random=old;}

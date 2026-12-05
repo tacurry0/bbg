@@ -7,7 +7,9 @@ for(const id of ['fast','slider','curve']){
  console.log('PHYSICS '+JSON.stringify({id,kmh:spec.speed,break_x:spec.bx,break_y:spec.by}));
 }
 const h=new Function('NightPlayers','groundFactors','clamp',source.slice(source.indexOf('const MAGNUS_LIFT'),source.indexOf('const FLY_LEAD'))+'\nreturn {moveBattedBall};')({wallDistance:()=>100,fenceHeight:()=>3},()=>({roll:1,bounce:1,wet:false}),(x,a,b)=>Math.max(a,Math.min(x,b)));
-const a=32*Math.PI/180,f=(32-12)/30,l=1-.28*f,b={x:0,y:0,z:1,vx:0,vy:44*Math.cos(a),vz:44*Math.sin(a)*l,bounces:0,flightRate:1+.53*f,flightLift:l,physicsV302:true,spinBack:2200,spinSide:0};
+for(const launch of [12,22,32,42]){
+const a=launch*Math.PI/180,f=Math.max(0,Math.min(1,(launch-12)/30)),l=1-.28*f,b={x:0,y:0,z:1,vx:0,vy:44*Math.cos(a),vz:44*Math.sin(a)*l,bounces:0,flightRate:1+.53*f,flightLift:l,physicsV302:true,spinBack:2200,spinSide:0};
 for(let i=0;i<1600&&!b.bounces;i++)h.moveBattedBall(b,1/120,0);
 if(!b.bounces)throw Error('no landing');
-console.log('PHYSICS '+JSON.stringify({id:'carry',metres:Math.hypot(b.x,b.y),exit_kmh:158.4,launch:32}));
+console.log('PHYSICS '+JSON.stringify({id:'carry_'+launch,metres:Math.hypot(b.x,b.y),exit_kmh:158.4,launch}));
+}

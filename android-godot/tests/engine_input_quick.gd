@@ -529,7 +529,7 @@ func run() -> void:
 	check(mixed_charge.apply("SINGLE") and mixed_charge.relieve(1),"mixed inherited setup")
 	check(mixed_charge.apply_live_outs([{"slot":1,"kind":"force","time":1.0}],[1,-1,-1,-1],[0.0,0.0,0.0,0.0]),"mixed force replaces runner")
 	check(mixed_charge.apply("HR") and mixed_charge.player_stats(1,0,true)["r"]==1,"mixed inherited run charged")
-	for spec in [{"id":"grand_slam","events":["SINGLE","SINGLE","SINGLE","HR"]},{"id":"double_play","events":["SINGLE","DOUBLE_PLAY"]},{"id":"sacrifice","events":["SINGLE","SAC"]},{"id":"walkoff","events":["HR"]}]:
+	for spec in [{"id":"grand_slam","events":["SINGLE","SINGLE","SINGLE","HR"]},{"id":"double_play","events":["SINGLE","DOUBLE_PLAY"]},{"id":"sacrifice","events":["SINGLE","SAC"]},{"id":"walkoff","events":["HR"]},{"id":"runner_advance","events":["SINGLE","SINGLE","DOUBLE"]}]:
 		var fixture := State.new(3,3)
 		if spec["id"]=="walkoff":
 			fixture.half = 1
@@ -553,6 +553,27 @@ func run() -> void:
 	var provisional_copy := State.new()
 	check(provisional_copy.restore(provisional.snapshot()),"virtual pending saved")
 	check(provisional_copy.apply("DOUBLE") and provisional_copy.player_stats(1,0,true)["er"]==1 and provisional_copy.player_stats(1,0,true)["er_unknown"]==0,"later clean hit reconstructs score")
+	var arms := State.new(3,3)
+	check(arms.apply("SINGLE") and arms.relieve(1) and arms.apply("SINGLE") and arms.relieve(1),"three pitcher setup")
+	check(arms.apply("HR"),"three pitcher scoring")
+	for id in range(3):
+		check(arms.player_stats(1,id,true)["r"]==1 and arms.player_stats(1,id,true)["er"]==1,"three pitcher earned attribution")
+	var closed_virtual := State.new(3,3)
+	check(closed_virtual.apply("DOUBLE") and closed_virtual.apply_loose_ball("passed_ball") and closed_virtual.apply_loose_ball("passed_ball"),"virtual run setup")
+	check(closed_virtual.apply("OUT") and closed_virtual.apply("OUT") and closed_virtual.apply("OUT"),"virtual inning closed")
+	check(closed_virtual.virtual_pending_runs.is_empty() and closed_virtual.player_stats(1,0,true)["er_unknown"]==1,"unresolved run not reassigned in next half")
+	var double_review := State.new(3,3)
+	check(double_review.apply("SINGLE"),"combined review runner")
+	double_review.strikes = 2
+	check(double_review.resolve_abs_review(0,"STRIKE","BALL")=="BALL" and double_review.apply("BALL"),"combined ABS avoids strikeout")
+	var safe_review := State.new()
+	var out_review := State.new()
+	check(safe_review.restore(double_review.snapshot()) and out_review.restore(double_review.snapshot()),"combined review branches")
+	check(safe_review.commit_steal(0,true) and out_review.commit_steal(0,false),"combined steal branches")
+	check(double_review.prepare_base_review(0,2,false,true,safe_review.snapshot(),out_review.snapshot()),"combined base review pending")
+	var combined := State.new()
+	check(combined.restore(double_review.snapshot()) and combined.commit_base_review(true),"combined review restored")
+	check(combined.pitches==2 and combined.strikes==2 and combined.bases[1]==0 and combined.challenge_wins[0]==1 and combined.base_challenges_left[0]==2,"combined review counts once")
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
