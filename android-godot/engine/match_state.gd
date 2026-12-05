@@ -31,6 +31,7 @@ var earned_runs: Array = [{},{}]
 var unknown_earned_runs: Array = [{},{}]
 var error_outs: int = 0
 var relief_virtual_offsets: Dictionary = {}
+var virtual_events: Array = []
 var passed_ball_debt: Dictionary = {}
 var virtual_pending_runs: Array = []
 var lineup: Array[int] = [0, 0]
@@ -118,7 +119,7 @@ func add_run(runner_slot: int,actual_outs_at_run: int = -1) -> void:
 	var key := str(responsible)
 	var virtual_outs := (outs if actual_outs_at_run<0 else actual_outs_at_run)+error_outs-int(relief_virtual_offsets.get(str(responsible),0))
 	if bool(responsibility["known"]) and bool(responsibility["earned"]) and virtual_outs<3 and int(passed_ball_debt.get(str(runner_slot),0))>0:
-		virtual_pending_runs.append({"pitcher":responsible,"remaining":int(passed_ball_debt[str(runner_slot)])})
+		virtual_pending_runs.append({"pitcher":responsible,"remaining":int(passed_ball_debt[str(runner_slot)]),"origin":4-int(passed_ball_debt[str(runner_slot)]),"event_index":virtual_events.size()})
 	if not bool(responsibility["known"]) or (bool(responsibility["earned"]) and int(passed_ball_debt.get(str(runner_slot),0))>0 and virtual_outs<3):
 		unknown_earned_runs[1-half][key] = int(unknown_earned_runs[1-half].get(key,0))+1
 	elif bool(responsibility["earned"]) and virtual_outs<3:
@@ -138,10 +139,32 @@ func reconcile_clean_advance(slot: int,origin: int,destination: int,amount: int)
 	else:
 		passed_ball_debt[key] = remaining
 
+func append_virtual_event(kind: String,amount: int = 0) -> void:
+	var views := {}
+	for index in range(pitcher_slots[1-half]+1):
+		var id := pitcher_id(1-half,index)
+		views[str(id)] = virtual_outs_for(id)
+	virtual_events.append({"kind":kind,"amount":amount,"outs":views})
+
+func replay_virtual_runner(pitcher: int,start_base: int,start_event: int = 0) -> int:
+	var position := clampi(start_base,1,4)
+	for i in range(maxi(0,start_event),virtual_events.size()):
+		var row: Dictionary = virtual_events[i]
+		if int(row["outs"].get(str(pitcher),3))>=3:
+			break
+		if row["kind"]=="hit":
+			position = mini(4,position+int(row["amount"]))
+		elif row["kind"]=="sacrifice" and position<4 and (int(row["amount"]) & (1<<(position-1)))!=0:
+			position += 1
+		if position==4:
+			break
+	return position
+
 func virtual_outs_for(pitcher: int) -> int:
 	return outs+error_outs-int(relief_virtual_offsets.get(str(pitcher),0))
 
 func advance_virtual_sacrifice(mask: int) -> void:
+	append_virtual_event("sacrifice",mask)
 	for i in range(virtual_pending_runs.size()-1,-1,-1):
 		var row: Dictionary = virtual_pending_runs[i]
 		if virtual_outs_for(int(row["pitcher"]))>=3:
@@ -158,6 +181,7 @@ func advance_virtual_sacrifice(mask: int) -> void:
 				virtual_pending_runs.remove_at(i)
 
 func advance_virtual_runs(amount: int) -> void:
+	append_virtual_event("hit",amount)
 	for i in range(virtual_pending_runs.size()-1,-1,-1):
 		var row: Dictionary = virtual_pending_runs[i]
 		if virtual_outs_for(int(row["pitcher"]))>=3:
@@ -371,6 +395,7 @@ func next_half() -> void:
 	passed_ball_debt.clear()
 	virtual_pending_runs.clear()
 	relief_virtual_offsets.clear()
+	virtual_events.clear()
 	error_outs = 0
 	if tiebreak and inning>scheduled_innings:
 		bases[1] = posmod(lineup[half]-1,9)
@@ -971,7 +996,7 @@ static func normalize_modifiers(raw: Array) -> Array:
 
 func snapshot() -> Dictionary:
 	return {
-		"relief_virtual_offsets":relief_virtual_offsets.duplicate(true),"virtual_pending_runs":virtual_pending_runs.duplicate(true),"passed_ball_debt":passed_ball_debt.duplicate(true),"runner_responsibility":runner_responsibility.duplicate(true),"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
+		"virtual_events":virtual_events.duplicate(true),"relief_virtual_offsets":relief_virtual_offsets.duplicate(true),"virtual_pending_runs":virtual_pending_runs.duplicate(true),"passed_ball_debt":passed_ball_debt.duplicate(true),"runner_responsibility":runner_responsibility.duplicate(true),"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
 		"version": 1, "match_id":match_id, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true),"review_history":review_history.duplicate(true),"pending_review":pending_review.duplicate(true),"base_review_history":base_review_history.duplicate(true),"pending_base_review":pending_base_review.duplicate(true),"base_challenges_left":base_challenges_left.duplicate(),"umpire_profile":umpire_profile, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
 		"inning": inning, "half": half, "balls": balls, "strikes": strikes,
 		"outs": outs, "bases": bases.duplicate(), "scores": scores.duplicate(),
@@ -1175,6 +1200,15 @@ func restore(data: Dictionary) -> bool:
 	var saved_er: Variant = data.get("earned_runs",[{},{}])
 	var saved_unknown: Variant = data.get("unknown_earned_runs",[{},{}])
 	var saved_error_outs: Variant = data.get("error_outs",0)
+	var saved_events: Variant = data.get("virtual_events",[])
+	if not saved_events is Array or saved_events.size()>int(data.get("pitches",0))+int(data.get("intentional_walks",0))+9:
+		return false
+	for row in saved_events:
+		if not row is Dictionary or not row.get("kind") in ["hit","sacrifice"] or not PitchLog.whole(row.get("amount"),0,7) or not row.get("outs") is Dictionary or row["outs"].size()>3:
+			return false
+		for key in row["outs"]:
+			if not key is String or not key.is_valid_int() or not PitchLog.whole(row["outs"][key],0,1000000):
+				return false
 	var saved_offsets: Variant = data.get("relief_virtual_offsets",{})
 	if not saved_offsets is Dictionary or saved_offsets.size()>3:
 		return false
@@ -1260,6 +1294,7 @@ func restore(data: Dictionary) -> bool:
 	base_challenges_left.assign(saved_base_left.map(func(n): return int(n)))
 	umpire_profile = int(saved_umpire)
 	match_id = saved_id
+	virtual_events = saved_events.duplicate(true)
 	relief_virtual_offsets = saved_offsets.duplicate(true)
 	virtual_pending_runs = saved_virtual.duplicate(true)
 	passed_ball_debt = saved_debt.duplicate(true)

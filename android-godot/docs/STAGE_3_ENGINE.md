@@ -77,3 +77,6 @@ v0.22.43 #47547664503 success, starter 0/reliever 1 assertion passed. Pending vi
 
 ## v0.22.45
 v0.22.44 #47548567164 success including controlled Match scene compound request. Derive per-pitcher virtual diamond views from saved responsibility/debt/pending data; use pitcher-specific force conditions for pending scores, preserve ambiguous conflicts. This is not independent historical replay or full official scoring. Physics-driven compound play remains unverified. Stage 3 gate not satisfied; no APK.
+
+## v0.22.46
+v0.22.45 #47549489471 success. Add persisted clean hit/sacrifice event stream with pitcher-specific virtual outs and independent runner replay function. Existing scoring remains authoritative; force awards, errors, full historical replay and physics-driven compound request integration remain incomplete. Stage 3 release gate not met; no APK.
