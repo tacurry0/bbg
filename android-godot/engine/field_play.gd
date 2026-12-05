@@ -108,6 +108,7 @@ func reset() -> void:
 	intercept_time = 0.0
 	catch_action = ""
 	catch_actor = -1
+	special_attempts.clear()
 	alignment = 0
 	throw_choice = -1
 	selected_throw = -1
@@ -657,6 +658,8 @@ var intercept_kind := ""
 var intercept_time := 0.0
 var catch_action := ""
 var catch_actor := -1
+var special_attempts: Dictionary = {}
+var field_seed: int = 0
 
 static func catch_type(height: float,gap: float,reach: float,rating: float,special: bool = true) -> String:
 	var glove := 1.85+reach*0.22
@@ -670,6 +673,46 @@ static func catch_type(height: float,gap: float,reach: float,rating: float,speci
 	if height<=1.38 and gap<=reach+0.95*skill:
 		return "dive"
 	return ""
+
+static func special_chance(rating: float,run_rating: float,difficulty: float,wet: bool) -> float:
+	var ratings := [0.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0]
+	var chances := [0.02,0.02,0.05,0.10,0.20,0.30,0.45,0.60,0.75,0.82]
+	rating = clampf(rating,0.0,100.0)
+	var chance := 0.02
+	for i in range(1,ratings.size()):
+		if rating<=ratings[i]:
+			chance = lerpf(chances[i-1],chances[i],(rating-ratings[i-1])/(ratings[i]-ratings[i-1]))
+			break
+	return clampf(chance*(0.85+0.15*clampf(run_rating/70.0,0.65,1.35))*(0.84 if wet else 1.0)/maxf(0.65,difficulty),0.01,0.86)
+
+func special_attempt(index: int,difficulty: float,wet: bool) -> bool:
+	if special_attempts.has(index):
+		return false
+	var random := RandomNumberGenerator.new()
+	random.seed = field_seed+index*7919+int(elapsed*120.0+0.5)*104729
+	var success := random.randf()<special_chance(defender_skill[index],65.0,difficulty,wet)
+	special_attempts[index] = success
+	return success
+
+func try_robbery(ball: BallSim) -> bool:
+	if ball.pole_home_run or ball.landed or ball.velocity.y>=0.0:
+		return false
+	var angle := atan2(ball.position.x,ball.position.z)
+	var height := BallSim.Park.height(ball.park_data,angle)
+	var ground := Vector3(ball.position.x,0,ball.position.z)
+	for i in range(5,positions.size()):
+		var reach := catch_reach(i)
+		if height>3.1 or ball.position.y<height or ball.position.y>minf(height+0.35,1.85+reach*0.22+0.9) or positions[i].distance_to(ground)>reach+0.65 or elapsed<reaction_time(i):
+			continue
+		if special_attempt(i,2.1,ball.wet_field):
+			target = i
+			holder = i
+			catch_actor = i
+			catch_action = "robbery"
+			if not try_tag_up(ball):
+				outcome = "OUT"
+			return true
+	return false
 
 func catch_reach(index: int) -> float:
 	return 0.58+defender_skill[index]*0.006
@@ -701,7 +744,7 @@ func plan_intercept(ball: BallSim) -> void:
 			break
 		if frame%3!=0:
 			continue
-		if not BallSim.fair_position(point) and copy.fair_status!="fair" and recovery_count==0:
+		if not BallSim.fair_position(point) and copy.fair_status!="fair" and recovery_count==0 and (copy.landed or not BallSim.Park.inside_foul(copy.park_data,point)):
 			continue
 		for i in range(positions.size()):
 			if elapsed+t<reaction_time(i):
@@ -884,6 +927,8 @@ func update(ball: BallSim, dt: float) -> String:
 		outcome = "DOUBLE"
 		return outcome
 	if ball.result == "OVER FENCE":
+		if try_robbery(ball):
+			return outcome
 		outcome = "HR"
 		return outcome
 	if ball.result == "FOUL" and recovery_count==0:
@@ -907,7 +952,9 @@ func update(ball: BallSim, dt: float) -> String:
 	var gap := positions[target].distance_to(ground)
 	var fair: bool = ball.fair_status=="fair" or (ball.fair_status=="pending" and BallSim.fair_position(ground)) or recovery_count>0
 	var kind := catch_type(ball.position.y,gap,catch_reach(target),defender_skill[target],intercept_kind!="catch")
-	if fair and not ball.landed and ball.velocity.y<0.0 and elapsed>=reaction_time(target) and not kind.is_empty():
+	if not ball.landed and BallSim.Park.inside_foul(ball.park_data,ball.position) and ball.velocity.y<0.0 and elapsed>=reaction_time(target) and not kind.is_empty():
+		if kind!="catch" and not special_attempt(target,1.0+maxf(0.0,gap-catch_reach(target))*0.6,ball.wet_field):
+			return ""
 		catch_action = kind
 		catch_actor = target
 		if kind=="catch" and target>=5 and absf(BallSim.Park.gap(ball.park_data,ball.position))<2.3:

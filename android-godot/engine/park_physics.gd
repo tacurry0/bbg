@@ -54,3 +54,30 @@ static func pole(data: Dictionary,a: Vector3,b: Vector3) -> bool:
 		if y>=h and y<=h+12.0 and (Vector2(a.x,a.z)+delta*u).distance_to(point)<0.12:
 			return true
 	return false
+
+static func roof(data: Dictionary,p: Vector3) -> float:
+	var h := float(data.get("roof_height",0.0))
+	if h<=0.0:
+		return INF
+	var profile: Dictionary = data.get("roof_profile",{})
+	if not profile.is_empty():
+		var cross := absf(p.x/maxf(1.0,float(profile.get("radiusX",116))))
+		var length := (p.z-48.0)/maxf(1.0,float(profile.get("radiusZ",116)))
+		var style := str(profile.get("style",""))
+		var crown := maxf(0.0,1.0-cross) if style=="gable" else (sqrt(maxf(0.0,1.0-cross*cross)) if style=="barrel" else pow(maxf(0.0,1.0-cross*cross-length*length),0.60 if style=="open-canopy" else 0.72))
+		return lerpf(float(profile.get("edge",33)),float(profile.get("height",h)),crown)
+	var taipei := data.get("id","")=="taipei-dome"
+	var radius := 128.0 if taipei else 116.0
+	var edge := 40.0 if taipei else 33.0
+	return lerpf(edge,h,pow(maxf(0.0,1.0-(p.x*p.x+(p.z-48.0)*(p.z-48.0))/(radius*radius)),0.65))
+
+static func inside_foul(data: Dictionary,p: Vector3) -> bool:
+	var samples: Array = data.get("boundary",[])
+	if samples.size()==361:
+		var q := clampf(180.0-rad_to_deg(atan2(p.x,p.z)),0.0,360.0)
+		var i := mini(359,floori(q))
+		return Vector2(p.x,p.z).length()<=lerpf(float(samples[i]),float(samples[i+1]),q-i)+0.0001
+	if not bool(data.get("custom",false)):
+		return true
+	var foul := Vector2(p.x,p.z).length() if absf(p.x)+p.z<0.0 else maxf(0.0,(absf(p.x)-p.z)/sqrt(2.0))
+	return foul<=float(data.get("foul_width",18.0)) and (absf(p.x)+p.z)/sqrt(2.0)<=wall(data,signf(p.x)*PI/4.0)

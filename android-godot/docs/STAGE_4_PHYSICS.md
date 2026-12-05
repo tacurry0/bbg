@@ -27,3 +27,6 @@ Previous live pitch CI #47559657740 all success including 252 reference and 252 
 
 ### 4-07 catch comparison fixture correction
 #47561570930: import, affected regression and Web rules passed; special catch comparison failed because the extracted source catchType closure had no clamp dependency. Inject the same clamp function used by the source. No game behavior, case count or tolerance changes. Retry engine quick before remaining work and 4-08.
+
+## 4-08 initial combined residual work
+#47561981321 engine quick success. Add Web-tier special catch odds with deterministic per-fielder/tick seed (neutral run rating and no condition modifier), one attempt per fielder; robbery eligibility before HR adjudication (pole excluded); roof profile reflection and custom foul territory metadata, including mochi boundary samples; graphics full regression checks all 97 physical fence samples for all available generated parks. Extreme 50/165 km/h and grouped 30/60 frame fixed-step regression. This is not a real device FPS test or mesh measurement. Generated assets and all-venue visual verification remain milestone gates; custom full-boundary collision, distinct animation and player-specific probability inputs remain incomplete. No version bump; quick CI first.

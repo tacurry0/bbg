@@ -55,6 +55,7 @@ var hit_axis := Vector3.RIGHT
 var fair_status: String = "pending"
 var park_data: Dictionary = {}
 var wet_field := false
+var pole_home_run := false
 
 func configure_park(data: Dictionary,wet: bool) -> void:
 	park_data = data
@@ -87,6 +88,7 @@ func configure_hit_flight(angle: float,direction: float,quality: float,side: flo
 	hit_axis = Vector3(cos(direction),0,-sin(direction))
 	velocity.y *= hit_lift
 	fair_status = "pending"
+	pole_home_run = false
 
 static func fair_position(p: Vector3) -> bool:
 	return p.z+0.0000001>=absf(p.x)
@@ -287,9 +289,13 @@ func step(dt: float = DT) -> void:
 			velocity.x = horizontal.x
 			velocity.z = horizontal.y
 	position += velocity * integration_dt
+	if velocity.y>0.0 and position.y>=Park.roof(park_data,position):
+		position.y = Park.roof(park_data,position)-0.05
+		velocity.y *= -0.48
 	var horizontal_range := Vector2(position.x, position.z).length()
 	var in_fair := fair_position(position)
 	if not landed and not bounced_wall and Park.pole(park_data,before,position):
+		pole_home_run = true
 		fair_status = "fair"
 		result = "OVER FENCE"
 		phase = "done"
@@ -379,6 +385,6 @@ static func estimate_web_carry(p: Vector3,v: Vector3,breeze: Vector3,lift: float
 # Prediction copy uses the real integrator and never mutates the live ball.
 func flight_copy():
 	var copy = get_script().new()
-	for key in ["position","velocity","spin","wind","phase","result","flight_time","distance","landed","bounced_wall","hit_lift","hit_rate","hit_back_rpm","hit_side_rpm","hit_axis","fair_status","park_data","wet_field"]:
+	for key in ["position","velocity","spin","wind","phase","result","flight_time","distance","landed","bounced_wall","hit_lift","hit_rate","hit_back_rpm","hit_side_rpm","hit_axis","fair_status","park_data","wet_field","pole_home_run"]:
 		copy.set(key,get(key))
 	return copy

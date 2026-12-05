@@ -5,6 +5,7 @@ const Graphics = preload("res://visual/graphics_settings.gd")
 const Athlete = preload("res://visual/athlete.gd")
 const Stadium = preload("res://visual/stadium.gd")
 const Sim = preload("res://engine/ball_sim.gd")
+const Park = preload("res://engine/park_physics.gd")
 const ClassicShapes = preload("res://visual/classic_shapes.gd")
 const Crowd = preload("res://visual/crowd.gd")
 var failed := false
@@ -30,8 +31,12 @@ func run() -> void:
 		check(data["heights"].size()==97 and int(data["meshCount"])>7,"source metadata "+Catalog.id(i))
 		if required:
 			check(int(data.get("crowdFormat",0))==2,"crowd schema "+Catalog.id(i))
-		var center := Catalog.map_point(Vector3(0,3.8,110),data)
-		check(absf(center.z-float(data["radii"][48]))<.01 and absf(center.y-float(data["heights"][48]))<.01,"visual center-field fence mapping "+Catalog.id(i))
+		for sample in range(97):
+			var angle := PI/4.0-float(sample)*PI/192.0
+			var radius := Park.wall(data,angle)
+			var h := Park.height(data,angle)
+			check(absf(radius-float(data["radii"][sample]))<.01 and absf(h-float(data["heights"][sample]))<.01,"physical fence sample "+Catalog.id(i))
+			check(absf(Park.gap(data,Vector3(sin(angle)*radius,h,cos(angle)*radius)))<.01,"physical boundary "+Catalog.id(i))
 		check(Catalog.map_point(Sim.RELEASE,data).is_equal_approx(Sim.RELEASE),"release coordinate unaffected "+Catalog.id(i))
 	# An asymmetric test texture catches the original upside-down GLB override.
 	var sample_img := Image.create(8,8,false,Image.FORMAT_RGBA8)

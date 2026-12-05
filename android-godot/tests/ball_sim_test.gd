@@ -92,5 +92,30 @@ func _initialize() -> void:
 	check(defense.catch_type(2.4,0.8,1.0,95)=="jump","jump catch reach")
 	check(defense.catch_type(0.8,1.5,1.0,95)=="dive","dive catch reach")
 	check(defense.catch_type(3.9,0.8,1.0,95)=="","unreachable fly")
+	check(absf(Park.roof({"roof_height":60.0},Vector3(0,0,48))-60.0)<0.001,"roof crown height")
+	var roof_ball := Sim.new()
+	roof_ball.configure_park({"roof_height":60.0},false)
+	roof_ball.phase = "hit"
+	roof_ball.position = Vector3(0,59.9,48)
+	roof_ball.velocity = Vector3(0,30,0)
+	roof_ball.step()
+	check(roof_ball.velocity.y<0.0,"roof collision reflects upward flight")
+	check(not Park.inside_foul({"custom":true,"foul_width":10},Vector3(30,1,0)),"custom foul boundary")
+	check(defense.special_chance(95,65,1,false)>defense.special_chance(30,65,1,false),"special catch skill")
+	check(defense.special_chance(70,65,1,true)<defense.special_chance(70,65,1,false),"rain special catch penalty")
+	for kind in ["FAST","KNUCKLE","SLOWBALL"]:
+		for speed in [50.0,165.0]:
+			var first := Sim.new()
+			var second := Sim.new()
+			first.start_pitch(kind,Vector2(0.1,1.0),Sim.RELEASE,1.0,speed)
+			second.start_pitch(kind,Vector2(0.1,1.0),Sim.RELEASE,1.0,speed)
+			# 30 and 60 rendered frames consume the same 120Hz physics ticks.
+			for frame in range(30):
+				for tick in range(4):
+					first.step()
+			for frame in range(60):
+				for tick in range(2):
+					second.step()
+			check(first.position.is_finite() and first.position.is_equal_approx(second.position) and first.phase==second.phase,"fixed-step extreme pitch "+kind)
 	print("NIGHTBALL physics tests: ", "PASS" if failures == 0 else "FAIL")
 	quit(0 if failures == 0 else 1)
