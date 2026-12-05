@@ -31,7 +31,7 @@ console.log('PHYSICS '+JSON.stringify({id:'throw_20',seconds:20/32}));
 
 // Compare the actual ordinary catch predicate with the same prescribed approach.
 // This isolates catch reach; it does not measure chase AI or animation latency.
-const catchProbe=new Function(source.slice(source.indexOf('const catchReach='),source.indexOf('function catchType('))+source.slice(source.indexOf('function catchType('),source.indexOf('function catchType(')+source.slice(source.indexOf('function catchType(')).indexOf('\n}')+2)+'\nreturn catchType;')();
+const catchProbe=new Function('clamp',source.slice(source.indexOf('const catchReach='),source.indexOf('function catchType('))+source.slice(source.indexOf('function catchType('),source.indexOf('function catchType(')+source.slice(source.indexOf('function catchType(')).indexOf('\n}')+2)+'\nreturn catchType;')((x,a,b)=>Math.max(a,Math.min(x,b)));
 let catchSeconds=-1;
 for(let frame=0;frame<=240;frame++){const t=frame/120;if(catchProbe({reach:1,catchReach:1},{z:1.5},Math.max(0,10-6*t),false)){catchSeconds=t;break;}}
 console.log('PHYSICS '+JSON.stringify({id:'catch_approach',seconds:catchSeconds}));

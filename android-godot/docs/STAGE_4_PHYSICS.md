@@ -24,3 +24,6 @@ Previous live pitch CI #47559657740 all success including 252 reference and 252 
 
 ## 4-07 intercept and catch integration
 #47561144166 all steps passed. Replace old 60Hz gravity-only landing forecast with isolated copy of actual BallSim 120Hz flight/roll/wall. Sample at 25ms up to 4 seconds, ordinary catch first, then special, then ground; reaction and chase-speed reach and stadium position constraint. Web catchType reach/glove/jump/dive geometry, 48 direct Web comparisons. Deterministic special reach (no random probability yet), current renderer poses retained, wall catch label recorded internally; robbery before HR gate, full foul territory, animation and exact per-player acceleration remain open. Existing runner/throw logic unchanged. CI pending; no APK/version bump.
+
+### 4-07 catch comparison fixture correction
+#47561570930: import, affected regression and Web rules passed; special catch comparison failed because the extracted source catchType closure had no clamp dependency. Inject the same clamp function used by the source. No game behavior, case count or tolerance changes. Retry engine quick before remaining work and 4-08.
