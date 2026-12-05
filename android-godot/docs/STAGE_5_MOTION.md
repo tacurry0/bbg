@@ -16,3 +16,6 @@ Web 4投球・6打撃プリセット、明示フォームと安定ID選択、セ
 
 ## 5-05/06/07/08 residual presentation pass
 #47567366772 passed. Add reversible opening/HR/review camera moves, bounded decorative HR spark/flame meshes, skip on new delivery or replay, and mascot-specific celebration adjustments. No rule/save calls from camera or effects. ABS/base camera shows actual recorded plate or bag, not reconstructed review footage; current panel remains authoritative. Effects are stylized native approximations, not yet source screenshot/video parity. Existing replay roundtrip regression retained. Quick CI pending. No version bump/APK. Remaining: actual review footage, source motion comparison and integrated score-invariance tests before milestone.
+
+## 5-08/09 review excerpt integration
+#47567682573 succeeded. Independent bounded excerpt from actual render tape (last 0.75 s), half-speed alternate camera during pending ABS/base review, restore before acceptance or correction. If no recorded footage (including restored saves), retain measured-position cinematic fallback. No scoring calls in excerpt; existing review commit path unchanged. Added excerpt isolation/skip regression. Actual review-frame alignment, integrated score snapshot comparison and Web motion visual comparison remain unverified; no version bump or milestone yet.

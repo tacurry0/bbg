@@ -106,6 +106,30 @@ var steal_cpu_roll := -1.0
 var base_review_clock := 0.0
 var announced_pa: String = ""
 
+var review_clip: ReplayTape
+
+func stop_review_clip() -> void:
+	if review_clip!=null:
+		review_clip.stop(ball,camera,replay_actors())
+		review_clip = null
+
+func begin_review_clip() -> void:
+	stop_review_clip()
+	stop_cinematic()
+	# Capture the actual last visible state before taking an independent excerpt.
+	if replay.recording:
+		replay.capture(0.0,ball,camera,replay_actors(),false)
+	review_clip = replay.review_excerpt(0.75)
+	if review_clip.start(ball,camera,replay_actors()):
+		review_clip.speed = 0.5
+		review_clip.alternate_angle = true
+	else:
+		review_clip = null
+
+func tick_review_clip(dt: float) -> void:
+	if review_clip!=null and not review_clip.tick(dt,ball,camera,replay_actors()):
+		stop_review_clip()
+
 var cinematic_left := 0.0
 var cinematic_duration := 1.0
 var cinematic_origin := Transform3D.IDENTITY
@@ -1322,7 +1346,9 @@ func show_abs_review(side: int) -> void:
 	abs_review_result = true
 	abs_label.text = "%s ABS / %s → %s\n%s / 残り %d回" % ["YOU" if side==user_side else "CPU",VisualTheme.event_text(original),VisualTheme.event_text(corrected),"判定変更" if corrected!=original else "判定維持",state.challenges_left[side]]
 	abs_zone.present(sim.last_plate,true,corrected=="STRIKE")
-	begin_cinematic(Vector3(3.5,2.1,-3.5),sim.last_plate,1.2)
+	begin_review_clip()
+	if review_clip==null:
+		begin_cinematic(Vector3(3.5,2.1,-3.5),sim.last_plate,1.2)
 	abs_call = corrected
 	state.pending_review["call"] = corrected
 	state.pending_review["reviewed"] = true
@@ -1361,7 +1387,9 @@ func present_base_review() -> void:
 	base_review_clock = 0.0
 	var bag := clampi(int(row["bag"]),1,3)
 	var focus: Vector3 = BASE_POS[bag]
-	begin_cinematic(focus+Vector3(5,4,-5),focus,1.5)
+	begin_review_clip()
+	if review_clip==null:
+		begin_cinematic(focus+Vector3(5,4,-5),focus,1.5)
 	abs_zone.hide()
 	abs_label.text = "%d塁 / %s\nリクエスト残り%d回" % [int(row["bag"]),"セーフ" if row["call"] else "アウト",state.base_challenges_left[user_side]]
 	abs_challenge_button.text = "リクエスト"
@@ -1380,6 +1408,7 @@ func complete_base_review(requested: bool) -> void:
 		state.restore(before)
 		status.text = "保存エラー / 判定再試行"
 		return
+	stop_review_clip()
 	stop_cinematic()
 	abs_panel.hide()
 	abs_zone.show()
@@ -1414,6 +1443,7 @@ func accept_abs_call() -> void:
 		return
 	if abs_call.is_empty():
 		return
+	stop_review_clip()
 	stop_cinematic()
 	var resolved := abs_call
 	abs_call = ""
@@ -1828,12 +1858,14 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(ball) or not is_instance_valid(camera) or not is_instance_valid(aim_pad):
 		return
 	if not state.pending_base_review.is_empty():
+		tick_review_clip(delta)
 		tick_cinematic(delta)
 		base_review_clock += delta
 		if base_review_clock>=5.0:
 			complete_base_review(false)
 		return
 	if not abs_call.is_empty():
+		tick_review_clip(delta)
 		tick_cinematic(delta)
 		abs_clock += delta
 		if abs_clock>= (2.0 if abs_review_result else 5.0):

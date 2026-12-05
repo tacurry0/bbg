@@ -131,3 +131,17 @@ func stop(ball: Node3D, cam: Camera3D, actors: Array[Node3D]) -> void:
 		apply_pair(restore_frame, restore_frame, 0.0, ball, cam, actors)
 	active = false
 	restore_frame.clear()
+
+# Independent, bounded review excerpt; the live recording remains untouched.
+func review_excerpt(seconds: float = 0.8):
+	var clip = get_script().new()
+	if frames.size()<3:
+		return clip
+	var end := float(frames.back()["t"])
+	var start := maxf(0.0,end-seconds)
+	for row in frames:
+		if float(row["t"])>=start:
+			var frame: Dictionary = row.duplicate(true)
+			frame["t"] = float(frame["t"])-start
+			clip.frames.append(frame)
+	return clip
