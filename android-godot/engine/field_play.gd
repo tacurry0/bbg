@@ -533,6 +533,26 @@ func sacrifice_mask() -> int:
 			mask |= 1<<i
 	return mask
 
+func cpu_force_choice() -> int:
+	if cpu_tactics_level<3 or holder<0:
+		return -1
+	var best := 0.07
+	var choice := -1
+	for bag in range(4):
+		if bag>0 and not Tactics.forced(occupied,bag):
+			continue
+		var cover := pick_receiver(Tactics.BASES[bag],holder)
+		if cover<0:
+			continue
+		var eta := elapsed+maxf(0.23+throw_origin.distance_to(Tactics.BASES[bag])/defender_arms[holder],positions[cover].distance_to(Tactics.BASES[bag])/defender_speeds[cover])
+		var runner_eta := batter_eta(1) if bag==0 else runner_times[bag-1]
+		var margin := runner_eta-eta
+		var score := margin+(0.24 if bag==3 else 0.08*float(bag))
+		if margin>0.07 and score>best:
+			best = score
+			choice = bag
+	return choice
+
 func relay_candidate() -> bool:
 	if outs_before>=2 or occupied[0]<0 or target<0 or target>=5:
 		return false
@@ -746,7 +766,7 @@ func update(ball: BallSim, dt: float) -> String:
 					safe_bases = clampi(floori(maxf(0.0,arrival-0.22)*runner_speed/27.44),1,run_limit)
 				inside_park = safe_bases==4
 				outcome = ["SINGLE","DOUBLE","TRIPLE","HR"][safe_bases-1]
-				extra_advance = arrival>(maxf(4.2,runner_times[1]+1.1) if cpu_tactics_level>=3 and occupied[1]>=0 else 5.2)
+				extra_advance = arrival>(runner_times[1]+27.44/base_speeds[1]+0.18 if cpu_tactics_level>=3 and occupied[1]>=0 else 5.2)
 		if error_candidate and outcome in ["SINGLE","DOUBLE","TRIPLE","FC_SAFE"]:
 			outcome = "ERROR"
 		return outcome
@@ -798,6 +818,8 @@ func update(ball: BallSim, dt: float) -> String:
 		selected_throw = throw_choice
 		if selected_throw<0 and relay_candidate():
 			selected_throw = 1
+		elif selected_throw<0 and cpu_tactics_level>=3:
+			selected_throw = cpu_force_choice()
 		if selected_throw>=0:
 			throw_history.append(selected_throw)
 			throw_target = Tactics.BASES[selected_throw]

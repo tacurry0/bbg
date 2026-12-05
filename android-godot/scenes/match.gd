@@ -716,6 +716,36 @@ func recolor(model: Node3D, color: Color) -> void:
 	if actor != null:
 		actor.set_uniform(color)
 
+func cpu_substitution() -> void:
+	if not state.roster_mode or state.difficulty<3 or state.balls!=0 or state.strikes!=0 or state.inning<maxi(2,state.scheduled_innings-2):
+		return
+	var side := 1-user_side
+	var lead := state.scores[side]-state.scores[1-side]
+	var candidates: Array[int] = state.bench_candidates(side)
+	if candidates.size()<=1:
+		return
+	var best_gain := 12.0 if state.difficulty==3 else 8.0
+	var best_slot := -1
+	var best_id := -1
+	var best_kind := ""
+	for slot in range(9):
+		var kind := "DEF" if batting() and lead>0 else ("PH" if not batting() and lead<=1 and slot==state.lineup[side] else ("PR" if not batting() and absi(lead)<=1 and slot in state.bases else ""))
+		if kind.is_empty() or not state.can_substitute(side,slot,kind):
+			continue
+		var old := state.batter_profile(side,slot)
+		for id in candidates:
+			var incoming := Rosters.player(state.clubs[side],id)
+			var gain := Intelligence.substitution_gain(old,incoming,kind)
+			if gain>best_gain:
+				best_gain = gain
+				best_slot = slot
+				best_id = id
+				best_kind = kind
+	if best_slot>=0:
+		var before := state.snapshot()
+		if state.substitute(side,best_slot,best_id,best_kind) and not MatchSave.save(state):
+			state.restore(before)
+
 func start() -> void:
 	if loose_recovery_event=="STRIKE" and not batting():
 		loose_throw_pressed = true
@@ -743,6 +773,7 @@ func start() -> void:
 		var pressure := state.bases[1]>=0 or state.bases[2]>=0
 		if Intelligence.should_relieve(current_fatigue(defense_side),runs,matchup,pressure,state.difficulty):
 			state.relieve(defense_side)
+	cpu_substitution()
 	reset_field()
 	did_swing = false
 	bunt_attempt = false
@@ -796,7 +827,8 @@ func release_pitch() -> void:
 		var plan := Intelligence.cpu_pitch(rng,state.balls,state.strikes,state.difficulty,tired,last_kind,current_repertoire,Rosters.control_scale(active_pitcher))
 		var book := Intelligence.scouting(state.pitch_log,state.half,state.batter_id(state.half,state.lineup[state.half]))
 		pitch_type = Intelligence.adaptive_kind(rng,book,current_repertoire,str(plan["kind"]),state.difficulty,last_kind,state.balls)
-		target = plan["target"]
+		var course := Intelligence.course_scouting(state.pitch_log,state.half,state.batter_id(state.half,state.lineup[state.half]),state.balls,state.strikes,pitch_type)
+		target = Intelligence.adaptive_target(rng,plan["target"],course,state.difficulty,state.balls)
 	else:
 		pitch_type = selected_pitch()
 		var spread := Intelligence.control_spread(tired)*Rosters.control_scale(active_pitcher)

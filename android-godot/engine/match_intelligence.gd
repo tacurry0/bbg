@@ -129,3 +129,64 @@ static func should_relieve(tired: float,runs: int,matchup: float,pressure: bool,
 	if level>=3 and matchup<0.8:
 		threshold -= 0.05
 	return tired>=threshold
+
+# Nine-zone scouting, shrunk toward neutral for small samples.
+static func zone_index(x: float,y: float) -> int:
+	return (0 if y>=1.08 else (1 if y>=0.80 else 2))*3+(0 if x< -0.075 else (2 if x>0.075 else 1))
+
+static func course_scouting(log: Array,side: int,id: int,balls: int,strikes: int,kind: String) -> Array[float]:
+	var wins: Array[float] = [0,0,0,0,0,0,0,0,0]
+	var counts: Array[float] = [3,3,3,3,3,3,3,3,3]
+	var seen := 0
+	for i in range(log.size()-1,-1,-1):
+		var row: Dictionary = log[i]
+		if int(row.get("side",-1))!=side or int(row.get("batter_id",-1))!=id or row.get("projected",false):
+			continue
+		if not row.has("x") or not row.has("y"):
+			continue
+		var w := 1.0
+		if int(row.get("balls",-1))==balls and int(row.get("strikes",-1))==strikes:
+			w *= 1.7
+		if row.get("kind","")==kind:
+			w *= 1.4
+		var z := zone_index(float(row["x"]),float(row["y"]))
+		counts[z] += w
+		if row.get("swing",false) and row.get("event","") in ["STRIKE","STRIKEOUT"]:
+			wins[z] += w
+		elif row.get("event","") in ["SINGLE","DOUBLE","TRIPLE","HR"]:
+			wins[z] -= w
+		seen += 1
+		if seen>=24:
+			break
+	for i in range(9):
+		wins[i] = clampf(wins[i]/counts[i],-0.75,0.75)
+	return wins
+
+static func adaptive_target(rng: RandomNumberGenerator,base: Vector2,weights: Array[float],level: int,balls: int) -> Vector2:
+	if level<3 or balls==3 or absf(base.x)>0.25 or base.y<0.50 or base.y>1.38:
+		return base
+	var best := -1
+	var score := 0.12
+	for i in range(weights.size()):
+		if weights[i]>score:
+			score = weights[i]
+			best = i
+	if best<0 or rng.randf()>(0.48 if level==3 else 0.70):
+		return base
+	var target := Vector2([-0.17,0.0,0.17][best%3],[1.22,0.94,0.66][int(best/3)])
+	return base.lerp(target,0.72)
+
+static func substitute_value(profile: Dictionary,kind: String) -> float:
+	match kind:
+		"PH":
+			return float(profile.get("contact",65))*0.65+float(profile.get("power",65))*0.35
+		"PR":
+			return float(profile.get("run",65))
+		"DEF":
+			return float(profile.get("field",65))*0.65+float(profile.get("arm",65))*0.35
+	return 0.0
+
+static func substitution_gain(old: Dictionary,new_player: Dictionary,kind: String) -> float:
+	if kind=="DEF" and not old.get("pos","") in new_player.get("positions",[new_player.get("pos","")]):
+		return -100.0
+	return substitute_value(new_player,kind)-substitute_value(old,kind)

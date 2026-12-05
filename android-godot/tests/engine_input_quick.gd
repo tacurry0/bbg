@@ -461,6 +461,20 @@ func run() -> void:
 	check(cpu_levels.should_relieve(0.51,3,0.7,true,4),"pressure relief")
 	check(cpu_levels.should_steal(0.9,0,0,2,3,4,0.0),"fast runner steal decision")
 	check(not cpu_levels.should_steal(0.4,0,0,2,3,4,0.0),"avoid low probability steal")
+	var course_data := [{"side":0,"batter_id":3,"kind":"FORK","event":"STRIKE","swing":true,"x":-0.16,"y":0.65,"balls":1,"strikes":2},{"side":1,"batter_id":3,"kind":"FAST","event":"HR","swing":true,"x":-0.16,"y":0.65}]
+	var courses := cpu_levels.course_scouting(course_data,0,3,1,2,"FORK")
+	check(courses[6]>0.3 and courses[0]==0.0,"count course scouting")
+	check(cpu_levels.substitution_gain({"run":50},{"run":85},"PR")==35.0,"pinch runner improvement")
+	var prev_aim := INF
+	for level in range(5):
+		var comparison := RandomNumberGenerator.new()
+		comparison.seed = 803
+		var aim_error := 0.0
+		for trial in range(240):
+			var result := cpu_levels.cpu_batter(comparison,Vector2(0.1,0.9),trial%3,level)
+			aim_error += Vector2(result["aim"]).distance_to(Vector2(0.1,0.9))
+		check(aim_error<prev_aim,"difficulty comparative aim")
+		prev_aim = aim_error
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL engine quick: ","FAIL" if failed else "PASS")
