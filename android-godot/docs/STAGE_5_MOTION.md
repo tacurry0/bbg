@@ -10,3 +10,6 @@ Web 4投球・6打撃プリセット、明示フォームと安定ID選択、セ
 
 ## 5-05/06/07 initial presentation
 #47566434097 passed. Add nonblocking opening matchup/starting-player banner, substitution banner, strikeout banner and result motion for pitcher/batter, walkoff final label, team-relative final expressions. Celebration pose now reachable by batter and mascot-specific arm extension. Presentation reads committed results only; no score or save changes. Existing crowd/board celebration retained. Full stadium camera intro, complete lineup, firework/flame, LAST, character-specific reactions, replay persistence and special-catch follow-through remain open. Quick regression pending; no version bump/APK.
+
+## 5-08/09 first replay integration and residual presentation
+#47566649915 passed. Replay snapshots retain pitch/bat form, set position, pitch progress and gait, including restoration on skip; block replay during live pitch/play and pending ABS/base review. Add pose roundtrip test, committed special-catch follow-through, opening batting order text and final-inning two-out banner. No score/save changes. Opening camera, fireworks/flames, review-specific footage and exact source motion/visual comparisons remain open; no milestone yet. Quick CI pending.

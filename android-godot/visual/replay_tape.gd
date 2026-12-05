@@ -24,7 +24,7 @@ func snapshot(ball: Node3D, cam: Camera3D, actors: Array[Node3D]) -> Dictionary:
 	var poses: Array[Dictionary] = []
 	for a in actors:
 		var athlete := a as Athlete
-		poses.append({"transform":athlete.transform, "visible":athlete.visible, "mode":athlete.current_pose, "time":athlete.pose_time, "face":athlete.expression,"no":athlete.player_no,"hand":athlete.handedness,"style":athlete.motion_style})
+		poses.append({"transform":athlete.transform, "visible":athlete.visible, "mode":athlete.current_pose, "time":athlete.pose_time, "face":athlete.expression,"no":athlete.player_no,"hand":athlete.handedness,"style":athlete.motion_style,"pitch_form":athlete.pitch_form,"bat_form":athlete.bat_form,"from_set":athlete.from_set,"pitch_progress":athlete.pitch_progress,"gait":athlete.gait.duplicate(true)})
 	return {"t":clock, "ball":ball.transform, "cam":cam.transform, "fov":cam.fov, "actors":poses}
 
 func capture(dt: float, ball: Node3D, cam: Camera3D, actors: Array[Node3D], final_frame: bool = false) -> void:
@@ -69,6 +69,11 @@ func apply_pair(a: Dictionary, b: Dictionary, u: float, ball: Node3D, cam: Camer
 		actor.transform = ta.interpolate_with(tb, u)
 		actor.visible = bool(pa["visible"])
 		actor.set_player_identity(int(pa.get("no",actor.player_no)),str(pa.get("hand",actor.handedness)),int(pa.get("style",actor.motion_style)))
+		actor.pitch_form = str(pa.get("pitch_form",actor.pitch_form))
+		actor.bat_form = str(pa.get("bat_form",actor.bat_form))
+		actor.from_set = bool(pa.get("from_set",actor.from_set))
+		actor.gait = pa.get("gait",actor.gait).duplicate(true)
+		actor.pitch_progress = lerpf(float(pa.get("pitch_progress",0.0)),float(pb.get("pitch_progress",0.0)),u)
 		actor.pose(str(pa["mode"]), lerpf(float(pa["time"]), float(pb["time"]), u) if pa["mode"] == pb["mode"] else float(pa["time"]))
 		actor.face(str(pa["face"]))
 

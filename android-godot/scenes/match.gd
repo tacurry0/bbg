@@ -117,7 +117,7 @@ func tick_result_motion(delta: float) -> void:
 	if result_motion_left<=0.0 or not is_instance_valid(result_motion_actor):
 		return
 	result_motion_left = maxf(0.0,result_motion_left-delta)
-	result_motion_actor.pose(result_motion_kind,0.92-result_motion_left)
+	result_motion_actor.pose(result_motion_kind,(0.92-result_motion_left)/0.92 if result_motion_kind.begins_with("field_") else 0.92-result_motion_left)
 	if result_motion_left<=0.0:
 		result_motion_actor.pose("ready",0.0)
 
@@ -140,7 +140,10 @@ func _ready() -> void:
 	refresh()
 	status.text = "再開  /  %s" % VisualTheme.event_text(state.last_event) if state.pitches > 0 else "プレイボール"
 	if state.pitches==0 and not state.finished:
-		highlight.present("INTRO",Clubs.CLUBS[state.clubs[0]][1]+"  VS  "+Clubs.CLUBS[state.clubs[1]][1],"先発  "+str(active_pitcher["name"])+"  /  先頭打者  "+str(active_batter["name"]),BroadcastStyle.LIGHT,1.4)
+		var lineup_names: PackedStringArray = []
+		for slot in range(9):
+			lineup_names.append(str(state.batter_profile(state.half,slot).get("name","")))
+		highlight.present("INTRO",Clubs.CLUBS[state.clubs[0]][1]+"  VS  "+Clubs.CLUBS[state.clubs[1]][1],"先発 "+str(active_pitcher["name"])+" / 打順 "+ "・".join(lineup_names),BroadcastStyle.LIGHT,1.4)
 	if state.finished:
 		show_final()
 	RenderingServer.set_default_clear_color(Color("#9abdd4"))
@@ -1154,6 +1157,8 @@ func finish_pitch(event: String) -> void:
 		return
 	status.text = VisualTheme.event_text(pitch_event)
 	var call_text := VisualTheme.event_text(pitch_event)
+	if not state.finished and state.inning>=state.scheduled_innings and state.half==1 and state.outs==2:
+		highlight.present("LAST","LAST OUT","最終回  /  2アウト",BroadcastStyle.LIGHT,0.8)
 	if not loose_kind.is_empty():
 		call_text = "暴投" if loose_kind=="wild_pitch" else "捕逸"
 		if resolved=="STRIKE":
@@ -1173,6 +1178,8 @@ func finish_pitch(event: String) -> void:
 		(batter_model as Athlete).face("surprise")
 		(pitcher as Athlete).face("happy")
 	flash(call_text,pitch_event in ["HR","DOUBLE","TRIPLE","SINGLE","SAC","SF","DOUBLE_PLAY"] or steal_result=="盗塁成功")
+	if field.catch_actor>=0 and field.catch_actor<fielders.size() and field.catch_action in ["jump","dive","wall","robbery","stop"]:
+		present_result_motion(fielders[field.catch_actor] as Athlete,"field_"+field.catch_action)
 	if pitch_event=="STRIKEOUT":
 		(batter_model as Athlete).face("sad")
 		present_result_motion(pitcher as Athlete,"celebrate")
@@ -1494,7 +1501,7 @@ func change_pitcher() -> void:
 
 	
 func toggle_replay() -> void:
-	if detail_open():
+	if detail_open() or not abs_call.is_empty() or not state.pending_base_review.is_empty() or pending or pitch_pending or active_play:
 		return
 	super.toggle_replay()
 	refresh_relief()
