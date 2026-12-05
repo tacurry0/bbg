@@ -66,7 +66,7 @@ static func roof(data: Dictionary,p: Vector3) -> float:
 		var style := str(profile.get("style",""))
 		var crown := maxf(0.0,1.0-cross) if style=="gable" else (sqrt(maxf(0.0,1.0-cross*cross)) if style=="barrel" else pow(maxf(0.0,1.0-cross*cross-length*length),0.60 if style=="open-canopy" else 0.72))
 		return lerpf(float(profile.get("edge",33)),float(profile.get("height",h)),crown)
-	var taipei := data.get("id","")=="taipei-dome"
+	var taipei: bool = str(data.get("id",""))=="taipei-dome"
 	var radius := 128.0 if taipei else 116.0
 	var edge := 40.0 if taipei else 33.0
 	return lerpf(edge,h,pow(maxf(0.0,1.0-(p.x*p.x+(p.z-48.0)*(p.z-48.0))/(radius*radius)),0.65))
