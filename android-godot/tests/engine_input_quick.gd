@@ -161,6 +161,10 @@ func run() -> void:
 	var map_script = preload("res://ui/runner_map.gd")
 	check(map_script.point(1.5).is_equal_approx(Vector2(140,60)),"runner diamond interpolates first to second")
 	check(map_script.point(4.0).is_equal_approx(Vector2(100,180)),"runner diamond home")
+	check(map_script.swipe_destination(1.0,Vector2(-60,-60))==2,"swipe first toward second")
+	check(map_script.swipe_destination(1.5,Vector2(60,60))==1,"swipe return to first")
+	check(map_script.swipe_destination(1.0,Vector2(2,2))==-1,"short swipe ignored")
+	check(map_script.swipe_destination(3.0,Vector2(60,60))==-1,"unsupported home command rejected")
 	game.field.reset()
 	game.field.configure_tactics(0,[0,1,-1],[5.4,8.85,7.3],false,-1)
 	game.sim.landed = true

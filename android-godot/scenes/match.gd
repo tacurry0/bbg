@@ -307,6 +307,8 @@ func build_tactics() -> void:
 	runner_map = RunnerMap.new()
 	BroadcastStyle.place(runner_map,hud_root,Vector2(0.5,1),Rect2(-85,-375,170,170))
 	runner_map.hide()
+	runner_map.batter_command.connect(command_map_batter)
+	block_controls.append(runner_map)
 	# Web diamond orientation: first right, second top, third left, home bottom.
 	var diamond: Array[Vector2] = [Vector2(-70,-110),Vector2(-132,-172),Vector2(-194,-110),Vector2(-132,-48)]
 	for i in range(4):
@@ -372,6 +374,16 @@ func cycle_throw() -> void:
 	elif tactics_idle():
 		# Previous play can still be marked done; next delivery uses this setting.
 		throw_choice = choice
+	refresh_tactics()
+
+func command_map_batter(destination: int) -> void:
+	if not batting() or not active_play or paused_play or replay.active or detail_open() or field.tag_attempt:
+		return
+	if destination<float(field.runner_progress):
+		if destination==floori(field.runner_progress):
+			field.request_return()
+	else:
+		field.set_run_limit(destination)
 	refresh_tactics()
 
 func change_run_limit(delta: int) -> void:
@@ -450,6 +462,7 @@ func refresh_tactics() -> void:
 	steal_button.disabled = not idle
 	steal_button.text = "盗塁なし" if steal_origin<0 else ("二盗予約" if steal_origin==0 else "三盗予約")
 	runner_map.visible = open and attack and active_play
+	runner_map.set_interactive(runner_map.visible and field.manual_running and not field.possession and not field.tag_attempt)
 	advance_button.visible = open and attack and active_play and field.manual_running
 	hold_button.visible = advance_button.visible
 	advance_button.disabled = field.possession or field.run_limit>=3
@@ -1052,7 +1065,7 @@ func update_runners(dt: float) -> void:
 	for i in range(3):
 		if field.occupied[i]>=0:
 			markers.append(3.0+field.tag_progress if i==2 and field.tag_attempt else field.base_progress[i])
-	runner_map.update_positions(markers)
+	runner_map.update_positions(markers,not field.tag_attempt)
 	if field.tag_attempt:
 		batter_model.hide()
 		var runner := base_models[2] as Athlete
