@@ -12,13 +12,17 @@ func _initialize() -> void:
 		var ball := Sim.new()
 		var target := Vector2(0.18, 1.12)
 		ball.start_pitch(kind, target)
-		for i in range(240):
+		# Web flight continues through u=1.24; a fixed two-second window
+		# is too short for the slowball at its default reference speed.
+		var limit := ceili(ball.pitch_duration*1.24/Sim.DT)+2
+		check(limit<=360 and limit>0,kind+" bounded reference duration")
+		for i in range(limit):
 			ball.step()
 			if ball.phase == "done":
 				break
 		check(ball.crossed_plate, kind + " crosses plate")
 		check(Vector2(ball.last_plate.x, ball.last_plate.y).distance_to(target) < 0.03, kind + " target accuracy")
-		check(ball.result == "TAKE", kind + " ends")
+		check(ball.phase == "done" and ball.result == "TAKE", kind + " ends")
 	var a := Sim.new()
 	var b := Sim.new()
 	a.start_pitch("FAST", Vector2(0, 1.0))
