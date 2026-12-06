@@ -22,6 +22,9 @@ on:
       - android-godot/tests/match_state_test.gd
       - android-godot/tests/ball_sim_test.gd
       - android-godot/tests/physics_parity_probe.gd
+      - android-godot/tests/live_match_parity_probe.gd
+      - android-godot/tests/live_match_parity_compare.py
+      - source/NIGHTBALL-v56/tests/android-live-match-parity.cjs
       - source/NIGHTBALL-v56/tests/android-physics-parity.cjs
       - source/NIGHTBALL-v56/tests/android-pointer-parity.cjs
       - .github/workflows/android-engine-quick.yml
@@ -190,6 +193,14 @@ jobs:
               assert delta<=limit,(k,delta,limit)
               if k=='bounce': assert abs(a[k]['vertical']-b[k]['vertical'])<=0.1
           PY
+      - name: Live match physical sequence diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$(mktemp -d)"
+          timeout 180 /tmp/godot/godot --headless --path android-godot --script res://tests/live_match_parity_probe.gd | tee /tmp/native-live-match.log
+          node source/NIGHTBALL-v56/tests/android-live-match-parity.cjs | tee /tmp/web-live-match.log
+          python3 android-godot/tests/live_match_parity_compare.py /tmp/native-live-match.log /tmp/web-live-match.log | tee /tmp/live-match-diff.log
       - name: Browser pointer lifecycle parity
         shell: bash
         run: |
@@ -213,5 +224,8 @@ jobs:
             /tmp/native-physics.log
             /tmp/web-physics.log
             /tmp/web-pointer.log
+            /tmp/native-live-match.log
+            /tmp/web-live-match.log
+            /tmp/live-match-diff.log
           if-no-files-found: warn
           retention-days: 30
