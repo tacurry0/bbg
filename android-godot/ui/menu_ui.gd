@@ -223,7 +223,7 @@ static func nav_button(title: String,callback: Callable,index: int) -> Button:
 	b.add_theme_constant_override("h_separation",4)
 	return b
 
-static func team_card(b: Button,club: Array,subtitle: String,selected: bool,matchup: bool) -> void:
+static func team_card(b: Button,club: Array,subtitle: String,selected: bool,matchup: bool,logo: Texture2D = null) -> void:
 	for node in b.get_children():
 		b.remove_child(node)
 		node.queue_free()
@@ -260,7 +260,18 @@ static func team_card(b: Button,club: Array,subtitle: String,selected: bool,matc
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mark.add_theme_font_override("font",Broadcast.font())
 	mark.add_theme_color_override("font_color",tint)
-	badge.add_child(mark)
+	if logo!=null:
+		mark.free()
+		var image := TextureRect.new()
+		image.name = "ClubLogo"
+		image.texture = logo
+		image.custom_minimum_size = Vector2(76,70)
+		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_child(image)
+	else:
+		badge.add_child(mark)
 	var club_name := line(str(club[0]),25)
 	club_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	club_name.mouse_filter = Control.MOUSE_FILTER_IGNORE

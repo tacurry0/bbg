@@ -79,7 +79,7 @@ jobs:
         run: |
           mkdir -p android-godot/assets/generated
           node android-godot/tools/inventory_web_rosters.mjs roster-baseline/source/NIGHTBALL-v56/dist android-godot/docs/legacy_roster_map.json /tmp/nightball-roster
-          node android-godot/tools/build_roster_catalog.mjs /tmp/nightball-roster/registry.json android-godot/docs/legacy_roster_map.json android-godot/assets/generated/roster_catalog.json
+          node android-godot/tools/build_roster_catalog.mjs /tmp/nightball-roster/registry.json android-godot/docs/legacy_roster_map.json android-godot/assets/generated/roster_catalog.json roster-baseline/source/NIGHTBALL-v56/dist
       - name: Merge generated native resources
         uses: actions/download-artifact@v4
         with:

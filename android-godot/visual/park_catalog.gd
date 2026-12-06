@@ -93,3 +93,10 @@ static func fielder_inside_wall(p: Vector3,data: Dictionary,margin: float = 1.5)
 		limit = lerpf(float(data["radii"][i]),float(data["radii"][i+1]),sample-i)
 	var mapped := map_point(p,data)
 	return Vector2(mapped.x,mapped.z).length()<=limit-margin
+
+## Exact ID lookup; no silent fallback for imported home venues.
+static func index_for_id(key: String) -> int:
+	for i in range(PARKS.size()):
+		if PARKS[i][0]==key:
+			return i
+	return -1

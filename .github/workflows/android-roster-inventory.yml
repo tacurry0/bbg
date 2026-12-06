@@ -33,7 +33,7 @@ jobs:
       - name: Audit frozen runtime registry
         run: node android-godot/tools/inventory_web_rosters.mjs web-baseline/source/NIGHTBALL-v56/dist android-godot/docs/legacy_roster_map.json /tmp/nightball-roster
       - name: Generate native catalog without touching legacy saves
-        run: node android-godot/tools/build_roster_catalog.mjs /tmp/nightball-roster/registry.json android-godot/docs/legacy_roster_map.json /tmp/nightball-roster/roster_catalog.json
+        run: node android-godot/tools/build_roster_catalog.mjs /tmp/nightball-roster/registry.json android-godot/docs/legacy_roster_map.json /tmp/nightball-roster/roster_catalog.json web-baseline/source/NIGHTBALL-v56/dist
       - name: Test native reader with actual generated catalog
         shell: bash
         run: |

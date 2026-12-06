@@ -70,6 +70,8 @@ func run() -> void:
 					check(team_grid.get_child_count()==[6,14,10,4][league_index-1],"imported league count")
 					for card in team_grid.get_children():
 						check((card as Button).disabled,"unmigrated team not selectable")
+						check(card.find_child("ClubLogo",true,false)!=null,"imported source logo")
+						check(card.has_meta("home_park_index"),"imported park mapping")
 					check(menu.away_club.selected==before,"league browse leaves legacy draft")
 				league_filter.select(0)
 				league_filter.item_selected.emit(0)

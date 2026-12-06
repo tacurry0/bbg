@@ -567,9 +567,17 @@ func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,s
 		var button := MenuUI.button("",func(): pass,23,true)
 		button.custom_minimum_size.y = 190
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		MenuUI.team_card(button,row,"登録済・試合準備中",false,false)
+		var raw_meta: Dictionary = club.get("meta",{})
+		var logo_path := str(raw_meta.get("native_logo",""))
+		var logo: Texture2D = null
+		if not logo_path.is_empty() and ResourceLoader.exists(logo_path,"Texture2D"):
+			logo = load(logo_path) as Texture2D
+		MenuUI.team_card(button,row,"登録済・試合準備中",false,false,logo)
 		button.disabled = true
-		button.tooltip_text = "%s / 本拠地ID: %s" % [str(meta["name"]),str(meta["park_id"])]
+		var park_index := Catalog.index_for_id(str(meta["park_id"]))
+		var park_name := Catalog.names()[park_index] if park_index>=0 else str(meta["park_id"])+"（未対応）"
+		button.tooltip_text = "%s / 本拠地: %s" % [str(meta["name"]),park_name]
+		button.set_meta("home_park_index",park_index)
 		grid.add_child(button)
 
 func select_team(side: int,index: int) -> void:
