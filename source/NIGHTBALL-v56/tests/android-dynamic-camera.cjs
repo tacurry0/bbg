@@ -7,7 +7,7 @@ for(const name of ['ratings-data','players'])vm.runInThisContext(read(name+'.js'
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 async function main(){
  const T=await import('data:text/javascript;base64,'+fs.readFileSync(path.join(dist,'vendor/three.module.min.js')).toString('base64'));
- const source=read('stadium3d.js'),start=source.indexOf('  followPlay(g,time){'),end=source.indexOf('\n  adaptResolution(',start);
+ const source=read('stadium3d.js'),start=source.search(/^[ \t]+followPlay\(g,time\)\{/m),next=source.slice(Math.max(0,start)).search(/^[ \t]+adaptResolution\(/m),end=next<0?-1:start+next;
  assert(start>=0&&end>start);
  const dome=read('tokyo-nightball.js'),ds=dome.indexOf('export function domeCameraLimit('),de=dome.indexOf('\n}',ds)+2;
  assert(ds>=0&&de>ds);
