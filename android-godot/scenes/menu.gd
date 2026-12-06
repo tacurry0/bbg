@@ -289,6 +289,9 @@ func build_home() -> void:
 	if not ImportedCatalog.load_catalog().is_empty():
 		column.add_child(MenuUI.button("登録球団・通算成績",open_imported_records,24))
 		column.add_child(MenuUI.button("登録球団・選手名鑑",open_imported_directory,24))
+		var editor_button := MenuUI.button("選手・球団・球場エディット",open_custom_editor,24)
+		editor_button.name = "CustomEditorEntry"
+		column.add_child(editor_button)
 	var primary_grid := GridContainer.new()
 	primary_grid.name = "MainModes"
 	primary_grid.columns = 2
@@ -1897,3 +1900,10 @@ func render_reserves(club: int) -> void:
 			var b := MenuUI.button("#%d  %s  %s\n%s" % [profile["no"],profile["name"],profile["pos"],Rosters.summary(profile,pitching)],open_roster_detail.bind(profile,pitching),22,true)
 			b.custom_minimum_size.y = 100
 			roster_content.add_child(b)
+
+func open_custom_editor() -> void:
+	var page := make_page("カスタムエディット")
+	var editor = preload("res://ui/menu_custom_editor.gd").new()
+	page.body.add_child(editor)
+	editor.build(ImportedCatalog.load_catalog(),ImportedCatalog.load_derived(ImportedCatalog.load_catalog()))
+	push_page(page)

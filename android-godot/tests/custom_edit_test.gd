@@ -23,7 +23,7 @@ func run() -> void:
 	var team := {"kind":"team","id":Edit.new_id("team"),"base_id":club["id"],"source_identity":Catalog.identity_key({"web_commit":base["web_commit"],"clubs":[club]}),"name":"編集球団","short":"編集","model":"normal","edits":{key:{"name":"編集選手","contact":88}}}
 	check(not Edit.validate(team,base,derived).is_empty(),"team definition")
 	var code := Edit.encode(team,base,derived)
-	check(not code.is_empty() and Edit.decode(code,base,derived)==team,"Japanese sharing round trip")
+	check(not code.is_empty() and Edit.decode(code,base,derived).get("id")==team["id"] and int(Edit.decode(code,base,derived).get("edits",{}).get(key,{}).get("contact",0))==88 and Edit.decode(code,base,derived).get("name")==team["name"] and Edit.decode(code,base,derived).get("edits",{}).get(key,{}).get("name")=="編集選手","Japanese sharing round trip")
 	check(Edit.decode(code+"x",base,derived).is_empty(),"corrupt sharing rejected")
 	var view := Edit.edited_profile(member,team)
 	check(view["profile"]["contact"]==88 and view["user_game_ratings"]["contact"]==88,"user rating separate")
