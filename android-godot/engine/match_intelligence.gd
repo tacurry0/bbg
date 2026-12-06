@@ -58,6 +58,30 @@ static func cpu_batter(rng: RandomNumberGenerator, estimate: Vector2, strikes: i
 	var timing: float = [0.67, 0.37, 0.19, 0.13, 0.085][level]
 	return {"aim": aim, "swing": rng.randf() < swing_chance, "z": clampf(rng.randfn(0.0, timing), -0.82, 0.95), "power": rng.randf() < (0.22 + float(level)*0.035)*clampf(power,0.80,1.16)}
 
+# Native five-level adapter to the Web opponent levels. The Web has a separate
+# gameplay difficulty and six CPU skill selections; this is an explicit map,
+# not a migration of the saved five-level enum or custom difficulty settings.
+static func web_cpu_skill(level: int) -> float:
+	return float([-0.42,0.55,0.80,1.0,1.50][clampi(level,0,4)])
+
+static func web_cpu_strikeout_rate(batter: Dictionary) -> float:
+	var stats: Dictionary = batter.get("stats",{})
+	var raw_pa: Variant = stats.get("pa",0)
+	var pa := float(raw_pa) if raw_pa is int or raw_pa is float else 0.0
+	var k: Variant = stats.get("so",stats.get("k"))
+	var rate := float(k)/pa if pa>0.0 and (k is int or k is float) else 0.18
+	return clampf(0.18+(rate-0.18)*pa/(pa+80.0),0.06,0.38)
+
+static func web_cpu_timing_spread(k_rate: float,break_amount: float,kmh: float,repeat: int,skill: float) -> float:
+	return maxf(0.05,0.11+maxf(0.0,k_rate-0.14)*0.3+break_amount*0.04+maxf(0.0,kmh-145.0)*0.002-minf(0.025,float(repeat)*0.008))*clampf(1.0-skill*0.42,0.45,1.25)
+
+static func web_cpu_time(rng: RandomNumberGenerator,k_rate: float,break_amount: float,kmh: float,repeat: int,skill: float) -> float:
+	var spread := web_cpu_timing_spread(k_rate,break_amount,kmh,repeat,skill)
+	var progress := 1.0+rng.randf_range(-spread,spread)
+	if rng.randf()<clampf(0.22*(1.0-skill*0.65),0.035,0.33):
+		progress += rng.randf_range(-0.17,0.17)
+	return progress
+
 # Recent 24 pitches for this batting-side/player ID; no knowledge of future input.
 static func scouting(log: Array,side: int,id: int) -> Dictionary:
 	var result := {}

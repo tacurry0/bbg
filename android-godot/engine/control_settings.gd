@@ -36,13 +36,18 @@ static func save(options: Dictionary) -> bool:
 static func speed_steps(options: Dictionary,key: String) -> int:
 	return 2 if int(options.get(key,1))==2 else 1
 
-static func adjusted(point: Vector2, viewport_width: float, options: Dictionary, touch: bool) -> Vector2:
+# On Android use reported screen DPI and window pixels to convert a nominal
+# 160-dpi logical pixel to virtual coordinates. This is an estimate; OEM DPI
+# and Web devicePixelRatio may differ. Keep the 390 reference fallback.
+static func touch_scale(viewport_width: float,window_pixels: float=0.0,dpi: float=0.0) -> float:
+	if viewport_width>0.0 and window_pixels>0.0 and dpi>=80.0 and dpi<=1000.0:
+		return viewport_width/window_pixels*dpi/160.0
+	return viewport_width/390.0
+
+static func adjusted(point: Vector2, viewport_width: float, options: Dictionary, touch: bool,window_pixels: float=0.0,dpi: float=0.0) -> Vector2:
 	if not touch:
 		return point
-	# Settings use the Web's CSS-pixel values on a 390-wide reference phone.
-	# Godot input is in the stretched virtual viewport (normally 720 wide).
-	# Keep this explicit adapter; physical density parity needs device capture.
-	var ratio := viewport_width / 390.0
+	var ratio := touch_scale(viewport_width,window_pixels,dpi)
 	var sign_x := 1.0 if bool(options.get("left_handed",false)) else -1.0
 	return point + Vector2(float(options.get("shift",64.0)) * sign_x, -float(options.get("lift",80.0))) * ratio
 

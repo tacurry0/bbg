@@ -269,6 +269,9 @@ def main():
     historical = backfill and sha == "fc1eae053415805655c298efee2118989d822758"
     ui = None if historical else successful_run(UI, sha, request.get("ui_run_id"), not backfill)
     validate_checks(build, parity, ui, stage1)
+    # Q playability APKs additionally require the independent Web/engine comparison.
+    if "[q-playability]" in build["head_commit"]["message"]:
+        successful_run("android-engine-quick.yml", sha, None, not backfill)
     artifact = artifact_for(build, request.get("artifact_id"))
     with tempfile.TemporaryDirectory() as directory:
         temp = Path(directory)

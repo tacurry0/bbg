@@ -194,9 +194,12 @@ func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed
 	launch_angle = 0.0
 
 ## Web v323 ordinary match: timing is signed progress minus one.
-static func web_timing_window(difficulty: int,cpu: bool=false) -> float:
+static func web_timing_window(difficulty: int,cpu: bool=false,cpu_skill: float=NAN,career_form: String="") -> float:
 	var windows := [0.24,0.21,0.18] if cpu else [0.22,0.185,0.16]
-	return float(windows[clampi(difficulty,0,2)])*(1.0 if cpu else 0.93)
+	var base := 0.21*(1.0+cpu_skill*0.32) if cpu and is_finite(cpu_skill) else float(windows[clampi(difficulty,0,2)])
+	# Web uses careerForm, not the ordinary animation battingForm.
+	base += 0.009 if career_form=="compact" else (-0.024 if career_form=="legkick" else 0.0)
+	return base*(1.0 if cpu else 0.93)
 
 func pitch_progress() -> float:
 	return flight_time/maxf(pitch_duration,0.000001)
@@ -210,7 +213,7 @@ static func web_bat_radii(contact_rating: float, power: bool = false, clutch_cur
 	var scale := 0.62+contact_rating/150.0+(0.08 if clutch_cursor else 0.0)
 	return Vector2(0.19,0.19)*scale if power else Vector2(0.44,0.31)*scale
 
-func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_scale: float = 1.0,timing_limit: float = 1.05, lefty: bool = false, rating: float = 65.0, cpu: bool = false, spray_noise: float = 0.0, launch_noise: float = 0.0, long_ball: bool = false, clutch: bool = false, difficulty: int = -1, contact_rating: float = 65.0, clutch_cursor: bool = false) -> bool:
+func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_scale: float = 1.0,timing_limit: float = 1.05, lefty: bool = false, rating: float = 65.0, cpu: bool = false, spray_noise: float = 0.0, launch_noise: float = 0.0, long_ball: bool = false, clutch: bool = false, difficulty: int = -1, contact_rating: float = 65.0, clutch_cursor: bool = false,cpu_skill: float=NAN,career_form: String="") -> bool:
 	if phase != "pitch":
 		return false
 	var error := Vector2(position.x, position.y) - aim
@@ -228,7 +231,7 @@ func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_
 		# Ordinary live match uses the source clock and plate target, not
 		# the moving sphere. Existing practice/legacy diagnostic calls retain
 		# their explicit assistance contract until their separate migration.
-		output_window = web_timing_window(difficulty,cpu)
+		output_window = web_timing_window(difficulty,cpu,cpu_skill,career_form)
 		var delta := web_timing_offset()
 		timing_ms = -delta*pitch_duration*1000.0
 		timing_miss = absf(delta)>output_window
@@ -260,6 +263,27 @@ func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_
 	# Web starts batted-ball flight at home plate, height one metre.
 	position = Vector3(0,1,0)
 	configure_hit_flight(launch_angle,direction,contact_quality,clampf(normalized.x,-1.0,1.0),timing_offset)
+	phase = "hit"
+	result = "IN PLAY"
+	flight_time = 0.0
+	return true
+
+# Source ordinary buntBall always creates contact while a pitch is active.
+# The native field/runner/scoring system still resolves the actual play.
+func web_bunt(spray: float) -> bool:
+	if phase!="pitch":
+		return false
+	var direction := clampf(spray,-0.3,0.3)
+	var elevation := deg_to_rad(1.0)
+	contact_quality = 1.0
+	contact_error = 0.0
+	timing_ms = -web_timing_offset()*pitch_duration*1000.0
+	velocity = Vector3(sin(direction)*cos(elevation),sin(elevation),cos(direction)*cos(elevation))*9.0
+	spin = Vector3.ZERO
+	exit_kmh = 32.4
+	launch_angle = 1.0
+	position = Vector3(0,1,0)
+	configure_hit_flight(launch_angle,direction,contact_quality)
 	phase = "hit"
 	result = "IN PLAY"
 	flight_time = 0.0

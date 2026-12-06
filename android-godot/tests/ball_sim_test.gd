@@ -213,6 +213,12 @@ func test_web_contact() -> void:
 			q.start_pitch("FAST",Vector2(0,Sim.ZONE_CENTER_Y))
 			q.flight_time = q.pitch_duration*(1.0+side*(0.17205+difference))
 			check(q.swing(q.pitch_target,false,1.0,1.0,1.05,false,65.0,false,0.0,0.0,false,false,1)==(difference<0.0),"Web precise timing boundary")
+	for progress in [0.15,0.95,1.15]:
+		var bunt := Sim.new()
+		bunt.start_pitch("FAST",Vector2(0,Sim.ZONE_CENTER_Y))
+		bunt.step(bunt.pitch_duration*float(progress))
+		check(bunt.web_bunt(0.2) and is_equal_approx(bunt.exit_kmh,32.4) and is_equal_approx(bunt.launch_angle,1.0),"Web bunt contact independent of progress")
+		check(not bunt.web_bunt(0.2),"bunt only once per pitch")
 	var legacy := Sim.new()
 	legacy.start_pitch("FAST",Vector2(0,Sim.ZONE_CENTER_Y))
 	check(not legacy.swing(Vector2(2,2)) and legacy.miss_reason=="EARLY","practice preserves timing-first feedback")

@@ -32,7 +32,7 @@ var pitch_pending: bool = false
 var cpu_decided: bool = false
 var cpu_will_swing: bool = false
 var cpu_aim := Vector2.ZERO
-var cpu_swing_z: float = 0.0
+var cpu_swing_progress: float = 1.0
 var role_label: Label
 const InningBoard = preload("res://ui/inning_board.gd")
 const AtBatChart = preload("res://ui/atbat_chart.gd")
@@ -993,11 +993,13 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 	var effective := effective_batter()
 	var risp := state.bases[1]>=0 or state.bases[2]>=0
 	var clutch_cursor := Rosters.clutch_aim_scale(effective,risp)>1.0
-	var hit := sim.bunt(target,Rosters.contact_scale(effective),timing_limit) if bunt_attempt else sim.swing(
+	var cpu_skill := NAN if batting() else Intelligence.web_cpu_skill(state.difficulty)
+	var career_form := str(active_batter.get("careerForm",""))
+	var hit := sim.web_bunt(rng.randf_range(-0.3,0.3)) if bunt_attempt else sim.swing(
 		target,strong,Rosters.contact_scale(effective),Rosters.power_scale(effective),timing_limit,
 		str(active_batter["hand"])=="L",float(effective.get("power",65)),not batting(),0.0,0.0,
 		effective.has("membership_key") and str(effective.get("trait",""))=="長距離砲",
-		Rosters.clutch_contact(effective,risp),state.difficulty,float(effective.get("contact",65)),clutch_cursor)
+		Rosters.clutch_contact(effective,risp),state.difficulty,float(effective.get("contact",65)),clutch_cursor,cpu_skill,career_form)
 	if batting():
 		swing_feedback(hit)
 	if hit:
@@ -1019,17 +1021,48 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 func cpu_bat() -> void:
 	if batting() or sim.phase != "pitch":
 		return
-	if not cpu_decided and sim.position.z <= 3.2:
+	if not cpu_decided:
 		cpu_decided = true
 		var estimate := sim.projected_plate()
 		var effective := effective_batter()
 		var decision := Intelligence.cpu_batter(rng,Vector2(estimate.x,estimate.y),state.strikes,state.difficulty,Rosters.contact_scale(effective)*Rosters.clutch_aim_scale(effective,state.bases[1]>=0 or state.bases[2]>=0),Rosters.power_scale(effective))
 		cpu_aim = decision["aim"]
-		cpu_swing_z = float(decision["z"])
 		cpu_will_swing = bool(decision["swing"])
 		cpu_power = bool(decision["power"])
-	if cpu_decided and cpu_will_swing and sim.position.z <= cpu_swing_z:
-		attempt_swing(cpu_aim, cpu_power)
+		var repeat := 0
+		var seen := 0
+		var batter_id := state.batter_id(state.half,state.lineup[state.half])
+		for i in range(state.pitch_log.size()-1,-1,-1):
+			var row: Dictionary = state.pitch_log[i]
+			if int(row.get("side",-1))!=state.half or int(row.get("batter_id",-1))!=batter_id or int(row.get("inning",-1))!=state.inning:
+				break
+			if str(row.get("kind",""))==sim.pitch_name:
+				repeat += 1
+			seen += 1
+			if seen>=4:
+				break
+		cpu_swing_progress = Intelligence.web_cpu_time(rng,Intelligence.web_cpu_strikeout_rate(active_batter),sim.pitch_bend.length(),sim.pitch_kmh,repeat,Intelligence.web_cpu_skill(state.difficulty))
+	if cpu_will_swing and sim.pitch_progress()+0.00000001>=cpu_swing_progress:
+		cpu_will_swing = false
+		attempt_swing(cpu_aim,cpu_power)
+
+func step_cpu_pitch(delta: float) -> void:
+	# Split at the scheduled source-clock boundary instead of sampling a z
+	# threshold after a whole frame. Do not integrate a new batted ball here.
+	cpu_bat()
+	if sim.phase!="pitch":
+		return
+	if cpu_will_swing and cpu_swing_progress<1.24:
+		var until := maxf(0.0,sim.pitch_duration*cpu_swing_progress-sim.flight_time)
+		if until<=delta:
+			if until>0.0:
+				sim.step(until)
+			cpu_bat()
+			if sim.phase=="pitch" and delta>until:
+				sim.step(delta-until)
+			return
+	sim.step(delta)
+	cpu_bat()
 
 func cancel_steal() -> void:
 	if steal_origin>=0 and steal_origin<base_models.size():
@@ -1949,8 +1982,7 @@ func _physics_process(delta: float) -> void:
 			for i in range(steps):
 				if sim.phase!="pitch":
 					break
-				sim.step(delta)
-				cpu_bat()
+				step_cpu_pitch(delta)
 		aim_pad.set_observed(pitch_destination,batting() and sim.phase=="pitch" and batting_rate()<0.99 and bool(control_options.get("arrival_guide",true)))
 		if pitch_pending and not active_play and sim.phase == "done":
 			audio.cue("mitt")
@@ -2028,22 +2060,18 @@ func exit_to_menu() -> void:
 	else:
 		get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
+func human_timing_window() -> float:
+	return BallSim.web_timing_window(state.difficulty,false,NAN,str(active_batter.get("careerForm","")))
+
 func timing_cue_in_window() -> bool:
-	if visual_bunt():
-		return super.timing_cue_in_window()
-	return absf(sim.web_timing_offset())<=BallSim.web_timing_window(state.difficulty)
+	# The Web bunt has no narrow swing window; do not present a false cue.
+	return not visual_bunt() and absf(sim.web_timing_offset())<=human_timing_window()
 
 func timing_guide_approach() -> float:
-	if visual_bunt():
-		return super.timing_guide_approach()
-	# Keep the guide's existing lead-in, measured in progress at the standard
-	# release distance. Its closed ring always uses the actual hit window.
-	return (-sim.web_timing_offset()-BallSim.web_timing_window(state.difficulty))/(6.0/BallSim.RELEASE.z)
+	return (-sim.web_timing_offset()-human_timing_window())/(6.0/BallSim.RELEASE.z)
 
 func timing_guide_visible() -> bool:
-	if visual_bunt():
-		return super.timing_guide_visible()
-	return sim.web_timing_offset()<=BallSim.web_timing_window(state.difficulty) and timing_guide_approach()<=1.0
+	return not visual_bunt() and sim.web_timing_offset()<=human_timing_window() and timing_guide_approach()<=1.0
 
 func batting_cursor_radii() -> Vector2:
 	var effective := effective_batter()

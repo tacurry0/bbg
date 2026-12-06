@@ -4,6 +4,8 @@ const State = preload("res://engine/match_state.gd")
 const Sim = preload("res://engine/ball_sim.gd")
 const Plate = preload("res://visual/plate_view.gd")
 const Graphics = preload("res://visual/graphics_settings.gd")
+const Controls = preload("res://engine/control_settings.gd")
+const Intelligence = preload("res://engine/match_intelligence.gd")
 const CENTER := Vector2(0.0,0.94)
 
 class InputMatch:
@@ -160,14 +162,14 @@ func test_timing_guides() -> void:
 			check(game.overlay.contact_ready and game.overlay.timing_ring and game.timing_haptics==1,"late inside window remains ready without second haptic")
 			advance_player_to(1.0+window+0.02)
 			check(not game.overlay.contact_ready and not game.overlay.timing_ring and game.timing_haptics==1,"late outside window hides timing ring")
-	prepare_pitch(0.90)
+	prepare_pitch(0.40)
 	game.bunt_button.set_pressed_no_signal(true)
-	game.update_overlay(false)
-	check(game.visual_bunt() and not game.overlay.contact_ready,"bunt keeps legacy z window despite normal progress being hittable")
-	game.sim.step(game.sim.pitch_duration*0.05)
 	game.update_timing_cue()
 	game.update_overlay(false)
-	check(game.overlay.contact_ready and game.timing_cue_sent,"bunt guide enters its own retained timing window")
+	check(game.visual_bunt() and not game.overlay.timing_ring and not game.timing_cue_sent,"source bunt does not display a misleading timing window")
+	game.attempt_swing(Vector2(-0.3348,0.258),false)
+	check(game.bunt_attempt and game.active_play and game.sim.phase=="hit","source bunt makes contact even outside normal swing timing/aim")
+	check(is_equal_approx(game.sim.exit_kmh,32.4) and is_equal_approx(game.sim.launch_angle,1.0),"Web bunt speed and launch")
 
 func test_cursor_size() -> void:
 	prepare_pitch()
@@ -211,6 +213,70 @@ func test_focused_hotkeys() -> void:
 	near(game.aim,Vector2(0,1.028),"focused HUD allows repeated aim keys")
 	check(not game.power.button_pressed and game.action_calls==0,"focused aim keys do not activate HUD button")
 	game.strong_button.focus_mode = prior_focus
+
+func web_projection(logical: Vector2,viewport: Vector2,fov: float) -> Vector2:
+	# Independent Web world projection, before the Native 180-degree adapter.
+	var eye := Vector3(0.18,3.6,8.8)
+	var front := (Vector3(0,1.05,-18.4)-eye).normalized()
+	var right := front.cross(Vector3.UP).normalized()
+	var up := right.cross(front).normalized()
+	var d := Vector3(logical.x*0.68,1.25-logical.y*0.62,-0.6)-eye
+	var focal := viewport.y/(2.0*tan(deg_to_rad(fov)*0.5))
+	return viewport*0.5+Vector2(d.dot(right),-d.dot(up))*focal/d.dot(front)
+
+func test_camera_and_ball() -> void:
+	prepare_pitch()
+	var viewport := root.get_visible_rect().size
+	check(game.camera.position.is_equal_approx(Plate.CAMERA_POSITION),"source camera position")
+	check(is_equal_approx(game.camera.near,0.8) and is_equal_approx(game.camera.fov,49.0),"source camera clipping and regular fov")
+	check(Plate.camera_fov("dome")==54.0 and Plate.camera_fov("tokyo-dome")==49.0,"source park-specific fov")
+	for logical in [Vector2.ZERO,Vector2(-1,-1),Vector2(1,1),Vector2(1.55,-1.55)]:
+		var physical := Vector2(logical.x*0.216,0.94-logical.y*0.44)
+		var expected := web_projection(logical,viewport,game.camera.fov)
+		var actual := screen_point(physical)
+		check(actual.distance_to(expected)<0.1,"source screen projection")
+		near(Controls.screen_aim(game.camera,actual,CENTER),physical,"camera/input round trip")
+	# Web visual release, flight progress, plate continuity, and mesh scale.
+	for form in ["overhand","threequarter","sidearm","submarine"]:
+		for lefty in [false,true]:
+			var release := Plate.pitch_visual("fast",0.0,Vector2.ZERO,Vector2.ZERO,form,lefty)
+			var expected_release: Vector2 = {"overhand":Vector2(0.76,2.10),"threequarter":Vector2(0.96,1.86),"sidearm":Vector2(1.34,1.45),"submarine":Vector2(1.16,0.62)}[form]
+			check(release.is_equal_approx(Vector3(expected_release.x*(-1.0 if lefty else 1.0),expected_release.y,17.8)),"Web visual release form/hand")
+	for u in [0.25,0.6,1.0,1.2]:
+		var p := Plate.pitch_visual("fast",u,Vector2.ZERO,Vector2.ZERO,"overhand",false)
+		check(p.is_equal_approx(Vector3(0.76*(1.0-minf(u,1.0)),2.10-0.85*u,17.2*(1.0-u)+0.6)),"source pitch mesh position")
+		check(is_equal_approx(Plate.pitch_scale(u),1.0+0.34*pow(minf(u,1.0),2)),"source pitch mesh scale")
+	near(Plate.guide_logical(Vector2(0.3,-0.4),Vector2(0.2,0.1),0.52),Vector2(0.1,-0.5),"guide initial no-break target")
+	near(Plate.guide_logical(Vector2(0.3,-0.4),Vector2(0.2,0.1),1.0),Vector2(0.3,-0.4),"guide arrives at true target")
+	check(Plate.guide_alpha(0.0)==0.0 and is_equal_approx(Plate.guide_alpha(0.5),0.66) and Plate.guide_alpha(1.0)==0.0,"Web guide fades at both boundaries")
+	check(is_equal_approx(Controls.touch_scale(720,1080,480),2.0),"Android density-aware touch scale")
+	check(is_equal_approx(Controls.touch_scale(720,1440,320),1.0),"other density and viewport")
+	check(is_equal_approx(Controls.touch_scale(720,1080,0),720.0/390.0),"unknown DPI fallback")
+	near(Controls.adjusted(Vector2.ZERO,720,{"shift":64.0,"lift":80.0,"left_handed":false},true,1080,480),Vector2(-128,-160),"right thumb density conversion")
+	near(Controls.adjusted(Vector2.ZERO,720,{"shift":64.0,"lift":80.0,"left_handed":true},true,1080,480),Vector2(128,-160),"left thumb density conversion")
+	near(Controls.adjusted(Vector2.ZERO,720,{},false,1080,480),Vector2.ZERO,"mouse not offset")
+
+func test_cpu_clock() -> void:
+	for rate in [0.18,0.30]:
+		var spread := Intelligence.web_cpu_timing_spread(rate,0.5,151.0,2,0.55)
+		var expected: float = (0.11+maxf(0.0,rate-0.14)*0.3+0.5*0.04+6.0*0.002-0.016)*(1.0-0.55*0.42)
+		check(is_equal_approx(spread,expected),"source CPU timing spread")
+	check(is_equal_approx(Sim.web_timing_window(1,true,0.55),0.21*(1.0+0.55*0.32)),"dynamic CPU timing window")
+	check(is_equal_approx(Sim.web_timing_window(1,false,NAN,"legkick"),(0.185-0.024)*0.93),"career legkick modifier only when explicit")
+	for hz in [30.0,60.0,120.0]:
+		prepare_pitch(0.0)
+		game.user_side = 1
+		game.cpu_decided = true
+		game.cpu_will_swing = true
+		game.cpu_swing_progress = 0.96
+		game.cpu_aim = CENTER
+		game.cpu_power = false
+		for i in range(200):
+			if game.sim.phase!="pitch":
+				break
+			game.step_cpu_pitch(1.0/float(hz))
+		check(game.swing_calls==1 and game.sim.phase=="hit","CPU swing occurs once across frame rates")
+		check(absf(game.sim.timing_ms-game.sim.pitch_duration*40.0)<0.0001,"CPU uses planned progress rather than frame/physical z")
 
 func run() -> void:
 	Graphics.override_options = {"park":0,"quality":0,"fps":60,"batting_speed":2}
@@ -313,20 +379,22 @@ func run() -> void:
 		check(game.action_calls==1 and game.swing_calls==1,"keyboard action echo and keyup ignored")
 	prepare_pitch()
 	key(KEY_LEFT)
-	near(game.aim,Vector2(0.0216,0.94),"arrow left advances logical 0.1")
+	near(game.aim,Vector2(-0.0216,0.94),"arrow left advances logical 0.1")
 	key(KEY_LEFT,true,true)
-	near(game.aim,Vector2(0.0432,0.94),"arrow repeat continues aim")
+	near(game.aim,Vector2(-0.0432,0.94),"arrow repeat continues aim")
 	key(KEY_UP)
-	near(game.aim,Vector2(0.0432,0.984),"arrow up advances logical 0.1")
+	near(game.aim,Vector2(-0.0432,0.984),"arrow up advances logical 0.1")
 	key(KEY_UP,true,true)
-	near(game.aim,Vector2(0.0432,1.028),"vertical arrow repeat continues aim")
+	near(game.aim,Vector2(-0.0432,1.028),"vertical arrow repeat continues aim")
 	key(KEY_RIGHT)
 	key(KEY_DOWN)
-	near(game.aim,Vector2(0.0216,0.984),"opposite arrows reverse one logical step")
+	near(game.aim,Vector2(-0.0216,0.984),"opposite arrows reverse one logical step")
 	check(game.action_calls==0 and game.sim.phase=="pitch","aim keys never swing")
 	test_focused_hotkeys()
 	test_timing_guides()
 	test_cursor_size()
+	test_camera_and_ball()
+	test_cpu_clock()
 
 	game.free()
 	Graphics.override_options = {}

@@ -21,6 +21,21 @@ var ring_radius: float = 16.0
 var previous_pitch: Vector2 = Vector2.ZERO
 var show_previous: bool = false
 var previous_projected: bool = false
+var source_guide: bool = false
+var source_guide_point := Vector2.ZERO
+var source_guide_opacity: float = 0.0
+var assisted_ball: bool = false
+
+func set_source_pitch_guide(visible_guide: bool,p: Vector2,alpha: float,assist: bool) -> void:
+	source_guide = visible_guide
+	source_guide_point = p
+	source_guide_opacity = alpha
+	assisted_ball = assist
+
+# Fixed reference-pixel minimums are converted from the logical handset
+# canvas to the current virtual viewport; projection scales with aspect.
+func reference_pixel() -> float:
+	return size.x/390.0 if size.x>0.0 else 1.0
 
 static func timing_radius(z: float,limit: float) -> float:
 	return lerpf(16.0,70.0,clampf((z-limit)/6.0,0.0,1.0))
@@ -63,28 +78,34 @@ func _draw() -> void:
 		return
 	if not enabled or not is_instance_valid(camera) or camera.is_position_behind(Vector3(0, 0.94, 0)):
 		return
-	var a := project(PlateView.point(Vector2(-0.216,0.50)))
-	var b := project(PlateView.point(Vector2(0.216,1.38)))
-	var rect := Rect2(Vector2(minf(a.x,b.x),minf(a.y,b.y)),Vector2(absf(a.x-b.x),absf(a.y-b.y)))
+	var corners: Array[Vector2] = []
+	for x in [-0.216,0.216]:
+		for y in [0.50,1.38]:
+			corners.append(project(PlateView.point(Vector2(x,y))))
+	var rect := Rect2(corners[0],Vector2.ZERO)
+	for p in corners:
+		rect = rect.expand(p)
+	var px := reference_pixel()
 	draw_rect(rect, Color(0.80,0.93,1.0,0.045))
-	draw_rect(rect, Color(1,1,1,0.36), false, 1.5)
+	draw_rect(rect, Color(1,1,1,0.36), false, 1.05*px)
+	var arm := minf(11.0*px,rect.size.x*0.14)
 	for corner in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)]:
 		var pt: Vector2 = rect.position + corner * rect.size
 		var d: Vector2 = Vector2.ONE - corner * 2.0
-		draw_polyline(PackedVector2Array([pt+Vector2(d.x*20,0),pt,pt+Vector2(0,d.y*20)]),Color.WHITE,3,true)
+		draw_polyline(PackedVector2Array([pt+Vector2(d.x*arm,0),pt,pt+Vector2(0,d.y*arm)]),Color(1,1,1,0.9),2.2*px,true)
 	for i in [1,2]:
 		var x := rect.position.x + rect.size.x * float(i) / 3.0
 		var y := rect.position.y + rect.size.y * float(i) / 3.0
-		draw_line(Vector2(x,rect.position.y), Vector2(x,rect.end.y), Color(0.9,0.96,1.0,0.23), 1, true)
+		draw_line(Vector2(x,rect.position.y), Vector2(x,rect.end.y), Color(1,1,1,0.13),0.85*px,true)
 		draw_line(Vector2(rect.position.x,y),Vector2(rect.end.x,y),Color(0.9,0.96,1.0,0.23),1,true)
 	var center := project(PlateView.point(aim))
 	var color := Color("#ffce96") if pitching else (Color("#ff9233") if strong else Color("#ffec47"))
 	# The visible batSize excludes the Web's +.07 ball-contact padding.
-	var rx := maxf(11.0,absf(project(PlateView.point(aim+Vector2(0.216*cursor_radii.x,0))).x-center.x))
-	var ry := maxf(10.0,absf(project(PlateView.point(aim+Vector2(0,0.44*cursor_radii.y))).y-center.y))
+	var rx := maxf(9.0*px,absf(project(PlateView.point(aim+Vector2(0.216*cursor_radii.x,0))).x-center.x))
+	var ry := maxf(8.0*px,absf(project(PlateView.point(aim-Vector2(0,0.44*cursor_radii.y))).y-center.y))
 	if pitching:
-		rx = 23.0
-		ry = 23.0
+		rx = 11.0*px
+		ry = 11.0*px
 	# Match the original yellow/orange cursor and white center ticks.
 	var points := PackedVector2Array()
 	for i in range(64):
@@ -128,7 +149,9 @@ func _draw() -> void:
 		var w := font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
 		draw_rect(Rect2(fp+Vector2(-w/2-4,35),Vector2(w+8,25)),Color("#071523c9"))
 		draw_string(font,fp+Vector2(-w/2,54),label,HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#d9faff"))
-	if show_ball and not camera.is_position_behind(observed):
+	# Keep the optional slow-speed accessibility trail; at normal speed the
+	# projected mesh and Web plate guide remain distinct.
+	if show_ball and assisted_ball and not camera.is_position_behind(observed):
 		var bp := project(observed)
 		var previous := bp
 		for i in range(pitch_path.size()-1,-1,-1):
@@ -153,6 +176,20 @@ func _draw() -> void:
 			var ring_color := Color("#a6ff70") if contact_ready else Color("#fff4c6")
 			draw_arc(ring_center,ring_radius,0,TAU,48,Color("#071523b0"),5,true)
 			draw_arc(ring_center,ring_radius,0,TAU,48,ring_color,2.5,true)
+	if source_guide and source_guide_opacity>0.0:
+		var gp := project(PlateView.point(source_guide_point))
+		var edge := project(PlateView.point(source_guide_point+Vector2(PlateView.BALL_RADIUS*1.25/PlateView.WIDTH_SCALE,0)))
+		var r := clampf(absf(edge.x-gp.x),4.5*px,9.0*px)
+		var alpha := source_guide_opacity
+		draw_circle(gp,r,Color(1.0,0.965,0.918,alpha))
+		draw_arc(gp,r,0,TAU,32,Color(0.337,0.216,0.216,alpha),px,true)
+		for side in [-1.0,1.0]:
+			var seam := PackedVector2Array()
+			for i in range(13):
+				var t := float(i)/12.0
+				var pos := Vector2(float(side)*r*(0.37+0.94*t*(1.0-t)),r*0.82*(2.0*t-1.0))
+				seam.append(gp+pos.rotated(-0.38))
+			draw_polyline(seam,Color(0.718,0.243,0.227,alpha),maxf(px,r*0.17),true)
 	if show_meter:
 		var p := Vector2(size.x*0.25,rect.end.y+18)
 		var w := size.x*0.5

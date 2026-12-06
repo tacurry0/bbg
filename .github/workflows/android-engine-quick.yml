@@ -5,6 +5,7 @@ on:
     paths:
       - android-godot/engine/**
       - android-godot/visual/athlete.gd
+      - android-godot/visual/plate_view.gd
       - android-godot/visual/form_motion.gd
       - android-godot/tests/form_motion_test.gd
       - android-godot/scenes/practice.gd
@@ -30,7 +31,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   engine:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[engine-only]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[engine-only]') || contains(github.event.head_commit.message, '[q-playability]')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

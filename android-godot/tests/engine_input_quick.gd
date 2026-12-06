@@ -80,7 +80,7 @@ func run() -> void:
 	practice.toggle_pad(false)
 	practice.start()
 	practice.release_pitch()
-	practice.sim.position = Vector3(0,1.02,1.7)
+	practice.sim.step(practice.sim.pitch_duration*0.95)
 	practice.update_timing_cue()
 	check(practice.timing_cue_sent,"assisted timing cue")
 	practice.update_overlay(false)
@@ -90,7 +90,7 @@ func run() -> void:
 	practice.update_overlay(false)
 	check(not practice.overlay.timing_ring and not practice.overlay.show_forecast,"guide switches independent of pitch speed")
 	practice.control_options["release_action"] = false
-	var target := practice.camera.unproject_position(Plate.point(Vector2(0,1.02)))
+	var target := practice.camera.unproject_position(Plate.point(practice.sim.pitch_target))
 	practice.gesture.begin(7)
 	practice.field_release(7,target,false)
 	check(practice.sim.phase=="pitch" and practice.contacts==0,"button-only release does not swing")

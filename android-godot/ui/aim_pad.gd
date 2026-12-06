@@ -41,7 +41,7 @@ func grid_rect() -> Rect2:
 
 func plot(value: Vector2, grid: Rect2) -> Vector2:
 	var uv := (value-Controls.AIM_MIN)/(Controls.AIM_MAX-Controls.AIM_MIN)
-	return grid.position + Vector2(uv.x if pitching else 1.0-uv.x,1.0-uv.y) * grid.size
+	return grid.position + Vector2(uv.x,1.0-uv.y) * grid.size
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -83,7 +83,7 @@ func update_aim(p: Vector2) -> void:
 		return
 	var uv := (p - grid.position) / grid.size
 	var axis := clampf(uv.x, 0.0, 1.0)
-	aim = Vector2(lerpf(Controls.AIM_MIN.x,Controls.AIM_MAX.x,axis if pitching else 1.0-axis),lerpf(Controls.AIM_MAX.y,Controls.AIM_MIN.y,clampf(uv.y,0,1)))
+	aim = Vector2(lerpf(Controls.AIM_MIN.x,Controls.AIM_MAX.x,axis),lerpf(Controls.AIM_MAX.y,Controls.AIM_MIN.y,clampf(uv.y,0,1)))
 	aim_changed.emit(aim)
 	queue_redraw()
 

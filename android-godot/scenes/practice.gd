@@ -4,6 +4,7 @@ const BallSim = preload("res://engine/ball_sim.gd")
 const AimPad = preload("res://ui/aim_pad.gd")
 const VisualStadium = preload("res://visual/stadium.gd")
 const PlateView = preload("res://visual/plate_view.gd")
+const BattingParkCatalog = preload("res://visual/park_catalog.gd")
 const FieldCamera = preload("res://visual/field_camera.gd")
 const GraphicsSettings = preload("res://visual/graphics_settings.gd")
 var graphics_options := GraphicsSettings.read()
@@ -262,9 +263,11 @@ func batter_head_in_frame(actor: Athlete,width: float) -> bool:
 	return true
 
 func reset_camera() -> void:
-	camera.position = Vector3(0.18, 3.6, -8.8)
-	camera.look_at(Vector3(0.0, 1.05, 18.4))
-	camera.fov = 49.0
+	camera.position = PlateView.CAMERA_POSITION
+	camera.look_at(PlateView.CAMERA_TARGET)
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	camera.near = 0.8
+	camera.fov = PlateView.camera_fov(str(stadium.park_data.get("id",BattingParkCatalog.id(int(graphics_options.get("park",0))))))
 	follow_ready = false
 	swing_left = 0.0
 	if is_instance_valid(catcher):
@@ -336,9 +339,9 @@ func animate_visuals(dt: float, live_hit: bool) -> void:
 		var rpm_axis := sim.spin.normalized()
 		if rpm_axis.length_squared() > 0.1:
 			ball.rotate(rpm_axis, sim.spin.length() * dt)
-	# Larger presentation-only pitch ball; use a screen-space marker as well.
-	var assisted_pitch := sim.phase=="pitch" and not pitching_view()
-	ball.scale = Vector3.ONE*(1.65 if assisted_pitch else 1.0)
+	# Source pitch grows only near the plate, independently of assistance.
+	var assisted_pitch := sim.phase=="pitch" and not pitching_view() and batting_rate()<0.99
+	ball.scale = Vector3.ONE*(PlateView.pitch_scale(sim.pitch_progress()) if sim.phase=="pitch" else 1.0)
 	if assisted_pitch:
 		pitch_path_clock += dt
 		if pitch_path.is_empty() or pitch_path_clock>=0.065:
@@ -393,17 +396,19 @@ func vibrate_feedback(milliseconds: int) -> void:
 	if bool(control_options.get("vibration",true)) and DisplayServer.get_name()!="headless":
 		Input.vibrate_handheld(milliseconds)
 
+# Practice has no selected matchup profile: retain neutral rating and use the
+# same standard Web clock/ellipse as the ordinary match, not a widened z window.
 func timing_cue_in_window() -> bool:
-	return sim.position.z<=batting_timing_limit() and sim.position.z>=-1.05
+	return absf(sim.web_timing_offset())<=BallSim.web_timing_window(1)
 
 func timing_guide_approach() -> float:
-	return (sim.position.z-batting_timing_limit())/6.0
+	return (-sim.web_timing_offset()-BallSim.web_timing_window(1))/(6.0/BallSim.RELEASE.z)
 
 func timing_guide_visible() -> bool:
-	return sim.position.z>=-1.05 and timing_guide_approach()<=1.0
+	return sim.web_timing_offset()<=BallSim.web_timing_window(1) and timing_guide_approach()<=1.0
 
 func batting_cursor_radii() -> Vector2:
-	return Vector2(0.19,0.19) if power.button_pressed else Vector2(0.44,0.31)
+	return BallSim.web_bat_radii(65.0,power.button_pressed)
 
 func update_timing_cue() -> void:
 	if timing_cue_sent or pitching_view() or sim.phase!="pitch":
@@ -443,9 +448,9 @@ func cycle_live_tempo() -> void:
 
 func render_ball_position() -> Vector3:
 	if sim.phase == "pitch":
-		return PlateView.pitch_ball(sim.position)
-	if sim.phase == "hit" and sim.flight_time < 0.12:
-		return PlateView.pitch_ball(sim.position).lerp(sim.position,smoothstep(0.0,0.12,sim.flight_time))
+		var actor := pitcher as Athlete
+		return PlateView.pitch_visual(sim.pitch_id,sim.pitch_progress(),BallSim.logical_pitch_point(sim.pitch_target),sim.pitch_bend,actor.pitch_form,actor.handedness=="L")
+	# Batted-ball physics and existing field mapping remain unchanged.
 	return stadium.map_point(sim.position) if is_instance_valid(stadium) else sim.position
 
 func update_overlay(live_hit: bool) -> void:
@@ -458,6 +463,10 @@ func update_overlay(live_hit: bool) -> void:
 	var ring := live_pitch and bool(control_options.get("timing_guide",true)) and timing_guide_visible()
 	var trace := previous_pitch_valid and bool(control_options.get("show_trace",true)) and not pitching_view() and view_prepared and idle_for_action()
 	overlay.set_timing_guides(ring,timing_guide_approach(),trace,previous_pitch_point,previous_pitch_projected)
+	var guide_u := sim.pitch_progress()
+	var guide_logical := PlateView.guide_logical(BallSim.logical_pitch_point(sim.pitch_target),sim.pitch_bend,guide_u)
+	var source_point := Vector2(guide_logical.x*BallSim.ZONE_HALF_WIDTH,BallSim.ZONE_CENTER_Y-guide_logical.y*BallSim.ZONE_HALF_HEIGHT)
+	overlay.set_source_pitch_guide(live_pitch and bool(control_options.get("timing_guide",true)),source_point,PlateView.guide_alpha(guide_u),guided)
 	overlay.update_view(camera,aim,on,power.button_pressed,pitching_view(),ball.position,live_pitch,elapsed/0.8,pending,replay.active,forecast_aim(),pitching_view() or guided,pitch_path,contact_ready,batting_cursor_radii())
 
 func begin_delivery(pitch_type: String,target: Vector2,speed_scale: float = 1.0,base_kmh: float = 0.0,break_scale: float = 1.0,lefty: bool = false, base_ms: float = 900.0) -> void:
@@ -469,6 +478,7 @@ func begin_delivery(pitch_type: String,target: Vector2,speed_scale: float = 1.0,
 	var projected := sim.projected_plate()
 	pitch_destination = Vector2(projected.x,projected.y)
 	ball.position = render_ball_position()
+	ball.scale = Vector3.ONE
 	pitch_path.clear()
 	pitch_path_clock = 0.0
 	practice_accum = 0.0
@@ -856,7 +866,7 @@ func swing() -> void:
 		return
 	swing_left = SWING_DURATION
 	(batter_model as Athlete).pose("swing", 0.36)
-	var hit := sim.swing(aim,power.button_pressed,1.0,1.0,batting_timing_limit(),(batter_model as Athlete).handedness=="L")
+	var hit := sim.swing(aim,power.button_pressed,1.0,1.0,1.05,(batter_model as Athlete).handedness=="L",65.0,false,0.0,0.0,false,false,1,65.0,false)
 	swing_feedback(hit)
 	if hit:
 		(batter_model as Athlete).face("happy")
@@ -1037,7 +1047,10 @@ func field_contains(point: Vector2) -> bool:
 	return true
 
 func field_move(point: Vector2, touch: bool) -> void:
-	var adjusted := ControlSettings.adjusted(point, get_viewport().get_visible_rect().size.x, control_options, touch)
+	var viewport_width := get_viewport().get_visible_rect().size.x
+	var dpi := float(DisplayServer.screen_get_dpi()) if OS.get_name()=="Android" else 0.0
+	var window_width := float(DisplayServer.window_get_size().x)
+	var adjusted := ControlSettings.adjusted(point,viewport_width,control_options,touch,window_width,dpi)
 	set_player_aim(ControlSettings.screen_aim(camera, adjusted, aim))
 
 func field_press(id: int, point: Vector2, touch: bool) -> bool:
@@ -1124,8 +1137,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			primary_action()
 		get_viewport().set_input_as_handled()
 	elif event.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN] and field_aim_allowed():
-		# The native catcher-side camera mirrors physical x on screen.
-		var x := (-1.0 if event.keycode == KEY_LEFT else (1.0 if event.keycode == KEY_RIGHT else 0.0)) * -1.0
+		# Presentation mapping now matches the Web logical screen directions.
+		var x := -1.0 if event.keycode == KEY_LEFT else (1.0 if event.keycode == KEY_RIGHT else 0.0)
 		var y := 1.0 if event.keycode == KEY_UP else (-1.0 if event.keycode == KEY_DOWN else 0.0)
 		set_player_aim(aim + Vector2(x, y) * ControlSettings.KEY_AIM_STEP)
 		get_viewport().set_input_as_handled()

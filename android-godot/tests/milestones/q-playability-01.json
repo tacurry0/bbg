@@ -1,0 +1,15 @@
+{
+  "version": "0.24.2",
+  "scope": "Q-B01/Q-B02 and batting input/CPU/practice/bunt initial parity",
+  "quality_candidate": true,
+  "device_acceptance": false,
+  "stage6_frozen": true,
+  "required": [
+    "full regression",
+    "core visual parity",
+    "UI quick",
+    "engine quick",
+    "APK signature",
+    "derived APK contents"
+  ]
+}
