@@ -52,6 +52,15 @@ func trait_contact_regression() -> void:
 			check(is_equal_approx(clutch.launch_angle,neutral.launch_angle),"clutch launch unchanged")
 
 func _initialize() -> void:
+	var defender := {"membership_key":"fixture","pos":"SS","positions":["SS","2B"],"field":80,"arm":80,"trait":"勝負強い"}
+	var original := defender.duplicate(true)
+	check(Legacy.defense_at(defender,"SS")==original and Legacy.defense_at(defender,"2B")==original,"primary and secondary defense")
+	check(Legacy.defense_at(defender,"C").get("field")==44 and Legacy.defense_at(defender,"C").get("arm")==68,"out of position catcher")
+	check(Legacy.defense_at(defender,"LF").get("field")==59,"out of position fielder")
+	check(defender==original,"defense profile immutable")
+	check(Legacy.defense_at({"field":80,"arm":80},"C")=={"field":80,"arm":80},"legacy defense unchanged")
+	check(Legacy.clutch_contact(defender,true) and not Legacy.clutch_contact(defender,false),"clutch RISP gate")
+	check(not Legacy.clutch_contact({"trait":"勝負強い"},true),"legacy clutch unchanged")
 	trait_contact_regression()
 	check(number_key(28.0)=="28","JSON integral number")
 	check(number_key("28")=="28","string number")

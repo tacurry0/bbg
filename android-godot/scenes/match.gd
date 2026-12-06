@@ -740,7 +740,7 @@ func reset_field() -> void:
 		defense = Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])
 	var field_profiles: Array[Dictionary] = [active_pitcher]
 	for i in range(1,8):
-		field_profiles.append(defense[i] if state.roster_mode else {})
+		field_profiles.append(Rosters.defense_at(defense[i],["C","1B","3B","2B","SS","RF","CF","LF"][i]) if state.roster_mode else {})
 	field.configure(Rosters.run_speed(active_batter),field_profiles)
 	field.field_seed = int(state.match_id.hash())+state.pitches*65537
 	sim.configure_park(stadium.park_data,stadium.effective_weather==2)
@@ -892,7 +892,7 @@ func start() -> void:
 			var runner := state.batter_profile(state.half,state.bases[origin])
 			var catch_arm := 65.0
 			if state.roster_mode:
-				catch_arm = float(Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])[0].get("arm",65))
+				catch_arm = float(Rosters.defense_at(Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])[0],"C").get("arm",65))
 			var chance := Tactics.steal_probability(Rosters.run_speed(runner),catch_arm,0.48,origin)
 			if Intelligence.should_steal(chance,state.outs,state.scores[state.half]-state.scores[1-state.half],state.inning,state.scheduled_innings,state.difficulty,rng.randf()):
 				steal_origin = origin
@@ -970,7 +970,7 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 	(batter_model as Athlete).pose("bunt" if bunt_attempt else "swing",0.36)
 	var timing_limit := batting_timing_limit() if batting() else 1.05
 	var effective := effective_batter()
-	var hit := sim.bunt(target,Rosters.contact_scale(effective),timing_limit) if bunt_attempt else sim.swing(target,strong,Rosters.contact_scale(effective),Rosters.power_scale(effective),timing_limit,str(active_batter["hand"])=="L",float(effective.get("power",65)),not batting(),0.0,0.0,effective.has("membership_key") and str(effective.get("trait",""))=="長距離砲")
+	var hit := sim.bunt(target,Rosters.contact_scale(effective),timing_limit) if bunt_attempt else sim.swing(target,strong,Rosters.contact_scale(effective),Rosters.power_scale(effective),timing_limit,str(active_batter["hand"])=="L",float(effective.get("power",65)),not batting(),0.0,0.0,effective.has("membership_key") and str(effective.get("trait",""))=="長距離砲",Rosters.clutch_contact(effective,state.bases[1]>=0 or state.bases[2]>=0))
 	if batting():
 		swing_feedback(hit)
 	if hit:
@@ -1101,7 +1101,7 @@ func detect_loose_pitch(event: String) -> String:
 	var skill := 65.0
 	if state.roster_mode:
 		var defense := Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])
-		skill = float(defense[0].get("field",65))
+		skill = float(Rosters.defense_at(defense[0],"C").get("field",65))
 	return field.loose_pitch_kind(sim.last_plate,skill)
 
 func begin_loose_recovery(event: String,kind: String) -> void:

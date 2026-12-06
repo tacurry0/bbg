@@ -63,6 +63,20 @@ static func stamina_scale(profile: Dictionary) -> float:
 static func run_speed(profile: Dictionary) -> float:
 	return clampf(7.3+(float(profile.get("run",65))-65.0)*0.044,5.4,8.85)
 
+# Temporary game profile; never change identity or the registered ratings.
+static func defense_at(profile: Dictionary,position: String) -> Dictionary:
+	if not profile.has("membership_key"):
+		return profile
+	if profile.get("pos")==position or position in profile.get("positions",[]):
+		return profile
+	var adjusted := profile.duplicate(true)
+	adjusted["field"] = floorf(float(profile.get("field",65))*(0.55 if position=="C" else 0.74)+0.5)
+	adjusted["arm"] = floorf(float(profile.get("arm",65))*0.85+0.5)
+	return adjusted
+
+static func clutch_contact(profile: Dictionary,risp: bool) -> bool:
+	return profile.has("membership_key") and risp and str(profile.get("trait",""))=="勝負強い"
+
 static func defense_order(club: int,order: Array) -> Array[Dictionary]:
 	var remaining: Array[Dictionary] = []
 	for id in order:
