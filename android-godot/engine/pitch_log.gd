@@ -66,7 +66,7 @@ static func normalize(raw: Variant) -> Dictionary:
 		clean["defense_play"] = {"throws":throws,"force_mask":int(detail["force_mask"]),"tag_slot":int(detail["tag_slot"]),"batter_out":bool(detail["batter_out"]),"runs":int(detail["runs"])}
 		for key in ["misfield","recovery","overthrow"]:
 			if detail.has(key):
-				if not whole(detail[key],-1,7):
+				if not whole(detail[key],-1,8):
 					return {}
 				clean["defense_play"][key] = int(detail[key])
 		for key in ["error_player","catcher_player"]:

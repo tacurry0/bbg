@@ -252,9 +252,9 @@ func run() -> void:
 	check(shifts.available_alignments([0,-1,-1],2)==[0,1,2,5],"two outs outfield-in alignment")
 	game.field.reset()
 	game.field.configure_tactics(4,[0,-1,-1],[7.3,7.3,7.3],false,-1,1)
-	check(game.field.alignment==4 and is_equal_approx(game.field.positions[3].x,-9.0*0.52),"middle infield moves for double play")
+	check(game.field.alignment==4 and is_equal_approx(game.field.positions[3].x,-12.0*0.52),"middle infield moves for double play")
 	game.field.configure_tactics(5,[-1,0,-1],[7.3,7.3,7.3],false,-1,2)
-	check(game.field.alignment==5 and is_equal_approx(game.field.positions[6].z,76.0),"outfield moves forward")
+	check(game.field.alignment==5 and is_equal_approx(game.field.positions[6].z,78.0),"outfield moves forward")
 	game.field.configure_tactics(4,[-1,-1,-1],[7.3,7.3,7.3],false,-1,2)
 	check(game.field.alignment==0,"invalid alignment falls back")
 	game.active_play = true

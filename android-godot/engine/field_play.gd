@@ -3,17 +3,26 @@ extends RefCounted
 ## Rules remain in match_state. The renderer only reads positions.
 const BallSim = preload("res://engine/ball_sim.gd")
 const Tactics = preload("res://engine/tactics.gd")
+# Keep persisted native IDs 0..7; append C at 8. Web x is mirrored
+# in the native world (first base is negative x).
+const CATCHER := 8
 const STARTS: Array[Vector3] = [
-	Vector3(0, 0, 18.44), Vector3(-18, 0, 26), Vector3(18, 0, 26),
-	Vector3(-9, 0, 35), Vector3(9, 0, 35),
-	Vector3(-42, 0, 72), Vector3(0, 0, 86), Vector3(42, 0, 72)
+	Vector3(0, 0, 18.4), Vector3(-23, 0, 24), Vector3(23, 0, 24),
+	Vector3(-12, 0, 36), Vector3(13, 0, 36),
+	Vector3(-45, 0, 74), Vector3(0, 0, 88), Vector3(45, 0, 74),
+	Vector3(0, 0, -2)
 ]
-const RUN_SPEED: float = 7.3
+const POSITION_IDS := ["P","1B","3B","2B","SS","RF","CF","LF","C"]
+# Source COVER, translated without renumbering the legacy native actors.
+const COVER := [[1,0,3],[3,4,0],[2,4,0],[8,0,1]]
+const BAG_REACH := 0.48
+const BASE_PATH := 27.44
+const RUN_SPEED: float = 7.32
 const FIRST := Vector3(-19.4, 0, 19.4)
 var runner_speed: float = RUN_SPEED
-var defender_speeds: Array[float] = [7.1,7.1,7.1,7.1,7.1,7.8,7.8,7.8]
-var defender_arms: Array[float] = [32.0,32.0,32.0,32.0,32.0,32.0,32.0,32.0]
-var defender_skill: Array[float] = [65,65,65,65,65,65,65,65]
+var defender_speeds: Array[float] = [6.75705,6.75705,6.75705,6.75705,6.75705,6.88335,6.88335,6.88335,6.75705]
+var defender_arms: Array[float] = [29.8,29.8,29.8,29.8,29.8,29.8,29.8,29.8,29.8]
+var defender_skill: Array[float] = [65,65,65,65,65,65,65,65,65]
 var throwing_error_actor := -1
 var recovery_active := false
 var recovery_count := 0
@@ -21,7 +30,7 @@ var error_candidate := false
 var recovery_actor := -1
 var error_actor := -1
 var recovery_until := 0.0
-var defender_reach: Array[float] = [1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]
+var defender_reach: Array[float] = [1.31,1.31,1.31,1.31,1.31,1.31,1.31,1.31,1.31]
 var positions: Array[Vector3] = []
 var target: int = -1
 var elapsed: float = 0.0
@@ -149,15 +158,14 @@ func reset() -> void:
 
 func configure(runner: float, profiles: Array[Dictionary]) -> void:
 	runner_speed = clampf(runner,5.4,8.85)
-	for i in range(8):
+	for i in range(STARTS.size()):
 		var profile: Dictionary = profiles[i] if i < profiles.size() else {}
-		var speed := 7.8 if i >= 5 else 7.1
-		defender_speeds[i] = clampf(speed+(float(profile.get("run",65))-65.0)*0.035,5.4,9.0)
-		defender_arms[i] = clampf(32.0+(float(profile.get("arm",65))-65.0)*0.16,25.0,37.6)
 		defender_skill[i] = clampf(float(profile.get("field",65)),0.0,100.0)
 		defender_run_ratings[i] = clampf(float(profile.get("run",65)),0.0,100.0)
+		defender_speeds[i] = source_fielder_speed(i,defender_run_ratings[i],defender_skill[i])
+		defender_arms[i] = source_fielder_arm(float(profile.get("arm",65)))
 		defender_conditions[i] = clampf(float(profile.get("gameCondition",profile.get("condition",0))),-2.0,2.0)
-		defender_reach[i] = clampf(1.0+(float(profile.get("field",65))-65.0)*0.005,0.8,1.18)
+		defender_reach[i] = 0.79+defender_skill[i]*0.008
 
 func configure_tactics(shift: int, bases: Array[int], speeds: Array[float], manual: bool, choice: int, outs: int = 2, tag: int = 0) -> void:
 	outs_before = clampi(outs,0,2)
@@ -165,7 +173,7 @@ func configure_tactics(shift: int, bases: Array[int], speeds: Array[float], manu
 	occupied.assign(bases)
 	for i in range(3):
 		base_speeds[i] = clampf(speeds[i],5.4,8.85)
-		runner_times[i] = 0.08+24.8/base_speeds[i]
+		runner_times[i] = BASE_PATH/base_speeds[i]
 	manual_running = manual
 	run_limit = 1 if manual else 3
 	set_alignment(shift)
@@ -240,7 +248,7 @@ func begin_overthrow(ball: BallSim) -> void:
 		safe_bases = mini(3,safe_bases+1)
 
 func should_drop_fly(index: int, speed: float, gap: float) -> bool:
-	return recovery_count==0 and index>=0 and index<8 and defender_skill[index]<50.0 and speed>12.0 and gap>0.45*defender_reach[index]
+	return recovery_count==0 and index>=0 and index<positions.size() and defender_skill[index]<50.0 and speed>12.0 and gap>0.45*defender_reach[index]
 
 func begin_recovery(ball: BallSim, index: int, fly: bool = false) -> void:
 	recovery_active = true
@@ -248,7 +256,7 @@ func begin_recovery(ball: BallSim, index: int, fly: bool = false) -> void:
 	error_actor = index
 	recovery_until = elapsed+0.35
 	# Only an ordinary infield grounder with a plausible first-base out is an error candidate.
-	error_candidate = fly or (index<5 and elapsed+0.23+positions[index].distance_to(FIRST)/defender_arms[index]+0.25<batter_eta(1))
+	error_candidate = fly or (not is_outfielder(index) and elapsed+0.23+positions[index].distance_to(FIRST)/defender_arms[index]+0.25<batter_eta(1))
 	if fly:
 		ball.position.y = 0.04
 	var direction := Vector3(ball.velocity.x,0,ball.velocity.z).normalized()
@@ -262,7 +270,7 @@ func begin_recovery(ball: BallSim, index: int, fly: bool = false) -> void:
 	predict_timer = 0.0
 
 func adjust_fielder(index: int, delta: Vector2) -> bool:
-	if elapsed>0.0 or possession or index<1 or index>=positions.size():
+	if elapsed>0.0 or possession or index<1 or index>=CATCHER:
 		return false
 	var candidate := positions[index]+Vector3(delta.x,0,delta.y)
 	if candidate.z<absf(candidate.x)+1.0 or candidate.z<8.0 or Vector2(candidate.x,candidate.z).length()>95.0 or candidate.distance_to(STARTS[index])>25.0:
@@ -520,18 +528,19 @@ static func ordinary_air_catch(height: float,gap: float,reach: float) -> bool:
 
 func batter_eta(base: int) -> float:
 	if not manual_running or base==1:
-		return 0.22+27.44*float(base)/runner_speed
-	return maxf(elapsed,0.22)+maxf(0.0,float(base)-runner_progress)*27.44/runner_speed
+		return BASE_PATH*float(base)/runner_speed
+	return elapsed+maxf(0.0,float(base)-runner_progress)*BASE_PATH/runner_speed
 
 func pick_receiver(destination: Vector3, excluded: int) -> int:
 	var best := INF
 	var result := -1
-	for i in range(1,positions.size()):
-		if i==excluded:
+	var bag := Tactics.BASES.find(Vector3(destination.x,0,destination.z))
+	var candidates: Array = COVER[bag] if bag>=0 else range(positions.size())
+	for i in candidates:
+		if i==excluded or i<0 or i>=positions.size():
 			continue
-		var eta := positions[i].distance_to(destination)/defender_speeds[i]
-		if cpu_tactics_level>=3:
-			eta += maxf(0.0,28.0-defender_arms[i])*0.012
+		var t := positions[i].distance_to(destination)/maxf(0.1,defender_speeds[i])
+		var eta := t+minf(0.10,t*0.16)
 		if eta<best:
 			best = eta
 			result = i
@@ -586,7 +595,7 @@ func cpu_force_choice() -> int:
 	return choice
 
 func relay_candidate() -> bool:
-	if outs_before>=2 or occupied[0]<0 or target<0 or target>=5:
+	if outs_before>=2 or occupied[0]<0 or target<0 or is_outfielder(target):
 		return false
 	var second := Tactics.BASES[1]
 	var cover := pick_receiver(second,target)
@@ -619,9 +628,9 @@ func begin_throw(destination: Vector3, actor: int, speed_scale: float = 1.0) -> 
 	setup_cover()
 
 func try_tag_up(ball: BallSim) -> bool:
-	if tag_mode==2 or outs_before>=2 or occupied[2]<0 or target<5 or ball.position.z<48.0:
+	if tag_mode==2 or outs_before>=2 or occupied[2]<0 or not is_outfielder(target) or ball.position.z<48.0:
 		return false
-	var speed := 24.8/maxf(0.1,runner_times[2]-0.08)
+	var speed := base_speeds[2]
 	tag_duration = 0.12+27.44/speed
 	var throw_eta := 0.23+(positions[target]+Vector3.UP*0.95).length()/(defender_arms[target]*0.68)
 	# Conservative automatic call; the user may opt into a risky tag-up.
@@ -662,8 +671,27 @@ var catch_action := ""
 var catch_actor := -1
 var special_attempts: Dictionary = {}
 var field_seed: int = 0
-var defender_run_ratings: Array[float] = [65,65,65,65,65,65,65,65]
-var defender_conditions: Array[float] = [0,0,0,0,0,0,0,0]
+var defender_run_ratings: Array[float] = [65,65,65,65,65,65,65,65,65]
+var defender_conditions: Array[float] = [0,0,0,0,0,0,0,0,0]
+var source_field_skill: float = 0.0
+
+static func is_outfielder(index: int) -> bool:
+	return index>=5 and index<=7
+
+static func source_fielder_speed(index: int,run: float,rating: float) -> float:
+	return (6.62+(run-70.0)*0.036+(rating-70.0)*0.025)*(1.09 if is_outfielder(index) else 1.07)
+
+static func source_fielder_arm(rating: float) -> float:
+	return 22.0+rating*0.12
+
+static func on_bag(gap: float) -> bool:
+	return gap<=BAG_REACH
+
+static func can_receive_throw(gap: float,reach: float) -> bool:
+	return gap<=clampf(reach+0.10,0.70,1.20)
+
+func receiver_on_bag(index: int,bag: Vector3) -> bool:
+	return index>=0 and index<positions.size() and can_receive_throw(positions[index].distance_to(bag),catch_reach(index)) and on_bag(positions[index].distance_to(bag))
 
 static func catch_type(height: float,gap: float,reach: float,rating: float,special: bool = true) -> String:
 	var glove := 1.85+reach*0.22
@@ -704,7 +732,7 @@ func try_robbery(ball: BallSim) -> bool:
 	var angle := atan2(ball.position.x,ball.position.z)
 	var height := BallSim.Park.height(ball.park_data,angle)
 	var ground := Vector3(ball.position.x,0,ball.position.z)
-	for i in range(5,positions.size()):
+	for i in range(5,8):
 		var reach := catch_reach(i)
 		if height>3.1 or ball.position.y<height or ball.position.y>minf(height+0.35,1.85+reach*0.22+0.9) or positions[i].distance_to(ground)>reach+0.65 or elapsed<reaction_time(i):
 			continue
@@ -722,10 +750,11 @@ func catch_reach(index: int) -> float:
 	return 0.58+defender_skill[index]*0.006
 
 func chase_speed(index: int,p: Vector3) -> float:
-	return defender_speeds[index]*(0.6 if index<5 and p.z>STARTS[index].z+2.0 else (1.15 if index>=5 else 1.0))
+	return defender_speeds[index]*(0.6 if not is_outfielder(index) and p.z>STARTS[index].z+2.0 else (1.15 if is_outfielder(index) else 1.0))
 
 func reaction_time(index: int) -> float:
-	return maxf(0.18,(0.58 if index>=5 else 0.22)+(70.0-defender_skill[index])*0.009)
+	var reaction := maxf(0.20,(0.58 if is_outfielder(index) else 0.22)+(70.0-defender_skill[index])*0.009-defender_conditions[index]*0.018)
+	return maxf(0.12,reaction*(1.0-source_field_skill*0.38))
 
 func available_travel(index: int,p: Vector3,t: float) -> float:
 	var duration := maxf(0.0,t-maxf(0.0,reaction_time(index)-elapsed))
@@ -788,13 +817,12 @@ func update(ball: BallSim, dt: float) -> String:
 	if not outcome.is_empty():
 		return outcome
 	elapsed += dt
-	if manual_running:
-		if elapsed>0.22:
-			runner_progress = move_toward(runner_progress,float(run_limit),runner_speed*dt/27.44)
-		if returning and runner_progress<=float(run_limit)+0.001:
-			returning = false
-	else:
-		runner_progress = minf(float(run_limit),maxf(0.0,elapsed-0.22)*runner_speed/27.44)
+	# Source runner clock starts on contact, including the first physics step.
+	# Integrate actual progress rather than assuming that the runner never
+	# encounters another runner. The existing run-command layer is retained.
+	runner_progress = move_toward(runner_progress,float(run_limit),runner_speed*dt/BASE_PATH)
+	if returning and runner_progress<=float(run_limit)+0.001:
+		returning = false
 	if ball.landed and not tag_attempt:
 		cpu_return_targets()
 		for i in range(2,-1,-1):
@@ -833,7 +861,7 @@ func update(ball: BallSim, dt: float) -> String:
 			positions[receiver] = positions[receiver].move_toward(throw_target,defender_speeds[receiver]*dt)
 		var u := clampf((throw_time-0.23)/maxf(throw_duration,0.01),0.0,1.0)
 		throw_pos = positions[holder]+Vector3.UP*0.95 if self_cover else throw_origin.lerp(throw_target+Vector3.UP*0.9,u)+Vector3.UP*sin(u*PI)*1.2
-		var covered := receiver>=0 and positions[receiver].distance_to(throw_target)<=0.35
+		var covered := receiver_on_bag(receiver,throw_target)
 		if tag_attempt:
 			tag_progress = clampf((elapsed-tag_start)/tag_duration,0.0,1.0)
 			if u>=1.0 and covered and is_inf(tag_arrival):
@@ -843,20 +871,22 @@ func update(ball: BallSim, dt: float) -> String:
 				arrival = elapsed
 			return outcome
 		if u>=1.0:
-			if not covered and chase_slot<0 and receiver>=0 and throw_time<0.23+throw_duration+1.5:
+			# A throw arrives at its actual flight boundary. Do not hold it
+			# invisibly for a fielder who has not reached the bag.
+			if self_cover and not covered and receiver>=0 and throw_time<0.23+throw_duration+1.5:
 				return ""
 			arrival = elapsed
 			if should_overthrow():
 				begin_overthrow(ball)
 				return ""
 			var first_time := batter_eta(1)
-			var batter_out := covered and (runner_progress<0.999 if manual_running else arrival+0.04<first_time)
+			var batter_out := covered and runner_progress<1.0-0.000001
 			if directed_relay:
 				if selected_throw==0:
 					relay_first_out = batter_out
 					if batter_out:
 						record_retirement(0,"force")
-				elif covered and (base_progress[selected_throw-1]<float(selected_throw+1)-0.001 if manual_running else arrival+0.04<runner_times[selected_throw-1]):
+				elif covered and base_progress[selected_throw-1]<float(selected_throw+1)-0.000001:
 					relay_force_mask |= 1<<(selected_throw-1)
 					record_retirement(selected_throw,"force")
 				outcome = "OUT"
@@ -893,7 +923,7 @@ func update(ball: BallSim, dt: float) -> String:
 					outcome = ["SINGLE","DOUBLE","TRIPLE"][safe_bases-1]
 				return outcome
 			if selected_throw>0:
-				var forced_out := covered and (base_progress[selected_throw-1]<float(selected_throw+1)-0.001 if manual_running else arrival+0.04<runner_times[selected_throw-1])
+				var forced_out := covered and base_progress[selected_throw-1]<float(selected_throw+1)-0.000001
 				if forced_out and queued_throw<0 and selected_throw>1 and receiver>=0:
 					var relay := cpu_relay_choice(receiver,selected_throw)
 					if relay>=0 and can_queue_relay(relay):
@@ -920,7 +950,7 @@ func update(ball: BallSim, dt: float) -> String:
 					# Only bases physically reached by the manually controlled batter count.
 					safe_bases = clampi(floori(runner_progress+0.001),1,run_limit)
 				elif selected_throw==0:
-					safe_bases = clampi(floori(maxf(0.0,arrival-0.22)*runner_speed/27.44),1,run_limit)
+					safe_bases = clampi(floori(maxf(0.0,arrival)*runner_speed/BASE_PATH),1,run_limit)
 				inside_park = safe_bases==4
 				outcome = ["SINGLE","DOUBLE","TRIPLE","HR"][safe_bases-1]
 				extra_advance = arrival>(runner_times[1]+27.44/base_speeds[1]+0.18 if cpu_tactics_level>=3 and occupied[1]>=0 else 5.2)
@@ -944,7 +974,7 @@ func update(ball: BallSim, dt: float) -> String:
 		plan_intercept(ball)
 	# First baseman covers first; if he fields it another infielder covers.
 	var destination: Vector3 = FIRST if throw_choice<0 else Tactics.BASES[throw_choice]
-	var cover := (2 if target==1 else 1) if throw_choice<0 else pick_receiver(destination,target)
+	var cover := pick_receiver(destination,target)
 	if cover>=0:
 		positions[cover] = positions[cover].move_toward(destination,defender_speeds[cover]*dt)
 	if elapsed>=reaction_time(target):
@@ -961,7 +991,7 @@ func update(ball: BallSim, dt: float) -> String:
 			return ""
 		catch_action = kind
 		catch_actor = target
-		if kind=="catch" and target>=5 and absf(BallSim.Park.gap(ball.park_data,ball.position))<2.3:
+		if kind=="catch" and is_outfielder(target) and absf(BallSim.Park.gap(ball.park_data,ball.position))<2.3:
 			catch_action = "wall"
 		if should_drop_fly(target,ball.velocity.length(),gap):
 			catch_action = ""
@@ -999,7 +1029,7 @@ func update(ball: BallSim, dt: float) -> String:
 			throw_history.append(selected_throw)
 			throw_target = Tactics.BASES[selected_throw]
 			receiver = pick_receiver(throw_target,holder)
-			safe_bases = 1 if selected_throw>0 else clampi(int(floorf(maxf(0.0,elapsed+0.23+throw_origin.distance_to(throw_target)/defender_arms[holder]-0.22)*runner_speed/27.44)),1,run_limit)
+			safe_bases = 1 if selected_throw>0 else clampi(int(floorf(maxf(0.0,elapsed+0.23+throw_origin.distance_to(throw_target)/defender_arms[holder])*runner_speed/BASE_PATH)),1,run_limit)
 		else:
 			# Existing auto choice, bounded by the user's requested batter destination.
 			var destinations: Array[Vector3] = [FIRST,Vector3(0,0,38.8),Vector3(19.4,0,19.4),Vector3.ZERO]

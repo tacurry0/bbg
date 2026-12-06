@@ -69,7 +69,7 @@ var shift_button: Button
 var position_buttons: Array[Button] = []
 var selected_fielder: int = 1
 var fielder_offsets: Dictionary = {}
-const FIELDER_NAMES := ["投手","一塁","三塁","遊撃","二塁","左翼","中堅","右翼"]
+const FIELDER_NAMES := ["投手","一塁","三塁","二塁","遊撃","右翼","中堅","左翼","捕手"]
 var throw_button: Button
 var bunt_attempt: bool = false
 var manual_run: bool = false
@@ -750,6 +750,9 @@ func toggle_pad(value: bool) -> void:
 func visual_bunt() -> bool:
 	return (bunt_attempt and swing_left>0.0) or (batting() and is_instance_valid(bunt_button) and bunt_button.button_pressed and not active_play and (pending or sim.phase=="pitch" or view_prepared))
 
+func field_actor(index: int) -> Athlete:
+	return catcher if index==FieldPlay.CATCHER else fielders[index] as Athlete
+
 func reset_field() -> void:
 	field.reset()
 	active_batter = state.batter_profile(state.half,state.lineup[state.half])
@@ -760,7 +763,10 @@ func reset_field() -> void:
 	var field_profiles: Array[Dictionary] = [Rosters.fielder_condition_profile(active_pitcher,state.condition_seed_for(1-state.half))]
 	for i in range(1,8):
 		field_profiles.append(Rosters.fielder_condition_profile(Rosters.defense_at(defense[i],["C","1B","3B","2B","SS","RF","CF","LF"][i]),state.condition_seed_for(1-state.half)) if state.roster_mode else {})
+	# Append the same catcher who is already used in the pitching/replay scene.
+	field_profiles.append(Rosters.fielder_condition_profile(Rosters.defense_at(defense[0],"C"),state.condition_seed_for(1-state.half)) if state.roster_mode else {})
 	field.configure(Rosters.run_speed(active_batter),field_profiles)
+	field.source_field_skill = Intelligence.web_cpu_skill(state.difficulty) if batting() else 0.0
 	field.field_seed = int(state.match_id.hash())+state.pitches*65537
 	sim.configure_park(stadium.park_data,stadium.effective_weather==2)
 	var speeds: Array[float] = []
@@ -790,7 +796,11 @@ func reset_field() -> void:
 		else:
 			(fielders[i] as Athlete).set_player_identity(i+2)
 			(fielders[i] as Athlete).set_motion_profile({"no":i+2})
+	catcher.position = stadium.map_point(field.positions[FieldPlay.CATCHER])
+	catcher.rotation.y = 0.0
+	catcher.pose("catch",0.0)
 	catcher.set_player_identity(int(defense[0]["no"]) if state.roster_mode else 2)
+	catcher.set_motion_profile(defense[0] if state.roster_mode else {"no":2})
 	(pitcher as Athlete).set_player_identity(int(active_pitcher["no"]),str(active_pitcher["hand"]),int(active_pitcher["no"])%3 if state.roster_mode else 0)
 	current_repertoire = Rosters.pitches(active_pitcher)
 	pitch_grid.set_repertoire(current_repertoire,active_pitcher["hand"] == "L")
@@ -1318,6 +1328,8 @@ func defense_error_player(side: int) -> int:
 		return -1
 	if actor==0:
 		return state.last_pitcher_id
+	if actor==FieldPlay.CATCHER:
+		return defense_catcher_player(side)
 	if state.roster_mode:
 		var order := Rosters.defense_order(state.clubs[1-side],state.batting_order[1-side])
 		return Rosters.profile_id(state.clubs[1-side],order[actor]) if actor<order.size() else -1
@@ -1534,8 +1546,8 @@ func finish_pitch(event: String) -> void:
 		(batter_model as Athlete).face("surprise")
 		(pitcher as Athlete).face("happy")
 	flash(call_text,pitch_event in ["HR","DOUBLE","TRIPLE","SINGLE","SAC","SF","DOUBLE_PLAY"] or steal_result=="盗塁成功")
-	if field.catch_actor>=0 and field.catch_actor<fielders.size() and field.catch_action in ["jump","dive","wall","robbery","stop"]:
-		present_result_motion(fielders[field.catch_actor] as Athlete,"field_"+field.catch_action)
+	if field.catch_actor>=0 and field.catch_actor<field.positions.size() and field.catch_action in ["jump","dive","wall","robbery","stop"]:
+		present_result_motion(field_actor(field.catch_actor),"field_"+field.catch_action)
 	if pitch_event=="STRIKEOUT":
 		(batter_model as Athlete).face("sad")
 		present_result_motion(pitcher as Athlete,"celebrate")
@@ -1949,8 +1961,9 @@ func slide_pose(actor: Athlete) -> String:
 	return "slide_head" if str(actor.gait["slide"])=="head" else "slide"
 
 func update_runners(dt: float) -> void:
-	for i in range(fielders.size()):
-		var model := fielders[i] as Athlete
+	catcher.show()
+	for i in range(field.positions.size()):
+		var model := field_actor(i)
 		var target := stadium.map_point(field.positions[i])+Vector3.UP*(.16 if i==0 else 0.0)
 		var direction := target-model.position
 		var to_ball := stadium.map_point(sim.position)-model.position

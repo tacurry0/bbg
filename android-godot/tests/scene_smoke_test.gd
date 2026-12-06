@@ -178,7 +178,7 @@ func run() -> void:
 					break
 			check(not scene.replay.active and not scene.angle_button.visible and scene.ball.position.is_equal_approx(before) and scene.contacts == contacts,"alternate replay restores game view without duplicate result")
 		elif path.ends_with("match.tscn"):
-			check(is_instance_valid(scene.hud) and scene.field.positions.size() == 8, "match scene ready")
+			check(is_instance_valid(scene.hud) and scene.field.positions.size() == 9, "match scene ready with nine defensive actors")
 			if failed:
 				scene.free()
 				quit(1)

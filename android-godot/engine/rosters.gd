@@ -118,7 +118,7 @@ static func control_scale(profile: Dictionary) -> float:
 static func stamina_scale(profile: Dictionary) -> float:
 	return clampf(1.0+(float(profile.get("stamina",65))-65.0)*0.010,0.60,1.35)
 static func run_speed(profile: Dictionary) -> float:
-	return clampf(7.3+(float(profile.get("run",65))-65.0)*0.044,5.4,8.85)
+	return 5.5+float(profile.get("run",65))*0.028
 
 # Temporary game profile; never change identity or the registered ratings.
 static func defense_at(profile: Dictionary,position: String) -> Dictionary:
