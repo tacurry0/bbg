@@ -1,6 +1,7 @@
 extends SceneTree
 const Parks = preload("res://engine/special_park_catalog.gd")
 const Rosters = preload("res://engine/imported_roster_catalog.gd")
+const ParkMesh = preload("res://visual/special_park_mesh.gd")
 var failed := false
 func check(ok: bool,message: String) -> void:
 	if not ok:
@@ -27,6 +28,19 @@ func _initialize() -> void:
 			for decal in park["art"]["decals"]:
 				check(FileAccess.file_exists(decal["native_asset"]),"park art exists "+id)
 				check(FileAccess.get_sha256(decal["native_asset"])==decal["sha256"],"park art hash "+id)
+			var geometry := ParkMesh.new()
+			var built := geometry.build(park)
+			check(built,"special park mesh builds "+id)
+			if built:
+				check(geometry.field_mesh.mesh.get_surface_count()==1 and geometry.fence_mesh.mesh.get_surface_count()==1,"field and fence surfaces "+id)
+				check(geometry.field_points.size()==361 and geometry.fence_points.size()==97,"mesh sample counts "+id)
+				check(geometry.art_meshes.size()==park["art"]["decals"].size(),"all source decals rendered "+id)
+				for i in range(97):
+					var v: Vector3 = geometry.fence_points[i]
+					check(is_equal_approx(Vector2(v.x,v.z).length(),float(park["radii"][i])) and is_equal_approx(v.y,float(park["heights"][i])),"mesh fence matches source "+id)
+				for art in geometry.art_meshes:
+					check(art.mesh.get_surface_count()==1 and art.material_override.albedo_texture!=null,"textured art mesh "+id)
+			geometry.free()
 		var damaged := catalog.duplicate(true)
 		damaged["parks"][0]["radii"][0] = -1
 		check(Parks.validate(damaged,commit).is_empty(),"invalid radius rejected")
