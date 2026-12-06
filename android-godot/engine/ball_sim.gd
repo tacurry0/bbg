@@ -47,6 +47,7 @@ var result: String = ""
 var flight_time: float = 0.0
 var distance: float = 0.0 # horizontal range to first ground contact
 var landed: bool = false
+var source_bounces := 0
 var bounced_wall: bool = false
 var exit_kmh: float = 0.0
 var launch_angle: float = 0.0
@@ -198,6 +199,7 @@ func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed
 	last_plate = Vector3.ZERO
 	distance = 0.0
 	landed = false
+	source_bounces = 0
 	bounced_wall = false
 	exit_kmh = 0.0
 	launch_angle = 0.0
@@ -445,6 +447,8 @@ func step(dt: float = DT) -> void:
 	if position.y < floor_y+ (0.0 if source_point_ground else 0.0000001) and not rolling:
 		position.y = floor_y
 		var first_bounce := not landed
+		if first_bounce or velocity.y < -1.8:
+			source_bounces += 1
 		if not landed:
 			distance = horizontal_range
 			landed = true
@@ -495,6 +499,6 @@ static func estimate_web_carry(p: Vector3,v: Vector3,breeze: Vector3,lift: float
 # Prediction copy uses the real integrator and never mutates the live ball.
 func flight_copy():
 	var copy = get_script().new()
-	for key in ["position","velocity","spin","wind","phase","result","flight_time","distance","landed","bounced_wall","hit_lift","hit_rate","hit_back_rpm","hit_side_rpm","hit_axis","fair_status","park_data","wet_field","pole_home_run","source_point_ground"]:
+	for key in ["position","velocity","spin","wind","phase","result","flight_time","distance","landed","source_bounces","bounced_wall","hit_lift","hit_rate","hit_back_rpm","hit_side_rpm","hit_axis","fair_status","park_data","wet_field","pole_home_run","source_point_ground"]:
 		copy.set(key,get(key))
 	return copy

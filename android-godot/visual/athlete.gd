@@ -998,8 +998,8 @@ func pose_source_fielder(time: float,running: bool,pace: float,context: Dictiona
 	apply_source_live_limbs(hand_points,foot_points)
 	return lift
 
-func pose_source_runner(time: float,running: bool,slide_age: float,reading: bool,gaze: float) -> float:
-	var stance := source_live_stance(time,running,1.0)
+func pose_source_runner(time: float,running: bool,slide_age: float,reading: bool,gaze: float,pace: float = 1.0) -> float:
+	var stance := source_live_stance(time,running,pace)
 	var hand_points: Array[Vector3] = stance["hands"]
 	var foot_points: Array[Vector3] = stance["feet"]
 	if slide_age>=0.0 and slide_age<0.48:

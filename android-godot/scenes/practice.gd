@@ -270,6 +270,7 @@ func reset_camera() -> void:
 	camera.look_at(PlateView.CAMERA_TARGET)
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	camera.near = 0.8
+	camera.far = 750.0
 	camera.fov = PlateView.camera_fov(str(stadium.park_data.get("id",BattingParkCatalog.id(int(graphics_options.get("park",0))))))
 	follow_ready = false
 	live_camera_state.clear()
@@ -518,6 +519,7 @@ func follow_camera(point: Vector3,dt: float,destination: Vector3 = Vector3.INF,c
 	data["landing"] = live_camera_landing
 	data["max_travel"] = maxf(live_camera_depth,float(data.get("max_travel",0.0)))
 	data["launch"] = sim.launch_angle
+	data["trajectory"] = "ground" if sim.launch_angle<8.0 else ("liner" if sim.launch_angle<=22.0 else ("blooper" if sim.launch_angle>=36.0 and Vector2(live_camera_landing.x,live_camera_landing.z).length()<75.0 else "fly"))
 	data["returning"] = bool(data.get("returning",false)) or sim.landed or sim.bounced_wall
 	data["wall"] = sim.bounced_wall
 	data["over_fence"] = sim.result=="OVER FENCE"

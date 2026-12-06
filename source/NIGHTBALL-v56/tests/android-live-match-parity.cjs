@@ -5,7 +5,8 @@ global.window=global;
 for(const name of ['ratings-data','players','pennant','apbc-data','apbc-candidates','apbc-tournament','derby','real-board','variety','game','match-presets'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../dist',name+'.js'),'utf8'),{filename:name+'.js'});
 const old=Math.random;Math.random=()=>.5;
 try{
- const g=new NightGame('match','standard',()=>{},{userHome:false,innings:1,weather:'clear',park:'tokyo-dome',wind:0,battingAssist:false});
+ let activeGame=null;const soundEvents=[];
+ const g=new NightGame('match','standard',(type,name)=>{if(type==='sound'&&activeGame?.phase==='field'&&['bounce','wall','pickup','throw','catch'].includes(name))soundEvents.push({kind:name,time:activeGame.field.elapsed});},{userHome:false,innings:1,weather:'clear',park:'tokyo-dome',wind:0,battingAssist:false});activeGame=g;
  // Same neutral base ratings as the native non-roster fixture. Retain the
  // actual source matchup, defense, running and scoring algorithms.
  for(const side of ['home','away']){
@@ -45,7 +46,7 @@ try{
   const p=g.pitch,pitchMs=p.duration;
   let remaining=pitchMs*command.u,elapsed=remaining;
   while(remaining>1e-7&&g.phase==='pitch'){const step=Math.min(dt,remaining);g.update(step,true);remaining-=step;}
-  const samples=[];let hit={},field={},nextSample=.25;
+  soundEvents.length=0;const samples=[];let hit={},field={},nextSample=.25;
   if(command.kind!=='take'){
    g.setCursor(command.aim.x,command.aim.y);g.power=command.power;g.bunt=false;
    assert(g.swing(),id+' swing');
@@ -69,7 +70,7 @@ try{
   if(Object.keys(hit).length&&g.field){
    samples.push(fieldSample());
    const pickup=g.playEvents.find(e=>e.type==='pickup'||e.type==='catch');
-   field={t:g.field.elapsed,catch:pickup?.type==='catch'?'catch':'',pickup_t:pickup?.time??0,throws:g.playEvents.filter(e=>e.type==='throw-arrival').map(e=>e.base),throw_arrivals:g.playEvents.filter(e=>e.type==='throw-arrival').map(e=>({base:e.base,time:e.time})),outcome:g.field.outcome,runner:g.field.runners.find(r=>r.batter)?.progress??0,ball:[g.field.ball.x,g.field.ball.y,g.field.ball.z]};
+   field={t:g.field.elapsed,catch:pickup?.type==='catch'?'catch':'',pickup_t:pickup?.time??0,throws:g.playEvents.filter(e=>e.type==='throw-arrival').map(e=>e.base),throw_arrivals:g.playEvents.filter(e=>e.type==='throw-arrival').map(e=>({base:e.base,time:e.time})),sound_events:soundEvents.slice(),outcome:g.field.outcome,runner:g.field.runners.find(r=>r.batter)?.progress??0,ball:[g.field.ball.x,g.field.ball.y,g.field.ball.z]};
   }
   if(g.next==='finish'||(g.outs>=3&&((g.half==='bottom'&&g.inning>=g.totalInnings)||(g.half==='top'&&g.inning>=g.totalInnings&&g.homeScore>g.awayScore))))finished=true;
   else if(g.outs>=3)g.changeHalf();

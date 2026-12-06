@@ -6,6 +6,10 @@ on:
       - android-godot/engine/**
       - android-godot/visual/athlete.gd
       - android-godot/visual/plate_view.gd
+      - android-godot/visual/field_camera.gd
+      - android-godot/visual/ballpark_audio.gd
+      - android-godot/tests/dynamic_camera_probe.gd
+      - source/NIGHTBALL-v56/tests/android-dynamic-camera.cjs
       - android-godot/visual/form_motion.gd
       - android-godot/tests/form_motion_test.gd
       - android-godot/scenes/practice.gd
@@ -201,6 +205,13 @@ jobs:
           timeout 180 /tmp/godot/godot --headless --path android-godot --script res://tests/live_match_parity_probe.gd | tee /tmp/native-live-match.log
           node source/NIGHTBALL-v56/tests/android-live-match-parity.cjs | tee /tmp/web-live-match.log
           python3 android-godot/tests/live_match_parity_compare.py /tmp/native-live-match.log /tmp/web-live-match.log | tee /tmp/live-match-diff.log
+      - name: Dynamic field camera parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          node source/NIGHTBALL-v56/tests/android-dynamic-camera.cjs /tmp/nightball-camera-cases.json
+          timeout 90 /tmp/godot/godot --headless --path android-godot --script res://tests/dynamic_camera_probe.gd -- /tmp/nightball-camera-cases.json | tee /tmp/dynamic-camera.log
+          grep -q "NIGHTBALL dynamic camera: PASS" /tmp/dynamic-camera.log
       - name: Browser pointer lifecycle parity
         shell: bash
         run: |
@@ -227,5 +238,7 @@ jobs:
             /tmp/native-live-match.log
             /tmp/web-live-match.log
             /tmp/live-match-diff.log
+            /tmp/nightball-camera-cases.json
+            /tmp/dynamic-camera.log
           if-no-files-found: warn
           retention-days: 30

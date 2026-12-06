@@ -40,6 +40,7 @@ var source_action_times: Array[float] = []
 var source_pickup_styles: Array[String] = []
 var source_throw_style := "overhand"
 var source_throw_arrivals: Array[Dictionary] = []
+var source_sound_events: Array[Dictionary] = []
 var source_runner_running: Array[bool] = [false,false,false,false]
 var source_slide_times: Array[float] = [-INF,-INF,-INF,-INF]
 var source_slide_bases: Array[int] = [-1,-1,-1,-1]
@@ -156,6 +157,7 @@ func reset() -> void:
 	source_pickup_styles.fill("routine")
 	source_throw_style = "overhand"
 	source_throw_arrivals.clear()
+	source_sound_events.clear()
 	source_runner_running.fill(false)
 	source_slide_times.fill(-INF)
 	source_slide_bases.fill(-1)
@@ -1155,6 +1157,7 @@ func plan_source_throw() -> bool:
 	throw_time = 0.0
 	self_cover = false
 	source_runner_read_left = 0.0
+	mark_source_sound("throw")
 	return true
 
 
@@ -1600,11 +1603,21 @@ func chase_source_runner(dt: float) -> void:
 
 
 
+func mark_source_sound(kind: String) -> void:
+	if source_live_rules:
+		source_sound_events.append({"kind":kind,"time":elapsed})
+
 func mark_source_action(index: int,kind: String) -> void:
 	if index<0 or index>=source_actions.size():
 		return
 	source_actions[index] = kind
 	source_action_times[index] = elapsed
+	if kind in ["catch","jump","dive","wall","robbery"]:
+		mark_source_sound("catch")
+	elif kind=="pickup":
+		mark_source_sound("pickup")
+	elif kind=="bobble":
+		mark_source_sound("bounce")
 
 # Web update(dt) splits at the exact throw-arrival boundary. The fraction
 # remaining in the 120 Hz frame is processed by the new holder, not lost.
@@ -1705,7 +1718,13 @@ func update(ball: BallSim, dt: float, integrate_ball: bool = false) -> String:
 	# Source updateField moves runners before advancing the ball, so its
 	# prediction and collision checks see the same simulation tick.
 	if integrate_ball and not possession and ball.phase=="hit":
+		var old_bounces: int = ball.source_bounces
+		var old_wall: bool = ball.bounced_wall
 		ball.step(dt)
+		if ball.source_bounces>old_bounces and ball.source_bounces<=2:
+			mark_source_sound("bounce")
+		if ball.bounced_wall and not old_wall:
+			mark_source_sound("wall")
 	if live_source and not possession:
 		source_depth = maxf(source_depth,Vector2(ball.position.x,ball.position.z).length())
 	if runner_progress>=4.0 and is_inf(batter_home_time):

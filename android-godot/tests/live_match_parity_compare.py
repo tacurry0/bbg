@@ -59,6 +59,9 @@ def main(native_path, web_path):
     max_pickup_delta = 0.0
     max_throw_arrival_delta = 0.0
     throw_arrival_count = 0
+    sound_event_count = 0
+    sound_event_mismatches = 0
+    max_sound_time_delta = 0.0
     field_phase_mismatches = 0
     fielder_sample_count = 0
     for key in common:
@@ -124,6 +127,14 @@ def main(native_path, web_path):
                 if nevent["base"]==wevent["base"]:
                     throw_arrival_count+=1
                     max_throw_arrival_delta=max(max_throw_arrival_delta,abs(nevent["time"]-wevent["time"]))
+            ns,ws=n["field"]["sound_events"],w["field"]["sound_events"]
+            if [e["kind"] for e in ns]!=[e["kind"] for e in ws]:
+                sound_event_mismatches+=1
+                print("LIVE_SOUND_DIFF "+json.dumps({"id":key,"native":ns,"web":ws}))
+            else:
+                sound_event_count+=len(ns)
+                for ae,be in zip(ns,ws):
+                    max_sound_time_delta=max(max_sound_time_delta,abs(ae["time"]-be["time"]))
             if field_diff or abs(n["field"]["t"]-w["field"]["t"]) > .05:
                 stages.append("field")
             if runner_diff:
@@ -136,7 +147,7 @@ def main(native_path, web_path):
             stages.append("resolution_tempo")
         if stages:
             diffs.append({"id":key,"stages":stages,"native_event":n["event"],"web_event":w["event"],"native_after":n["after"],"web_after":w["after"]})
-    print("LIVE_MATCH_BASELINE "+json.dumps({"native":ne,"web":we,"common_pitches":len(common),"unpaired_native":len(native.keys()-web.keys()),"unpaired_web":len(web.keys()-native.keys()),"different_pitches":len(diffs),"paired_samples":samples,"max_ball_delta_m":max_ball,"max_runner_delta_bases":max_runner,"raw_contact_count":raw_contact_count,"raw_contact_max":raw_contact_max,"max_free_ball_delta_m":max_free_ball_delta,"max_fielder_delta_m":max_fielder_delta,"max_fielder_speed_delta_mps":max_fielder_speed_delta,"max_pickup_delta_s":max_pickup_delta,"max_throw_arrival_delta_s":max_throw_arrival_delta,"throw_arrival_count":throw_arrival_count,"field_phase_mismatches":field_phase_mismatches,"fielder_sample_count":fielder_sample_count,"first_difference":diffs[0] if diffs else None},ensure_ascii=False))
+    print("LIVE_MATCH_BASELINE "+json.dumps({"native":ne,"web":we,"common_pitches":len(common),"unpaired_native":len(native.keys()-web.keys()),"unpaired_web":len(web.keys()-native.keys()),"different_pitches":len(diffs),"paired_samples":samples,"max_ball_delta_m":max_ball,"max_runner_delta_bases":max_runner,"raw_contact_count":raw_contact_count,"raw_contact_max":raw_contact_max,"max_free_ball_delta_m":max_free_ball_delta,"max_fielder_delta_m":max_fielder_delta,"max_fielder_speed_delta_mps":max_fielder_speed_delta,"max_pickup_delta_s":max_pickup_delta,"max_throw_arrival_delta_s":max_throw_arrival_delta,"throw_arrival_count":throw_arrival_count,"sound_event_count":sound_event_count,"sound_event_mismatches":sound_event_mismatches,"max_sound_time_delta_s":max_sound_time_delta,"field_phase_mismatches":field_phase_mismatches,"fielder_sample_count":fielder_sample_count,"first_difference":diffs[0] if diffs else None},ensure_ascii=False))
     for diff in diffs:
         print("LIVE_MATCH_DIFF "+json.dumps(diff,ensure_ascii=False))
     print("LIVE_MATCH_DIAGNOSTIC_COMPLETE (not a physical parity pass)")

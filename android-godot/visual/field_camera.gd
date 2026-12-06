@@ -40,6 +40,7 @@ static func live_frame(point: Vector3,aspect: float,context: Dictionary,park: Di
 	var wall := bool(context.get("wall",false))
 	var max_travel := float(context.get("max_travel",0.0))
 	var launch := float(context.get("launch",0.0))
+	var trajectory := str(context.get("trajectory","ground" if launch<8.0 else ("liner" if launch<=22.0 else "fly")))
 	var landing: Vector3 = context.get("landing",Vector3.INF)
 	var destination: Vector3 = context.get("destination",Vector3.INF)
 	var runner: Vector3 = context.get("runner",Vector3.INF)
@@ -60,16 +61,18 @@ static func live_frame(point: Vector3,aspect: float,context: Dictionary,park: Di
 	if outfield:
 		span = minf(35.0,span)
 	var portrait := aspect<0.95
-	var infield := launch<8.0 and max_travel<44.0 and not wall and (not throwing or bag==0)
+	var infield := trajectory=="ground" and max_travel<44.0 and not wall and (not throwing or bag==0)
 	var broadcast := str(park.get("id",""))=="tokyo-dome"
-	var aim_landing := not returning and launch>22.0 and landing.is_finite() and not bool(context.get("foul",false))
+	var aim_landing := not returning and trajectory in ["fly","blooper"] and landing.is_finite() and not bool(context.get("foul",false))
 	var landing_gap := Vector2(landing.x-point.x,landing.z-point.z).length() if aim_landing else 0.0
 	if aim_landing and landing_gap<55.0:
 		center = bias(center,Vector2(landing.x,landing.z),0.26,12.0)
 	var height := clampf((16.0 if infield else 29.0)+span*(0.57 if portrait else 0.37)+point.y*(0.76 if outfield else 0.20)+(minf(13.0,landing_gap*0.19) if aim_landing else 0.0),15.0 if infield else 28.0,68.0)
 	var vz := float(context.get("forward_speed",0.0))
-	var center_z := center.y+clampf(vz*0.07,-2.0,3.0) if outfield else clampf(center.y+minf(5.0,maxf(0.0,vz)*0.12),2.0,Park.wall(park,0.0)+3.0)
-	var high_fly := not returning and point.y>5.0 and launch>22.0
+	var lower := -maxf(18.0,float(park.get("foul_width",18.0))) if bool(context.get("loose",false)) else 2.0
+	var park_center := float(park.get("center",122.0 if str(park.get("id",""))=="tokyo-dome" and not park.has("radii") else Park.wall(park,0.0)))
+	var center_z := center.y+clampf(vz*0.07,-2.0,3.0) if outfield else clampf(center.y+minf(5.0,maxf(0.0,vz)*0.12),lower,park_center+3.0)
+	var high_fly := not returning and point.y>5.0 and trajectory in ["fly","blooper"]
 	var aerial := (not returning and not infield and point.y>5.0) if broadcast else high_fly
 	# The source's positive X is native negative X, including the fixed
 	# first-base-side camera offset. Dynamic X biases transform directly.

@@ -172,6 +172,7 @@ func tick_cinematic(dt: float) -> void:
 var result_motion_left := 0.0
 # Web v323 keeps the result phase active for 720ms (850ms for a foul).
 var result_wait_left := 0.0
+var source_sound_cursor := 0
 var miss_elapsed := 0.0
 var miss_mitt_played := false
 var result_motion_actor: Athlete
@@ -760,6 +761,7 @@ func contact_has_source_landing() -> bool:
 
 func reset_field() -> void:
 	field.reset()
+	source_sound_cursor = 0
 	field.source_live_rules = true
 	active_batter = state.batter_profile(state.half,state.lineup[state.half])
 	active_pitcher = state.pitcher_profile(1-state.half,state.pitcher_slots[1-state.half])
@@ -1988,6 +1990,14 @@ func primary_action() -> void:
 func slide_pose(actor: Athlete) -> String:
 	return "slide_head" if str(actor.gait["slide"])=="head" else "slide"
 
+# Presentation-only pace adjustment from Web stadium3d.js.
+func runner_visual_pace(slot: int) -> float:
+	var command := field.source_slot_command(slot)
+	var distance := absf(float(command)-field.source_slot_progress(slot))*27.44
+	var brake := 1.0 if command==1 and slot==0 else clampf(0.42+distance/4.0,0.42,1.0)
+	var speed := field.runner_speed if slot==0 else field.base_speeds[slot-1]
+	return brake*clampf(speed/7.45,0.62,1.18)
+
 func update_runners(dt: float) -> void:
 	catcher.show()
 	for i in range(field.positions.size()):
@@ -2007,14 +2017,17 @@ func update_runners(dt: float) -> void:
 			var ball_direction := visible_ball-field.positions[i]
 			if holding and throwing:
 				face_direction = field.throw_target-field.positions[i]
-			elif not source_moving and (chasing or receiving or holding):
+			elif not source_moving:
 				face_direction = ball_direction
 			if Vector2(face_direction.x,face_direction.z).length_squared()>0.0001:
 				model.rotation.y = atan2(face_direction.x,face_direction.z)
 			var action := field.source_actions[i]
 			var age: float = field.elapsed-field.source_action_times[i]
 			var intercept_gap: float = field.positions[i].distance_to(field.predicted) if chasing else INF
-			var lift := model.pose_source_fielder(field.elapsed,source_moving,clampf(field.move_speeds[i]/maxf(0.1,field.defender_speeds[i]),0.0,1.3),{"action":action,"age":age,"chasing":chasing,"holding":holding,"throwing":throwing,"receiving":receiving,"distance":Vector2(ball_direction.x,ball_direction.z).length(),"ball_height":visible_ball.y,"intercept_gap":intercept_gap,"airborne":not sim.landed and not sim.bounced_wall and sim.launch_angle>=8.0,"release":clampf(field.throw_time/maxf(0.07,field.throw_release),0.0,1.0),"receive_ready":clampf(1.0-(field.throw_release+field.throw_duration-field.throw_time)*2.5,0.0,1.0),"pickup_style":field.source_pickup_styles[i],"throw_style":field.source_throw_style})
+			var lift := model.pose_source_fielder(visual_clock,source_moving,clampf(field.move_speeds[i]/6.65,0.35,1.27),{"action":action,"age":age,"chasing":chasing,"holding":holding,"throwing":throwing,"receiving":receiving,"distance":Vector2(ball_direction.x,ball_direction.z).length(),"ball_height":visible_ball.y,"intercept_gap":intercept_gap,"airborne":not sim.landed and not sim.bounced_wall and sim.launch_angle>=8.0,"release":clampf(field.throw_time/maxf(0.07,field.throw_release),0.0,1.0),"receive_ready":clampf(1.0-(field.throw_release+field.throw_duration-field.throw_time)*2.5,0.0,1.0),"pickup_style":field.source_pickup_styles[i],"throw_style":field.source_throw_style})
+			if not field.possession and not throwing and field.outcome.is_empty():
+				model.head.rotation.y = clampf(wrapf(atan2(ball_direction.x,ball_direction.z)-model.rotation.y,-PI,PI),-0.95,0.95)
+				model.head.rotation.x = -clampf(atan2(visible_ball.y-1.2,maxf(1.0,Vector2(ball_direction.x,ball_direction.z).length())),-0.18,0.72)
 			model.position = target+Vector3.UP*lift
 			continue
 		if i==field.catch_actor and field.catch_action in ["jump","dive","wall","robbery","stop"] and not field.possession:
@@ -2061,13 +2074,13 @@ func update_runners(dt: float) -> void:
 		heading = -heading
 	runner_model.rotation.y = atan2(heading.x,heading.z)
 	# Keep a single visible representation of the batter while he leaves the box.
-	var running_batter := field.runner_progress*27.44>=1.0 and not field.tag_attempt
+	var running_batter := (field.elapsed>=0.15 if field.use_source_live_motion() else field.runner_progress*27.44>=1.0) and not field.tag_attempt
 	runner_model.visible = running_batter and not field.source_retired_batter
 	batter_model.visible = not running_batter and not field.source_retired_batter
 	var slide := field.possession and leg>=1 and u>0.90 and not field.returning
 	if field.use_source_live_motion():
 		var runner := runner_model as Athlete
-		var lift := runner.pose_source_runner(field.elapsed,field.source_runner_running[0],field.elapsed-field.source_slide_times[0],false,0.0)
+		var lift := runner.pose_source_runner(visual_clock,field.source_runner_running[0],field.elapsed-field.source_slide_times[0],false,0.0,runner_visual_pace(0))
 		runner.position.y += lift
 	elif slide:
 		(runner_model as Athlete).pose(slide_pose(runner_model as Athlete),smoothstep(0.90,1.0,u))
@@ -2110,7 +2123,7 @@ func update_runners(dt: float) -> void:
 				var reading := not sim.landed and not field.possession and field.contact_catchable and field.outs_before<2
 				var to_ball := sim.position-target
 				var gaze := wrapf(atan2(to_ball.x,to_ball.z)-actor.rotation.y,-PI,PI)
-				var lift := actor.pose_source_runner(field.elapsed,field.source_runner_running[i+1],field.elapsed-field.source_slide_times[i+1],reading,gaze)
+				var lift := actor.pose_source_runner(visual_clock,field.source_runner_running[i+1],field.elapsed-field.source_slide_times[i+1],reading,gaze,runner_visual_pace(i+1))
 				actor.position = target+Vector3.UP*lift
 			else:
 				if delta_pos.length_squared()>0.001:
@@ -2329,6 +2342,9 @@ func _physics_process(delta: float) -> void:
 			flash("TAG UP  /  本塁へ",true)
 		elif field.relay_stage!=old_relay:
 			flash("DOUBLE PLAY  /  一塁へ",false)
+		while source_sound_cursor<field.source_sound_events.size():
+			audio.cue_live(str(field.source_sound_events[source_sound_cursor]["kind"]))
+			source_sound_cursor += 1
 		update_runners(play_delta)
 		if had_possession!=field.possession or field.manual_running:
 			refresh_tactics()
@@ -2352,7 +2368,7 @@ func _physics_process(delta: float) -> void:
 		var context := {"landing":field.source_landing if contact_has_source_landing() else Vector3.INF,"runner":focus_runner,"selected":selected,"returning":field.possession,"bag":-1 if field.source_cutoff else field.selected_throw,"max_travel":field.source_depth,"forward_speed":0.0 if field.possession else sim.velocity.z}
 		follow_camera(p,delta,stadium.map_point(field.throw_target) if throwing else Vector3.INF,context)
 		if not outcome.is_empty():
-			if outcome in ["OUT","DOUBLE_PLAY","FORCE_OUT","TAG_DOUBLE","SF"]:
+			if outcome in ["OUT","DOUBLE_PLAY","FORCE_OUT","TAG_DOUBLE","SF"] and field.source_sound_events.is_empty():
 				audio.cue("mitt")
 			if offer_field_request(outcome):
 				return
