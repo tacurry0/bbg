@@ -39,3 +39,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-02 source logos and home venue lookup
 #47603242333 UI quick passed including generated catalog, navigation, match panels and capture/pair artifact. Copy original 34 club logo files from pinned Web assets, hash each, store native resource path; reject missing/unsafe paths. Use actual logo TextureRect on read-only imported cards with text fallback, map home park ID to exact existing native index and show venue name in tooltip (unknown explicitly unmapped). UI quick asserts logo node and mapping metadata; full and inventory generators include assets. No live roster or kit changes. CI pending.
+
+## 6-02 Web uniform presets
+#47603548860 roster/logo and #47603548906 UI quick both passed. Add pinned uniform-editor.js to inventory execution and source hashes; export exact default home/away kits for 34 base clubs (68 presets), validate eleven colors, five pattern types and wordmark/font/number metadata. Native adapter converts color strings to Color, retains raw metadata, maps capMark to mark and supplies short for existing JerseyArt/Athlete interface. Native test generates all 68 jersey and pants textures and checks dimensions and source shirt/capMark; does not prove rendered visual equivalence or connect live matches. Existing legacy kits and saves unchanged. CI pending.

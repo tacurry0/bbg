@@ -7,7 +7,7 @@ const [dist,aliasPath,out]=process.argv.slice(2);
 const storage=new Map();
 const ctx=vm.createContext({console,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)}});
 ctx.window=ctx;ctx.globalThis=ctx;
-const scripts=['ratings-data.js','pitching-expansion-2026.js','batting-expansion-2026.js','players.js','pro-parks.js','stadium-editor.js','pennant.js','apbc-data.js','npb-data.js','npb-rosters.js','kbo-data.js','kbo-rosters.js','opening-lineups-2026.js','custom-teams.js','matchup-data.js','dream-teams.js'];
+const scripts=['ratings-data.js','pitching-expansion-2026.js','batting-expansion-2026.js','players.js','pro-parks.js','stadium-editor.js','uniform-editor.js','pennant.js','apbc-data.js','npb-data.js','npb-rosters.js','kbo-data.js','kbo-rosters.js','opening-lineups-2026.js','custom-teams.js','matchup-data.js','dream-teams.js'];
 const hashes={};
 for(const file of scripts){const source=fs.readFileSync(path.join(dist,file),'utf8');hashes[file]=crypto.createHash('sha256').update(source).digest('hex');vm.runInContext(source,ctx,{filename:file,timeout:30000});}
 const registry=ctx.NightTeams;
@@ -38,6 +38,17 @@ for(const [league,list] of Object.entries(groups)){
   for(const id of c.startingOrder||[])if(!roleIds.b.has(id))issues.push({kind:'unknown_lineup_id',club:c.id,id});
   if(c.startingPitcherId&&!roleIds.p.has(c.startingPitcherId))issues.push({kind:'unknown_starter_id',club:c.id,id:c.startingPitcherId});
   const {batters,pitchers,reserveBatters,reservePitchers,...meta}=c;
+  if(['cpbl','npb','kbo','apbc'].includes(league)){
+   assert.ok(ctx.NightUniforms.hasPreset(c.id),'missing uniform preset '+c.id);
+   meta.uniforms={};
+   for(const side of ['home','away']){
+    const kit=ctx.NightUniforms.defaultKit(c,side);
+    for(const key of ctx.NightUniforms.COLORS)assert.ok(/^#[0-9a-f]{6}$/i.test(kit[key]),c.id+'/'+side+'/'+key);
+    assert.ok(ctx.NightUniforms.PATTERNS.includes(kit.pattern),c.id+'/'+side+'/pattern');
+    assert.ok(['block','script'].includes(kit.font)&&typeof kit.wordmark==='string'&&typeof kit.capMark==='string'&&typeof kit.frontNumber==='boolean',c.id+'/'+side+'/art');
+    meta.uniforms[side]=kit;
+   }
+  }
   clubs.push({league,meta,players});
  }
  summary[league]=totals;

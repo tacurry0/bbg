@@ -48,3 +48,23 @@ static func player_at(catalog: Dictionary,slot: int,role: String,index: int) -> 
 	if index<0 or index>=list.size():
 		return {}
 	return list[index]
+
+## Convert the pinned Web kit without modifying the stored source values.
+const KIT_COLORS := ["shirt","pants","cap","visor","helmet","trim","letters","outline","number","stripe","socks"]
+const KIT_PATTERNS := ["plain","pinstripe","contrast","panel","chevron"]
+
+static func uniform_kit(club: Dictionary,home: bool) -> Dictionary:
+	var meta: Dictionary = club.get("meta",{})
+	var uniforms: Dictionary = meta.get("uniforms",{})
+	var raw: Dictionary = uniforms.get("home" if home else "away",{})
+	if raw.is_empty() or raw.get("pattern") not in KIT_PATTERNS:
+		return {}
+	var kit := raw.duplicate(true)
+	for key in KIT_COLORS:
+		var value: Variant = raw.get(key)
+		if not value is String or not Color.html_is_valid(value):
+			return {}
+		kit[key] = Color(value)
+	kit["short"] = str(meta.get("short","TEAM"))
+	kit["mark"] = str(raw.get("capMark",""))
+	return kit

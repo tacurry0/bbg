@@ -1,6 +1,7 @@
 extends SceneTree
 const Catalog = preload("res://engine/imported_roster_catalog.gd")
 const Legacy = preload("res://engine/rosters.gd")
+const JerseyArt = preload("res://visual/jersey_art.gd")
 var failures := 0
 
 func check(ok: bool,label: String) -> void:
@@ -37,6 +38,8 @@ func _initialize() -> void:
 	check(Catalog.clubs_for(catalog,"").size()==34,"all clubs")
 	var counts := {"cpbl":6,"npb":14,"kbo":10,"apbc":4}
 	var total := 0
+	var kits := 0
+	var patterns: Dictionary = {}
 	for league in counts:
 		var clubs := Catalog.clubs_for(catalog,league)
 		check(clubs.size()==counts[league],"league count "+league)
@@ -45,9 +48,26 @@ func _initialize() -> void:
 			check(not str(meta["name"]).is_empty(),"club name")
 			check(meta["park_id"] is String and not str(meta["park_id"]).is_empty(),"park mapping "+str(club["id"]))
 			check(meta["primary"] is String and meta["accent"] is String,"kit colors "+str(club["id"]))
+			for home in [true,false]:
+				var kit := Catalog.uniform_kit(club,home)
+				check(not kit.is_empty(),"uniform "+str(club["id"]))
+				if not kit.is_empty():
+					kits+=1
+					patterns[kit["pattern"]]=true
+					for key in Catalog.KIT_COLORS:
+						check(kit[key] is Color,"native kit color "+key)
+					var side := "home" if home else "away"
+					var source: Dictionary = club["meta"]["uniforms"][side]
+					check(kit["shirt"]==Color(source["shirt"]) and kit["mark"]==source["capMark"],"source shirt/cap mark")
+					var texture := JerseyArt.texture(kit,18)
+					check(texture!=null and texture.get_size()==Vector2(512,256),"native jersey raster")
+					var pants := JerseyArt.pants_texture(kit)
+					check(pants!=null and pants.get_size()==Vector2(128,32),"native pants raster")
 			for role in ["b","p","rb","rp"]:
 				total+=club["roles"][role].size()
 	check(total==1725,"membership count")
+	check(kits==68 and patterns.size()==5,"68 uniform presets / five patterns")
+	check(Catalog.uniform_kit({},true).is_empty(),"missing uniform safe fallback")
 	var matched := 0
 	for slot in range(6):
 		for pitching in [false,true]:
