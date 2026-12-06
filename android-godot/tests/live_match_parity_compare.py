@@ -6,11 +6,14 @@ import sys
 def read(path):
     rows = {}
     ends = []
+    parks = []
     for line in open(path, encoding="utf-8"):
         if line.startswith("LIVE_MATCH "):
             row = json.loads(line.split(" ", 1)[1])
             assert row["id"] not in rows, (path, row["id"])
             rows[row["id"]] = row
+        elif line.startswith("LIVE_MATCH_PARK "):
+            parks.append(json.loads(line.split(" ", 1)[1]))
         elif line.startswith("LIVE_MATCH_END "):
             ends.append(json.loads(line.split(" ", 1)[1]))
     assert len(ends) == 1 and ends[0]["finished"] and ends[0]["pitches"] == len(rows), (path, ends, len(rows))
@@ -25,7 +28,8 @@ def read(path):
             assert math.isfinite(sample["t"])
             assert all(math.isfinite(v) for v in sample["ball"]), row["id"]
             assert len(sample["fielders"]) == 9 and all(len(p)==3 and all(math.isfinite(v) for v in p) for p in sample["fielders"]), row["id"]
-    return rows, ends[0]
+    assert len(parks)==1, (path,parks)
+    return rows, ends[0], parks[0]
 
 def canonical_event(value, after):
     value = str(value).lower()
@@ -36,8 +40,11 @@ def canonical_event(value, after):
     return {"flyout":"out","groundout":"out","buntout":"out","forceout":"force_out","doubleplay":"double_play","sacrifice":"sac","sacrificefly":"sf"}.get(value,value)
 
 def main(native_path, web_path):
-    native, ne = read(native_path)
-    web, we = read(web_path)
+    native, ne, npk = read(native_path)
+    web, we, wpk = read(web_path)
+    for k in ("id","surface","roll","bounce","field_skill","rating"):
+        assert npk[k]==wpk[k], (k,npk,wpk)
+    print("LIVE_MATCH_CONDITIONS "+json.dumps({"native":npk,"web":wpk}))
     common = sorted(native.keys() & web.keys(), key=lambda x: tuple(map(int,x.split(":"))))
     assert common and all(native[k]["input"] == web[k]["input"] for k in common)
     diffs = []

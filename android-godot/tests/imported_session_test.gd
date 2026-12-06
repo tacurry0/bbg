@@ -99,9 +99,29 @@ func run() -> void:
 	check(Save.load_match().snapshot()==before,"legacy unchanged after live result")
 	var checkpoint := ImportedSave.load_current()
 	check(checkpoint!=null and checkpoint.pitches==state.pitches and checkpoint.clubs==state.clubs,"imported checkpoint round trip")
+	# Exercise the current result lock and real bullpen selection, not the
+	# obsolete one-click relief behavior.
 	scene.user_side = 1-state.half
+	scene.set_auto_defense(false)
+	check(state.can_relieve(scene.user_side),"relief eligible at plate appearance boundary")
+	if scene.result_wait_left>0.0:
+		scene.change_pitcher()
+		check(state.pitcher_slots[scene.user_side]==0 and not scene.clubhouse.visible,"relief locked during result")
+	for frame in range(240):
+		if scene.result_wait_left<=0.0:
+			break
+		scene._physics_process(Sim.DT)
+	check(scene.tactics_idle(),"relief unlocks at result boundary")
 	scene.change_pitcher()
-	check(state.pitcher_slots[scene.user_side]==1,"live relief")
+	check(scene.clubhouse.visible and scene.clubhouse.mode=="PITCHERS","live relief candidate panel")
+	var choice := scene.clubhouse.find_child("ReliefChoice_1",true,false) as Button
+	check(choice!=null and not choice.disabled,"first unused relief pitcher selectable")
+	if choice!=null:
+		choice.pressed.emit()
+	check(state.pitcher_slots[scene.user_side]==1 and not scene.clubhouse.visible,"live relief committed")
+	var relief_checkpoint := ImportedSave.load_current()
+	check(relief_checkpoint!=null and relief_checkpoint.pitcher_slots==state.pitcher_slots,"live relief persisted")
+	check(Save.load_match().snapshot()==before,"legacy unchanged after relief")
 	# Complete through the actual match result handler, without forcing finished.
 	# Deterministic adjudicated outcomes supplement the earlier live physics hit.
 	var completed_pitches := state.pitches

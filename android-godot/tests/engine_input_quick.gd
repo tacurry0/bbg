@@ -231,6 +231,17 @@ func run() -> void:
 	check(legs.source_tag_ready(0,3),"tag checks physical runner distance between bases")
 	legs.retire_source_runner(0,"tag",1)
 	check(legs.source_retired_batter and legs.source_result_for(legs.out_timeline)=="DOUBLE" and str(legs.out_timeline[0]["kind"])=="tag","tag after reaching second preserves double")
+	var held = preload("res://engine/field_play.gd").new()
+	held.reset()
+	held.configure_tactics(0,[0,-1,-1],[7.32,7.32,7.32],false,-1,0)
+	held.runner_progress = 0.5
+	held.base_progress[0] = 1.994
+	held.possession = true
+	held.holder = 3
+	held.source_bag = 1
+	held.positions[3] = Vector3(0,0,38.8)
+	held.move_source_runners(leg_ball,Sim.DT)
+	check(held.source_retired_mask==1 and held.base_progress[0]<2.0 and held.source_touched[1]==1,"held force bag retires runner before touch")
 	for i in range(40):
 		game._physics_process(Sim.DT)
 	var ball_position: Vector3 = game.sim.position

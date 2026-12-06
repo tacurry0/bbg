@@ -23,6 +23,7 @@ var runner_speed: float = RUN_SPEED
 var defender_speeds: Array[float] = [6.75705,6.75705,6.75705,6.75705,6.75705,6.88335,6.88335,6.88335,6.75705]
 var defender_arms: Array[float] = [29.8,29.8,29.8,29.8,29.8,29.8,29.8,29.8,29.8]
 var defender_skill: Array[float] = [65,65,65,65,65,65,65,65,65]
+var source_catch_ratings: Array[float] = [65,65,65,65,65,65,65,65,65]
 var throwing_error_actor := -1
 var recovery_active := false
 var recovery_count := 0
@@ -245,6 +246,7 @@ func configure(runner: float, profiles: Array[Dictionary]) -> void:
 		source_arm_ratings[i] = float(profile.get("arm",65))
 		defender_arms[i] = source_fielder_arm(source_arm_ratings[i])
 		defender_conditions[i] = clampf(float(profile.get("gameCondition",profile.get("condition",0))),-2.0,2.0)
+		source_catch_ratings[i] = clampf(float(profile.get("catch",profile.get("catching",defender_skill[i])))+defender_conditions[i]*2.0,20.0,99.0)
 		defender_reach[i] = 0.79+defender_skill[i]*0.008
 
 func configure_tactics(shift: int, bases: Array[int], speeds: Array[float], manual: bool, choice: int, outs: int = 2, tag: int = 0) -> void:
@@ -905,7 +907,7 @@ func try_robbery(ball: BallSim) -> bool:
 	return false
 
 func catch_reach(index: int) -> float:
-	return 0.58+defender_skill[index]*0.006
+	return 0.58+(source_catch_ratings[index] if source_live_rules else defender_skill[index])*0.006
 
 func chase_speed(index: int,p: Vector3) -> float:
 	var start := source_starts[index] if not source_starts.is_empty() else STARTS[index]
@@ -1500,6 +1502,15 @@ func move_source_runners(ball: BallSim,dt: float) -> void:
 				next = minf(next,maxf(previous,op-0.10))
 			elif delta<0.0 and op<previous-0.001:
 				next = maxf(next,minf(previous,op+0.10))
+		if possession and throw_duration<=0.0 and source_bag==command-1 and source_force_active(slot) and source_bag==slot and delta>0.0 and next>=float(command)-0.005 and on_bag(positions[holder].distance_to(Tactics.BASES[source_bag])):
+			if slot==0:
+				runner_progress = minf(next,float(command)-0.005)
+			else:
+				base_progress[slot-1] = minf(next,float(command)-0.005)
+			retire_source_runner(slot,"force",source_bag)
+			if not outcome.is_empty():
+				return
+			continue
 		if slot==0:
 			runner_progress = next
 			returning = delta<0.0 and absf(next-float(command))>0.00001
@@ -1575,6 +1586,8 @@ func update(ball: BallSim, dt: float, integrate_ball: bool = false) -> String:
 	var hold_for_catch: bool = in_flight and outs_before<2 and ball.launch_angle>=8.0 and contact_catchable
 	if live_source:
 		move_source_runners(ball,dt)
+		if not outcome.is_empty():
+			return outcome
 	else:
 		# Source runner clock starts on contact, including the first physics step.
 		# Integrate actual progress rather than assuming that the runner never
@@ -1671,6 +1684,7 @@ func update(ball: BallSim, dt: float, integrate_ball: bool = false) -> String:
 						move_fielder(holder,dest,defender_speeds[holder],dt)
 						throw_pos = positions[holder]+Vector3.UP*2.0
 						if receiver_on_bag(holder,dest):
+							source_bag = bag
 							retire_source_force(bag)
 						carried = true
 						break
@@ -1686,7 +1700,9 @@ func update(ball: BallSim, dt: float, integrate_ball: bool = false) -> String:
 			if receiver>=0 and chase_slot<0:
 				move_fielder(receiver,throw_target,defender_speeds[receiver],dt)
 			advance_relay_cover(dt)
-		var u := clampf((throw_time-throw_release)/maxf(throw_duration,0.01),0.0,1.0)
+		var u := clampf((throw_time-throw_release)/maxf(throw_duration,0.001 if source_auto_throw else 0.01),0.0,1.0)
+		if source_auto_throw and throw_time>=throw_release+throw_duration-0.00000001:
+			u = 1.0
 		if source_auto_throw:
 			throw_pos = source_return_position(throw_origin,throw_target,u,source_arm_ratings[holder])
 		else:

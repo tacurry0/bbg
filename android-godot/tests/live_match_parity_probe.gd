@@ -85,7 +85,7 @@ func run() -> void:
 		game.stadium.park_data = {"id":"tokyo-dome","theme":"dome","indoor":true}
 	game.reset_field()
 	require(Sim.Park.surface(game.sim.park_data,Vector3.ZERO).is_equal_approx(Vector2(1.13,1.10)),"Tokyo Dome diagnostic uses Web artificial turf")
-	print("LIVE_MATCH_PARK "+JSON.stringify({"id":"tokyo-dome","surface":Sim.Park.surface(game.sim.park_data,Vector3.ZERO),"fallback_geometry":not game.stadium.using_web_geometry}))
+	print("LIVE_MATCH_PARK "+JSON.stringify({"id":"tokyo-dome","surface":"artificial","roll":1.13,"bounce":1.10,"fallback_geometry":not game.stadium.using_web_geometry,"field_skill":0.0,"rating":65}))
 	game.refresh()
 	var sequence := 0
 	var half_index := 0
@@ -113,6 +113,10 @@ func run() -> void:
 		var id := "%d:%d:%d" % [game.state.inning,game.state.half,half_index]
 		var prior_pitches := game.state.pitches
 		game.start()
+		# The source fixture has no CPU level. Match its reaction clock,
+		# without changing production difficulty or the saved ID.
+		game.field.source_field_skill = 0.0
+		require(absf(game.field.reaction_time(0)-0.265)<0.000001 and absf(game.field.reaction_time(6)-0.625)<0.000001,"neutral Web reaction conditions "+id)
 		require(game.pending and game.pitch_pending,"live fixture did not start "+id)
 		if failed:
 			break

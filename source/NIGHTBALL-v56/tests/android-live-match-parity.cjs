@@ -19,7 +19,7 @@ try{
  Object.defineProperty(g,'resultCutsEnabled',{value:false});
  g.conditionFor=()=>0;
  g.half='top';g.inning=1;g.battingAssist=false;g.batStylePause=true;
- assert.equal(g.park.theme,'dome');console.log('LIVE_MATCH_PARK '+JSON.stringify({id:g.park.id,theme:g.park.theme,surface:'artificial'}));
+ assert.equal(g.park.theme,'dome');assert.equal(g.cpuLevel,null);console.log('LIVE_MATCH_PARK '+JSON.stringify({id:g.park.id,theme:g.park.theme,surface:'artificial',roll:1.13,bounce:1.10,field_skill:0,rating:65}));
  let sequence=0,halfIndex=0,previousHalf='',contacts=0,withRunners=0,finished=false;
  const dt=1000/120;
  function inputFor(i){
@@ -52,6 +52,7 @@ try{
    if(g.field&&g.phase==='field'){
     contacts++;if(before.bases.some(Boolean))withRunners++;
     const ball=g.field.ball;
+     assert(Math.abs(g.field.fielders[0].reaction-.265)<1e-9&&Math.abs(g.field.fielders[7].reaction-.625)<1e-9,id+' neutral field reaction');
     hit={kmh:g.hit.exitKmh,launch:g.hit.launchAngle,spray:g.hit.sprayAngle,back:g.hit.spinBack,side:g.hit.spinSide};
      const vz=ball.vz/(ball.flightLift??1);hit.raw={kmh:Math.hypot(ball.vx,ball.vy,vz)*3.6,launch:Math.atan2(vz,Math.hypot(ball.vx,ball.vy))*180/Math.PI,spray:Math.atan2(ball.vx,ball.vy)*180/Math.PI};
     samples.push(fieldSample());
