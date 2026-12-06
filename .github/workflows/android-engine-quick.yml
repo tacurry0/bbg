@@ -15,6 +15,7 @@ on:
       - android-godot/ui/field_overlay.gd
       - android-godot/tests/scene_smoke_test.gd
       - android-godot/tests/engine_input_quick.gd
+      - android-godot/tests/match_state_test.gd
       - android-godot/tests/physics_parity_probe.gd
       - source/NIGHTBALL-v56/tests/android-physics-parity.cjs
       - source/NIGHTBALL-v56/tests/android-pointer-parity.cjs

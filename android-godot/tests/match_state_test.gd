@@ -20,6 +20,16 @@ func outs(s: MatchState) -> void:
 		s.apply("OUT")
 
 func _initialize() -> void:
+	var legacy_seed_state := MatchState.new()
+	var old_seed_snapshot := legacy_seed_state.snapshot()
+	old_seed_snapshot.erase("condition_seed")
+	check(legacy_seed_state.restore(old_seed_snapshot),"legacy save without condition seed")
+	check(legacy_seed_state.condition_seed_for(0).is_empty() and legacy_seed_state.condition_seed_for(1).is_empty(),"legacy sides remain neutral")
+	var forged_seed_snapshot := legacy_seed_state.snapshot()
+	forged_seed_snapshot["condition_seed"] = "fixture/legacy"
+	check(not MatchState.new().restore(forged_seed_snapshot),"legacy-only seeded snapshot rejected")
+	check(MatchState.valid_condition_seed("fixture/2026/001"),"valid fixture identity")
+	check(not MatchState.valid_condition_seed(" leading") and not MatchState.valid_condition_seed("a\nb") and not MatchState.valid_condition_seed("x".repeat(257)),"invalid fixture identity rejected")
 	var s := MatchState.new(9)
 	s.apply("FOUL")
 	s.apply("FOUL")

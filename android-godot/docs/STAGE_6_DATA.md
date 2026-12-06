@@ -138,3 +138,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 fixture condition seed foundation
 #47629929186 and #47629929071 PASS. Add optional bounded fixture seed to imported configuration and menu session factory, restore with neutral default for old saves, reject seeded legacy-only snapshots, suppress random seed per side when existing season form modifiers exist. Forward seed to batter, pitcher and field profiles in live match. Test seeded snapshot roundtrip, legacy defaults, invalid seed and season overlap. No official fixture scheduler caller yet; ordinary exhibition stays unseeded. CI pending, formal 6-03 remains open.
+
+## 6-03 integration gate
+#47630484174 roster/seed and #47630484222 UI/Web comparison PASS. Engine quick #47630484194 skipped by workflow selector. Add explicit old legacy snapshot/forged seed/invalid seed coverage to match_state_test; include that test in engine workflow path triggers and run engine-only gate. Ordinary exhibition stays neutral. Actual imported fixture/career scheduler does not belong to 6-03: PORTING_PLAN 8-02 and 8-04 own that integration. Carry explicit requirements to pass stable fixture/career seed to make_imported_session, verify actual schedule/resume and avoid duplicate existing form. No completion until engine gate succeeds. No new gameplay or save changes in this commit.
