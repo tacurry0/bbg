@@ -205,7 +205,29 @@ func _initialize() -> void:
 	for i in range(1100):
 		if not field.update(ball,BallSim.DT).is_empty():
 			break
+	print("RELAY_REGRESSION outcome=",field.outcome," stage=",field.relay_stage," elapsed=",field.elapsed," arrival=",field.arrival," release=",field.throw_release," flight=",field.throw_duration," receiver=",field.receiver," batter=",field.runner_progress," runner1=",field.base_progress[0])
 	check(field.outcome=="DOUBLE_PLAY" and field.relay_stage==1 and field.throw_target==FieldPlay.FIRST,"two real throws complete second-to-first relay")
+	# Same source hold equation, both an early cover and a late cover.
+	check(is_equal_approx(FieldPlay.source_cover_release(0.1,0.5,0.23,1.2),0.23),"ready cover adds no release delay")
+	check(is_equal_approx(FieldPlay.source_cover_release(1.0,0.3,0.23,1.2),0.79),"cover delay occurs before release")
+	check(is_equal_approx(FieldPlay.source_cover_release(8.0,0.3,0.23,1.2),1.43),"infield release delay is bounded")
+	field.reset()
+	field.configure_tactics(0,[0,-1,-1],[7.3,7.3,7.3],false,1,0)
+	# Force an unreachable cover. The ball must arrive and resolve even
+	# though no fielder can touch the bag: no artificial post-flight delay.
+	for actor in FieldPlay.COVER[1]:
+		field.positions[actor] = Vector3(80,0,80)
+	field.selected_throw = 1
+	field.possession = true
+	field.positions[1] = Vector3(-23,0,24)
+	field.begin_throw(Vector3(0,0,38.8),1)
+	check(not field.self_cover and field.throw_release<=FieldPlay.BASE_THROW_RELEASE+1.20+0.000001,"late cover uses bounded throw, not a frozen arrival")
+	var expected_arrival := field.throw_release+field.throw_duration
+	for i in range(1100):
+		if not field.update(ball,BallSim.DT).is_empty():
+			break
+	check(field.outcome=="FC_SAFE" and absf(field.arrival-expected_arrival)<=BallSim.DT+0.000001,"unreachable cover resolves safe at physical arrival")
+	check(not field.receiver_on_bag(field.receiver,field.throw_target),"late cover never records a phantom force")
 	field.reset()
 	field.configure_tactics(0,[-1,-1,0],[7.3,7.3,7.3],false,-1,0,0)
 	ball.phase = "hit"

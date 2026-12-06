@@ -38,6 +38,10 @@ var possession: bool = false
 var holder: int = -1
 var throw_pos := Vector3.ZERO
 var throw_time: float = 0.0
+# Release/gather and actual flight are independent clocks. The source
+# holds the ball BEFORE release, never freezes a throw after arrival.
+const BASE_THROW_RELEASE := 0.23
+var throw_release: float = BASE_THROW_RELEASE
 var throw_duration: float = 0.0
 var throw_origin := Vector3.ZERO
 var throw_target := FIRST
@@ -103,6 +107,7 @@ func reset() -> void:
 	possession = false
 	holder = -1
 	throw_time = 0.0
+	throw_release = BASE_THROW_RELEASE
 	throw_duration = 0.0
 	arrival = 0.0
 	outcome = ""
@@ -566,7 +571,7 @@ func cpu_relay_choice(actor: int,from_bag: int) -> int:
 		var cover := pick_receiver(Tactics.BASES[bag],actor)
 		if cover<0:
 			continue
-		var eta := elapsed+maxf(0.23+positions[actor].distance_to(Tactics.BASES[bag])/defender_arms[actor],positions[cover].distance_to(Tactics.BASES[bag])/defender_speeds[cover])
+		var eta := elapsed+planned_throw_time(actor,cover,Tactics.BASES[bag],positions[actor]+Vector3.UP*0.95)
 		var runner_eta := batter_eta(1) if bag==0 else runner_times[bag-1]
 		var margin := runner_eta-eta
 		if margin>best:
@@ -585,7 +590,7 @@ func cpu_force_choice() -> int:
 		var cover := pick_receiver(Tactics.BASES[bag],holder)
 		if cover<0:
 			continue
-		var eta := elapsed+maxf(0.23+throw_origin.distance_to(Tactics.BASES[bag])/defender_arms[holder],positions[cover].distance_to(Tactics.BASES[bag])/defender_speeds[cover])
+		var eta := elapsed+planned_throw_time(holder,cover,Tactics.BASES[bag],throw_origin)
 		var runner_eta := batter_eta(1) if bag==0 else runner_times[bag-1]
 		var margin := runner_eta-eta
 		var score := margin+(0.24 if bag==3 else 0.08*float(bag))
@@ -601,9 +606,41 @@ func relay_candidate() -> bool:
 	var cover := pick_receiver(second,target)
 	if cover<0:
 		return false
-	var eta := maxf(0.23+throw_origin.distance_to(second)/defender_arms[target],positions[cover].distance_to(second)/defender_speeds[cover])
-	var relay_eta := 0.23+second.distance_to(FIRST)/defender_arms[cover]
-	return elapsed+eta+0.05<runner_times[0] and elapsed+eta+relay_eta+0.08<batter_eta(1)
+	var eta := planned_throw_time(target,cover,second,throw_origin)
+	var first_cover := pick_receiver(FIRST,cover)
+	if first_cover<0:
+		return false
+	var relay_eta := planned_throw_time(cover,first_cover,FIRST,second+Vector3.UP*0.95)
+	return eta+0.05<(2.0-base_progress[0])*BASE_PATH/base_speeds[0] and eta+relay_eta+0.08<(1.0-runner_progress)*BASE_PATH/runner_speed
+
+# Web v323 coverThrow: let the receiver move during the release and flight.
+# Ground distance is used for the cover estimate, not the visible throw arc.
+func cover_eta(index: int,destination: Vector3) -> float:
+	if index<0 or index>=positions.size():
+		return INF
+	var ground := Vector3(destination.x,0.0,destination.z)
+	var t := positions[index].distance_to(ground)/maxf(0.1,defender_speeds[index])
+	return t+minf(0.10,t*0.16)
+
+static func source_cover_release(cover_time: float,flight: float,release: float,extra_hold: float) -> float:
+	return release+clampf(cover_time+0.09-release-flight,0.0,extra_hold)
+
+func throw_release_for(actor: int,cover: int,destination: Vector3,flight: float) -> float:
+	# Preserve the legacy base release for ordinary native throws; migrate
+	# the source's bounded receiver-dependent hold. Special tag and
+	# stationary physics probes retain their explicit flight calculations.
+	var bag := Tactics.BASES.find(Vector3(destination.x,0.0,destination.z))
+	if cover<0 or bag<0:
+		return BASE_THROW_RELEASE
+	var deep := is_outfielder(actor) or Vector2(positions[actor].x,positions[actor].z).length()>54.0
+	return source_cover_release(cover_eta(cover,destination),flight,BASE_THROW_RELEASE,0.48 if deep else 1.20)
+
+func planned_throw_time(actor: int,cover: int,destination: Vector3,origin: Vector3) -> float:
+	var flight := maxf(0.12,origin.distance_to(destination)/defender_arms[actor])
+	return throw_release_for(actor,cover,destination,flight)+flight
+
+func prepare_throw_release() -> void:
+	throw_release = BASE_THROW_RELEASE if self_cover else throw_release_for(holder,receiver,throw_target,throw_duration)
 
 func setup_cover() -> void:
 	# A fielder near the bag can carry the ball there instead of waiting for a throw receiver.
@@ -626,6 +663,7 @@ func begin_throw(destination: Vector3, actor: int, speed_scale: float = 1.0) -> 
 	throw_time = 0.0
 	throw_duration = maxf(0.12,throw_origin.distance_to(destination)/(defender_arms[holder]*speed_scale))
 	setup_cover()
+	prepare_throw_release()
 
 func try_tag_up(ball: BallSim) -> bool:
 	if tag_mode==2 or outs_before>=2 or occupied[2]<0 or not is_outfielder(target) or ball.position.z<48.0:
@@ -804,7 +842,7 @@ var predict_timer: float = 0.0
 func cpu_return_targets() -> void:
 	if cpu_runner_level<3 or manual_running or not possession or tag_attempt:
 		return
-	var eta := maxf(0.0,0.23+throw_duration-throw_time)
+	var eta := maxf(0.0,throw_release+throw_duration-throw_time)
 	for i in range(3):
 		if occupied[i]<0 or Tactics.forced(occupied,i+1) or (tag_mask & (1<<i))!=0:
 			continue
@@ -859,7 +897,7 @@ func update(ball: BallSim, dt: float) -> String:
 		throw_time += dt
 		if receiver>=0 and chase_slot<0:
 			positions[receiver] = positions[receiver].move_toward(throw_target,defender_speeds[receiver]*dt)
-		var u := clampf((throw_time-0.23)/maxf(throw_duration,0.01),0.0,1.0)
+		var u := clampf((throw_time-throw_release)/maxf(throw_duration,0.01),0.0,1.0)
 		throw_pos = positions[holder]+Vector3.UP*0.95 if self_cover else throw_origin.lerp(throw_target+Vector3.UP*0.9,u)+Vector3.UP*sin(u*PI)*1.2
 		var covered := receiver_on_bag(receiver,throw_target)
 		if tag_attempt:
@@ -873,13 +911,12 @@ func update(ball: BallSim, dt: float) -> String:
 		if u>=1.0:
 			# A throw arrives at its actual flight boundary. Do not hold it
 			# invisibly for a fielder who has not reached the bag.
-			if self_cover and not covered and receiver>=0 and throw_time<0.23+throw_duration+1.5:
+			if self_cover and not covered and receiver>=0 and throw_time<throw_release+throw_duration+1.5:
 				return ""
 			arrival = elapsed
 			if should_overthrow():
 				begin_overthrow(ball)
 				return ""
-			var first_time := batter_eta(1)
 			var batter_out := covered and runner_progress<1.0-0.000001
 			if directed_relay:
 				if selected_throw==0:
@@ -936,8 +973,8 @@ func update(ball: BallSim, dt: float) -> String:
 				if forced_out and selected_throw==1 and outs_before<2 and receiver>=0:
 					var next_actor := receiver
 					var next_receiver := pick_receiver(FIRST,next_actor)
-					var eta := 0.23+(positions[next_actor]+Vector3.UP*0.95).distance_to(FIRST)/defender_arms[next_actor]
-					if next_receiver>=0 and (queued_throw==0 or arrival+maxf(eta,positions[next_receiver].distance_to(FIRST)/defender_speeds[next_receiver])+0.04<first_time):
+					var remaining := maxf(0.0,1.0-runner_progress)*BASE_PATH/runner_speed
+					if next_receiver>=0 and (queued_throw==0 or planned_throw_time(next_actor,next_receiver,FIRST,positions[next_actor]+Vector3.UP*0.95)+0.04<remaining):
 						queued_throw = -1
 						relay_stage = 1
 						begin_throw(FIRST,next_actor)
@@ -1043,6 +1080,7 @@ func update(ball: BallSim, dt: float) -> String:
 			receiver = pick_receiver(throw_target,holder)
 		throw_duration = maxf(0.12,throw_origin.distance_to(throw_target)/defender_arms[holder])
 		setup_cover()
+		prepare_throw_release()
 	if elapsed >= 18.0 and not possession:
 		var completed := clampi(floori(runner_progress+0.001),1,run_limit) if manual_running else run_limit
 		inside_park = fair and completed==4

@@ -1982,7 +1982,7 @@ func update_runners(dt: float) -> void:
 			if field.self_cover:
 				model.pose("run" if running else "ready",visual_clock)
 			else:
-				var phase := field.throw_time/0.23 if field.throw_time<=0.23 else 1.0+(field.throw_time-0.23)/0.28
+				var phase := field.throw_time/maxf(0.001,field.throw_release) if field.throw_time<=field.throw_release else 1.0+(field.throw_time-field.throw_release)/0.28
 				model.pose("field_throw",minf(2.0,phase))
 		elif i==field.holder:
 			# A catch already resolved by FieldPlay; choose a visible glove pose.
