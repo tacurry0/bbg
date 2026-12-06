@@ -3,6 +3,8 @@ on:
   push:
     branches: [android-godot]
     paths:
+      - 'android-godot/engine/custom_edit_store.gd'
+      - 'android-godot/tests/custom_edit_test.gd'
       - 'android-godot/tools/inventory_web_rosters.mjs'
       - 'android-godot/tools/build_roster_catalog.mjs'
       - 'android-godot/engine/imported_roster_catalog.gd'
@@ -59,6 +61,14 @@ jobs:
           timeout 120 /tmp/godot/Godot_v4.6-stable_linux.x86_64 --headless --path android-godot --script res://tests/imported_roster_catalog_test.gd 2>&1 | tee /tmp/nightball-roster/native-reader.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' /tmp/nightball-roster/native-reader.log; then exit 1; fi
           grep -q 'NIGHTBALL native roster catalog: PASS' /tmp/nightball-roster/native-reader.log
+      - name: Validate isolated custom definitions and sharing
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$(mktemp -d)"
+          timeout 90 /tmp/godot/Godot_v4.6-stable_linux.x86_64 --headless --path android-godot --script res://tests/custom_edit_test.gd 2>&1 | tee /tmp/nightball-roster/custom-edit.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' /tmp/nightball-roster/custom-edit.log; then exit 1; fi
+          grep -q 'NIGHTBALL custom edit: PASS' /tmp/nightball-roster/custom-edit.log
       - name: Verify special park geometry, source art and 3D mesh in Godot
         shell: bash
         run: |
