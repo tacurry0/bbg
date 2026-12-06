@@ -69,6 +69,7 @@ var hit_rate: float = 1.0
 var hit_back_rpm: float = 0.0
 var hit_side_rpm: float = 0.0
 var hit_axis := Vector3.RIGHT
+var source_point_ground := false
 var fair_status: String = "pending"
 var park_data: Dictionary = {}
 var wet_field := false
@@ -116,7 +117,7 @@ func settle_ground_fair() -> void:
 	if fair_status!="pending" or not landed:
 		return
 	# A batted ground ball remains undecided until passing first/third or stopping.
-	if position.z>=19.4 or (Vector2(velocity.x,velocity.z).length()<=0.6 and position.y<=RADIUS+0.025 and velocity.y<=0.0):
+	if position.z>=19.4 or (Vector2(velocity.x,velocity.z).length()<=(0.16 if source_point_ground else 0.6) and position.y<=(0.025 if source_point_ground else RADIUS+0.025) and velocity.y<=0.0):
 		fair_status = "fair" if fair_position(position) else "foul"
 		result = "FAIR BALL" if fair_status=="fair" else "FOUL"
 		if fair_status=="foul":
@@ -163,6 +164,7 @@ func projected_plate() -> Vector3:
 	return pitch_position_at(1.0)
 
 func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed_scale: float = 1.0, base_kmh: float = 0.0, break_scale: float = 1.0, lefty: bool = false, base_ms: float = 900.0, source_delivery: Dictionary = {}) -> void:
+	source_point_ground = false
 	pitch_id = kind.to_lower() if WebPitch.TYPES.has(kind.to_lower()) else "fast"
 	var spec := WebPitch.spec(pitch_id,148.0,82.0,lefty)
 	pitch_kmh = (clampf(base_kmh,50.0,170.0) if base_kmh>0.0 else float(spec["kmh"]))*clampf(speed_scale,0.75,1.10)
@@ -269,6 +271,7 @@ func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_
 	launch_angle = rad_to_deg(elevation)
 	# Web starts batted-ball flight at home plate, height one metre.
 	position = Vector3(0,1,0)
+	source_point_ground = difficulty>=0
 	configure_hit_flight(launch_angle,direction,contact_quality,clampf(normalized.x,-1.0,1.0),timing_offset)
 	phase = "hit"
 	result = "IN PLAY"
@@ -290,6 +293,7 @@ func web_bunt(spray: float) -> bool:
 	exit_kmh = 32.4
 	launch_angle = 1.0
 	position = Vector3(0,1,0)
+	source_point_ground = true
 	configure_hit_flight(launch_angle,direction,contact_quality)
 	phase = "hit"
 	result = "IN PLAY"
@@ -318,6 +322,7 @@ func bunt(aim: Vector2, contact_scale: float = 1.0,timing_limit: float = 1.05) -
 	spin = Vector3(360.0,direction*180.0,0)*TAU/60.0
 	exit_kmh = speed*3.6
 	launch_angle = rad_to_deg(elevation)
+	source_point_ground = false
 	configure_hit_flight(launch_angle,direction,contact_quality)
 	phase = "hit"
 	result = "IN PLAY"
@@ -345,7 +350,9 @@ func step(dt: float = DT) -> void:
 	if phase != "hit":
 		return
 	var before := position
-	var rolling := landed and position.y <= RADIUS + 0.005 and velocity.y <= 0.1
+	var floor_y := 0.0 if source_point_ground else RADIUS
+	var stop_speed := 0.16 if source_point_ground else 0.6
+	var rolling := landed and position.y <= floor_y+(0.0 if source_point_ground else 0.005) and velocity.y <= (0.0 if source_point_ground else 0.1)
 	flight_time += dt
 	var integration_dt := dt
 	if phase=="hit" and not landed:
@@ -365,7 +372,7 @@ func step(dt: float = DT) -> void:
 		var old_speed := horizontal.length()
 		var surface := Park.surface(park_data,position)
 		var next_speed := ground_speed(old_speed,Vector2(position.x,position.z).length(),dt,surface.x*float(park_data.get("roll",1.0)),wet_field)
-		if next_speed<=0.6:
+		if next_speed<=stop_speed:
 			velocity = Vector3.ZERO
 		else:
 			position += Vector3(horizontal.x,0,horizontal.y).normalized()*(old_speed-next_speed)*0.5*dt
@@ -432,14 +439,14 @@ func step(dt: float = DT) -> void:
 		var outward := velocity.dot(radial)
 		if outward>0.0:
 			velocity = (velocity-1.35*outward*radial)*0.78
-	if position.y <= RADIUS and not rolling:
-		position.y = RADIUS
+	if position.y < floor_y+ (0.0 if source_point_ground else 0.0000001) and not rolling:
+		position.y = floor_y
 		var first_bounce := not landed
 		if not landed:
 			distance = horizontal_range
 			landed = true
 			# Beyond the bases the first landing fixes fair/foul immediately.
-			if position.z>=19.4 or horizontal_range>=27.44:
+			if position.z>=19.4 or (not source_point_ground and horizontal_range>=27.44):
 				fair_status = "fair" if in_fair else "foul"
 				result = "FAIR BALL" if in_fair else "FOUL"
 				if not in_fair:
@@ -449,11 +456,11 @@ func step(dt: float = DT) -> void:
 		hit_side_rpm *= 0.55
 		hit_back_rpm *= 0.60
 	if rolling:
-		position.y = RADIUS
+		position.y = floor_y
 	settle_ground_fair()
 	if phase=="done":
 		return
-	if flight_time > 15.0 or (landed and velocity.length() < 0.6):
+	if flight_time > 15.0 or (landed and velocity.length() <= stop_speed):
 		phase = "done"
 		if not landed:
 			distance = horizontal_range
@@ -483,6 +490,6 @@ static func estimate_web_carry(p: Vector3,v: Vector3,breeze: Vector3,lift: float
 # Prediction copy uses the real integrator and never mutates the live ball.
 func flight_copy():
 	var copy = get_script().new()
-	for key in ["position","velocity","spin","wind","phase","result","flight_time","distance","landed","bounced_wall","hit_lift","hit_rate","hit_back_rpm","hit_side_rpm","hit_axis","fair_status","park_data","wet_field","pole_home_run"]:
+	for key in ["position","velocity","spin","wind","phase","result","flight_time","distance","landed","bounced_wall","hit_lift","hit_rate","hit_back_rpm","hit_side_rpm","hit_axis","fair_status","park_data","wet_field","pole_home_run","source_point_ground"]:
 		copy.set(key,get(key))
 	return copy

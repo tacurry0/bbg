@@ -52,6 +52,7 @@ try{
     contacts++;if(before.bases.some(Boolean))withRunners++;
     const ball=g.field.ball;
     hit={kmh:g.hit.exitKmh,launch:g.hit.launchAngle,spray:g.hit.sprayAngle,back:g.hit.spinBack,side:g.hit.spinSide};
+     const vz=ball.vz/(ball.flightLift??1);hit.raw={kmh:Math.hypot(ball.vx,ball.vy,vz)*3.6,launch:Math.atan2(vz,Math.hypot(ball.vx,ball.vy))*180/Math.PI,spray:Math.atan2(ball.vx,ball.vy)*180/Math.PI};
     samples.push(fieldSample());
    }
   }

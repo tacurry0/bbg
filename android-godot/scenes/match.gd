@@ -1165,6 +1165,8 @@ func attempt_swing(target: Vector2, strong: bool, force_bunt: bool = false) -> v
 	if batting():
 		swing_feedback(hit)
 	if hit:
+		if field.source_live_rules:
+			field.start_source_contact(sim)
 		hit_direction = rad_to_deg(atan2(-sim.velocity.x, sim.velocity.z))
 		(batter_model as Athlete).face("happy")
 		active_play = true

@@ -128,6 +128,7 @@ func run() -> void:
 				if game.state.bases.any(func(slot): return slot>=0):
 					with_runners += 1
 				hit = {"kmh":game.sim.exit_kmh,"launch":game.sim.launch_angle,"spray":rad_to_deg(atan2(-game.sim.velocity.x,game.sim.velocity.z)),"back":game.sim.hit_back_rpm,"side":game.sim.hit_side_rpm}
+				hit["raw"] = {"kmh":game.sim.exit_kmh,"launch":game.sim.launch_angle,"spray":rad_to_deg(atan2(-game.sim.velocity.x,game.sim.velocity.z))}
 				samples.append(field_sample())
 		var next_sample := 0.25
 		for frame in range(3600):

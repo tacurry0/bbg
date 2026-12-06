@@ -198,6 +198,13 @@ func run() -> void:
 	check(float(neutral_matchup["contact"])==61.0 and float(neutral_matchup["power"])==63.0,"live neutral players use Web same-hand matchup")
 	var source_arc: Vector3 = game.field.source_return_position(Vector3(0,1.65,10),Vector3(0,0,50),0.5,65.0)
 	check(source_arc.is_equal_approx(Vector3(0,4.45,30)),"Web return arc follows actual throw length")
+	var read_fixture = preload("res://engine/field_play.gd").new()
+	read_fixture.reset()
+	read_fixture.configure_tactics(0,[0,-1,-1],[7.32,7.32,7.32],false,-1,0)
+	read_fixture.runner_progress = 0.65
+	read_fixture.base_progress[0] = 1.65
+	read_fixture.retire_source_force(1)
+	check(read_fixture.source_retired_mask==1 and not read_fixture.source_force_active(1) and read_fixture.source_force_active(0) and read_fixture.outcome.is_empty(),"source force freezes only retired runner; batter continues")
 	for i in range(40):
 		game._physics_process(Sim.DT)
 	var ball_position: Vector3 = game.sim.position
