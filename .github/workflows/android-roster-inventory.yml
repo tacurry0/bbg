@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           mkdir -p android-godot/assets/generated /tmp/godot
           cp /tmp/nightball-roster/roster_catalog.json /tmp/nightball-roster/derived_roster_staging.json /tmp/nightball-roster/special_park_staging.json android-godot/assets/generated/
-          cp -r /tmp/nightball-roster/park_art android-godot/assets/generated/
+          cp -r /tmp/nightball-roster/park_art /tmp/nightball-roster/club_logos android-godot/assets/generated/
           curl --fail --location --retry 3 --output /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.6-stable/Godot_v4.6-stable_linux.x86_64.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
           timeout 120 /tmp/godot/Godot_v4.6-stable_linux.x86_64 --headless --path android-godot --script res://tests/imported_roster_catalog_test.gd 2>&1 | tee /tmp/nightball-roster/native-reader.log
@@ -66,6 +66,13 @@ jobs:
           timeout 90 /tmp/godot/Godot_v4.6-stable_linux.x86_64 --headless --path android-godot --script res://tests/special_park_catalog_test.gd 2>&1 | tee /tmp/nightball-roster/special-park.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' /tmp/nightball-roster/special-park.log; then exit 1; fi
           grep -q 'NIGHTBALL special park catalog: PASS' /tmp/nightball-roster/special-park.log
+      - name: Generate pinned mascot model assets for native build
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1 three@0.170.0
+          npx playwright install chromium
+          node android-godot/tools/export_web_visuals.mjs web-baseline/source/NIGHTBALL-v56/dist android-godot/assets/generated mascots
+          test -f android-godot/assets/generated/mascots/mochi.glb
+          test -f android-godot/assets/generated/mascots/yosi-pig.glb
       - name: Exercise imported match scene with isolated legacy save
         shell: bash
         run: |

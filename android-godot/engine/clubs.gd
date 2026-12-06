@@ -78,3 +78,11 @@ static func mascot_for(id: int,profile: Dictionary) -> String:
 			kind = str(choices.get(str(int(profile.get("no",0))),"rabbit"))
 		return "yosi-"+kind if kind in ["rabbit","bear","cat","pig","dog","chick"] else "yosi-rabbit"
 	return model if model in ["momonga","mochi","mochi-lion","mie"] else "normal"
+
+static func session_identity(derived: bool=false) -> String:
+	var base := Imported.identity_key(preview_catalog)
+	if not derived:
+		return base
+	if derived_preview.is_empty():
+		return ""
+	return (base+":"+Imported.identity_key(derived_preview)).sha256_text()

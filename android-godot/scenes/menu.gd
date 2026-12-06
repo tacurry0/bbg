@@ -112,10 +112,15 @@ func _ready() -> void:
 
 const ImportedSave = preload("res://engine/imported_match_save.gd")
 
-func resume_imported() -> void:
-	if not Clubs.enable_imported_preview(ImportedCatalog.load_catalog()):
-		return
-	var game := ImportedSave.load_current()
+func resume_imported(derived: bool=false) -> void:
+	var base := ImportedCatalog.load_catalog()
+	if derived:
+		if not Clubs.enable_derived_preview(base,ImportedCatalog.load_derived(base)):
+			return
+	else:
+		if not Clubs.enable_imported_preview(base):
+			return
+	var game := ImportedSave.load_current(derived)
 	if game==null:
 		Clubs.disable_imported_preview()
 		return
@@ -123,34 +128,43 @@ func resume_imported() -> void:
 	load_scene("res://scenes/match.tscn","登録球団対戦")
 
 ## Dedicated imported records page; never merge with the old six-club records.
-func open_imported_records() -> void:
+func open_imported_records(derived: bool=false) -> void:
 	var catalog := ImportedCatalog.load_catalog()
-	if not Clubs.enable_imported_preview(catalog):
-		return
-	var page := make_page("登録球団 / 通算成績")
+	var staging := ImportedCatalog.load_derived(catalog)
+	if derived:
+		if not Clubs.enable_derived_preview(catalog,staging):
+			return
+	else:
+		if not Clubs.enable_imported_preview(catalog):
+			return
+	var page := make_page("追加球団対戦 / 通算成績" if derived else "登録球団 / 通算成績")
 	var selector := OptionButton.new()
 	selector.name = "ImportedRecordsClub"
 	selector.fit_to_longest_item = false
 	selector.custom_minimum_size.y = 72
-	for club in catalog.get("clubs",[]):
+	for club in catalog.get("clubs",[])+(staging.get("clubs",[]) if derived else []):
 		selector.add_item(str(club["league"]).to_upper()+" / "+str(club["meta"]["name"]),int(club["slot"])+Clubs.CLUBS.size())
 	page.body.add_child(MenuUI.line("ゲーム内の試合成績です。現実の実測成績とは別集計です。",21))
 	page.body.add_child(selector)
 	var body := VBoxContainer.new()
 	body.name = "ImportedRecordsBody"
 	page.body.add_child(body)
-	selector.item_selected.connect(func(index: int): render_imported_records(body,catalog,selector.get_item_id(index)))
-	render_imported_records(body,catalog,selector.get_selected_id())
+	selector.item_selected.connect(func(index: int): render_imported_records(body,catalog,selector.get_item_id(index),derived))
+	render_imported_records(body,catalog,selector.get_selected_id(),derived)
 	Clubs.disable_imported_preview()
 	push_page(page)
 
-func render_imported_records(body: VBoxContainer,catalog: Dictionary,id: int) -> void:
+func render_imported_records(body: VBoxContainer,catalog: Dictionary,id: int,derived: bool=false) -> void:
 	for child in body.get_children():
 		body.remove_child(child)
 		child.queue_free()
-	if not Clubs.enable_imported_preview(catalog):
-		return
-	var games := ImportedSave.entries()
+	if derived:
+		if not Clubs.enable_derived_preview(catalog,ImportedCatalog.load_derived(catalog)):
+			return
+	else:
+		if not Clubs.enable_imported_preview(catalog):
+			return
+	var games := ImportedSave.entries(derived)
 	var games_played := 0
 	for entry in games:
 		if id in entry["snapshot"]["clubs"]:
@@ -158,7 +172,7 @@ func render_imported_records(body: VBoxContainer,catalog: Dictionary,id: int) ->
 	body.add_child(MenuUI.line("試合数 %d" % games_played,23))
 	for pitching in [false,true]:
 		body.add_child(MenuUI.line("投手成績" if pitching else "打者成績",25))
-		var totals := ImportedSave.totals(id,pitching)
+		var totals := ImportedSave.totals(id,pitching,derived)
 		var profiles := ImportedCatalog.engine_players(Clubs.imported_club(id),pitching)
 		for index in range(profiles.size()):
 			var key := str(index)
@@ -268,6 +282,10 @@ func build_home() -> void:
 	refresh_continue()
 	if Disk.exists(ImportedSave.CURRENT):
 		column.add_child(MenuUI.button("登録球団対戦・再開",resume_imported,24,true))
+	if not ImportedCatalog.load_derived(ImportedCatalog.load_catalog()).is_empty():
+		if Disk.exists(ImportedSave.DERIVED_CURRENT):
+			column.add_child(MenuUI.button("追加球団対戦・再開",resume_imported.bind(true),24,true))
+		column.add_child(MenuUI.button("追加球団対戦・通算成績",open_imported_records.bind(true),24))
 	if not ImportedCatalog.load_catalog().is_empty():
 		column.add_child(MenuUI.button("登録球団・通算成績",open_imported_records,24))
 		column.add_child(MenuUI.button("登録球団・選手名鑑",open_imported_directory,24))
@@ -629,7 +647,7 @@ func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,s
 	var league: String = ["cpbl","npb","kbo","apbc","custom","dream"][index-1]
 	var source := ImportedCatalog.load_derived(imported) if index>=5 else imported
 	var clubs := ImportedCatalog.clubs_for(source,league)
-	status.text = "%d球団 / %s" % [clubs.size(),"保存なし試験対戦" if index>=5 else "登録球団対戦（専用保存）"]
+	status.text = "%d球団 / %s" % [clubs.size(),"追加球団専用保存" if index>=5 else "登録球団対戦（専用保存）"]
 	for club in clubs:
 		var meta := ImportedCatalog.presentation(club)
 		var color := Color.from_string(str(meta["primary"]),Color("#2765a6"))
@@ -664,6 +682,9 @@ func open_imported_directory() -> void:
 	league_filter.custom_minimum_size.y = 64
 	for league in ["CPBL","NPB","KBO","APBC"]:
 		league_filter.add_item(league)
+	if not ImportedCatalog.load_derived(catalog).is_empty():
+		league_filter.add_item("特殊キャラクター")
+		league_filter.add_item("ドリームチーム")
 	page.body.add_child(league_filter)
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -677,7 +698,8 @@ func render_directory_clubs(grid: GridContainer,catalog: Dictionary,index: int) 
 	for child in grid.get_children():
 		grid.remove_child(child)
 		child.queue_free()
-	for club in ImportedCatalog.clubs_for(catalog,["cpbl","npb","kbo","apbc"][clampi(index,0,3)]):
+	var source := ImportedCatalog.load_derived(catalog) if index>=4 else catalog
+	for club in ImportedCatalog.clubs_for(source,["cpbl","npb","kbo","apbc","custom","dream"][clampi(index,0,5)]):
 		var meta := ImportedCatalog.presentation(club)
 		var tint := Color.from_string(str(meta["primary"]),Color("#2765a6"))
 		var accent := Color.from_string(str(meta["accent"]),Color.WHITE)
@@ -961,7 +983,7 @@ func open_imported_match_setup(imported: Dictionary,selected_id: int,side: int) 
 	if selected.is_empty():
 		return
 	var page := make_page("登録球団対戦 / 専用保存")
-	page.body.add_child(MenuUI.line("追加球団は保存なし試験対戦。既存登録球団同士の対戦のみ専用スロットを上書きします。",22))
+	page.body.add_child(MenuUI.line("追加球団を含む対戦は新規専用スロットに保存します。既存の試合・成績は保持されます。",22))
 	page.body.add_child(MenuUI.line(("YOU / " if side==0 else "CPU / ")+str(selected["meta"]["name"]),26))
 	var directory_link := MenuUI.button("選手一覧・詳細",open_imported_players.bind(selected),22)
 	directory_link.name = "ImportedDirectoryLink"
@@ -998,11 +1020,8 @@ func launch_imported_session(imported: Dictionary,away: int,home: int,innings: i
 	var next := make_imported_session(imported,away,home,innings)
 	if next==null:
 		return false
-	if away>=40 or home>=40:
-		get_tree().set_meta("imported_match_session",next)
-		load_scene("res://scenes/match.tscn","保存なし試験対戦")
-		return true
-	var previous := ImportedSave.load_current()
+	var derived := away>=40 or home>=40
+	var previous := ImportedSave.load_current(derived)
 	if previous!=null and previous.finished and not ImportedSave.record(previous):
 		Clubs.disable_imported_preview()
 		return false

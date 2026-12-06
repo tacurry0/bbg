@@ -1066,7 +1066,7 @@ func configure_imported_preview(away: int,home: int,fixture_seed: String = "") -
 		next_batting.append(bats)
 		next_pitching.append(arms)
 	clubs.assign([away,home])
-	imported_identity = Clubs.Imported.identity_key(Clubs.preview_catalog)
+	imported_identity = Clubs.session_identity(away>=40 or home>=40)
 	condition_seed = fixture_seed
 	batting_order = next_batting
 	pitching_order = next_pitching
@@ -1303,9 +1303,9 @@ func restore(data: Dictionary) -> bool:
 	if not saved_clubs is Array or saved_clubs.size() != 2:
 		return false
 	for id in saved_clubs:
-		if not PitchLog.whole(id,0,39):
+		if not PitchLog.whole(id,0,47):
 			return false
-		if int(id)>=6 and (Clubs.preview_catalog.is_empty() or data.get("imported_identity","")!=Clubs.Imported.identity_key(Clubs.preview_catalog) or not Clubs.preview_valid(int(id))):
+		if int(id)>=6 and (Clubs.preview_catalog.is_empty() or data.get("imported_identity","")!=Clubs.session_identity(saved_clubs.any(func(value): return int(value)>=40)) or not Clubs.preview_valid(int(id))):
 			return false
 	if int(saved_clubs[0]) == int(saved_clubs[1]):
 		return false

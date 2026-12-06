@@ -174,3 +174,6 @@ The push aa11005 had no workflow runs: android-engine-quick path filters omitted
 
 ## 6-04 isolated derived live match connection
 #47641082361 PASS for roster, facilities and physics. Connect separate derived registry to actual menu and match scene using IDs 40..47, retain base identity and prohibit any derived session writes; legacy and existing imported persistence unchanged. Source customModel/mascot and dream-custom teamId select existing pinned GLB mascot rigs on batter, pitcher, catcher, fielders and runners. Special home park uses staged mesh, same physics and live board text. Missing generated assets remain a packaging/visual verification gap; derived persistence and full directory not enabled. CI pending.
+
+## 6-04 derived persistence and UI integration
+Dedicated derived match/history filenames, separate identity derived from base+derived membership keys, restore range 47 guarded by registry and identity. Legacy and imported filenames and base identity retained. Menu adds derived resume, separate simulated totals, directory groups, and fixes UI regression expectation for seven filters. Export includes generated manifests/raw art; roster CI generates original mascot GLBs and copies logos/art before import. Actual APK production workflow not yet verified. CI pending.

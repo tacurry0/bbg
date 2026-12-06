@@ -71,7 +71,7 @@ func run() -> void:
 		if league_filter!=null and team_grid!=null:
 			var before: int = menu.away_club.selected
 			check(team_grid.get_child_count()==6,"legacy team cards")
-			if league_filter.item_count==5:
+			if league_filter.item_count in [5,7]:
 				for league_index in range(1,5):
 					league_filter.select(league_index)
 					league_filter.item_selected.emit(league_index)

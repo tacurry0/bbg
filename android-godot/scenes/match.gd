@@ -1998,8 +1998,6 @@ func _physics_process(delta: float) -> void:
 	capture_replay(play_delta, not pitch_pending and not pending and sim.phase == "done")
 
 func commit_session_state() -> bool:
-	if derived_session:
-		return true # isolated preview: never write legacy or imported slots/records
 	return ImportedSave.save(state) if imported_session else MatchSave.save(state)
 
 func exit_to_menu() -> void:
