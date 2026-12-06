@@ -1153,7 +1153,7 @@ func attempt_swing(target: Vector2, strong: bool, force_bunt: bool = false) -> v
 	if batting():
 		swing_feedback(hit)
 	if hit:
-		hit_direction = rad_to_deg(atan2(sim.velocity.x, sim.velocity.z))
+		hit_direction = rad_to_deg(atan2(-sim.velocity.x, sim.velocity.z))
 		(batter_model as Athlete).face("happy")
 		active_play = true
 		audio.cue("bunt" if bunt_attempt else "hit")

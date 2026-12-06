@@ -190,7 +190,13 @@ func test_web_contact() -> void:
 		check(absf(q.contact_quality-float(row[7]))<0.00001,label+" contact quality")
 		check(absf(q.exit_kmh/3.6-float(row[8]))<0.0001,label+" exit speed")
 		check(absf(q.launch_angle-float(row[9]))<0.0001,label+" launch")
-		check(absf(atan2(q.velocity.x,q.velocity.z)-float(row[10]))<0.00001,label+" spray")
+		check(absf(atan2(-q.velocity.x,q.velocity.z)-float(row[10]))<0.00001,label+" spray")
+	# Positive Web side spin bends toward negative Web X / positive native X.
+	check(Sim.hit_acceleration(Vector3(0,0,40),Vector3.ZERO,1.0,0.0,1000.0,Vector3.RIGHT).x>0.0,"mirrored side-spin flight")
+	check(Sim.bounce_velocity(Vector3(0,-8,20),true,0.0,1000.0).x>0.0,"mirrored side-spin bounce")
+	var bunt_ball := Sim.new()
+	bunt_ball.start_pitch("FAST",Vector2(0,Sim.ZONE_CENTER_Y))
+	check(bunt_ball.web_bunt(0.2) and bunt_ball.velocity.x<0.0,"positive Web bunt toward native first base")
 	# Exercise both axes and the diagonal; a circle or rectangular test cannot
 	# pass these boundaries for both normal and power swings.
 	for rating in [10.0,65.0,99.0]:

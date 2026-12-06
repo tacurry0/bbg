@@ -93,7 +93,7 @@ static func flight_rate(angle: float) -> float:
 static func hit_acceleration(v: Vector3,breeze: Vector3,lift: float,back_rpm: float,side_rpm: float,axis: Vector3) -> Vector3:
 	var relative := v-breeze
 	var speed := relative.length()
-	var angular := axis*(-back_rpm*0.68)+Vector3.UP*(-side_rpm*1.4)
+	var angular := axis*(-back_rpm*0.68)+Vector3.UP*(side_rpm*1.4)
 	return Vector3.DOWN*13.0*lift-relative*(0.0042*speed)+angular.cross(relative)*(0.000001*speed)
 
 func configure_hit_flight(angle: float,direction: float,quality: float,side: float = 0.0,timing: float = 0.0) -> void:
@@ -102,7 +102,9 @@ func configure_hit_flight(angle: float,direction: float,quality: float,side: flo
 	var rotations := WebBat.spin_for(angle,direction,quality,side,timing)
 	hit_back_rpm = rotations.x
 	hit_side_rpm = rotations.y
-	hit_axis = Vector3(cos(direction),0,-sin(direction))
+	# Web spray is positive toward first; native first base is negative X.
+	# Transform the entire spin vector consistently with the launch velocity.
+	hit_axis = Vector3(cos(direction),0,sin(direction))
 	velocity.y *= hit_lift
 	fair_status = "pending"
 	pole_home_run = false
@@ -132,7 +134,7 @@ static func bounce_velocity(v: Vector3,first: bool,back: float,side: float,surfa
 	var spin_ratio := clampf(Vector2(back,side).length()/3600.0,0.0,1.0)
 	var loss := clampf((0.91 if first else 0.94)-(0.30 if first else 0.17)*steep-0.045*spin_ratio+(surface.x-1.0)*0.18-(0.025 if wet else 0.0),0.53,0.96)
 	var turn := clampf(side/2200.0,-1.0,1.0)*minf(0.045,vertical*0.003)
-	var flat := Vector2(v.x,v.z).rotated(turn)*loss
+	var flat := Vector2(v.x,v.z).rotated(-turn)*loss
 	var up := vertical*0.37*clampf(surface.y*bounce,0.35,1.8)*(0.94 if wet else 1.0)
 	return Vector3(flat.x,up if up>=1.5 else 0.0,flat.y)
 
@@ -261,7 +263,7 @@ func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_
 	var speed := float(output["speed"])*clampf(power_scale,0.80,1.18) if rating==65.0 else float(output["speed"])
 	var elevation := deg_to_rad(float(output["launch"]))
 	var direction := float(output["spray"])
-	velocity = Vector3(sin(direction)*cos(elevation),sin(elevation),cos(direction)*cos(elevation))*speed
+	velocity = Vector3(-sin(direction)*cos(elevation),sin(elevation),cos(direction)*cos(elevation))*speed
 	spin = Vector3.ZERO
 	exit_kmh = speed*3.6
 	launch_angle = rad_to_deg(elevation)
@@ -283,7 +285,7 @@ func web_bunt(spray: float) -> bool:
 	contact_quality = 1.0
 	contact_error = 0.0
 	timing_ms = -web_timing_offset()*pitch_duration*1000.0
-	velocity = Vector3(sin(direction)*cos(elevation),sin(elevation),cos(direction)*cos(elevation))*9.0
+	velocity = Vector3(-sin(direction)*cos(elevation),sin(elevation),cos(direction)*cos(elevation))*9.0
 	spin = Vector3.ZERO
 	exit_kmh = 32.4
 	launch_angle = 1.0
@@ -312,7 +314,7 @@ func bunt(aim: Vector2, contact_scale: float = 1.0,timing_limit: float = 1.05) -
 	var speed := lerpf(7.5,15.0,contact_quality)
 	var elevation := deg_to_rad(clampf(-5.0+error.y*55.0,-15.0,15.0))
 	var direction := clampf(position.z*0.52+error.x*2.0,-1.05,1.05)
-	velocity = Vector3(sin(direction)*cos(elevation),sin(elevation),cos(direction)*cos(elevation))*speed
+	velocity = Vector3(-sin(direction)*cos(elevation),sin(elevation),cos(direction)*cos(elevation))*speed
 	spin = Vector3(360.0,direction*180.0,0)*TAU/60.0
 	exit_kmh = speed*3.6
 	launch_angle = rad_to_deg(elevation)

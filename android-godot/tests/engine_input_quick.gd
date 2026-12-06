@@ -276,6 +276,29 @@ func run() -> void:
 	check(map_script.swipe_destination(1.5,Vector2(60,60))==1,"swipe return to first")
 	check(map_script.swipe_destination(1.0,Vector2(2,2))==-1,"short swipe ignored")
 	check(map_script.swipe_destination(3.0,Vector2(60,60))==4,"third to home swipe")
+	# Contact starts a forced runner before the first bounce, but an unforced
+	# runner on a ground ball waits. The first movement tick accelerates.
+	var contact_field = preload("res://engine/field_play.gd").new()
+	contact_field.reset()
+	contact_field.configure_tactics(0,[0,-1,2],[7.3,7.3,7.3],false,-1,0)
+	var contact_ball := Sim.new()
+	contact_ball.start_pitch("FAST",Vector2(0,Sim.ZONE_CENTER_Y))
+	check(contact_ball.web_bunt(0.0),"contact runner ground setup")
+	contact_field.update(contact_ball,Sim.DT)
+	check(not contact_ball.landed and contact_field.base_progress[0]>1.0 and is_equal_approx(contact_field.base_progress[2],3.0),"contact force moves before bounce; unforced waits")
+	var mover = preload("res://engine/field_play.gd").new()
+	mover.reset()
+	var origin: Vector3 = mover.positions[1]
+	var destination: Vector3 = origin+Vector3(10,0,0)
+	mover.move_fielder(1,destination,7.0,Sim.DT)
+	var first_speed: float = (35.0+65.0*0.18)*Sim.DT
+	check(absf(mover.move_speeds[1]-first_speed)<0.00001 and absf(mover.positions[1].distance_to(origin)-first_speed*Sim.DT)<0.00001,"Web fielder first tick acceleration")
+	mover.move_fielder(1,destination,7.0,Sim.DT)
+	check(mover.move_speeds[1]>first_speed and mover.move_speeds[1]<7.0,"Web fielder second tick acceleration")
+	mover.move_fielder(1,origin,7.0,Sim.DT)
+	check(mover.move_speeds[1]<first_speed*3.0,"Web fielder direction-change braking")
+	mover.reset()
+	check(is_zero_approx(mover.move_speeds[1]),"fielder velocity resets each play")
 	game.field.reset()
 	game.field.configure_tactics(0,[0,1,-1],[5.4,8.85,7.3],false,-1)
 	game.sim.landed = true

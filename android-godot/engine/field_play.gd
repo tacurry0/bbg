@@ -32,6 +32,11 @@ var error_actor := -1
 var recovery_until := 0.0
 var defender_reach: Array[float] = [1.31,1.31,1.31,1.31,1.31,1.31,1.31,1.31,1.31]
 var positions: Array[Vector3] = []
+var move_speeds: Array[float] = []
+var move_directions: Array[Vector3] = []
+var contact_read_initialized := false
+var contact_catchable := false
+var explicit_runner_commands := 0
 var target: int = -1
 var elapsed: float = 0.0
 var possession: bool = false
@@ -95,6 +100,13 @@ var self_cover: bool = false
 
 func reset() -> void:
 	positions.assign(STARTS)
+	move_speeds.resize(STARTS.size())
+	move_speeds.fill(0.0)
+	move_directions.resize(STARTS.size())
+	move_directions.fill(Vector3.ZERO)
+	contact_read_initialized = false
+	contact_catchable = false
+	explicit_runner_commands = 0
 	throwing_error_actor = -1
 	recovery_active = false
 	recovery_count = 0
@@ -406,7 +418,7 @@ func advance_relay_cover(dt: float) -> void:
 			best = eta
 			actor = i
 	if actor>=0:
-		positions[actor] = positions[actor].move_toward(destination,defender_speeds[actor]*dt)
+		move_fielder(actor,destination,defender_speeds[actor],dt)
 
 func begin_directed_relay(actor: int) -> void:
 	var next := queued_throw
@@ -438,6 +450,7 @@ func command_existing_runner(slot: int,destination: int) -> bool:
 	if destination==slot and Tactics.forced(occupied,slot):
 		return false
 	base_targets[i] = destination
+	explicit_runner_commands |= 1<<i
 	return true
 
 func command_group(slots: Array[int], advance: bool) -> int:
@@ -566,8 +579,7 @@ func pick_receiver(destination: Vector3, excluded: int) -> int:
 	for i in candidates:
 		if i==excluded or i<0 or i>=positions.size():
 			continue
-		var t := positions[i].distance_to(destination)/maxf(0.1,defender_speeds[i])
-		var eta := t+minf(0.10,t*0.16)
+		var eta := cover_eta(i,destination)
 		if eta<best:
 			best = eta
 			result = i
@@ -642,7 +654,27 @@ func cover_eta(index: int,destination: Vector3) -> float:
 		return INF
 	var ground := Vector3(destination.x,0.0,destination.z)
 	var t := positions[index].distance_to(ground)/maxf(0.1,defender_speeds[index])
-	return t+minf(0.10,t*0.16)
+	return t+minf(0.10,t*0.16)*(1.0-clampf(move_speeds[index]/maxf(0.1,defender_speeds[index]),0.0,1.0))
+
+# Web v323 moveFielder: accelerate, brake for the target and lose speed on
+# sharp direction changes. Position remains in the native ground plane.
+func move_fielder(index: int,destination: Vector3,speed: float,dt: float) -> void:
+	var delta := Vector3(destination.x,0.0,destination.z)-positions[index]
+	delta.y = 0.0
+	var d := delta.length()
+	if d<0.002:
+		move_speeds[index] = 0.0
+		return
+	var unit := delta/d
+	var v := move_speeds[index]
+	if not move_directions[index].is_zero_approx() and move_directions[index].dot(unit)<0.15:
+		v *= 0.72
+	var desired := minf(speed,maxf(speed*0.56,sqrt(2.0*32.0*d)))
+	v = clampf(desired,maxf(0.0,v-42.0*dt),v+(35.0+defender_run_ratings[index]*0.18)*dt)
+	var step := minf(d,maxf(0.0,v)*dt)
+	positions[index] += unit*step
+	move_directions[index] = unit
+	move_speeds[index] = 0.0 if step>=d-0.002 else v
 
 static func source_cover_release(cover_time: float,flight: float,release: float,extra_hold: float) -> float:
 	return release+clampf(cover_time+0.09-release-flight,0.0,extra_hold)
@@ -818,7 +850,8 @@ func reaction_time(index: int) -> float:
 
 func available_travel(index: int,p: Vector3,t: float) -> float:
 	var duration := maxf(0.0,t-maxf(0.0,reaction_time(index)-elapsed))
-	return chase_speed(index,p)*maxf(0.0,duration-minf(duration,0.13)*0.5)
+	var speed := chase_speed(index,p)
+	return speed*maxf(0.0,duration-minf(duration,0.13)*(1.0-clampf(move_speeds[index]/maxf(0.1,speed),0.0,1.0))*0.5)
 
 func plan_intercept(ball: BallSim) -> void:
 	var copy = ball.flight_copy()
@@ -877,36 +910,55 @@ func update(ball: BallSim, dt: float) -> String:
 	if not outcome.is_empty():
 		return outcome
 	elapsed += dt
+	var in_flight: bool = not ball.landed and not ball.bounced_wall and not possession and ball.phase=="hit"
+	if in_flight and not contact_read_initialized:
+		plan_intercept(ball)
+		predict_timer = 0.16
+		contact_catchable = intercept_kind in ["catch","jump","dive"]
+		contact_read_initialized = true
+	var hold_for_catch: bool = in_flight and outs_before<2 and ball.launch_angle>=8.0 and contact_catchable
 	# Source runner clock starts on contact, including the first physics step.
 	# Integrate actual progress rather than assuming that the runner never
 	# encounters another runner. The existing run-command layer is retained.
-	runner_progress = move_toward(runner_progress,float(run_limit),runner_speed*dt/BASE_PATH)
+	var batter_target := float(mini(run_limit,1)) if in_flight and not manual_running else float(run_limit)
+	runner_progress = move_toward(runner_progress,batter_target,runner_speed*dt/BASE_PATH)
 	if returning and runner_progress<=float(run_limit)+0.001:
 		returning = false
-	if ball.landed and not tag_attempt:
-		cpu_return_targets()
+	if (ball.landed or in_flight or ball.bounced_wall) and not tag_attempt:
+		if ball.landed or ball.bounced_wall:
+			cpu_return_targets()
 		for i in range(2,-1,-1):
 			if occupied[i]>=0 and ((tag_mask | relay_force_mask) & (1<<i))==0:
 				var destination := float(base_targets[i]) if manual_running or cpu_runner_level>=3 else float(i+2)
-				if manual_running:
+				if in_flight:
+					# startForcedRunners starts the force chain at contact. A
+					# catchable fly limits that advance to the source .045 lead.
+					var forced: bool = Tactics.forced(occupied,i+1) and (relay_force_mask & ((1<<(i+1))-1))==0
+					var commanded: bool = manual_running and (explicit_runner_commands & (1<<i))!=0
+					var auto_read: bool = not manual_running and ball.launch_angle>=8.0 and (outs_before>=2 or not contact_catchable)
+					if not forced and not commanded and not auto_read:
+						continue
+					if forced and hold_for_catch:
+						destination = minf(destination,float(i+1)+0.045)
+				if manual_running or in_flight:
 					for j in range(i+1,3):
 						if occupied[j]>=0 and ((tag_mask | relay_force_mask) & (1<<j))==0 and base_progress[j]<4.0:
-							destination = minf(destination,base_progress[j]-0.04)
+							destination = minf(destination,maxf(base_progress[i],base_progress[j]-(0.10 if in_flight else 0.04)))
 							break
 				# A returning lead runner must not pass the runner behind him.
 				var lower := float(i+1)
-				if manual_running:
-					lower = maxf(lower,runner_progress+0.04)
+				if manual_running or in_flight:
+					lower = maxf(lower,runner_progress+(0.10 if in_flight else 0.04))
 					for j in range(i-1,-1,-1):
 						if occupied[j]>=0 and ((tag_mask | relay_force_mask) & (1<<j))==0:
-							lower = maxf(lower,base_progress[j]+0.04)
+							lower = maxf(lower,base_progress[j]+(0.10 if in_flight else 0.04))
 							break
 					lower = minf(lower,base_progress[i])
 				base_progress[i] = move_toward(base_progress[i],maxf(lower,destination),base_speeds[i]*dt/27.44)
-		if manual_running:
+		if manual_running or in_flight:
 			for i in range(3):
 				if occupied[i]>=0 and ((tag_mask | relay_force_mask) & (1<<i))==0 and base_progress[i]<4.0:
-					runner_progress = minf(runner_progress,maxf(0.0,base_progress[i]-0.04))
+					runner_progress = minf(runner_progress,maxf(0.0,base_progress[i]-(0.10 if in_flight else 0.04)))
 					break
 	if runner_progress>=4.0 and is_inf(batter_home_time):
 		batter_home_time = elapsed
@@ -918,7 +970,7 @@ func update(ball: BallSim, dt: float) -> String:
 			runner_progress = minf(runner_progress,float(safe_bases))
 		throw_time += dt
 		if receiver>=0 and chase_slot<0:
-			positions[receiver] = positions[receiver].move_toward(throw_target,defender_speeds[receiver]*dt)
+			move_fielder(receiver,throw_target,defender_speeds[receiver],dt)
 		advance_relay_cover(dt)
 		var u := clampf((throw_time-throw_release)/maxf(throw_duration,0.01),0.0,1.0)
 		throw_pos = positions[holder]+Vector3.UP*0.95 if self_cover else throw_origin.lerp(throw_target+Vector3.UP*0.9,u)+Vector3.UP*sin(u*PI)*1.2
@@ -965,7 +1017,7 @@ func update(ball: BallSim, dt: float) -> String:
 				if chase_slot==slot:
 					chase_elapsed += dt
 					var runner_pos := runner_world(base_progress[slot])
-					positions[holder] = positions[holder].move_toward(runner_pos,defender_speeds[holder]*dt)
+					move_fielder(holder,runner_pos,defender_speeds[holder],dt)
 					throw_pos = positions[holder]+Vector3.UP*0.95
 					if runner_off_bag(base_progress[slot]) and positions[holder].distance_to(runner_pos)<=0.8*defender_reach[holder]:
 						return finish_tag(slot,holder)
@@ -1036,12 +1088,12 @@ func update(ball: BallSim, dt: float) -> String:
 	var destination: Vector3 = FIRST if throw_choice<0 else Tactics.BASES[throw_choice]
 	var cover := pick_receiver(destination,target)
 	if cover>=0:
-		positions[cover] = positions[cover].move_toward(destination,defender_speeds[cover]*dt)
+		move_fielder(cover,destination,defender_speeds[cover],dt)
 	if elapsed>=reaction_time(target):
 		var pursuit := predicted
 		if position_limit.is_valid() and not bool(position_limit.call(pursuit)):
 			pursuit = positions[target]
-		positions[target] = positions[target].move_toward(pursuit,chase_speed(target,pursuit)*dt)
+		move_fielder(target,pursuit,chase_speed(target,pursuit),dt)
 	var ground := Vector3(ball.position.x, 0, ball.position.z)
 	var gap := positions[target].distance_to(ground)
 	var fair: bool = ball.fair_status=="fair" or (ball.fair_status=="pending" and BallSim.fair_position(ground)) or recovery_count>0
