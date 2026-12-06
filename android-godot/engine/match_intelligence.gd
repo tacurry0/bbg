@@ -261,3 +261,102 @@ static func simulate_event(rng: RandomNumberGenerator,balls: int,strikes: int,ba
 	if draw>0.92:
 		return "DOUBLE"
 	return "SINGLE"
+
+
+# Direct Web v323 CPU batting decision model. The five native levels map to
+# the pinned Web opponent skill values in web_cpu_skill().
+const WEB_MANAGERS: Array[Dictionary] = [
+	{"id":"balanced","hook":1.0,"steal_mul":1.0,"steal_run":72.0,"bunt":0.50,"power_mul":1.0},
+	{"id":"quick","hook":0.72,"steal_mul":1.0,"steal_run":72.0,"bunt":0.50,"power_mul":1.0},
+	{"id":"runner","hook":1.0,"steal_mul":1.8,"steal_run":64.0,"bunt":0.55,"power_mul":0.95},
+	{"id":"slugger","hook":1.0,"steal_mul":0.9,"steal_run":72.0,"bunt":0.12,"power_mul":1.35},
+	{"id":"steady","hook":0.9,"steal_mul":0.7,"steal_run":74.0,"bunt":0.78,"power_mul":0.9}
+]
+
+static func web_cpu_discipline(batter: Dictionary) -> Dictionary:
+	var stats: Dictionary = batter.get("stats",{})
+	var raw_pa: Variant = stats.get("pa",0)
+	var pa := float(raw_pa) if raw_pa is int or raw_pa is float else 0.0
+	var raw_bb: Variant = stats.get("bb")
+	var walk_rate := float(raw_bb)/pa if pa>0.0 and (raw_bb is int or raw_bb is float) else 0.085
+	var raw_k: Variant = stats.get("so")
+	if raw_k==null:
+		raw_k = stats.get("k")
+	var strikeout_rate := float(raw_k)/pa if pa>0.0 and (raw_k is int or raw_k is float) else 0.18
+	var weight := pa/(pa+80.0)
+	return {
+		"walk":clampf(0.085+(walk_rate-0.085)*weight,0.025,0.22),
+		"strikeout":clampf(0.18+(strikeout_rate-0.18)*weight,0.06,0.38)
+	}
+
+static func web_cpu_swing_odds(ctx: Dictionary) -> float:
+	var balls := int(ctx.get("balls",0))
+	var strikes := int(ctx.get("strikes",0))
+	var edge := float(ctx.get("edge",0.0))
+	var is_strike := bool(ctx.get("is_strike",true))
+	var walk := float(ctx.get("walk",0.085))
+	var contact := float(ctx.get("contact",65.0))
+	var repeat := int(ctx.get("repeat",0))
+	var location_repeat := int(ctx.get("location_repeat",0))
+	var break_amount := float(ctx.get("break_amount",0.0))
+	var raw_skill: Variant = ctx.get("skill",0.0)
+	var skill := float(raw_skill) if raw_skill is int or raw_skill is float else 0.0
+	var aggression := 0.86 if strikes==2 else (0.61 if strikes==1 else 0.40)
+	var anticipation := minf(0.12,float(repeat)*0.027+float(location_repeat)*0.018)
+	var count_adjust := 0.04 if balls==3 and strikes==2 else (-0.15 if balls==3 else (-0.07 if balls==2 and strikes==0 else 0.0))
+	var strike_odds := clampf(aggression+anticipation-(0.09 if edge>0.78 else 0.0)+count_adjust-walk*0.38,0.18,0.95)
+	var chase_odds := clampf((0.32 if strikes==2 else 0.17)-maxf(0.0,edge-1.06)*0.43+(80.0-contact)*0.0015-walk*0.70+minf(0.045,break_amount*0.025)+anticipation*0.30-(0.07 if balls==3 else 0.0),0.015,0.40)
+	return clampf(strike_odds+skill*(0.11 if strikes==2 else 0.16),0.13,0.98) if is_strike else clampf(chase_odds*(1.0-skill*0.48),0.012,0.48)
+
+static func web_manager_for(club_id: String) -> Dictionary:
+	if club_id.is_empty():
+		return WEB_MANAGERS[0].duplicate(true)
+	var hash_value: int = 5381
+	var units := club_id.to_utf16_buffer()
+	for i in range(0,units.size(),2):
+		var unit := int(units[i]) | (int(units[i+1]) << 8)
+		hash_value = (hash_value*33+unit) & 0xffffffff
+	return WEB_MANAGERS[hash_value%WEB_MANAGERS.size()].duplicate(true)
+
+static func web_manager_tactics(manager: Dictionary,ctx: Dictionary) -> Dictionary:
+	var m := manager if not manager.is_empty() else WEB_MANAGERS[0]
+	var balls := int(ctx.get("balls",0))
+	var strikes := int(ctx.get("strikes",0))
+	var outs := int(ctx.get("outs",0))
+	var outs_needed := int(ctx.get("outs_needed",3))
+	var inning := int(ctx.get("inning",1))
+	var total := int(ctx.get("total",9))
+	var lead := int(ctx.get("lead",0))
+	var bases: Array = ctx.get("bases",[])
+	var run := float(ctx.get("run",65.0))
+	var contact := float(ctx.get("contact",65.0))
+	var power := float(ctx.get("power",65.0))
+	var catcher_arm := float(ctx.get("catcher_arm",65.0))
+	var pitcher_fatigue := float(ctx.get("pitcher_fatigue",0.0))
+	var threat := float(ctx.get("threat",130.0))
+	var next_threat := float(ctx.get("next_threat",130.0))
+	var first_open := bases.is_empty() or int(bases[0])<0
+	var second_occupied := bases.size()>1 and int(bases[1])>=0
+	var third_occupied := bases.size()>2 and int(bases[2])>=0
+	var late := inning>=maxi(2,total-2)
+	var close := absi(lead)<=1
+	var scoring := second_occupied or third_occupied
+	var room := outs<outs_needed-1
+	var first_occupied := not first_open
+	var can_bunt := room and strikes<2 and not third_occupied and (first_occupied or second_occupied) and late and close and lead<=0 and power<70.0 and contact<76.0
+	var bunt := clampf(float(m.get("bunt",0.5))*(0.50 if outs==0 else 0.26)*(1.25 if power<55.0 else 1.0),0.0,0.65) if can_bunt else 0.0
+	var steal_run := float(m.get("steal_run",72.0))
+	var steal_mul := float(m.get("steal_mul",1.0))
+	var steal := 0.0
+	if run>=steal_run and lead>=-2 and not (late and lead>=4) and balls!=3:
+		steal = clampf(0.045*steal_mul*(1.0+(run-72.0)*0.045+(70.0-catcher_arm)*0.025+pitcher_fatigue*0.45)*(1.15 if outs==2 else 1.0)*(0.72 if strikes==2 else 1.0)*(1.2 if late and close else 1.0),0.0,0.24)
+	var ibb := 0.0
+	if first_open and scoring and late and close and lead<=1 and balls==0 and strikes==0 and threat>=140.0 and threat-next_threat>=13.0:
+		var manager_id := str(m.get("id","balanced"))
+		ibb = clampf((0.55 if manager_id=="steady" else (0.40 if manager_id=="quick" else 0.30))*(1.1 if outs==outs_needed-1 else 1.0),0.0,0.72)
+	var shift := clampf((power-66.0)*0.021*(1.20 if str(m.get("id",""))=="steady" else (0.85 if str(m.get("id",""))=="slugger" else 1.0)),0.0,0.65)
+	return {"bunt":bunt,"steal":steal,"ibb":ibb,"shift":shift}
+
+static func web_bunt_result(rng: RandomNumberGenerator) -> String:
+	var roll := rng.randf()
+	return "sacrifice" if roll<0.90 else ("buntout" if roll<0.95 else "buntsingle")

@@ -44,6 +44,11 @@ static func normalize(raw: Variant) -> Dictionary:
 			return {}
 		clean["batter_id"] = int(raw["batter_id"])
 		clean["pitcher_id"] = int(raw["pitcher_id"])
+	if raw.has("target_x") or raw.has("target_y"):
+		if not raw.has("target_x") or not raw.has("target_y") or not number(raw["target_x"],-3.0,3.0) or not number(raw["target_y"],-3.0,3.0):
+			return {}
+		clean["target_x"] = float(raw["target_x"])
+		clean["target_y"] = float(raw["target_y"])
 	if raw.has("defense_play"):
 		var detail: Variant = raw["defense_play"]
 		if not detail is Dictionary:

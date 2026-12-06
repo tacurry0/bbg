@@ -31,6 +31,9 @@ var active_play: bool = false
 var pitch_pending: bool = false
 var cpu_decided: bool = false
 var cpu_will_swing: bool = false
+var cpu_will_bunt: bool = false
+var cpu_bunt_result: String = ""
+var cpu_manager_power_mul: float = 1.0
 var cpu_aim := Vector2.ZERO
 var cpu_swing_progress: float = 1.0
 var role_label: Label
@@ -167,6 +170,8 @@ func tick_cinematic(dt: float) -> void:
 		cinematic_left -= dt
 
 var result_motion_left := 0.0
+# Web v323 keeps the result phase active for 720ms (850ms for a foul).
+var result_wait_left := 0.0
 var result_motion_actor: Athlete
 var result_motion_kind := ""
 func present_result_motion(actor: Athlete,kind: String) -> void:
@@ -872,8 +877,9 @@ func start() -> void:
 	if loose_recovery_event=="STRIKE" and not batting():
 		loose_throw_pressed = true
 		return
-	if paused_play or replay.active or detail_open() or state.finished or pending or active_play or pitch_pending or sim.phase == "pitch":
+	if paused_play or replay.active or detail_open() or state.finished or pending or active_play or pitch_pending or sim.phase == "pitch" or result_wait_left>0.0:
 		return
+	result_wait_left = 0.0
 	if half_wait:
 		half_wait = false
 		reset_field()
@@ -927,6 +933,9 @@ func start() -> void:
 	pitch_pending = true
 	cpu_decided = false
 	cpu_will_swing = false
+	cpu_will_bunt = false
+	cpu_bunt_result = ""
+	cpu_manager_power_mul = 1.0
 	# Capture the pitching target at the start of the delivery.
 	batter_aim = aim
 	status.text = "投球準備"
@@ -962,6 +971,9 @@ func release_pitch() -> void:
 	var spec := Rosters.pitch_spec(active_pitcher,pitch_type)
 	var movement := clampf(1.0+(float(active_pitcher.get("movement",65))-65.0)*0.004,0.82,1.14)
 	begin_delivery(pitch_type,target,Intelligence.speed_scale(tired),float(spec.get("speed",0.0)),float(spec.get("break_scale",1.0))*movement,active_pitcher["hand"] == "L",1150.0 if state.difficulty==0 else (760.0 if state.difficulty>=2 else 900.0))
+	# Web creates the CPU batting plan with the pitch, before the first flight frame.
+	if not batting():
+		cpu_bat()
 	var projection := sim.projected_plate()
 	planned_plate = Vector2(projection.x, projection.y)
 	status.text = "投球  /  %s" % str(PITCH_NAMES.get(pitch_type,pitch_type)) if not batting() else ("到達予測を狙おう  /  %d%%" % roundi(batting_rate()*100.0) if batting_rate()<0.99 else "ボールを見極めよう")
@@ -981,12 +993,12 @@ func effective_batter() -> Dictionary:
 	var adaptation := Rosters.adaptation_bonus(state.pitch_log,state.half,state.batter_id(state.half,state.lineup[state.half]),sim.pitch_name,not batting())
 	return Rosters.matchup_profile(active_batter,active_pitcher,state.inning,state.bases[1]>=0 or state.bases[2]>=0,condition,adaptation)
 
-func attempt_swing(target: Vector2, strong: bool) -> void:
+func attempt_swing(target: Vector2, strong: bool, force_bunt: bool = false) -> void:
 	if sim.phase != "pitch":
 		return
 	did_swing = true
 	cancel_steal()
-	bunt_attempt = batting() and bunt_button.button_pressed
+	bunt_attempt = force_bunt or (batting() and bunt_button.button_pressed)
 	swing_left = SWING_DURATION
 	(batter_model as Athlete).pose("bunt" if bunt_attempt else "swing",0.36)
 	var timing_limit := batting_timing_limit() if batting() else 1.05
@@ -1018,32 +1030,87 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 		(batter_model as Athlete).face("surprise")
 		finish_pitch("STRIKE")
 
+func cpu_recent_pitches(target: Vector2) -> Dictionary:
+	var repeat := 0
+	var location_repeat := 0
+	var seen := 0
+	var batter_id := state.batter_id(state.half,state.lineup[state.half])
+	for i in range(state.pitch_log.size()-1,-1,-1):
+		var row: Dictionary = state.pitch_log[i]
+		if int(row.get("side",-1))!=state.half or int(row.get("batter_id",-1))!=batter_id or int(row.get("inning",-1))!=state.inning:
+			break
+		# The previous terminal pitch belongs to the preceding plate appearance.
+		if not str(row.get("event","")) in ["BALL","STRIKE","FOUL"]:
+			break
+		var previous_target := Vector2.ZERO
+		if row.has("target_x") and row.has("target_y"):
+			previous_target = Vector2(float(row["target_x"]),float(row["target_y"]))
+		else:
+			previous_target = BallSim.logical_pitch_point(Vector2(float(row.get("x",0.0)),float(row.get("y",BallSim.ZONE_CENTER_Y))))
+		if str(row.get("kind","")).to_lower()==sim.pitch_id:
+			repeat += 1
+		if previous_target.distance_to(target)<0.4:
+			location_repeat += 1
+		seen += 1
+		if seen>=4:
+			break
+	return {"repeat":repeat,"location_repeat":location_repeat}
+
 func cpu_bat() -> void:
 	if batting() or sim.phase != "pitch":
 		return
 	if not cpu_decided:
 		cpu_decided = true
-		var estimate := sim.projected_plate()
+		var target := BallSim.logical_pitch_point(sim.pitch_target)
 		var effective := effective_batter()
-		var decision := Intelligence.cpu_batter(rng,Vector2(estimate.x,estimate.y),state.strikes,state.difficulty,Rosters.contact_scale(effective)*Rosters.clutch_aim_scale(effective,state.bases[1]>=0 or state.bases[2]>=0),Rosters.power_scale(effective))
-		cpu_aim = decision["aim"]
-		cpu_will_swing = bool(decision["swing"])
-		cpu_power = bool(decision["power"])
-		var repeat := 0
-		var seen := 0
-		var batter_id := state.batter_id(state.half,state.lineup[state.half])
-		for i in range(state.pitch_log.size()-1,-1,-1):
-			var row: Dictionary = state.pitch_log[i]
-			if int(row.get("side",-1))!=state.half or int(row.get("batter_id",-1))!=batter_id or int(row.get("inning",-1))!=state.inning:
-				break
-			if str(row.get("kind",""))==sim.pitch_name:
-				repeat += 1
-			seen += 1
-			if seen>=4:
-				break
-		cpu_swing_progress = Intelligence.web_cpu_time(rng,Intelligence.web_cpu_strikeout_rate(active_batter),sim.pitch_bend.length(),sim.pitch_kmh,repeat,Intelligence.web_cpu_skill(state.difficulty))
-	if cpu_will_swing and sim.pitch_progress()+0.00000001>=cpu_swing_progress:
+		var discipline := Intelligence.web_cpu_discipline(active_batter)
+		var history := cpu_recent_pitches(target)
+		var repeat := int(history["repeat"])
+		var location_repeat := int(history["location_repeat"])
+		var edge := maxf(absf(target.x),absf(target.y))
+		var break_amount := sim.pitch_bend.length()
+		var skill := Intelligence.web_cpu_skill(state.difficulty)
+		var is_strike := absf(target.x)<=1.06 and absf(target.y)<=1.06
+		var odds := Intelligence.web_cpu_swing_odds({
+			"balls":state.balls,"strikes":state.strikes,"edge":edge,"is_strike":is_strike,
+			"walk":float(discipline["walk"]),"contact":float(effective.get("contact",65)),
+			"repeat":repeat,"location_repeat":location_repeat,"break_amount":break_amount,"skill":skill
+		})
+		cpu_will_swing = rng.randf()<odds
+		var roster := Rosters.players(state.clubs[state.half])
+		var club_slug := str(roster[0].get("id","")).get_slice("-",0) if not roster.is_empty() else ""
+		var manager := Intelligence.web_manager_for(club_slug)
+		cpu_manager_power_mul = float(manager.get("power_mul",1.0))
+		var tactics := Intelligence.web_manager_tactics(manager,{
+			"balls":state.balls,"strikes":state.strikes,"outs":state.outs,"outs_needed":3,
+			"inning":state.inning,"total":state.scheduled_innings,
+			"lead":state.scores[state.half]-state.scores[1-state.half],"bases":state.bases,
+			"run":float(effective.get("run",65)),"contact":float(effective.get("contact",65)),
+			"power":float(effective.get("power",65))
+		})
+		cpu_will_bunt = edge<1.18 and rng.randf()<float(tactics["bunt"])
+		if cpu_will_bunt:
+			cpu_will_swing = false
+		var contact := float(effective.get("contact",65))
+		var k_rate := float(discipline["strikeout"])
+		var error := clampf(0.35+(80.0-contact)*0.004+(k_rate-0.16)*0.75+skill+0.17*break_amount+maxf(0.0,sim.pitch_kmh-145.0)*0.004-0.05*float(repeat)-0.025*float(location_repeat),0.17,0.88)
+		error = clampf(error*(1.0-skill*0.47),0.075,0.95)
+		var aim_logical := target+Vector2(rng.randf_range(-error,error),rng.randf_range(-error,error))-Vector2(sim.pitch_bend.x*0.16,sim.pitch_bend.y*0.12)
+		cpu_aim = Vector2(aim_logical.x*BallSim.ZONE_HALF_WIDTH,BallSim.ZONE_CENTER_Y-aim_logical.y*BallSim.ZONE_HALF_HEIGHT)
+		cpu_swing_progress = Intelligence.web_cpu_time(rng,k_rate,break_amount,sim.pitch_kmh,repeat,skill)
+	if cpu_will_bunt and sim.pitch_progress()+0.00000001>=cpu_swing_progress:
+		cpu_will_bunt = false
+		cpu_bunt_result = Intelligence.web_bunt_result(rng)
+		attempt_swing(cpu_aim,false,true)
+	elif cpu_will_swing and sim.pitch_progress()+0.00000001>=cpu_swing_progress:
 		cpu_will_swing = false
+		var effective := effective_batter()
+		var target := BallSim.logical_pitch_point(sim.pitch_target)
+		var edge := maxf(absf(target.x),absf(target.y))
+		var trailing := state.scores[state.half]<state.scores[1-state.half]
+		var power_chance := clampf((0.50 if float(effective.get("power",65))>80.0 else 0.27)*cpu_manager_power_mul+(0.10 if state.balls>=2 and state.strikes==0 else 0.0)-(0.16 if state.strikes==2 else 0.0)-(0.09 if edge>0.85 else 0.0)+(0.06 if trailing and state.inning>=maxi(3,state.scheduled_innings-1) else 0.0),0.04,0.8)
+		var protect := state.difficulty>=4 and state.strikes==2
+		cpu_power = not protect and rng.randf()<power_chance
 		attempt_swing(cpu_aim,cpu_power)
 
 func step_cpu_pitch(delta: float) -> void:
@@ -1052,7 +1119,7 @@ func step_cpu_pitch(delta: float) -> void:
 	cpu_bat()
 	if sim.phase!="pitch":
 		return
-	if cpu_will_swing and cpu_swing_progress<1.24:
+	if (cpu_will_swing or cpu_will_bunt) and cpu_swing_progress<1.24:
 		var until := maxf(0.0,sim.pitch_duration*cpu_swing_progress-sim.flight_time)
 		if until<=delta:
 			if until>0.0:
@@ -1240,9 +1307,26 @@ func finish_pitch(event: String) -> void:
 	var outs_before := state.outs
 	var resolved := event
 	var advance_mask := 0
+	var cpu_bunt := bunt_attempt and not batting() and not cpu_bunt_result.is_empty()
 	if bunt_attempt:
 		if event=="FOUL" and state.strikes==2:
 			resolved = "STRIKE"
+		elif cpu_bunt and event!="FOUL":
+			match cpu_bunt_result:
+				"sacrifice":
+					var occupied_mask := 0
+					for i in range(3):
+						if state.bases[i]>=0:
+							occupied_mask |= 1<<i
+					if state.outs<2 and occupied_mask>0:
+						resolved = "SAC"
+						advance_mask = occupied_mask
+					else:
+						resolved = "OUT"
+				"buntout":
+					resolved = "OUT"
+				"buntsingle":
+					resolved = "SINGLE"
 		elif event=="OUT" and state.outs<2 and not field.mixed_relay and field.tag_mask==0 and field.relay_force_mask==0 and field.possession and field.selected_throw<=0 and field.safe_bases==1:
 			advance_mask = field.sacrifice_mask()
 			if advance_mask>0:
@@ -1265,14 +1349,16 @@ func finish_pitch(event: String) -> void:
 	var applied := false
 	if not loose_kind.is_empty():
 		applied = state.apply_uncaught_third_strike(loose_uncaught_safe,loose_kind) if resolved=="STRIKE" else state.apply_loose_ball(loose_kind)
-	elif field.mixed_relay:
+	elif field.mixed_relay and not cpu_bunt:
 		applied = state.apply_live_outs(field.out_timeline,field.live_out_destinations(),field.live_home_times())
 	else:
 		applied = state.apply(resolved,field.extra_advance,field.selected_throw,advance_mask,destinations,field.tag_out_slot,field.runs_before_tag() if field.tag_out_slot>=0 else 0,field.relay_force_mask,field.relay_first_out,field.tag_mask,error_bases)
 	if not applied:
 		return
 	var location := Vector2(sim.last_plate.x, sim.last_plate.y) if sim.crossed_plate else planned_plate
+	var target_logical := BallSim.logical_pitch_point(sim.pitch_target)
 	state.record_pitch({
+		"target_x":target_logical.x,"target_y":target_logical.y,
 		"defense_play":{"throws":field.throw_history.duplicate(),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"tag_mask":field.tag_mask,"batter_out":field.relay_first_out,"runs":state.last_scored,"outs_timeline":field.out_timeline.duplicate(true),"misfield":field.error_actor,"recovery":field.recovery_actor,"overthrow":field.throwing_error_actor,"loose_pitch":loose_kind,"uncaught_safe":loose_uncaught_safe if resolved=="STRIKE" and not loose_kind.is_empty() else false,"error_player":defense_error_player(half_before) if resolved=="ERROR" else -1,"error_pitcher":(field.throwing_error_actor if field.throwing_error_actor>=0 else field.error_actor)==0,"catcher_player":defense_catcher_player(half_before) if loose_kind=="passed_ball" else -1},
 		"inning": inning_before, "balls": balls_before, "strikes": strikes_before, "outs": outs_before,
 		"kind": sim.pitch_name, "kmh": sim.pitch_kmh, "x": location.x, "y": location.y,
@@ -1282,6 +1368,9 @@ func finish_pitch(event: String) -> void:
 	if event in ["BALL","STRIKE"] and sim.crossed_plate:
 		feedback.text = "%s  %.0f km/h" % [str(PITCH_NAMES.get(sim.pitch_name,sim.pitch_name)),sim.pitch_kmh] if sim.miss_reason.is_empty() else feedback.text
 	var pitch_event := state.last_event
+	result_wait_left = 0.85 if pitch_event=="FOUL" else (0.70 if pitch_event=="HR" else 0.72)
+	cpu_bunt_result = ""
+	cpu_will_bunt = false
 	var steal_result := ""
 	if not loose_kind.is_empty():
 		cancel_steal()
@@ -1668,7 +1757,7 @@ func field_aim_allowed() -> bool:
 	return super.field_aim_allowed() and not detail_open() and not state.finished and not active_play and not half_wait and not auto_defense and (batting() or idle_for_action())
 
 func idle_for_action() -> bool:
-	return super.idle_for_action() and not pitch_pending and not active_play and not state.finished and state.pending_base_review.is_empty()
+	return super.idle_for_action() and result_wait_left<=0.0 and not pitch_pending and not active_play and not state.finished and state.pending_base_review.is_empty()
 
 func prepare_input_view() -> void:
 	if view_prepared or not idle_for_action():
@@ -1970,6 +2059,8 @@ func _physics_process(delta: float) -> void:
 		capture_replay(delta*float(steps),loose_recovery_event.is_empty())
 		return
 	var play_delta := delta*float(steps)
+	if result_wait_left>0.0:
+		result_wait_left = maxf(0.0,result_wait_left-play_delta)
 	tick_auto_start(play_delta)
 	if pending:
 		elapsed += play_delta

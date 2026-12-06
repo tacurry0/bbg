@@ -3,6 +3,7 @@ const Rosters = preload("res://engine/rosters.gd")
 const Practice = preload("res://scenes/practice.gd")
 const Match = preload("res://scenes/match.gd")
 const State = preload("res://engine/match_state.gd")
+const PitchLog = preload("res://engine/pitch_log.gd")
 const Sim = preload("res://engine/ball_sim.gd")
 const Controls = preload("res://engine/control_settings.gd")
 const Graphics = preload("res://visual/graphics_settings.gd")
@@ -108,6 +109,13 @@ func run() -> void:
 	await settle()
 	game.control_options["auto_pitch"] = false
 	game.control_options["vibration"] = false
+	game.pending = false
+	game.pitch_pending = false
+	game.active_play = false
+	game.sim.phase = "idle"
+	game.result_wait_left = 0.2
+	check(not game.idle_for_action(),"Web result phase blocks immediate next action")
+	game.result_wait_left = 0.0
 	prepare_hit(game,1)
 	check(game.active_play and game.sim.phase=="hit","deterministic live play")
 	for i in range(40):
@@ -460,6 +468,23 @@ func run() -> void:
 	check(not base_resume.commit_base_review(true),"base request not applied twice")
 	var cpu_levels = preload("res://engine/match_intelligence.gd")
 	check(cpu_levels.DIFFICULTY.size()==5,"five CPU difficulties")
+	var discipline := cpu_levels.web_cpu_discipline({"stats":{"pa":100,"bb":10,"so":20}})
+	check(absf(float(discipline["walk"])-0.0933333333)<0.0001 and absf(float(discipline["strikeout"])-0.1911111111)<0.0001,"Web v323 sample-shrunk batter discipline")
+	var swing_odds := cpu_levels.web_cpu_swing_odds({"balls":0,"strikes":0,"edge":0.2,"is_strike":true,"walk":0.085,"contact":65.0,"repeat":0,"location_repeat":0,"break_amount":0.0,"skill":0.55})
+	check(absf(swing_odds-(0.40-0.085*0.38+0.55*0.16))<0.0001,"Web v323 count and skill swing odds")
+	var manager := cpu_levels.web_manager_for("owls")
+	var tactics := cpu_levels.web_manager_tactics(manager,{"balls":0,"strikes":0,"outs":0,"outs_needed":3,"inning":3,"total":3,"lead":0,"bases":[0,-1,-1],"run":65.0,"contact":65.0,"power":60.0})
+	check(float(tactics["bunt"])>0.0 and float(tactics["bunt"])<=0.65 and float(manager["power_mul"])>0.0,"Web club manager bunt and power personality")
+	var bunt_rng := RandomNumberGenerator.new()
+	var bunt_counts := {"sacrifice":0,"buntout":0,"buntsingle":0}
+	for i in range(10000):
+		bunt_rng.seed = i+1
+		var result := cpu_levels.web_bunt_result(bunt_rng)
+		bunt_counts[result] = int(bunt_counts[result])+1
+	check(absf(float(bunt_counts["sacrifice"])/10000.0-0.90)<0.02 and absf(float(bunt_counts["buntout"])/10000.0-0.05)<0.015 and absf(float(bunt_counts["buntsingle"])/10000.0-0.05)<0.015,"Web v323 90/5/5 bunt result distribution")
+	var source_pitch := {"number":1,"side":0,"batter":0,"pitcher":0,"inning":1,"balls":0,"strikes":0,"outs":0,"x":0.0,"y":0.94,"kmh":140.0,"exit":0.0,"angle":0.0,"direction":0.0,"distance":0.0,"projected":false,"swing":false,"kind":"FAST","event":"BALL","target_x":0.1,"target_y":-0.2}
+	var normalized_pitch := PitchLog.normalize(source_pitch)
+	check(is_equal_approx(float(normalized_pitch.get("target_x",9.0)),0.1) and is_equal_approx(float(normalized_pitch.get("target_y",9.0)),-0.2),"pitch log preserves source target coordinates")
 	var high := State.new(3,3)
 	high.difficulty = 4
 	var high_restore := State.new()
