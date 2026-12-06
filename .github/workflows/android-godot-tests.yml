@@ -65,6 +65,21 @@ jobs:
         with:
           sparse-checkout: android-godot
           persist-credentials: false
+      - name: Checkout pinned roster data
+        uses: actions/checkout@v4
+        with:
+          ref: '496de56e013247e0a0bbe33febdc9d37eab91d0f'
+          path: roster-baseline
+          sparse-checkout: source/NIGHTBALL-v56/dist
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate native roster catalog
+        run: |
+          mkdir -p android-godot/assets/generated
+          node android-godot/tools/inventory_web_rosters.mjs roster-baseline/source/NIGHTBALL-v56/dist android-godot/docs/legacy_roster_map.json /tmp/nightball-roster
+          node android-godot/tools/build_roster_catalog.mjs /tmp/nightball-roster/registry.json android-godot/docs/legacy_roster_map.json android-godot/assets/generated/roster_catalog.json
       - name: Merge generated native resources
         uses: actions/download-artifact@v4
         with:
@@ -92,7 +107,7 @@ jobs:
           /tmp/godot/godot --headless --path android-godot --editor --import --quit 2>&1 | tee /tmp/godot-import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/godot-import.log; then exit 1; fi
           tests="playability_hotfix_test"
-          if [ "$BUILD_SCOPE" = full ]; then tests="form_motion_test ball_sim_test match_state_test scene_smoke_test progression_test graphics_parity_test mascot_quick_test playability_hotfix_test menu_ui_test match_ui_quick engine_input_quick"; fi
+          if [ "$BUILD_SCOPE" = full ]; then tests="imported_roster_catalog_test form_motion_test ball_sim_test match_state_test scene_smoke_test progression_test graphics_parity_test mascot_quick_test playability_hotfix_test menu_ui_test match_ui_quick engine_input_quick"; fi
           for test in $tests; do
             export XDG_DATA_HOME="$(mktemp -d)"
             timeout 120 /tmp/godot/godot --headless --path android-godot --script "res://tests/${test}.gd" 2>&1 | tee "/tmp/${test}.log"

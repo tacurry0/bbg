@@ -32,6 +32,21 @@ jobs:
         with:
           sparse-checkout: android-godot
           persist-credentials: false
+      - name: Checkout pinned roster data
+        uses: actions/checkout@v4
+        with:
+          ref: '496de56e013247e0a0bbe33febdc9d37eab91d0f'
+          path: roster-baseline
+          sparse-checkout: source/NIGHTBALL-v56/dist
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate native roster catalog
+        run: |
+          mkdir -p android-godot/assets/generated
+          node android-godot/tools/inventory_web_rosters.mjs roster-baseline/source/NIGHTBALL-v56/dist android-godot/docs/legacy_roster_map.json /tmp/nightball-roster
+          node android-godot/tools/build_roster_catalog.mjs /tmp/nightball-roster/registry.json android-godot/docs/legacy_roster_map.json android-godot/assets/generated/roster_catalog.json
       - name: Install Godot and Japanese font
         run: |
           curl --fail --location --retry 3 --output /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.6-stable/Godot_v4.6-stable_linux.x86_64.zip

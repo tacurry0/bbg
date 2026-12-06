@@ -56,6 +56,28 @@ func run() -> void:
 		menu.open_team_picker(0)
 		await settle()
 		check_footer(menu.pages.back(),context+" teams")
+		var team_page: MenuPage = menu.pages.back()
+		var league_filter := team_page.find_child("TeamLeagueFilter",true,false) as OptionButton
+		var team_grid := team_page.find_child("TeamLeagueGrid",true,false) as GridContainer
+		check(league_filter!=null and team_grid!=null,"league controls")
+		if league_filter!=null and team_grid!=null:
+			var before: int = menu.away_club.selected
+			check(team_grid.get_child_count()==6,"legacy team cards")
+			if league_filter.item_count==5:
+				for league_index in range(1,5):
+					league_filter.select(league_index)
+					league_filter.item_selected.emit(league_index)
+					check(team_grid.get_child_count()==[6,14,10,4][league_index-1],"imported league count")
+					for card in team_grid.get_children():
+						check((card as Button).disabled,"unmigrated team not selectable")
+					check(menu.away_club.selected==before,"league browse leaves legacy draft")
+				league_filter.select(0)
+				league_filter.item_selected.emit(0)
+				check(team_grid.get_child_count()==6,"legacy grid restored")
+				for card in team_grid.get_children():
+					check(not (card as Button).disabled,"legacy team selectable")
+			else:
+				check(league_filter.item_count==1,"missing catalog safe fallback")
 		menu.select_team(0,menu.home_club.selected)
 		await settle()
 		check(menu.pages.size()==1 and menu.setup_page.visible,"team selection returns to setup")

@@ -68,6 +68,7 @@ var control_dialog: MenuPage
 var options_data := ControlSettings.read()
 const Clubs = preload("res://engine/clubs.gd")
 const Rosters = preload("res://engine/rosters.gd")
+const ImportedCatalog = preload("res://engine/imported_roster_catalog.gd")
 var draft_clubs: Array[int] = [-1,-1]
 var draft_batting: Array = [[],[]]
 var draft_pitching: Array = [[],[]]
@@ -513,22 +514,63 @@ func refresh_team_cards() -> void:
 
 func open_team_picker(side: int) -> void:
 	var page := make_page("球団選択  /  "+("YOU" if side==0 else "CPU"))
-	page.body.add_child(MenuUI.line("現在のAndroid版・6球団",23))
+	var imported := ImportedCatalog.load_catalog()
+	var filter := OptionButton.new()
+	filter.name = "TeamLeagueFilter"
+	filter.custom_minimum_size.y = 72
+	filter.add_item("現在のAndroid版・6球団")
+	if not imported.is_empty():
+		for label in ["CPBL","NPB（ファーム含む）","KBO","APBC"]:
+			filter.add_item(label)
+	page.body.add_child(filter)
+	var status := MenuUI.line("",20)
+	status.name = "TeamLeagueStatus"
+	page.body.add_child(status)
 	var grid := GridContainer.new()
+	grid.name = "TeamLeagueGrid"
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation",10)
 	grid.add_theme_constant_override("v_separation",10)
 	page.body.add_child(grid)
-	var selected: int = away_club.selected if side==0 else home_club.selected
-	for i in range(Clubs.CLUBS.size()):
-		var club: Array = Clubs.CLUBS[i]
-		var b := MenuUI.button("",select_team.bind(side,i),23,true)
-		b.custom_minimum_size.y = 190
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		MenuUI.team_card(b,club,"選択中" if i==selected else "選択",i==selected,false)
-		grid.add_child(b)
-	page.body.add_child(MenuUI.line("実在球団・リーグの追加は工程6で対応。",20))
+	filter.item_selected.connect(func(index: int): render_team_league(grid,status,imported,side,index))
+	render_team_league(grid,status,imported,side,0)
 	push_page(page)
+
+func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,side: int,index: int) -> void:
+	for child in grid.get_children():
+		grid.remove_child(child)
+		child.queue_free()
+	if index==0:
+		status.text = "現在プレイ可能な6球団"
+		var selected: int = away_club.selected if side==0 else home_club.selected
+		for i in range(Clubs.CLUBS.size()):
+			var club: Array = Clubs.CLUBS[i]
+			var button := MenuUI.button("",select_team.bind(side,i),23,true)
+			button.custom_minimum_size.y = 190
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			MenuUI.team_card(button,club,"選択中" if i==selected else "選択",i==selected,false)
+			grid.add_child(button)
+		return
+	if index<1 or index>4:
+		return
+	var league: String = ["cpbl","npb","kbo","apbc"][index-1]
+	var clubs := ImportedCatalog.clubs_for(imported,league)
+	status.text = "%d球団 / 登録データ閲覧のみ（試合対応準備中）" % clubs.size()
+	for club in clubs:
+		var meta := ImportedCatalog.presentation(club)
+		var color := Color.from_string(str(meta["primary"]),Color("#2765a6"))
+		var accent := Color.from_string(str(meta["accent"]),Color.WHITE)
+		var label := str(meta["mark"])
+		if label.is_empty():
+			label = str(meta["short"]).left(3)
+		var row: Array = [meta["name"],meta["short"],label,color.to_html(),Color.WHITE.to_html(),accent.to_html(),"plain"]
+		var button := MenuUI.button("",func(): pass,23,true)
+		button.custom_minimum_size.y = 190
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		MenuUI.team_card(button,row,"登録済・試合準備中",false,false)
+		button.disabled = true
+		button.tooltip_text = "%s / 本拠地ID: %s" % [str(meta["name"]),str(meta["park_id"])]
+		grid.add_child(button)
 
 func select_team(side: int,index: int) -> void:
 	if not Clubs.valid(index):

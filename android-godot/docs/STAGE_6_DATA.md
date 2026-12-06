@@ -33,3 +33,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-02 native reader retry
 #47602650742 failed: 179 legacy number comparisons, no other reported test errors. Likely Godot JSON numeric float vs GDScript integer string formatting; compare validated integral numeric keys rather than raw str() while retaining source data and original number display. Reject fractional, malformed and missing numbers; log IDs and values on mismatch. No gameplay or save changes. Re-run roster quick; do not advance before success.
+
+## 6-02 league selector preview
+#47602947038 PASS after JSON integral number comparison fix. Add league browse to existing team picker (legacy six playable; CPBL/NPB/KBO/APBC read-only until gameplay and save migration). Cards show Web club names/marks/colors and park ID in tooltip; no real logo image or kit mesh yet. Add menu quick assertions for 6/14/10/4 counts, disabled unmigrated entries, unchanged legacy draft, legacy fallback. Generate catalog in UI quick and full milestone build, include native catalog test in full suite. No version bump or APK trigger. CI pending.
