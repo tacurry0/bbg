@@ -770,6 +770,9 @@ func reset_field() -> void:
 	field_profiles.append(Rosters.fielder_condition_profile(Rosters.defense_at(defense[0],"C"),state.condition_seed_for(1-state.half)) if state.roster_mode else {})
 	field.configure(Rosters.run_speed(active_batter),field_profiles)
 	field.source_field_skill = Intelligence.web_cpu_skill(state.difficulty) if batting() else 0.0
+	field.source_run_skill = NAN if batting() else Intelligence.web_cpu_skill(state.difficulty)
+	field.source_run_advanced = not batting() and state.difficulty==4
+	field.source_run_risk = float([0.23,0.08,-0.12][clampi(state.gameplay_tier(),0,2)])
 	field.field_seed = int(state.match_id.hash())+state.pitches*65537
 	sim.configure_park(stadium.park_data,stadium.effective_weather==2)
 	var speeds: Array[float] = []
@@ -1999,7 +2002,11 @@ func update_runners(dt: float) -> void:
 			var to_base := stadium.map_point(field.throw_target)-model.position
 			if Vector2(to_base.x,to_base.z).length_squared()>0.01:
 				model.rotation.y = lerp_angle(model.rotation.y,atan2(to_base.x,to_base.z),1.0-exp(-dt*22.0))
-			if field.self_cover:
+			if field.source_auto_throw and field.throw_duration<=0.0:
+				if running:
+					model.rotation.y = lerp_angle(model.rotation.y,atan2(direction.x,direction.z),1.0-exp(-dt*18.0))
+				model.pose("run" if running else "ready",visual_clock)
+			elif field.self_cover:
 				model.pose("run" if running else "ready",visual_clock)
 			else:
 				var phase := field.throw_time/maxf(0.001,field.throw_release) if field.throw_time<=field.throw_release else 1.0+(field.throw_time-field.throw_release)/0.28
@@ -2029,8 +2036,8 @@ func update_runners(dt: float) -> void:
 	runner_model.rotation.y = atan2(heading.x,heading.z)
 	# Keep a single visible representation of the batter while he leaves the box.
 	var running_batter := field.runner_progress*27.44>=1.0 and not field.tag_attempt
-	runner_model.visible = running_batter
-	batter_model.visible = not running_batter
+	runner_model.visible = running_batter and not field.source_retired_batter
+	batter_model.visible = not running_batter and not field.source_retired_batter
 	var slide := field.possession and leg>=1 and u>0.90 and not field.returning
 	if slide:
 		(runner_model as Athlete).pose(slide_pose(runner_model as Athlete),smoothstep(0.90,1.0,u))
@@ -2040,11 +2047,11 @@ func update_runners(dt: float) -> void:
 		(runner_model as Athlete).pose("run",visual_clock)
 	var markers: Array[float] = []
 	var marker_slots: Array[int] = []
-	if not field.tag_attempt:
+	if not field.tag_attempt and not field.source_retired_batter:
 		markers.append(field.runner_progress)
 		marker_slots.append(0)
 	for i in range(3):
-		if field.occupied[i]>=0 and (field.tag_mask & (1<<i))==0:
+		if field.occupied[i]>=0 and ((field.tag_mask | field.source_retired_mask | field.relay_force_mask) & (1<<i))==0:
 			markers.append(3.0+field.tag_progress if i==2 and field.tag_attempt else field.base_progress[i])
 			marker_slots.append(i+1)
 	runner_map.update_positions(markers,marker_slots)
@@ -2060,9 +2067,9 @@ func update_runners(dt: float) -> void:
 			runner.pose("run",visual_clock)
 		return
 	for i in range(3):
-		if (field.tag_mask & (1<<i))!=0:
+		if ((field.tag_mask | field.source_retired_mask | field.relay_force_mask) & (1<<i))!=0:
 			base_models[i].hide()
-		if field.occupied[i]>=0 and (field.tag_mask & (1<<i))==0:
+		if field.occupied[i]>=0 and ((field.tag_mask | field.source_retired_mask | field.relay_force_mask) & (1<<i))==0:
 			var runner_leg := mini(3,floori(field.base_progress[i]))
 			var target := BASE_POS[runner_leg].lerp(BASE_POS[runner_leg+1],field.base_progress[i]-float(runner_leg))
 			var delta_pos := target-base_models[i].position
@@ -2269,9 +2276,12 @@ func _physics_process(delta: float) -> void:
 		# at the first resolved play so score/log/save cannot be duplicated.
 		play_delta = 0.0
 		for i in range(steps):
-			if not field.possession and sim.phase=="hit":
-				sim.step(delta)
-			outcome = field.update(sim,delta)
+			if field.use_source_live_motion():
+				outcome = field.update(sim,delta,true)
+			else:
+				if not field.possession and sim.phase=="hit":
+					sim.step(delta)
+				outcome = field.update(sim,delta)
 			play_delta += delta
 			if not outcome.is_empty():
 				break

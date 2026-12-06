@@ -61,6 +61,13 @@ var source_batter_target := 1
 var source_batter_next := -1
 var source_next: Array[int] = [-1,-1,-1]
 var source_retry: Array[float] = [0.0,0.0,0.0]
+var source_batter_retry := 0.0
+var source_touched: Array[int] = [0,1,2,3]
+var source_furthest: Array[int] = [0,1,2,3]
+var source_bag := -1
+var source_run_risk := 0.08
+var source_run_skill := NAN
+var source_run_advanced := false
 var source_arm_ratings: Array[float] = [65,65,65,65,65,65,65,65,65]
 var target: int = -1
 var elapsed: float = 0.0
@@ -153,6 +160,13 @@ func reset() -> void:
 	source_batter_next = -1
 	source_next = [-1,-1,-1]
 	source_retry = [0.0,0.0,0.0]
+	source_batter_retry = 0.0
+	source_touched = [0,1,2,3]
+	source_furthest = [0,1,2,3]
+	source_bag = -1
+	source_run_risk = 0.08
+	source_run_skill = NAN
+	source_run_advanced = false
 	throwing_error_actor = -1
 	recovery_active = false
 	recovery_count = 0
@@ -301,6 +315,9 @@ func begin_overthrow(ball: BallSim) -> void:
 	ball.landed = true
 	ball.result = ""
 	ball.flight_time = 0.0
+	source_ground_until = -1.0
+	source_runner_read_left = 0.0
+	source_bag = -1
 	possession = false
 	holder = -1
 	receiver = -1
@@ -1040,7 +1057,7 @@ func advance_source_covers(dt: float) -> void:
 				move_fielder(actor,Tactics.BASES[bag],defender_speeds[actor],dt)
 			source_targets[actor] = Tactics.BASES[bag]
 
-func plan_source_throw() -> void:
+func plan_source_throw() -> bool:
 	source_cutoff = false
 	var best: Dictionary = {}
 	var best_score := -INF
@@ -1081,11 +1098,12 @@ func plan_source_throw() -> void:
 	if best.is_empty():
 		if source_runners_settled():
 			finish_source_ground()
-		return
+		return false
 	selected_throw = best_bag
 	throw_history.append(best_bag)
 	throw_origin = positions[holder]+Vector3.UP*1.65
-	throw_pos = throw_origin
+	# The plan starts this tick; stepReturn moves the ball next tick.
+	source_bag = -1
 	throw_target = best["destination"]
 	receiver = int(best["receiver"])
 	throw_release = float(best["release"])
@@ -1093,15 +1111,16 @@ func plan_source_throw() -> void:
 	throw_time = 0.0
 	self_cover = false
 	source_runner_read_left = 0.0
+	return true
 
 
 
 func source_force_active(bag: int) -> bool:
 	if bag==0:
-		return not source_retired_batter and runner_progress<1.0-0.00001
+		return not source_retired_batter and source_furthest[0]<1 and runner_progress<1.0-0.00001
 	if source_retired_batter or not Tactics.forced(occupied,bag):
 		return false
-	return (source_retired_mask & ((1<<bag)-1))==0 and base_progress[bag-1]<float(bag+1)-0.00001
+	return ((source_retired_mask | relay_force_mask | tag_mask) & ((1<<bag)-1))==0 and source_furthest[bag]<bag+1 and base_progress[bag-1]<float(bag+1)-0.00001
 
 func finish_source_ground() -> void:
 	if not source_pending_outcome.is_empty():
@@ -1260,7 +1279,7 @@ func source_clear_ahead(index: int,bag: int) -> bool:
 	return true
 
 func source_clear_behind(index: int,bag: int) -> bool:
-	if not source_retired_batter and runner_progress<=float(bag)+0.03 and source_batter_target>=bag:
+	if index>=0 and not source_retired_batter and runner_progress<=float(bag)+0.03 and source_batter_target>=bag:
 		return false
 	for j in range(index):
 		if occupied[j]>=0 and (source_retired_mask & (1<<j))==0 and base_progress[j]<=float(bag)+0.03 and base_targets[j]>=bag:
@@ -1290,7 +1309,7 @@ func source_secured_eta(bag: int,conservative: bool = false) -> float:
 		release = 0.27
 	var distance := Vector2(destination.x-origin.x,destination.z-origin.z).length()
 	var candidates: Array = [source_second_cover(actor)] if deep and bag==2 else COVER[bag-1]
-	var plan := source_throw_plan(actor,destination,candidates,release if deep else 0.24,false,origin)
+	var plan := source_throw_plan(actor,destination,candidates,release if deep or (possession and throw_duration>0.0) else 0.24,false,origin)
 	var direct := INF if plan.is_empty() else float(plan["duration"])
 	if throw_duration<=0.0 and not conservative and deep and depth>=57.0 and (beaten or depth>=68.0):
 		var relay_point := Vector3(origin.x*0.39,0,clampf(origin.z*0.60,36.0,47.0))
@@ -1303,10 +1322,45 @@ func source_secured_eta(bag: int,conservative: bool = false) -> float:
 				return delay+float(relay["duration"])+0.34+float(onward["duration"])
 	return delay+minf(direct,distance/defender_speeds[actor])
 
+func source_slot_progress(slot: int) -> float:
+	return runner_progress if slot==0 else base_progress[slot-1]
+
+func source_slot_command(slot: int) -> int:
+	return source_batter_target if slot==0 else base_targets[slot-1]
+
+func source_slot_live(slot: int) -> bool:
+	if slot==0:
+		return not source_retired_batter and runner_progress<4.0
+	return occupied[slot-1]>=0 and ((source_retired_mask | tag_mask | relay_force_mask) & (1<<(slot-1)))==0 and base_progress[slot-1]<4.0
+
+func source_command_runner(slot: int,bag: int) -> void:
+	if slot==0:
+		source_batter_target = bag
+		source_batter_next = -1
+	else:
+		base_targets[slot-1] = bag
+		source_next[slot-1] = -1
+
+func source_leg_speed(slot: int,bag: int) -> float:
+	return runner_speed*(1.10 if bag==2 else 1.0) if slot==0 else base_speeds[slot-1]
+
+func source_run_eta(slot: int,bag: int) -> float:
+	return absf(float(bag)-source_slot_progress(slot))*BASE_PATH/source_leg_speed(slot,bag)
+
 func source_read_secured_runners(ball: BallSim,dt: float) -> void:
 	if manual_running or tag_attempt or not contact_read_initialized:
 		return
 	var down := ball.landed or ball.bounced_wall
+	# Before the bounce, uncatchable contact or two outs permits the
+	# stationary existing runner to start without waiting for a ground read.
+	if not down and not possession:
+		if ball.launch_angle>=8.0 and (outs_before>=2 or not contact_catchable):
+			for slot in range(3,0,-1):
+				if source_slot_live(slot) and absf(source_slot_progress(slot)-float(source_slot_command(slot)))<0.00001:
+					var next := source_touched[slot]+1
+					if next<=4 and source_clear_ahead(slot-1,next):
+						source_command_runner(slot,next)
+		return
 	if not possession and down:
 		source_read_ground(ball)
 	var actor := holder if possession else source_ground_index
@@ -1315,37 +1369,44 @@ func source_read_secured_runners(ball: BallSim,dt: float) -> void:
 	source_runner_read_left -= dt
 	if source_runner_read_left>0.0:
 		return
-	source_runner_read_left = 0.12
+	source_runner_read_left = 0.07 if source_run_advanced else 0.12
 	var pickup := positions[actor] if possession else source_ground_point
 	var depth := maxf(source_depth,pickup.length())
 	var deep := is_outfielder(actor) or pickup.length()>54.0
 	var beaten := absf(pickup.x+pickup.z*0.025)>pickup.z*0.23 or ball.bounced_wall
-	for i in range(2,-2,-1):
-		var batter := i<0
-		if (batter and source_retired_batter) or (not batter and (occupied[i]<0 or (source_retired_mask & (1<<i))!=0 or base_progress[i]>=4.0)):
+	var risk := (-0.15 if possession else -0.04) if source_run_advanced else (source_run_risk if is_nan(source_run_skill) else 0.12-source_run_skill*0.29)
+	for slot in range(3,-1,-1):
+		if not source_slot_live(slot):
 			continue
-		var progress := runner_progress if batter else base_progress[i]
-		var command := source_batter_target if batter else base_targets[i]
-		var forced := source_force_active(i+1)
+		var i := slot-1
+		var batter := slot==0
+		var progress := source_slot_progress(slot)
+		var command := source_slot_command(slot)
+		var forced := source_force_active(slot)
+		if forced and command<slot+1:
+			source_command_runner(slot,slot+1)
+			command = slot+1
 		var en_route := command>progress+0.00001
-		var back := floori(progress+0.00001)
-		if not batter:
-			source_next[i] = -1
-			if not forced and en_route and possession and progress>float(back)+0.015 and back>=1 and command>back and source_clear_behind(i,back):
-				var forward_time := (float(command)-progress)*BASE_PATH/base_speeds[i]
-				var back_time := (progress-float(back))*BASE_PATH/base_speeds[i]
-				if source_secured_eta(command,true)+(0.12 if selected_throw==command-1 and throw_duration>0.0 else 0.40)<forward_time and source_secured_eta(back,true)>back_time+0.18:
-					base_targets[i] = back
-					source_retry[i] = elapsed+1.0
-					continue
-			if source_retry[i]>elapsed:
-				continue
-		else:
-			source_batter_next = -1
 		if float(command)<progress-0.00001:
 			continue
-		var next := command+1
-		if next>4 or (batter and next>3) or not source_clear_ahead(i,next):
+		var back := floori(progress+0.00001)
+		if not forced and en_route and possession and progress>float(source_touched[slot])+0.015 and back>=1 and command>back and source_clear_behind(i,back):
+			var danger := source_secured_eta(command,true)
+			var safe_back := source_secured_eta(back,true)>source_run_eta(slot,back)+0.18
+			var return_margin := (0.12 if selected_throw==command-1 and throw_duration>0.0 else 0.40)*clampf(1.0-(0.0 if is_nan(source_run_skill) else source_run_skill)*0.30,0.6,1.3)
+			if safe_back and source_run_eta(slot,command)>danger+return_margin:
+				source_command_runner(slot,back)
+				if batter:
+					source_batter_retry = elapsed+1.0
+				else:
+					source_retry[i] = elapsed+1.0
+				continue
+		var next := command+1 if en_route else source_touched[slot]+1
+		if batter:
+			source_batter_next = -1
+		else:
+			source_next[i] = -1
+		if next>4 or (batter and next>3) or not source_clear_ahead(i,next) or (source_batter_retry if batter else source_retry[i])>elapsed:
 			continue
 		var loose := not possession
 		var minimum := 78.0 if batter and next==3 else (49.0 if next==4 else 43.0)
@@ -1354,25 +1415,120 @@ func source_read_secured_runners(ball: BallSim,dt: float) -> void:
 		if depth<minimum and not (loose and recovery_count>0):
 			continue
 		var margin := (0.45 if ball.launch_angle<8.0 and not ball.bounced_wall else 0.03) if next==2 else (0.60 if batter and next==3 else (-0.04 if next==4 else (-1.24 if beaten and depth>=68.0 else -0.28)))
-		var speed := runner_speed*(1.10 if next==2 else 1.0) if batter else base_speeds[i]
-		if source_secured_eta(next)>(float(next)-progress)*BASE_PATH/speed+margin+0.08:
-			if batter:
-				if en_route:
+		if source_secured_eta(next)>source_run_eta(slot,next)+margin+risk:
+			if en_route:
+				if batter:
 					source_batter_next = next
 				else:
-					source_batter_target = next
-			elif en_route:
-				source_next[i] = next
+					source_next[i] = next
 			else:
-				base_targets[i] = next
+				source_command_runner(slot,next)
+
+# Web updateManualRunners: reversing runners first (back to front), then
+# advancing runners (front to back). A collision stops only the moving
+# runner; it never pushes a different runner backward.
+func move_source_runners(ball: BallSim,dt: float) -> void:
+	var order: Array[int] = []
+	for slot in range(4):
+		if source_slot_live(slot):
+			order.append(slot)
+	order.sort_custom(func(a: int,b: int) -> bool:
+		var pa := source_slot_progress(a)
+		var pb := source_slot_progress(b)
+		var ra := float(source_slot_command(a))<pa
+		var rb := float(source_slot_command(b))<pb
+		if ra!=rb:
+			return ra
+		if pa==pb:
+			return a<b
+		return pa<pb if ra else pa>pb)
+	var hold := not ball.landed and not ball.bounced_wall and not possession and outs_before<2 and ball.launch_angle>=8.0 and contact_catchable
+	for slot in order:
+		if not source_slot_live(slot):
+			continue
+		var previous := source_slot_progress(slot)
+		var command := source_slot_command(slot)
+		var delta := float(command)-previous
+		var limit := float(command)
+		if hold and slot>0 and source_force_active(slot) and delta>0.0:
+			limit = maxf(previous,minf(limit,float(slot)+0.045))
+		var next := move_toward(previous,limit,source_leg_speed(slot,command)*dt/BASE_PATH)
+		for other in order:
+			if other==slot or not source_slot_live(other):
+				continue
+			var op := source_slot_progress(other)
+			if delta>0.0 and op>previous+0.001:
+				next = minf(next,maxf(previous,op-0.10))
+			elif delta<0.0 and op<previous-0.001:
+				next = maxf(next,minf(previous,op+0.10))
+		if slot==0:
+			runner_progress = next
+			returning = delta<0.0 and absf(next-float(command))>0.00001
+		else:
+			base_progress[slot-1] = next
+		if next>previous:
+			source_furthest[slot] = maxi(source_furthest[slot],mini(3,floori(next)))
+		if absf(next-float(command))<0.00001 and absf(delta)>0.00001:
+			source_touched[slot] = command
+			source_furthest[slot] = maxi(source_furthest[slot],command)
+			if command==4:
+				var crossing_time := elapsed-dt+absf(float(command)-previous)*BASE_PATH/source_leg_speed(slot,command)
+				if slot==0:
+					batter_home_time = crossing_time
+				else:
+					home_crossed_at[slot-1] = crossing_time
+			var requested := source_batter_next if slot==0 else source_next[slot-1]
+			if requested==command+1 and source_clear_ahead(slot-1,requested):
+				source_command_runner(slot,requested)
+			elif slot==0:
+				source_batter_next = -1
+			else:
+				source_next[slot-1] = -1
+
+func use_source_live_motion() -> bool:
+	return source_live_rules and contact_read_initialized and not source_starts.is_empty() and not manual_running and throw_choice<0 and not tag_attempt
+
+# When a throw cannot beat a runner, the holder chases the live runner
+# instead of freezing on the bag. Existing tag and force adjudication
+# remain in the same live retirement timeline.
+func chase_source_runner(dt: float) -> void:
+	var nearest := -1
+	var gap := INF
+	for slot in range(4):
+		if not source_slot_live(slot):
+			continue
+		var progress := source_slot_progress(slot)
+		if absf(progress-roundf(progress))<=0.04:
+			continue
+		var d := positions[holder].distance_to(runner_world(progress))
+		if d<gap:
+			gap = d
+			nearest = slot
+	if nearest<0:
+		return
+	source_bag = -1
+	var point := runner_world(source_slot_progress(nearest))
+	move_fielder(holder,point,defender_speeds[holder],dt)
+	throw_pos = positions[holder]+Vector3.UP*2.0
+	if positions[holder].distance_to(point)<1.35 and absf(source_slot_progress(nearest)-roundf(source_slot_progress(nearest)))>0.001:
+		if nearest==0 and source_furthest[0]<1:
+			retire_source_force(0)
+		elif nearest>0 and source_pending_outcome.is_empty() and source_force_active(0):
+			# Reuse the supported single tag-out scoring path for a runner
+			# tagged before the batter arrives. More complex hit-plus-tag
+			# scoring remains on the existing compound-play path.
+			arrival = elapsed
+			selected_throw = clampi(source_slot_command(nearest)-1,0,3)
+			finish_tag(nearest-1,holder)
 
 
-func update(ball: BallSim, dt: float) -> String:
+
+func update(ball: BallSim, dt: float, integrate_ball: bool = false) -> String:
 	if not outcome.is_empty():
 		return outcome
 	elapsed += dt
 	var in_flight: bool = not ball.landed and not ball.bounced_wall and not possession and ball.phase=="hit"
-	var live_source := source_live_rules and contact_read_initialized and not source_starts.is_empty() and not manual_running and throw_choice<0
+	var live_source := use_source_live_motion()
 	if live_source:
 		source_depth = maxf(source_depth,Vector2(ball.position.x,ball.position.z).length())
 		source_read_secured_runners(ball,dt)
@@ -1385,64 +1541,73 @@ func update(ball: BallSim, dt: float) -> String:
 			for i in range(3):
 				base_targets[i] = i+2 if Tactics.forced(occupied,i+1) else i+1
 	var hold_for_catch: bool = in_flight and outs_before<2 and ball.launch_angle>=8.0 and contact_catchable
-	# Source runner clock starts on contact, including the first physics step.
-	# Integrate actual progress rather than assuming that the runner never
-	# encounters another runner. The existing run-command layer is retained.
-	var batter_target := float(mini(run_limit,1)) if (in_flight or source_live_rules) and not manual_running else float(run_limit)
 	if live_source:
-		batter_target = float(source_batter_target)
-	if not source_retired_batter:
-		var batter_speed := runner_speed*(1.10 if live_source and source_batter_target==2 else 1.0)
-		runner_progress = move_toward(runner_progress,batter_target,batter_speed*dt/BASE_PATH)
-		if live_source and absf(runner_progress-batter_target)<0.00001 and source_batter_next==source_batter_target+1 and source_clear_ahead(-1,source_batter_next):
-			source_batter_target = source_batter_next
-			source_batter_next = -1
-	if returning and runner_progress<=float(run_limit)+0.001:
-		returning = false
-	if (ball.landed or in_flight or ball.bounced_wall) and not tag_attempt:
-		if (ball.landed or ball.bounced_wall) and not live_source:
-			cpu_return_targets()
-		for i in range(2,-1,-1):
-			if occupied[i]>=0 and ((tag_mask | relay_force_mask | source_retired_mask) & (1<<i))==0:
-				var destination := float(base_targets[i]) if manual_running or cpu_runner_level>=3 or (source_live_rules and contact_read_initialized) else float(i+2)
-				if in_flight:
-					# startForcedRunners starts the force chain at contact. A
-					# catchable fly limits that advance to the source .045 lead.
-					var forced: bool = Tactics.forced(occupied,i+1) and ((relay_force_mask | source_retired_mask) & ((1<<(i+1))-1))==0
-					var commanded: bool = manual_running and (explicit_runner_commands & (1<<i))!=0
-					var auto_read: bool = not manual_running and ball.launch_angle>=8.0 and (outs_before>=2 or not contact_catchable)
-					if not forced and not commanded and not auto_read:
-						continue
-					if auto_read and source_live_rules and not forced:
-						# Uncatchable air balls and two-out contact release the next leg.
-						if source_clear_ahead(i,i+2):
-							base_targets[i] = i+2
-							destination = float(i+2)
-					if forced and hold_for_catch:
-						destination = minf(destination,float(i+1)+0.045)
-				if manual_running or in_flight or (source_live_rules and contact_read_initialized):
-					for j in range(i+1,3):
-						if occupied[j]>=0 and ((tag_mask | relay_force_mask | source_retired_mask) & (1<<j))==0 and base_progress[j]<4.0:
-							destination = minf(destination,maxf(base_progress[i],base_progress[j]-(0.10 if in_flight or live_source else 0.04)))
-							break
-				# A returning lead runner must not pass the runner behind him.
-				var lower := float(i+1)
-				if manual_running or in_flight or (source_live_rules and contact_read_initialized):
-					lower = maxf(lower,runner_progress+(0.10 if in_flight or live_source else 0.04))
-					for j in range(i-1,-1,-1):
-						if occupied[j]>=0 and ((tag_mask | relay_force_mask | source_retired_mask) & (1<<j))==0:
-							lower = maxf(lower,base_progress[j]+(0.10 if in_flight or live_source else 0.04))
-							break
-					lower = minf(lower,base_progress[i])
-				base_progress[i] = move_toward(base_progress[i],maxf(lower,destination),base_speeds[i]*dt/27.44)
-				if live_source and absf(base_progress[i]-float(base_targets[i]))<0.00001 and source_next[i]==base_targets[i]+1 and source_clear_ahead(i,source_next[i]):
-					base_targets[i] = source_next[i]
-					source_next[i] = -1
-		if manual_running or in_flight or (source_live_rules and contact_read_initialized):
-			for i in range(3):
-				if occupied[i]>=0 and ((tag_mask | relay_force_mask | source_retired_mask) & (1<<i))==0 and base_progress[i]<4.0:
-					runner_progress = minf(runner_progress,maxf(0.0,base_progress[i]-(0.10 if in_flight or live_source else 0.04)))
-					break
+		move_source_runners(ball,dt)
+	else:
+		# Source runner clock starts on contact, including the first physics step.
+		# Integrate actual progress rather than assuming that the runner never
+		# encounters another runner. The existing run-command layer is retained.
+		var batter_target := float(mini(run_limit,1)) if (in_flight or source_live_rules) and not manual_running else float(run_limit)
+		if live_source:
+			batter_target = float(source_batter_target)
+		if not source_retired_batter:
+			var batter_speed := runner_speed*(1.10 if live_source and source_batter_target==2 else 1.0)
+			runner_progress = move_toward(runner_progress,batter_target,batter_speed*dt/BASE_PATH)
+			if live_source and absf(runner_progress-batter_target)<0.00001 and source_batter_next==source_batter_target+1 and source_clear_ahead(-1,source_batter_next):
+				source_batter_target = source_batter_next
+				source_batter_next = -1
+		if returning and runner_progress<=float(run_limit)+0.001:
+			returning = false
+		if (ball.landed or in_flight or ball.bounced_wall) and not tag_attempt:
+			if (ball.landed or ball.bounced_wall) and not live_source:
+				cpu_return_targets()
+			for i in range(2,-1,-1):
+				if occupied[i]>=0 and ((tag_mask | relay_force_mask | source_retired_mask) & (1<<i))==0:
+					var destination := float(base_targets[i]) if manual_running or cpu_runner_level>=3 or (source_live_rules and contact_read_initialized) else float(i+2)
+					if in_flight:
+						# startForcedRunners starts the force chain at contact. A
+						# catchable fly limits that advance to the source .045 lead.
+						var forced: bool = Tactics.forced(occupied,i+1) and ((relay_force_mask | source_retired_mask) & ((1<<(i+1))-1))==0
+						var commanded: bool = manual_running and (explicit_runner_commands & (1<<i))!=0
+						var auto_read: bool = not manual_running and ball.launch_angle>=8.0 and (outs_before>=2 or not contact_catchable)
+						if not forced and not commanded and not auto_read:
+							continue
+						if auto_read and source_live_rules and not forced:
+							# Uncatchable air balls and two-out contact release the next leg.
+							if source_clear_ahead(i,i+2):
+								base_targets[i] = i+2
+								destination = float(i+2)
+						if forced and hold_for_catch:
+							destination = minf(destination,float(i+1)+0.045)
+					if manual_running or in_flight or (source_live_rules and contact_read_initialized):
+						for j in range(i+1,3):
+							if occupied[j]>=0 and ((tag_mask | relay_force_mask | source_retired_mask) & (1<<j))==0 and base_progress[j]<4.0:
+								destination = minf(destination,maxf(base_progress[i],base_progress[j]-(0.10 if in_flight or live_source else 0.04)))
+								break
+					# A returning lead runner must not pass the runner behind him.
+					var lower := float(i+1)
+					if manual_running or in_flight or (source_live_rules and contact_read_initialized):
+						lower = maxf(lower,runner_progress+(0.10 if in_flight or live_source else 0.04))
+						for j in range(i-1,-1,-1):
+							if occupied[j]>=0 and ((tag_mask | relay_force_mask | source_retired_mask) & (1<<j))==0:
+								lower = maxf(lower,base_progress[j]+(0.10 if in_flight or live_source else 0.04))
+								break
+						lower = minf(lower,base_progress[i])
+					base_progress[i] = move_toward(base_progress[i],maxf(lower,destination),base_speeds[i]*dt/27.44)
+					if live_source and absf(base_progress[i]-float(base_targets[i]))<0.00001 and source_next[i]==base_targets[i]+1 and source_clear_ahead(i,source_next[i]):
+						base_targets[i] = source_next[i]
+						source_next[i] = -1
+			if manual_running or in_flight or (source_live_rules and contact_read_initialized):
+				for i in range(3):
+					if occupied[i]>=0 and ((tag_mask | relay_force_mask | source_retired_mask) & (1<<i))==0 and base_progress[i]<4.0:
+						runner_progress = minf(runner_progress,maxf(0.0,base_progress[i]-(0.10 if in_flight or live_source else 0.04)))
+						break
+	# Source updateField moves runners before advancing the ball, so its
+	# prediction and collision checks see the same simulation tick.
+	if integrate_ball and not possession and ball.phase=="hit":
+		ball.step(dt)
+	if live_source and not possession:
+		source_depth = maxf(source_depth,Vector2(ball.position.x,ball.position.z).length())
 	if runner_progress>=4.0 and is_inf(batter_home_time):
 		batter_home_time = elapsed
 	for i in range(3):
@@ -1471,8 +1636,8 @@ func update(ball: BallSim, dt: float) -> String:
 							retire_source_force(bag)
 						carried = true
 						break
-				if not carried:
-					plan_source_throw()
+				if not carried and not plan_source_throw() and outcome.is_empty():
+					chase_source_runner(dt)
 			return outcome
 		throw_time += dt
 		if source_auto_throw and not source_targets.is_empty():
@@ -1512,7 +1677,9 @@ func update(ball: BallSim, dt: float) -> String:
 				var received_bag := selected_throw
 				var cutoff := source_cutoff
 				holder = receiver
-				throw_pos = positions[holder]+Vector3.UP*2.0
+				# Reception retains the last throw sample; the held ball follows
+				# the receiver on the next source tick.
+				source_bag = received_bag if not cutoff and covered else -1
 				throw_duration = 0.0
 				source_cutoff = false
 				source_deep = false
@@ -1637,6 +1804,11 @@ func update(ball: BallSim, dt: float) -> String:
 			if elapsed>=reaction_time(i) and positions[i].distance_to(ground)<=defender_reach[i] and ball.position.y<1.30:
 				target = i
 				break
+	if live_source and not ball.landed and not ball.bounced_wall and ball.velocity.y<0.0:
+		for i in SOURCE_ORDER:
+			if elapsed>=reaction_time(i) and not catch_type(ball.position.y,positions[i].distance_to(ground),catch_reach(i),defender_skill[i],i==target and intercept_kind!="catch").is_empty():
+				target = i
+				break
 	var gap := positions[target].distance_to(ground)
 	var fair: bool = ball.fair_status=="fair" or (ball.fair_status=="pending" and BallSim.fair_position(ground)) or recovery_count>0
 	var kind := catch_type(ball.position.y,gap,catch_reach(target),defender_skill[target],intercept_kind!="catch")
@@ -1657,7 +1829,7 @@ func update(ball: BallSim, dt: float) -> String:
 		outcome = "OUT"
 		holder = target
 		return outcome
-	if fair and (ball.landed or ball.phase == "done") and gap <= (1.0 if live_source else 0.95)*defender_reach[target] and ball.position.y < (1.30 if live_source else 1.250001):
+	if fair and (ball.landed or ball.phase == "done") and gap <= (1.0 if live_source else 0.95)*defender_reach[target] and ball.position.y < (1.30 if live_source else 1.250001) and (not live_source or elapsed>=maxf(0.20,reaction_time(target))):
 		if recovery_active and elapsed<recovery_until:
 			return ""
 		if should_misfield(target,ball.velocity.length(),gap):
@@ -1685,7 +1857,9 @@ func update(ball: BallSim, dt: float) -> String:
 			throw_time = 0.0
 			source_runner_read_left = 0.0
 			safe_bases = 1
-			throw_pos = positions[holder]+Vector3.UP*2.0
+			source_bag = -1
+			# At the pickup tick, Web still displays the actual contact point.
+			throw_pos = ball.position
 			return ""
 		selected_throw = throw_choice
 		if selected_throw<0 and relay_candidate():

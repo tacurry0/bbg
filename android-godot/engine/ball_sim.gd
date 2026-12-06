@@ -355,7 +355,10 @@ func step(dt: float = DT) -> void:
 	var rolling := landed and position.y <= floor_y+(0.0 if source_point_ground else 0.005) and velocity.y <= (0.0 if source_point_ground else 0.1)
 	flight_time += dt
 	var integration_dt := dt
-	if phase=="hit" and not landed:
+	# Web moveBattedBall changes to the unscaled ballistic clock for the
+	# last descending centimetres, even before the first bounce.
+	var airborne := not landed and (not source_point_ground or position.y>0.1 or velocity.y>0.0)
+	if phase=="hit" and airborne:
 		integration_dt *= hit_rate
 		velocity += hit_acceleration(velocity,wind,hit_lift,hit_back_rpm,hit_side_rpm,hit_axis)*integration_dt
 	elif phase=="hit" and not rolling:
@@ -453,6 +456,8 @@ func step(dt: float = DT) -> void:
 					phase = "done"
 					return
 		velocity = bounce_velocity(velocity,first_bounce,hit_back_rpm,hit_side_rpm,Park.surface(park_data,before),wet_field,float(park_data.get("bounce",1.0)))
+		if source_point_ground and velocity.y==0.0 and Vector2(velocity.x,velocity.z).length()<=0.16:
+			velocity = Vector3.ZERO
 		hit_side_rpm *= 0.55
 		hit_back_rpm *= 0.60
 	if rolling:

@@ -30,7 +30,12 @@ func field_sample() -> Dictionary:
 	for i in range(3):
 		if field.occupied[i]>=0:
 			runners[i+1] = field.base_progress[i]
-	return {"t":field.elapsed,"ball":world(field.throw_pos if field.possession else game.sim.position),"runners":runners,"chaser":field.target,"secured":field.possession,"throwing":field.possession and field.throw_duration>0.0,"landed":game.sim.landed}
+	var defenders: Array = []
+	for i in [0,8,1,3,4,2,7,6,5]:
+		var pos: Vector3 = field.positions[i]
+		defenders.append([-pos.x,pos.z,field.move_speeds[i]])
+	var order := [0,8,1,3,4,2,7,6,5]
+	return {"t":field.elapsed,"ball":world(field.throw_pos if field.possession else game.sim.position),"runners":runners,"fielders":defenders,"chaser":order.find(field.target),"holder":order.find(field.holder) if field.possession else -1,"receiver":order.find(field.receiver) if field.possession and field.throw_duration>0.0 else -1,"secured":field.possession,"throwing":field.possession and field.throw_duration>0.0,"landed":game.sim.landed}
 
 func input_for(index: int) -> Dictionary:
 	# Each half begins with four genuinely taken outside pitches, followed

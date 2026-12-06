@@ -24,6 +24,7 @@ def read(path):
         for sample in row["samples"]:
             assert math.isfinite(sample["t"])
             assert all(math.isfinite(v) for v in sample["ball"]), row["id"]
+            assert len(sample["fielders"]) == 9 and all(len(p)==3 and all(math.isfinite(v) for v in p) for p in sample["fielders"]), row["id"]
     return rows, ends[0]
 
 def canonical_event(value, after):
@@ -45,6 +46,12 @@ def main(native_path, web_path):
     max_runner = 0.0
     raw_contact_max = {k: 0.0 for k in ("kmh","launch","spray")}
     raw_contact_count = 0
+    max_fielder_delta = 0.0
+    max_fielder_speed_delta = 0.0
+    max_free_ball_delta = 0.0
+    max_pickup_delta = 0.0
+    field_phase_mismatches = 0
+    fielder_sample_count = 0
     for key in common:
         n,w = native[key],web[key]
         stages = []
@@ -62,14 +69,31 @@ def main(native_path, web_path):
                 raw_contact_count += 1
                 for k in raw_contact_max:
                     raw_contact_max[k] = max(raw_contact_max[k], abs(n["hit"]["raw"][k]-w["hit"]["raw"][k]))
+                if any(abs(n["hit"]["raw"][k]-w["hit"]["raw"][k]) > 0.0001 for k in raw_contact_max):
+                    stages.append("raw_contact_parameters")
             field_diff = False
             runner_diff = False
-            for a,b in zip(n["samples"],w["samples"]):
-                if abs(a["t"]-b["t"]) > .018:
+            # Compare the actual fixed-step tick, not differing list offsets.
+            # Final samples at different times are compared via field.t below.
+            web_by_tick = {round(s["t"]*120):s for s in w["samples"]}
+            for a in {round(s["t"]*120):s for s in n["samples"]}.values():
+                b = web_by_tick.get(round(a["t"]*120))
+                if b is None:
                     continue
                 samples += 1
                 ball = math.dist(a["ball"],b["ball"])
                 max_ball = max(max_ball,ball)
+                if not a["secured"] and not b["secured"]:
+                    max_free_ball_delta = max(max_free_ball_delta,ball)
+                if a["secured"] != b["secured"] or a["throwing"] != b["throwing"] or a["holder"] != b["holder"] or a["receiver"] != b["receiver"]:
+                    field_phase_mismatches += 1
+                    field_diff = True
+                for np,wp in zip(a["fielders"],b["fielders"]):
+                    fielder_sample_count += 1
+                    gap = math.dist(np[:2],wp[:2])
+                    max_fielder_delta = max(max_fielder_delta,gap)
+                    max_fielder_speed_delta = max(max_fielder_speed_delta,abs(np[2]-wp[2]))
+                    field_diff |= gap > .25
                 if ball > .25 or a["secured"] != b["secured"] or a["throwing"] != b["throwing"]:
                     field_diff = True
                 for x,y in zip(a["runners"],b["runners"]):
@@ -78,6 +102,7 @@ def main(native_path, web_path):
                     gap=abs(x-y)
                     max_runner=max(max_runner,gap)
                     runner_diff |= gap > .025
+            max_pickup_delta = max(max_pickup_delta,abs(n["field"]["pickup_t"]-w["field"]["pickup_t"]))
             if field_diff or abs(n["field"]["t"]-w["field"]["t"]) > .05:
                 stages.append("field")
             if runner_diff:
@@ -90,7 +115,7 @@ def main(native_path, web_path):
             stages.append("resolution_tempo")
         if stages:
             diffs.append({"id":key,"stages":stages,"native_event":n["event"],"web_event":w["event"],"native_after":n["after"],"web_after":w["after"]})
-    print("LIVE_MATCH_BASELINE "+json.dumps({"native":ne,"web":we,"common_pitches":len(common),"unpaired_native":len(native.keys()-web.keys()),"unpaired_web":len(web.keys()-native.keys()),"different_pitches":len(diffs),"paired_samples":samples,"max_ball_delta_m":max_ball,"max_runner_delta_bases":max_runner,"raw_contact_count":raw_contact_count,"raw_contact_max":raw_contact_max,"first_difference":diffs[0] if diffs else None},ensure_ascii=False))
+    print("LIVE_MATCH_BASELINE "+json.dumps({"native":ne,"web":we,"common_pitches":len(common),"unpaired_native":len(native.keys()-web.keys()),"unpaired_web":len(web.keys()-native.keys()),"different_pitches":len(diffs),"paired_samples":samples,"max_ball_delta_m":max_ball,"max_runner_delta_bases":max_runner,"raw_contact_count":raw_contact_count,"raw_contact_max":raw_contact_max,"max_free_ball_delta_m":max_free_ball_delta,"max_fielder_delta_m":max_fielder_delta,"max_fielder_speed_delta_mps":max_fielder_speed_delta,"max_pickup_delta_s":max_pickup_delta,"field_phase_mismatches":field_phase_mismatches,"fielder_sample_count":fielder_sample_count,"first_difference":diffs[0] if diffs else None},ensure_ascii=False))
     for diff in diffs:
         print("LIVE_MATCH_DIFF "+json.dumps(diff,ensure_ascii=False))
     print("LIVE_MATCH_DIAGNOSTIC_COMPLETE (not a physical parity pass)")

@@ -205,6 +205,28 @@ func run() -> void:
 	read_fixture.base_progress[0] = 1.65
 	read_fixture.retire_source_force(1)
 	check(read_fixture.source_retired_mask==1 and not read_fixture.source_force_active(1) and read_fixture.source_force_active(0) and read_fixture.outcome.is_empty(),"source force freezes only retired runner; batter continues")
+	read_fixture.holder = 3
+	read_fixture.positions[3] = Vector3(0,0,38.8)
+	read_fixture.chase_source_runner(Sim.DT)
+	check(read_fixture.positions[3].distance_to(Vector3(0,0,38.8))>0.0 and read_fixture.outcome.is_empty(),"secured fielder pursues live batter instead of freezing on second")
+	var legs = preload("res://engine/field_play.gd").new()
+	legs.reset()
+	legs.configure_tactics(0,[0,-1,-1],[7.32,7.32,7.32],false,-1,0)
+	legs.runner_progress = 0.999
+	legs.base_progress[0] = 2.0
+	legs.base_targets[0] = 3
+	legs.source_batter_next = 2
+	legs.source_touched[1] = 2
+	legs.source_furthest[1] = 2
+	var leg_ball := Sim.new()
+	leg_ball.landed = true
+	legs.move_source_runners(leg_ball,Sim.DT)
+	check(is_equal_approx(legs.runner_progress,1.0) and legs.source_touched[0]==1 and legs.source_batter_target==2,"queued second leg starts only after touching first")
+	legs.runner_progress = 1.8
+	legs.source_batter_target = 1
+	legs.source_furthest[0] = 2
+	legs.move_source_runners(leg_ball,Sim.DT)
+	check(legs.runner_progress<1.8 and not legs.source_force_active(0),"return movement preserves force cancellation after base touch")
 	for i in range(40):
 		game._physics_process(Sim.DT)
 	var ball_position: Vector3 = game.sim.position

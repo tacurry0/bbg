@@ -32,7 +32,7 @@ try{
  function fieldSample(){
   const f=g.field,b=f.ball,runners=[null,null,null,null];
   for(const r of f.runners)runners[r.start]=r.progress;
-  return {t:f.elapsed,ball:[b.x,b.y,b.z],runners,chaser:f.chaser,secured:!!f.manual?.secured,throwing:!!f.throw,landed:b.bounces>0};
+  return {t:f.elapsed,ball:[b.x,b.y,b.z],runners,fielders:f.fielders.map(p=>[p.x,p.y,p.moveSpeed||0]),chaser:f.chaser,holder:f.manual?.secured?f.manual.holder:-1,receiver:f.throw?.receiver??-1,secured:!!f.manual?.secured,throwing:!!f.throw,landed:b.bounces>0};
  }
  while(!finished&&sequence<80){
   if(g.half!==previousHalf){previousHalf=g.half;halfIndex=0;}
