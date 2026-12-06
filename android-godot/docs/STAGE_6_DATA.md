@@ -135,3 +135,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 visual follow-up
 #47629441870 and #47629441884 PASS including all ten Web/native pairs, artifact 15979575379. Inspect actual batter detail: large overall rating and gauges present, but integer counts show .0, some source keys untranslated and cards lack strong borders. Add card outlines, source stat labels and key-specific number formatting (null remains unknown). No source values, gameplay or save changes. Fixture/career condition seed remains unconnected; do not claim completion. CI pending.
+
+## 6-03 fixture condition seed foundation
+#47629929186 and #47629929071 PASS. Add optional bounded fixture seed to imported configuration and menu session factory, restore with neutral default for old saves, reject seeded legacy-only snapshots, suppress random seed per side when existing season form modifiers exist. Forward seed to batter, pitcher and field profiles in live match. Test seeded snapshot roundtrip, legacy defaults, invalid seed and season overlap. No official fixture scheduler caller yet; ordinary exhibition stays unseeded. CI pending, formal 6-03 remains open.

@@ -1005,11 +1005,11 @@ func launch_imported_session(imported: Dictionary,away: int,home: int,innings: i
 	return true
 
 ## Deliberately separate from normal save-backed match setup.
-func make_imported_session(imported: Dictionary,away: int,home: int,innings: int = 1) -> MatchState:
+func make_imported_session(imported: Dictionary,away: int,home: int,innings: int = 1,fixture_seed: String = "") -> MatchState:
 	if not Clubs.enable_imported_preview(imported):
 		return null
 	var next := MatchState.new(clampi(innings,1,9),3)
-	if not next.configure_imported_preview(away,home):
+	if not next.configure_imported_preview(away,home,fixture_seed):
 		Clubs.disable_imported_preview()
 		return null
 	next.match_id = MatchSave.new_id()

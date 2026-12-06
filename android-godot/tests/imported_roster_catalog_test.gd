@@ -253,6 +253,23 @@ func _initialize() -> void:
 		check(Clubs.kit(id,true)["shirt"]==Catalog.uniform_kit(club,true)["shirt"],"match kit")
 		check(Legacy.defense_order(id,game.batting_order[0]).size()==8,"match defense")
 		check(State.new().restore(game.snapshot()),"matching imported identity restores")
+		check(game.condition_seed_for(0).is_empty(),"unseeded exhibition")
+		var seeded := State.new()
+		check(seeded.configure_imported_preview(id,opponent,"fixture/2026/001"),"seeded imported fixture")
+		var restored := State.new()
+		check(restored.restore(seeded.snapshot()),"seeded snapshot restore")
+		check(restored.condition_seed_for(0)=="fixture/2026/001","fixture seed preserved")
+		var seeded_batter := seeded.batter_profile(0,0)
+		check(Legacy.condition_for(seeded_batter,seeded.condition_seed_for(0))==Legacy.condition_for(restored.batter_profile(0,0),restored.condition_seed_for(0)),"seeded batter reproducible")
+		seeded.season_bat[0][str(seeded.batting_order[0][0])] = 3
+		check(seeded.condition_seed_for(0).is_empty(),"no duplicate season form")
+		var bad_seed := restored.snapshot()
+		bad_seed["condition_seed"] = 123
+		check(not State.new().restore(bad_seed),"invalid seed rejected")
+		var old_seed := restored.snapshot()
+		old_seed.erase("condition_seed")
+		var old_state := State.new()
+		check(old_state.restore(old_seed) and old_state.condition_seed_for(0).is_empty(),"old imported save neutral")
 		var wrong := game.snapshot()
 		wrong["imported_identity"] = "wrong-catalog"
 		check(not State.new().restore(wrong),"wrong imported identity rejected")

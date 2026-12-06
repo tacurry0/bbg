@@ -69,6 +69,8 @@ var last_batter_id: int = 0
 var last_pitcher_id: int = 0
 var match_id: String = ""
 var imported_identity: String = ""
+# Optional pinned fixture/career identity; exhibition and old saves stay neutral.
+var condition_seed: String = ""
 # Optional per-game season modifiers, frozen when the fixture starts.
 var season_bat: Array = [{},{}]
 var season_arm: Array = [{},{}]
@@ -1048,7 +1050,9 @@ func substitute(side: int,slot: int,incoming: int,kind: String) -> bool:
 	return true
 
 ## Opt-in, unsaved engine fixture. Persistent restore still rejects imported IDs.
-func configure_imported_preview(away: int,home: int) -> bool:
+func configure_imported_preview(away: int,home: int,fixture_seed: String = "") -> bool:
+	if not valid_condition_seed(fixture_seed):
+		return false
 	if away==home or not Clubs.preview_valid(away) or not Clubs.preview_valid(home) or (Clubs.valid(away) and Clubs.valid(home)):
 		return false
 	var next_batting: Array = []
@@ -1063,10 +1067,23 @@ func configure_imported_preview(away: int,home: int) -> bool:
 		next_pitching.append(arms)
 	clubs.assign([away,home])
 	imported_identity = Clubs.Imported.identity_key(Clubs.preview_catalog)
+	condition_seed = fixture_seed
 	batting_order = next_batting
 	pitching_order = next_pitching
 	roster_mode = true
 	return true
+
+static func valid_condition_seed(value: Variant) -> bool:
+	return value is String and value.length()<=256 and value==value.strip_edges() and not "\n" in value and not "\r" in value
+
+# Legacy season modifiers already represent a frozen form adjustment. Do not
+# stack a second random adjustment on any side with those modifiers.
+func condition_seed_for(side: int) -> String:
+	if side<0 or side>1 or imported_identity.is_empty() or clubs[side]<6:
+		return ""
+	if not season_bat[side].is_empty() or not season_arm[side].is_empty():
+		return ""
+	return condition_seed
 
 func batter_profile(side: int,slot: int) -> Dictionary:
 	if not roster_mode:
@@ -1122,7 +1139,7 @@ func snapshot() -> Dictionary:
 			active_responsibility[str(slot)] = runner_responsibility[str(slot)].duplicate(true)
 	return {
 		"runner_serial":runner_serial,"virtual_positions":virtual_positions.duplicate(true),"virtual_events":virtual_events.duplicate(true),"relief_virtual_offsets":relief_virtual_offsets.duplicate(true),"virtual_pending_runs":virtual_pending_runs.duplicate(true),"runner_responsibility":active_responsibility,"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
-		"version": 1, "match_id":match_id, "imported_identity":imported_identity, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true),"review_history":review_history.duplicate(true),"pending_review":pending_review.duplicate(true),"base_review_history":base_review_history.duplicate(true),"pending_base_review":pending_base_review.duplicate(true),"base_challenges_left":base_challenges_left.duplicate(),"umpire_profile":umpire_profile, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
+		"version": 1, "match_id":match_id, "imported_identity":imported_identity, "condition_seed":condition_seed, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true),"review_history":review_history.duplicate(true),"pending_review":pending_review.duplicate(true),"base_review_history":base_review_history.duplicate(true),"pending_base_review":pending_base_review.duplicate(true),"base_challenges_left":base_challenges_left.duplicate(),"umpire_profile":umpire_profile, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
 		"inning": inning, "half": half, "balls": balls, "strikes": strikes,
 		"outs": outs, "bases": bases.duplicate(), "scores": scores.duplicate(),
 		"lineup": lineup.duplicate(), "hits": hits.duplicate(), "errors": errors.duplicate(),
@@ -1292,6 +1309,9 @@ func restore(data: Dictionary) -> bool:
 			return false
 	if int(saved_clubs[0]) == int(saved_clubs[1]):
 		return false
+	var saved_condition_seed: Variant = data.get("condition_seed","")
+	if not valid_condition_seed(saved_condition_seed) or (not saved_condition_seed.is_empty() and int(saved_clubs[0])<6 and int(saved_clubs[1])<6):
+		return false
 	var use_roster: Variant = data.get("roster_mode",false)
 	if not use_roster is bool:
 		return false
@@ -1448,6 +1468,7 @@ func restore(data: Dictionary) -> bool:
 	umpire_profile = int(saved_umpire)
 	match_id = saved_id
 	imported_identity = str(data.get("imported_identity",""))
+	condition_seed = saved_condition_seed
 	runner_serial = int(saved_serial)
 	virtual_positions = normalize_runner_save(saved_positions)
 	virtual_events = normalize_runner_save(saved_events)
