@@ -1663,7 +1663,7 @@ func update_break_board() -> void:
 		var next_batter := state.batter_profile(state.half,state.lineup[state.half])
 		break_next.text = "次は %d回%s  /  %s\n%d番  %s" % [state.inning,"表" if state.half==0 else "裏","攻撃" if batting() else "守備",state.lineup[state.half]+1,next_batter["name"]]
 		break_action.text = "攻撃開始" if batting() else "守備開始"
-	break_action.disabled = paused_play or replay.active
+	break_action.disabled = paused_play or replay.active or (half_wait and not state.finished and result_wait_left>0.0)
 
 func refresh() -> void:
 	hud.text = "%d回%s   %s\n%s %d  –  %d %s" % [state.inning, "表" if state.half == 0 else "裏", "攻撃" if batting() else "守備", Clubs.display_row(state.clubs[0])[1],state.scores[0],state.scores[1],Clubs.display_row(state.clubs[1])[1]]
@@ -2062,6 +2062,10 @@ func _physics_process(delta: float) -> void:
 	var play_delta := delta*float(steps)
 	if result_wait_left>0.0:
 		result_wait_left = maxf(0.0,result_wait_left-play_delta)
+		if result_wait_left<=0.0:
+			# The result phase locked the buttons in finish_pitch().
+			# Unlock the next action and tactics at its actual clock boundary.
+			refresh()
 	tick_auto_start(play_delta)
 	if pending:
 		elapsed += play_delta

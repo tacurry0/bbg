@@ -41,12 +41,14 @@ func prepare_hit(scene: Match,speed: int) -> void:
 	scene.active_play = false
 	scene.half_wait = false
 	scene.auto_defense = false
+	scene.result_wait_left = 0.0
 	scene.sim.phase = "idle"
 	scene.control_options["field_speed"] = speed
 	scene.reset_field()
 	scene.refresh()
 	scene.rng.seed = 421
 	scene.start()
+	check(scene.pending and scene.pitch_pending,"fixture starts a new delivery")
 	scene.release_pitch()
 	# Normal-match contact uses the pitch clock. Advance the real simulation
 	# to the plate so its clock, position and crossing record stay consistent.
@@ -114,8 +116,17 @@ func run() -> void:
 	game.active_play = false
 	game.sim.phase = "idle"
 	game.result_wait_left = 0.2
+	game.refresh()
 	check(not game.idle_for_action(),"Web result phase blocks immediate next action")
-	game.result_wait_left = 0.0
+	check(game.pitch_button.disabled,"result phase locks next pitch button")
+	game.start()
+	check(not game.pending and not game.pitch_pending,"result phase rejects direct delivery")
+	for result_frame in range(180):
+		if game.result_wait_left<=0.0:
+			break
+		game._physics_process(Sim.DT)
+	check(game.result_wait_left<=0.0 and game.idle_for_action(),"result phase ends on the simulation clock")
+	check(not game.pitch_button.disabled,"next pitch button unlocks after result phase")
 	prepare_hit(game,1)
 	check(game.active_play and game.sim.phase=="hit","deterministic live play")
 	for i in range(40):
@@ -129,7 +140,14 @@ func run() -> void:
 		game._physics_process(Sim.DT)
 	var normal: Dictionary = game.state.snapshot()
 	check(not game.active_play and game.state.pitches==1 and game.state.pitch_log.size()==1,"normal play commits once")
+	check(game.result_wait_left>0.0,"live result enters timed presentation")
+	for result_frame in range(180):
+		if game.result_wait_left<=0.0:
+			break
+		game._physics_process(Sim.DT)
+	check(game.result_wait_left<=0.0 and game.state.snapshot()==normal,"result phase completes without duplicate scoring")
 	prepare_hit(game,2)
+	check(game.active_play and game.sim.phase=="hit","2x fixture starts independent live play")
 	for i in range(20):
 		game._physics_process(Sim.DT)
 	check(game.sim.position.is_equal_approx(ball_position) and is_equal_approx(game.field.elapsed,elapsed) and is_equal_approx(game.field.runner_progress,progress),"2x equals two fixed steps")
