@@ -227,6 +227,10 @@ func run() -> void:
 	legs.source_furthest[0] = 2
 	legs.move_source_runners(leg_ball,Sim.DT)
 	check(legs.runner_progress<1.8 and not legs.source_force_active(0),"return movement preserves force cancellation after base touch")
+	legs.positions[3] = legs.runner_world(legs.runner_progress)
+	check(legs.source_tag_ready(0,3),"tag checks physical runner distance between bases")
+	legs.retire_source_runner(0,"tag",1)
+	check(legs.source_retired_batter and legs.source_result_for(legs.out_timeline)=="DOUBLE" and str(legs.out_timeline[0]["kind"])=="tag","tag after reaching second preserves double")
 	for i in range(40):
 		game._physics_process(Sim.DT)
 	var ball_position: Vector3 = game.sim.position

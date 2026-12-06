@@ -773,7 +773,9 @@ func apply_loose_ball(kind: String) -> bool:
 		finished = true
 	return true
 
-func apply_live_outs(retirements: Array, destinations: Array, home_times: Array) -> bool:
+func apply_live_outs(retirements: Array, destinations: Array, home_times: Array,source_result: String = "") -> bool:
+	if not source_result in ["","OUT","FORCE_OUT","DOUBLE_PLAY","SINGLE","DOUBLE","TRIPLE"]:
+		return false
 	if finished or retirements.is_empty() or retirements.size()>3-outs or destinations.size()!=4 or home_times.size()!=4:
 		return false
 	var players: Array[int] = [lineup[half],bases[0],bases[1],bases[2]]
@@ -805,6 +807,10 @@ func apply_live_outs(retirements: Array, destinations: Array, home_times: Array)
 			if d!=-1:
 				return false
 			continue
+		# On the third out, unfinished runners retain their actually touched
+		# base (including home before first); only completed runs can count.
+		if third and not source_result.is_empty() and d>=slot and d<4:
+			continue
 		if d<maxi(1,slot) or d>4 or (previous<4 and d<=previous) or (previous==4 and d!=4):
 			return false
 		previous = d
@@ -821,11 +827,18 @@ func apply_live_outs(retirements: Array, destinations: Array, home_times: Array)
 	last_side = half
 	last_batter_id = batter_id(half,last_batter)
 	last_pitcher_id = pitcher_id(1-half,pitcher_slots[1-half])
-	last_event = "OUT"
+	last_event = "OUT" if source_result.is_empty() else source_result
 	pitches += 1
 	pitcher_pitches[1-half] += 1
 	prepare_runner_responsibility()
-	assign_runner_responsibility(lineup[half])
+	var hit_bases := int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3}.get(last_event,0))
+	assign_runner_responsibility(lineup[half],true,false,maxi(1,hit_bases))
+	if hit_bases>0:
+		hits[half] += 1
+		append_virtual_event("hit",hit_bases)
+		for slot in range(1,4):
+			if players[slot]>=0 and not slot in retired_slots and int(destinations[slot])>=slot:
+				reconcile_clean_advance(players[slot],slot,int(destinations[slot]),hit_bases)
 	var force_slots: Array[int] = []
 	for row in retirements:
 		if row["kind"]=="force" and int(row["slot"])>0:
@@ -853,16 +866,17 @@ func apply_live_outs(retirements: Array, destinations: Array, home_times: Array)
 			var identity := str(int(entry.get("runner_id",-1)))
 			if virtual_positions.has(identity) and int(virtual_positions[identity])>0 and (slot==0 or int(virtual_positions[identity])==slot):
 				virtual_positions[identity] = int(destinations[slot])
-	for i in range(scoring.size()-1,-1,-1):
+	scoring.sort_custom(func(a: int,b: int) -> bool: return float(home_times[a])<float(home_times[b]) if float(home_times[a])!=float(home_times[b]) else a>b)
+	for scoring_slot in scoring:
 		var before_run := outs-retirements.size()
 		for row in retirements:
-			if float(row["time"])<float(home_times[scoring[i]]):
+			if float(row["time"])<float(home_times[scoring_slot]):
 				before_run += 1
-		add_run(players[scoring[i]],before_run)
+		add_run(players[scoring_slot],before_run)
 		if is_walkoff():
 			break
 	end_pa()
-	BoxScore.commit(batting_book,pitching_book,last_side,last_batter_id,last_pitcher_id,last_event,retirements.size(),0)
+	BoxScore.commit(batting_book,pitching_book,last_side,last_batter_id,last_pitcher_id,last_event,retirements.size(),last_scored if hit_bases>0 else 0)
 	if is_walkoff():
 		finished = true
 	elif outs>=3:

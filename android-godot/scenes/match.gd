@@ -1488,7 +1488,7 @@ func finish_pitch(event: String) -> void:
 					resolved = "OUT"
 				"buntsingle":
 					resolved = "SINGLE"
-		elif event=="OUT" and state.outs<2 and not field.mixed_relay and field.tag_mask==0 and field.relay_force_mask==0 and field.possession and field.selected_throw<=0 and field.safe_bases==1:
+		elif event=="OUT" and state.outs<2 and not field.source_auto_throw and not field.mixed_relay and field.tag_mask==0 and field.relay_force_mask==0 and field.possession and field.selected_throw<=0 and field.safe_bases==1:
 			advance_mask = field.sacrifice_mask()
 			if advance_mask>0:
 				resolved = "SAC"
@@ -1510,6 +1510,8 @@ func finish_pitch(event: String) -> void:
 	var applied := false
 	if not loose_kind.is_empty():
 		applied = state.apply_uncaught_third_strike(loose_uncaught_safe,loose_kind) if resolved=="STRIKE" else state.apply_loose_ball(loose_kind)
+	elif field.source_auto_throw and not field.out_timeline.is_empty() and not cpu_bunt:
+		applied = state.apply_live_outs(field.out_timeline,field.source_live_destinations(),field.live_home_times(),resolved)
 	elif field.mixed_relay and not cpu_bunt:
 		applied = state.apply_live_outs(field.out_timeline,field.live_out_destinations(),field.live_home_times())
 	else:
@@ -2128,13 +2130,13 @@ func offer_compound_request(event: String) -> bool:
 	if not safe_candidate.restore(boundary) or not out_candidate.restore(boundary):
 		return false
 	var home_times := field.live_home_times()
-	if not out_candidate.apply_live_outs(timeline,out_dest,home_times):
+	if not out_candidate.apply_live_outs(timeline,out_dest,home_times,event if field.source_auto_throw else ""):
 		return false
 	if safe_timeline.is_empty():
 		var batter_base := safe_dest[0]
 		if batter_base<1 or batter_base>3 or not safe_candidate.apply(["SINGLE","DOUBLE","TRIPLE"][batter_base-1],false,-1,0,safe_dest.slice(1)):
 			return false
-	elif not safe_candidate.apply_live_outs(safe_timeline,safe_dest,home_times):
+	elif not safe_candidate.apply_live_outs(safe_timeline,safe_dest,home_times,field.source_result_for(safe_timeline,safe_dest[0]) if field.source_auto_throw else ""):
 		return false
 	var details := {"inning":state.inning,"balls":state.balls,"strikes":state.strikes,"outs":state.outs,"kind":sim.pitch_name,"kmh":sim.pitch_kmh,"x":sim.last_plate.x,"y":sim.last_plate.y,"projected":not sim.crossed_plate,"swing":did_swing,"exit":sim.exit_kmh,"angle":sim.launch_angle,"direction":hit_direction,"distance":sim.distance}
 	if not safe_candidate.record_pitch(details) or not out_candidate.record_pitch(details):

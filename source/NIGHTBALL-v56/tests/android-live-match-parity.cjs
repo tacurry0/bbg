@@ -19,6 +19,7 @@ try{
  Object.defineProperty(g,'resultCutsEnabled',{value:false});
  g.conditionFor=()=>0;
  g.half='top';g.inning=1;g.battingAssist=false;g.batStylePause=true;
+ assert.equal(g.park.theme,'dome');console.log('LIVE_MATCH_PARK '+JSON.stringify({id:g.park.id,theme:g.park.theme,surface:'artificial'}));
  let sequence=0,halfIndex=0,previousHalf='',contacts=0,withRunners=0,finished=false;
  const dt=1000/120;
  function inputFor(i){

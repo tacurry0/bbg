@@ -256,6 +256,20 @@ func _initialize() -> void:
 	ball.velocity = Vector3(0,2,8)
 	field.update(ball,BallSim.DT)
 	check(field.runner_progress<1.3 and field.runner_progress>1.0,"return progresses continuously")
+	# A hit and a non-force third out can coexist; only runners who crossed
+	# before that tag score. A force third out cancels even earlier runs.
+	var tag_score := MatchState.new(3)
+	for i in range(3):
+		tag_score.apply("SINGLE")
+	tag_score.outs = 2
+	check(tag_score.apply_live_outs([{"slot":1,"kind":"tag","time":3.0}],[1,-1,4,4],[INF,INF,3.1,2.9],"SINGLE"),"hit and third-out tag commit together")
+	check(tag_score.scores[0]==1 and tag_score.hits[0]==4 and tag_score.last_event=="SINGLE" and tag_score.last_scored==1,"only run before tag counts, hit retained")
+	var force_score := MatchState.new(3)
+	for i in range(3):
+		force_score.apply("SINGLE")
+	force_score.outs = 2
+	check(force_score.apply_live_outs([{"slot":1,"kind":"force","time":3.0}],[0,-1,3,4],[INF,INF,INF,2.9],"FORCE_OUT"),"third force accepts actual unfinished runner positions")
+	check(force_score.scores[0]==0 and force_score.last_event=="FORCE_OUT","third force cancels all runs")
 	var book := MatchState.new(3)
 	book.roster_mode = true
 	book.apply("SINGLE")

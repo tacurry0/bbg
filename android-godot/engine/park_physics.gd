@@ -33,7 +33,7 @@ static func reflect(data: Dictionary,v: Vector3,angle: float) -> Vector3:
 static func surface(data: Dictionary,p: Vector3) -> Vector2:
 	var kind := str(data.get("surface",""))
 	if kind.is_empty():
-		kind = "artificial" if bool(data.get("indoor",false)) else ("dirt" if str(data.get("theme",""))=="school-yard" or (Vector2(p.x,p.z).length()<42.0 and absf(absf(p.x)+p.z-38.8)<5.0) else "natural")
+		kind = "artificial" if str(data.get("theme",""))=="dome" or (not data.has("theme") and bool(data.get("indoor",false))) else ("dirt" if str(data.get("theme",""))=="school-yard" or (Vector2(p.x,p.z).length()<42.0 and absf(absf(p.x)+p.z-38.8)<5.0) else "natural")
 	return Vector2(1.13,1.10) if kind=="artificial" else (Vector2(0.94,0.94) if kind=="dirt" else Vector2.ONE)
 
 static func wind(data: Dictionary,wet: bool) -> Vector3:

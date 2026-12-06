@@ -78,7 +78,14 @@ func run() -> void:
 	game.half_wait = false
 	game.result_wait_left = 0.0
 	game.sim.phase = "idle"
+	# Quick CI deliberately omits generated venue GLBs/metadata. Its visual
+	# fallback is 110 m generic turf, not Tokyo Dome. Match the source surface
+	# independently of graphics; these diagnostic balls never approach a wall.
+	if game.stadium.park_data.is_empty():
+		game.stadium.park_data = {"id":"tokyo-dome","theme":"dome","indoor":true}
 	game.reset_field()
+	require(Sim.Park.surface(game.sim.park_data,Vector3.ZERO).is_equal_approx(Vector2(1.13,1.10)),"Tokyo Dome diagnostic uses Web artificial turf")
+	print("LIVE_MATCH_PARK "+JSON.stringify({"id":"tokyo-dome","surface":Sim.Park.surface(game.sim.park_data,Vector3.ZERO),"fallback_geometry":not game.stadium.using_web_geometry}))
 	game.refresh()
 	var sequence := 0
 	var half_index := 0

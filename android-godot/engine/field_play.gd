@@ -65,6 +65,7 @@ var source_batter_retry := 0.0
 var source_touched: Array[int] = [0,1,2,3]
 var source_furthest: Array[int] = [0,1,2,3]
 var source_bag := -1
+var source_throw_runner := -1
 var source_run_risk := 0.08
 var source_run_skill := NAN
 var source_run_advanced := false
@@ -164,6 +165,7 @@ func reset() -> void:
 	source_touched = [0,1,2,3]
 	source_furthest = [0,1,2,3]
 	source_bag = -1
+	source_throw_runner = -1
 	source_run_risk = 0.08
 	source_run_skill = NAN
 	source_run_advanced = false
@@ -1062,32 +1064,45 @@ func plan_source_throw() -> bool:
 	var best: Dictionary = {}
 	var best_score := -INF
 	var best_bag := -1
-	for bag in range(4):
-		if not source_force_active(bag):
+	var best_runner := -1
+	var live_outs := outs_before+out_timeline.size()
+	for slot in range(4):
+		if not source_slot_live(slot):
 			continue
+		var force := source_force_active(slot)
+		var progress := source_slot_progress(slot)
+		var command := source_slot_command(slot)
+		var moving := absf(float(command)-progress)>0.00001
+		if not force and absf(progress-roundf(progress))<0.015 and not moving:
+			continue
+		var bag := slot if force else clampi(floori(progress) if float(command)<progress else ceili(progress),1,4)-1
 		var destination: Vector3 = Tactics.BASES[bag]
+		if source_bag==bag and on_bag(positions[holder].distance_to(destination)):
+			continue
 		var d := positions[holder].distance_to(destination)
-		if source_deep and ((bag==1 and d>40.0) or (bag!=1 and d>57.0)):
+		if source_deep and ((bag==1 and d>40.0) or (bag!=1 and d>(57.0 if force else 37.0))):
 			continue
 		var candidates: Array = [source_second_cover()] if bag==1 and source_deep else COVER[bag]
 		var plan := source_throw_plan(holder,destination,candidates,0.62 if source_deep else (0.16 if bag==1 else 0.24),false)
-		if plan.is_empty() or float(plan["duration"])>=source_runner_remaining(bag)-(0.27 if source_deep else 0.035):
+		var eta := source_run_eta(slot,bag+1)
+		if plan.is_empty() or not ((force and float(plan["duration"])<eta-(0.27 if source_deep else 0.035)) or (not force and moving and float(plan["duration"])<eta+0.15)):
 			continue
-		var score := 112.0-float(plan["duration"])*8.5
-		if bag==1 and outs_before<2 and not source_deep:
+		var score := (112.0 if force else 35.0)-float(plan["duration"])*8.5
+		if force and bag==1 and slot==1 and live_outs<2 and not source_deep:
 			score += 84.0
 			var pivot := int(plan["receiver"])
 			var relay := source_throw_plan(pivot,FIRST,COVER[0],0.18,false,Tactics.BASES[1])
-			if not relay.is_empty() and float(plan["duration"])+0.16+float(relay["duration"])<source_runner_remaining(0)-0.04:
+			if source_slot_live(0) and not relay.is_empty() and float(plan["duration"])+0.16+float(relay["duration"])<source_runner_remaining(0)-0.04:
 				score += 270.0
-		if bag==2 and occupied[0]>=0 and outs_before<2:
+		if force and bag==2 and source_slot_live(1) and live_outs<2:
 			score -= 42.0
-		if bag==3 and occupied[2]>=0 and outs_before<2:
+		if force and bag==3 and Tactics.forced(occupied,3) and live_outs<2:
 			score += 56.0
-		if score>best_score:
+		if score>best_score or (is_equal_approx(score,best_score) and not best.is_empty() and float(plan["duration"])<float(best["duration"])):
 			best_score = score
 			best = plan
 			best_bag = bag
+			best_runner = slot
 	if best.is_empty() and source_deep:
 		var middle := source_second_cover()
 		var candidates: Array = [3,4,0]
@@ -1100,6 +1115,7 @@ func plan_source_throw() -> bool:
 			finish_source_ground()
 		return false
 	selected_throw = best_bag
+	source_throw_runner = best_runner
 	throw_history.append(best_bag)
 	throw_origin = positions[holder]+Vector3.UP*1.65
 	# The plan starts this tick; stepReturn moves the ball next tick.
@@ -1122,49 +1138,69 @@ func source_force_active(bag: int) -> bool:
 		return false
 	return ((source_retired_mask | relay_force_mask | tag_mask) & ((1<<bag)-1))==0 and source_furthest[bag]<bag+1 and base_progress[bag-1]<float(bag+1)-0.00001
 
+# Resolve ground contact from the actual retirement sequence and the
+# batter's furthest touched base. A tag after a hit must not erase the hit.
+func source_result_for(timeline: Array,batter_reached: int = -1) -> String:
+	var reached := source_furthest[0] if batter_reached<0 else batter_reached
+	var forced := false
+	for row in timeline:
+		if row["kind"]=="force" and int(row["slot"])>0:
+			forced = true
+	if forced:
+		return "DOUBLE_PLAY" if timeline.size()>=2 else "FORCE_OUT"
+	if reached<1:
+		return "DOUBLE_PLAY" if timeline.size()>=2 else "OUT"
+	return ["SINGLE","DOUBLE","TRIPLE"][clampi(reached,1,3)-1]
+
+func source_live_destinations() -> Array[int]:
+	var result: Array[int] = [-1,-1,-1,-1]
+	for slot in range(4):
+		if slot==0:
+			if not source_retired_batter:
+				result[slot] = source_touched[slot]
+		elif occupied[slot-1]>=0 and (source_retired_mask & (1<<(slot-1)))==0:
+			result[slot] = source_touched[slot]
+	return result
+
 func finish_source_ground() -> void:
-	if not source_pending_outcome.is_empty():
-		outcome = source_pending_outcome
-		var retired_count := 0
-		var last_bag := -1
-		for i in range(3):
-			if (source_retired_mask & (1<<i))!=0:
-				retired_count += 1
-				last_bag = i+1
-		if outcome=="FORCE_OUT":
-			selected_throw = last_bag
-		if retired_count>1 or (source_retired_batter and retired_count>0 and outcome!="DOUBLE_PLAY"):
-			outcome = "OUT"
-			relay_force_mask = source_retired_mask
-			relay_first_out = source_retired_batter
-	else:
-		safe_bases = clampi(floori(runner_progress+0.00001),1,3)
-		outcome = ["SINGLE","DOUBLE","TRIPLE"][safe_bases-1]
-	if error_candidate and outcome in ["SINGLE","DOUBLE","TRIPLE"]:
+	outcome = source_result_for(out_timeline)
+	safe_bases = clampi(source_furthest[0],1,3)
+	if outcome=="FORCE_OUT":
+		for row in out_timeline:
+			if row["kind"]=="force" and int(row["slot"])>0:
+				selected_throw = int(row["bag"])-1
+				break
+	if error_candidate and outcome in ["SINGLE","DOUBLE","TRIPLE"] and out_timeline.is_empty():
 		outcome = "ERROR"
 
-func retire_source_force(bag: int) -> void:
+func retire_source_runner(slot: int,kind: String,bag: int) -> void:
+	if not source_slot_live(slot) or outs_before+out_timeline.size()>=3:
+		return
 	selected_throw = bag
-	if bag==0:
-		record_retirement(0,"force")
+	var method := "force" if slot==0 and source_furthest[0]<1 else kind
+	record_retirement(slot,method)
+	if slot==0:
 		source_retired_batter = true
-		if source_retired_mask==1:
-			selected_throw = 1
-			source_pending_outcome = "DOUBLE_PLAY"
-		else:
-			source_pending_outcome = "OUT"
 	else:
-		source_retired_mask |= 1<<(bag-1)
-		source_pending_outcome = "FORCE_OUT"
-		record_retirement(bag,"force")
-	# Keep the identity of the first force for state.apply and its legacy save.
-	if source_pending_outcome=="FORCE_OUT":
-		selected_throw = bag
-	var retired_count := int(source_retired_batter)
-	for i in range(3):
-		retired_count += int((source_retired_mask & (1<<i))!=0)
-	if outs_before+retired_count>=3 or source_runners_settled():
+		source_retired_mask |= 1<<(slot-1)
+		if method=="tag":
+			tag_mask |= 1<<(slot-1)
+			tag_out_slot = slot-1
+	source_pending_outcome = source_result_for(out_timeline)
+	if outs_before+out_timeline.size()>=3 or source_runners_settled():
 		finish_source_ground()
+
+func retire_source_force(bag: int) -> void:
+	retire_source_runner(bag,"force",bag)
+
+# The ball meeting the glove, touching a bag, and touching a runner are
+# three different conditions. A tag can retire an advancing/returning
+# runner without a force, but cannot retire a runner already on a bag.
+func source_tag_ready(slot: int,actor: int) -> bool:
+	if slot<0 or not source_slot_live(slot) or actor<0:
+		return false
+	var progress := source_slot_progress(slot)
+	return absf(progress-roundf(progress))>0.001 and positions[actor].distance_to(runner_world(progress))<1.35
 
 # Initial airborne plan stays fixed, just as Web planIntercepts does. The
 # ground read below is a separate cached prediction on the current ball.
@@ -1327,6 +1363,9 @@ func source_slot_progress(slot: int) -> float:
 
 func source_slot_command(slot: int) -> int:
 	return source_batter_target if slot==0 else base_targets[slot-1]
+
+func source_slot_live_or_false(slot: int) -> bool:
+	return slot>=0 and slot<=3 and source_slot_live(slot)
 
 func source_slot_live(slot: int) -> bool:
 	if slot==0:
@@ -1510,16 +1549,9 @@ func chase_source_runner(dt: float) -> void:
 	var point := runner_world(source_slot_progress(nearest))
 	move_fielder(holder,point,defender_speeds[holder],dt)
 	throw_pos = positions[holder]+Vector3.UP*2.0
-	if positions[holder].distance_to(point)<1.35 and absf(source_slot_progress(nearest)-roundf(source_slot_progress(nearest)))>0.001:
-		if nearest==0 and source_furthest[0]<1:
-			retire_source_force(0)
-		elif nearest>0 and source_pending_outcome.is_empty() and source_force_active(0):
-			# Reuse the supported single tag-out scoring path for a runner
-			# tagged before the batter arrives. More complex hit-plus-tag
-			# scoring remains on the existing compound-play path.
-			arrival = elapsed
-			selected_throw = clampi(source_slot_command(nearest)-1,0,3)
-			finish_tag(nearest-1,holder)
+	if source_tag_ready(nearest,holder):
+		arrival = elapsed
+		retire_source_runner(nearest,"tag",clampi(source_slot_command(nearest)-1,0,3))
 
 
 
@@ -1622,6 +1654,12 @@ func update(ball: BallSim, dt: float, integrate_ball: bool = false) -> String:
 			if source_runners_settled() and not source_deep:
 				finish_source_ground()
 				return outcome
+			if source_bag>=0 and on_bag(positions[holder].distance_to(Tactics.BASES[source_bag])):
+				for slot in range(4):
+					if source_slot_live(slot) and not source_force_active(slot) and source_slot_command(slot)==source_bag+1 and absf(source_slot_progress(slot)-float(source_bag+1))>0.00001:
+						if source_tag_ready(slot,holder):
+							retire_source_runner(slot,"tag",source_bag)
+						return outcome
 			source_gather_left -= dt
 			if source_gather_left<=0.0:
 				var carried := false
@@ -1685,8 +1723,14 @@ func update(ball: BallSim, dt: float, integrate_ball: bool = false) -> String:
 				source_deep = false
 				source_gather_left = 0.85 if cutoff else 0.22
 				source_runner_read_left = 0.0
-				if not cutoff and received_bag>=0 and covered and source_force_active(received_bag):
-					retire_source_force(received_bag)
+				if not cutoff and received_bag>=0 and source_slot_live_or_false(source_throw_runner):
+					if covered and source_force_active(source_throw_runner) and received_bag==source_throw_runner:
+						retire_source_force(received_bag)
+					elif source_tag_ready(source_throw_runner,holder):
+						var progress := source_slot_progress(source_throw_runner)
+						if progress<float(received_bag+1)-0.03 or (source_slot_command(source_throw_runner)==received_bag+1 and absf(progress-float(received_bag+1))>0.00001):
+							retire_source_runner(source_throw_runner,"tag",received_bag)
+				source_throw_runner = -1
 				# The source returns from the reception tick; only the next
 				# update may choose a second throw, after its recovery interval.
 				return outcome
@@ -1848,13 +1892,14 @@ func update(ball: BallSim, dt: float, integrate_ball: bool = false) -> String:
 		throw_pos = throw_origin
 		if live_source:
 			source_auto_throw = true
-			source_deep = is_outfielder(holder) or Vector2(positions[holder].x,positions[holder].z).length()>54.0
+			source_deep = is_outfielder(holder) or Vector2(ball.position.x,ball.position.z).length()>54.0
 			var offset := ball.position-(source_starts[holder] if not source_starts.is_empty() else STARTS[holder])
 			var cross := absf(move_directions[holder].x*offset.z-move_directions[holder].z*offset.x)
 			var style_delay := 0.09 if cross>4.0 else (-0.045 if move_directions[holder].z< -0.5 and move_speeds[holder]>defender_speeds[holder]*0.65 else 0.0)
 			source_gather_left = maxf(0.12,(1.1 if source_deep and source_landing.length()>=57.0 and ball.launch_angle>=8.0 else 0.24)+(70.0-defender_skill[holder])*0.004+style_delay-defender_conditions[holder]*0.012)
 			throw_duration = 0.0
 			throw_time = 0.0
+			source_throw_runner = -1
 			source_runner_read_left = 0.0
 			safe_bases = 1
 			source_bag = -1
