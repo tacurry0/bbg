@@ -2,6 +2,8 @@ extends SceneTree
 const Catalog = preload("res://engine/imported_roster_catalog.gd")
 const Legacy = preload("res://engine/rosters.gd")
 const JerseyArt = preload("res://visual/jersey_art.gd")
+const Clubs = preload("res://engine/clubs.gd")
+const State = preload("res://engine/match_state.gd")
 var failures := 0
 
 func check(ok: bool,label: String) -> void:
@@ -105,6 +107,25 @@ func _initialize() -> void:
 	check(Catalog.club_at(catalog,-1).is_empty(),"negative slot")
 	check(Catalog.club_at(catalog,34).is_empty(),"out of range slot")
 	check(Catalog.player_at(catalog,0,"b",-1).is_empty(),"negative player index")
+	var legacy_before := State.new().snapshot()
+	check(Clubs.enable_imported_preview(catalog),"preview enable")
+	for slot in range(34):
+		var id := slot+6
+		var club := Catalog.club_at(catalog,slot)
+		check(Clubs.preview_valid(id) and not Clubs.valid(id),"preview only ID")
+		var game := State.new()
+		var opponent := 6+((slot+1)%34)
+		check(game.configure_imported_preview(id,opponent),"preview match configuration")
+		var batter := game.batter_profile(0,0)
+		var pitcher := game.pitcher_profile(1,0)
+		check(not batter.is_empty() and not pitcher.is_empty(),"match engine profiles")
+		check(batter.get("source_id")==Catalog.engine_players(club)[game.batting_order[0][0]]["source_id"],"starting batter identity")
+		check(Clubs.kit(id,true)["shirt"]==Catalog.uniform_kit(club,true)["shirt"],"match kit")
+		check(Legacy.defense_order(id,game.batting_order[0]).size()==8,"match defense")
+		check(not State.new().restore(game.snapshot()),"persistent restore rejects preview IDs")
+	Clubs.disable_imported_preview()
+	check(not Clubs.preview_valid(6) and Legacy.players(6).is_empty(),"preview disabled")
+	check(State.new().restore(legacy_before),"legacy restore after preview")
 	if failures==0:
 		print("NIGHTBALL native roster catalog: PASS (34 clubs, 1725 memberships, 180 legacy)")
 	quit(0 if failures==0 else 1)

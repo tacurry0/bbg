@@ -8,9 +8,34 @@ const CLUBS := [
 	["GOLDEN WOLVES","WOL","W","#a47724","#fff2d2","#e5b14a","plain"],
 	["VIOLET COMETS","COM","C","#64449c","#eee8fa","#d1a8ff","stripe"]
 ]
+const Imported = preload("res://engine/imported_roster_catalog.gd")
+static var preview_catalog: Dictionary = {}
+
+# Explicit, isolated test/session registry. Never auto-enable from disk.
+static func enable_imported_preview(catalog: Dictionary) -> bool:
+	if catalog.get("schema")!=1 or catalog.get("clubs",[]).size()!=34:
+		return false
+	preview_catalog = catalog
+	return true
+
+static func disable_imported_preview() -> void:
+	preview_catalog = {}
+
+static func imported_club(id: int) -> Dictionary:
+	return Imported.club_at(preview_catalog,id-CLUBS.size()) if id>=CLUBS.size() else {}
+
+static func preview_valid(id: int) -> bool:
+	return valid(id) or not imported_club(id).is_empty()
+
 static func valid(id: int) -> bool:
 	return id >= 0 and id < CLUBS.size()
 
 static func kit(id: int, home: bool) -> Dictionary:
+	var imported := imported_club(id)
+	if not imported.is_empty():
+		var result := Imported.uniform_kit(imported,home)
+		if not result.is_empty():
+			result["name"] = imported["meta"]["name"]
+			return result
 	var row: Array = CLUBS[clampi(id,0,CLUBS.size()-1)]
 	return {"name":row[0],"short":row[1],"mark":row[2],"cap":Color(row[3]),"shirt":Color(row[4]) if home else Color(row[3]),"pants":Color("#f4f1e7") if home else Color("#dfdfdf"),"trim":Color(row[5]),"pattern":row[6],"letters":Color(row[3]) if home else Color.WHITE}

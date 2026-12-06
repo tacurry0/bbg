@@ -1046,6 +1046,26 @@ func substitute(side: int,slot: int,incoming: int,kind: String) -> bool:
 	batting_order[side][slot] = incoming
 	return true
 
+## Opt-in, unsaved engine fixture. Persistent restore still rejects imported IDs.
+func configure_imported_preview(away: int,home: int) -> bool:
+	if away==home or not Clubs.preview_valid(away) or not Clubs.preview_valid(home) or (Clubs.valid(away) and Clubs.valid(home)):
+		return false
+	var next_batting: Array = []
+	var next_pitching: Array = []
+	for id in [away,home]:
+		var club := Clubs.imported_club(id)
+		var bats: Array = Rosters.DEFAULT_BATTING.duplicate() if club.is_empty() else Clubs.Imported.starting_indices(club)
+		var arms: Array = Rosters.DEFAULT_PITCHING.duplicate() if club.is_empty() else Clubs.Imported.starting_indices(club,true)
+		if not Rosters.valid_order(bats,id) or not Rosters.valid_order(arms,id,true):
+			return false
+		next_batting.append(bats)
+		next_pitching.append(arms)
+	clubs.assign([away,home])
+	batting_order = next_batting
+	pitching_order = next_pitching
+	roster_mode = true
+	return true
+
 func batter_profile(side: int,slot: int) -> Dictionary:
 	if not roster_mode:
 		return Rosters.NEUTRAL_BATTER.merged({"name":"%d番打者" % (slot+1),"no":slot+1})

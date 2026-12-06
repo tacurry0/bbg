@@ -1,12 +1,16 @@
 extends RefCounted
 const Database = preload("res://engine/roster_data.gd")
 const Sim = preload("res://engine/ball_sim.gd")
+const Clubs = preload("res://engine/clubs.gd")
+const Imported = preload("res://engine/imported_roster_catalog.gd")
 const DEFAULT_BATTING := [0,1,2,3,4,5,6,7,8]
 const DEFAULT_PITCHING := [0,1,2]
 const NEUTRAL_BATTER := {"contact":65,"power":65,"run":65,"field":65,"arm":65,"hand":"R"}
 const NEUTRAL_PITCHER := {"control":65,"stamina":65,"movement":65,"hand":"R","pitches":{}}
 
 static func players(club: int,pitching: bool = false) -> Array:
+	if club>=Clubs.CLUBS.size():
+		return Imported.engine_players(Clubs.imported_club(club),pitching)
 	return Database.DATA[clampi(club,0,5)]["pitchers" if pitching else "batters"]
 
 static func profile_id(club: int,profile: Dictionary,pitching: bool = false) -> int:
@@ -18,6 +22,8 @@ static func profile_id(club: int,profile: Dictionary,pitching: bool = false) -> 
 
 static func player(club: int,index: int,pitching: bool = false) -> Dictionary:
 	var list := players(club,pitching)
+	if list.is_empty():
+		return {}
 	return list[clampi(index,0,list.size()-1)]
 
 static func valid_order(order: Variant,club: int,pitching: bool = false) -> bool:
