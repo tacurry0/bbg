@@ -62,8 +62,23 @@ for(const a of aliases.rows){
  assert.equal(p.name,a.name,a.legacy_id);
  assert.equal(String(p.no),a.number,a.legacy_id);
 }
+const stadium=ctx.NightStadium;
+const parkIds=[stadium.MOCHI_FACE_ID,stadium.MOCHI_LIONS_ID,stadium.MIE_FACE_ID,stadium.MIE_LOGOS_ID,stadium.MOMONGA_FACE_ID,stadium.MOMONGA_LOGOS_ID,stadium.YOSI_FACE_ID,stadium.YOSI_LOGOS_ID];
+const specialParks=parkIds.map(id=>{
+ const p=ctx.NightPlayers.parks.find(p=>p.id===id);
+ assert.ok(p?.preset&&stadium.mochi(p),'missing special park '+id);
+ const radii=Array.from({length:97},(_,i)=>ctx.NightPlayers.wallDistance(p,Math.PI/4-i*Math.PI/192));
+ const heights=Array.from({length:97},(_,i)=>ctx.NightPlayers.fenceHeight(p,Math.PI/4-i*Math.PI/192));
+ const boundary=Array.from({length:361},(_,i)=>stadium.boundary(p,Math.PI-i*Math.PI/180));
+ for(const values of [radii,heights,boundary])assert.ok(values.every(v=>Number.isFinite(v)&&v>0),'invalid park samples '+id);
+ const art=stadium.artLayout(p);
+ assert.ok(art.decals.length>0&&art.decals.every(d=>typeof d.src==='string'&&[d.x,d.z,d.w,d.h].every(Number.isFinite)&&d.w>0&&d.h>0),'invalid park art '+id);
+ return {id,source:p,radii,heights,boundary,outline:stadium.outline(p),art,angle_convention:'native: positive x toward source negative angle'};
+});
+assert.equal(new Set(specialParks.map(p=>p.id)).size,8);
+for(const c of clubs.filter(c=>c.league==='custom'))assert.ok(parkIds.includes(c.meta.park),'custom home park '+c.meta.id);
 fs.mkdirSync(out,{recursive:true});
-fs.writeFileSync(path.join(out,'registry.json'),JSON.stringify({schema:1,web_commit:aliases.web_commit,hashes,clubs},null,2));
+fs.writeFileSync(path.join(out,'registry.json'),JSON.stringify({schema:1,web_commit:aliases.web_commit,hashes,clubs,specialParks},null,2));
 fs.writeFileSync(path.join(out,'audit.json'),JSON.stringify({summary,issues,legacyMatched:180,opening:ctx.NightPlayers.openingLineups2026},null,2));
 console.log(JSON.stringify({summary,issues,legacyMatched:180},null,2));
 assert.equal(issues.length,0,'registry integrity issues; see audit.json');

@@ -159,3 +159,6 @@ The push aa11005 had no workflow runs: android-engine-quick path filters omitted
 
 ## 6-04 derived kit and logo staging
 #47634683196 generation/separation PASS, native reader still running at start. Export pinned NightUniforms.defaultKit for all eight derived clubs (16 home/away kits); keep base preset checks unchanged. Copy actual four custom logos using existing guarded asset path and SHA-256 handling, retain null logo for dream clubs (source has none). Serialize staging after logo metadata is attached. Native tests validate kit conversion and jersey/pants raster generation and logo metadata. No live gameplay or save changes. Custom venue/model and packaging integration remain pending.
+
+## 6-04 special park extraction
+#47635299366 generation and separation succeeded; native step cancelled, not a pass. Export all eight pinned character venue presets with source spec, 97 fair fence radius/height samples, 361 full-boundary samples, source outline and decal placement. Validate positive finite samples and home references. Copy actual source art into separate hash-named park_art directory with path checks and SHA-256, write special_park_staging.json. Native rendering/physics conversion and package inclusion remain pending; existing catalog/save untouched. CI pending.

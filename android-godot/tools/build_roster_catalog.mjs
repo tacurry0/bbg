@@ -78,5 +78,29 @@ if(dist){
  console.log('NIGHTBALL club logos PASS',clubs.length, 'plus four custom logos');
 }
 fs.writeFileSync(path.join(path.dirname(out),'derived_roster_staging.json'),JSON.stringify(staging,null,2));
+assert.equal(registry.specialParks.length,8);
+const parks=registry.specialParks.map(p=>{
+ assert.equal(p.radii.length,97);assert.equal(p.heights.length,97);assert.equal(p.boundary.length,361);
+ const copy=JSON.parse(JSON.stringify(p));
+ if(dist){
+  const dir=path.join(path.dirname(out),'park_art');
+  fs.mkdirSync(dir,{recursive:true});
+  for(const d of copy.art.decals){
+   assert.ok(/^\.\/assets\/[a-zA-Z0-9_./-]+\.(svg|png|webp)$/i.test(d.src),'invalid park art');
+   const resolved=path.resolve(dist,d.src);
+   assert.ok(resolved.startsWith(path.resolve(dist,'assets')+path.sep),'art outside assets');
+   const bytes=fs.readFileSync(resolved);
+   assert.ok(bytes.length>0);
+   const hash=crypto.createHash('sha256').update(bytes).digest('hex');
+   const filename=hash+path.extname(resolved).toLowerCase();
+   fs.writeFileSync(path.join(dir,filename),bytes);
+   d.native_asset='res://assets/generated/park_art/'+filename;
+   d.sha256=hash;
+  }
+ }
+ return copy;
+});
+fs.writeFileSync(path.join(path.dirname(out),'special_park_staging.json'),JSON.stringify({schema:1,status:'staging-only',web_commit:registry.web_commit,parks},null,2));
+console.log('NIGHTBALL special park staging PASS',parks.length);
 fs.writeFileSync(out,JSON.stringify({schema:1,web_commit:registry.web_commit,hashes:registry.hashes,clubs},null,2));
 console.log('NIGHTBALL native catalog PASS',clubs.length);
