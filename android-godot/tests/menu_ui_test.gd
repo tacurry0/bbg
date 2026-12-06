@@ -84,6 +84,36 @@ func run() -> void:
 				check(opponent!=null and opponent.item_count==33,"all other imported opponents")
 				check(innings!=null and innings.item_count==9,"preview innings options")
 				check(menu.away_club.selected==before,"preview leaves legacy draft")
+				var directory_link := preview_page.find_child("ImportedDirectoryLink",true,false) as Button
+				check(directory_link!=null,"imported directory link")
+				if directory_link!=null:
+					directory_link.pressed.emit()
+					await settle()
+					check(menu.pages.size()==4,"imported player list page")
+					var directory_page: MenuPage = menu.pages.back()
+					check_footer(directory_page,context+" imported players")
+					for pitching_detail in [false,true]:
+						var player_button: Button = null
+						for directory_child in directory_page.body.get_children():
+							if directory_child is Button and directory_child.has_meta("directory_pitching") and directory_child.get_meta("directory_pitching")==pitching_detail:
+								player_button = directory_child
+								break
+						check(player_button!=null,"imported player role available")
+						if player_button==null:
+							continue
+						player_button.pressed.emit()
+						await settle()
+						var evidence_page: MenuPage = menu.pages.back()
+						check_footer(evidence_page,context+" imported evidence")
+						check(evidence_page.find_child("ImportedGameRatings",true,false)!=null,"game ratings separate")
+						check(evidence_page.find_child("ImportedSourceStats",true,false)!=null,"source stats separate")
+						check(evidence_page.find_child("ImportedObservedSplits",true,false)!=null,"observed splits separate")
+						check((evidence_page.find_child("ImportedMeasuredPitch",true,false)!=null)==pitching_detail,"pitch evidence role")
+						menu.close_page()
+						await settle()
+					menu.close_page()
+					await settle()
+				check(menu.away_club.selected==before,"directory leaves legacy draft")
 				menu.close_page()
 				await settle()
 				league_filter.select(0)

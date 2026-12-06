@@ -114,3 +114,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 imported player directory candidate
 #47628286947 PASS pitcher/field condition and adaptation restore. Add read-only home directory and selected imported club roster link, list all active batter/pitcher profiles, separate game ratings/traits/forms/pitch settings from sourced stats, observed splits and sampled speeds with missing values shown as unknown. No registry activation or save writes. Initial UI uses existing menu widgets; dedicated navigation assertions and visual review remain pending. CI pending; fixture/career seed and final integration remain open.
+
+## 6-03 directory UI regression candidate
+#47628397034 PASS. Add explicit navigation regression from imported setup to roster and both batter/pitcher detail, separated evidence headings and footer checks at three viewport sizes, legacy draft unchanged. Add Japanese labels for common source stat keys, keep unknown keys and null handling. Home directory remains read-only. Actual capture review and source screen comparison pending; fixture/career seed remains open. CI pending.

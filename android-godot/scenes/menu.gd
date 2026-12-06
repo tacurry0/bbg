@@ -656,7 +656,9 @@ func open_imported_directory() -> void:
 		return
 	var page := make_page("登録球団 / 選手名鑑")
 	for club in catalog.get("clubs",[]):
-		page.body.add_child(MenuUI.button(str(club["league"]).to_upper()+" / "+str(club["meta"]["name"]),open_imported_players.bind(club),23))
+		var club_button := MenuUI.button(str(club["league"]).to_upper()+" / "+str(club["meta"]["name"]),open_imported_players.bind(club),23)
+		club_button.set_meta("directory_club",club["slot"])
+		page.body.add_child(club_button)
 	push_page(page)
 
 func open_imported_players(club: Dictionary) -> void:
@@ -664,7 +666,9 @@ func open_imported_players(club: Dictionary) -> void:
 	for pitching in [false,true]:
 		page.body.add_child(MenuUI.line("投手" if pitching else "野手",25))
 		for profile in ImportedCatalog.engine_players(club,pitching):
-			page.body.add_child(MenuUI.button("#%d  %s  %s" % [int(profile.get("no",0)),str(profile.get("name","")),str(profile.get("pos",""))],open_imported_player_detail.bind(profile,pitching),22))
+			var player_button := MenuUI.button("#%d  %s  %s" % [int(profile.get("no",0)),str(profile.get("name","")),str(profile.get("pos",""))],open_imported_player_detail.bind(profile,pitching),22)
+			player_button.set_meta("directory_pitching",pitching)
+			page.body.add_child(player_button)
 	push_page(page)
 
 func evidence_value(value: Variant) -> String:
@@ -679,7 +683,9 @@ func open_imported_player_detail(profile: Dictionary,pitching: bool) -> void:
 	var ev := ImportedCatalog.evidence(profile)
 	page.body.add_child(MenuUI.line("#%d  %s" % [int(profile.get("no",0)),str(profile.get("name",""))],32))
 	page.body.add_child(MenuUI.line("守備位置: "+str(profile.get("pos","不明"))+" / 利き腕: "+evidence_value(profile.get("hand"))+("（推定）" if ev.get("hand_estimated")==true else ""),22))
-	page.body.add_child(MenuUI.line("ゲーム内能力（実測値ではありません）",25))
+	var rating_heading := MenuUI.line("ゲーム内能力（実測値ではありません）",25)
+	rating_heading.name = "ImportedGameRatings"
+	page.body.add_child(rating_heading)
 	var labels := {"contact":"ミート","power":"パワー","run":"走力","field":"守備","arm":"肩力","control":"制球","stamina":"スタミナ","movement":"変化量","velocity":"設定球速"}
 	var ratings: Dictionary = ev["game_ratings"]
 	for key in labels:
@@ -695,7 +701,9 @@ func open_imported_player_detail(profile: Dictionary,pitching: bool) -> void:
 		for kind in Rosters.pitches(profile):
 			var spec := Rosters.pitch_spec(profile,kind)
 			page.body.add_child(MenuUI.line(kind+" / "+evidence_value(spec.get("speed"))+" km/h",21))
-		page.body.add_child(MenuUI.line("実測球速（出典・標本あり）",25))
+		var measured_heading := MenuUI.line("実測球速（出典・標本あり）",25)
+		measured_heading.name = "ImportedMeasuredPitch"
+		page.body.add_child(measured_heading)
 		var measured: Dictionary = ev["measured_pitch_samples"]
 		if measured.is_empty():
 			page.body.add_child(MenuUI.line("実測データなし",20))
@@ -703,16 +711,21 @@ func open_imported_player_detail(profile: Dictionary,pitching: bool) -> void:
 			var sample: Dictionary = measured[kind]
 			page.body.add_child(MenuUI.line(str(kind)+" / 平均 "+evidence_value(sample.get("average"))+" / 最速 "+evidence_value(sample.get("maximum"))+" km/h / "+evidence_value(sample.get("samples"))+"球",20))
 			page.body.add_child(MenuUI.line(str(sample.get("source","")),17))
-	page.body.add_child(MenuUI.line("出典付き成績（現実の記録）",25))
+	var source_heading := MenuUI.line("出典付き成績（現実の記録）",25)
+	source_heading.name = "ImportedSourceStats"
+	page.body.add_child(source_heading)
 	page.body.add_child(MenuUI.line("期間: "+evidence_value(ev.get("stats_period"))+" / 区分: "+evidence_value(ev.get("stats_level")),20))
 	var stats: Dictionary = ev["source_stats"]
 	if stats.is_empty():
 		page.body.add_child(MenuUI.line("出典付き成績なし",20))
 	for key in stats:
 		if not stats[key] is Dictionary and not stats[key] is Array:
-			page.body.add_child(MenuUI.line(str(key)+"  "+evidence_value(stats[key]),20))
+			var stat_labels := {"pa":"打席","ab":"打数","h":"安打","hr":"本塁打","rbi":"打点","avg":"打率","slg":"長打率","obp":"出塁率","ops":"OPS","bb":"四球","so":"三振","sb":"盗塁","ip":"投球回","era":"防御率","k":"奪三振","wins":"勝利","losses":"敗戦","saves":"セーブ","games":"試合"}
+			page.body.add_child(MenuUI.line(str(stat_labels.get(key,key))+"  "+evidence_value(stats[key]),20))
 	page.body.add_child(MenuUI.line("出典: "+evidence_value(ev.get("source") if not str(ev.get("source","")).is_empty() else null),17))
-	page.body.add_child(MenuUI.line("左右別実測成績",25))
+	var split_heading := MenuUI.line("左右別実測成績",25)
+	split_heading.name = "ImportedObservedSplits"
+	page.body.add_child(split_heading)
 	var splits: Variant = ev["observed_splits"]
 	for hand in ["R","L"]:
 		var split: Variant = splits.get(hand) if splits is Dictionary else null
@@ -732,7 +745,9 @@ func open_imported_match_setup(imported: Dictionary,selected_id: int,side: int) 
 	var page := make_page("登録球団対戦 / 専用保存")
 	page.body.add_child(MenuUI.line("登録球団専用のセーブ・成績に保存します。開始すると専用スロットを上書きします。従来の試合は保持されます。",22))
 	page.body.add_child(MenuUI.line(("YOU / " if side==0 else "CPU / ")+str(selected["meta"]["name"]),26))
-	page.body.add_child(MenuUI.button("選手一覧・詳細",open_imported_players.bind(selected),22))
+	var directory_link := MenuUI.button("選手一覧・詳細",open_imported_players.bind(selected),22)
+	directory_link.name = "ImportedDirectoryLink"
+	page.body.add_child(directory_link)
 	var opponent := OptionButton.new()
 	opponent.name = "ImportedOpponent"
 	opponent.fit_to_longest_item = false
