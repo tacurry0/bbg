@@ -41,6 +41,9 @@ jobs:
         run: node android-godot/tools/inventory_web_rosters.mjs web-baseline/source/NIGHTBALL-v56/dist android-godot/docs/legacy_roster_map.json /tmp/nightball-roster
       - name: Generate native catalog without touching legacy saves
         run: node android-godot/tools/build_roster_catalog.mjs /tmp/nightball-roster/registry.json android-godot/docs/legacy_roster_map.json /tmp/nightball-roster/roster_catalog.json web-baseline/source/NIGHTBALL-v56/dist
+      - name: Verify staged derived catalog remains separate
+        run: |
+          node -e 'const fs=require("node:fs"),assert=require("node:assert/strict"),p="/tmp/nightball-roster/";const a=JSON.parse(fs.readFileSync(p+"roster_catalog.json")),b=JSON.parse(fs.readFileSync(p+"derived_roster_staging.json"));assert.equal(a.clubs.length,34);assert.equal(b.clubs.length,8);assert.equal(b.status,"staging-only");assert.deepEqual(b.clubs.map(c=>c.engine_id),[40,41,42,43,44,45,46,47]);assert.ok(a.clubs.every((c,i)=>c.slot===i));'
       - name: Test native reader with actual generated catalog
         shell: bash
         run: |

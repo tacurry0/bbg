@@ -25,6 +25,35 @@ const clubs=ordered.map((c,slot)=>{
 });
 assert.equal(new Set(clubs.map(c=>c.id)).size,34);
 assert.equal(clubs.reduce((n,c)=>n+c.roles.b.length+c.roles.p.length+c.roles.rb.length+c.roles.rp.length,0),1725);
+// Stage 6-04 staging manifest: keep the live schema-1 catalog unchanged until
+// the native reader, save bounds, kits and presentation support derived teams.
+const derivedIds=['custom-team-mochinyami','custom-team-miichan','custom-team-momonga','custom-team-yosistamp','dream-cpbl','dream-npb','dream-kbo','dream-custom'];
+const derived=derivedIds.map((id,index)=>{
+ const c=registry.clubs.find(c=>c.meta.id===id);
+ assert.ok(c,'missing derived club '+id);
+ assert.equal(c.league,index<4?'custom':'dream');
+ const roles={b:[],p:[],rb:[],rp:[]};
+ for(const row of c.players){
+  assert.ok(Object.hasOwn(roles,row.role),'invalid role '+row.role);
+  assert.equal(row.membership_key,id+'/'+row.role+'/'+row.source_id);
+  roles[row.role].push(row);
+ }
+ const keys=new Set(c.players.map(p=>p.membership_key));
+ assert.equal(keys.size,c.players.length,'duplicate membership '+id);
+ assert.equal(c.meta.startingOrder.length,9,'lineup length '+id);
+ assert.equal(new Set(c.meta.startingOrder).size,9,'duplicate starter '+id);
+ for(const p of c.meta.startingOrder)assert.ok(roles.b.some(r=>r.source_id===p),'missing starter '+p);
+ assert.ok(roles.p.some(r=>r.source_id===c.meta.startingPitcherId),'missing pitcher '+id);
+ return {slot:34+index,engine_id:40+index,id,league:c.league,meta:c.meta,roles};
+});
+const count=(rows)=>rows.reduce((n,c)=>n+Object.values(c.roles).reduce((m,r)=>m+r.length,0),0);
+assert.equal(count(derived.slice(0,4)),226);
+assert.equal(count(derived.slice(4)),136);
+assert.equal(count(derived)+count(clubs),2087);
+assert.equal(new Set([...clubs,...derived].map(c=>c.id)).size,42);
+const staging={schema:1,status:'staging-only',web_commit:registry.web_commit,base_clubs:34,base_memberships:1725,clubs:derived};
+fs.writeFileSync(path.join(path.dirname(out),'derived_roster_staging.json'),JSON.stringify(staging,null,2));
+console.log('NIGHTBALL derived roster staging PASS',derived.length,count(derived));
 if(dist){
  const dir=path.join(path.dirname(out),'club_logos');
  fs.mkdirSync(dir,{recursive:true});
