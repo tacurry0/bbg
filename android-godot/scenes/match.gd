@@ -958,7 +958,11 @@ func swing() -> void:
 	attempt_swing(aim, power.button_pressed)
 
 func effective_batter() -> Dictionary:
-	return Rosters.matchup_profile(active_batter,active_pitcher,state.inning,state.bases[1]>=0 or state.bases[2]>=0)
+	# Ordinary exhibition has no random condition in Web v323. Explicit
+	# source condition is honored; fixture/career seed wiring is separate.
+	var condition := Rosters.condition_for(active_batter)
+	var adaptation := Rosters.adaptation_bonus(state.pitch_log,state.half,state.batter_id(state.half,state.lineup[state.half]),sim.pitch_name,not batting())
+	return Rosters.matchup_profile(active_batter,active_pitcher,state.inning,state.bases[1]>=0 or state.bases[2]>=0,condition,adaptation)
 
 func attempt_swing(target: Vector2, strong: bool) -> void:
 	if sim.phase != "pitch":

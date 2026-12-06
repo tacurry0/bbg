@@ -105,3 +105,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 regression parse repair and clutch aim
 #47627933976 failed at imported_roster_catalog_test.gd duplicate local original (line 127); catalog generation passed, scene test skipped. Rename defender fixture copy only, preserve assertions. Apply catcher fit to remaining steal probability call. Web batSize adds .08 for trait or positive RBI/PA proxy with RISP; map this to relative multiplier of native contact scale for swing/CPU decision (native tolerance clamp retained, not exact Web ellipse parity), exclude bunt and legacy. Add gate and sample tests. Condition and adaptation remain open. CI pending; no save changes.
+
+## 6-03 condition and CPU adaptation candidate
+#47628030117 PASS repaired fixture and scene; UI #47628030020 pending. Port Web conditionForSeed explicit override and deterministic FNV UTF-16 distribution; normal exhibition has no random seed per Web. Apply explicit condition and last-six committed pitches for CPU batter matchup, cap 6, side and stable batter index isolated; derive from persisted pitch ledger rather than new save fields. No manual batting adaptation, no legacy rating changes. Fixture/career condition seed and pitcher/field condition integration remain open; ledger truncation beyond 4096 may lose very old memory. Tests added; CI pending.

@@ -52,6 +52,21 @@ func trait_contact_regression() -> void:
 			check(is_equal_approx(clutch.launch_angle,neutral.launch_angle),"clutch launch unchanged")
 
 func _initialize() -> void:
+	var condition_fixture := {"membership_key":"condition","source_id":"abc","gameCondition":2}
+	check(Legacy.condition_for(condition_fixture)==2.0,"explicit condition")
+	check(Legacy.condition_for({"membership_key":"condition","source_id":"abc"})==0.0,"ordinary exhibition neutral")
+	check(Legacy.condition_for({"gameCondition":2})==0.0,"legacy condition unchanged")
+	var repeat_log: Array = []
+	for i in range(8):
+		repeat_log.append({"side":0,"batter_id":3,"kind":"FAST" if i>=2 else "CURVE"})
+	repeat_log.append({"side":1,"batter_id":3,"kind":"CURVE"})
+	check(Legacy.adaptation_bonus(repeat_log,0,3,"FAST",true)==6.0,"CPU adaptation cap")
+	check(Legacy.adaptation_bonus(repeat_log,0,3,"CURVE",true)==0.0,"six pitch window")
+	check(Legacy.adaptation_bonus(repeat_log,0,3,"FAST",false)==0.0,"manual batting unchanged")
+	check(Legacy.adaptation_bonus(repeat_log,0,4,"FAST",true)==0.0,"separate batter memory")
+	var condition_profile := {"membership_key":"condition","contact":70,"power":70,"hand":"R"}
+	var condition_result := Legacy.matchup_profile(condition_profile,{"hand":"L"},1,false,2.0,4.0)
+	check(condition_result["contact"]==83.0 and condition_result["power"]==78.0,"condition and adaptation matchup")
 	var defender := {"membership_key":"fixture","pos":"SS","positions":["SS","2B"],"field":80,"arm":80,"trait":"勝負強い"}
 	var defender_original := defender.duplicate(true)
 	check(Legacy.defense_at(defender,"SS")==defender_original and Legacy.defense_at(defender,"2B")==defender_original,"primary and secondary defense")
