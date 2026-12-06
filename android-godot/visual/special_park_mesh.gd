@@ -7,6 +7,11 @@ var fence_mesh: MeshInstance3D
 var art_meshes: Array[MeshInstance3D] = []
 var fence_points := PackedVector3Array()
 var field_points := PackedVector2Array()
+var physics_data: Dictionary = {}
+var seating_mesh: MeshInstance3D
+var scoreboard: Label3D
+var light_towers: Array[Node3D] = []
+var infield: Node3D
 
 static func point(angle: float,radius: float,height: float=0.0) -> Vector3:
 	return Vector3(sin(angle)*radius,height,cos(angle)*radius)
@@ -57,6 +62,7 @@ func build(park: Dictionary) -> bool:
 	if park.is_empty() or get_child_count()!=0:
 		return false
 	var spec: Dictionary = park["source"]["customSpec"]
+	physics_data = Parks.physics_data(park)
 	# Radial fan preserves the star-shaped source boundary, including foul area.
 	var ground := PackedVector3Array()
 	for i in range(361):
@@ -121,4 +127,119 @@ func build(park: Dictionary) -> bool:
 		art.name = "GroundArt%d" % art_meshes.size()
 		add_child(art)
 		art_meshes.append(art)
+	build_facilities(park,spec)
 	return true
+
+func solid(parent: Node3D,mesh: Mesh,pos: Vector3,color: Color) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.88
+	instance.material_override = mat
+	parent.add_child(instance)
+	instance.position = pos
+	return instance
+
+func block(parent: Node3D,pos: Vector3,size: Vector3,color: Color) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return solid(parent,mesh,pos,color)
+
+func disk(parent: Node3D,pos: Vector3,radius: float,height: float,color: Color) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 40
+	return solid(parent,mesh,pos,color)
+
+func stripe(parent: Node3D,a: Vector3,b: Vector3,color: Color,width: float=0.09) -> void:
+	var delta := b-a
+	var bar := block(parent,(a+b)*0.5,Vector3(width,0.014,delta.length()),color)
+	bar.rotation.y = atan2(delta.x,delta.z)
+
+func build_facilities(park: Dictionary,spec: Dictionary) -> void:
+	var clay := tint(spec,"clayColor",Color("#bc936e"))
+	var turf := tint(spec,"turfColor",Color("#487b53"))
+	var white := Color("#fff9ec")
+	infield = Node3D.new()
+	infield.name = "Infield"
+	add_child(infield)
+	if str(spec.get("infield","grass"))!="cutouts":
+		var diamond := block(infield,Vector3(0,0.023,19.4),Vector3(30.5,0.025,30.5),clay)
+		diamond.rotation.y = PI/4.0
+		var inner := block(infield,Vector3(0,0.041,19.4),Vector3(22.3,0.012,22.3),turf)
+		inner.rotation.y = PI/4.0
+	disk(infield,Vector3(0,0.045,0),3.65,0.025,clay)
+	disk(infield,Vector3(0,0.084,18.44),2.75,0.14,clay)
+	block(infield,Vector3(0,0.168,18.44),Vector3(0.61,0.022,0.15),white)
+	for base in [Vector3(-19.4,0.1,19.4),Vector3(0,0.1,38.8),Vector3(19.4,0.1,19.4)]:
+		disk(infield,Vector3(base.x,0.048,base.z),1.7,0.025,clay)
+		var bag := block(infield,base,Vector3(0.56,0.11,0.56),white)
+		bag.rotation.y = PI/4.0
+	block(infield,Vector3(0,0.075,0),Vector3(0.43,0.025,0.43),white)
+	for side in [-1.0,1.0]:
+		var angle: float = float(side)*PI/4.0
+		stripe(infield,Vector3.ZERO+Vector3.UP*0.075,point(angle,Parks.fair_radius(park,angle),0.075),white)
+		var pole_height := Parks.fence_height(park,angle)+12.0
+		var pole := block(infield,point(angle,Parks.fair_radius(park,angle),pole_height*0.5),Vector3(0.16,pole_height,0.16),Color("#efcb48"))
+		pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Batched terrace geometry: bounded row count, source slope and seat colors.
+	var seats := PackedVector3Array()
+	var rows := clampi(int(spec.get("standRows",24)),1,40)
+	var slope := tan(deg_to_rad(clampf(float(spec.get("standSlope",23)),5,45)))
+	for i in range(48):
+		var a := -PI/4.0+float(i)*PI/96.0
+		var b := a+PI/96.0
+		for row in range(rows):
+			var offset := 3.0+float(row)*1.0
+			var y := 1.1+float(row)*slope
+			var pa := point(a,Parks.fair_radius(park,a)+offset,y)
+			var pb := point(b,Parks.fair_radius(park,b)+offset,y)
+			var qa := point(a,Parks.fair_radius(park,a)+offset+1.0,y+slope)
+			var qb := point(b,Parks.fair_radius(park,b)+offset+1.0,y+slope)
+			seats.append_array(PackedVector3Array([pa,pb,qb,pa,qb,qa]))
+	seating_mesh = surface(seats,PackedVector2Array(),tint(spec,"seatColor",Color("#245da3")))
+	seating_mesh.name = "SeatingTerraces"
+	add_child(seating_mesh)
+	var board_width := float(spec.get("boardWidth",39))
+	var board_height := float(spec.get("boardHeight",15))
+	var board_y := float(spec.get("boardElevation",16))
+	var board_z := Parks.fair_radius(park,0.0)+8.0
+	block(self,Vector3(0,board_y,board_z),Vector3(board_width,board_height,1.2),tint(spec,"wallColor",Color("#14263e")))
+	scoreboard = Label3D.new()
+	scoreboard.name = "Scoreboard"
+	scoreboard.text = "NIGHTBALL\n0  -  0"
+	scoreboard.font_size = 64
+	scoreboard.pixel_size = minf(board_width/700.0,board_height/200.0)
+	scoreboard.modulate = white
+	add_child(scoreboard)
+	scoreboard.position = Vector3(0,board_y,board_z-0.65)
+	scoreboard.rotation.y = PI
+	var count := clampi(int(spec.get("lightCount",6)),2,12)
+	var height := float(spec.get("lightHeight",35))
+	for i in range(count):
+		var angle := lerpf(-1.1,1.1,float(i)/float(count-1))
+		var radius := Parks.boundary_radius(park,angle)+10.0
+		var tower := Node3D.new()
+		tower.name = "LightTower%d" % i
+		add_child(tower)
+		tower.position = point(angle,radius)
+		block(tower,Vector3(0,height*0.5,0),Vector3(0.6,height,0.6),Color("#acb8c6"))
+		var panel := block(tower,Vector3(0,height,0),Vector3(5.0,2.0,0.55),white)
+		var material: StandardMaterial3D = panel.material_override
+		material.emission_enabled = true
+		material.emission = white
+		material.emission_energy_multiplier = 1.1
+		light_towers.append(tower)
+	# Single shadowless key light avoids six expensive overlapping shadow maps.
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-68,-25,0)
+	key.light_energy = 0.8
+	key.shadow_enabled = false
+	add_child(key)
+
+func update_score(away: int,home: int,inning: int) -> void:
+	if is_instance_valid(scoreboard):
+		scoreboard.text = "NIGHTBALL\n%d  -  %d\nINNING %d" % [away,home,inning]

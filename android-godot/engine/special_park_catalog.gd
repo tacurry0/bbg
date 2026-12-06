@@ -94,3 +94,17 @@ static func native_outline(park: Dictionary) -> PackedVector2Array:
 	for point in park.get("outline",[]):
 		points.append(Vector2(-float(point[0]),float(point[1])))
 	return points
+
+## Existing ParkPhysics expects source-ordered samples; the staging exporter
+## stores native order. Reverse exactly once at the adapter boundary.
+static func physics_data(park: Dictionary) -> Dictionary:
+	if park.is_empty():
+		return {}
+	var spec: Dictionary = park["source"]["customSpec"]
+	var radii: Array = park["radii"].duplicate()
+	var heights: Array = park["heights"].duplicate()
+	var boundary: Array = park["boundary"].duplicate()
+	radii.reverse()
+	heights.reverse()
+	boundary.reverse()
+	return {"id":park["id"],"custom":true,"radii":radii,"heights":heights,"boundary":boundary,"surface":spec.get("surface","artificial"),"foul_width":spec.get("foulWidth",28.0),"indoor":false,"theme":"night"}

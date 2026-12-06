@@ -2,6 +2,8 @@ extends SceneTree
 const Parks = preload("res://engine/special_park_catalog.gd")
 const Rosters = preload("res://engine/imported_roster_catalog.gd")
 const ParkMesh = preload("res://visual/special_park_mesh.gd")
+const Sim = preload("res://engine/ball_sim.gd")
+const Physics = preload("res://engine/park_physics.gd")
 var failed := false
 func check(ok: bool,message: String) -> void:
 	if not ok:
@@ -38,6 +40,30 @@ func _initialize() -> void:
 				for i in range(97):
 					var v: Vector3 = geometry.fence_points[i]
 					check(is_equal_approx(Vector2(v.x,v.z).length(),float(park["radii"][i])) and is_equal_approx(v.y,float(park["heights"][i])),"mesh fence matches source "+id)
+				check(is_instance_valid(geometry.infield) and is_instance_valid(geometry.seating_mesh) and is_instance_valid(geometry.scoreboard),"park facilities "+id)
+				check(geometry.light_towers.size()==int(park["source"]["customSpec"]["lightCount"]),"source light tower count "+id)
+				geometry.update_score(2,3,7)
+				check(geometry.scoreboard.text.contains("2  -  3") and geometry.scoreboard.text.contains("7"),"scoreboard update "+id)
+				var physical := geometry.physics_data
+				for i in range(97):
+					var angle := -PI/4.0+float(i)*PI/192.0
+					check(is_equal_approx(Physics.wall(physical,angle),Parks.fair_radius(park,angle)) and is_equal_approx(Physics.height(physical,angle),Parks.fence_height(park,angle)),"physics fence sample "+id)
+				for i in range(361):
+					var angle := -PI+float(i)*PI/180.0
+					check(is_equal_approx(Physics.boundary_radius(physical,angle),Parks.boundary_radius(park,angle)),"physics boundary sample "+id)
+				for high in [false,true]:
+					var sim := Sim.new()
+					sim.configure_park(physical,false)
+					sim.phase = "hit"
+					var radius := Physics.wall(physical,0.0)
+					var height := Physics.height(physical,0.0)
+					sim.position = Vector3(0,height+1.0 if high else height*0.5,radius-0.05)
+					sim.velocity = Vector3(0,0,30)
+					sim.step(Sim.DT)
+					if high:
+						check(sim.phase=="done" and sim.result=="OVER FENCE","actual ball home run "+id)
+					else:
+						check(sim.bounced_wall and sim.velocity.z<0.0,"actual ball fence rebound "+id)
 				for art in geometry.art_meshes:
 					check(art.mesh.get_surface_count()==1 and art.material_override.albedo_texture!=null,"textured art mesh "+id)
 			geometry.free()

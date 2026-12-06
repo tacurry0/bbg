@@ -52,7 +52,7 @@ static func validate_derived(base: Dictionary,raw: Variant) -> Dictionary:
 			for row in rows:
 				if not row is Dictionary or row.get("role")!=role or not row.get("source_id") is String or str(row["source_id"]).is_empty() or not row.get("raw") is Dictionary:
 					return {}
-				var key := str(club["id"])+"/"+role+"/"+str(row["source_id"])
+				var key: String = str(club["id"])+"/"+str(role)+"/"+str(row["source_id"])
 				if row.get("membership_key")!=key or seen.has(key) or row["raw"].get("id")!=row["source_id"]:
 					return {}
 				seen[key] = true
