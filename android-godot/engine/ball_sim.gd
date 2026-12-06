@@ -193,7 +193,18 @@ func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed
 	exit_kmh = 0.0
 	launch_angle = 0.0
 
-func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_scale: float = 1.0,timing_limit: float = 1.05, lefty: bool = false, rating: float = 65.0, cpu: bool = false, spray_noise: float = 0.0, launch_noise: float = 0.0, long_ball: bool = false, clutch: bool = false) -> bool:
+## Web v323 ordinary match: timing is signed progress minus one.
+static func web_timing_window(difficulty: int,cpu: bool=false) -> float:
+	var windows := [0.24,0.21,0.18] if cpu else [0.22,0.185,0.16]
+	return float(windows[clampi(difficulty,0,2)])*(1.0 if cpu else 0.93)
+
+func pitch_progress() -> float:
+	return flight_time/maxf(pitch_duration,0.000001)
+
+func web_timing_offset() -> float:
+	return pitch_progress()-1.0
+
+func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_scale: float = 1.0,timing_limit: float = 1.05, lefty: bool = false, rating: float = 65.0, cpu: bool = false, spray_noise: float = 0.0, launch_noise: float = 0.0, long_ball: bool = false, clutch: bool = false, difficulty: int = -1) -> bool:
 	if phase != "pitch":
 		return false
 	var error := Vector2(position.x, position.y) - aim
@@ -202,17 +213,33 @@ func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_
 	contact_error = error.length()
 	timing_limit = clampf(timing_limit,1.05,2.0)
 	var timing_miss := position.z>timing_limit or position.z< -1.05
-	if timing_miss or contact_error > tolerance:
-		miss_reason = ("EARLY" if timing_ms > 0 else "LATE") if timing_miss else "AIM"
-		result = "MISS"
-		phase = "done"
-		return false
-	# Preserve the verified native aim/timing acceptance; use Web contact output
-	# after contact. Native physical y is up, Web logical y is down.
+	var aim_miss := contact_error>tolerance
 	var normalized := Vector2(-error.x,error.y)/tolerance
 	var logical := Vector2(-error.x/ZONE_HALF_WIDTH,error.y/ZONE_HALF_HEIGHT)
 	var timing_offset := clampf(-position.z/(timing_limit if position.z>=0.0 else 1.05),-1.0,1.0)
-	var output := WebBat.contact_with_aim(normalized,logical,timing_offset,0.185*0.93,power,rating,lefty,pitch_target.x/ZONE_HALF_WIDTH,cpu,spray_noise,launch_noise,long_ball,clutch)
+	var output_window := 0.185*0.93
+	if difficulty>=0:
+		# Ordinary live match uses the source clock and plate target, not
+		# the moving sphere. Existing practice/legacy diagnostic calls retain
+		# their explicit assistance contract until their separate migration.
+		output_window = web_timing_window(difficulty,cpu)
+		var delta := web_timing_offset()
+		timing_ms = -delta*pitch_duration*1000.0
+		timing_miss = absf(delta)>output_window+0.0000001
+		timing_offset = clampf(delta/output_window,-1.0,1.0)
+		error = pitch_target-aim
+		contact_error = error.length()
+		logical = Vector2(-error.x/ZONE_HALF_WIDTH,error.y/ZONE_HALF_HEIGHT)
+		# Contact scale is existing native effective rating adapter;
+		# exact Web cursor radius is a separate Q-B03 task.
+		normalized = Vector2(-error.x,error.y)/tolerance
+		aim_miss = contact_error>tolerance
+	if timing_miss or aim_miss:
+		miss_reason = "AIM" if aim_miss else ("EARLY" if timing_ms>0.0 else "LATE")
+		result = "MISS"
+		phase = "done"
+		return false
+	var output := WebBat.contact_with_aim(normalized,logical,timing_offset,output_window,power,rating,lefty,pitch_target.x/ZONE_HALF_WIDTH,cpu,spray_noise,launch_noise,long_ball,clutch)
 	contact_quality = float(output["quality"])
 	var speed := float(output["speed"])*clampf(power_scale,0.80,1.18) if rating==65.0 else float(output["speed"])
 	var elevation := deg_to_rad(float(output["launch"]))

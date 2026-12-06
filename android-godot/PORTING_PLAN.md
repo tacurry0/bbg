@@ -397,3 +397,6 @@ v0.18.0基準コミット: `85a5cb7207a999c011fcd82c357f09bb4b1eebb8`。資産�
 基準 712c8a5、#47646207434 / #47646207429 success。追加球団実戦・旧保存ハッシュ回帰合格。APK内部素材検査を公開ゲートに追加。公開成功時のみ6-04チェックと工程6の4/8進捗を更新する。台帳進捗は実装項目・自動検証の消化率であり、実機の見た目・操作感とは別管理。実機報告の文字欠け・紹介バナー重なり、UI密度・質感・操作感のWeb差分は未修正・要確認（指定のキャラクター配置・バックスクリーンは変更しない）。
 
 6-04 節目再検証: #47647973011 は全回帰・プレビュー・APK生成・署名v2/v3成功、球団ロゴ .remap 検査失敗。#47647973109 公開停止。Godot .import / .remap の両形式から実際の変換先を追跡する検査へ修正。失敗APK未保存のため欠落か形式差かは再生成ログで判定する。v0.24.1 未公開のまま再実行、正式完了は保留。
+
+### Q-B05 first implementation (2026-12-06)
+Web v323 game.js 2214–2262: phaseTime/duration−1; human casual/standard/pro .22/.185/.16 × .93 = .2046/.17205/.1488; CPU .24/.21/.18 (ordinary fallback). Native prior ordinary swing z window +1.05 to +2.0 m / −1.05 m and fixed .17205 output window. Normal match now passes difficulty to progress-window swing, uses actual pitch target and signed progress for output/feedback, updates timing cue. Slow speed remains clock scaling, not widened window. CPU scheduling, dynamic CPU skill/form modifiers, exact aim ellipse (Q-B03), practice legacy and bunt remain separate pending. Imported fixture advances clock to plate rather than teleport only. Boundary tests cover all difficulties, CPU/human, early/late and release distances. CI pending; real-device acceptance not claimed. Q-B01–04 remain open; stage6 frozen.

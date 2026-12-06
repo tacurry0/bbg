@@ -393,10 +393,13 @@ func vibrate_feedback(milliseconds: int) -> void:
 	if bool(control_options.get("vibration",true)) and DisplayServer.get_name()!="headless":
 		Input.vibrate_handheld(milliseconds)
 
+func timing_cue_in_window() -> bool:
+	return sim.position.z<=batting_timing_limit() and sim.position.z>=-1.05
+
 func update_timing_cue() -> void:
 	if timing_cue_sent or pitching_view() or sim.phase!="pitch":
 		return
-	if sim.position.z<=batting_timing_limit() and sim.position.z>=-1.05:
+	if timing_cue_in_window():
 		timing_cue_sent = true
 		if bool(control_options.get("timing_haptic",true)):
 			vibrate_feedback(12)

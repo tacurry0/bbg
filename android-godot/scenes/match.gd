@@ -991,7 +991,7 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 	(batter_model as Athlete).pose("bunt" if bunt_attempt else "swing",0.36)
 	var timing_limit := batting_timing_limit() if batting() else 1.05
 	var effective := effective_batter()
-	var hit := sim.bunt(target,Rosters.contact_scale(effective),timing_limit) if bunt_attempt else sim.swing(target,strong,Rosters.contact_scale(effective)*Rosters.clutch_aim_scale(effective,state.bases[1]>=0 or state.bases[2]>=0),Rosters.power_scale(effective),timing_limit,str(active_batter["hand"])=="L",float(effective.get("power",65)),not batting(),0.0,0.0,effective.has("membership_key") and str(effective.get("trait",""))=="長距離砲",Rosters.clutch_contact(effective,state.bases[1]>=0 or state.bases[2]>=0))
+	var hit := sim.bunt(target,Rosters.contact_scale(effective),timing_limit) if bunt_attempt else sim.swing(target,strong,Rosters.contact_scale(effective)*Rosters.clutch_aim_scale(effective,state.bases[1]>=0 or state.bases[2]>=0),Rosters.power_scale(effective),timing_limit,str(active_batter["hand"])=="L",float(effective.get("power",65)),not batting(),0.0,0.0,effective.has("membership_key") and str(effective.get("trait",""))=="長距離砲",Rosters.clutch_contact(effective,state.bases[1]>=0 or state.bases[2]>=0),state.difficulty)
 	if batting():
 		swing_feedback(hit)
 	if hit:
@@ -2021,3 +2021,6 @@ func exit_to_menu() -> void:
 		get_tree().change_scene_to_file("res://scenes/club_records.tscn")
 	else:
 		get_tree().change_scene_to_file("res://scenes/menu.tscn")
+
+func timing_cue_in_window() -> bool:
+	return absf(sim.web_timing_offset())<=BallSim.web_timing_window(state.difficulty)

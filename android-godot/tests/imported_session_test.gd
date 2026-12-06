@@ -87,8 +87,9 @@ func run() -> void:
 	scene.start()
 	scene.release_pitch()
 	check(scene.sim.phase=="pitch","live pitch")
-	scene.sim.position = Vector3(0,1.02,0.1)
-	scene.attempt_swing(Vector2(0,1.02),false)
+	scene.sim.flight_time = scene.sim.pitch_duration
+	scene.sim.position = scene.sim.projected_plate()
+	scene.attempt_swing(scene.sim.pitch_target,false)
 	check(scene.active_play and scene.sim.phase=="hit","live contact")
 	for i in range(3000):
 		if not scene.active_play:
@@ -207,8 +208,9 @@ func exercise_derived(menu: Menu,base: Dictionary,legacy_before: Dictionary) -> 
 	scene.start()
 	scene.release_pitch()
 	check(scene.sim.phase=="pitch","derived live pitch")
-	scene.sim.position = Vector3(0,1.02,0.1)
-	scene.attempt_swing(Vector2(0,1.02),false)
+	scene.sim.flight_time = scene.sim.pitch_duration
+	scene.sim.position = scene.sim.projected_plate()
+	scene.attempt_swing(scene.sim.pitch_target,false)
 	check(scene.active_play and scene.sim.phase=="hit","derived live contact")
 	for i in range(3000):
 		if not scene.active_play:

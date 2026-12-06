@@ -33,6 +33,22 @@ func _initialize() -> void:
 	check(a.position.is_equal_approx(b.position), "repeatable physics")
 	a.start_pitch("FAST", Vector2(0, 1.0))
 	check(not a.swing(Vector2(0, 1.0)), "early swing misses")
+	# Q-B05: same signed progress window at all release distances/speeds.
+	for difficulty in range(3):
+		for cpu in [false,true]:
+			var window := Sim.web_timing_window(difficulty,cpu)
+			var expected: float = [0.24,0.21,0.18][difficulty] if cpu else [0.22,0.185,0.16][difficulty]*0.93
+			check(is_equal_approx(window,expected),"Web timing window")
+			for delta in [-window-0.001,-window+0.001,0.0,window-0.001,window+0.001]:
+				for origin_z in [14.0,16.7,19.0]:
+					var q := Sim.new()
+					q.start_pitch("FAST",Vector2(0.04,1.02),Vector3(0,1.85,origin_z))
+					q.flight_time = q.pitch_duration*(1.0+delta)
+					q.position = q.pitch_position_at(q.pitch_progress())
+					var hit := q.swing(q.pitch_target,false,1.0,1.0,1.05,false,65.0,cpu,0.0,0.0,false,false,difficulty)
+					check(hit==(absf(delta)<=window),"Web progress contact boundary")
+					check(is_equal_approx(q.timing_ms,-delta*q.pitch_duration*1000.0),"signed timing feedback")
+
 	a.start_pitch("FAST", Vector2(0, 1.0))
 	while a.position.z > 0.25 and a.phase == "pitch":
 		a.step()
