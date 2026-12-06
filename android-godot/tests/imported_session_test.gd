@@ -98,8 +98,36 @@ func run() -> void:
 	scene.user_side = 1-state.half
 	scene.change_pitcher()
 	check(state.pitcher_slots[scene.user_side]==1,"live relief")
-	state.finished = true
-	scene.show_final()
+	# Complete through the actual match result handler, without forcing finished.
+	# Deterministic adjudicated outcomes supplement the earlier live physics hit.
+	var completed_pitches := state.pitches
+	var crossed_half := false
+	var hit_home_run := false
+	for i in range(40):
+		if state.finished:
+			break
+		if scene.half_wait:
+			scene.start()
+		var half_before := state.half
+		scene.field.reset()
+		scene.reset_field()
+		scene.sim.pitch_name = "FAST"
+		scene.sim.pitch_kmh = 145.0
+		scene.sim.crossed_plate = true
+		scene.sim.last_plate = Vector3(0,1.02,0)
+		scene.did_swing = true
+		scene.pitch_pending = true
+		var event := "HR" if state.half==1 and not hit_home_run and state.scores[1]<=state.scores[0] else "OUT"
+		if event=="HR":
+			hit_home_run = true
+		scene.finish_pitch(event)
+		crossed_half = crossed_half or state.half!=half_before
+		check(state.pitches==completed_pitches+i+1,"one record per adjudicated pitch")
+		check(Save.load_match().snapshot()==before,"legacy unchanged at every result")
+	check(crossed_half,"natural half-inning transition")
+	check(state.finished,"natural match completion")
+	check(state.pitch_log.size()==state.pitches,"complete pitch ledger")
+	check(scene.break_panel.visible,"automatic final scoreboard")
 	check(scene.inning_board.cells.size()==2,"final scoreboard has two rows")
 	if scene.inning_board.cells.size()==2:
 		check(scene.inning_board.cells[0][0]==str(Clubs.display_row(12)[1]),"final scoreboard team label")

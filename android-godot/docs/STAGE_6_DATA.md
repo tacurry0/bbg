@@ -66,3 +66,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-02 menu launch regression correction
 #47606372688 catalog/session PASS; #47606372639 UI failed at menu_ui_test.gd:92 because the new local `card` collided with a subsequent loop variable. Rename to preview_card. Expand isolated scene test to exercise actual menu league filter, NPB card, opponent selection, innings and footer start, threaded scene transition, then existing pitch/contact/relief/result/exit and save checks. Full natural game completion remains pending. CI pending.
+
+## 6-02 natural game-state completion
+#47606576351 menu-to-match scene test passed; UI #47606576343 still in progress at start. Replace forced finished flag in imported session integration with bounded deterministic OUT/HR events sent through actual finish_pitch callback, verify half transition, natural finish, automatic final scoreboard, one pitch record per callback, and unchanged legacy save after every result. The initial live physics hit is retained; subsequent outcomes are injected for deterministic adjudication rather than manually simulated swings. CI pending. Persistent imported save/record migration remains separate.
