@@ -1,5 +1,6 @@
 extends SceneTree
 const Menu = preload("res://scenes/menu.gd")
+const Imported = preload("res://engine/imported_roster_catalog.gd")
 const OUTPUT := "/tmp/nightball-ui"
 var errors := 0
 
@@ -20,6 +21,33 @@ func run() -> void:
 	var menu: Menu = load("res://scenes/menu.tscn").instantiate()
 	root.add_child(menu)
 	await capture("home")
+	var directory_catalog := Imported.load_catalog()
+	var directory_clubs := Imported.clubs_for(directory_catalog,"cpbl")
+	if not directory_clubs.is_empty():
+		var directory_club: Dictionary = directory_clubs[0]
+		menu.open_imported_directory()
+		await capture("directory-teams")
+		menu.open_imported_players(directory_club)
+		await capture("directory-roster")
+		var directory_batters := Imported.engine_players(directory_club,false)
+		if directory_batters.is_empty():
+			errors += 1
+		else:
+			menu.open_imported_player_detail(directory_batters[0],false)
+			await capture("directory-player")
+			menu.close_page()
+		var directory_pitchers := Imported.engine_players(directory_club,true)
+		if directory_pitchers.is_empty():
+			errors += 1
+		else:
+			menu.open_imported_player_detail(directory_pitchers[0],true)
+			await capture("directory-pitcher")
+			menu.close_page()
+		menu.close_page()
+		menu.close_page()
+	else:
+		if OS.get_environment("NIGHTBALL_REQUIRE_WEB_VISUALS")=="1":
+			errors += 1
 	menu.open_match_setup()
 	await capture("match-setup")
 	menu.open_team_picker(0)

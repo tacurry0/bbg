@@ -117,3 +117,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 directory UI regression candidate
 #47628397034 PASS. Add explicit navigation regression from imported setup to roster and both batter/pitcher detail, separated evidence headings and footer checks at three viewport sizes, legacy draft unchanged. Add Japanese labels for common source stat keys, keep unknown keys and null handling. Home directory remains read-only. Actual capture review and source screen comparison pending; fixture/career seed remains open. CI pending.
+
+## 6-03 directory visual comparison candidate
+#47628524072 PASS all roster and isolated scene steps; #47628524083 running at inspection. Extend native portrait capture with directory club list, roster, batter and pitcher evidence detail; extend pinned Web Playwright cases via clubhouse, directory club/player and pitcher tab; pair ten cases in two rows of five pairs. The first CPBL club and representative players are used, not guaranteed identical player ordering. Captures and human visual review pending, no game/save logic change. Fixture/career seed remains open.

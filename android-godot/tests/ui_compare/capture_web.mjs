@@ -24,7 +24,11 @@ try{
   ['team-selection',['[data-mode="match"]','[data-ui-team-side="home"]'],'.pf-team-tile'],
   ['park-selection',['[data-mode="match"]','[data-action="ui-park-open"]'],'.pf-park-grid'],
   ['lineup',['[data-mode="match"]','[data-action="match-lineup"]'],'.squad-board'],
-  ['control-settings',['#menu-settings'],'.settings-page']
+  ['control-settings',['#menu-settings'],'.settings-page'],
+  ['directory-teams',['#clubhouse'],'[data-directory-club]'],
+  ['directory-roster',['#clubhouse','[data-directory-club]'],'#ui-directory-rows'],
+  ['directory-player',['#clubhouse','[data-directory-club]','[data-directory-player]'],'.ui-player-rating'],
+  ['directory-pitcher',['#clubhouse','[data-directory-club]','[data-directory-tab="pitcher"]','[data-directory-player]'],'.ui-player-rating']
  ]){
   const context=await browser.newContext({viewport:{width:390,height:797},deviceScaleFactor:720/390,isMobile:true,hasTouch:true,serviceWorkers:'block',locale:'ja-JP'});
   const page=await context.newPage();
@@ -42,4 +46,4 @@ try{
   finally{await context.close();}
  }
 }finally{await browser?.close();server.close();await writeFile(resolve(out,'metadata.json'),JSON.stringify({baseline:'496de56e013247e0a0bbe33febdc9d37eab91d0f',cases:rows},null,2));}
-if(rows.length!==6||rows.some(x=>!x.ok)){console.error(rows);process.exitCode=1;}
+if(rows.length!==10||rows.some(x=>!x.ok)){console.error(rows);process.exitCode=1;}
