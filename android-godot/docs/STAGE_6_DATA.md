@@ -21,3 +21,6 @@ Club: source_id, league, name, short, logo, park, colors, source, roster role ar
 
 ## Status
 6-01 initial static inventory and all 180 identity matches verified during creation of map. Runtime registration count, final source manifest/hash, complete duplicate/evidence audit and lightweight regression pending; 6-01 not checked complete. No game code/version/APK change.
+
+## 6-01 runtime inventory pipeline
+Added isolated Node VM executing pinned roster registration scripts in source order with empty in-memory storage. Export raw player evidence, club metadata and role-qualified membership keys, SHA-256 input manifest, counts, missing evidence diagnostics and opening lineup checks. Validate all 180 legacy identity aliases. Expected 34 base clubs + four default custom + four dream; derived memberships are not unique persons. Fail on duplicate membership or broken lineup reference; retain audit artifact. CI pending; no live registry/save/version changes.

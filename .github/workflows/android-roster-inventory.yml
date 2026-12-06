@@ -1,0 +1,38 @@
+name: NIGHTBALL roster inventory quick
+on:
+  push:
+    branches: [android-godot]
+    paths:
+      - 'android-godot/tools/inventory_web_rosters.mjs'
+      - 'android-godot/docs/legacy_roster_map.json'
+      - '.github/workflows/android-roster-inventory.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: android-godot
+      - uses: actions/checkout@v4
+        with:
+          ref: '496de56e013247e0a0bbe33febdc9d37eab91d0f'
+          path: web-baseline
+          sparse-checkout: source/NIGHTBALL-v56/dist
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit frozen runtime registry
+        run: node android-godot/tools/inventory_web_rosters.mjs web-baseline/source/NIGHTBALL-v56/dist android-godot/docs/legacy_roster_map.json /tmp/nightball-roster
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NIGHTBALL-roster-inventory
+          path: /tmp/nightball-roster/
+          if-no-files-found: warn
+          retention-days: 90
