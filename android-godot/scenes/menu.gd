@@ -592,6 +592,9 @@ func open_team_picker(side: int) -> void:
 	if not imported.is_empty():
 		for label in ["CPBL","NPB（ファーム含む）","KBO","APBC"]:
 			filter.add_item(label)
+		if not ImportedCatalog.load_derived(imported).is_empty():
+			filter.add_item("特殊キャラクター")
+			filter.add_item("ドリームチーム")
 	page.body.add_child(filter)
 	var status := MenuUI.line("",20)
 	status.name = "TeamLeagueStatus"
@@ -621,11 +624,12 @@ func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,s
 			MenuUI.team_card(button,club,"選択中" if i==selected else "選択",i==selected,false)
 			grid.add_child(button)
 		return
-	if index<1 or index>4:
+	if index<1 or index>6:
 		return
-	var league: String = ["cpbl","npb","kbo","apbc"][index-1]
-	var clubs := ImportedCatalog.clubs_for(imported,league)
-	status.text = "%d球団 / 登録球団対戦（専用保存）" % clubs.size()
+	var league: String = ["cpbl","npb","kbo","apbc","custom","dream"][index-1]
+	var source := ImportedCatalog.load_derived(imported) if index>=5 else imported
+	var clubs := ImportedCatalog.clubs_for(source,league)
+	status.text = "%d球団 / %s" % [clubs.size(),"保存なし試験対戦" if index>=5 else "登録球団対戦（専用保存）"]
 	for club in clubs:
 		var meta := ImportedCatalog.presentation(club)
 		var color := Color.from_string(str(meta["primary"]),Color("#2765a6"))
@@ -952,11 +956,12 @@ func open_imported_player_detail(profile: Dictionary,pitching: bool,entries: Arr
 	push_page(page)
 
 func open_imported_match_setup(imported: Dictionary,selected_id: int,side: int) -> void:
-	var selected := ImportedCatalog.club_at(imported,selected_id-Clubs.CLUBS.size())
+	var staging := ImportedCatalog.load_derived(imported)
+	var selected := ImportedCatalog.derived_at(staging,selected_id) if selected_id>=40 else ImportedCatalog.club_at(imported,selected_id-Clubs.CLUBS.size())
 	if selected.is_empty():
 		return
 	var page := make_page("登録球団対戦 / 専用保存")
-	page.body.add_child(MenuUI.line("登録球団専用のセーブ・成績に保存します。開始すると専用スロットを上書きします。従来の試合は保持されます。",22))
+	page.body.add_child(MenuUI.line("追加球団は保存なし試験対戦。既存登録球団同士の対戦のみ専用スロットを上書きします。",22))
 	page.body.add_child(MenuUI.line(("YOU / " if side==0 else "CPU / ")+str(selected["meta"]["name"]),26))
 	var directory_link := MenuUI.button("選手一覧・詳細",open_imported_players.bind(selected),22)
 	directory_link.name = "ImportedDirectoryLink"
@@ -966,7 +971,7 @@ func open_imported_match_setup(imported: Dictionary,selected_id: int,side: int) 
 	opponent.fit_to_longest_item = false
 	opponent.custom_minimum_size.y = 72
 	page.body.add_child(MenuUI.line("相手球団" if side==0 else "自チーム",22))
-	for club in imported.get("clubs",[]):
+	for club in imported.get("clubs",[])+staging.get("clubs",[]):
 		var id := int(club["slot"])+Clubs.CLUBS.size()
 		if id!=selected_id:
 			opponent.add_item(str(club["league"]).to_upper()+" / "+str(club["meta"]["name"]),id)
@@ -993,6 +998,10 @@ func launch_imported_session(imported: Dictionary,away: int,home: int,innings: i
 	var next := make_imported_session(imported,away,home,innings)
 	if next==null:
 		return false
+	if away>=40 or home>=40:
+		get_tree().set_meta("imported_match_session",next)
+		load_scene("res://scenes/match.tscn","保存なし試験対戦")
+		return true
 	var previous := ImportedSave.load_current()
 	if previous!=null and previous.finished and not ImportedSave.record(previous):
 		Clubs.disable_imported_preview()
@@ -1006,8 +1015,12 @@ func launch_imported_session(imported: Dictionary,away: int,home: int,innings: i
 
 ## Deliberately separate from normal save-backed match setup.
 func make_imported_session(imported: Dictionary,away: int,home: int,innings: int = 1,fixture_seed: String = "") -> MatchState:
-	if not Clubs.enable_imported_preview(imported):
-		return null
+	if away>=40 or home>=40:
+		if not Clubs.enable_derived_preview(imported,ImportedCatalog.load_derived(imported)):
+			return null
+	else:
+		if not Clubs.enable_imported_preview(imported):
+			return null
 	var next := MatchState.new(clampi(innings,1,9),3)
 	if not next.configure_imported_preview(away,home,fixture_seed):
 		Clubs.disable_imported_preview()

@@ -10,6 +10,8 @@ const PARK_DOME = preload("res://assets/models/tokyo-dome.glb")
 const Crowd = preload("res://visual/crowd.gd")
 const Catalog = preload("res://visual/park_catalog.gd")
 const Weather = preload("res://visual/weather_layer.gd")
+const SpecialMesh = preload("res://visual/special_park_mesh.gd")
+var special_mesh: SpecialMesh
 var park_data: Dictionary = {}
 var effective_weather: int = 0
 var effective_lighting: int = 0
@@ -173,6 +175,19 @@ func make(options: Dictionary = {}) -> void:
 		weather_layer = Weather.new()
 		add_child(weather_layer)
 		weather_layer.make(quality)
+	var special: Dictionary = graphics.get("special_park",{})
+	if not special.is_empty():
+		special_mesh = SpecialMesh.new()
+		add_child(special_mesh)
+		if special_mesh.build(special):
+			park_data = special_mesh.physics_data
+			venue_name = str(special["source"]["name"])
+			venue_model = special_mesh
+			using_web_geometry = true
+			set_process(false)
+			return
+		special_mesh.free()
+		special_mesh = null
 	if not park_data.is_empty() and make_web_venue(requested_park,quality):
 		using_web_geometry = true
 		set_process(false)
@@ -341,6 +356,8 @@ func dirt_surface() -> ShaderMaterial:
 	return mat
 
 func update_board(score: String, detail: String = "NIGHTBALL  /  2.0") -> void:
+	if is_instance_valid(special_mesh) and is_instance_valid(special_mesh.scoreboard):
+		special_mesh.scoreboard.text = score+"\n"+detail
 	if is_instance_valid(board):
 		board.text = score
 		detail_board.text = detail

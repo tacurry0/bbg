@@ -10,18 +10,29 @@ const CLUBS := [
 ]
 const Imported = preload("res://engine/imported_roster_catalog.gd")
 static var preview_catalog: Dictionary = {}
+static var derived_preview: Dictionary = {}
 
 # Explicit, isolated test/session registry. Never auto-enable from disk.
 static func enable_imported_preview(catalog: Dictionary) -> bool:
 	if catalog.get("schema")!=1 or catalog.get("clubs",[]).size()!=34:
 		return false
 	preview_catalog = catalog
+	derived_preview = {}
+	return true
+
+static func enable_derived_preview(base: Dictionary,staging: Dictionary) -> bool:
+	if Imported.validate_derived(base,staging).is_empty() or not enable_imported_preview(base):
+		return false
+	derived_preview = staging
 	return true
 
 static func disable_imported_preview() -> void:
 	preview_catalog = {}
+	derived_preview = {}
 
 static func imported_club(id: int) -> Dictionary:
+	if id>=40:
+		return Imported.derived_at(derived_preview,id)
 	return Imported.club_at(preview_catalog,id-CLUBS.size()) if id>=CLUBS.size() else {}
 
 static func preview_valid(id: int) -> bool:
@@ -48,3 +59,22 @@ static func display_row(id: int) -> Array:
 	var meta := Imported.presentation(imported)
 	var uniform := Imported.uniform_kit(imported,true)
 	return [meta["name"],meta["short"],uniform.get("mark",meta["mark"]),str(meta["primary"]),str(meta["accent"]),str(meta["accent"]),uniform.get("pattern","plain")]
+
+## Model choice follows the source club, including dream-custom members.
+static func mascot_for(id: int,profile: Dictionary) -> String:
+	var club := imported_club(id)
+	var meta: Dictionary = club.get("meta",{})
+	if id==47:
+		var source_team: String = str(profile.get("teamId",""))
+		for candidate in derived_preview.get("clubs",[]):
+			if candidate.get("id")==source_team:
+				meta = candidate["meta"]
+				break
+	var model: String = str(meta.get("customModel",""))
+	if model=="yosi":
+		var kind: String = str(profile.get("mascot",""))
+		if not kind in ["rabbit","bear","cat","pig","dog","chick"]:
+			var choices: Dictionary = meta.get("yosiModels",{})
+			kind = str(choices.get(str(int(profile.get("no",0))),"rabbit"))
+		return "yosi-"+kind if kind in ["rabbit","bear","cat","pig","dog","chick"] else "yosi-rabbit"
+	return model if model in ["momonga","mochi","mochi-lion","mie"] else "normal"

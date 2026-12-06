@@ -24,6 +24,8 @@ const RED := Color("#bd3e56")
 var state: MatchState = MatchState.new()
 const ImportedSave = preload("res://engine/imported_match_save.gd")
 var imported_session := false
+var derived_session := false
+const SpecialParks = preload("res://engine/special_park_catalog.gd")
 var field := FieldPlay.new()
 var active_play: bool = false
 var pitch_pending: bool = false
@@ -186,11 +188,18 @@ func _ready() -> void:
 		if candidate is MatchState and candidate.clubs.any(func(id): return not Clubs.valid(id)) and candidate.clubs.all(func(id): return Clubs.preview_valid(id)):
 			state = candidate
 			imported_session = true
+			derived_session = state.clubs.any(func(id): return int(id)>=40)
 			var home := Clubs.imported_club(state.clubs[1])
 			var venue := GraphicsSettings.ParkCatalog.index_for_id(str(home.get("meta",{}).get("park","")))
 			if venue>=0:
 				graphics_options = graphics_options.duplicate(true)
 				graphics_options["park"] = venue
+			if derived_session:
+				var special := SpecialParks.load_catalog(str(Clubs.preview_catalog.get("web_commit","")))
+				var special_home := SpecialParks.by_id(special,str(home.get("meta",{}).get("park","")))
+				if not special_home.is_empty():
+					graphics_options = graphics_options.duplicate(true)
+					graphics_options["special_park"] = special_home
 		if not imported_session:
 			Clubs.disable_imported_preview()
 	if not imported_session:
@@ -790,7 +799,14 @@ func reset_field() -> void:
 	catcher.set_kit(Clubs.kit(state.clubs[1-state.half],state.half == 0))
 	stadium.set_crowd_colors(Clubs.kit(state.clubs[1],true)["cap"],Clubs.kit(state.clubs[0],false)["cap"])
 	var appearance := int(graphics_options.get("mascot",0))
-	if appearance>0:
+	if derived_session:
+		for i in range(fielders.size()):
+			var profile: Dictionary = active_pitcher if i==0 else defense[i]
+			(fielders[i] as Athlete).set_mascot(Clubs.mascot_for(state.clubs[1-state.half],profile))
+		catcher.set_mascot(Clubs.mascot_for(state.clubs[1-state.half],defense[0]))
+		for actor in [batter_model,runner_model]:
+			(actor as Athlete).set_mascot(Clubs.mascot_for(state.clubs[state.half],active_batter))
+	elif appearance>0:
 		for actor in fielders:
 			(actor as Athlete).set_mascot(GraphicsSettings.mascot_kind(appearance,(actor as Athlete).player_no))
 		for actor in [batter_model,catcher,runner_model]:
@@ -805,6 +821,8 @@ func reset_field() -> void:
 		if state.bases[i] != -1:
 			(base_models[i] as Athlete).set_player_identity(int(state.batter_profile(state.half,state.bases[i])["no"]))
 			(base_models[i] as Athlete).set_motion_profile(state.batter_profile(state.half,state.bases[i]))
+			if derived_session:
+				(base_models[i] as Athlete).set_mascot(Clubs.mascot_for(state.clubs[state.half],state.batter_profile(state.half,state.bases[i])))
 		(base_models[i] as Athlete).pose("ready", 0.0)
 	reset_camera()
 	frame_batter()
@@ -1980,6 +1998,8 @@ func _physics_process(delta: float) -> void:
 	capture_replay(play_delta, not pitch_pending and not pending and sim.phase == "done")
 
 func commit_session_state() -> bool:
+	if derived_session:
+		return true # isolated preview: never write legacy or imported slots/records
 	return ImportedSave.save(state) if imported_session else MatchSave.save(state)
 
 func exit_to_menu() -> void:
