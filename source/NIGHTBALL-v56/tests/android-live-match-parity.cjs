@@ -52,9 +52,11 @@ try{
    if(g.field&&g.phase==='field'){
     contacts++;if(before.bases.some(Boolean))withRunners++;
     const ball=g.field.ball;
-     assert(Math.abs(g.field.fielders[0].reaction-.265)<1e-9&&Math.abs(g.field.fielders[7].reaction-.625)<1e-9,id+' neutral field reaction');
+     assert(Math.abs(g.field.fielders[0].reaction-.20)<1e-9&&Math.abs(g.field.fielders[7].reaction-.625)<1e-9,id+' pitcher/outfielder reaction '+JSON.stringify(g.field.fielders.map(p=>p.reaction)));
+     assert(Math.abs(g.field.fielders[0].speed-6.72816)<1e-9&&Math.abs(g.field.fielders[0].arm-31.96)<1e-9,id+' pitcher speed and arm');
     hit={kmh:g.hit.exitKmh,launch:g.hit.launchAngle,spray:g.hit.sprayAngle,back:g.hit.spinBack,side:g.hit.spinSide};
      const vz=ball.vz/(ball.flightLift??1);hit.raw={kmh:Math.hypot(ball.vx,ball.vy,vz)*3.6,launch:Math.atan2(vz,Math.hypot(ball.vx,ball.vy))*180/Math.PI,spray:Math.atan2(ball.vx,ball.vy)*180/Math.PI};
+     hit.field_conditions=g.field.fielders.map(p=>[p.fieldRating,p.runRating,p.armRating,p.speed,p.arm,p.reach,p.catchReach,p.reaction]);
     samples.push(fieldSample());
    }
   }

@@ -763,7 +763,7 @@ func reset_field() -> void:
 	var defense: Array[Dictionary] = []
 	if state.roster_mode:
 		defense = Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])
-	var field_profiles: Array[Dictionary] = [Rosters.fielder_condition_profile(active_pitcher,state.condition_seed_for(1-state.half))]
+	var field_profiles: Array[Dictionary] = [Rosters.pitcher_fielding_profile(active_pitcher,state.condition_seed_for(1-state.half))]
 	for i in range(1,8):
 		field_profiles.append(Rosters.fielder_condition_profile(Rosters.defense_at(defense[i],["C","1B","3B","2B","SS","RF","CF","LF"][i]),state.condition_seed_for(1-state.half)) if state.roster_mode else {})
 	# Append the same catcher who is already used in the pitching/replay scene.

@@ -24,6 +24,13 @@ func world(p: Vector3) -> Array:
 func snapshot_counts() -> Dictionary:
 	return {"scores":game.state.scores.duplicate(),"inning":game.state.inning,"half":game.state.half,"outs":game.state.outs,"balls":game.state.balls,"strikes":game.state.strikes,"bases":game.state.bases.map(func(slot): return slot>=0),"finished":game.state.finished}
 
+# Compare actual live fielding profiles, not just nominal roster ratings.
+func field_conditions() -> Array:
+	var result: Array = []
+	for i in [0,8,1,3,4,2,7,6,5]:
+		result.append([game.field.defender_skill[i],game.field.defender_run_ratings[i],game.field.source_arm_ratings[i],game.field.defender_speeds[i],game.field.defender_arms[i],game.field.defender_reach[i],game.field.catch_reach(i),game.field.reaction_time(i)])
+	return result
+
 func field_sample() -> Dictionary:
 	var field = game.field
 	var runners: Array = [field.runner_progress,null,null,null]
@@ -116,7 +123,8 @@ func run() -> void:
 		# The source fixture has no CPU level. Match its reaction clock,
 		# without changing production difficulty or the saved ID.
 		game.field.source_field_skill = 0.0
-		require(absf(game.field.reaction_time(0)-0.265)<0.000001 and absf(game.field.reaction_time(6)-0.625)<0.000001,"neutral Web reaction conditions "+id)
+		require(absf(game.field.reaction_time(0)-0.20)<0.000001 and absf(game.field.reaction_time(6)-0.625)<0.000001,"Web pitcher and outfielder reaction conditions "+id)
+		require(absf(game.field.defender_speeds[0]-6.72816)<0.000001 and absf(game.field.defender_arms[0]-31.96)<0.000001,"Web pitcher speed and arm "+id)
 		require(game.pending and game.pitch_pending,"live fixture did not start "+id)
 		if failed:
 			break
@@ -145,6 +153,7 @@ func run() -> void:
 					with_runners += 1
 				hit = {"kmh":game.sim.exit_kmh,"launch":game.sim.launch_angle,"spray":rad_to_deg(atan2(-game.sim.velocity.x,game.sim.velocity.z)),"back":game.sim.hit_back_rpm,"side":game.sim.hit_side_rpm}
 				hit["raw"] = {"kmh":game.sim.exit_kmh,"launch":game.sim.launch_angle,"spray":rad_to_deg(atan2(-game.sim.velocity.x,game.sim.velocity.z))}
+				hit["field_conditions"] = field_conditions()
 				samples.append(field_sample())
 		var next_sample := 0.25
 		for frame in range(3600):

@@ -78,6 +78,11 @@ def main(native_path, web_path):
                     raw_contact_max[k] = max(raw_contact_max[k], abs(n["hit"]["raw"][k]-w["hit"]["raw"][k]))
                 if any(abs(n["hit"]["raw"][k]-w["hit"]["raw"][k]) > 0.0001 for k in raw_contact_max):
                     stages.append("raw_contact_parameters")
+            # All nine fielders must share the actual defensive profile.
+            nc,wc = n["hit"]["field_conditions"],w["hit"]["field_conditions"]
+            assert len(nc)==len(wc)==9, key
+            for i,(np,wp) in enumerate(zip(nc,wc)):
+                assert len(np)==len(wp)==8 and all(abs(x-y)<1e-5 for x,y in zip(np,wp)), (key,i,np,wp)
             field_diff = False
             runner_diff = False
             # Compare the actual fixed-step tick, not differing list offsets.

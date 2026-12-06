@@ -220,6 +220,15 @@ static func pitcher_condition_profile(profile: Dictionary,seed: String = "") -> 
 	adjusted["control"] = clampf(float(profile.get("control",65))+condition_for(profile,seed)*3.0,0.0,99.0)
 	return adjusted
 
+# Web v323 fielder("P") has distinct defensive ratings, independent of
+# the pitcher's pitching attributes. Never mutate a registered roster.
+static func pitcher_fielding_profile(profile: Dictionary,seed: String = "") -> Dictionary:
+	var fielding := fielder_condition_profile(profile,seed).duplicate(true)
+	fielding["run"] = 58
+	fielding["field"] = 74
+	fielding["arm"] = float(profile.get("velocity",148.0))-65.0
+	return fielding
+
 static func fielder_condition_profile(profile: Dictionary,seed: String = "") -> Dictionary:
 	if not profile.has("membership_key"):
 		return profile
