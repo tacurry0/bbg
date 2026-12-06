@@ -112,7 +112,7 @@ func run() -> void:
 			scene.toggle_pad(true)
 			check(scene.bottom_panel.visible, "pad can be restored")
 			scene.toggle_pad(false)
-			check(scene.camera.position.is_equal_approx(Vector3(0.18,3.6,-8.8)), "classic camera location")
+			check(scene.camera.position.is_equal_approx(preload("res://visual/plate_view.gd").CAMERA_POSITION), "classic camera location")
 			scene.start()
 			check(scene.pending, "practice starts")
 			scene.release_pitch()
