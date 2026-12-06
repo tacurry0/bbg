@@ -34,7 +34,25 @@ static func number_key(value: Variant) -> String:
 		return str(int(value))
 	return ""
 
+func trait_contact_regression() -> void:
+	for cpu in [false,true]:
+		for strong in [false,true]:
+			var neutral := Sim.new()
+			var slugger := Sim.new()
+			var clutch := Sim.new()
+			for sim in [neutral,slugger,clutch]:
+				sim.start_pitch("FAST",Vector2(0,1))
+				sim.position = Vector3(0,1,0)
+			check(neutral.swing(Vector2(0,1),strong,1.0,1.0,1.05,false,70.0,cpu),"neutral contact")
+			check(slugger.swing(Vector2(0,1),strong,1.0,1.0,1.05,false,70.0,cpu,0.0,0.0,true),"long ball contact")
+			check(clutch.swing(Vector2(0,1),strong,1.0,1.0,1.05,false,70.0,cpu,0.0,0.0,false,true),"clutch contact")
+			check(is_equal_approx(slugger.launch_angle-neutral.launch_angle,3.0 if strong else 0.0),"long ball launch delta")
+			check(is_equal_approx(slugger.exit_kmh,neutral.exit_kmh),"long ball speed unchanged")
+			check(is_equal_approx(clutch.exit_kmh-neutral.exit_kmh,5.4),"clutch speed delta")
+			check(is_equal_approx(clutch.launch_angle,neutral.launch_angle),"clutch launch unchanged")
+
 func _initialize() -> void:
+	trait_contact_regression()
 	check(number_key(28.0)=="28","JSON integral number")
 	check(number_key("28")=="28","string number")
 	check(number_key(0)=="0","zero number")
