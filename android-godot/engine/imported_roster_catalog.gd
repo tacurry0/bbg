@@ -71,7 +71,7 @@ static func uniform_kit(club: Dictionary,home: bool) -> Dictionary:
 
 ## Engine-facing isolated profiles. The old six clubs are not switched over here.
 ## Keep original evidence intact; unsupported pitch types are listed separately.
-const ENGINE_PITCHES := ["FAST","SLIDER","FORK","CURVE","CHANGE","CUTTER"]
+const ENGINE_PITCHES := ["FAST","SLIDER","FORK","CURVE","CHANGE","CUTTER", "SINKER", "SHOOT", "SPLIT", "VSLIDER", "SLOWCURVE", "KNUCKLE", "TWOSEAM", "SWEEPER", "KNUCKLECURVE", "SLURVE", "POWERCURVE", "SCREW", "ONESEAM", "PALM", "SLOWBALL"]
 
 static func engine_profile(row: Dictionary) -> Dictionary:
 	var raw: Dictionary = row.get("raw",{})

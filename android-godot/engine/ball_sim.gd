@@ -19,7 +19,22 @@ const PITCHES := {
 	"FORK": {"kmh": 133.0, "spin": Vector3(-350.0, 180.0, 200.0)},
 	"CURVE": {"kmh": 112.0, "spin": Vector3(-2100.0, 650.0, 0.0)},
 	"CHANGE": {"kmh": 121.0, "spin": Vector3(750.0, -650.0, 120.0)},
-	"CUTTER": {"kmh": 141.0, "spin": Vector3(1850.0, 1250.0, 120.0)}
+	"CUTTER": {"kmh": 141.0, "spin": Vector3(1850.0, 1250.0, 120.0)},
+	"SINKER": {"kmh": 126.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"SHOOT": {"kmh": 139.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"SPLIT": {"kmh": 135.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"VSLIDER": {"kmh": 125.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"SLOWCURVE": {"kmh": 93.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"KNUCKLE": {"kmh": 100.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"TWOSEAM": {"kmh": 144.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"SWEEPER": {"kmh": 128.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"KNUCKLECURVE": {"kmh": 116.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"SLURVE": {"kmh": 118.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"POWERCURVE": {"kmh": 124.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"SCREW": {"kmh": 121.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"ONESEAM": {"kmh": 144.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"PALM": {"kmh": 113.0, "spin": Vector3(2250.0, 80.0, 0.0)},
+	"SLOWBALL": {"kmh": 90.0, "spin": Vector3(2250.0, 80.0, 0.0)}
 }
 var position := RELEASE
 var velocity := Vector3.ZERO

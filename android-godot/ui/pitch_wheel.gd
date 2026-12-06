@@ -2,7 +2,7 @@ extends Control
 ## Six collision-free pill positions; arrow angles come from the engine spin.
 const Sim = preload("res://engine/ball_sim.gd")
 const Style = preload("res://ui/broadcast_style.gd")
-const NAMES := {"FAST":"ストレート","SLIDER":"スライダー","FORK":"フォーク","CURVE":"カーブ","CHANGE":"チェンジ","CUTTER":"カット"}
+const NAMES := {"FAST":"ストレート","SLIDER":"スライダー","FORK":"フォーク","CURVE":"カーブ","CHANGE":"チェンジ","CUTTER":"カット","SINKER":"シンカー","SHOOT":"シュート","SPLIT":"スプリット","VSLIDER":"縦スライダー","SLOWCURVE":"スローカーブ","KNUCKLE":"ナックル","TWOSEAM":"ツーシーム","SWEEPER":"スイーパー","KNUCKLECURVE":"ナックルカーブ","SLURVE":"スラーブ","POWERCURVE":"パワーカーブ","SCREW":"スクリュー","ONESEAM":"ワンシーム","PALM":"パーム","SLOWBALL":"スローボール"}
 const SLOTS := {"FAST":Vector2(256,39),"CUTTER":Vector2(426,181),"SLIDER":Vector2(96,181),"CURVE":Vector2(426,283),"FORK":Vector2(256,368),"CHANGE":Vector2(96,283)}
 const CENTER := Vector2(256,218)
 var keys: Array[Button] = []
@@ -27,7 +27,7 @@ func _ready() -> void:
 		b.add_theme_font_size_override("font_size", 25)
 		Style.button(b, true)
 		add_child(b)
-		b.position = SLOTS[id] - Vector2(91,36)
+		b.position = SLOTS.get(id,Vector2.ZERO) - Vector2(91,36)
 		b.size = Vector2(182,72)
 		keys.append(b)
 		b.pressed.connect(pick.bind(keys.size() - 1))
@@ -47,7 +47,7 @@ func update_state(index: int, can_choose: bool, show_selection: bool = true) -> 
 	selected = index
 	interactive = can_choose
 	for i in range(keys.size()):
-		var permitted := available.is_empty() or ids[i] in available
+		var permitted := ids[i] in SLOTS if available.is_empty() else ids[i] in available
 		keys[i].disabled = not can_choose or not permitted
 		keys[i].visible = permitted
 		keys[i].modulate = Color.WHITE
@@ -59,9 +59,29 @@ func update_state(index: int, can_choose: bool, show_selection: bool = true) -> 
 		else:
 			keys[i].add_theme_stylebox_override("disabled",Style.gloss("active" if i == index else "blue",keys[i].size))
 			keys[i].add_theme_color_override("font_disabled_color",Style.NAVY if i == index else Color.WHITE)
+	var expanded := false
+	for id in available:
+		if not SLOTS.has(id):
+			expanded = true
+	var visible_index := 0
+	for i in range(keys.size()):
+		if not keys[i].visible:
+			continue
+		if expanded:
+			keys[i].position = Vector2(8+float(visible_index%3)*170,8+float(floori(float(visible_index)/3.0))*55)
+			keys[i].size = Vector2(162,51)
+			keys[i].add_theme_font_size_override("font_size",18)
+		else:
+			keys[i].position = SLOTS.get(ids[i],Vector2.ZERO)-Vector2(91,36)
+			keys[i].size = Vector2(182,72)
+			keys[i].add_theme_font_size_override("font_size",25)
+		visible_index+=1
 	queue_redraw()
 
 func _draw() -> void:
+	for id in available:
+		if not SLOTS.has(id):
+			return
 	# White baseball and seams, no enclosing panel.
 	draw_circle(CENTER + Vector2(0,3), 39, Color("#09243e88"), true, -1, true)
 	draw_circle(CENTER,38,Color("#1c7fe0"),true,-1,true)
@@ -69,6 +89,8 @@ func _draw() -> void:
 	draw_arc(CENTER+Vector2(-24,0),28,-1.02,1.02,24,Color("#d05c62"),3,true)
 	draw_arc(CENTER+Vector2(24,0),28,PI-1.02,PI+1.02,24,Color("#d05c62"),3,true)
 	for id in ids:
+		if not SLOTS.has(id):
+			continue
 		var radial: Vector2 = (SLOTS[id] - CENTER).normalized()
 		var origin := CENTER + radial * 70.0
 		var spin: Vector3 = Sim.PITCHES[id]["spin"]

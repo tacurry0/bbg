@@ -67,7 +67,7 @@ static func scouting(log: Array,side: int,id: int) -> Dictionary:
 		if int(row.get("side",-1))!=side or int(row.get("batter_id",row.get("batter",-1)))!=id:
 			continue
 		var kind := str(row.get("kind",""))
-		if not kind in PITCHES:
+		if not kind.to_lower() in preload("res://engine/web_pitch_model.gd").TYPES:
 			continue
 		if not result.has(kind):
 			result[kind] = {"n":0,"weak":0,"contact":0}

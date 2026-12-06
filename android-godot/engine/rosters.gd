@@ -41,7 +41,7 @@ static func pitches(profile: Dictionary) -> Array[String]:
 	var result: Array[String] = []
 	var specs: Dictionary = profile.get("pitches",{})
 	for kind in Sim.PITCHES:
-		if specs.is_empty() or specs.has(kind):
+		if (specs.is_empty() and kind in ["FAST","SLIDER","FORK","CURVE","CHANGE","CUTTER"]) or specs.has(kind):
 			result.append(str(kind))
 	return result
 

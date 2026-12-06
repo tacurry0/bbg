@@ -112,6 +112,7 @@ func _initialize() -> void:
 				total+=club["roles"][role].size()
 	check(total==1725,"membership count")
 	check(engine_profiles==1715,"active engine profiles")
+	check(Catalog.ENGINE_PITCHES.size()==21 and Sim.PITCHES.size()==21,"all Web pitch identifiers")
 	check(observed_split_profiles>0 and unknown_split_profiles>0 and observed_split_profiles+unknown_split_profiles==1715,"observed and missing splits separated")
 	check(Catalog.evidence({"contact":80,"matchupEvidence":{"estimated":true,"splits":{"R":{"avg":0.3}}}})["observed_splits"]==null,"estimated split not observed")
 	check(Catalog.evidence({"stats":{"ab":0,"h":null},"sourceUrl":"fixture"})["source_stats"]=={"ab":0,"h":null},"zero and unknown preserved")

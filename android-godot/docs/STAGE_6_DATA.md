@@ -84,3 +84,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 individual pitch adapter
 #47620601725 PASS. Source pitchDetails uses camelCase breakScale but native Match.begin_delivery consumes break_scale; add explicit alias while keeping original source details, measured/estimated flags and speed intact. Catalog regression now drives BallSim.start_pitch for every supported imported repertoire entry, checks source speed and break scale equality and finite pitch trajectories. No legacy roster changes, no unsupported pitch substitution or claim of full repertoire parity. Next audit Web extra pitch identifiers, exact motion and traits. CI pending.
+
+## 6-03 full repertoire candidate
+#47621687007 PASS. Enable 21 pinned Web pitch IDs in native catalog, BallSim registry and pitch log; retain legacy neutral six repertoire and CPU default selection. Imported CPU selection uses existing allowed repertoire guard. Pitch wheel retains six-slot display for legacy, switches to compact grid when imported repertoire has extra IDs. Extra spin vectors are placeholders for ancillary spin display; actual pitch trajectory uses WebPitch model. Practice remains legacy six visible buttons by default. Regression pending; audit other pitch validators and visual layout before completion.

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Only committed match pitches. All fields are JSON-safe, bounded and normalized.
 const LIMIT: int = 4096
-const KINDS := ["FAST", "SLIDER", "FORK", "CURVE", "CHANGE", "CUTTER"]
+const KINDS := ["FAST", "SLIDER", "FORK", "CURVE", "CHANGE", "CUTTER", "SINKER", "SHOOT", "SPLIT", "VSLIDER", "SLOWCURVE", "KNUCKLE", "TWOSEAM", "SWEEPER", "KNUCKLECURVE", "SLURVE", "POWERCURVE", "SCREW", "ONESEAM", "PALM", "SLOWBALL"]
 const EVENTS := ["BALL", "STRIKE", "FOUL", "OUT", "SINGLE", "DOUBLE", "TRIPLE", "HR", "ERROR", "WALK", "STRIKEOUT", "SAC", "FORCE_OUT", "FC_SAFE", "DOUBLE_PLAY", "SF", "TAG_DOUBLE"]
 const HITS := ["SINGLE", "DOUBLE", "TRIPLE", "HR"]
 
