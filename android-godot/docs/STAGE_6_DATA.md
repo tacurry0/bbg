@@ -51,3 +51,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-02 match presentation / persistence guard
 #47604439647 engine and #47604439630 catalog both PASS. Replace direct legacy club array indexing in match intro/HUD/inning break and clubhouse bench/result with unified display_row for imported preview. Reject imported preview IDs at MatchSave.save before ID assignment or disk/archive writes; tests cover all 34 preview identities and display names. Actual user match launch remains disabled until a separate safe session path and scene regression are added. CI pending.
+
+## 6-02 isolated scene session bridge
+#47604911095 catalog PASS; #47604911088 engine pending at start. Match scene consumes a one-shot in-memory MatchState from tree metadata, validates preview IDs, selects mapped home venue without saving graphics settings, and routes all match checkpoint calls to a no-op success for preview only. Exit clears preview and returns to menu without archive or disk writes. Menu provides separate one-inning session constructor, but no public launch button yet: next add scene smoke (play/bench/result/exit) and only then enable UI. Existing normal match save path untouched. CI pending.

@@ -22,6 +22,7 @@ const BASE_POS: Array[Vector3] = [
 const BLUE := Color("#2765a6")
 const RED := Color("#bd3e56")
 var state: MatchState = MatchState.new()
+var imported_session := false
 var field := FieldPlay.new()
 var active_play: bool = false
 var pitch_pending: bool = false
@@ -178,9 +179,23 @@ func tick_result_motion(delta: float) -> void:
 		result_motion_actor.pose("ready",0.0)
 
 func _ready() -> void:
-	var restored = MatchSave.load_match()
-	if restored != null:
-		state = restored
+	if get_tree().has_meta("imported_match_session"):
+		var candidate: Variant = get_tree().get_meta("imported_match_session")
+		get_tree().remove_meta("imported_match_session")
+		if candidate is MatchState and candidate.clubs.any(func(id): return not Clubs.valid(id)) and candidate.clubs.all(func(id): return Clubs.preview_valid(id)):
+			state = candidate
+			imported_session = true
+			var home := Clubs.imported_club(state.clubs[1])
+			var venue := GraphicsSettings.ParkCatalog.index_for_id(str(home.get("meta",{}).get("park","")))
+			if venue>=0:
+				graphics_options = graphics_options.duplicate(true)
+				graphics_options["park"] = venue
+		if not imported_session:
+			Clubs.disable_imported_preview()
+	if not imported_session:
+		var restored = MatchSave.load_match()
+		if restored != null:
+			state = restored
 	user_side = state.user_side
 	rng.randomize()
 	build_field()
@@ -194,7 +209,7 @@ func _ready() -> void:
 		base_models.append(model)
 	reset_field()
 	refresh()
-	status.text = "再開  /  %s" % VisualTheme.event_text(state.last_event) if state.pitches > 0 else "プレイボール"
+	status.text = "試験対戦（保存なし）" if imported_session else ("再開  /  %s" % VisualTheme.event_text(state.last_event) if state.pitches > 0 else "プレイボール")
 	if state.pitches==0 and not state.finished:
 		begin_cinematic(Vector3(0,32,-26),Vector3(0,0,48),1.4)
 		var lineup_names: PackedStringArray = []
@@ -361,7 +376,7 @@ func intentional_walk() -> void:
 	var before := state.snapshot()
 	if not state.apply_intentional_walk():
 		return
-	if not MatchSave.save(state):
+	if not commit_session_state():
 		state.restore(before)
 		status.text = "保存エラー / 敬遠取消"
 		return
@@ -397,7 +412,7 @@ func commit_substitution(slot: int,id: int,kind: String) -> void:
 	if not state.substitute(user_side,slot,id,kind):
 		clubhouse.render_bench("現在の状況では交代できません。")
 		return
-	if not MatchSave.save(state):
+	if not commit_session_state():
 		state.restore(before)
 		clubhouse.render_bench("保存に失敗しました。交代を取り消しました。")
 		return
@@ -610,7 +625,7 @@ func attempt_pickoff() -> void:
 	var result := Tactics.pickoff_result(control,Rosters.run_speed(runner),rng.randf(),state.bases[1]<0)
 	if not state.commit_pickoff(result):
 		return
-	if not MatchSave.save(state):
+	if not commit_session_state():
 		state.restore(before)
 		status.text = "牽制を保存できませんでした"
 		refresh()
@@ -831,7 +846,7 @@ func cpu_substitution() -> void:
 				best_kind = kind
 	if best_slot>=0:
 		var before := state.snapshot()
-		if state.substitute(side,best_slot,best_id,best_kind) and not MatchSave.save(state):
+		if state.substitute(side,best_slot,best_id,best_kind) and not commit_session_state():
 			state.restore(before)
 
 func start() -> void:
@@ -1210,7 +1225,7 @@ func finish_pitch(event: String) -> void:
 	state.pending_review.clear()
 	steal_call_roll = -1.0
 	steal_cpu_roll = -1.0
-	save_failed = not MatchSave.save(state)
+	save_failed = not commit_session_state()
 	if not state.pending_base_review.is_empty():
 		present_base_review()
 		return
@@ -1317,7 +1332,7 @@ func offer_abs_call(call: String) -> bool:
 	steal_call_roll = rng.randf()
 	steal_cpu_roll = rng.randf()
 	state.pending_review = {"pitch":state.pitches+1,"call":human,"truth":call,"reviewed":false,"kind":sim.pitch_name,"x":sim.last_plate.x,"y":sim.last_plate.y,"kmh":sim.pitch_kmh,"flight":sim.flight_time,"roll":steal_review_roll,"call_roll":steal_call_roll,"cpu_roll":steal_cpu_roll,"steal":steal_origin}
-	MatchSave.save(state)
+	commit_session_state()
 	abs_clock = 0.0
 	abs_review_result = false
 	var cpu_side := 1-user_side
@@ -1352,7 +1367,7 @@ func show_abs_review(side: int) -> void:
 	abs_call = corrected
 	state.pending_review["call"] = corrected
 	state.pending_review["reviewed"] = true
-	MatchSave.save(state)
+	commit_session_state()
 	abs_challenge_button.hide()
 	abs_accept_button.text = "試合再開"
 	abs_panel.show()
@@ -1404,7 +1419,7 @@ func complete_base_review(requested: bool) -> void:
 	var before := state.snapshot()
 	if not state.commit_base_review(requested):
 		return
-	if not MatchSave.save(state):
+	if not commit_session_state():
 		state.restore(before)
 		status.text = "保存エラー / 判定再試行"
 		return
@@ -1563,7 +1578,7 @@ func change_pitcher() -> void:
 	var previous_count := state.pitcher_pitches[user_side]
 	if not state.relieve(user_side):
 		return
-	if not MatchSave.save(state):
+	if not commit_session_state():
 		state.pitcher_slots[user_side] = previous_slot
 		state.pitcher_pitches[user_side] = previous_count
 		status.text = "継投を保存できませんでした"
@@ -1802,7 +1817,7 @@ func offer_compound_request(event: String) -> bool:
 		return false
 	if not state.prepare_base_review(disadvantaged,bag,call,false,safe_candidate.snapshot(),out_candidate.snapshot()):
 		return false
-	if not MatchSave.save(state):
+	if not commit_session_state():
 		state.pending_base_review.clear()
 		return false
 	pitch_pending = false
@@ -1846,7 +1861,7 @@ func offer_field_request(event: String) -> bool:
 		return false
 	if not state.prepare_base_review(user_side,bag,call,truth,safe_candidate.snapshot(),out_candidate.snapshot()):
 		return false
-	if not MatchSave.save(state):
+	if not commit_session_state():
 		state.pending_base_review.clear()
 		return false
 	pitch_pending = false
@@ -1955,13 +1970,20 @@ func _physics_process(delta: float) -> void:
 		result_motion_left = 0.0
 	capture_replay(play_delta, not pitch_pending and not pending and sim.phase == "done")
 
+func commit_session_state() -> bool:
+	return true if imported_session else MatchSave.save(state)
+
 func exit_to_menu() -> void:
+	if imported_session:
+		Clubs.disable_imported_preview()
+		get_tree().change_scene_to_file("res://scenes/menu.tscn")
+		return
 	# A pending ABS decision is a resumable save boundary.
 	if not loose_recovery_event.is_empty():
 		status.text = "プレー確定後に保存してください"
 		return
 	# An unfinished pitch is discarded; the last committed result is saved.
-	if not MatchSave.save(state):
+	if not commit_session_state():
 		status.text = "SAVE ERROR  /  RETRY"
 		return
 	if MatchSave.active_slot in [MatchSave.CUP_SLOT,MatchSave.SEASON_SLOT]:

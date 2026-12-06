@@ -91,6 +91,9 @@ const LineupStore = preload("res://engine/lineup_store.gd")
 const Archive = preload("res://engine/match_archive.gd")
 
 func _ready() -> void:
+	Clubs.disable_imported_preview()
+	if get_tree().has_meta("imported_match_session"):
+		get_tree().remove_meta("imported_match_session")
 	for config in Disk.candidates("nightball_active_slot.json"):
 		if config.get("slot") in [0,1,2]:
 			MatchSave.exhibition_slot = int(config["slot"])
@@ -579,6 +582,17 @@ func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,s
 		button.tooltip_text = "%s / 本拠地: %s" % [str(meta["name"]),park_name]
 		button.set_meta("home_park_index",park_index)
 		grid.add_child(button)
+
+## Deliberately separate from normal save-backed match setup.
+func make_imported_session(imported: Dictionary,away: int,home: int) -> MatchState:
+	if not Clubs.enable_imported_preview(imported):
+		return null
+	var next := MatchState.new(1,3)
+	if not next.configure_imported_preview(away,home):
+		Clubs.disable_imported_preview()
+		return null
+	next.match_id = "import-preview"
+	return next
 
 func select_team(side: int,index: int) -> void:
 	if not Clubs.valid(index):
