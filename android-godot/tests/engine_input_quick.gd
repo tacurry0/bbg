@@ -892,15 +892,39 @@ func run() -> void:
 	game.sim.landed = true
 	game.field.begin_throw(game.field.runner_world(3.0),1)
 	check(game.field.queue_relay(1),"physical relay queued")
+	var second_cover_before := minf(game.field.positions[3].distance_to(Vector3(0,0,38.8)),game.field.positions[4].distance_to(Vector3(0,0,38.8)))
 	var stage350_result := ""
 	for stage350_frame in range(600):
 		stage350_result = game.field.update(game.sim,1.0/120.0)
 		if not stage350_result.is_empty():
 			break
+	print("DIRECTED_RELAY outcome=",stage350_result," events=",JSON.stringify(game.field.out_timeline)," runners=",game.field.base_progress," elapsed=",game.field.elapsed," receiver=",game.field.receiver," release=",game.field.throw_release," flight=",game.field.throw_duration)
 	check(game.field.out_timeline.size()==2 and stage350_result=="OUT","physical relay two retirements")
-	# The timing margin is measured from the final physical runner position.
+	check(minf(game.field.positions[3].distance_to(Vector3(0,0,38.8)),game.field.positions[4].distance_to(Vector3(0,0,38.8)))<second_cover_before,"next forced bag covered during relay")
+	# Both actual retirement timestamps must increase, and the runner
+	# retired at third must not advance during the second throw.
 	if game.field.out_timeline.size()==2:
+		var first_out: Dictionary = game.field.out_timeline[0]
+		var second_out: Dictionary = game.field.out_timeline[1]
+		check(int(first_out["bag"])==3 and int(second_out["bag"])==2 and float(first_out["time"])<float(second_out["time"]),"actual third-to-second retirement order")
+		check(is_equal_approx(game.field.base_progress[1],float(first_out["progress"])),"retired runner stops on first throw")
 		print("PHYSICAL_RELAY margin=",game.field.base_progress[0]-2.0," arrival=",game.field.arrival)
+	# Same two throws, but first-base runner has a large head start.
+	# Only the third-base force can be recorded when second is reached first.
+	game.reset_field()
+	game.field.configure_tactics(0,game.state.bases,[7.3,7.3,7.3],true,2,0)
+	game.field.possession = true
+	game.field.selected_throw = 2
+	game.field.runner_progress = 1.0
+	game.field.base_progress = [1.78,2.1,3.0]
+	game.field.base_targets = [2,3,4]
+	game.sim.landed = true
+	game.field.begin_throw(game.field.runner_world(3.0),1)
+	check(game.field.queue_relay(1),"late relay queued")
+	for stage350_late_frame in range(600):
+		if not game.field.update(game.sim,1.0/120.0).is_empty():
+			break
+	check(game.field.out_timeline.size()==1 and game.field.relay_force_mask==2 and game.field.base_progress[0]>=1.99999,"runner arriving first is safe on the second throw")
 	var stage351_award := State.new(3,3)
 	check(stage351_award.apply("SINGLE") and stage351_award.apply_intentional_walk(),"active-only replay award setup")
 	check(int(stage351_award.virtual_events.back()["force_masks"].get("0",0))==1,"active-only force award recorded")

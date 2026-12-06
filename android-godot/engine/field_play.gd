@@ -386,6 +386,28 @@ func runner_world(progress: float) -> Vector3:
 func runner_off_bag(progress: float) -> bool:
 	return progress<4.0 and absf(progress-roundf(progress))>0.015
 
+# Source updateManualDefense continues moving non-throwing fielders
+# toward their assigned cover targets during the flight. In the native
+# directed relay, reserve the next forced bag without moving either
+# participant of the current throw or awarding an out in advance.
+func advance_relay_cover(dt: float) -> void:
+	if queued_throw<0 or queued_throw>=COVER.size() or receiver<0 or holder<0 or not Tactics.forced(occupied,queued_throw):
+		return
+	if queued_throw==selected_throw or not can_queue_relay(queued_throw):
+		return
+	var destination: Vector3 = Tactics.BASES[queued_throw]
+	var best := INF
+	var actor := -1
+	for i in COVER[queued_throw]:
+		if i==holder or i==receiver:
+			continue
+		var eta := cover_eta(i,destination)
+		if eta<best:
+			best = eta
+			actor = i
+	if actor>=0:
+		positions[actor] = positions[actor].move_toward(destination,defender_speeds[actor]*dt)
+
 func begin_directed_relay(actor: int) -> void:
 	var next := queued_throw
 	queued_throw = -1
@@ -864,11 +886,11 @@ func update(ball: BallSim, dt: float) -> String:
 	if ball.landed and not tag_attempt:
 		cpu_return_targets()
 		for i in range(2,-1,-1):
-			if occupied[i]>=0 and (tag_mask & (1<<i))==0:
+			if occupied[i]>=0 and ((tag_mask | relay_force_mask) & (1<<i))==0:
 				var destination := float(base_targets[i]) if manual_running or cpu_runner_level>=3 else float(i+2)
 				if manual_running:
 					for j in range(i+1,3):
-						if occupied[j]>=0 and (tag_mask & (1<<j))==0 and base_progress[j]<4.0:
+						if occupied[j]>=0 and ((tag_mask | relay_force_mask) & (1<<j))==0 and base_progress[j]<4.0:
 							destination = minf(destination,base_progress[j]-0.04)
 							break
 				# A returning lead runner must not pass the runner behind him.
@@ -876,20 +898,20 @@ func update(ball: BallSim, dt: float) -> String:
 				if manual_running:
 					lower = maxf(lower,runner_progress+0.04)
 					for j in range(i-1,-1,-1):
-						if occupied[j]>=0 and (tag_mask & (1<<j))==0:
+						if occupied[j]>=0 and ((tag_mask | relay_force_mask) & (1<<j))==0:
 							lower = maxf(lower,base_progress[j]+0.04)
 							break
 					lower = minf(lower,base_progress[i])
 				base_progress[i] = move_toward(base_progress[i],maxf(lower,destination),base_speeds[i]*dt/27.44)
 		if manual_running:
 			for i in range(3):
-				if occupied[i]>=0 and (tag_mask & (1<<i))==0 and base_progress[i]<4.0:
+				if occupied[i]>=0 and ((tag_mask | relay_force_mask) & (1<<i))==0 and base_progress[i]<4.0:
 					runner_progress = minf(runner_progress,maxf(0.0,base_progress[i]-0.04))
 					break
 	if runner_progress>=4.0 and is_inf(batter_home_time):
 		batter_home_time = elapsed
 	for i in range(3):
-		if occupied[i]>=0 and (tag_mask & (1<<i))==0 and base_progress[i]>=4.0 and is_inf(home_crossed_at[i]):
+		if occupied[i]>=0 and ((tag_mask | relay_force_mask) & (1<<i))==0 and base_progress[i]>=4.0 and is_inf(home_crossed_at[i]):
 			home_crossed_at[i] = elapsed
 	if possession:
 		if not manual_running:
@@ -897,6 +919,7 @@ func update(ball: BallSim, dt: float) -> String:
 		throw_time += dt
 		if receiver>=0 and chase_slot<0:
 			positions[receiver] = positions[receiver].move_toward(throw_target,defender_speeds[receiver]*dt)
+		advance_relay_cover(dt)
 		var u := clampf((throw_time-throw_release)/maxf(throw_duration,0.01),0.0,1.0)
 		throw_pos = positions[holder]+Vector3.UP*0.95 if self_cover else throw_origin.lerp(throw_target+Vector3.UP*0.9,u)+Vector3.UP*sin(u*PI)*1.2
 		var covered := receiver_on_bag(receiver,throw_target)
