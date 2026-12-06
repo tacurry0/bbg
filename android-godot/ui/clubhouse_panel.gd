@@ -66,7 +66,7 @@ func select_bench_tab(index: int) -> void:
 
 func render_bench(message: String = "") -> void:
 	clear_body()
-	body.add_child(line(str(Clubs.CLUBS[match_state.clubs[side]][0]),28,Style.LIGHT))
+	body.add_child(line(str(Clubs.display_row(match_state.clubs[side])[0]),28,Style.LIGHT))
 	tabs(["選手交代","作戦","投球履歴"],bench_tab,select_bench_tab)
 	if bench_tab==1:
 		render_tactics()
@@ -199,7 +199,7 @@ func render_result() -> void:
 	var versus := HBoxContainer.new()
 	content.add_child(versus)
 	for team in range(2):
-		var club: Array = Clubs.CLUBS[match_state.clubs[team]]
+		var club: Array = Clubs.display_row(match_state.clubs[team])
 		var team_column := VBoxContainer.new()
 		team_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		versus.add_child(team_column)
@@ -242,14 +242,14 @@ func render_result() -> void:
 				if int(row["hr"])>0:
 					found = true
 					var profile := Rosters.player(match_state.clubs[team],int(id)) if match_state.roster_mode else match_state.batter_profile(team,int(id))
-					highlights.add_child(line("%s  %s   %d本" % [Clubs.CLUBS[match_state.clubs[team]][1],profile["name"],row["hr"]],23))
+					highlights.add_child(line("%s  %s   %d本" % [Clubs.display_row(match_state.clubs[team])[1],profile["name"],row["hr"]],23))
 		if not found:
 			highlights.add_child(line("記録された本塁打なし",22))
 		body.add_child(line("勝敗投手・自責点・MVPは未算出。",20,Style.LIGHT))
 		return
-	tabs([str(Clubs.CLUBS[match_state.clubs[0]][1]),str(Clubs.CLUBS[match_state.clubs[1]][1])],side,switch_side)
+	tabs([str(Clubs.display_row(match_state.clubs[0])[1]),str(Clubs.display_row(match_state.clubs[1])[1])],side,switch_side)
 	if result_tab==1:
-		body.add_child(line("打者成績  /  "+str(Clubs.CLUBS[match_state.clubs[side]][0]),25,Style.YELLOW))
+		body.add_child(line("打者成績  /  "+str(Clubs.display_row(match_state.clubs[side])[0]),25,Style.YELLOW))
 		var ids: Array = match_state.batting_order[side].duplicate() if match_state.roster_mode else range(9)
 		for id in match_state.retired[side]:
 			if not id in ids:
@@ -257,7 +257,7 @@ func render_result() -> void:
 		for id in ids:
 			row_bat(int(id))
 	else:
-		body.add_child(line("投手成績  /  "+str(Clubs.CLUBS[match_state.clubs[side]][0]),25,Style.YELLOW))
+		body.add_child(line("投手成績  /  "+str(Clubs.display_row(match_state.clubs[side])[0]),25,Style.YELLOW))
 		for slot in range(match_state.pitcher_slots[side]+1):
 			var id := match_state.pitcher_id(side,slot)
 			var p := match_state.pitcher_profile(side,slot)

@@ -19,6 +19,9 @@ static func new_id() -> String:
 	return Crypto.new().generate_random_bytes(16).hex_encode()
 
 static func save(state) -> bool:
+	for id in state.clubs:
+		if not MatchState.Clubs.valid(id):
+			return false
 	if state.match_id.is_empty():
 		state.match_id = new_id()
 	if not Disk.write(name_for(active_slot),state.snapshot()):

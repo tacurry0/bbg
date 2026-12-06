@@ -39,3 +39,12 @@ static func kit(id: int, home: bool) -> Dictionary:
 			return result
 	var row: Array = CLUBS[clampi(id,0,CLUBS.size()-1)]
 	return {"name":row[0],"short":row[1],"mark":row[2],"cap":Color(row[3]),"shirt":Color(row[4]) if home else Color(row[3]),"pants":Color("#f4f1e7") if home else Color("#dfdfdf"),"trim":Color(row[5]),"pattern":row[6],"letters":Color(row[3]) if home else Color.WHITE}
+
+## Display row for legacy and opt-in imported identities.
+static func display_row(id: int) -> Array:
+	var imported := imported_club(id)
+	if imported.is_empty():
+		return CLUBS[clampi(id,0,CLUBS.size()-1)]
+	var meta := Imported.presentation(imported)
+	var uniform := Imported.uniform_kit(imported,true)
+	return [meta["name"],meta["short"],uniform.get("mark",meta["mark"]),str(meta["primary"]),str(meta["accent"]),str(meta["accent"]),uniform.get("pattern","plain")]

@@ -4,6 +4,7 @@ const Legacy = preload("res://engine/rosters.gd")
 const JerseyArt = preload("res://visual/jersey_art.gd")
 const Clubs = preload("res://engine/clubs.gd")
 const State = preload("res://engine/match_state.gd")
+const Save = preload("res://engine/match_save.gd")
 var failures := 0
 
 func check(ok: bool,label: String) -> void:
@@ -123,6 +124,8 @@ func _initialize() -> void:
 		check(Clubs.kit(id,true)["shirt"]==Catalog.uniform_kit(club,true)["shirt"],"match kit")
 		check(Legacy.defense_order(id,game.batting_order[0]).size()==8,"match defense")
 		check(not State.new().restore(game.snapshot()),"persistent restore rejects preview IDs")
+		check(not Save.save(game),"persistent writer rejects preview IDs")
+		check(Clubs.display_row(id)[0]==club["meta"]["name"],"imported display name")
 	Clubs.disable_imported_preview()
 	check(not Clubs.preview_valid(6) and Legacy.players(6).is_empty(),"preview disabled")
 	check(State.new().restore(legacy_before),"legacy restore after preview")

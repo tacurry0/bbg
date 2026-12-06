@@ -48,3 +48,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-02 isolated MatchState integration
 #47604245532 PASS. Explicit in-memory preview registry assigns imported clubs IDs 6..39 (separate CPBL from legacy fictional slots 0..5); Clubs.kit and Rosters.players access imported source only while preview enabled. MatchState.configure_imported_preview validates orders and resolves actual batter/pitcher/defense. All 34 clubs exercised via native catalog test; persistent restore intentionally rejects preview IDs, existing UI/save/records unchanged. This is engine-only integration, not user-playable. CI pending. Next audit all direct CLUBS indexing and save/archive/progression consumers before enabling actual selection.
+
+## 6-02 match presentation / persistence guard
+#47604439647 engine and #47604439630 catalog both PASS. Replace direct legacy club array indexing in match intro/HUD/inning break and clubhouse bench/result with unified display_row for imported preview. Reject imported preview IDs at MatchSave.save before ID assignment or disk/archive writes; tests cover all 34 preview identities and display names. Actual user match launch remains disabled until a separate safe session path and scene regression are added. CI pending.

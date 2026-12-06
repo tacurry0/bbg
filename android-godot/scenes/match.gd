@@ -200,7 +200,7 @@ func _ready() -> void:
 		var lineup_names: PackedStringArray = []
 		for slot in range(9):
 			lineup_names.append(str(state.batter_profile(state.half,slot).get("name","")))
-		highlight.present("INTRO",Clubs.CLUBS[state.clubs[0]][1]+"  VS  "+Clubs.CLUBS[state.clubs[1]][1],"先発 "+str(active_pitcher["name"])+" / 打順 "+ "・".join(lineup_names),BroadcastStyle.LIGHT,1.4)
+		highlight.present("INTRO",Clubs.display_row(state.clubs[0])[1]+"  VS  "+Clubs.display_row(state.clubs[1])[1],"先発 "+str(active_pitcher["name"])+" / 打順 "+ "・".join(lineup_names),BroadcastStyle.LIGHT,1.4)
 	if state.finished:
 		show_final()
 	RenderingServer.set_default_clear_color(Color("#9abdd4"))
@@ -1485,7 +1485,7 @@ func update_break_board() -> void:
 	inning_board.update_state(state)
 	if state.finished:
 		break_title.text = final_title()
-		break_next.text = "%s   %d  —  %d   %s\n安打 %d - %d   失策 %d - %d" % [Clubs.CLUBS[state.clubs[0]][1],state.scores[0],state.scores[1],Clubs.CLUBS[state.clubs[1]][1],state.hits[0],state.hits[1],state.errors[0],state.errors[1]]
+		break_next.text = "%s   %d  —  %d   %s\n安打 %d - %d   失策 %d - %d" % [Clubs.display_row(state.clubs[0])[1],state.scores[0],state.scores[1],Clubs.display_row(state.clubs[1])[1],state.hits[0],state.hits[1],state.errors[0],state.errors[1]]
 		break_action.text = "詳細リザルト"
 	else:
 		break_title.text = "INNING BREAK  /  攻守交代"
@@ -1495,7 +1495,7 @@ func update_break_board() -> void:
 	break_action.disabled = paused_play or replay.active
 
 func refresh() -> void:
-	hud.text = "%d回%s   %s\n%s %d  –  %d %s" % [state.inning, "表" if state.half == 0 else "裏", "攻撃" if batting() else "守備", Clubs.CLUBS[state.clubs[0]][1],state.scores[0],state.scores[1],Clubs.CLUBS[state.clubs[1]][1]]
+	hud.text = "%d回%s   %s\n%s %d  –  %d %s" % [state.inning, "表" if state.half == 0 else "裏", "攻撃" if batting() else "守備", Clubs.display_row(state.clubs[0])[1],state.scores[0],state.scores[1],Clubs.display_row(state.clubs[1])[1]]
 	stadium.update_board("%d  —  %d" % [state.scores[0], state.scores[1]], "%s %d   B%d S%d O%d" % ["TOP" if state.half == 0 else "BOT", state.inning, state.balls, state.strikes, state.outs])
 	var pitching_side := 1-state.half
 	var pressure := 0.28*float(state.bases.count(-1)<3)+0.24*float(state.bases[1]>=0 or state.bases[2]>=0)+0.20*float(state.strikes==2)+0.16*float(state.inning>=state.scheduled_innings and absi(state.scores[0]-state.scores[1])<=1)
