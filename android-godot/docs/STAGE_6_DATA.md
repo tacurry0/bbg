@@ -57,3 +57,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-02 imported scene regression
 #47605278794 job completed success. Add dedicated isolated user-data scene test using NPB slots 12/13, legacy saved fixture, one-shot session metadata, actual actors/kit/venue selection, pitch/contact/result callbacks, relief, result panel and exit. Compare legacy saved snapshot at play/result/exit; final panel is forced for test coverage rather than full inning simulation. User launch still disabled pending this test. CI pending.
+
+## 6-02 scoreboard regression correction
+#47605634542 failed only in scene test: two SCRIPT ERRORs at inning_board.gd:21 (legacy array index 12) during final board and clubhouse result. Live play, relief and save-isolation assertions reached PASS but log gate correctly rejected errors. Replace direct indexing with display_row and fit long team short labels to the score column. Add all 34 imported ID scoreboard checks (live and final) and explicit final scene row checks; trigger inventory CI on board edits. User launch stays disabled until clean scene CI. No persistent save changes.

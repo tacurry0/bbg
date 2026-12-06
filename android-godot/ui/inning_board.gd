@@ -18,7 +18,7 @@ func update_state(state) -> void:
 	cells.clear()
 	team_colors.clear()
 	for side in range(2):
-		var row: Array[String] = [str(Clubs.CLUBS[state.clubs[side]][1])]
+		var row: Array[String] = [str(Clubs.display_row(state.clubs[side])[1])]
 		team_colors.append(Clubs.kit(state.clubs[side],side==1)["cap"])
 		for i in range(length):
 			if i >= state.inning:
@@ -56,6 +56,9 @@ func _draw() -> void:
 	for side in range(2):
 		var y := row_h*float(side+1)
 		draw_rect(Rect2(0,y,team_w,row_h),team_colors[side].darkened(0.25))
-		word(str(cells[side][0]),Vector2(team_w*0.5,y+row_h*0.5),22,Color.WHITE)
+		var label := str(cells[side][0])
+		var label_width := Style.font().get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
+		var label_px := clampi(int(22.0*(team_w-8.0)/maxf(label_width,1.0)),10,22)
+		word(label,Vector2(team_w*0.5,y+row_h*0.5),label_px,Color.WHITE)
 		draw_line(Vector2(0,y),Vector2(size.x,y),Color("#557b9c"),1.0)
 	draw_rect(Rect2(Vector2.ZERO,size),Color("#9ddcff"),false,2.0)

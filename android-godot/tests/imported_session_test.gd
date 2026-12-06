@@ -6,6 +6,7 @@ const Save = preload("res://engine/match_save.gd")
 const Match = preload("res://scenes/match.gd")
 const Graphics = preload("res://visual/graphics_settings.gd")
 const Sim = preload("res://engine/ball_sim.gd")
+const Board = preload("res://ui/inning_board.gd")
 var failed := false
 
 func _initialize() -> void:
@@ -24,6 +25,20 @@ func run() -> void:
 	var before: Dictionary = Save.load_match().snapshot()
 	var imported := Catalog.load_catalog()
 	check(Clubs.enable_imported_preview(imported),"imported registry")
+	# Exercise the actual scoreboard for all imported IDs, not only the match pair.
+	var board := Board.new()
+	root.add_child(board)
+	for id in range(6,40):
+		var fixture := State.new(1,3)
+		check(fixture.configure_imported_preview(id,6+((id-6+1)%34)),"scoreboard fixture")
+		board.update_state(fixture)
+		check(board.cells.size()==2 and board.team_colors.size()==2,"complete scoreboard rows")
+		if board.cells.size()==2:
+			check(board.cells[0][0]==str(Clubs.display_row(id)[1]),"scoreboard imported short name")
+		fixture.finished = true
+		board.update_state(fixture)
+		check(board.cells.size()==2,"completed scoreboard rows")
+	board.free()
 	var state := State.new(1,3)
 	check(state.configure_imported_preview(12,13),"NPB preview setup")
 	state.match_id = "import-preview"
@@ -57,6 +72,9 @@ func run() -> void:
 	check(state.pitcher_slots[scene.user_side]==1,"live relief")
 	state.finished = true
 	scene.show_final()
+	check(scene.inning_board.cells.size()==2,"final scoreboard has two rows")
+	if scene.inning_board.cells.size()==2:
+		check(scene.inning_board.cells[0][0]==str(Clubs.display_row(12)[1]),"final scoreboard team label")
 	scene.open_result()
 	check(scene.detail_open(),"result panel")
 	check(scene.commit_session_state(),"preview checkpoint")
