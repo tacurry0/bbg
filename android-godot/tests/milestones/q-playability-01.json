@@ -17,5 +17,7 @@
   "requires_full_regression": true,
   "requires_core_visual": true,
   "requires_ui_quick": true,
-  "publish_only_if_all_success": true
+  "publish_only_if_all_success": true,
+  "release_gate": "same-commit full regression + engine quick + core visual + UI quick + APK verification",
+  "release_attempt": 2
 }
