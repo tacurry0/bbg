@@ -111,3 +111,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 pitcher/field condition and adaptation restore
 #47628152876 PASS; UI #47628152908 was running at inspection. Connect transient imported pitcher control (+condition*3, Web clamp 0..99) to native control scale for manual/CPU pitch paths; pass resolved imported condition into existing FieldPlay condition input. Preserve old profiles and existing season modifiers. Add nonzero two-pitch adaptation snapshot/restore test plus all-21 parity checks. Fixture/career seed wiring remains deferred until those mode paths can be identified, ordinary imported exhibition remains neutral unless explicit source condition. No persistent fields added. CI pending.
+
+## 6-03 imported player directory candidate
+#47628286947 PASS pitcher/field condition and adaptation restore. Add read-only home directory and selected imported club roster link, list all active batter/pitcher profiles, separate game ratings/traits/forms/pitch settings from sourced stats, observed splits and sampled speeds with missing values shown as unknown. No registry activation or save writes. Initial UI uses existing menu widgets; dedicated navigation assertions and visual review remain pending. CI pending; fixture/career seed and final integration remain open.

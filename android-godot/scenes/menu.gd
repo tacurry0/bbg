@@ -69,6 +69,7 @@ var options_data := ControlSettings.read()
 const Clubs = preload("res://engine/clubs.gd")
 const Rosters = preload("res://engine/rosters.gd")
 const ImportedCatalog = preload("res://engine/imported_roster_catalog.gd")
+const DetailForms = preload("res://visual/form_motion.gd")
 var draft_clubs: Array[int] = [-1,-1]
 var draft_batting: Array = [[],[]]
 var draft_pitching: Array = [[],[]]
@@ -269,6 +270,7 @@ func build_home() -> void:
 		column.add_child(MenuUI.button("登録球団対戦・再開",resume_imported,24,true))
 	if not ImportedCatalog.load_catalog().is_empty():
 		column.add_child(MenuUI.button("登録球団・通算成績",open_imported_records,24))
+		column.add_child(MenuUI.button("登録球団・選手名鑑",open_imported_directory,24))
 	var primary_grid := GridContainer.new()
 	primary_grid.name = "MainModes"
 	primary_grid.columns = 2
@@ -648,6 +650,81 @@ func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,s
 		grid.add_child(button)
 
 ## Separate confirmation/setup: never mutate legacy draft selectors or saved settings.
+func open_imported_directory() -> void:
+	var catalog := ImportedCatalog.load_catalog()
+	if catalog.is_empty():
+		return
+	var page := make_page("登録球団 / 選手名鑑")
+	for club in catalog.get("clubs",[]):
+		page.body.add_child(MenuUI.button(str(club["league"]).to_upper()+" / "+str(club["meta"]["name"]),open_imported_players.bind(club),23))
+	push_page(page)
+
+func open_imported_players(club: Dictionary) -> void:
+	var page := make_page(str(club["meta"]["name"])+" / 選手一覧")
+	for pitching in [false,true]:
+		page.body.add_child(MenuUI.line("投手" if pitching else "野手",25))
+		for profile in ImportedCatalog.engine_players(club,pitching):
+			page.body.add_child(MenuUI.button("#%d  %s  %s" % [int(profile.get("no",0)),str(profile.get("name","")),str(profile.get("pos",""))],open_imported_player_detail.bind(profile,pitching),22))
+	push_page(page)
+
+func evidence_value(value: Variant) -> String:
+	if value==null:
+		return "不明"
+	if value is float:
+		return str(value)
+	return str(value)
+
+func open_imported_player_detail(profile: Dictionary,pitching: bool) -> void:
+	var page := make_page("登録選手 / 詳細")
+	var ev := ImportedCatalog.evidence(profile)
+	page.body.add_child(MenuUI.line("#%d  %s" % [int(profile.get("no",0)),str(profile.get("name",""))],32))
+	page.body.add_child(MenuUI.line("守備位置: "+str(profile.get("pos","不明"))+" / 利き腕: "+evidence_value(profile.get("hand"))+("（推定）" if ev.get("hand_estimated")==true else ""),22))
+	page.body.add_child(MenuUI.line("ゲーム内能力（実測値ではありません）",25))
+	var labels := {"contact":"ミート","power":"パワー","run":"走力","field":"守備","arm":"肩力","control":"制球","stamina":"スタミナ","movement":"変化量","velocity":"設定球速"}
+	var ratings: Dictionary = ev["game_ratings"]
+	for key in labels:
+		if not ratings.has(key):
+			continue
+		var value := int(ratings[key])
+		page.body.add_child(MenuUI.line(str(labels[key])+"  "+(str(value)+" km/h" if key=="velocity" else Rosters.grade(value)+" "+str(value))+("（推定）" if key in ev.get("estimates",[]) or (key=="velocity" and ev.get("speed_estimated")==true) else ""),22))
+	page.body.add_child(MenuUI.line("特性（ゲーム設定）: "+evidence_value(ev.get("trait")),22))
+	page.body.add_child(MenuUI.line("フォーム（ゲーム設定）: "+(DetailForms.pitching(profile) if pitching else DetailForms.batting(profile)),22))
+	page.body.add_child(MenuUI.line("守備適性: "+", ".join(PackedStringArray(profile.get("positions",[]))),22))
+	if pitching:
+		page.body.add_child(MenuUI.line("球種 / ゲーム設定",25))
+		for kind in Rosters.pitches(profile):
+			var spec := Rosters.pitch_spec(profile,kind)
+			page.body.add_child(MenuUI.line(kind+" / "+evidence_value(spec.get("speed"))+" km/h",21))
+		page.body.add_child(MenuUI.line("実測球速（出典・標本あり）",25))
+		var measured: Dictionary = ev["measured_pitch_samples"]
+		if measured.is_empty():
+			page.body.add_child(MenuUI.line("実測データなし",20))
+		for kind in measured:
+			var sample: Dictionary = measured[kind]
+			page.body.add_child(MenuUI.line(str(kind)+" / 平均 "+evidence_value(sample.get("average"))+" / 最速 "+evidence_value(sample.get("maximum"))+" km/h / "+evidence_value(sample.get("samples"))+"球",20))
+			page.body.add_child(MenuUI.line(str(sample.get("source","")),17))
+	page.body.add_child(MenuUI.line("出典付き成績（現実の記録）",25))
+	page.body.add_child(MenuUI.line("期間: "+evidence_value(ev.get("stats_period"))+" / 区分: "+evidence_value(ev.get("stats_level")),20))
+	var stats: Dictionary = ev["source_stats"]
+	if stats.is_empty():
+		page.body.add_child(MenuUI.line("出典付き成績なし",20))
+	for key in stats:
+		if not stats[key] is Dictionary and not stats[key] is Array:
+			page.body.add_child(MenuUI.line(str(key)+"  "+evidence_value(stats[key]),20))
+	page.body.add_child(MenuUI.line("出典: "+evidence_value(ev.get("source") if not str(ev.get("source","")).is_empty() else null),17))
+	page.body.add_child(MenuUI.line("左右別実測成績",25))
+	var splits: Variant = ev["observed_splits"]
+	for hand in ["R","L"]:
+		var split: Variant = splits.get(hand) if splits is Dictionary else null
+		page.body.add_child(MenuUI.line(("対右投手" if hand=="R" else "対左投手"),22))
+		if not split is Dictionary:
+			page.body.add_child(MenuUI.line("実測データなし（ゲーム補正は推定）",20))
+			continue
+		for key in ["pa","ab","avg","slg","obp","ops"]:
+			page.body.add_child(MenuUI.line(key+"  "+evidence_value(split.get(key)),20))
+		page.body.add_child(MenuUI.line("出典: "+evidence_value(split.get("source")),17))
+	push_page(page)
+
 func open_imported_match_setup(imported: Dictionary,selected_id: int,side: int) -> void:
 	var selected := ImportedCatalog.club_at(imported,selected_id-Clubs.CLUBS.size())
 	if selected.is_empty():
@@ -655,6 +732,7 @@ func open_imported_match_setup(imported: Dictionary,selected_id: int,side: int) 
 	var page := make_page("登録球団対戦 / 専用保存")
 	page.body.add_child(MenuUI.line("登録球団専用のセーブ・成績に保存します。開始すると専用スロットを上書きします。従来の試合は保持されます。",22))
 	page.body.add_child(MenuUI.line(("YOU / " if side==0 else "CPU / ")+str(selected["meta"]["name"]),26))
+	page.body.add_child(MenuUI.button("選手一覧・詳細",open_imported_players.bind(selected),22))
 	var opponent := OptionButton.new()
 	opponent.name = "ImportedOpponent"
 	opponent.fit_to_longest_item = false
