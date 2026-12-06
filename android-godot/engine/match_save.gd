@@ -40,6 +40,9 @@ static func load_slot(slot: int):
 		if legacy is Dictionary:
 			sources.append(legacy)
 	for data in sources:
+		# Legacy slots never accept imported saves, even with the catalog enabled.
+		if not str(data.get("imported_identity","")).is_empty():
+			continue
 		var state := MatchState.new()
 		if state.restore(data):
 			# Stable ID for a legacy file, until its next primary write.

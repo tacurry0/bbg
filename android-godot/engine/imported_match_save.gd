@@ -18,7 +18,7 @@ static func save(game: State) -> bool:
 static func load_current() -> State:
 	for raw in Disk.candidates(CURRENT):
 		var game := State.new()
-		if not str(raw.get("imported_identity","")).is_empty() and game.restore(raw):
+		if not str(raw.get("imported_identity","")).is_empty() and game.restore(raw) and game.clubs.any(func(id): return id>=6):
 			return game
 	return null
 
@@ -33,7 +33,7 @@ static func entries() -> Array:
 				valid = false
 				break
 			var game := State.new()
-			if not row.get("snapshot") is Dictionary or not game.restore(row["snapshot"]) or not game.finished or game.match_id!=row["id"]:
+			if not row.get("snapshot") is Dictionary or not game.restore(row["snapshot"]) or not game.finished or game.match_id!=row["id"] or not game.clubs.any(func(id): return id>=6):
 				valid = false
 				break
 			seen[row["id"]] = true
@@ -42,7 +42,7 @@ static func entries() -> Array:
 	return []
 
 static func record(game: State) -> bool:
-	if not game.finished or not State.valid_match_id(game.match_id):
+	if not game.finished or not State.valid_match_id(game.match_id) or not game.clubs.any(func(id): return id>=6) or game.imported_identity!=Clubs.Imported.identity_key(Clubs.preview_catalog) or not State.new().restore(game.snapshot()):
 		return false
 	var rows := entries()
 	if rows.is_empty() and Disk.exists(HISTORY):

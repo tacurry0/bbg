@@ -72,3 +72,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-02 persistence integration candidate
 #47606859637 and #47606576343 success. Separate imported current/history filenames, stable ordered identity fingerprint, full MatchState validation, dedicated resume, archive idempotence and totals using existing BoxScore aggregation. Legacy writer still rejects imported IDs. Imported records are local simulated game results, not source real statistics. CI pending; do not mark 6-02 complete before tests. Source estimates and raw fields retained; 6-03 follows verified storage.
+
+## 6-02 persistence regression correction
+#47617112240 UI PASS; #47617112284 failed at native reader: historical test expected imported restore rejection even though matching identity is now intentionally restorable. Replace with positive matching-key and negative missing/wrong-key tests for all 34 clubs; retain legacy writer rejection. Explicitly reject imported identity in legacy slot reader even while catalog is active; require imported club identities at dedicated current/history read and record boundaries. Inventory CI now triggers on save/state changes. Scene persistence test was skipped in failed run; no completion claim until rerun.

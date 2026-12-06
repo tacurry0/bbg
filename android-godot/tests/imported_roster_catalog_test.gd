@@ -123,7 +123,12 @@ func _initialize() -> void:
 		check(batter.get("source_id")==Catalog.engine_players(club)[game.batting_order[0][0]]["source_id"],"starting batter identity")
 		check(Clubs.kit(id,true)["shirt"]==Catalog.uniform_kit(club,true)["shirt"],"match kit")
 		check(Legacy.defense_order(id,game.batting_order[0]).size()==8,"match defense")
-		check(not State.new().restore(game.snapshot()),"persistent restore rejects preview IDs")
+		check(State.new().restore(game.snapshot()),"matching imported identity restores")
+		var wrong := game.snapshot()
+		wrong["imported_identity"] = "wrong-catalog"
+		check(not State.new().restore(wrong),"wrong imported identity rejected")
+		wrong.erase("imported_identity")
+		check(not State.new().restore(wrong),"missing imported identity rejected")
 		check(not Save.save(game),"persistent writer rejects preview IDs")
 		check(Clubs.display_row(id)[0]==club["meta"]["name"],"imported display name")
 	Clubs.disable_imported_preview()
