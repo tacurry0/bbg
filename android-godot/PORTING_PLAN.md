@@ -87,8 +87,8 @@ v0.21.0: [公開再実行 #47447504835](https://github.com/tacurry0/bbg/actions/
 | 項目 | 現在 |
 |---|---|
 | 工程 | **最優先 Q — 試合品質集中改善 / 工程6-05以降凍結（歴史的正式完了4/8維持）** |
-| 次の作業 | **Q-B03/Q-B04/Q-B05の軽量CI結果確定 → Q-B01/Q-B02と実機の投打比較。6-05以降凍結を維持** |
-| 今回の作業 | 7db56a8のengine CI失敗原因を修正。Q-B03の範囲・ミート楕円・表示寸法、Q-B04の実イベント回帰とキー入力、Q-B05の表示/振動窓を接続。[数値・処理差と検証](docs/Q_BATTING_INPUT.md)。ローカル回帰成功、GitHub軽量CIはpush後確認。 |
+| 次の作業 | **Q-B01/Q-B02のカメラ・球視認性と実機の投打比較。Q-B03/Q-B04/Q-B05は実装・軽量CI成功、端末受入は未確認。6-05以降凍結を維持** |
+| 今回の作業 | 7db56a8のengine CI失敗原因を修正。Q-B03の範囲・ミート楕円・表示寸法、Q-B04の実イベント回帰とキー入力、Q-B05の表示/振動窓を接続。[数値・処理差と検証](docs/Q_BATTING_INPUT.md)。実装 `4f51d59`、[engine #47657871826](https://github.com/tacurry0/bbg/actions/runs/47657871826) success。[roster #47657871808](https://github.com/tacurry0/bbg/actions/runs/47657871808) success。 |
 | Android基準 | 公開 v0.24.1 / 22df56a、開発基準 8eee934 |
 | Web基準 | v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f |
 | 直近成功ビルド | [v0.24.1 #47650988654](https://github.com/tacurry0/bbg/actions/runs/47650988654) / `22df56a4275bd22b6ebbc47ee6f954bb11dff8ca` |
@@ -399,10 +399,10 @@ v0.18.0基準コミット: `85a5cb7207a999c011fcd82c357f09bb4b1eebb8`。資産�
 6-04 節目再検証: #47647973011 は全回帰・プレビュー・APK生成・署名v2/v3成功、球団ロゴ .remap 検査失敗。#47647973109 公開停止。Godot .import / .remap の両形式から実際の変換先を追跡する検査へ修正。失敗APK未保存のため欠落か形式差かは再生成ログで判定する。v0.24.1 未公開のまま再実行、正式完了は保留。
 
 ### Q-B05 first implementation (2026-12-06)
-Web v323 game.js 2214–2262: phaseTime/duration−1; human casual/standard/pro .22/.185/.16 × .93 = .2046/.17205/.1488; CPU .24/.21/.18 (ordinary fallback). Native prior ordinary swing z window +1.05 to +2.0 m / −1.05 m and fixed .17205 output window. Normal match now passes difficulty to progress-window swing, uses actual pitch target and signed progress for output/feedback, updates timing cue. Slow speed remains clock scaling, not widened window. CPU scheduling, dynamic CPU skill/form modifiers, exact aim ellipse (Q-B03), practice legacy and bunt remain separate pending. Imported fixture advances clock to plate rather than teleport only. Boundary tests cover all difficulties, CPU/human, early/late and release distances. CI pending; real-device acceptance not claimed. Q-B01–04 remain open; stage6 frozen.
+Web v323 game.js 2214–2262: phaseTime/duration−1; human casual/standard/pro .22/.185/.16 × .93 = .2046/.17205/.1488; CPU .24/.21/.18 (ordinary fallback). Native prior ordinary swing z window +1.05 to +2.0 m / −1.05 m and fixed .17205 output window. Normal match now passes difficulty to progress-window swing, uses actual pitch target and signed progress for output/feedback, updates timing cue. Slow speed remains clock scaling, not widened window. CPU scheduling, dynamic CPU skill/form modifiers, exact aim ellipse (Q-B03), practice legacy and bunt remain separate pending. Imported fixture advances clock to plate rather than teleport only. Boundary tests cover all difficulties, CPU/human, early/late and release distances. Initial CI: engine #47656932877 failed on the stale live-pitch fixture; roster #47656932904 succeeded. Follow-up below. Real-device acceptance not claimed; stage6 frozen.
 
 ### Q-B03/Q-B04・Q-B05追補 (2026-12-06)
 
 先行7db56a8の [engine #47656932877](https://github.com/tacurry0/bbg/actions/runs/47656932877) はfailure、[roster #47656932904](https://github.com/tacurry0/bbg/actions/runs/47656932904) はsuccessと確認。失敗したengine_input_quickの時計未更新fixtureを実投球進行へ修正。通常打撃の照準範囲、能力別楕円判定、描画半径をWeb v323へ合わせた。スイングボタンは従来からpress発火であり、その仕様を維持してtouch/mouse/keyboard・キャンセル・二本指を実イベントで検証。Q-B05は表示リング/色と振動を進行度窓へ統一し、バントは従来窓へ戻した。
 
-ローカルGodot 4.7.2の軽量回帰・入力182チェック・既存Web数値比較は成功。CIのGodot 4.6、Web DOM 26スナップショットは今回push後に確認する。詳細・限界・実機未確認は [Q_BATTING_INPUT.md](docs/Q_BATTING_INPUT.md) に記録。Q-B01/Q-B02と端末タッチ距離・CPU動的補正は残る。工程6-05以降を再開しない。
+ローカルGodot 4.7.2に加え、実装 `4f51d59` の [engine #47657871826](https://github.com/tacurry0/bbg/actions/runs/47657871826) がsuccess。CIのGodot 4.6でも軽量回帰・入力182チェック・ルール6件・既存Web物理比較・Web DOM 26スナップショットが成功。[roster #47657871808](https://github.com/tacurry0/bbg/actions/runs/47657871808) もsuccess、登録球団実戦と旧保存保護を確認。詳細・限界・実機未確認は [Q_BATTING_INPUT.md](docs/Q_BATTING_INPUT.md) に記録。Q-B01/Q-B02と端末タッチ距離・CPU動的補正は残る。工程6-05以降を再開しない。

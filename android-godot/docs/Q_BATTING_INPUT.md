@@ -83,8 +83,10 @@ Webのテストは実 `bindFieldAim`、appのswingラッパー、ボタン/キ�
 - `batting_input_test.gd`: 実イベント・照準・表示・時計を182チェック。3難易度 × 45%/65%/100%、リリース距離14/16.7/19mを含む。
 - `ball_sim_test.gd`: 実v323のbatSize/attemptから得た数値参照8ケース、楕円境界72ケース、精密タイミング境界4ケースを追加。従来の進行度90ケースと練習モード検証を維持。
 - 既存Web/Native物理比較: 投球参照252、実投球252、打球出力36、捕球48、診断14件が成功。補助パッド診断は新範囲へ換算し、Web期待値 `(+.5,-.5)` を維持。
-- Web DOM入力: 26スナップショットを追加。ローカルは構文確認のみ（ブラウザ本体なし）。実行はGodot 4.6の軽量CI内のChromiumで確認する。
-- 今回コミットのGitHub軽量CI: push後に結果を追記する。APK生成・端末評価は未実施。
+- Web DOM入力: 26スナップショットを追加。ローカルは構文確認のみ（ブラウザ本体なし）、GitHub軽量CI内のChromiumで実行成功。ボタンdownのdelta=-.06、フィールドupの最終照準、二本指のattempt一回性をログで確認。
+- 実装コミット: [`4f51d59ea0a208cf9316f8f32a1eb3e8e9f97506`](https://github.com/tacurry0/bbg/commit/4f51d59ea0a208cf9316f8f32a1eb3e8e9f97506)。ローカル検証ツリーとGitHubに作成したツリーのSHAが一致することを確認して反映。
+- GitHub [engine #47657871826](https://github.com/tacurry0/bbg/actions/runs/47657871826): **success**。Godot 4.6で軽量7スクリプト、ルール比較6件、上記物理比較、Web DOM入力26件が成功。入力テストは182チェック。
+- GitHub [roster #47657871808](https://github.com/tacurry0/bbg/actions/runs/47657871808): **success**。台帳・登録球団・生成素材・通常/派生実戦・既存保存保護を含む全ステップ成功。APK生成・端末評価は未実施。
 
 ## 残す課題・対象外
 
