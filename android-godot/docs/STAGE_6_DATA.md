@@ -162,3 +162,6 @@ The push aa11005 had no workflow runs: android-engine-quick path filters omitted
 
 ## 6-04 special park extraction
 #47635299366 generation and separation succeeded; native step cancelled, not a pass. Export all eight pinned character venue presets with source spec, 97 fair fence radius/height samples, 361 full-boundary samples, source outline and decal placement. Validate positive finite samples and home references. Copy actual source art into separate hash-named park_art directory with path checks and SHA-256, write special_park_staging.json. Native rendering/physics conversion and package inclusion remain pending; existing catalog/save untouched. CI pending.
+
+## 6-04 native special park staging reader
+#47637122085 generation/separation succeeded; native step in progress. Add standalone Godot loader with fixed preset IDs, pinned source, finite positive radius/height samples, closed boundary, outline and hash-named asset validation. Provide native angle interpolation and mirrored outline adapter, explicitly sampled approximation rather than analytical parity. Test every sample of eight parks, hash actual copied art, reject corrupted data. Live stadium mesh, collisions and match selection remain unchanged. CI pending.
