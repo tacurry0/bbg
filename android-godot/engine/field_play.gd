@@ -23,7 +23,6 @@ var runner_speed: float = RUN_SPEED
 var defender_speeds: Array[float] = [6.75705,6.75705,6.75705,6.75705,6.75705,6.88335,6.88335,6.88335,6.75705]
 var defender_arms: Array[float] = [29.8,29.8,29.8,29.8,29.8,29.8,29.8,29.8,29.8]
 var defender_skill: Array[float] = [65,65,65,65,65,65,65,65,65]
-var source_catch_ratings: Array[float] = [65,65,65,65,65,65,65,65,65]
 var throwing_error_actor := -1
 var recovery_active := false
 var recovery_count := 0
@@ -246,7 +245,6 @@ func configure(runner: float, profiles: Array[Dictionary]) -> void:
 		source_arm_ratings[i] = float(profile.get("arm",65))
 		defender_arms[i] = source_fielder_arm(source_arm_ratings[i])
 		defender_conditions[i] = clampf(float(profile.get("gameCondition",profile.get("condition",0))),-2.0,2.0)
-		source_catch_ratings[i] = clampf(float(profile.get("catch",profile.get("catching",defender_skill[i])))+defender_conditions[i]*2.0,20.0,99.0)
 		defender_reach[i] = 0.79+defender_skill[i]*0.008
 
 func configure_tactics(shift: int, bases: Array[int], speeds: Array[float], manual: bool, choice: int, outs: int = 2, tag: int = 0) -> void:
@@ -907,7 +905,7 @@ func try_robbery(ball: BallSim) -> bool:
 	return false
 
 func catch_reach(index: int) -> float:
-	return 0.58+(source_catch_ratings[index] if source_live_rules else defender_skill[index])*0.006
+	return 0.58+defender_skill[index]*0.006
 
 func chase_speed(index: int,p: Vector3) -> float:
 	var start := source_starts[index] if not source_starts.is_empty() else STARTS[index]
@@ -1502,7 +1500,7 @@ func move_source_runners(ball: BallSim,dt: float) -> void:
 				next = minf(next,maxf(previous,op-0.10))
 			elif delta<0.0 and op<previous-0.001:
 				next = maxf(next,minf(previous,op+0.10))
-		if possession and throw_duration<=0.0 and source_bag==command-1 and source_force_active(slot) and source_bag==slot and delta>0.0 and next>=float(command)-0.005 and on_bag(positions[holder].distance_to(Tactics.BASES[source_bag])):
+		if possession and holder>=0 and throw_duration<=0.0 and source_bag>=0 and source_bag==command-1 and source_force_active(slot) and source_bag==slot and delta>0.0 and next>=float(command)-0.005 and on_bag(positions[holder].distance_to(Tactics.BASES[source_bag])):
 			if slot==0:
 				runner_progress = minf(next,float(command)-0.005)
 			else:
