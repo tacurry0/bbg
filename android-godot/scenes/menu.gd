@@ -43,7 +43,7 @@ var roster_slot_buttons: Array[Button] = []
 var reaction_tween: Tween
 var notice_index := 0
 var notice_button: Button
-const NOTICES := ["v0.22.0  投打操作・タイミングガイド・試合速度","v0.21.1  設定画面・親指と照準のプレビュー","v0.21.0  UI工程の完了候補","v0.20.4  ホーム・対戦設定のデザイン仕上げ","v0.20.3  球場3D・守備配置・ロード画面","v0.20.2  ホーム動画・球場検索・打順交換","v0.20.1  試合HUD・ベンチ・結果画面を再構築","v0.20.0  ホーム・対戦設定を再構築","v0.19.0  グラフィック工程完了","打撃速度45%・65%・等速は画質設定から変更"]
+const NOTICES := ["試合品質集中改善中 / Web v323との操作・描画差を優先","v0.24.1  登録球団34・追加8球団（オリジナル6球団と合わせ48球団）","v0.22.0  投打操作・タイミングガイド・試合速度","v0.21.1  設定画面・親指と照準のプレビュー","v0.21.0  UI工程の完了候補","v0.20.4  ホーム・対戦設定のデザイン仕上げ","v0.20.3  球場3D・守備配置・ロード画面","v0.20.2  ホーム動画・球場検索・打順交換","v0.20.1  試合HUD・ベンチ・結果画面を再構築","v0.20.0  ホーム・対戦設定を再構築","v0.19.0  グラフィック工程完了","打撃速度45%・65%・等速は画質設定から変更"]
 const HERO = preload("res://assets/menu/motion-hero.webp")
 const MATCH_ART = preload("res://assets/menu/motion-match.webp")
 const SEASON_ART = preload("res://assets/menu/motion-season.webp")
@@ -255,7 +255,7 @@ func build_home() -> void:
 	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	title.offset_left = 20
 	title.offset_top = -34
-	var version := label("NIGHTBALL 2.0   /   v"+str(ProjectSettings.get_setting("application/config/version")),19)
+	var version := label("NIGHTBALL 2.0 / Android v"+str(ProjectSettings.get_setting("application/config/version")),19)
 	hero.add_child(version)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	version.offset_left = 20
@@ -572,7 +572,7 @@ func build_setup() -> void:
 		choice.select(int(GraphicsSettings.read()[key]))
 		choice.item_selected.connect(set_setup_graphics.bind(key,choice))
 	body.add_child(MenuUI.button("詳細設定・打撃速度",open_graphics_settings,24,true))
-	setup_status = MenuUI.line("試合ルールは現在のAndroid版を使用。",20)
+	setup_status = MenuUI.line("通常対戦 / Android v"+str(ProjectSettings.get_setting("application/config/version"))+" / Web v323を基準に品質改善中",20)
 	body.add_child(setup_status)
 	setup_page.add_footer("試合開始",new_match,true)
 
@@ -609,7 +609,7 @@ func open_team_picker(side: int) -> void:
 	var filter := OptionButton.new()
 	filter.name = "TeamLeagueFilter"
 	filter.custom_minimum_size.y = 72
-	filter.add_item("現在のAndroid版・6球団")
+	filter.add_item("オリジナル球団・6球団")
 	if not imported.is_empty():
 		for label in ["CPBL","NPB（ファーム含む）","KBO","APBC"]:
 			filter.add_item(label)
@@ -635,7 +635,7 @@ func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,s
 		grid.remove_child(child)
 		child.queue_free()
 	if index==0:
-		status.text = "現在プレイ可能な6球団"
+		status.text = "オリジナル6球団 / 従来セーブ対応"
 		var selected: int = away_club.selected if side==0 else home_club.selected
 		for i in range(Clubs.CLUBS.size()):
 			var club: Array = Clubs.CLUBS[i]
