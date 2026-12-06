@@ -144,3 +144,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 engine gate follow-up
 #47631317404 FAIL at ball_sim_test: SLOWBALL ends; form motion passed, later gates skipped. Fixed test used 240 ticks (2s), but Web slowball 90 km/h reference duration = 900*148/(124+(90-124)*1.22) ms = ~1.612s, and terminal u=1.24 is ~1.999s; actual spec speed can be lower than the raw row because Web spec uses velocity/movement inputs. Use the actual reference duration and terminal u plus two ticks, independently cap default-duration budget at 360 ticks, explicitly assert done and TAKE as well as plate accuracy. Do not change physics. Engine-only rerun required before closure.
+
+## 6-03 engine gate trigger repair
+The push aa11005 had no workflow runs: android-engine-quick path filters omitted ball_sim_test.gd. Add that test path and touch workflow with [engine-only] so the corrected slowball test and all existing parity gates execute. No gameplay or save change. Keep 6-03 open until the rerun passes.
