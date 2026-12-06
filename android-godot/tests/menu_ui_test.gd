@@ -89,7 +89,7 @@ func run() -> void:
 				check_footer(preview_page,context+" preview setup")
 				var opponent := preview_page.find_child("ImportedOpponent",true,false) as OptionButton
 				var innings := preview_page.find_child("ImportedInnings",true,false) as OptionButton
-				check(opponent!=null and opponent.item_count==33,"all other imported opponents")
+				check(opponent!=null and opponent.item_count==(41 if league_filter.item_count==7 else 33),"all other imported opponents")
 				check(innings!=null and innings.item_count==9,"preview innings options")
 				check(menu.away_club.selected==before,"preview leaves legacy draft")
 				var directory_link := preview_page.find_child("ImportedDirectoryLink",true,false) as Button

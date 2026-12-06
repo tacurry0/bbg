@@ -177,3 +177,6 @@ The push aa11005 had no workflow runs: android-engine-quick path filters omitted
 
 ## 6-04 derived persistence and UI integration
 Dedicated derived match/history filenames, separate identity derived from base+derived membership keys, restore range 47 guarded by registry and identity. Legacy and imported filenames and base identity retained. Menu adds derived resume, separate simulated totals, directory groups, and fixes UI regression expectation for seven filters. Export includes generated manifests/raw art; roster CI generates original mascot GLBs and copies logos/art before import. Actual APK production workflow not yet verified. CI pending.
+
+## 6-04 final regression fixes
+#47643623280 failed because exporter resolves Three.js from tools/node_modules but npm installed at repository root; install under tools and assert exporter file before launch. #47643623272 failed because opponent fixture expected 33 despite 42 imported teams; assert 41 when derived catalog exists and retain 33/legacy fallback. Extend actual imported scene regression with custom 40 vs 43, live contact, mascot and home-park checks, natural match completion, checkpoint/archive/totals/idempotence, menu resume and byte hashes of pre-existing non-derived JSON save files including backups. CI pending; APK inspection and official closure not claimed.

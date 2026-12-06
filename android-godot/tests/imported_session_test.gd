@@ -159,5 +159,112 @@ func run() -> void:
 			check(records_body!=null and records_body.get_child_count()>3,"records page populated")
 		check(not Clubs.preview_valid(12),"records viewer releases registry")
 	check(Save.load_match().snapshot()==before,"legacy unchanged after exit")
+	if returned!=null:
+		await exercise_derived(returned,imported,before)
 	print("NIGHTBALL imported session: ","FAIL" if failed else "PASS")
 	quit(1 if failed else 0)
+
+## Hash the pre-existing save files, including backup and history files.
+func protected_files() -> Dictionary:
+	var result := {}
+	var dir := DirAccess.open("user://")
+	for name in dir.get_files():
+		if not name.begins_with("nightball_derived_") and (name.ends_with(".json") or name.ends_with(".json.bak")):
+			result[name] = FileAccess.get_sha256("user://"+name)
+	return result
+
+func check_protected(before: Dictionary) -> void:
+	check(protected_files()==before,"existing save and history byte hashes unchanged")
+
+func exercise_derived(menu: Menu,base: Dictionary,legacy_before: Dictionary) -> void:
+	var staging := Catalog.load_derived(base)
+	check(not staging.is_empty(),"derived data available")
+	if staging.is_empty():
+		return
+	var protected := protected_files()
+	check(protected.has(ImportedSave.CURRENT) and protected.has(ImportedSave.HISTORY),"existing imported saves protected")
+	var base_identity := Catalog.identity_key(base)
+	check(menu.launch_imported_session(base,40,43,1),"launch special vs special")
+	for i in range(600):
+		await process_frame
+		if current_scene is Match:
+			break
+	var scene := current_scene as Match
+	if scene==null:
+		check(false,"derived actual scene")
+		return
+	scene.set_physics_process(false)
+	var game := scene.state
+	check(game.clubs==[40,43] and scene.derived_session,"special match selected")
+	check(game.imported_identity!=base_identity and Clubs.session_identity()==base_identity,"base identity unchanged")
+	check(is_instance_valid(scene.stadium.special_mesh),"special home mesh instantiated")
+	check(str(scene.sim.park_data.get("id",""))==str(Clubs.imported_club(43)["meta"]["park"]),"live special park physics")
+	check(scene.batter_model.mascot_kind==Clubs.mascot_for(40,scene.active_batter) and scene.batter_model.mascot_kind!="normal","away character model")
+	check(scene.pitcher.mascot_kind.begins_with("yosi-"),"home pitcher character")
+	scene.control_options["auto_pitch"] = false
+	scene.control_options["vibration"] = false
+	scene.rng.seed = 422
+	scene.start()
+	scene.release_pitch()
+	check(scene.sim.phase=="pitch","derived live pitch")
+	scene.sim.position = Vector3(0,1.02,0.1)
+	scene.attempt_swing(Vector2(0,1.02),false)
+	check(scene.active_play and scene.sim.phase=="hit","derived live contact")
+	for i in range(3000):
+		if not scene.active_play:
+			break
+		scene._physics_process(Sim.DT)
+	check(not scene.active_play and game.pitches==1,"derived live result")
+	check_protected(protected)
+	var restored := ImportedSave.load_current(true)
+	check(restored!=null and restored.clubs==game.clubs and restored.pitches==game.pitches,"derived checkpoint")
+	var half_changed := false
+	var homer := false
+	for i in range(40):
+		if game.finished:
+			break
+		if scene.half_wait:
+			scene.start()
+		var half_before := game.half
+		scene.field.reset()
+		scene.reset_field()
+		scene.sim.pitch_name = "FAST"
+		scene.sim.pitch_kmh = 145.0
+		scene.sim.crossed_plate = true
+		scene.sim.last_plate = Vector3(0,1.02,0)
+		scene.did_swing = true
+		scene.pitch_pending = true
+		var event := "HR" if game.half==1 and not homer and game.scores[1]<=game.scores[0] else "OUT"
+		homer = homer or event=="HR"
+		var count := game.pitches
+		scene.finish_pitch(event)
+		check(game.pitches==count+1,"derived pitch counted once")
+		half_changed = half_changed or game.half!=half_before
+		check_protected(protected)
+	check(half_changed and game.finished,"derived natural match completion")
+	check(game.pitch_log.size()==game.pitches,"derived complete pitch ledger")
+	check(scene.commit_session_state(),"derived final save")
+	check(ImportedSave.entries(true).size()==1,"derived archive once")
+	check(not ImportedSave.totals(40,false,true).is_empty(),"derived batting totals")
+	check(scene.commit_session_state() and ImportedSave.entries(true).size()==1,"derived archive idempotent")
+	check(ImportedSave.entries().size()==1,"old archive remains separate")
+	check_protected(protected)
+	check(Save.load_match().snapshot()==legacy_before,"legacy snapshot unchanged")
+	scene.exit_to_menu()
+	await process_frame
+	await process_frame
+	var returned := current_scene as Menu
+	check(returned!=null,"derived return menu")
+	if returned!=null:
+		returned.open_imported_records(true)
+		var page = returned.pages.back()
+		var selector := page.find_child("ImportedRecordsClub",true,false) as OptionButton
+		check(selector!=null and selector.item_count==42,"derived records selector")
+		returned.resume_imported(true)
+		for i in range(600):
+			await process_frame
+			if current_scene is Match:
+				break
+		var resumed := current_scene as Match
+		check(resumed!=null and resumed.derived_session and resumed.state.finished,"derived resume completed match")
+	check_protected(protected)
