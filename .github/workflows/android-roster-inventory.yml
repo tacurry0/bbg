@@ -5,6 +5,7 @@ on:
     paths:
       - 'android-godot/engine/custom_edit_store.gd'
       - 'android-godot/tests/custom_edit_test.gd'
+      - 'android-godot/tests/milestones/**'
       - 'android-godot/tools/inventory_web_rosters.mjs'
       - 'android-godot/tools/build_roster_catalog.mjs'
       - 'android-godot/engine/imported_roster_catalog.gd'

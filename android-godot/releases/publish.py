@@ -270,8 +270,17 @@ def main():
     ui = None if historical else successful_run(UI, sha, request.get("ui_run_id"), not backfill)
     validate_checks(build, parity, ui, stage1)
     # Q playability APKs additionally require the independent Web/engine comparison.
-    if "[q-playability]" in build["head_commit"]["message"]:
-        successful_run("android-engine-quick.yml", sha, None, not backfill)
+    engine = None
+    roster = None
+    if "[q-playability]" in build["head_commit"]["message"] or version_key(version) >= (0,25,0):
+        engine = successful_run("android-engine-quick.yml", sha, None, not backfill)
+    # From v0.25.0 require same-source legacy save and roster isolation regression.
+    if version_key(version) >= (0,25,0):
+        roster = successful_run("android-roster-inventory.yml", sha, None, not backfill)
+        inventory = next((j for j in jobs(roster) if j["name"] == "inventory"), None)
+        require(inventory and inventory["conclusion"] == "success", "Roster inventory missing")
+        steps = {s["name"]: s["conclusion"] for s in inventory["steps"]}
+        require(steps.get("Exercise imported match scene with isolated legacy save") == "success", "Legacy save isolation regression missing")
     artifact = artifact_for(build, request.get("artifact_id"))
     with tempfile.TemporaryDirectory() as directory:
         temp = Path(directory)
@@ -301,9 +310,11 @@ def main():
                          f"- Full regression / signed APK: {build['html_url']}\n"
                          f"- Core visual comparison: {parity['html_url']}\n"
                          + (f"- UI quick: {ui['html_url']}\n" if ui else "- UI quick: not yet introduced at this historical milestone.\n")
+                         + (f"- Engine quick / Web dynamic comparison: {engine['html_url']}\n" if engine else "")
+                         + (f"- Roster and legacy save regression: {roster['html_url']}\n" if roster else "")
                          + f"- Original Actions artifact: {build['html_url']}/artifacts/{artifact['id']}\n"
                          f"- ZIP SHA256: {digest}\n\n"
-                         "Extract the ZIP and install the APK. Debug-signed test build; device acceptance and upgrade compatibility are not implied by CI success.\n")
+                         "Extract the ZIP and install the APK. Debug-signed test build; device acceptance and upgrade compatibility are not implied by CI success. If Android rejects an in-place update, do not uninstall an existing installation containing saves merely to install this candidate.\n")
         release_url, latest = publish(tag, version, sha, archive, checksum, notes, temp, request.get("release_id"))
         print(f"Published: {release_url}", flush=True)
         update_ledger(version, tag, release_url, archive.name, digest, sha, build, parity, ui, latest)
