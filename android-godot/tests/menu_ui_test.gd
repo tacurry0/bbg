@@ -38,6 +38,10 @@ func run() -> void:
 	var menu: Menu = load("res://scenes/menu.tscn").instantiate()
 	root.add_child(menu)
 	await settle()
+	check(menu.directory_stat_value("pa",440.0)=="440","integer source count format")
+	check(menu.directory_stat_value("avg",0.3)=="0.300","batting average format")
+	check(menu.directory_stat_value("era",2.5)=="2.50","ERA format")
+	check(menu.directory_stat_value("avg",null)=="不明","missing stat remains unknown")
 	for physical_size in [Vector2i(640,1136),Vector2i(780,1690),Vector2i(824,1800)]:
 		root.size = physical_size
 		await settle()

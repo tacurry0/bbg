@@ -132,3 +132,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 visual improvement candidate
 #47629078343 and #47629078340 PASS; artifact 15978802073 contains actual 10-pair capture. Improve directory club cards using source logos and existing team_card, light roster buttons, large colored overall rank, individual ability gauges, two-column sourced stat cards. Keep evidence labels, nulls, source URLs and existing navigation. Add UI assertions. No gameplay or save changes. New visual review and fixture seed remain open. CI pending.
+
+## 6-03 visual follow-up
+#47629441870 and #47629441884 PASS including all ten Web/native pairs, artifact 15979575379. Inspect actual batter detail: large overall rating and gauges present, but integer counts show .0, some source keys untranslated and cards lack strong borders. Add card outlines, source stat labels and key-specific number formatting (null remains unknown). No source values, gameplay or save changes. Fixture/career condition seed remains unconnected; do not claim completion. CI pending.

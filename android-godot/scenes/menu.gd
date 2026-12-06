@@ -794,8 +794,18 @@ func evidence_value(value: Variant) -> String:
 	if value==null:
 		return "不明"
 	if value is float:
-		return str(value)
+		return str(int(value)) if is_finite(value) and value==floorf(value) else str(value)
 	return str(value)
+
+func directory_stat_value(key: String,value: Variant) -> String:
+	if value==null:
+		return "不明"
+	if value is int or value is float:
+		if key in ["avg","obp","slg","ops"]:
+			return "%.3f" % float(value)
+		if key in ["era","whip"]:
+			return "%.2f" % float(value)
+	return evidence_value(value)
 
 func move_imported_player(entries: Array,index: int) -> void:
 	if index<0 or index>=entries.size():
@@ -808,6 +818,8 @@ func directory_card(parent: Container,tint: Color = Color("#edf3fa")) -> VBoxCon
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = tint
+	style.border_color = Color("#b6cddd")
+	style.set_border_width_all(2)
 	style.set_corner_radius_all(14)
 	style.content_margin_left = 16
 	style.content_margin_right = 16
@@ -919,10 +931,10 @@ func open_imported_player_detail(profile: Dictionary,pitching: bool,entries: Arr
 	page.body.add_child(stat_grid)
 	for key in stats:
 		if not stats[key] is Dictionary and not stats[key] is Array:
-			var stat_labels := {"pa":"打席","ab":"打数","h":"安打","hr":"本塁打","rbi":"打点","avg":"打率","slg":"長打率","obp":"出塁率","ops":"OPS","bb":"四球","so":"三振","sb":"盗塁","ip":"投球回","era":"防御率","k":"奪三振","wins":"勝利","losses":"敗戦","saves":"セーブ","games":"試合"}
+			var stat_labels := {"pa":"打席","ab":"打数","h":"安打","hr":"本塁打","rbi":"打点","avg":"打率","slg":"長打率","obp":"出塁率","ops":"OPS","bb":"四球","so":"三振","sb":"盗塁","ip":"投球回","era":"防御率","k":"奪三振","wins":"勝利","losses":"敗戦","saves":"セーブ","games":"試合","doubles":"二塁打","triples":"三塁打","runs":"得点","r":"得点","cs":"盗塁死","whip":"WHIP","hbp":"死球","er":"自責点","hits":"被安打","ha":"被安打","hr_allowed":"被本塁打"}
 			var stat_card := directory_card(stat_grid)
 			stat_card.add_child(MenuUI.line(str(stat_labels.get(key,key)),19))
-			stat_card.add_child(MenuUI.line(evidence_value(stats[key]),27))
+			stat_card.add_child(MenuUI.line(directory_stat_value(str(key),stats[key]),27))
 	page.body.add_child(MenuUI.line("出典: "+evidence_value(ev.get("source") if not str(ev.get("source","")).is_empty() else null),17))
 	var split_heading := MenuUI.line("左右別実測成績",25)
 	split_heading.name = "ImportedObservedSplits"
@@ -935,7 +947,7 @@ func open_imported_player_detail(profile: Dictionary,pitching: bool,entries: Arr
 			page.body.add_child(MenuUI.line("実測データなし（ゲーム補正は推定）",20))
 			continue
 		for key in ["pa","ab","avg","slg","obp","ops"]:
-			page.body.add_child(MenuUI.line(key+"  "+evidence_value(split.get(key)),20))
+			page.body.add_child(MenuUI.line(str({"pa":"打席","ab":"打数","avg":"打率","slg":"長打率","obp":"出塁率","ops":"OPS"}.get(key,key))+"  "+directory_stat_value(key,split.get(key)),20))
 		page.body.add_child(MenuUI.line("出典: "+evidence_value(split.get("source")),17))
 	push_page(page)
 
