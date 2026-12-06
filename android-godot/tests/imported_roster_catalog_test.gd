@@ -96,6 +96,26 @@ func _initialize() -> void:
 	check(number_key(null).is_empty(),"reject missing number")
 	var catalog := Catalog.load_catalog()
 	check(not catalog.is_empty(),"catalog load")
+	var base_identity := Catalog.identity_key(catalog)
+	var staging := Catalog.load_derived(catalog)
+	check(not staging.is_empty(),"derived staging load")
+	if not staging.is_empty():
+		for engine_id in range(40,48):
+			var derived_club := Catalog.derived_at(staging,engine_id)
+			check(derived_club.get("id")==Catalog.DERIVED_IDS[engine_id-40],"derived engine identity")
+			check(Catalog.starting_indices(derived_club).size()==9 and Catalog.starting_indices(derived_club,true).size()==3,"derived starting order")
+			check(not Catalog.engine_players(derived_club).is_empty() and not Catalog.engine_players(derived_club,true).is_empty(),"derived engine profile")
+		var tampered := staging.duplicate(true)
+		tampered["clubs"][0]["slot"] = 0
+		check(Catalog.validate_derived(catalog,tampered).is_empty(),"derived slot collision rejected")
+		tampered = staging.duplicate(true)
+		tampered["clubs"][0]["roles"]["b"][0]["membership_key"] = "wrong"
+		check(Catalog.validate_derived(catalog,tampered).is_empty(),"derived membership tampering rejected")
+		tampered = staging.duplicate(true)
+		tampered["web_commit"] = "wrong"
+		check(Catalog.validate_derived(catalog,tampered).is_empty(),"derived source mismatch rejected")
+	check(Catalog.derived_at(staging,39).is_empty() and Catalog.derived_at(staging,48).is_empty(),"derived bounds")
+	check(Catalog.identity_key(catalog)==base_identity and catalog["clubs"].size()==34,"base fingerprint unchanged")
 	check(Catalog.clubs_for(catalog,"").size()==34,"all clubs")
 	var counts := {"cpbl":6,"npb":14,"kbo":10,"apbc":4}
 	var total := 0

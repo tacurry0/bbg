@@ -17,6 +17,67 @@ static func load_catalog(path: String = PATH) -> Dictionary:
 		seen[club["id"]] = true
 	return parsed
 
+const DERIVED_PATH := "res://assets/generated/derived_roster_staging.json"
+const DERIVED_IDS := ["custom-team-mochinyami","custom-team-miichan","custom-team-momonga","custom-team-yosistamp","dream-cpbl","dream-npb","dream-kbo","dream-custom"]
+
+## Read-only staging reader. Never append to the active catalog: its identity
+## fingerprint is used by existing imported saves.
+static func load_derived(base: Dictionary,path: String = DERIVED_PATH) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return validate_derived(base,parsed)
+
+static func validate_derived(base: Dictionary,raw: Variant) -> Dictionary:
+	if not raw is Dictionary or raw.get("schema")!=1 or raw.get("status")!="staging-only" or raw.get("web_commit")!=base.get("web_commit") or base.get("clubs",[]).size()!=34 or raw.get("base_clubs")!=34 or raw.get("base_memberships")!=1725:
+		return {}
+	var clubs: Variant = raw.get("clubs")
+	if not clubs is Array or clubs.size()!=DERIVED_IDS.size():
+		return {}
+	var seen := {}
+	var counts := [0,0]
+	for i in range(clubs.size()):
+		var club: Variant = clubs[i]
+		if not club is Dictionary or club.get("id")!=DERIVED_IDS[i] or club.get("slot")!=34+i or club.get("engine_id")!=40+i or club.get("league")!=("custom" if i<4 else "dream"):
+			return {}
+		var meta: Variant = club.get("meta")
+		var roles: Variant = club.get("roles")
+		if not meta is Dictionary or meta.get("id")!=club["id"] or not roles is Dictionary or roles.size()!=4:
+			return {}
+		var active_ids := {"b":{},"p":{}}
+		for role in ["b","p","rb","rp"]:
+			var rows: Variant = roles.get(role)
+			if not rows is Array:
+				return {}
+			for row in rows:
+				if not row is Dictionary or row.get("role")!=role or not row.get("source_id") is String or str(row["source_id"]).is_empty() or not row.get("raw") is Dictionary:
+					return {}
+				var key := str(club["id"])+"/"+role+"/"+str(row["source_id"])
+				if row.get("membership_key")!=key or seen.has(key) or row["raw"].get("id")!=row["source_id"]:
+					return {}
+				seen[key] = true
+				counts[0 if i<4 else 1]+=1
+				if role in active_ids:
+					active_ids[role][row["source_id"]] = true
+		var order: Variant = meta.get("startingOrder")
+		if not order is Array or order.size()!=9 or not active_ids["p"].has(meta.get("startingPitcherId")):
+			return {}
+		var starters := {}
+		for id in order:
+			if not active_ids["b"].has(id) or starters.has(id):
+				return {}
+			starters[id] = true
+	if counts!=[226,136]:
+		return {}
+	return raw
+
+static func derived_at(staging: Dictionary,engine_id: int) -> Dictionary:
+	var clubs: Array = staging.get("clubs",[])
+	var index := engine_id-40
+	if index<0 or index>=clubs.size():
+		return {}
+	return clubs[index]
+
 static func club_by_id(catalog: Dictionary,id: String) -> Dictionary:
 	for club in catalog.get("clubs",[]):
 		if club["id"]==id:

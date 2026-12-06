@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p android-godot/assets/generated /tmp/godot
-          cp /tmp/nightball-roster/roster_catalog.json android-godot/assets/generated/
+          cp /tmp/nightball-roster/roster_catalog.json /tmp/nightball-roster/derived_roster_staging.json android-godot/assets/generated/
           curl --fail --location --retry 3 --output /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.6-stable/Godot_v4.6-stable_linux.x86_64.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
           /tmp/godot/Godot_v4.6-stable_linux.x86_64 --headless --path android-godot --script res://tests/imported_roster_catalog_test.gd 2>&1 | tee /tmp/nightball-roster/native-reader.log
