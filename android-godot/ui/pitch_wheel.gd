@@ -39,7 +39,7 @@ func set_repertoire(repertoire: Array[String],throws_left: bool = false) -> void
 	update_state(selected,interactive)
 
 func pick(index: int) -> void:
-	if not interactive or (not available.is_empty() and not ids[index] in available):
+	if index<0 or index>=ids.size() or not interactive or not keys[index].visible or keys[index].disabled:
 		return
 	chosen.emit(index)
 

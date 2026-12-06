@@ -87,3 +87,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 full repertoire candidate
 #47621687007 PASS. Enable 21 pinned Web pitch IDs in native catalog, BallSim registry and pitch log; retain legacy neutral six repertoire and CPU default selection. Imported CPU selection uses existing allowed repertoire guard. Pitch wheel retains six-slot display for legacy, switches to compact grid when imported repertoire has extra IDs. Extra spin vectors are placeholders for ancillary spin display; actual pitch trajectory uses WebPitch model. Practice remains legacy six visible buttons by default. Regression pending; audit other pitch validators and visual layout before completion.
+
+## 6-03 21-pitch integration follow-up
+#47623283250 roster, #47623283196 UI and #47623283243 visual parity PASS; dedicated engine quick skipped. Replace 15 temporary visual spin axes with deterministic game-derived directions from pinned Web bx/by and nominal RPM (not measured axes); preserve original six. Guard hidden/disabled pitch wheel picks. Add all-21 registry, handedness, speed, spin magnitude, single-pitch CPU repertoire and snapshot tests. CI pending. No claim of actual measured spin axis or device visual acceptance.

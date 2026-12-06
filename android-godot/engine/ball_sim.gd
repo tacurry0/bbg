@@ -13,6 +13,8 @@ const GRAVITY: float = 9.81
 const WALL_DISTANCE: float = 110.0
 const WALL_HEIGHT: float = 3.8
 const RELEASE := Vector3(0.0, 1.85, 16.7)
+## The original six visual spin axes are retained for compatibility.
+## Extra axes are game-derived from Web bend direction, not measured spin axes.
 const PITCHES := {
 	"FAST": {"kmh": 148.0, "spin": Vector3(2250.0, 80.0, 0.0)},
 	"SLIDER": {"kmh": 130.0, "spin": Vector3(650.0, 2100.0, 400.0)},
@@ -20,21 +22,21 @@ const PITCHES := {
 	"CURVE": {"kmh": 112.0, "spin": Vector3(-2100.0, 650.0, 0.0)},
 	"CHANGE": {"kmh": 121.0, "spin": Vector3(750.0, -650.0, 120.0)},
 	"CUTTER": {"kmh": 141.0, "spin": Vector3(1850.0, 1250.0, 120.0)},
-	"SINKER": {"kmh": 126.0, "spin": Vector3(2250.0, 80.0, 0.0)},
-	"SHOOT": {"kmh": 139.0, "spin": Vector3(2250.0, 80.0, 0.0)},
-	"SPLIT": {"kmh": 135.0, "spin": Vector3(2250.0, 80.0, 0.0)},
-	"VSLIDER": {"kmh": 125.0, "spin": Vector3(2250.0, 80.0, 0.0)},
-	"SLOWCURVE": {"kmh": 93.0, "spin": Vector3(2250.0, 80.0, 0.0)},
-	"KNUCKLE": {"kmh": 100.0, "spin": Vector3(2250.0, 80.0, 0.0)},
-	"TWOSEAM": {"kmh": 144.0, "spin": Vector3(2250.0, 80.0, 0.0)},
-	"SWEEPER": {"kmh": 128.0, "spin": Vector3(2250.0, 80.0, 0.0)},
-	"KNUCKLECURVE": {"kmh": 116.0, "spin": Vector3(2250.0, 80.0, 0.0)},
-	"SLURVE": {"kmh": 118.0, "spin": Vector3(2250.0, 80.0, 0.0)},
-	"POWERCURVE": {"kmh": 124.0, "spin": Vector3(2250.0, 80.0, 0.0)},
-	"SCREW": {"kmh": 121.0, "spin": Vector3(2250.0, 80.0, 0.0)},
-	"ONESEAM": {"kmh": 144.0, "spin": Vector3(2250.0, 80.0, 0.0)},
-	"PALM": {"kmh": 113.0, "spin": Vector3(2250.0, 80.0, 0.0)},
-	"SLOWBALL": {"kmh": 90.0, "spin": Vector3(2250.0, 80.0, 0.0)}
+	"SINKER": {"kmh": 126.0, "spin": Vector3(-1229.0731, -1382.7072, 0.0)},
+	"SHOOT": {"kmh": 139.0, "spin": Vector3(-549.4423, -1923.0479, 0.0)},
+	"SPLIT": {"kmh": 135.0, "spin": Vector3(-1199.6680, 28.2275, 0.0)},
+	"VSLIDER": {"kmh": 125.0, "spin": Vector3(-2351.7037, 479.0508, 0.0)},
+	"SLOWCURVE": {"kmh": 93.0, "spin": Vector3(-1799.6859, -981.6469, 0.0)},
+	"KNUCKLE": {"kmh": 100.0, "spin": Vector3(-229.4734, 193.2407, 0.0)},
+	"TWOSEAM": {"kmh": 144.0, "spin": Vector3(-844.9241, -1757.4422, 0.0)},
+	"SWEEPER": {"kmh": 128.0, "spin": Vector3(-339.4113, 2375.8788, 0.0)},
+	"KNUCKLECURVE": {"kmh": 116.0, "spin": Vector3(-2378.4161, -770.1538, 0.0)},
+	"SLURVE": {"kmh": 118.0, "spin": Vector3(-1866.0868, 1428.3627, 0.0)},
+	"POWERCURVE": {"kmh": 124.0, "spin": Vector3(-2307.8672, -822.3435, 0.0)},
+	"SCREW": {"kmh": 121.0, "spin": Vector3(-1193.8405, -1478.0882, 0.0)},
+	"ONESEAM": {"kmh": 144.0, "spin": Vector3(-1228.7020, -1449.2382, 0.0)},
+	"PALM": {"kmh": 113.0, "spin": Vector3(-1279.9313, -227.5433, 0.0)},
+	"SLOWBALL": {"kmh": 90.0, "spin": Vector3(-1250.0000, 0.0000, 0.0)}
 }
 var position := RELEASE
 var velocity := Vector3.ZERO
