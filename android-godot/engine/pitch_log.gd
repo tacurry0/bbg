@@ -20,7 +20,7 @@ static func number(value: Variant, low: float, high: float) -> bool:
 static func normalize(raw: Variant) -> Dictionary:
 	if not raw is Dictionary:
 		return {}
-	var int_limits := {"number":[1, 2147483647], "side":[0, 1], "batter":[0, 8], "pitcher":[0, 2], "inning":[1, 18], "balls":[0, 3], "strikes":[0, 2], "outs":[0, 2]}
+	var int_limits := {"number":[1, 2147483647], "side":[0, 1], "batter":[0, 8], "pitcher":[0, 255], "inning":[1, 18], "balls":[0, 3], "strikes":[0, 2], "outs":[0, 2]}
 	var float_limits := {"x":[-1000.0, 1000.0], "y":[-1000.0, 1000.0], "kmh":[0.0, 300.0], "exit":[0.0, 300.0], "angle":[-90.0, 90.0], "direction":[-180.0, 180.0], "distance":[0.0, 1000.0]}
 	var clean: Dictionary = {}
 	for key in int_limits:

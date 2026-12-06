@@ -83,6 +83,7 @@ var umpire_option: OptionButton
 var home_club: OptionButton
 var length: OptionButton
 var difficulty: OptionButton
+var gameplay_difficulty: OptionButton
 var confirm_page: MenuPage
 var existing
 var continuation: Button
@@ -523,10 +524,18 @@ func build_setup() -> void:
 	difficulty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	difficulty.fit_to_longest_item = false
 	for id in Intelligence.CPU_LEVEL_ORDER:
-		difficulty.add_item(Intelligence.DIFFICULTY[id],id)
+		difficulty.add_item("CPU："+Intelligence.DIFFICULTY[id],id)
 	difficulty.select(difficulty.get_item_index(existing.difficulty if existing!=null else 1))
 	difficulty.custom_minimum_size.y = 70
 	options.add_child(difficulty)
+	gameplay_difficulty = OptionButton.new()
+	gameplay_difficulty.name = "Setup_gameplay_difficulty"
+	gameplay_difficulty.fit_to_longest_item = false
+	gameplay_difficulty.custom_minimum_size.y = 64
+	for id in range(3):
+		gameplay_difficulty.add_item(["操作：カジュアル","操作：スタンダード","操作：プロ"][id],id)
+	gameplay_difficulty.select(existing.gameplay_tier() if existing!=null else 1)
+	body.add_child(gameplay_difficulty)
 	batting_side_option = OptionButton.new()
 	batting_side_option.add_item("先攻（YOU）",0)
 	batting_side_option.add_item("後攻（YOU）",1)
@@ -1309,11 +1318,17 @@ func begin_match() -> void:
 	var next := MatchState.new(selected,3)
 	next.match_id = MatchSave.new_id()
 	next.difficulty = difficulty.get_selected_id()
+	next.gameplay_difficulty = gameplay_difficulty.get_selected_id()
 	next.clubs = [away_club.selected,home_club.selected]
 	sync_roster_draft()
 	next.roster_mode = true
 	next.batting_order = draft_batting.duplicate(true)
-	next.pitching_order = draft_pitching.duplicate(true)
+	next.pitching_order = []
+	for side in range(2):
+		next.pitching_order.append(Rosters.expanded_pitching_staff(next.clubs[side],draft_pitching[side]))
+		if next.pitching_order[side].is_empty():
+			report_match_error("投手登録を確認してください。")
+			return
 	next.user_side = batting_side_option.get_selected_id()
 	next.tiebreak = tiebreak_option.button_pressed
 	next.umpire_profile = umpire_option.get_selected_id()
@@ -1704,7 +1719,7 @@ func open_roster() -> void:
 	selector.select(roster_side)
 	selector.custom_minimum_size.y = 72
 	body.add_child(selector)
-	body.add_child(MenuUI.line("打順ボタンを2つタップすると交換。選手名から変更、詳細から能力を確認。守備位置は自動割当。",21))
+	body.add_child(MenuUI.line("打順ボタンを2つタップすると交換。投手は先発と優先救援を選択。新規対戦では全登録投手が継投候補。",21))
 	roster_status = MenuUI.line("変更はその都度保存されます。",20)
 	body.add_child(roster_status)
 	var tabs := HBoxContainer.new()
@@ -1740,7 +1755,7 @@ func render_roster() -> void:
 	roster_content.add_child(heading)
 	for i in range(9):
 		add_roster_slot(club,i,false)
-	var pitchers := label("投手  /  14人から3人選択",25)
+	var pitchers := label("投手  /  先発・優先救援3枠",25)
 	pitchers.add_theme_color_override("font_color",Color("#176ca8"))
 	roster_content.add_child(pitchers)
 	for i in range(3):

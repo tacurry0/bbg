@@ -69,3 +69,22 @@ for(const row of cpuCases)for(let seed=1;seed<=32;seed++){
   console.log('CPU_PITCH_PARITY '+JSON.stringify({id:row.id+':'+seed,kind:plan.type.id,x:plan.target.x,y:plan.target.y}));
  }finally{Math.random=old;}
 }
+
+// Continuous ordinary match, same adjudicated outcomes, through the final out.
+Math.random=()=>.5;
+try {
+ const g=new NightGame('match','standard',()=>{},{userHome:false,innings:3,weather:'clear'});
+ g.half='top';g.inning=1;g.liveCutsEnabled=false;
+ let count=0;
+ const halves=[["BALL","BALL","BALL","BALL","HR","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE"],["STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE"],["STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE"],["HR","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE"],["STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE"],["STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE"]];
+ for(const events of halves)for(const event of events){
+  g.createPitch(NightGame.TYPES[0],{x:0,y:0});g.setPhase('windup');g.phaseTime=10000;g.update(1);assert(g.pitch.delivered);g.pitch.loosePitch=null;
+  if(event==='BALL')g.commitCalledPitch(false);else if(event==='STRIKE')g.strike(true);else{g.startField(40,35,0,false);g.finishBall('hr');}
+  count++;
+  let finished=false;
+  if(g.outs>=3){if(g.half==='bottom'&&g.inning===3){finished=true;}else g.changeHalf();}
+  if(!finished)g.prepare();
+  console.log('MATCH_SEQUENCE '+JSON.stringify({id:String(count),scores:[g.awayScore,g.homeScore],inning:g.inning,half:g.half==='bottom'?1:0,outs:g.outs,balls:g.balls,strikes:g.strikes,bases:g.bases.map(Boolean),finished}));
+ }
+ assert.equal(g.awayScore,2);assert.equal(g.homeScore,1);
+}finally{Math.random=old;}

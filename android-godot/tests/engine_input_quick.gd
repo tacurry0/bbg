@@ -85,7 +85,42 @@ func prepare_hit(scene: Match,speed: int) -> void:
 	check(scene.sim.phase=="pitch" and scene.sim.crossed_plate and is_equal_approx(scene.sim.pitch_progress(),1.0),"live fixture reaches plate")
 	scene.attempt_swing(scene.sim.pitch_target,false)
 
+func test_m06_staff_and_match() -> void:
+	var staff := State.new(3,3)
+	staff.roster_mode = true
+	staff.pitching_order[1] = Rosters.expanded_pitching_staff(staff.clubs[1],[2,0,1])
+	check(staff.pitcher_staff_size(1)==Rosters.players(staff.clubs[1],true).size(),"all registered arms in new match")
+	check(staff.pitching_order[1].slice(0,3)==[2,0,1],"preferred starter and relief order retained")
+	for slot in range(1,5):
+		check(staff.apply("SINGLE"),"expanded staff pitch")
+		check(staff.relieve(1,staff.pitcher_staff_size(1)-1),"select any unused arm")
+		check(staff.pitcher_slots[1]==slot,"used prefix advances once")
+		check(not staff.relieve(1,0),"used pitcher cannot return")
+		var restored := State.new()
+		check(restored.restore(staff.snapshot()) and restored.pitching_order==staff.pitching_order and restored.pitcher_slots==staff.pitcher_slots,"expanded staff save restore")
+	check(staff.apply("HR"),"inherited runners score after expanded bullpen")
+	var legacy := State.new()
+	legacy.difficulty = 4
+	var legacy_data := legacy.snapshot()
+	legacy_data.erase("gameplay_difficulty")
+	var copy := State.new()
+	check(copy.restore(legacy_data) and copy.gameplay_tier()==2 and copy.pitcher_staff_size(0)==3,"old save retains three arms and prior operation tier")
+	for cpu in range(6):
+		for gameplay in range(3):
+			copy.difficulty = cpu
+			copy.gameplay_difficulty = gameplay
+			var restored := State.new()
+			check(restored.restore(copy.snapshot()) and restored.difficulty==cpu and restored.gameplay_tier()==gameplay,"independent CPU and operation tiers")
+	var game := State.new(3,3)
+	var halves: Array = [["BALL","BALL","BALL","BALL","HR","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE"],["STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE"],["STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE"],["HR","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE"],["STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE"],["STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE","STRIKE"]]
+	for events in halves:
+		for event in events:
+			check(game.apply(event),"continuous adjudicated match pitch")
+			print("MATCH_SEQUENCE "+JSON.stringify({"id":str(game.pitches),"scores":game.scores,"inning":game.inning,"half":game.half,"outs":game.outs,"balls":game.balls,"strikes":game.strikes,"bases":game.bases.map(func(slot): return slot>=0),"finished":game.finished}))
+	check(game.finished and game.scores==[2,1],"continuous match final score")
+
 func run() -> void:
+	test_m06_staff_and_match()
 	test_web_cpu_pitch()
 	Graphics.override_options = {"park":0,"quality":0,"fps":60,"batting_speed":0}
 	var defaults := Controls.read()

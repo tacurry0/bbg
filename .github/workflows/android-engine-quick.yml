@@ -103,6 +103,14 @@ jobs:
               for axis in ('x','y'):
                   assert abs(w[k][axis]-n[k][axis])<0.00001,(k,axis,w[k],n[k])
           print('WEB_CPU_PITCH_PLAN_PARITY PASS',len(w))
+          def match_sequence(p):
+              rows=[json.loads(x.split('MATCH_SEQUENCE ',1)[1]) for x in open(p) if x.startswith('MATCH_SEQUENCE ')]
+              assert len(rows)==60,(p,len(rows))
+              return rows
+          a,b=match_sequence('/tmp/web-parity.log'),match_sequence('/tmp/engine_input_quick.log')
+          for web,native in zip(a,b):
+              assert web==native,(web,native)
+          print('WEB_MATCH_SEQUENCE_PARITY PASS',len(a))
           PY
       - name: Physics comparison diagnostic
         shell: bash

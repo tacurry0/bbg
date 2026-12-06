@@ -329,6 +329,7 @@ func build_ui() -> void:
 	hud_root.add_child(clubhouse)
 	clubhouse.closed.connect(func(): refresh())
 	clubhouse.substitution_requested.connect(commit_substitution)
+	clubhouse.pitcher_requested.connect(commit_pitcher_change)
 	clubhouse.home_requested.connect(exit_to_menu)
 	clubhouse.tactical_requested.connect(apply_bench_tactic)
 	block_controls.append(clubhouse)
@@ -1038,7 +1039,7 @@ func web_cpu_relief(side: int) -> void:
 	if state.difficulty==4:
 		manager["hook"] = float(manager["hook"])*0.88
 	var has_closer := false
-	for candidate in range(slot+1,3):
+	for candidate in state.relief_candidates(side):
 		if str(state.pitcher_profile(side,candidate).get("role","SP"))=="CP":
 			has_closer = true
 	var record := state.player_stats(side,state.pitcher_id(side,slot),true)
@@ -1052,18 +1053,14 @@ func web_cpu_relief(side: int) -> void:
 	# Preserve the existing three registered pitcher slots and all used IDs.
 	var best_slot := slot+1
 	var best_rank := -INF
-	for candidate in range(slot+1,3):
+	for candidate in state.relief_candidates(side):
 		var profile := state.pitcher_profile(side,candidate)
 		var role := str(profile.get("role","SP"))
 		var rank := float(profile.get("movement",65))+float(profile.get("control",65))+(45.0 if role==str(decision["prefer"]) else 0.0)-(65.0 if bool(decision["protect_closer"]) and role=="CP" else 0.0)-(25.0 if role=="SP" else 0.0)
 		if rank>best_rank:
 			best_rank = rank
 			best_slot = candidate
-	if state.roster_mode and best_slot!=slot+1:
-		var previous: int = state.pitching_order[side][slot+1]
-		state.pitching_order[side][slot+1] = state.pitching_order[side][best_slot]
-		state.pitching_order[side][best_slot] = previous
-	state.relieve(side)
+	state.relieve(side,best_slot)
 
 func web_cpu_wants_ibb() -> bool:
 	if state.balls!=0 or state.strikes!=0 or state.outs>=3 or not (batting() or auto_defense):
@@ -1096,7 +1093,7 @@ func release_pitch() -> void:
 		target = batter_aim + Vector2(rng.randfn(0, spread), rng.randfn(0, spread))
 	if not pitch_type in current_repertoire:
 		pitch_type = current_repertoire[0]
-	var base_ms := Intelligence.web_gameplay_base_ms(state.difficulty)
+	var base_ms: float = [1150.0,900.0,760.0][state.gameplay_tier()]
 	if not batting():
 		var cost := float(Intelligence.WEB_PITCH_COSTS.get(pitch_type.to_lower(),1.65))
 		tired = clampf(tired+cost*0.90/maxf(1.0,float(active_pitcher.get("stamina",65))),0.0,1.0)
@@ -1142,7 +1139,7 @@ func attempt_swing(target: Vector2, strong: bool, force_bunt: bool = false) -> v
 		target,strong,Rosters.contact_scale(effective),Rosters.power_scale(effective),timing_limit,
 		str(active_batter["hand"])=="L",float(effective.get("power",65)),not batting(),0.0,0.0,
 		effective.has("membership_key") and str(effective.get("trait",""))=="長距離砲",
-		Rosters.clutch_contact(effective,risp),Intelligence.legacy_tier(state.difficulty),float(effective.get("contact",65)),clutch_cursor,cpu_skill,career_form)
+		Rosters.clutch_contact(effective,risp),state.gameplay_tier(),float(effective.get("contact",65)),clutch_cursor,cpu_skill,career_form)
 	if batting():
 		swing_feedback(hit)
 	if hit:
@@ -1853,21 +1850,28 @@ func refresh_relief() -> void:
 	if not is_instance_valid(relief_button):
 		return
 	relief_button.visible = not batting() and not state.finished
-	relief_button.disabled = paused_play or half_wait or auto_defense or batting() or replay.active or pending or pitch_pending or active_play or not state.can_relieve(user_side)
-	relief_button.text = "継投%d" % (2 - state.pitcher_slots[user_side])
+	relief_button.disabled = not tactics_idle() or auto_defense or batting() or not state.can_relieve(user_side)
+	relief_button.text = "継投%d" % (state.pitcher_staff_size(user_side)-1-state.pitcher_slots[user_side])
 
 func change_pitcher() -> void:
-	if paused_play or half_wait or auto_defense or batting() or replay.active or detail_open() or pending or pitch_pending or active_play:
+	if not tactics_idle() or auto_defense or batting() or not state.can_relieve(user_side):
 		return
-	var previous_slot := state.pitcher_slots[user_side]
-	var previous_count := state.pitcher_pitches[user_side]
-	if not state.relieve(user_side):
+	cancel_inputs()
+	idle_clock = 0.0
+	clubhouse.present_pitchers(state,user_side)
+
+func commit_pitcher_change(slot: int) -> void:
+	if not clubhouse.visible or clubhouse.mode!="PITCHERS" or paused_play or half_wait or auto_defense or batting() or replay.active or pending or pitch_pending or active_play or result_wait_left>0.0:
+		return
+	var before := state.snapshot()
+	if not state.relieve(user_side,slot):
+		clubhouse.present_pitchers(state,user_side,"現在の状況では交代できません。")
 		return
 	if not commit_session_state():
-		state.pitcher_slots[user_side] = previous_slot
-		state.pitcher_pitches[user_side] = previous_count
-		status.text = "継投を保存できませんでした"
+		state.restore(before)
+		clubhouse.present_pitchers(state,user_side,"保存に失敗しました。交代を取り消しました。")
 		return
+	clubhouse.hide()
 	reset_field()
 	status.text = "投手交代  /  %s" % state.pitcher_profile(user_side,state.pitcher_slots[user_side])["name"]
 	refresh()
@@ -2281,7 +2285,7 @@ func exit_to_menu() -> void:
 		get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 func human_timing_window() -> float:
-	return BallSim.web_timing_window(Intelligence.legacy_tier(state.difficulty),false,NAN,str(active_batter.get("careerForm","")))
+	return BallSim.web_timing_window(state.gameplay_tier(),false,NAN,str(active_batter.get("careerForm","")))
 
 func timing_cue_in_window() -> bool:
 	# The Web bunt has no narrow swing window; do not present a false cue.

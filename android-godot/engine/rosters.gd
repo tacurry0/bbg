@@ -38,6 +38,27 @@ static func valid_order(order: Variant,club: int,pitching: bool = false) -> bool
 		seen[int(id)] = true
 	return true
 
+# The lineup editor still stores the three preferred pitchers. The actual
+# match staff may contain every registered pitcher, with a stable used prefix.
+static func valid_pitching_staff(order: Variant,club: int) -> bool:
+	if not order is Array or order.size()<3 or order.size()>mini(256,players(club,true).size()):
+		return false
+	var seen := {}
+	for id in order:
+		if not (id is int or id is float) or not is_finite(float(id)) or float(id)!=floorf(float(id)) or int(id)<0 or int(id)>=players(club,true).size() or seen.has(int(id)):
+			return false
+		seen[int(id)] = true
+	return true
+
+static func expanded_pitching_staff(club: int,preferred: Array) -> Array:
+	if not valid_pitching_staff(preferred,club):
+		return []
+	var staff := preferred.duplicate()
+	for id in range(mini(256,players(club,true).size())):
+		if not id in staff:
+			staff.append(id)
+	return staff
+
 # Preserve all existing roster IDs, indices and old pitch details; restore
 # source-supported repertoire entries omitted by the old six-pitch adapter.
 static func web_pitcher_profile(profile: Dictionary) -> Dictionary:

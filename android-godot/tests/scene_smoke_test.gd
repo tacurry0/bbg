@@ -357,6 +357,7 @@ func run() -> void:
 		else:
 			check(is_instance_valid(scene.length) and is_instance_valid(scene.difficulty), "menu ready")
 			check(scene.difficulty.item_count==6 and scene.difficulty.get_item_id(1)==5 and scene.difficulty.get_selected_id() in [0,1,2,3,4,5],"six CPU choices retain legacy save IDs")
+			check(is_instance_valid(scene.gameplay_difficulty) and scene.gameplay_difficulty.item_count==3,"independent Web operation difficulty selector")
 			check(scene.save_slot.item_count==3,"three independent exhibition slots")
 			check(is_instance_valid(scene.home_scroll) and scene.hero_art.texture != null,"scrollable native home with original key art")
 			scene.sync_roster_draft()

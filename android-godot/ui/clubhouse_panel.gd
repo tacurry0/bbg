@@ -17,6 +17,7 @@ var result_user_side: int = 0
 var result_home_button: Button
 signal tactical_requested(action: String)
 signal substitution_requested(slot: int,id: int,kind: String)
+signal pitcher_requested(slot: int)
 signal home_requested
 
 func clear_body() -> void:
@@ -48,6 +49,31 @@ func present_bench(state: State,user_side: int,options: Dictionary = {}) -> void
 	render_bench()
 	show()
 	reset_scroll()
+
+func present_pitchers(state: State,user_side: int,message: String = "") -> void:
+	match_state = state
+	side = user_side
+	mode = "PITCHERS"
+	header_title.text = "投手交代"
+	close_button.text = "試合に戻る"
+	if is_instance_valid(result_home_button):
+		result_home_button.hide()
+	clear_body()
+	body.add_child(line(message if not message.is_empty() else "未登板の投手を選ぶと交代します。交代済み投手は再登板できません。",22))
+	var current := state.pitcher_profile(side,state.pitcher_slots[side])
+	body.add_child(line("登板中  "+str(current["name"]),25,Style.YELLOW))
+	for slot in state.relief_candidates(side):
+		var profile := state.pitcher_profile(side,slot)
+		var card := add_section("")
+		var b := action("#%d  %s  %sへ交代" % [int(profile["no"]),profile["name"],profile.get("role","")],request_pitcher.bind(slot))
+		b.name = "ReliefChoice_"+str(slot)
+		card.add_child(b)
+		card.add_child(line(Rosters.summary(profile,true),20,Style.LIGHT))
+	show()
+	reset_scroll()
+
+func request_pitcher(slot: int) -> void:
+	pitcher_requested.emit(slot)
 
 func tabs(labels: Array,selected: int,callback: Callable) -> void:
 	var row := HBoxContainer.new()
@@ -106,8 +132,8 @@ func render_bench(message: String = "") -> void:
 		var card := add_section("")
 		card.add_child(line("#%d %s  %s" % [profile["no"],profile["name"],profile.get("pos","")],23))
 		card.add_child(line("ミ%d  パ%d  走%d" % [profile["contact"],profile["power"],profile["run"]],20,Style.LIGHT))
-	body.add_child(line("投手陣（登録した3枠）",24,Style.YELLOW))
-	for i in range(3):
+	body.add_child(line("投手陣（登録%d人）" % match_state.pitcher_staff_size(side),24,Style.YELLOW))
+	for i in range(match_state.pitcher_staff_size(side)):
 		var profile := match_state.pitcher_profile(side,i)
 		var availability := "登板済み" if i<match_state.pitcher_slots[side] else ("登板中" if i==match_state.pitcher_slots[side] else "待機")
 		body.add_child(line("#%d %s  %s" % [profile["no"],profile["name"],availability],22))

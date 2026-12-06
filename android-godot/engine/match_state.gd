@@ -51,8 +51,11 @@ var roster_mode: bool = false
 var batting_order: Array = [[0,1,2,3,4,5,6,7,8],[0,1,2,3,4,5,6,7,8]]
 var pitching_order: Array = [[0,1,2],[0,1,2]]
 var clubs: Array[int] = [1,0]
+# CPU level retains the six stable native IDs. -1 means a legacy linked
+# operation setting; new exhibition games persist an explicit Web tier.
 var difficulty: int = 1
-# Indexed by defending team: 0 = player, 1 = CPU. Three pitchers per side.
+var gameplay_difficulty: int = -1
+# Indexed by defending team. The used prefix of each pitching staff is immutable.
 var pitcher_slots: Array[int] = [0, 0]
 var pitcher_pitches: Array[int] = [0, 0]
 var pitch_log: Array[Dictionary] = []
@@ -495,14 +498,40 @@ func next_half() -> void:
 		assign_runner_responsibility(bases[1],false,true)
 	ensure_line()
 
-func can_relieve(side: int) -> bool:
-	return side in [0, 1] and not finished and half != side and balls == 0 and strikes == 0 and pitcher_slots[side] < 2 and pitcher_pitches[side] > 0
+func gameplay_tier() -> int:
+	return gameplay_difficulty if gameplay_difficulty>=0 else (1 if difficulty==5 else clampi(difficulty,0,2))
 
-func relieve(side: int) -> bool:
+func pitcher_staff_size(side: int) -> int:
+	return pitching_order[side].size() if roster_mode else 3
+
+func can_relieve(side: int) -> bool:
+	return side in [0, 1] and not finished and half != side and balls == 0 and strikes == 0 and pitcher_slots[side] < pitcher_staff_size(side)-1 and pitcher_pitches[side] > 0
+
+func relief_candidates(side: int) -> Array[int]:
+	var available: Array[int] = []
+	if not can_relieve(side):
+		return available
+	var first := pitcher_slots[side]+1
+	for slot in range(first,pitcher_staff_size(side) if roster_mode else first+1):
+		available.append(slot)
+	return available
+
+func relieve(side: int,selected_slot: int = -1) -> bool:
 	if not can_relieve(side):
 		return false
+	var next := pitcher_slots[side]+1
+	if selected_slot==-1:
+		selected_slot = next
+	if not selected_slot in relief_candidates(side):
+		return false
 	prepare_runner_responsibility()
-	pitcher_slots[side] += 1
+	# Move only an unused pitcher; historic slots, identities and earned-run
+	# responsibility are unchanged. The used prefix cannot re-enter.
+	if roster_mode and selected_slot!=next:
+		var previous: int = pitching_order[side][next]
+		pitching_order[side][next] = pitching_order[side][selected_slot]
+		pitching_order[side][selected_slot] = previous
+	pitcher_slots[side] = next
 	relief_virtual_offsets[str(current_responsible_pitcher())] = error_outs
 	pitcher_pitches[side] = 0
 	return true
@@ -1145,7 +1174,7 @@ func snapshot() -> Dictionary:
 		"lineup": lineup.duplicate(), "hits": hits.duplicate(), "errors": errors.duplicate(),
 		"line_score": line_score.duplicate(true), "finished": finished,
 		"pitches": pitches, "last_event": last_event,
-		"clubs": clubs.duplicate(), "roster_mode":roster_mode, "batting_order":batting_order.duplicate(true), "pitching_order":pitching_order.duplicate(true), "difficulty": difficulty, "pitcher_slots": pitcher_slots.duplicate(),
+		"clubs": clubs.duplicate(), "roster_mode":roster_mode, "batting_order":batting_order.duplicate(true), "pitching_order":pitching_order.duplicate(true), "difficulty": difficulty, "gameplay_difficulty": gameplay_difficulty, "pitcher_slots": pitcher_slots.duplicate(),
 		"pitcher_pitches": pitcher_pitches.duplicate(), "pitch_log": pitch_log.duplicate(true), "defense_book":defense_book.duplicate(true),
 		"steals":steals.duplicate(), "caught_stealing":caught_stealing.duplicate(), "pickoff_at_pitch":pickoff_at_pitch,
 		"retired":retired.duplicate(true), "batting_book":batting_book.duplicate(true), "pitching_book":pitching_book.duplicate(true), "stats_from_pitch":stats_from_pitch,
@@ -1276,12 +1305,15 @@ func restore(data: Dictionary) -> bool:
 	var level: Variant = data.get("difficulty", 1)
 	if not PitchLog.whole(level, 0, 5):
 		return false
+	var gameplay: Variant = data.get("gameplay_difficulty",-1)
+	if not PitchLog.whole(gameplay,-1,2):
+		return false
 	var slots: Variant = data.get("pitcher_slots", [0, 0])
 	var counts: Variant = data.get("pitcher_pitches", [0, 0])
 	if not slots is Array or not counts is Array or slots.size() != 2 or counts.size() != 2:
 		return false
 	for side in range(2):
-		if not PitchLog.whole(slots[side], 0, 2) or not PitchLog.whole(counts[side], 0, int(data["pitches"])):
+		if not PitchLog.whole(slots[side], 0, 255) or not PitchLog.whole(counts[side], 0, int(data["pitches"])):
 			return false
 	if int(counts[0]) + int(counts[1]) > int(data["pitches"]):
 		return false
@@ -1320,7 +1352,12 @@ func restore(data: Dictionary) -> bool:
 	if not saved_batting is Array or not saved_pitching is Array or saved_batting.size()!=2 or saved_pitching.size()!=2:
 		return false
 	for side in range(2):
-		if not Rosters.valid_order(saved_batting[side],int(saved_clubs[side])) or not Rosters.valid_order(saved_pitching[side],int(saved_clubs[side]),true):
+		if not Rosters.valid_order(saved_batting[side],int(saved_clubs[side])) or not Rosters.valid_pitching_staff(saved_pitching[side],int(saved_clubs[side])):
+			return false
+		if (not use_roster and saved_pitching[side].size()!=3) or int(slots[side])>=saved_pitching[side].size():
+			return false
+	for entry in normalized:
+		if int(entry["pitcher"])>=saved_pitching[1-int(entry["side"])].size():
 			return false
 	var saved_steals: Variant = data.get("steals",[0,0])
 	var saved_caught: Variant = data.get("caught_stealing",[0,0])
@@ -1377,13 +1414,13 @@ func restore(data: Dictionary) -> bool:
 	if not saved_events is Array or saved_events.size()>3*int(data.get("pitches",0))+int(data.get("intentional_walks",0))+9:
 		return false
 	for row in saved_events:
-		if not row is Dictionary or not row.get("kind") in ["hit","sacrifice","force_award","error","wild_pitch","passed_ball","compound_out","steal","runner_out","pickoff_error"] or not PitchLog.whole(row.get("amount"),0,8) or not row.get("outs") is Dictionary or row["outs"].size()>3:
+		if not row is Dictionary or not row.get("kind") in ["hit","sacrifice","force_award","error","wild_pitch","passed_ball","compound_out","steal","runner_out","pickoff_error"] or not PitchLog.whole(row.get("amount"),0,8) or not row.get("outs") is Dictionary or row["outs"].size()>int(pitcher_limits[1-int(data["half"])]):
 			return false
 		for key in row["outs"]:
 			if not key is String or not key.is_valid_int() or not PitchLog.whole(row["outs"][key],0,1000000):
 				return false
 	var saved_offsets: Variant = data.get("relief_virtual_offsets",{})
-	if not saved_offsets is Dictionary or saved_offsets.size()>3:
+	if not saved_offsets is Dictionary or saved_offsets.size()>int(pitcher_limits[1-int(data["half"])]):
 		return false
 	for key in saved_offsets:
 		if not key is String or not key.is_valid_int() or not PitchLog.whole(int(key),0,int(pitcher_limits[1-int(data["half"])])-1) or not PitchLog.whole(saved_offsets[key],0,int(data.get("pitches",0))):
@@ -1423,6 +1460,7 @@ func restore(data: Dictionary) -> bool:
 	batting_order = [saved_batting[0].map(func(id): return int(id)),saved_batting[1].map(func(id): return int(id))]
 	pitching_order = [saved_pitching[0].map(func(id): return int(id)),saved_pitching[1].map(func(id): return int(id))]
 	difficulty = int(level)
+	gameplay_difficulty = int(gameplay)
 	for side in range(2):
 		pitcher_slots[side] = int(slots[side])
 		pitcher_pitches[side] = int(counts[side])
