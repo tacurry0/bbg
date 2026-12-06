@@ -9,5 +9,7 @@
     "UI quick",
     "signed APK",
     "release"
-  ]
+  ],
+  "retry_of": "b6a110ed9a5a819cb6d4e1895bedec4655e75051",
+  "inspection": "Godot .import and .remap payload resolution"
 }

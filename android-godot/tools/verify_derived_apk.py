@@ -25,18 +25,27 @@ with zipfile.ZipFile(apk) as z:
         return data
 
     def resource(rel):
-        # Godot Android export stores source-path remap metadata plus compiled
-        # scene/texture data; imported source GLB itself need not be present.
-        key = prefix + rel
-        if key in names:
-            require(z.getinfo(key).file_size > 0, "Empty resource: " + rel)
-            return
-        remap = key + ".remap"
-        require(remap in names, "Missing resource remap: " + rel)
+        # Imported resources use .import, whereas converted resources may use
+        # .remap. Resolve the actual exported sidecar, never accept a filename
+        # search or an unrelated compiled payload as proof of inclusion.
         import re
-        text = z.read(remap).decode("utf-8")
-        paths = re.findall(r'path(?:\.[^=\s]+)?\s*=\s*"res://([^"]+)"', text)
-        require(paths and all("assets/"+p in names and z.getinfo("assets/"+p).file_size > 0 for p in paths), "Missing remapped payload: " + rel)
+        key = prefix + rel
+        sidecars = [key + suffix for suffix in (".import", ".remap") if key + suffix in names]
+        if not sidecars:
+            require(key in names and z.getinfo(key).file_size > 0,
+                    "Missing source and both import/remap sidecars: " + rel)
+            print("Resource raw:", rel)
+            return
+        for sidecar in sidecars:
+            text = z.read(sidecar).decode("utf-8")
+            section = re.search(r"(?ms)^\[remap\]\s*\n(.*?)(?=^\[|\Z)", text)
+            require(section is not None, "Missing remap section: " + sidecar)
+            paths = re.findall(r'^path(?:\.[^=\s]+)?\s*=\s*"res://([^"]+)"', section.group(1), re.M)
+            require(paths, "Missing remap paths: " + sidecar)
+            for target in paths:
+                require("assets/" + target in names and z.getinfo("assets/" + target).file_size > 0,
+                        "Missing remapped payload: " + rel + " -> " + target)
+            print("Resource", sidecar.rsplit(".", 1)[1] + ":", rel, "->", paths)
 
     base = json.loads(raw("roster_catalog.json"))
     derived = json.loads(raw("derived_roster_staging.json"))
