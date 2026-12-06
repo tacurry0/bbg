@@ -8,7 +8,30 @@ func check(ok: bool,label: String) -> void:
 		failures+=1
 		push_error(label)
 
+# JSON numbers arrive as floats in Godot; preserve the original payload.
+# Accept only nonnegative integral numeric values or digit-only strings.
+static func number_key(value: Variant) -> String:
+	if value is int or value is float:
+		var n := float(value)
+		if not is_finite(n) or n<0 or n!=floorf(n) or n>9999:
+			return ""
+		return str(int(n))
+	if value is String:
+		if value.is_empty() or value.length()>4:
+			return ""
+		for ch in value:
+			if ch<"0" or ch>"9":
+				return ""
+		return str(int(value))
+	return ""
+
 func _initialize() -> void:
+	check(number_key(28.0)=="28","JSON integral number")
+	check(number_key("28")=="28","string number")
+	check(number_key(0)=="0","zero number")
+	check(number_key(28.5).is_empty(),"reject fractional number")
+	check(number_key("28x").is_empty(),"reject malformed number")
+	check(number_key(null).is_empty(),"reject missing number")
 	var catalog := Catalog.load_catalog()
 	check(not catalog.is_empty(),"catalog load")
 	check(Catalog.clubs_for(catalog,"").size()==34,"all clubs")
@@ -34,7 +57,9 @@ func _initialize() -> void:
 				check(row.get("legacy_id")==old[index]["id"],"legacy id "+str(slot)+"/"+str(index))
 				var raw: Dictionary = row.get("raw",{})
 				check(raw.get("name")==old[index]["name"],"legacy name")
-				check(str(raw.get("no"))==str(old[index]["no"]),"legacy number")
+				var imported_number := number_key(raw.get("no"))
+				var legacy_number := number_key(old[index]["no"])
+				check(not imported_number.is_empty() and imported_number==legacy_number,"legacy number %s: %s vs %s" % [str(old[index]["id"]),str(raw.get("no")),str(old[index]["no"])])
 				matched+=1
 	check(matched==180,"legacy count")
 	check(Catalog.club_at(catalog,-1).is_empty(),"negative slot")

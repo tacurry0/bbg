@@ -30,3 +30,6 @@ Added isolated Node VM executing pinned roster registration scripts in source or
 
 ## 6-02 native reader verification
 Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick skipped. Add read-only league, slot, presentation metadata and role lookup to native reader; test actual generated JSON in Godot 4.6 including all 180 legacy IDs/names/numbers and all club park/color fields. Export filter permits catalog when generated; milestone generation and logo/kit assets, UI/live gameplay wiring remain pending. No changes to legacy save paths or gameplay registry. Native CI pending.
+
+## 6-02 native reader retry
+#47602650742 failed: 179 legacy number comparisons, no other reported test errors. Likely Godot JSON numeric float vs GDScript integer string formatting; compare validated integral numeric keys rather than raw str() while retaining source data and original number display. Reject fractional, malformed and missing numbers; log IDs and values on mismatch. No gameplay or save changes. Re-run roster quick; do not advance before success.
