@@ -31,6 +31,10 @@ func check_footer(page: MenuPage,context: String) -> void:
 		check(screen_rect().grow(2).encloses(button.get_global_rect()) and button.is_visible_in_tree(),"footer reachable "+context+" "+str(button.name))
 
 func run() -> void:
+	check(Menu.directory_search_key("　ＡＢＣ１２　")=="abc12","directory full width ASCII")
+	check(Menu.directory_search_key("ﾊﾟﾜｰ･ｶﾞｯﾂ")=="パワー・ガッツ","directory half width kana")
+	check(Menu.directory_search_key("ガ")=="ガ","directory combining kana")
+	check(Menu.directory_search_key("王 柏融")=="王 柏融","directory native name preserved")
 	var menu: Menu = load("res://scenes/menu.tscn").instantiate()
 	root.add_child(menu)
 	await settle()
@@ -109,6 +113,12 @@ func run() -> void:
 					directory_search.text = "__NO_MATCH_603__"
 					directory_search.text_changed.emit(directory_search.text)
 					check(directory_rows.get_child_count()==1 and directory_rows.get_child(0) is Label,"directory empty search")
+					directory_search.text = "1"
+					directory_search.text_changed.emit("1")
+					var ascii_count := directory_rows.get_child_count()
+					directory_search.text = "１"
+					directory_search.text_changed.emit("１")
+					check(directory_rows.get_child_count()==ascii_count,"directory fullwidth number match")
 					directory_search.text = ""
 					directory_search.text_changed.emit("")
 					directory_sort.select(1)

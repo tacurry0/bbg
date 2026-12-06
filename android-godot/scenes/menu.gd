@@ -709,13 +709,39 @@ func open_imported_players(club: Dictionary) -> void:
 	redraw.call()
 	push_page(page)
 
+# Fold common full-width ASCII and half-width katakana for directory search.
+# This is intentionally not a full Unicode NFKC implementation.
+static func directory_search_key(value: String) -> String:
+	var result := ""
+	var kana := "。「」、・ヲァィゥェォャュョッーアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン"
+	for i in range(value.length()):
+		var code := value.unicode_at(i)
+		if code>=0xff01 and code<=0xff5e:
+			result += String.chr(code-0xfee0)
+		elif code==0x3000:
+			result += " "
+		elif code>=0xff61 and code<=0xff9d:
+			result += kana.substr(code-0xff61,1)
+		elif code in [0xff9e,0xff9f,0x3099,0x309a] and not result.is_empty():
+			var base := result.substr(result.length()-1,1)
+			var plain := "ウカキクケコサシスセソタチツテトハヒフヘホワヰヱヲ" if code in [0xff9e,0x3099] else "ハヒフヘホ"
+			var voiced := "ヴガギグゲゴザジズゼゾダヂヅデドバビブベボヷヸヹヺ" if code in [0xff9e,0x3099] else "パピプペポ"
+			var index := plain.find(base)
+			if index>=0:
+				result = result.substr(0,result.length()-1)+voiced.substr(index,1)
+			else:
+				result += String.chr(code)
+		else:
+			result += String.chr(code)
+	return result.strip_edges().to_lower()
+
 func render_directory_players(rows: VBoxContainer,count: Label,club: Dictionary,role: int,query: String,sort: int) -> void:
 	for child in rows.get_children():
 		rows.remove_child(child)
 		child.queue_free()
 	var entries: Array[Dictionary] = []
 	var starters := ImportedCatalog.starting_indices(club,false)
-	var needle := query.strip_edges().to_lower()
+	var needle := directory_search_key(query)
 	for pitching in [false,true]:
 		var profiles := ImportedCatalog.engine_players(club,pitching)
 		for i in range(profiles.size()):
@@ -730,7 +756,7 @@ func render_directory_players(rows: VBoxContainer,count: Label,club: Dictionary,
 			var hay := [str(profile.get("name","")),str(profile.get("nativeName","")),str(number),"%02d" % number,str(profile.get("pos",""))]
 			var matched := needle.is_empty()
 			for value in hay:
-				if needle in str(value).to_lower():
+				if needle in directory_search_key(str(value)):
 					matched = true
 			if matched:
 				entries.append({"profile":profile,"pitching":pitching})

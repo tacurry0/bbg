@@ -126,3 +126,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 directory overall and navigation
 #47628806552 PASS; UI #47628806541 running at inspection. Port exact pinned squad.js overall weights and JS rounding for each role, display game-only grade and number, sort descending by overall, and navigate previous/next within current filtered order by replacing detail page. Add numeric formula fixtures and UI order/navigation checks. No save changes. Unicode normalization, visual review and fixture seed remain open. CI pending.
+
+## 6-03 directory search normalization
+#47628946249 PASS overall and isolated match regression. #47628806541 passed navigation, match UI and native capture before cancellation of Web comparison; #47628946253 running at inspection. Fold full-width ASCII, ideographic space, half-width katakana and common combining kana marks for search only. Preserve source names and IDs; not full NFKC. Add normalization and fullwidth numeric UI fixtures. No gameplay/save changes. Final UI comparison still pending; avoid superseding latest UI run before comparison completes. Fixture seed remains open.
