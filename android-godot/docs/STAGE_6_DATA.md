@@ -60,3 +60,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-02 scoreboard regression correction
 #47605634542 failed only in scene test: two SCRIPT ERRORs at inning_board.gd:21 (legacy array index 12) during final board and clubhouse result. Live play, relief and save-isolation assertions reached PASS but log gate correctly rejected errors. Replace direct indexing with display_row and fit long team short labels to the score column. Add all 34 imported ID scoreboard checks (live and final) and explicit final scene row checks; trigger inventory CI on board edits. User launch stays disabled until clean scene CI. No persistent save changes.
+
+## 6-02 user-accessible isolated exhibition
+#47605978966 PASS including clean scene log and scoreboard. Enable imported league cards to open a separate preview confirmation with all 33 other imported opponents, 1–9 innings, clear no-save warning. Launch one-shot session through existing loading screen, no legacy selector/draft writes. Clear pending session and registry if load fails. UI test checks selectable cards, preview page/footer, opponent count, innings and legacy draft preservation. Full menu-to-scene launch and whole-game regression remain pending; persistent save still disabled. CI pending.

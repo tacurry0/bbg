@@ -69,10 +69,23 @@ func run() -> void:
 					league_filter.item_selected.emit(league_index)
 					check(team_grid.get_child_count()==[6,14,10,4][league_index-1],"imported league count")
 					for card in team_grid.get_children():
-						check((card as Button).disabled,"unmigrated team not selectable")
+						check(not (card as Button).disabled,"imported preview selectable")
 						check(card.find_child("ClubLogo",true,false)!=null,"imported source logo")
 						check(card.has_meta("home_park_index"),"imported park mapping")
 					check(menu.away_club.selected==before,"league browse leaves legacy draft")
+				var card := team_grid.get_child(0) as Button
+				card.pressed.emit()
+				await settle()
+				check(menu.pages.size()==3,"imported confirmation page")
+				var preview_page: MenuPage = menu.pages.back()
+				check_footer(preview_page,context+" preview setup")
+				var opponent := preview_page.find_child("ImportedOpponent",true,false) as OptionButton
+				var innings := preview_page.find_child("ImportedInnings",true,false) as OptionButton
+				check(opponent!=null and opponent.item_count==33,"all other imported opponents")
+				check(innings!=null and innings.item_count==9,"preview innings options")
+				check(menu.away_club.selected==before,"preview leaves legacy draft")
+				menu.close_page()
+				await settle()
 				league_filter.select(0)
 				league_filter.item_selected.emit(0)
 				check(team_grid.get_child_count()==6,"legacy grid restored")

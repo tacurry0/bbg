@@ -558,7 +558,7 @@ func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,s
 		return
 	var league: String = ["cpbl","npb","kbo","apbc"][index-1]
 	var clubs := ImportedCatalog.clubs_for(imported,league)
-	status.text = "%d球団 / 登録データ閲覧のみ（試合対応準備中）" % clubs.size()
+	status.text = "%d球団 / 試験対戦（保存なし）" % clubs.size()
 	for club in clubs:
 		var meta := ImportedCatalog.presentation(club)
 		var color := Color.from_string(str(meta["primary"]),Color("#2765a6"))
@@ -567,7 +567,7 @@ func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,s
 		if label.is_empty():
 			label = str(meta["short"]).left(3)
 		var row: Array = [meta["name"],meta["short"],label,color.to_html(),Color.WHITE.to_html(),accent.to_html(),"plain"]
-		var button := MenuUI.button("",func(): pass,23,true)
+		var button := MenuUI.button("",open_imported_match_setup.bind(imported,int(club["slot"])+Clubs.CLUBS.size(),side),23,true)
 		button.custom_minimum_size.y = 190
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var raw_meta: Dictionary = club.get("meta",{})
@@ -575,19 +575,62 @@ func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,s
 		var logo: Texture2D = null
 		if not logo_path.is_empty() and ResourceLoader.exists(logo_path,"Texture2D"):
 			logo = load(logo_path) as Texture2D
-		MenuUI.team_card(button,row,"登録済・試合準備中",false,false,logo)
-		button.disabled = true
+		MenuUI.team_card(button,row,"試験対戦",false,false,logo)
 		var park_index := Catalog.index_for_id(str(meta["park_id"]))
 		var park_name := Catalog.names()[park_index] if park_index>=0 else str(meta["park_id"])+"（未対応）"
 		button.tooltip_text = "%s / 本拠地: %s" % [str(meta["name"]),park_name]
 		button.set_meta("home_park_index",park_index)
 		grid.add_child(button)
 
+## Separate confirmation/setup: never mutate legacy draft selectors or saved settings.
+func open_imported_match_setup(imported: Dictionary,selected_id: int,side: int) -> void:
+	var selected := ImportedCatalog.club_at(imported,selected_id-Clubs.CLUBS.size())
+	if selected.is_empty():
+		return
+	var page := make_page("試験対戦 / 保存なし")
+	page.body.add_child(MenuUI.line("この対戦の中断保存・通算成績への反映は行いません。既存の試合は保持されます。",22))
+	page.body.add_child(MenuUI.line(("YOU / " if side==0 else "CPU / ")+str(selected["meta"]["name"]),26))
+	var opponent := OptionButton.new()
+	opponent.name = "ImportedOpponent"
+	opponent.fit_to_longest_item = false
+	opponent.custom_minimum_size.y = 72
+	page.body.add_child(MenuUI.line("相手球団" if side==0 else "自チーム",22))
+	for club in imported.get("clubs",[]):
+		var id := int(club["slot"])+Clubs.CLUBS.size()
+		if id!=selected_id:
+			opponent.add_item(str(club["league"]).to_upper()+" / "+str(club["meta"]["name"]),id)
+	page.body.add_child(opponent)
+	var innings := OptionButton.new()
+	innings.name = "ImportedInnings"
+	innings.custom_minimum_size.y = 72
+	for n in range(1,10):
+		innings.add_item("%dイニング" % n,n)
+	page.body.add_child(innings)
+	var message := MenuUI.line("ビジター YOU / ホーム CPU・本拠地優先",20)
+	page.body.add_child(message)
+	page.add_footer("試験対戦開始",func():
+		var other := opponent.get_selected_id()
+		var away := selected_id if side==0 else other
+		var home := other if side==0 else selected_id
+		if not launch_imported_session(imported,away,home,innings.get_selected_id()):
+			message.text = "対戦を初期化できませんでした。",true)
+	push_page(page)
+
+func launch_imported_session(imported: Dictionary,away: int,home: int,innings: int) -> bool:
+	if is_instance_valid(loading_overlay) or innings<1 or innings>9:
+		return false
+	var next := make_imported_session(imported,away,home,innings)
+	if next==null:
+		return false
+	get_tree().set_meta("imported_match_session",next)
+	load_scene("res://scenes/match.tscn","試験対戦")
+	return true
+
 ## Deliberately separate from normal save-backed match setup.
-func make_imported_session(imported: Dictionary,away: int,home: int) -> MatchState:
+func make_imported_session(imported: Dictionary,away: int,home: int,innings: int = 1) -> MatchState:
 	if not Clubs.enable_imported_preview(imported):
 		return null
-	var next := MatchState.new(1,3)
+	var next := MatchState.new(clampi(innings,1,9),3)
 	if not next.configure_imported_preview(away,home):
 		Clubs.disable_imported_preview()
 		return null
@@ -910,6 +953,9 @@ func close_loading() -> void:
 	update_home_movies()
 
 func fail_loading(message: String) -> void:
+	if get_tree().has_meta("imported_match_session"):
+		get_tree().remove_meta("imported_match_session")
+		Clubs.disable_imported_preview()
 	loading_failed = true
 	loading_overlay.fail(message)
 
