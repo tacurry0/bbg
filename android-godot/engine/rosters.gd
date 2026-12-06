@@ -103,3 +103,50 @@ static func summary(profile: Dictionary,pitching: bool) -> String:
 	if pitching:
 		return "%.0fkm/h  制%s%d  ス%s%d  変%s%d" % [profile["velocity"],grade(profile["control"]),profile["control"],grade(profile["stamina"]),profile["stamina"],grade(profile["movement"]),profile["movement"]]
 	return "ミ%s%d パ%s%d 走%s%d 守%s%d 肩%s%d" % [grade(profile["contact"]),profile["contact"],grade(profile["power"]),profile["power"],grade(profile["run"]),profile["run"],grade(profile["field"]),profile["field"],grade(profile["arm"]),profile["arm"]]
+
+## Web v323 matchup rating conversion for imported players only.
+## The returned profile is transient; source observations and base ratings never change.
+static func matchup_profile(batter: Dictionary,pitcher: Dictionary,inning: int,risp: bool) -> Dictionary:
+	if not batter.has("membership_key"):
+		return batter
+	var result := batter.duplicate(true)
+	var evidence := Imported.evidence(batter)
+	var splits: Variant = evidence["observed_splits"]
+	var hand := str(pitcher.get("hand","R"))
+	var split: Variant = splits.get("L" if hand=="L" else "R") if splits is Dictionary else null
+	var stats: Dictionary = batter.get("stats",{})
+	var pa: Variant = stats.get("pa")
+	var rbi: Variant = stats.get("rbi")
+	var clutch := 0
+	if pa is float or pa is int:
+		if float(pa)>=150.0 and (rbi is float or rbi is int):
+			var rate := float(rbi)/float(pa)
+			clutch = 1 if rate>=0.155 else (-1 if rate<=0.085 else 0)
+	var late_bonus := float(clutch*4) if inning>=7 and risp else 0.0
+	var sample: Variant = null
+	if split is Dictionary:
+		sample = split.get("pa")
+		if sample==null:
+			sample = split.get("ab")
+	var contact := float(batter.get("contact",65))
+	var power := float(batter.get("power",65))
+	if (sample is float or sample is int) and float(sample)>=20.0 and (split.get("avg") is float or split.get("avg") is int):
+		var weight := float(sample)/(float(sample)+120.0)
+		var avg := float(stats["avg"]) if stats.get("avg") is float or stats.get("avg") is int else float(split["avg"])
+		var slg := float(stats["slg"]) if stats.get("slg") is float or stats.get("slg") is int else avg
+		var iso := slg-avg
+		contact = clampf(contact+(float(split["avg"])-avg)*140.0*weight+late_bonus,20.0,99.0)
+		var delta := (float(split["slg"])-float(split["avg"])-iso)*100.0*weight if split.get("slg") is float or split.get("slg") is int else 0.0
+		power = clampf(power+delta,20.0,99.0)
+		result["matchup_basis"] = "source_split_derived_rating"
+		result["matchup_source"] = split.get("source")
+	else:
+		var bat_hand := str(batter.get("hand","R"))
+		var platoon := 3 if bat_hand=="S" or hand!=bat_hand else -4
+		contact = clampf(contact+float(platoon)+late_bonus,10.0,99.0)
+		power = clampf(power+floorf(float(platoon)/2.0+0.5),10.0,99.0)
+		result["matchup_basis"] = "game_platoon_estimate"
+		result["matchup_source"] = null
+	result["contact"] = contact
+	result["power"] = power
+	return result

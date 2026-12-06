@@ -957,6 +957,9 @@ func swing() -> void:
 		return
 	attempt_swing(aim, power.button_pressed)
 
+func effective_batter() -> Dictionary:
+	return Rosters.matchup_profile(active_batter,active_pitcher,state.inning,state.bases[1]>=0 or state.bases[2]>=0)
+
 func attempt_swing(target: Vector2, strong: bool) -> void:
 	if sim.phase != "pitch":
 		return
@@ -966,7 +969,8 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 	swing_left = SWING_DURATION
 	(batter_model as Athlete).pose("bunt" if bunt_attempt else "swing",0.36)
 	var timing_limit := batting_timing_limit() if batting() else 1.05
-	var hit := sim.bunt(target,Rosters.contact_scale(active_batter),timing_limit) if bunt_attempt else sim.swing(target,strong,Rosters.contact_scale(active_batter),Rosters.power_scale(active_batter),timing_limit,str(active_batter["hand"])=="L",float(active_batter.get("power",65)),not batting())
+	var effective := effective_batter()
+	var hit := sim.bunt(target,Rosters.contact_scale(effective),timing_limit) if bunt_attempt else sim.swing(target,strong,Rosters.contact_scale(effective),Rosters.power_scale(effective),timing_limit,str(active_batter["hand"])=="L",float(effective.get("power",65)),not batting())
 	if batting():
 		swing_feedback(hit)
 	if hit:
@@ -991,7 +995,8 @@ func cpu_bat() -> void:
 	if not cpu_decided and sim.position.z <= 3.2:
 		cpu_decided = true
 		var estimate := sim.projected_plate()
-		var decision := Intelligence.cpu_batter(rng,Vector2(estimate.x,estimate.y),state.strikes,state.difficulty,Rosters.contact_scale(active_batter),Rosters.power_scale(active_batter))
+		var effective := effective_batter()
+		var decision := Intelligence.cpu_batter(rng,Vector2(estimate.x,estimate.y),state.strikes,state.difficulty,Rosters.contact_scale(effective),Rosters.power_scale(effective))
 		cpu_aim = decision["aim"]
 		cpu_swing_z = float(decision["z"])
 		cpu_will_swing = bool(decision["swing"])

@@ -11,7 +11,7 @@ static func pitching(profile: Dictionary) -> String:
 	var supplied := str(profile.get("pitchingForm",""))
 	if PITCH.has(supplied):
 		return supplied
-	var id := str(profile.get("id",""))
+	var id := str(profile.get("source_id",profile.get("id","")))
 	if id.is_empty():
 		return "overhand"
 	var n := stable_hash(id)%100
@@ -20,7 +20,7 @@ static func batting(profile: Dictionary) -> String:
 	var supplied := str(profile.get("battingForm",""))
 	if BAT.has(supplied):
 		return supplied
-	var id := str(profile.get("id",""))
+	var id := str(profile.get("source_id",profile.get("id","")))
 	if id.is_empty():
 		return "standard"
 	var n := stable_hash("bat/"+id)%100
@@ -32,7 +32,7 @@ static func batting_load(form: String,progress: float) -> float:
 	return clampf((progress-float(f[3]))/maxf(0.1,0.89-float(f[3])),0.0,1.0)
 
 static func movement(profile: Dictionary) -> Dictionary:
-	var n := stable_hash(str(profile.get("id",profile.get("name",profile.get("no","default")))))
+	var n := stable_hash(str(profile.get("source_id",profile.get("id",profile.get("name",profile.get("no","default"))))))
 	var kind := n%3
 	var run := clampf(float(profile.get("run",65)),0.0,100.0)
 	var field := clampf(float(profile.get("field",65)),0.0,100.0)

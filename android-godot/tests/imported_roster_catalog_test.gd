@@ -3,6 +3,7 @@ const Catalog = preload("res://engine/imported_roster_catalog.gd")
 const Legacy = preload("res://engine/rosters.gd")
 const JerseyArt = preload("res://visual/jersey_art.gd")
 const Sim = preload("res://engine/ball_sim.gd")
+const Forms = preload("res://visual/form_motion.gd")
 const WebPitch = preload("res://engine/web_pitch_model.gd")
 const PitchLog = preload("res://engine/pitch_log.gd")
 const Intelligence = preload("res://engine/match_intelligence.gd")
@@ -144,6 +145,17 @@ func _initialize() -> void:
 	print("NIGHTBALL evidence profiles: observed splits ",observed_split_profiles," / unknown ",unknown_split_profiles)
 	check(kits==68 and patterns.size()==5,"68 uniform presets / five patterns")
 	check(Catalog.uniform_kit({},true).is_empty(),"missing uniform safe fallback")
+	var fixture := {"membership_key":"test/b/1","id":"legacy-alias","source_id":"web-id","hand":"R","contact":70,"power":70,"stats":{"avg":0.25,"slg":0.4,"pa":200,"rbi":40},"matchupEvidence":{"estimated":false,"splits":{"L":{"estimated":false,"source":"fixture","ab":120,"pa":null,"avg":0.35,"slg":null}}}}
+	var saved_fixture := fixture.duplicate(true)
+	var adjusted := Legacy.matchup_profile(fixture,{"hand":"L"},7,true)
+	check(is_equal_approx(float(adjusted["contact"]),81.0) and is_equal_approx(float(adjusted["power"]),70.0),"Web observed split and late clutch")
+	check(adjusted["matchup_basis"]=="source_split_derived_rating","observed adjustment provenance")
+	var fallback := Legacy.matchup_profile(fixture,{"hand":"R"},1,false)
+	check(fallback["contact"]==66.0 and fallback["power"]==68.0 and fallback["matchup_source"]==null,"missing split game estimate")
+	check(fixture==saved_fixture,"matchup does not mutate base data")
+	check(Legacy.matchup_profile({"contact":70},{"hand":"L"},7,true)=={"contact":70},"legacy ratings unchanged")
+	check(Forms.pitching(fixture)==Forms.pitching({"id":"web-id"}) and Forms.batting(fixture)==Forms.batting({"id":"web-id"}),"source ID form fallback")
+	check(Forms.batting({"id":"web-id","battingForm":"open"})=="open","explicit form priority")
 	var matched := 0
 	for slot in range(6):
 		for pitching in [false,true]:

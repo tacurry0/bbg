@@ -93,3 +93,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 pitch ledger fixture correction
 #47624899589 failed on all 21 pitch ledger assertions, including original six; PitchLog.normalize requires boolean projected and swing, and the new fixture omitted projected. Supply projected=false for the synthetic plate crossing, assert actual one-entry ledger and restored pitch identity rather than accepting an empty snapshot. Do not relax production validation. Engine quick skipped. CI pending; next ability/form/trait integration after green.
+
+## 6-03 matchup and motion identity
+#47626580272 PASS all 21 pitch ledger/restore cases. Connect imported batter matchup ratings to live swing/bunt and CPU swing decisions: pinned Web observed split shrinkage (sample/(sample+120)), null SLG no power adjustment, late RISP RBI/PA-derived clutch, missing/insufficient splits use explicitly game-estimated platoon, never fabricate observed stats. Legacy profiles bypass new calculation. Form/gait fallback now uses Web source ID rather than legacy alias; explicit forms still take precedence. Tests cover numeric split, null, fallback, immutability and motion identity. Career/condition/adaptation and trait-specific launch/exit effects not yet ported; no full parity claim. CI pending.
