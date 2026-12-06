@@ -69,7 +69,7 @@ try{
   if(Object.keys(hit).length&&g.field){
    samples.push(fieldSample());
    const pickup=g.playEvents.find(e=>e.type==='pickup'||e.type==='catch');
-   field={t:g.field.elapsed,catch:pickup?.type==='catch'?'catch':'',pickup_t:pickup?.time??0,throws:g.playEvents.filter(e=>e.type==='throw-arrival').map(e=>e.base),outcome:g.field.outcome,runner:g.field.runners.find(r=>r.batter)?.progress??0,ball:[g.field.ball.x,g.field.ball.y,g.field.ball.z]};
+   field={t:g.field.elapsed,catch:pickup?.type==='catch'?'catch':'',pickup_t:pickup?.time??0,throws:g.playEvents.filter(e=>e.type==='throw-arrival').map(e=>e.base),throw_arrivals:g.playEvents.filter(e=>e.type==='throw-arrival').map(e=>({base:e.base,time:e.time})),outcome:g.field.outcome,runner:g.field.runners.find(r=>r.batter)?.progress??0,ball:[g.field.ball.x,g.field.ball.y,g.field.ball.z]};
   }
   if(g.next==='finish'||(g.outs>=3&&((g.half==='bottom'&&g.inning>=g.totalInnings)||(g.half==='top'&&g.inning>=g.totalInnings&&g.homeScore>g.awayScore))))finished=true;
   else if(g.outs>=3)g.changeHalf();

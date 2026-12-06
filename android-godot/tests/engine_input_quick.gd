@@ -205,6 +205,20 @@ func run() -> void:
 	check(bool(aerial_camera["outfield"]) and bool(aerial_camera["fit_landing"]) and float(aerial_camera["fov"])==60.0,"Web aerial ball and landing framing")
 	var live_shot := LiveCamera.advance_live({},Vector3(-30,12,55),0.5,Sim.DT,{"launch":43.0,"landing":Vector3(-30,0,75),"max_travel":55.0},{})
 	check((live_shot["position"] as Vector3).is_finite() and (live_shot["target"] as Vector3).is_finite(),"finite Web camera motion on first field frame")
+	# The source splits exactly at the catch; the remaining fraction is
+	# processed on the receiving player's recovery clock.
+	var substep: float = game.field.source_step_size(Sim.DT,true,0.003)
+	check(absf(substep-0.003)<0.000000001 and absf(game.field.source_step_size(Sim.DT-substep,false,0.0)-(Sim.DT-0.003))<0.000000001,"Web throw arrival splits the fixed step")
+	var animated = game.field_actor(3)
+	var style: Dictionary = animated.gait
+	check(absf(animated.Forms.source_cycle(1.0,style,1.0)-(12.0*float(style["cadence"])+float(style["phase"])))<0.000001,"Web gait cadence")
+	check(absf(animated.Forms.action_envelope(0.24,0.48)-1.0)<0.000001 and animated.Forms.action_envelope(0.48,0.48)==0.0,"Web slide envelope")
+	var lift: float = animated.pose_source_fielder(0.5,false,0.0,{"action":"pickup","age":0.15,"holding":true,"distance":0.0,"pickup_style":"routine"})
+	check(is_finite(lift) and animated.current_pose=="field_low" and absf(animated.torso.rotation.x-0.59)<0.000001,"Web pickup posture at action peak")
+	animated.pose_source_fielder(0.5,false,0.0,{"receiving":true,"receive_ready":1.0})
+	check(animated.current_pose=="field_high","receiving glove raised before throw arrives")
+	animated.pose_source_fielder(0.5,false,0.0,{"holding":true,"throwing":true,"release":0.5,"throw_style":"sidearm"})
+	check(animated.current_pose=="field_throw","throw pose follows release clock")
 	var source_arc: Vector3 = game.field.source_return_position(Vector3(0,1.65,10),Vector3(0,0,50),0.5,65.0)
 	check(source_arc.is_equal_approx(Vector3(0,4.45,30)),"Web return arc follows actual throw length")
 	var read_fixture = preload("res://engine/field_play.gd").new()

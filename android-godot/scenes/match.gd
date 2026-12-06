@@ -1996,6 +1996,27 @@ func update_runners(dt: float) -> void:
 		var direction := target-model.position
 		var to_ball := stadium.map_point(sim.position)-model.position
 		var running := direction.length_squared()>0.0001
+		if field.contact_read_initialized and not field.source_starts.is_empty() and (field.use_source_live_motion() or field.source_auto_throw):
+			var source_moving: bool = field.source_running[i]
+			var throwing: bool = field.possession and field.throw_duration>0.0
+			var holding: bool = field.holder==i and field.possession
+			var receiving: bool = throwing and i==field.receiver
+			var chasing: bool = not field.possession and i==field.target
+			var face_direction := field.move_directions[i] if source_moving else Vector3.ZERO
+			var visible_ball: Vector3 = field.throw_pos if field.possession else sim.position
+			var ball_direction := visible_ball-field.positions[i]
+			if holding and throwing:
+				face_direction = field.throw_target-field.positions[i]
+			elif not source_moving and (chasing or receiving or holding):
+				face_direction = ball_direction
+			if Vector2(face_direction.x,face_direction.z).length_squared()>0.0001:
+				model.rotation.y = atan2(face_direction.x,face_direction.z)
+			var action := field.source_actions[i]
+			var age: float = field.elapsed-field.source_action_times[i]
+			var intercept_gap: float = field.positions[i].distance_to(field.predicted) if chasing else INF
+			var lift := model.pose_source_fielder(field.elapsed,source_moving,clampf(field.move_speeds[i]/maxf(0.1,field.defender_speeds[i]),0.0,1.3),{"action":action,"age":age,"chasing":chasing,"holding":holding,"throwing":throwing,"receiving":receiving,"distance":Vector2(ball_direction.x,ball_direction.z).length(),"ball_height":visible_ball.y,"intercept_gap":intercept_gap,"airborne":not sim.landed and not sim.bounced_wall and sim.launch_angle>=8.0,"release":clampf(field.throw_time/maxf(0.07,field.throw_release),0.0,1.0),"receive_ready":clampf(1.0-(field.throw_release+field.throw_duration-field.throw_time)*2.5,0.0,1.0),"pickup_style":field.source_pickup_styles[i],"throw_style":field.source_throw_style})
+			model.position = target+Vector3.UP*lift
+			continue
 		if i==field.catch_actor and field.catch_action in ["jump","dive","wall","robbery","stop"] and not field.possession:
 			if Vector2(to_ball.x,to_ball.z).length_squared()>0.01:
 				model.rotation.y = atan2(to_ball.x,to_ball.z)
@@ -2044,7 +2065,11 @@ func update_runners(dt: float) -> void:
 	runner_model.visible = running_batter and not field.source_retired_batter
 	batter_model.visible = not running_batter and not field.source_retired_batter
 	var slide := field.possession and leg>=1 and u>0.90 and not field.returning
-	if slide:
+	if field.use_source_live_motion():
+		var runner := runner_model as Athlete
+		var lift := runner.pose_source_runner(field.elapsed,field.source_runner_running[0],field.elapsed-field.source_slide_times[0],false,0.0)
+		runner.position.y += lift
+	elif slide:
 		(runner_model as Athlete).pose(slide_pose(runner_model as Athlete),smoothstep(0.90,1.0,u))
 	elif field.manual_running and is_equal_approx(field.runner_progress,float(field.run_limit)):
 		(runner_model as Athlete).pose("ready",0.0)
@@ -2078,12 +2103,22 @@ func update_runners(dt: float) -> void:
 			var runner_leg := mini(3,floori(field.base_progress[i]))
 			var target := BASE_POS[runner_leg].lerp(BASE_POS[runner_leg+1],field.base_progress[i]-float(runner_leg))
 			var delta_pos := target-base_models[i].position
-			if delta_pos.length_squared()>0.001:
-				base_models[i].rotation.y = atan2(delta_pos.x,delta_pos.z)
-				(base_models[i] as Athlete).pose("run",visual_clock)
+			if field.use_source_live_motion():
+				var actor := base_models[i] as Athlete
+				if Vector2(delta_pos.x,delta_pos.z).length_squared()>0.000001:
+					actor.rotation.y = atan2(delta_pos.x,delta_pos.z)
+				var reading := not sim.landed and not field.possession and field.contact_catchable and field.outs_before<2
+				var to_ball := sim.position-target
+				var gaze := wrapf(atan2(to_ball.x,to_ball.z)-actor.rotation.y,-PI,PI)
+				var lift := actor.pose_source_runner(field.elapsed,field.source_runner_running[i+1],field.elapsed-field.source_slide_times[i+1],reading,gaze)
+				actor.position = target+Vector3.UP*lift
 			else:
-				(base_models[i] as Athlete).pose("ready",visual_clock)
-			base_models[i].position = target
+				if delta_pos.length_squared()>0.001:
+					base_models[i].rotation.y = atan2(delta_pos.x,delta_pos.z)
+					(base_models[i] as Athlete).pose("run",visual_clock)
+				else:
+					(base_models[i] as Athlete).pose("ready",visual_clock)
+				base_models[i].position = target
 
 func tempo_key() -> String:
 	return "defense_speed" if auto_defense and not batting() else "field_speed"
@@ -2282,7 +2317,7 @@ func _physics_process(delta: float) -> void:
 		play_delta = 0.0
 		for i in range(steps):
 			if field.use_source_live_motion():
-				outcome = field.update(sim,delta,true)
+				outcome = field.update_source_tick(sim,delta)
 			else:
 				if not field.possession and sim.phase=="hit":
 					sim.step(delta)

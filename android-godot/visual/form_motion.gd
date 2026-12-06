@@ -37,3 +37,14 @@ static func movement(profile: Dictionary) -> Dictionary:
 	var run := clampf(float(profile.get("run",65)),0.0,100.0)
 	var field := clampf(float(profile.get("field",65)),0.0,100.0)
 	return {"cadence":[1.15,1.0,0.89][kind],"stride":[0.86,1.0,1.14][kind],"arm":[1.16,1.0,0.87][kind],"lean":0.12+run*0.001,"ready":0.035+field*0.001,"phase":float(n%97)/97.0*TAU,"slide":"head" if ((n>>5)%2)==1 else "feet"}
+
+
+# Web v323 animatePlayer and actionEnvelope use milliseconds in JS; native
+# presentation receives seconds. These values never change physics speed.
+static func source_cycle(time: float,style: Dictionary,pace: float,mascot: bool = false) -> float:
+	return time*12.0*(1.6 if mascot else 1.0)*(0.74+0.26*pace)*float(style["cadence"])+float(style["phase"])
+
+static func action_envelope(age: float,duration: float) -> float:
+	if not is_finite(age) or age<0.0 or age>=duration or duration<=0.0:
+		return 0.0
+	return sin(PI*age/duration)

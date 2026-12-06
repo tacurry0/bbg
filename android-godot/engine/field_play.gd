@@ -34,6 +34,15 @@ var defender_reach: Array[float] = [1.31,1.31,1.31,1.31,1.31,1.31,1.31,1.31,1.31
 var positions: Array[Vector3] = []
 var move_speeds: Array[float] = []
 var move_directions: Array[Vector3] = []
+var source_running: Array[bool] = []
+var source_actions: Array[String] = []
+var source_action_times: Array[float] = []
+var source_pickup_styles: Array[String] = []
+var source_throw_style := "overhand"
+var source_throw_arrivals: Array[Dictionary] = []
+var source_runner_running: Array[bool] = [false,false,false,false]
+var source_slide_times: Array[float] = [-INF,-INF,-INF,-INF]
+var source_slide_bases: Array[int] = [-1,-1,-1,-1]
 var contact_read_initialized := false
 var contact_catchable := false
 var explicit_runner_commands := 0
@@ -137,6 +146,19 @@ func reset() -> void:
 	move_speeds.fill(0.0)
 	move_directions.resize(STARTS.size())
 	move_directions.fill(Vector3.ZERO)
+	source_running.resize(STARTS.size())
+	source_running.fill(false)
+	source_actions.resize(STARTS.size())
+	source_actions.fill("")
+	source_action_times.resize(STARTS.size())
+	source_action_times.fill(-INF)
+	source_pickup_styles.resize(STARTS.size())
+	source_pickup_styles.fill("routine")
+	source_throw_style = "overhand"
+	source_throw_arrivals.clear()
+	source_runner_running.fill(false)
+	source_slide_times.fill(-INF)
+	source_slide_bases.fill(-1)
 	contact_read_initialized = false
 	contact_catchable = false
 	explicit_runner_commands = 0
@@ -334,6 +356,7 @@ func should_drop_fly(index: int, speed: float, gap: float) -> bool:
 	return recovery_count==0 and index>=0 and index<positions.size() and defender_skill[index]<50.0 and speed>12.0 and gap>0.45*defender_reach[index]
 
 func begin_recovery(ball: BallSim, index: int, fly: bool = false) -> void:
+	mark_source_action(index,"bobble")
 	recovery_active = true
 	recovery_count += 1
 	error_actor = index
@@ -730,6 +753,7 @@ func move_fielder(index: int,destination: Vector3,speed: float,dt: float) -> voi
 	var d := delta.length()
 	if d<0.002:
 		move_speeds[index] = 0.0
+		source_running[index] = false
 		return
 	var unit := delta/d
 	var v := move_speeds[index]
@@ -741,6 +765,7 @@ func move_fielder(index: int,destination: Vector3,speed: float,dt: float) -> voi
 	positions[index] += unit*step
 	move_directions[index] = unit
 	move_speeds[index] = 0.0 if step>=d-0.002 else v
+	source_running[index] = d-step>0.10 and v>0.8
 
 static func source_cover_release(cover_time: float,flight: float,release: float,extra_hold: float) -> float:
 	return release+clampf(cover_time+0.09-release-flight,0.0,extra_hold)
@@ -899,6 +924,7 @@ func try_robbery(ball: BallSim) -> bool:
 			holder = i
 			catch_actor = i
 			catch_action = "robbery"
+			mark_source_action(i,"robbery")
 			if not try_tag_up(ball):
 				outcome = "OUT"
 			return true
@@ -1124,6 +1150,8 @@ func plan_source_throw() -> bool:
 	receiver = int(best["receiver"])
 	throw_release = float(best["release"])
 	throw_duration = float(best["flight"])
+	var length := Vector2(throw_target.x-throw_origin.x,throw_target.z-throw_origin.z).length()
+	source_throw_style = "bounce" if length>54.0 and source_arm_ratings[holder]<65.0 else ("crow-hop" if length>40.0 else ("sidearm" if source_pickup_styles[holder]=="backhand" else ("running" if source_pickup_styles[holder]=="charge" else "overhand")))
 	throw_time = 0.0
 	self_cover = false
 	source_runner_read_left = 0.0
@@ -1467,6 +1495,7 @@ func source_read_secured_runners(ball: BallSim,dt: float) -> void:
 # advancing runners (front to back). A collision stops only the moving
 # runner; it never pushes a different runner backward.
 func move_source_runners(ball: BallSim,dt: float) -> void:
+	source_runner_running.fill(false)
 	var order: Array[int] = []
 	for slot in range(4):
 		if source_slot_live(slot):
@@ -1491,6 +1520,11 @@ func move_source_runners(ball: BallSim,dt: float) -> void:
 		var limit := float(command)
 		if hold and slot>0 and source_force_active(slot) and delta>0.0:
 			limit = maxf(previous,minf(limit,float(slot)+0.045))
+		# Web slides are timed actions, not a permanent pose near a base.
+		var remaining_m := (float(command)-previous)*BASE_PATH
+		if command>1 and remaining_m>0.0 and remaining_m<2.5 and possession and throw_duration>0.0 and not source_cutoff and selected_throw==command-1 and source_throw_runner==slot and absf(throw_release+throw_duration-throw_time-source_run_eta(slot,command))<0.42 and source_slide_bases[slot]!=command:
+			source_slide_bases[slot] = command
+			source_slide_times[slot] = elapsed
 		var next := move_toward(previous,limit,source_leg_speed(slot,command)*dt/BASE_PATH)
 		for other in order:
 			if other==slot or not source_slot_live(other):
@@ -1514,9 +1548,11 @@ func move_source_runners(ball: BallSim,dt: float) -> void:
 			returning = delta<0.0 and absf(next-float(command))>0.00001
 		else:
 			base_progress[slot-1] = next
+		source_runner_running[slot] = absf(next-previous)>0.000001
 		if next>previous:
 			source_furthest[slot] = maxi(source_furthest[slot],mini(3,floori(next)))
 		if absf(next-float(command))<0.00001 and absf(delta)>0.00001:
+			source_runner_running[slot] = false
 			source_touched[slot] = command
 			source_furthest[slot] = maxi(source_furthest[slot],command)
 			if command==4:
@@ -1564,9 +1600,30 @@ func chase_source_runner(dt: float) -> void:
 
 
 
+func mark_source_action(index: int,kind: String) -> void:
+	if index<0 or index>=source_actions.size():
+		return
+	source_actions[index] = kind
+	source_action_times[index] = elapsed
+
+# Web update(dt) splits at the exact throw-arrival boundary. The fraction
+# remaining in the 120 Hz frame is processed by the new holder, not lost.
+static func source_step_size(remaining: float,throwing: bool,throw_remaining: float) -> float:
+	return minf(remaining,minf(BallSim.DT,maxf(0.000001,throw_remaining) if throwing else INF))
+
+func update_source_tick(ball: BallSim,dt: float) -> String:
+	var remaining := dt
+	var result := ""
+	while remaining>0.000001 and result.is_empty():
+		var step := source_step_size(remaining,source_auto_throw and possession and throw_duration>0.0,throw_release+throw_duration-throw_time)
+		result = update(ball,step,true)
+		remaining -= step
+	return result
+
 func update(ball: BallSim, dt: float, integrate_ball: bool = false) -> String:
 	if not outcome.is_empty():
 		return outcome
+	source_running.fill(false)
 	elapsed += dt
 	var in_flight: bool = not ball.landed and not ball.bounced_wall and not possession and ball.phase=="hit"
 	var live_source := use_source_live_motion()
@@ -1728,6 +1785,8 @@ func update(ball: BallSim, dt: float, integrate_ball: bool = false) -> String:
 					return ""
 				var received_bag := selected_throw
 				var cutoff := source_cutoff
+				source_throw_arrivals.append({"base":null if cutoff else received_bag+1,"time":elapsed})
+				mark_source_action(receiver,"catch")
 				holder = receiver
 				# Reception retains the last throw sample; the held ball follows
 				# the receiver on the next source tick.
@@ -1882,6 +1941,7 @@ func update(ball: BallSim, dt: float, integrate_ball: bool = false) -> String:
 			catch_actor = -1
 			begin_recovery(ball,target,true)
 			return ""
+		mark_source_action(target,catch_action)
 		if try_tag_up(ball):
 			return ""
 		outcome = "OUT"
@@ -1909,7 +1969,9 @@ func update(ball: BallSim, dt: float, integrate_ball: bool = false) -> String:
 			source_deep = is_outfielder(holder) or Vector2(ball.position.x,ball.position.z).length()>54.0
 			var offset := ball.position-(source_starts[holder] if not source_starts.is_empty() else STARTS[holder])
 			var cross := absf(move_directions[holder].x*offset.z-move_directions[holder].z*offset.x)
-			var style_delay := 0.09 if cross>4.0 else (-0.045 if move_directions[holder].z< -0.5 and move_speeds[holder]>defender_speeds[holder]*0.65 else 0.0)
+			source_pickup_styles[holder] = "backhand" if cross>4.0 else ("charge" if move_directions[holder].z< -0.5 and move_speeds[holder]>defender_speeds[holder]*0.65 else "routine")
+			mark_source_action(holder,"pickup")
+			var style_delay := 0.09 if source_pickup_styles[holder]=="backhand" else (-0.045 if source_pickup_styles[holder]=="charge" else 0.0)
 			source_gather_left = maxf(0.12,(1.1 if source_deep and source_landing.length()>=57.0 and ball.launch_angle>=8.0 else 0.24)+(70.0-defender_skill[holder])*0.004+style_delay-defender_conditions[holder]*0.012)
 			throw_duration = 0.0
 			throw_time = 0.0

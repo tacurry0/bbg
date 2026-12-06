@@ -880,3 +880,142 @@ func update_mascot_limbs() -> void:
 			arm_mesh.quaternion = Quaternion(Vector3.UP,delta.normalized())
 		var width := Mascots.arm_width(mascot_kind)*visual_factor
 		arm_mesh.scale = Vector3(width,maxf(width,delta.length()+width*.50),width*(.55 if mascot_kind=="yosi-chick" else 1.0))
+
+
+# Live source poses use the Web action clock and local joint targets.
+# Keep the existing native rig and its pitch/stance poses intact.
+func source_live_stance(time: float,running: bool,pace: float) -> Dictionary:
+	current_pose = "run" if running else "ready"
+	pose_time = time
+	var cycle := Forms.source_cycle(time,gait,pace,is_instance_valid(mascot))
+	var sprint := sin(cycle)*pace if running else 0.0
+	var idle := sin(time*3.4+float(player_no)*1.1) if not running and time>0.0 else 0.0
+	var bob := absf(sin(cycle))*0.065*pace if running else 0.0
+	torso.position = Vector3(0,0.58+(-0.045-absf(sprint)*0.025 if running else -0.010+idle*0.010),0)
+	torso.rotation = Vector3(float(gait["lean"])*pace,sprint*0.12*float(gait["arm"]),sprint*0.09) if running else Vector3.ZERO
+	head.rotation = Vector3.ZERO
+	var hand_points: Array[Vector3] = []
+	var foot_points: Array[Vector3] = []
+	for i in range(2):
+		var side := -1.0 if i==0 else 1.0
+		var kick := maxf(0.0,cos(cycle)*side)*pace if running else 0.0
+		foot_points.append(Vector3(side*0.17,0.12+kick*0.15,0.10+side*sprint*0.30*float(gait["stride"])))
+		hand_points.append(Vector3(side*(0.27 if running else 0.4),0.67+(0.15-side*sprint*0.12*float(gait["arm"]) if running else 0.0),0.10-side*sprint*0.26*float(gait["arm"])))
+		feet[i].rotation = Vector3(-side*sprint*0.30 if running else 0.0,0,0)
+		if is_instance_valid(mascot):
+			foot_points[i] = Vector3(side*(0.135 if mascot_kind=="momonga" else 0.20),0.12+kick*0.072,0.03+side*sprint*0.10)
+			hand_points[i] = Vector3(side*0.54,0.58+(0.06-side*sprint*0.06 if running else 0.0),0.07-side*sprint*0.09)
+		if role!="runner" and not running:
+			torso.rotation.x = 0.14
+			torso.position.y = 0.58-float(gait["ready"])
+			foot_points[i].x = side*0.23
+			hand_points[i] = Vector3(side*(0.46 if is_instance_valid(mascot) else 0.27),0.57,0.36 if is_instance_valid(mascot) else 0.31)
+	return {"hands":hand_points,"feet":foot_points,"lift":bob}
+
+func apply_source_live_limbs(hand_points: Array[Vector3],foot_points: Array[Vector3]) -> void:
+	for i in range(2):
+		var side := -1.0 if i==0 else 1.0
+		arm(i,body_point(hand_points[i]),Vector3(side*0.06,-0.045,-0.025))
+		leg(i,Vector3(foot_points[i].x,foot_points[i].y-0.12,foot_points[i].z)*visual_factor,0.09)
+	if is_instance_valid(mascot):
+		update_mascot_limbs()
+
+func pose_source_fielder(time: float,running: bool,pace: float,context: Dictionary) -> float:
+	var stance := source_live_stance(time,running,pace)
+	var hand_points: Array[Vector3] = stance["hands"]
+	var foot_points: Array[Vector3] = stance["feet"]
+	var lift := float(stance["lift"])
+	var glove_index := 1 if handedness=="L" else 0
+	var throw_index := 1-glove_index
+	var glove_sign := 1.0 if glove_index==1 else -1.0
+	var throwing_sign := -glove_sign
+	var action := str(context.get("action",""))
+	var age := float(context.get("age",INF))
+	var distance := float(context.get("distance",INF))
+	var chasing := bool(context.get("chasing",false))
+	var holding := bool(context.get("holding",false))
+	var throwing := bool(context.get("throwing",false))
+	var receiving := bool(context.get("receiving",false))
+	var release := float(context.get("release",1.0))
+	var ready := float(context.get("receive_ready",0.0)) if receiving else 0.0
+	if age>=0.0 and age<0.92 and action in ["jump","wall","robbery","dive","stop","bobble"]:
+		current_pose = "field_"+action
+		pose_time = age/0.92
+		var phase := clampf(age/0.92,0.0,1.0)
+		var extension := minf(1.0,phase*5.0)*(1.0-clampf((phase-0.39)/0.61,0.0,1.0))
+		var reach := sin(PI*clampf(phase*1.65,0.0,1.0))
+		if action in ["jump","wall","robbery"]:
+			lift += (1.0 if action=="robbery" else 0.72)*reach
+			torso.rotation.x = -0.16*extension
+			hand_points[glove_index] = Vector3(glove_sign*0.29,1.14+0.86*extension,0.26+0.18*extension)
+		elif action in ["dive","stop"]:
+			torso.rotation.x = 1.45*extension
+			torso.position.y -= 0.55*extension
+			lift += 0.16*reach
+			hand_points[glove_index] = Vector3(glove_sign*0.26,0.28+0.20*(1.0-extension),0.46+0.76*extension)
+			hand_points[throw_index] = Vector3(throwing_sign*0.30,0.37,0.52*extension)
+		else:
+			var beat := Forms.action_envelope(age,0.43)
+			torso.rotation.x = 0.62*beat
+			torso.position.y -= 0.40*beat
+			hand_points[glove_index] = Vector3(glove_sign*0.28,0.46,0.40+0.45*beat)
+	elif chasing and bool(context.get("airborne",false)) and float(context.get("ball_height",0.0))>1.15 and float(context.get("intercept_gap",INF))<6.0:
+		var reach := clampf(1.0-float(context["intercept_gap"])/6.0,0.0,1.0)
+		current_pose = "field_high"
+		hand_points[glove_index] = Vector3(glove_sign*0.30,0.89+reach*0.68,0.33)
+		torso.rotation.x = 0.07*reach
+	else:
+		if holding and throwing and release<1.0:
+			current_pose = "field_throw"
+			var style := str(context.get("throw_style","overhand"))
+			var sidearm := style=="sidearm"
+			var weight := sin(release*PI)
+			hand_points[throw_index] = Vector3(throwing_sign*(0.27+0.10*weight*float(gait["arm"])+(0.34*weight if sidearm else 0.0)),0.81+weight*(0.12 if sidearm else 0.41),0.05+release*0.48)
+			if style in ["crow-hop","bounce"]:
+				lift += 0.13*weight
+			if style=="running":
+				torso.rotation.x = 0.22*weight
+			torso.rotation.y = throwing_sign*(release*0.72-0.38)
+			foot_points[glove_index].z += weight*0.34
+			foot_points[throw_index].z -= weight*0.14
+			torso.position.y -= weight*0.10
+		if (chasing and distance<=3.0 and float(context.get("ball_height",0.0))<1.05) or (action=="pickup" and age>=0.0 and age<0.30):
+			current_pose = "field_low"
+			var reach := maxf(clampf(1.0-distance/3.0,0.0,1.0),Forms.action_envelope(age,0.30) if action=="pickup" else 0.0)
+			var style := str(context.get("pickup_style","routine"))
+			var backhand := style=="backhand"
+			var charge := style=="charge"
+			torso.rotation.x = 0.22+reach*0.37+(0.10*reach if charge else 0.0)
+			torso.position.y -= 0.23*reach
+			hand_points[glove_index] = Vector3(-glove_sign*(0.20+0.16*reach) if backhand else glove_sign*0.32,0.55-0.34*reach,0.31+0.15*reach+(0.16 if charge else 0.0))
+			if backhand:
+				torso.rotation.z = glove_sign*0.23*reach
+		elif ready>0.0 or holding or action=="catch":
+			var catch_beat := Forms.action_envelope(age,0.30) if action=="catch" else 0.0
+			hand_points[glove_index] = Vector3(glove_sign*0.27,0.79+ready*0.26+catch_beat*0.22,0.34+catch_beat*0.10)
+			if current_pose!="field_throw" and (ready>0.0 or catch_beat>0.0):
+				current_pose = "field_high"
+	apply_source_live_limbs(hand_points,foot_points)
+	return lift
+
+func pose_source_runner(time: float,running: bool,slide_age: float,reading: bool,gaze: float) -> float:
+	var stance := source_live_stance(time,running,1.0)
+	var hand_points: Array[Vector3] = stance["hands"]
+	var foot_points: Array[Vector3] = stance["feet"]
+	if slide_age>=0.0 and slide_age<0.48:
+		var slide := Forms.action_envelope(slide_age,0.48)
+		var head_first := str(gait["slide"])=="head"
+		current_pose = "slide_head" if head_first else "slide"
+		torso.rotation.x = (1.23 if head_first else -1.02)*slide
+		torso.position.y -= 0.37*slide
+		for i in range(2):
+			var side := -1.0 if i==0 else 1.0
+			foot_points[i].z = (-0.44 if head_first else (0.39 if i==1 else 0.62))*slide
+			hand_points[i] = Vector3(side*0.27,0.70+slide*(0.27 if head_first else 0.18),0.15+(0.55 if head_first else -0.20)*slide)
+	elif reading:
+		head.rotation.y = clampf(gaze,-0.75,0.75)
+		if not running:
+			torso.rotation.x = 0.10
+			torso.position.y = 0.58-0.07
+	apply_source_live_limbs(hand_points,foot_points)
+	return float(stance["lift"])
