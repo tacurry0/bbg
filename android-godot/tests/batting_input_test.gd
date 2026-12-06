@@ -13,16 +13,18 @@ class InputMatch:
 	var action_calls := 0
 	var swing_calls := 0
 	var swing_target := Vector2.ZERO
+	var swing_force_bunt := false
 	var timing_haptics := 0
 
 	func primary_action() -> void:
 		action_calls += 1
 		super.primary_action()
 
-	func attempt_swing(target: Vector2,strong: bool) -> void:
+	func attempt_swing(target: Vector2,strong: bool,force_bunt: bool = false) -> void:
 		swing_calls += 1
 		swing_target = target
-		super.attempt_swing(target,strong)
+		swing_force_bunt = force_bunt
+		super.attempt_swing(target,strong,force_bunt)
 
 	func vibrate_feedback(milliseconds: int) -> void:
 		if milliseconds==12:
@@ -58,6 +60,7 @@ func prepare_pitch(progress: float = 0.95) -> void:
 	game.half_wait = false
 	game.paused_play = false
 	game.auto_defense = false
+	game.result_wait_left = 0.0
 	game.sim.phase = "idle"
 	game.control_options["auto_pitch"] = false
 	game.control_options["release_action"] = true
@@ -74,6 +77,7 @@ func prepare_pitch(progress: float = 0.95) -> void:
 	game.refresh()
 	game.rng.seed = 421
 	game.start()
+	check(game.pending and game.pitch_pending,"independent input fixture starts delivery")
 	game.pending = false
 	game.begin_delivery("FAST",CENTER)
 	game.sim.step(game.sim.pitch_duration*progress)
@@ -82,6 +86,7 @@ func prepare_pitch(progress: float = 0.95) -> void:
 	game.refresh()
 	game.action_calls = 0
 	game.swing_calls = 0
+	game.swing_force_bunt = false
 	game.timing_haptics = 0
 	root.gui_release_focus()
 	check(game.sim.phase=="pitch" and game.pitch_pending and not game.swing_button.disabled,"live input fixture")
@@ -277,6 +282,21 @@ func test_cpu_clock() -> void:
 			game.step_cpu_pitch(1.0/float(hz))
 		check(game.swing_calls==1 and game.sim.phase=="hit","CPU swing occurs once across frame rates")
 		check(absf(game.sim.timing_ms-game.sim.pitch_duration*40.0)<0.0001,"CPU uses planned progress rather than frame/physical z")
+		check(not game.swing_force_bunt,"ordinary CPU swing does not enter forced bunt")
+	# Use the production CPU clock and verify the new third argument reaches
+	# Match.attempt_swing without relying on the human bunt button.
+	prepare_pitch(0.0)
+	game.user_side = 1
+	game.cpu_decided = true
+	game.cpu_will_swing = false
+	game.cpu_will_bunt = true
+	game.cpu_swing_progress = 0.96
+	game.cpu_aim = CENTER
+	for bunt_frame in range(200):
+		if game.sim.phase!="pitch":
+			break
+		game.step_cpu_pitch(Sim.DT)
+	check(game.swing_calls==1 and game.swing_force_bunt and game.bunt_attempt and game.active_play and game.sim.phase=="hit","CPU forced bunt is forwarded once through the real swing callback")
 
 func run() -> void:
 	Graphics.override_options = {"park":0,"quality":0,"fps":60,"batting_speed":2}
