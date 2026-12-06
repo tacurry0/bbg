@@ -27,3 +27,6 @@ Added isolated Node VM executing pinned roster registration scripts in source or
 
 ## 6-01 runtime result / 6-02 start
 #47602078512 PASS. CPBL 192 B/186 P; NPB 379/430; KBO 210/201; APBC 59/58 +10 reserve; custom 106/120; dream 96/40. Total 42 clubs, 2077 active memberships plus 10 reserves (2087 total); derived memberships not distinct people. All 180 aliases matched, no duplicate membership/unknown lineup issue, no missing stats object/source field. All memberships flagged with some estimated fields; source presence is not independent evidence verification. Artifact 15966824735. 6-01 complete at inventory scope. 6-02 begins with separate registry generator and native reader, without enabling new clubs in gameplay or altering old saves. Next connect league UI and stable club slots after validation.
+
+## 6-02 native reader verification
+Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick skipped. Add read-only league, slot, presentation metadata and role lookup to native reader; test actual generated JSON in Godot 4.6 including all 180 legacy IDs/names/numbers and all club park/color fields. Export filter permits catalog when generated; milestone generation and logo/kit assets, UI/live gameplay wiring remain pending. No changes to legacy save paths or gameplay registry. Native CI pending.
