@@ -1,0 +1,1806 @@
+{
+  "schema": 1,
+  "web_commit": "496de56e013247e0a0bbe33febdc9d37eab91d0f",
+  "rows": [
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 0,
+      "legacy_id": "owls-b0",
+      "web_id": "o1",
+      "name": "張仁瑋",
+      "number": "28"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 1,
+      "legacy_id": "owls-b1",
+      "web_id": "o2",
+      "name": "岳東華",
+      "number": "98"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 2,
+      "legacy_id": "owls-b2",
+      "web_id": "o3",
+      "name": "陳俊秀",
+      "number": "29"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 3,
+      "legacy_id": "owls-b3",
+      "web_id": "o4",
+      "name": "王威晨",
+      "number": "9"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 4,
+      "legacy_id": "owls-b4",
+      "web_id": "o5",
+      "name": "宋晟睿",
+      "number": "88"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 5,
+      "legacy_id": "owls-b5",
+      "web_id": "o6",
+      "name": "詹子賢",
+      "number": "39"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 6,
+      "legacy_id": "owls-b6",
+      "web_id": "o7",
+      "name": "江坤宇",
+      "number": "90"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 7,
+      "legacy_id": "owls-b7",
+      "web_id": "o8",
+      "name": "高宇杰",
+      "number": "65"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 8,
+      "legacy_id": "owls-b8",
+      "web_id": "o9",
+      "name": "黃韋盛",
+      "number": "66"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 9,
+      "legacy_id": "owls-b9",
+      "web_id": "o10",
+      "name": "張士綸",
+      "number": "4"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 10,
+      "legacy_id": "owls-b10",
+      "web_id": "o11",
+      "name": "岳政華",
+      "number": "92"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 11,
+      "legacy_id": "owls-b11",
+      "web_id": "o12",
+      "name": "曾頌恩",
+      "number": "1"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 12,
+      "legacy_id": "owls-b12",
+      "web_id": "o13",
+      "name": "許基宏",
+      "number": "74"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 13,
+      "legacy_id": "owls-b13",
+      "web_id": "o14",
+      "name": "王政順",
+      "number": "61"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 14,
+      "legacy_id": "owls-b14",
+      "web_id": "o15",
+      "name": "許庭綸",
+      "number": "13"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "b",
+      "index": 15,
+      "legacy_id": "owls-b15",
+      "web_id": "o16",
+      "name": "陳統恩",
+      "number": "48"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "p",
+      "index": 0,
+      "legacy_id": "owls-p0",
+      "web_id": "op1",
+      "name": "羅戈",
+      "number": "32"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "p",
+      "index": 1,
+      "legacy_id": "owls-p1",
+      "web_id": "op2",
+      "name": "德保拉",
+      "number": "46"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "p",
+      "index": 2,
+      "legacy_id": "owls-p2",
+      "web_id": "op3",
+      "name": "鄭浩均",
+      "number": "33"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "p",
+      "index": 3,
+      "legacy_id": "owls-p3",
+      "web_id": "op4",
+      "name": "伍立辰",
+      "number": "83"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "p",
+      "index": 4,
+      "legacy_id": "owls-p4",
+      "web_id": "op5",
+      "name": "李振昌",
+      "number": "21"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "p",
+      "index": 5,
+      "legacy_id": "owls-p5",
+      "web_id": "op6",
+      "name": "呂彥青",
+      "number": "58"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "p",
+      "index": 6,
+      "legacy_id": "owls-p6",
+      "web_id": "op7",
+      "name": "蔡齊哲",
+      "number": "50"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "p",
+      "index": 7,
+      "legacy_id": "owls-p7",
+      "web_id": "op8",
+      "name": "陳琥",
+      "number": "62"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "p",
+      "index": 8,
+      "legacy_id": "owls-p8",
+      "web_id": "op9",
+      "name": "江忠城",
+      "number": "20"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "p",
+      "index": 9,
+      "legacy_id": "owls-p9",
+      "web_id": "op10",
+      "name": "余謙",
+      "number": "49"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "p",
+      "index": 10,
+      "legacy_id": "owls-p10",
+      "web_id": "op11",
+      "name": "魏碩成",
+      "number": "14"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "p",
+      "index": 11,
+      "legacy_id": "owls-p11",
+      "web_id": "op12",
+      "name": "王凱程",
+      "number": "15"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "p",
+      "index": 12,
+      "legacy_id": "owls-p12",
+      "web_id": "op13",
+      "name": "鄭凱文",
+      "number": "19"
+    },
+    {
+      "legacy_club": 0,
+      "club_id": "owls",
+      "role": "p",
+      "index": 13,
+      "legacy_id": "owls-p13",
+      "web_id": "op14",
+      "name": "謝榮豪",
+      "number": "79"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 0,
+      "legacy_id": "foxes-b0",
+      "web_id": "f1",
+      "name": "李凱威",
+      "number": "21"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 1,
+      "legacy_id": "foxes-b1",
+      "web_id": "f2",
+      "name": "劉基鴻",
+      "number": "46"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 2,
+      "legacy_id": "foxes-b2",
+      "web_id": "f3",
+      "name": "吉力吉撈．鞏冠",
+      "number": "4"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 3,
+      "legacy_id": "foxes-b3",
+      "web_id": "f4",
+      "name": "朱育賢",
+      "number": "11"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 4,
+      "legacy_id": "foxes-b4",
+      "web_id": "f5",
+      "name": "陳子豪",
+      "number": "1"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 5,
+      "legacy_id": "foxes-b5",
+      "web_id": "f6",
+      "name": "郭天信",
+      "number": "2"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 6,
+      "legacy_id": "foxes-b6",
+      "web_id": "f7",
+      "name": "劉俊緯",
+      "number": "23"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 7,
+      "legacy_id": "foxes-b7",
+      "web_id": "f8",
+      "name": "蔣少宏",
+      "number": "63"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 8,
+      "legacy_id": "foxes-b8",
+      "web_id": "f9",
+      "name": "曾聖安",
+      "number": "50"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 9,
+      "legacy_id": "foxes-b9",
+      "web_id": "f10",
+      "name": "張政禹",
+      "number": "25"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 10,
+      "legacy_id": "foxes-b10",
+      "web_id": "f11",
+      "name": "王順和",
+      "number": "24"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 11,
+      "legacy_id": "foxes-b11",
+      "web_id": "f12",
+      "name": "林辰勳",
+      "number": "9"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 12,
+      "legacy_id": "foxes-b12",
+      "web_id": "f13",
+      "name": "林孝程",
+      "number": "7"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 13,
+      "legacy_id": "foxes-b13",
+      "web_id": "f14",
+      "name": "拿莫．伊漾",
+      "number": "57"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 14,
+      "legacy_id": "foxes-b14",
+      "web_id": "f15",
+      "name": "張祐銘",
+      "number": "34"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "b",
+      "index": 15,
+      "legacy_id": "foxes-b15",
+      "web_id": "f16",
+      "name": "李展毅",
+      "number": "36"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "p",
+      "index": 0,
+      "legacy_id": "foxes-p0",
+      "web_id": "fp1",
+      "name": "蔣銲",
+      "number": "33"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "p",
+      "index": 1,
+      "legacy_id": "foxes-p1",
+      "web_id": "fp2",
+      "name": "梅賽鍶",
+      "number": "95"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "p",
+      "index": 2,
+      "legacy_id": "foxes-p2",
+      "web_id": "fp3",
+      "name": "鋼龍",
+      "number": "37"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "p",
+      "index": 3,
+      "legacy_id": "foxes-p3",
+      "web_id": "fp4",
+      "name": "伍鐸",
+      "number": "52"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "p",
+      "index": 4,
+      "legacy_id": "foxes-p4",
+      "web_id": "fp5",
+      "name": "林子昱",
+      "number": "71"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "p",
+      "index": 5,
+      "legacy_id": "foxes-p5",
+      "web_id": "fp6",
+      "name": "呂偉晟",
+      "number": "39"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "p",
+      "index": 6,
+      "legacy_id": "foxes-p6",
+      "web_id": "fp7",
+      "name": "林鋅杰",
+      "number": "77"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "p",
+      "index": 7,
+      "legacy_id": "foxes-p7",
+      "web_id": "fp8",
+      "name": "林凱威",
+      "number": "99"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "p",
+      "index": 8,
+      "legacy_id": "foxes-p8",
+      "web_id": "fp9",
+      "name": "陳冠偉",
+      "number": "59"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "p",
+      "index": 9,
+      "legacy_id": "foxes-p9",
+      "web_id": "fp10",
+      "name": "李超",
+      "number": "0"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "p",
+      "index": 10,
+      "legacy_id": "foxes-p10",
+      "web_id": "fp11",
+      "name": "郭郁政",
+      "number": "17"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "p",
+      "index": 11,
+      "legacy_id": "foxes-p11",
+      "web_id": "fp12",
+      "name": "曾仁和",
+      "number": "55"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "p",
+      "index": 12,
+      "legacy_id": "foxes-p12",
+      "web_id": "fp13",
+      "name": "魔神龍",
+      "number": "10"
+    },
+    {
+      "legacy_club": 1,
+      "club_id": "foxes",
+      "role": "p",
+      "index": 13,
+      "legacy_id": "foxes-p13",
+      "web_id": "fp14",
+      "name": "黃暐傑",
+      "number": "14"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 0,
+      "legacy_id": "falcons-b0",
+      "web_id": "falcons-b1",
+      "name": "邱智呈",
+      "number": "14"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 1,
+      "legacy_id": "falcons-b1",
+      "web_id": "falcons-b2",
+      "name": "林佳緯",
+      "number": "20"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 2,
+      "legacy_id": "falcons-b2",
+      "web_id": "falcons-b3",
+      "name": "陳傑憲",
+      "number": "24"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 3,
+      "legacy_id": "falcons-b3",
+      "web_id": "falcons-b4",
+      "name": "林培緯",
+      "number": "25"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 4,
+      "legacy_id": "falcons-b4",
+      "web_id": "falcons-b5",
+      "name": "潘傑楷",
+      "number": "35"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 5,
+      "legacy_id": "falcons-b5",
+      "web_id": "falcons-b6",
+      "name": "林子豪",
+      "number": "2"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 6,
+      "legacy_id": "falcons-b6",
+      "web_id": "falcons-b7",
+      "name": "陳聖平",
+      "number": "73"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 7,
+      "legacy_id": "falcons-b7",
+      "web_id": "falcons-b8",
+      "name": "陳重羽",
+      "number": "65"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 8,
+      "legacy_id": "falcons-b8",
+      "web_id": "falcons-b9",
+      "name": "林泓弦",
+      "number": "67"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 9,
+      "legacy_id": "falcons-b9",
+      "web_id": "falcons-b10",
+      "name": "張翔",
+      "number": "4"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 10,
+      "legacy_id": "falcons-b10",
+      "web_id": "falcons-b11",
+      "name": "李丞齡",
+      "number": "6"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 11,
+      "legacy_id": "falcons-b11",
+      "web_id": "falcons-b12",
+      "name": "朱迦恩",
+      "number": "8"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 12,
+      "legacy_id": "falcons-b12",
+      "web_id": "falcons-b13",
+      "name": "陳鏞基",
+      "number": "13"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 13,
+      "legacy_id": "falcons-b13",
+      "web_id": "falcons-b14",
+      "name": "張皓崴",
+      "number": "38"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 14,
+      "legacy_id": "falcons-b14",
+      "web_id": "falcons-b15",
+      "name": "林祖傑",
+      "number": "39"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "b",
+      "index": 15,
+      "legacy_id": "falcons-b15",
+      "web_id": "falcons-b16",
+      "name": "陳重廷",
+      "number": "66"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "p",
+      "index": 0,
+      "legacy_id": "falcons-p0",
+      "web_id": "falcons-p1",
+      "name": "布雷克",
+      "number": "50"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "p",
+      "index": 1,
+      "legacy_id": "falcons-p1",
+      "web_id": "falcons-p2",
+      "name": "林詔恩",
+      "number": "74"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "p",
+      "index": 2,
+      "legacy_id": "falcons-p2",
+      "web_id": "falcons-p3",
+      "name": "喬登",
+      "number": "87"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "p",
+      "index": 3,
+      "legacy_id": "falcons-p3",
+      "web_id": "falcons-p4",
+      "name": "髙塩將樹",
+      "number": "28"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "p",
+      "index": 4,
+      "legacy_id": "falcons-p4",
+      "web_id": "falcons-p5",
+      "name": "鍾允華",
+      "number": "29"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "p",
+      "index": 5,
+      "legacy_id": "falcons-p5",
+      "web_id": "falcons-p6",
+      "name": "李其峰",
+      "number": "30"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "p",
+      "index": 6,
+      "legacy_id": "falcons-p6",
+      "web_id": "falcons-p7",
+      "name": "鄭澔",
+      "number": "33"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "p",
+      "index": 7,
+      "legacy_id": "falcons-p7",
+      "web_id": "falcons-p8",
+      "name": "邱浩鈞",
+      "number": "37"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "p",
+      "index": 8,
+      "legacy_id": "falcons-p8",
+      "web_id": "falcons-p9",
+      "name": "王鏡銘",
+      "number": "41"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "p",
+      "index": 9,
+      "legacy_id": "falcons-p9",
+      "web_id": "falcons-p10",
+      "name": "獅帝芬",
+      "number": "42"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "p",
+      "index": 10,
+      "legacy_id": "falcons-p10",
+      "web_id": "falcons-p11",
+      "name": "吳承諭",
+      "number": "57"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "p",
+      "index": 11,
+      "legacy_id": "falcons-p11",
+      "web_id": "falcons-p12",
+      "name": "胡智爲",
+      "number": "58"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "p",
+      "index": 12,
+      "legacy_id": "falcons-p12",
+      "web_id": "falcons-p13",
+      "name": "李軍",
+      "number": "62"
+    },
+    {
+      "legacy_club": 2,
+      "club_id": "falcons",
+      "role": "p",
+      "index": 13,
+      "legacy_id": "falcons-p13",
+      "web_id": "falcons-p14",
+      "name": "郭俊麟",
+      "number": "75"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 0,
+      "legacy_id": "mariners-b0",
+      "web_id": "mariners-b1",
+      "name": "申皓瑋",
+      "number": "29"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 1,
+      "legacy_id": "mariners-b1",
+      "web_id": "mariners-b2",
+      "name": "孔念恩",
+      "number": "82"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 2,
+      "legacy_id": "mariners-b2",
+      "web_id": "mariners-b3",
+      "name": "張育成",
+      "number": "99"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 3,
+      "legacy_id": "mariners-b3",
+      "web_id": "mariners-b4",
+      "name": "范國宸",
+      "number": "46"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 4,
+      "legacy_id": "mariners-b4",
+      "web_id": "mariners-b5",
+      "name": "王苡丞",
+      "number": "14"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 5,
+      "legacy_id": "mariners-b5",
+      "web_id": "mariners-b6",
+      "name": "林澤彬",
+      "number": "2"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 6,
+      "legacy_id": "mariners-b6",
+      "web_id": "mariners-b7",
+      "name": "王念好",
+      "number": "5"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 7,
+      "legacy_id": "mariners-b7",
+      "web_id": "mariners-b8",
+      "name": "戴培峰",
+      "number": "95"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 8,
+      "legacy_id": "mariners-b8",
+      "web_id": "mariners-b9",
+      "name": "池恩齊",
+      "number": "97"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 9,
+      "legacy_id": "mariners-b9",
+      "web_id": "mariners-b10",
+      "name": "林岱安",
+      "number": "31"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 10,
+      "legacy_id": "mariners-b10",
+      "web_id": "mariners-b11",
+      "name": "林書逸",
+      "number": "25"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 11,
+      "legacy_id": "mariners-b11",
+      "web_id": "mariners-b12",
+      "name": "李宗賢",
+      "number": "22"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 12,
+      "legacy_id": "mariners-b12",
+      "web_id": "mariners-b13",
+      "name": "王正棠",
+      "number": "35"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 13,
+      "legacy_id": "mariners-b13",
+      "web_id": "mariners-b14",
+      "name": "董子恩",
+      "number": "78"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 14,
+      "legacy_id": "mariners-b14",
+      "web_id": "mariners-b15",
+      "name": "葉子霆",
+      "number": "6"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "b",
+      "index": 15,
+      "legacy_id": "mariners-b15",
+      "web_id": "mariners-b16",
+      "name": "林岳谷",
+      "number": "62"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "p",
+      "index": 0,
+      "legacy_id": "mariners-p0",
+      "web_id": "mariners-p1",
+      "name": "李東洺",
+      "number": "66"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "p",
+      "index": 1,
+      "legacy_id": "mariners-p1",
+      "web_id": "mariners-p2",
+      "name": "魔力藍",
+      "number": "44"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "p",
+      "index": 2,
+      "legacy_id": "mariners-p2",
+      "web_id": "mariners-p3",
+      "name": "鈴木駿輔",
+      "number": "69"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "p",
+      "index": 3,
+      "legacy_id": "mariners-p3",
+      "web_id": "mariners-p4",
+      "name": "江國豪",
+      "number": "12"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "p",
+      "index": 4,
+      "legacy_id": "mariners-p4",
+      "web_id": "mariners-p5",
+      "name": "陳仕朋",
+      "number": "81"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "p",
+      "index": 5,
+      "legacy_id": "mariners-p5",
+      "web_id": "mariners-p6",
+      "name": "張奕",
+      "number": "19"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "p",
+      "index": 6,
+      "legacy_id": "mariners-p6",
+      "web_id": "mariners-p7",
+      "name": "曾峻岳",
+      "number": "60"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "p",
+      "index": 7,
+      "legacy_id": "mariners-p7",
+      "web_id": "mariners-p8",
+      "name": "廖任磊",
+      "number": "13"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "p",
+      "index": 8,
+      "legacy_id": "mariners-p8",
+      "web_id": "mariners-p9",
+      "name": "林栚呈",
+      "number": "94"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "p",
+      "index": 9,
+      "legacy_id": "mariners-p9",
+      "web_id": "mariners-p10",
+      "name": "李建勳",
+      "number": "17"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "p",
+      "index": 10,
+      "legacy_id": "mariners-p10",
+      "web_id": "mariners-p11",
+      "name": "賴鴻誠",
+      "number": "32"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "p",
+      "index": 11,
+      "legacy_id": "mariners-p11",
+      "web_id": "mariners-p12",
+      "name": "李吳永勤",
+      "number": "38"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "p",
+      "index": 12,
+      "legacy_id": "mariners-p12",
+      "web_id": "mariners-p13",
+      "name": "石梓霖",
+      "number": "24"
+    },
+    {
+      "legacy_club": 3,
+      "club_id": "mariners",
+      "role": "p",
+      "index": 13,
+      "legacy_id": "mariners-p13",
+      "web_id": "mariners-p14",
+      "name": "陳品宏",
+      "number": "10"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 0,
+      "legacy_id": "wolves-b0",
+      "web_id": "wolves-b1",
+      "name": "陳晨威",
+      "number": "98"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 1,
+      "legacy_id": "wolves-b1",
+      "web_id": "wolves-b2",
+      "name": "林立",
+      "number": "39"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 2,
+      "legacy_id": "wolves-b2",
+      "web_id": "wolves-b3",
+      "name": "威克",
+      "number": "74"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 3,
+      "legacy_id": "wolves-b3",
+      "web_id": "wolves-b4",
+      "name": "林泓育",
+      "number": "11"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 4,
+      "legacy_id": "wolves-b4",
+      "web_id": "wolves-b5",
+      "name": "李勛傑",
+      "number": "95"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 5,
+      "legacy_id": "wolves-b5",
+      "web_id": "wolves-b6",
+      "name": "梁家榮",
+      "number": "5"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 6,
+      "legacy_id": "wolves-b6",
+      "web_id": "wolves-b7",
+      "name": "林子偉",
+      "number": "15"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 7,
+      "legacy_id": "wolves-b7",
+      "web_id": "wolves-b8",
+      "name": "宋嘉翔",
+      "number": "2"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 8,
+      "legacy_id": "wolves-b8",
+      "web_id": "wolves-b9",
+      "name": "馬傑森",
+      "number": "94"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 9,
+      "legacy_id": "wolves-b9",
+      "web_id": "wolves-b10",
+      "name": "廖健富",
+      "number": "58"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 10,
+      "legacy_id": "wolves-b10",
+      "web_id": "wolves-b11",
+      "name": "成晉",
+      "number": "35"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 11,
+      "legacy_id": "wolves-b11",
+      "web_id": "wolves-b12",
+      "name": "林政華",
+      "number": "65"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 12,
+      "legacy_id": "wolves-b12",
+      "web_id": "wolves-b13",
+      "name": "林智平",
+      "number": "79"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 13,
+      "legacy_id": "wolves-b13",
+      "web_id": "wolves-b14",
+      "name": "林承飛",
+      "number": "6"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 14,
+      "legacy_id": "wolves-b14",
+      "web_id": "wolves-b15",
+      "name": "嚴宏鈞",
+      "number": "62"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "b",
+      "index": 15,
+      "legacy_id": "wolves-b15",
+      "web_id": "wolves-b16",
+      "name": "余德龍",
+      "number": "36"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "p",
+      "index": 0,
+      "legacy_id": "wolves-p0",
+      "web_id": "wolves-p1",
+      "name": "威能帝",
+      "number": "49"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "p",
+      "index": 1,
+      "legacy_id": "wolves-p1",
+      "web_id": "wolves-p2",
+      "name": "林子崴",
+      "number": "54"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "p",
+      "index": 2,
+      "legacy_id": "wolves-p2",
+      "web_id": "wolves-p3",
+      "name": "曾家輝",
+      "number": "44"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "p",
+      "index": 3,
+      "legacy_id": "wolves-p3",
+      "web_id": "wolves-p4",
+      "name": "艾菩樂",
+      "number": "23"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "p",
+      "index": 4,
+      "legacy_id": "wolves-p4",
+      "web_id": "wolves-p5",
+      "name": "魔爾曼",
+      "number": "70"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "p",
+      "index": 5,
+      "legacy_id": "wolves-p5",
+      "web_id": "wolves-p6",
+      "name": "陳克羿",
+      "number": "19"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "p",
+      "index": 6,
+      "legacy_id": "wolves-p6",
+      "web_id": "wolves-p7",
+      "name": "蘇俊璋",
+      "number": "00"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "p",
+      "index": 7,
+      "legacy_id": "wolves-p7",
+      "web_id": "wolves-p8",
+      "name": "莊昕諺",
+      "number": "77"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "p",
+      "index": 8,
+      "legacy_id": "wolves-p8",
+      "web_id": "wolves-p9",
+      "name": "王志煊",
+      "number": "64"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "p",
+      "index": 9,
+      "legacy_id": "wolves-p9",
+      "web_id": "wolves-p10",
+      "name": "陳冠宇",
+      "number": "17"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "p",
+      "index": 10,
+      "legacy_id": "wolves-p10",
+      "web_id": "wolves-p11",
+      "name": "邱駿威",
+      "number": "46"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "p",
+      "index": 11,
+      "legacy_id": "wolves-p11",
+      "web_id": "wolves-p12",
+      "name": "舒治浩",
+      "number": "1"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "p",
+      "index": 12,
+      "legacy_id": "wolves-p12",
+      "web_id": "wolves-p13",
+      "name": "賴胤豪",
+      "number": "63"
+    },
+    {
+      "legacy_club": 4,
+      "club_id": "wolves",
+      "role": "p",
+      "index": 13,
+      "legacy_id": "wolves-p13",
+      "web_id": "wolves-p14",
+      "name": "朱承洋",
+      "number": "22"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 0,
+      "legacy_id": "comets-b0",
+      "web_id": "comets-b1",
+      "name": "王博玄",
+      "number": "6"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 1,
+      "legacy_id": "comets-b1",
+      "web_id": "comets-b2",
+      "name": "曾子祐",
+      "number": "1"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 2,
+      "legacy_id": "comets-b2",
+      "web_id": "comets-b3",
+      "name": "吳念庭",
+      "number": "39"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 3,
+      "legacy_id": "comets-b3",
+      "web_id": "comets-b4",
+      "name": "魔鷹",
+      "number": "94"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 4,
+      "legacy_id": "comets-b4",
+      "web_id": "comets-b5",
+      "name": "王柏融",
+      "number": "9"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 5,
+      "legacy_id": "comets-b5",
+      "web_id": "comets-b6",
+      "name": "陳文杰",
+      "number": "3"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 6,
+      "legacy_id": "comets-b6",
+      "web_id": "comets-b7",
+      "name": "杜家明",
+      "number": "71"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 7,
+      "legacy_id": "comets-b7",
+      "web_id": "comets-b8",
+      "name": "劉時豪",
+      "number": "60"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 8,
+      "legacy_id": "comets-b8",
+      "web_id": "comets-b9",
+      "name": "曾昱磬",
+      "number": "44"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 9,
+      "legacy_id": "comets-b9",
+      "web_id": "comets-b10",
+      "name": "藍寅倫",
+      "number": "88"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 10,
+      "legacy_id": "comets-b10",
+      "web_id": "comets-b11",
+      "name": "紀慶然",
+      "number": "24"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 11,
+      "legacy_id": "comets-b11",
+      "web_id": "comets-b12",
+      "name": "高聖恩",
+      "number": "50"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 12,
+      "legacy_id": "comets-b12",
+      "web_id": "comets-b13",
+      "name": "陳世嘉",
+      "number": "13"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 13,
+      "legacy_id": "comets-b13",
+      "web_id": "comets-b14",
+      "name": "宋柏翰",
+      "number": "64"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 14,
+      "legacy_id": "comets-b14",
+      "web_id": "comets-b15",
+      "name": "湯家豪",
+      "number": "36"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "b",
+      "index": 15,
+      "legacy_id": "comets-b15",
+      "web_id": "comets-b16",
+      "name": "郭阜林",
+      "number": "59"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "p",
+      "index": 0,
+      "legacy_id": "comets-p0",
+      "web_id": "comets-p1",
+      "name": "後勁",
+      "number": "40"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "p",
+      "index": 1,
+      "legacy_id": "comets-p1",
+      "web_id": "comets-p2",
+      "name": "江承諺",
+      "number": "20"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "p",
+      "index": 2,
+      "legacy_id": "comets-p2",
+      "web_id": "comets-p3",
+      "name": "艾速特",
+      "number": "30"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "p",
+      "index": 3,
+      "legacy_id": "comets-p3",
+      "web_id": "comets-p4",
+      "name": "黃子鵬",
+      "number": "69"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "p",
+      "index": 4,
+      "legacy_id": "comets-p4",
+      "web_id": "comets-p5",
+      "name": "坎南",
+      "number": "98"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "p",
+      "index": 5,
+      "legacy_id": "comets-p5",
+      "web_id": "comets-p6",
+      "name": "陳宇宏",
+      "number": "17"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "p",
+      "index": 6,
+      "legacy_id": "comets-p6",
+      "web_id": "comets-p7",
+      "name": "陳柏清",
+      "number": "66"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "p",
+      "index": 7,
+      "legacy_id": "comets-p7",
+      "web_id": "comets-p8",
+      "name": "林詩翔",
+      "number": "14"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "p",
+      "index": 8,
+      "legacy_id": "comets-p8",
+      "web_id": "comets-p9",
+      "name": "王躍霖",
+      "number": "41"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "p",
+      "index": 9,
+      "legacy_id": "comets-p9",
+      "web_id": "comets-p10",
+      "name": "許峻暘",
+      "number": "84"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "p",
+      "index": 10,
+      "legacy_id": "comets-p10",
+      "web_id": "comets-p11",
+      "name": "李欣穎",
+      "number": "18"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "p",
+      "index": 11,
+      "legacy_id": "comets-p11",
+      "web_id": "comets-p12",
+      "name": "韋宏亮",
+      "number": "52"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "p",
+      "index": 12,
+      "legacy_id": "comets-p12",
+      "web_id": "comets-p13",
+      "name": "黃群",
+      "number": "46"
+    },
+    {
+      "legacy_club": 5,
+      "club_id": "comets",
+      "role": "p",
+      "index": 13,
+      "legacy_id": "comets-p13",
+      "web_id": "comets-p14",
+      "name": "施子謙",
+      "number": "19"
+    }
+  ]
+}

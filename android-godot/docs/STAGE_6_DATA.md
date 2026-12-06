@@ -1,0 +1,23 @@
+# Stage 6 data migration / 6-01
+Baseline Web 496de56e013247e0a0bbe33febdc9d37eab91d0f; Android published v0.24.0. User authorized handoff with stage 5 acceptance deferred; 4/8 (50%) unchanged.
+
+## Static source inventory
+| League | Clubs | Base batters/pitchers | Added batters/pitchers | Input subtotal |
+|---|---:|---:|---:|---:|
+| CPBL | 6 | 96/84 | 96/101 | 377 |
+| NPB incl. 2 farm clubs | 14 | 224/196 | 147/230 | 797 |
+| KBO | 10 | 160/140 | 40/60 | 400 |
+| APBC | 4 | 59/58 | 8/2 reserves | 117 active + 10 reserve |
+Raw input subtotal 1691 active + 10 reserves, not final runtime count. opening-lineups-2026.js adds/proxies players and overrides starters; custom-teams.js creates four default derived clubs; dream-teams.js derives four league groups referencing existing identities. No double counting derived players as distinct real people. Runtime registry/duplicate audit pending.
+
+## Sources and loading order
+Read index.html pinned scripts: ratings-data.js (2026 CPBL Joybomb records and tracking), pitching-expansion-2026.js, batting-expansion-2026.js, players.js, pro-parks.js, apbc-data.js (individual sourced records), npb-data.js + npb-rosters.js (NPB official first/farm results), kbo-data.js + kbo-rosters.js (KBO official results), opening-lineups-2026.js (official opening order and DH adaptation), custom-teams.js, matchup-data.js (measured splits; missing null), dream-teams.js. Also audit stadium-editor, uniform-editor, league-editor, share-codes, match-presets and squad in later items. Source file hashes and runtime registry export still pending. Source declarations are not independent verification of real-world stats.
+
+## Compatibility contract
+rosters.gd players() clamps club to 0..5; profile_id returns array index; batting/pitching orders expect 9/3 indices. MatchSave uses existing user:// JSON and snapshot/restore with backup; do not mutate current save schema or existing roster_data.gd in 6-01. legacy_roster_map.json matches every existing player by exact frozen CPBL source name, number, role and index; web IDs differ (o/f prefix, 1-based elsewhere). Preserve original slots and legacy IDs; never resolve numeric old ID as new list index. Append new clubs/players only after validating all consumers (match, archives, records, season, cup, presets). Separate stable source ID and membership key; derived rosters may reference same player. Keep original data and backup; no destructive migration. Do not collapse two-way roles, namesakes or national team copies by name.
+
+## Proposed schema v1
+Club: source_id, league, name, short, logo, park, colors, source, roster role arrays, opening lineup IDs, source metadata. Player: source_id, club_id, role, membership_key, legacy slot/ID if verified, name/nativeName, number, hand/throwHand, positions, form, traits, abilities, pitches, raw source evidence. Preserve raw stats, period, level, URL, confidence, estimates, provisional flags, velocityEvidence, pitchDetails, matchupEvidence, positionEvidence and pitchEvidence; unknown null stays null, actual 0 stays 0, game estimates separately labeled. Numeric ability is derived/game rating, not measured statistic. Unknown pitch speed or handedness fallback must remain flagged. Do not overwrite existing roster or records with raw Web IDs. Export deterministic JSON from pinned runtime registry; validate unique club and per-role membership keys, source IDs, lineup references and source fields; compare 180 legacy aliases and snapshot regression before enabling live registry.
+
+## Status
+6-01 initial static inventory and all 180 identity matches verified during creation of map. Runtime registration count, final source manifest/hash, complete duplicate/evidence audit and lightweight regression pending; 6-01 not checked complete. No game code/version/APK change.

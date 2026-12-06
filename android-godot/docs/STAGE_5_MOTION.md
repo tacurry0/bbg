@@ -31,3 +31,6 @@ Web 4投球・6打撃プリセット、明示フォームと安定ID選択、セ
 
 ## v0.24.0 milestone candidate
 Integrated quick #47568895943 success; motion scope #47569286333 success (20 actual renderer still pairs produced, automated capture/kit/image checks only). Bump version 0.24.0 / code 100; include form_motion_test in full suite. Run full assets, full regressions, core9, UI quick, signed APK and gated release. Do not declare full motion parity or formal stage completion: human visual review, multi-frame/video comparisons and device acceptance remain outstanding. Release candidate may be distributed if automated gates pass; stage completion separately assessed. Retain previous device acceptance and v0.19.0 backfill deferral.
+
+## 2026-12-06 user-directed handoff
+v0.24.0 published; all four milestone runs succeeded, signature v2/v3 true. Video comparison, visual inspection and device animation acceptance deferred by explicit user direction. Stage 5 published, not counted as formally complete: roadmap 4/8 (50%). Proceed to Stage 6. Keep all previous deferred device items and v0.19.0 HTTP403 backfill.
