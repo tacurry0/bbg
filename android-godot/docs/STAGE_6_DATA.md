@@ -54,3 +54,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-02 isolated scene session bridge
 #47604911095 catalog PASS; #47604911088 engine pending at start. Match scene consumes a one-shot in-memory MatchState from tree metadata, validates preview IDs, selects mapped home venue without saving graphics settings, and routes all match checkpoint calls to a no-op success for preview only. Exit clears preview and returns to menu without archive or disk writes. Menu provides separate one-inning session constructor, but no public launch button yet: next add scene smoke (play/bench/result/exit) and only then enable UI. Existing normal match save path untouched. CI pending.
+
+## 6-02 imported scene regression
+#47605278794 job completed success. Add dedicated isolated user-data scene test using NPB slots 12/13, legacy saved fixture, one-shot session metadata, actual actors/kit/venue selection, pitch/contact/result callbacks, relief, result panel and exit. Compare legacy saved snapshot at play/result/exit; final panel is forced for test coverage rather than full inning simulation. User launch still disabled pending this test. CI pending.
