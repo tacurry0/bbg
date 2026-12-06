@@ -90,3 +90,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 21-pitch integration follow-up
 #47623283250 roster, #47623283196 UI and #47623283243 visual parity PASS; dedicated engine quick skipped. Replace 15 temporary visual spin axes with deterministic game-derived directions from pinned Web bx/by and nominal RPM (not measured axes); preserve original six. Guard hidden/disabled pitch wheel picks. Add all-21 registry, handedness, speed, spin magnitude, single-pitch CPU repertoire and snapshot tests. CI pending. No claim of actual measured spin axis or device visual acceptance.
+
+## 6-03 pitch ledger fixture correction
+#47624899589 failed on all 21 pitch ledger assertions, including original six; PitchLog.normalize requires boolean projected and swing, and the new fixture omitted projected. Supply projected=false for the synthetic plate crossing, assert actual one-entry ledger and restored pitch identity rather than accepting an empty snapshot. Do not relax production validation. Engine quick skipped. CI pending; next ability/form/trait integration after green.
