@@ -218,6 +218,13 @@ func run() -> void:
 				scene.state.apply("OUT")
 			scene.reset_field()
 			scene.refresh()
+			# The preceding committed pitch retains Web v323's 720ms result
+			# presentation before another user action is accepted.
+			for i in range(100):
+				if scene.result_wait_left<=0.0:
+					break
+				scene._physics_process(Sim.DT)
+			check(scene.result_wait_left<=0.0,"Web result presentation completes before the next pitch")
 			check(not scene.aim_pad.pitching and not scene.catcher.visible,"unobstructed catcher-side pitching view")
 			var bounds := root.get_visible_rect().size
 			var actor = scene.batter_model
