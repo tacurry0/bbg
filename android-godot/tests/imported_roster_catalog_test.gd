@@ -56,6 +56,11 @@ func _initialize() -> void:
 	check(Legacy.condition_for(condition_fixture)==2.0,"explicit condition")
 	check(Legacy.condition_for({"membership_key":"condition","source_id":"abc"})==0.0,"ordinary exhibition neutral")
 	check(Legacy.condition_for({"gameCondition":2})==0.0,"legacy condition unchanged")
+	var condition_arm := {"membership_key":"condition-arm","source_id":"abc","control":70,"gameCondition":2}
+	check(Legacy.pitcher_condition_profile(condition_arm)["control"]==76.0 and condition_arm["control"]==70,"pitcher condition temporary")
+	check(Legacy.pitcher_condition_profile({"control":70,"gameCondition":2})["control"]==70,"legacy pitcher unchanged")
+	check(Legacy.fielder_condition_profile(condition_arm)["gameCondition"]==2.0,"fielder condition forwarded")
+	check(Legacy.fielder_condition_profile({"membership_key":"neutral","source_id":"abc"})["gameCondition"]==0.0,"fielder exhibition neutral")
 	var repeat_log: Array = []
 	for i in range(8):
 		repeat_log.append({"side":0,"batter_id":3,"kind":"FAST" if i>=2 else "CURVE"})
@@ -185,6 +190,17 @@ func _initialize() -> void:
 		var restored := State.new()
 		check(restored.restore(game.snapshot()),"pitch snapshot "+id)
 		check(restored.pitch_log.size()==1 and restored.pitch_log[0]["kind"]==id,"restored pitch identity "+id)
+		check(Legacy.adaptation_bonus(restored.pitch_log,0,0,id,true)==Legacy.adaptation_bonus(game.pitch_log,0,0,id,true),"restored adaptation parity "+id)
+	var memory_game := State.new()
+	var memory_details := {"inning":1,"balls":0,"strikes":0,"outs":0,"kind":"FAST","kmh":148.0,"x":0.0,"y":1.0,"projected":false,"swing":true,"exit":0.0,"angle":0.0,"direction":0.0,"distance":0.0}
+	check(memory_game.apply("STRIKE") and memory_game.record_pitch(memory_details),"adaptation first committed pitch")
+	memory_details["strikes"] = 1
+	check(memory_game.apply("STRIKE") and memory_game.record_pitch(memory_details),"adaptation second committed pitch")
+	var memory_restored := State.new()
+	check(memory_restored.restore(memory_game.snapshot()),"adaptation snapshot restore")
+	var memory_id := int(memory_game.pitch_log[0].get("batter_id",-1)) if not memory_game.pitch_log.is_empty() else -1
+	check(memory_id>=0 and Legacy.adaptation_bonus(memory_game.pitch_log,0,memory_id,"FAST",true)==2.0,"nonzero adaptation before save")
+	check(Legacy.adaptation_bonus(memory_restored.pitch_log,0,memory_id,"FAST",true)==2.0,"nonzero adaptation after restore")
 	check(observed_split_profiles>0 and unknown_split_profiles>0 and observed_split_profiles+unknown_split_profiles==1715,"observed and missing splits separated")
 	check(Catalog.evidence({"contact":80,"matchupEvidence":{"estimated":true,"splits":{"R":{"avg":0.3}}}})["observed_splits"]==null,"estimated split not observed")
 	check(Catalog.evidence({"stats":{"ab":0,"h":null},"sourceUrl":"fixture"})["source_stats"]=={"ab":0,"h":null},"zero and unknown preserved")

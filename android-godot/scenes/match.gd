@@ -738,9 +738,9 @@ func reset_field() -> void:
 	var defense: Array[Dictionary] = []
 	if state.roster_mode:
 		defense = Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])
-	var field_profiles: Array[Dictionary] = [active_pitcher]
+	var field_profiles: Array[Dictionary] = [Rosters.fielder_condition_profile(active_pitcher)]
 	for i in range(1,8):
-		field_profiles.append(Rosters.defense_at(defense[i],["C","1B","3B","2B","SS","RF","CF","LF"][i]) if state.roster_mode else {})
+		field_profiles.append(Rosters.fielder_condition_profile(Rosters.defense_at(defense[i],["C","1B","3B","2B","SS","RF","CF","LF"][i])) if state.roster_mode else {})
 	field.configure(Rosters.run_speed(active_batter),field_profiles)
 	field.field_seed = int(state.match_id.hash())+state.pitches*65537
 	sim.configure_park(stadium.park_data,stadium.effective_weather==2)
@@ -930,14 +930,14 @@ func release_pitch() -> void:
 		var last_kind := ""
 		if not state.pitch_log.is_empty() and int(state.pitch_log.back()["side"]) == state.half:
 			last_kind = str(state.pitch_log.back()["kind"])
-		var plan := Intelligence.cpu_pitch(rng,state.balls,state.strikes,state.difficulty,tired,last_kind,current_repertoire,Rosters.control_scale(active_pitcher))
+		var plan := Intelligence.cpu_pitch(rng,state.balls,state.strikes,state.difficulty,tired,last_kind,current_repertoire,Rosters.control_scale(Rosters.pitcher_condition_profile(active_pitcher)))
 		var book := Intelligence.scouting(state.pitch_log,state.half,state.batter_id(state.half,state.lineup[state.half]))
 		pitch_type = Intelligence.adaptive_kind(rng,book,current_repertoire,str(plan["kind"]),state.difficulty,last_kind,state.balls)
 		var course := Intelligence.course_scouting(state.pitch_log,state.half,state.batter_id(state.half,state.lineup[state.half]),state.balls,state.strikes,pitch_type)
 		target = Intelligence.adaptive_target(rng,plan["target"],course,state.difficulty,state.balls)
 	else:
 		pitch_type = selected_pitch()
-		var spread := Intelligence.control_spread(tired)*Rosters.control_scale(active_pitcher)
+		var spread := Intelligence.control_spread(tired)*Rosters.control_scale(Rosters.pitcher_condition_profile(active_pitcher))
 		target = batter_aim + Vector2(rng.randfn(0, spread), rng.randfn(0, spread))
 	if not pitch_type in current_repertoire:
 		pitch_type = current_repertoire[0]
@@ -1646,7 +1646,7 @@ func tick_auto_start(delta: float) -> void:
 	idle_clock += delta
 	if idle_clock < 0.9:
 		return
-	var plan := Intelligence.cpu_pitch(rng,state.balls,state.strikes,1,current_fatigue(user_side),"",current_repertoire,Rosters.control_scale(active_pitcher))
+	var plan := Intelligence.cpu_pitch(rng,state.balls,state.strikes,1,current_fatigue(user_side),"",current_repertoire,Rosters.control_scale(Rosters.pitcher_condition_profile(active_pitcher)))
 	set_player_aim(plan["target"])
 	for i in range(kind.item_count):
 		if kind.get_item_metadata(i) == plan["kind"]:

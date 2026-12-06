@@ -154,6 +154,22 @@ static func condition_for(profile: Dictionary,seed: String = "") -> float:
 	var roll := hash_value%100
 	return -2.0 if roll<7 else (-1.0 if roll<25 else (0.0 if roll<75 else (1.0 if roll<93 else 2.0)))
 
+# Transient pitcher control follows Web's condition*3; the source rating
+# and the season modifier remain untouched.
+static func pitcher_condition_profile(profile: Dictionary,seed: String = "") -> Dictionary:
+	if not profile.has("membership_key"):
+		return profile
+	var adjusted := profile.duplicate(true)
+	adjusted["control"] = clampf(float(profile.get("control",65))+condition_for(profile,seed)*3.0,0.0,99.0)
+	return adjusted
+
+static func fielder_condition_profile(profile: Dictionary,seed: String = "") -> Dictionary:
+	if not profile.has("membership_key"):
+		return profile
+	var adjusted := profile.duplicate(true)
+	adjusted["gameCondition"] = condition_for(profile,seed)
+	return adjusted
+
 static func adaptation_bonus(log: Array,side: int,batter_id: int,kind: String,cpu: bool) -> float:
 	if not cpu or kind.is_empty():
 		return 0.0
