@@ -50,3 +50,22 @@ try {
  fixture('walkoff',['hr'],true);
  fixture('runner_advance',['single','single','double']);
 }finally{Math.random=old;}
+
+
+// M06: call the actual Web v323 plan with identical source fixtures and RNG
+// draws; do not reimplement its choices in this comparison.
+const cpuCases=JSON.parse(fs.readFileSync(path.join(__dirname,'../../../android-godot/tests/m06_cpu_pitch_cases.json'),'utf8'));
+assert.equal(cpuCases.length,10);
+for(const row of cpuCases)for(let seed=1;seed<=32;seed++){
+ let rng=(seed*7919)>>>0;
+ Math.random=()=>{rng=(Math.imul(1664525,rng)+1013904223)>>>0;return rng/4294967296;};
+ try{
+  const g={pitcher:{id:'fixture-p',control:row.control,pitches:row.kinds,pitchDetails:Object.fromEntries(Object.entries(row.usage).map(([id,usage])=>[id,{usage}]))},
+   cpuSkill:()=>row.skill,cpuAdvanced:()=>row.advanced,cpuScouting:()=>row.scout,conditionFor:()=>row.condition,pitchFatigue:()=>row.fatigue,
+   activeBatter:row.batter,battingHand:row.hand,side:'away',mode:'match',balls:row.balls,strikes:row.strikes,
+   inning:row.inning,totalInnings:row.total,awayScore:row.lead,homeScore:0,bases:row.bases.map(x=>x>=0),
+   pitchTrace:row.recent.map(x=>({...x,pitcherId:'fixture-p'})),atBatPitches:row.plate};
+  const plan=NightGame.prototype.cpuPitchPlan.call(g);
+  console.log('CPU_PITCH_PARITY '+JSON.stringify({id:row.id+':'+seed,kind:plan.type.id,x:plan.target.x,y:plan.target.y}));
+ }finally{Math.random=old;}
+}

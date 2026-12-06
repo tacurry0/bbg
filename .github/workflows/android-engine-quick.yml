@@ -16,6 +16,7 @@ on:
       - android-godot/ui/field_overlay.gd
       - android-godot/tests/scene_smoke_test.gd
       - android-godot/tests/engine_input_quick.gd
+      - android-godot/tests/m06_cpu_pitch_cases.json
       - android-godot/tests/batting_input_test.gd
       - android-godot/tests/milestones/**
       - android-godot/tests/match_state_test.gd
@@ -91,6 +92,17 @@ jobs:
               print('PARITY_CASE',key,web[key],native.get(key), 'PASS' if web[key]==native.get(key) else 'DIFF')
           assert web==native, (web,native)
           print('WEB_ANDROID_RULES_PARITY PASS',web)
+          def cpu_pitch_rows(path):
+              rows=[json.loads(line.split('CPU_PITCH_PARITY ',1)[1]) for line in open(path) if line.startswith('CPU_PITCH_PARITY ')]
+              assert len(rows)==320 and len({row['id'] for row in rows})==320,(path,len(rows))
+              return {row['id']:row for row in rows}
+          w,n=cpu_pitch_rows('/tmp/web-parity.log'),cpu_pitch_rows('/tmp/engine_input_quick.log')
+          assert w.keys()==n.keys()
+          for k in w:
+              assert w[k]['kind']==n[k]['kind'],(k,w[k],n[k])
+              for axis in ('x','y'):
+                  assert abs(w[k][axis]-n[k][axis])<0.00001,(k,axis,w[k],n[k])
+          print('WEB_CPU_PITCH_PLAN_PARITY PASS',len(w))
           PY
       - name: Physics comparison diagnostic
         shell: bash

@@ -366,3 +366,201 @@ static func web_manager_tactics(manager: Dictionary,ctx: Dictionary) -> Dictiona
 static func web_bunt_result(rng: RandomNumberGenerator) -> String:
 	var roll := rng.randf()
 	return "sacrifice" if roll<0.90 else ("buntout" if roll<0.95 else "buntsingle")
+
+
+# Web v323 ordinary-match CPU pitch planning (logical zone coordinates).
+# Keep the legacy lightweight simulator independent; the actual match scene uses this.
+const WEB_LEGACY_STATS = preload("res://engine/web_cpu_legacy_stats.gd")
+const WEB_PITCH_COSTS := {"fast":1.2,"slider":1.8,"curve":1.7,"fork":2.2,"sinker":1.8,"change":1.4,"cutter":1.6,"shoot":1.7,"split":2.0,"vslider":2.0,"slowcurve":1.5,"knuckle":1.6,"twoseam":1.5,"sweeper":1.8,"knucklecurve":1.8,"slurve":1.8,"powercurve":1.8,"screw":1.8,"oneseam":1.6,"palm":1.5,"slowball":1.4}
+const WEB_DROP := ["fork","split","change","vslider","curve","slowcurve","knucklecurve","powercurve","sinker","screw"]
+const WEB_FAST := ["fast","twoseam","cutter","shoot","oneseam"]
+const WEB_CHASE_DROP := ["fork","split","change","vslider","curve"]
+
+static func web_cpu_profile(profile: Dictionary) -> Dictionary:
+	if profile.has("stats") or profile.has("membership_key"):
+		return profile
+	var stats: Dictionary = WEB_LEGACY_STATS.DATA.get(str(profile.get("id","")),{})
+	return profile.merged({"stats":stats},true) if not stats.is_empty() else profile
+
+static func web_pitch_weight(id: String,ctx: Dictionary,history: Array) -> float:
+	var balls := int(ctx.get("balls",0))
+	var strikes := int(ctx.get("strikes",0))
+	var last_id := str(history.back().get("id","")) if not history.is_empty() else ""
+	var repeat := 0
+	for row in history:
+		if str(row.get("id",""))==id:
+			repeat += 1
+	var w := 1.0
+	if strikes==2 and balls<3 and id in WEB_DROP:
+		w *= 1.30
+	if balls==3 and id in WEB_FAST:
+		w *= 1.30
+	if last_id==id:
+		w *= 0.50 if repeat>=2 else 0.78
+	if last_id=="fast" and id in WEB_DROP:
+		w *= 1.22
+	if last_id in ["fork","split","change","curve","slowcurve"] and id in WEB_FAST:
+		w *= 1.22
+	if float(ctx.get("power",65))>=80.0 and bool(ctx.get("risp",false)) and id in WEB_FAST:
+		w *= 0.86
+	if bool(ctx.get("late_close",false)) and float(ctx.get("control",70))<60.0 and balls>=2 and id in WEB_DROP:
+		w *= 0.78
+	if float(ctx.get("discipline",0.085))>=0.13 and strikes<2 and id in WEB_FAST:
+		w *= 1.10
+	return w
+
+static func web_pitch_weakness(scout: Array,id: String) -> float:
+	var n := 0
+	var bad := 0
+	for row in scout:
+		if str(row.get("id",""))!=id or str(row.get("result","")) in ["ball","hbp"]:
+			continue
+		n += 1
+		if str(row.get("result","")) in ["miss","foul","strike","take"]:
+			bad += 1
+	return clampf(1.0+(float(bad)-float(n)*0.45)/(float(n)+5.0),0.67,1.55)
+
+static func web_pitch_workload(log: Array,bat_side: int,pitcher_id: int,pitches: int) -> float:
+	var total := 0.0
+	var found := 0
+	for i in range(log.size()-1,-1,-1):
+		if found>=pitches:
+			break
+		var row: Dictionary = log[i]
+		if int(row.get("side",-1))!=bat_side or int(row.get("pitcher_id",row.get("pitcher",-1)))!=pitcher_id:
+			continue
+		total += float(WEB_PITCH_COSTS.get(str(row.get("kind","")).to_lower(),1.65))
+		found += 1
+	# Old saves can lack a complete pitch log; Web uses 1.65 for unknown costs.
+	return total+float(maxi(0,pitches-found))*1.65
+
+static func web_pitch_fatigue(workload: float,stamina: float,defending: bool,carried: float=0.0) -> float:
+	var fatigue := workload*0.90/maxf(1.0,stamina) if defending else workload*0.84/maxf(35.0,stamina)
+	return clampf(fatigue+carried,0.0,1.0)
+
+static func web_draw(draw: Callable,low: float,high: float) -> float:
+	return low+float(draw.call())*(high-low)
+
+static func web_cpu_pitch_plan(draw: Callable,ctx: Dictionary) -> Dictionary:
+	var balls := int(ctx.get("balls",0))
+	var strikes := int(ctx.get("strikes",0))
+	var skill := float(ctx.get("skill",0.0))
+	var control := clampf(float(ctx.get("control",70))+float(ctx.get("condition",0.0))*3.0,10.0,99.0)
+	var batter: Dictionary = ctx.get("batter",{})
+	var power := float(batter.get("power",65))
+	var discipline := float(web_cpu_discipline(batter)["walk"])
+	var bases: Array = ctx.get("bases",[-1,-1,-1])
+	var risp := int(bases[1])>=0 or int(bases[2])>=0
+	var loaded := int(bases[0])>=0 and int(bases[1])>=0 and int(bases[2])>=0
+	var late_close := int(ctx.get("inning",1))>=maxi(3,int(ctx.get("total",9))-2) and absi(int(ctx.get("lead",0)))<=2
+	var advanced := bool(ctx.get("advanced",false))
+	var scout: Array = ctx.get("scout",[])
+	var plate: Array = ctx.get("plate",[])
+	var history: Array = plate if not plate.is_empty() else ctx.get("recent",[])
+	var last: Dictionary = history.back() if not history.is_empty() else {}
+	var two := strikes==2
+	var behind := balls>strikes
+	var kinds: Array = ctx.get("kinds",["fast"])
+	var usage: Dictionary = ctx.get("usage",{})
+	var tactics := {"balls":balls,"strikes":strikes,"power":power,"discipline":discipline,"risp":risp,"late_close":late_close,"control":control}
+	var ids: Array[String] = []
+	var weights: Array[float] = []
+	var total := 0.0
+	for raw_id in kinds:
+		var id := str(raw_id).to_lower()
+		if not WEB_PITCH_COSTS.has(id):
+			continue
+		var observed: Variant = usage.get(id)
+		var w := maxf(0.1,float(observed)) if (observed is float or observed is int) else (3.0 if id=="fast" else 1.4)
+		if two and id in ["fork","split","slider","vslider","curve","change"]:
+			w *= 1.6
+		if behind and id=="fast":
+			w *= 1.6
+		w *= web_pitch_weight(id,tactics,history)
+		if advanced:
+			w *= web_pitch_weakness(scout,id)
+		if str(last.get("id",""))==id:
+			w *= clampf(1.0-skill*0.28,0.6,1.2)
+		if power>=85.0 and id=="fast":
+			w *= 0.85
+		ids.append(id)
+		weights.append(w)
+		total += w
+	if ids.is_empty():
+		ids.append("fast")
+		weights.append(1.0)
+		total = 1.0
+	var remaining := float(draw.call())*total
+	var choice: String = ids[ids.size()-1]
+	for i in range(ids.size()):
+		remaining -= weights[i]
+		if remaining<=0.0:
+			choice = ids[i]
+			break
+	var waste := two and balls<3 and float(draw.call())<clampf(0.42-(discipline-0.085)*1.5-(0.12 if late_close and loaded else 0.0),0.16,0.50)
+	var lost := pow(clampf(float(ctx.get("fatigue",0.0)),0.0,1.0),2.0)
+	var baseline := 0.86 if balls==3 else (0.78 if behind else (0.58 if two else 0.70))
+	var attack := clampf(baseline+(control-70.0)*0.004-lost*0.19,0.33,0.95)
+	var strike := not waste and float(draw.call())<attack
+	var outside := -1.0 if str(ctx.get("hand","R"))=="L" else 1.0
+	var x := (outside if float(draw.call())<0.68 else -outside)*web_draw(draw,0.48,0.9)
+	var y := web_draw(draw,-0.85,0.85)
+	if not last.is_empty() and float(draw.call())<clampf(0.56+skill*0.25,0.35,0.88):
+		if absf(float(last.get("x",0)))>0.42 and signf(x)==signf(float(last.get("x",0))):
+			x = -x
+		if absf(float(last.get("y",0)))>0.40 and signf(y)==signf(float(last.get("y",0))):
+			y = -y
+	if skill>0.0 and strike and float(draw.call())<skill*0.45:
+		x = signf(x)*web_draw(draw,0.74,0.99)
+		y = (-1.0 if y<0.0 else 1.0)*web_draw(draw,0.40,0.85)
+	if two and choice in WEB_CHASE_DROP:
+		y = web_draw(draw,0.5,0.93)
+	if advanced and strike and float(draw.call())<0.42:
+		var weak: Array = []
+		for row in scout:
+			if str(row.get("id",""))==choice and str(row.get("result","")) in ["miss","foul","strike"] and maxf(absf(float(row.get("x",0))),absf(float(row.get("y",0))))<=1.06:
+				weak.append(row)
+		if weak.size()>=2:
+			var selected: Dictionary = weak[mini(weak.size()-1,floori(float(draw.call())*weak.size()))]
+			x = clampf(float(selected["x"])+web_draw(draw,-0.16,0.16),-0.99,0.99)
+			y = clampf(float(selected["y"])+web_draw(draw,-0.16,0.16),-0.99,0.99)
+	if not strike:
+		if choice in WEB_CHASE_DROP:
+			y = web_draw(draw,1.14,1.51)+lost*0.16
+		else:
+			x = outside*(web_draw(draw,1.14,1.53)+lost*0.16)
+	var error := (0.025+(100.0-control)*0.0045+maxf(0.0,70.0-control)*0.004+lost*0.25)*clampf(1.0-skill*0.30,0.60,1.20)
+	x += web_draw(draw,-error,error)
+	y += web_draw(draw,-error,error)
+	var wild_chance := (clampf((65.0-control)*0.0035,0.0,0.12)+lost*0.08)*clampf(1.0-skill*0.24,0.65,1.2)
+	if float(draw.call())<wild_chance:
+		if absf(x)>absf(y):
+			var direction := signf(x)
+			if direction==0.0:
+				direction = -1.0 if float(draw.call())<0.5 else 1.0
+			x = direction*web_draw(draw,1.19,1.52)
+		else:
+			var direction := signf(y)
+			if direction==0.0:
+				direction = -1.0 if float(draw.call())<0.5 else 1.0
+			y = direction*web_draw(draw,1.19,1.52)
+	return {"kind":choice.to_upper(),"target":Vector2(x,y)}
+
+static func web_relief_decision(manager: Dictionary,ctx: Dictionary) -> Dictionary:
+	var role := str(ctx.get("role","SP"))
+	var pitches := int(ctx.get("pitches",0))
+	var runs := int(ctx.get("runs",0))
+	var stamina := float(ctx.get("stamina",65))
+	var inning := int(ctx.get("inning",1))
+	var total := int(ctx.get("total",9))
+	var lead := int(ctx.get("lead",0))
+	var hook := float(manager.get("hook",1.0))
+	var late := total>1 and inning>=total
+	var save := late and lead>=1 and lead<=3
+	var close := absi(lead)<=2
+	var base := 45 if role=="SP" else 18
+	var limit := roundi(float(base)*hook*clampf(stamina/70.0,0.72,1.30))
+	var shelled := runs>=4 and pitches>=roundi(20.0*hook)
+	var short_hook := role=="SP" and total>1 and inning>=maxi(3,ceili(total*0.65)) and pitches>=roundi(limit*0.73) and close
+	var change := pitches>=limit or shelled or short_hook or (save and bool(ctx.get("has_closer",false)) and role!="CP")
+	return {"change":change,"prefer":"CP" if save else "RP","protect_closer":not save}

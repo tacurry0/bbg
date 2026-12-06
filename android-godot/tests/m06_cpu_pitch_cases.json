@@ -1,0 +1,485 @@
+[
+  {
+    "id": "neutral",
+    "balls": 0,
+    "strikes": 0,
+    "inning": 1,
+    "total": 9,
+    "lead": 0,
+    "bases": [
+      -1,
+      -1,
+      -1
+    ],
+    "batter": {
+      "power": 65,
+      "stats": {
+        "pa": 440,
+        "bb": 28,
+        "so": 46
+      }
+    },
+    "hand": "R",
+    "control": 70,
+    "condition": 0,
+    "fatigue": 0,
+    "skill": 0.55,
+    "advanced": false,
+    "kinds": [
+      "fast",
+      "slider",
+      "fork",
+      "change",
+      "curve"
+    ],
+    "usage": {},
+    "plate": [],
+    "recent": [],
+    "scout": []
+  },
+  {
+    "id": "behind_count",
+    "balls": 3,
+    "strikes": 1,
+    "inning": 1,
+    "total": 9,
+    "lead": 0,
+    "bases": [
+      -1,
+      -1,
+      -1
+    ],
+    "batter": {
+      "power": 65,
+      "stats": {
+        "pa": 440,
+        "bb": 28,
+        "so": 46
+      }
+    },
+    "hand": "L",
+    "control": 92,
+    "condition": 0,
+    "fatigue": 0,
+    "skill": -0.42,
+    "advanced": false,
+    "kinds": [
+      "fast",
+      "slider",
+      "fork",
+      "change",
+      "curve"
+    ],
+    "usage": {},
+    "plate": [],
+    "recent": [],
+    "scout": []
+  },
+  {
+    "id": "two_strikes",
+    "balls": 1,
+    "strikes": 2,
+    "inning": 1,
+    "total": 9,
+    "lead": 0,
+    "bases": [
+      -1,
+      -1,
+      -1
+    ],
+    "batter": {
+      "power": 65,
+      "stats": {
+        "pa": 440,
+        "bb": 28,
+        "so": 46
+      }
+    },
+    "hand": "R",
+    "control": 70,
+    "condition": 0,
+    "fatigue": 0,
+    "skill": 0.8,
+    "advanced": false,
+    "kinds": [
+      "fast",
+      "slider",
+      "fork",
+      "change",
+      "curve"
+    ],
+    "usage": {},
+    "plate": [
+      {
+        "id": "fast",
+        "x": 0.75,
+        "y": -0.62,
+        "result": "strike"
+      },
+      {
+        "id": "fast",
+        "x": 0.83,
+        "y": -0.7,
+        "result": "foul"
+      }
+    ],
+    "recent": [],
+    "scout": []
+  },
+  {
+    "id": "repeat_prior_pa",
+    "balls": 1,
+    "strikes": 0,
+    "inning": 1,
+    "total": 9,
+    "lead": 0,
+    "bases": [
+      -1,
+      -1,
+      -1
+    ],
+    "batter": {
+      "power": 65,
+      "stats": {
+        "pa": 440,
+        "bb": 28,
+        "so": 46
+      }
+    },
+    "hand": "R",
+    "control": 70,
+    "condition": 0,
+    "fatigue": 0,
+    "skill": 1,
+    "advanced": false,
+    "kinds": [
+      "fast",
+      "slider",
+      "fork",
+      "change",
+      "curve"
+    ],
+    "usage": {},
+    "plate": [],
+    "recent": [
+      {
+        "id": "fast",
+        "x": 0.75,
+        "y": -0.62,
+        "result": "strike"
+      },
+      {
+        "id": "fast",
+        "x": 0.83,
+        "y": -0.7,
+        "result": "foul"
+      }
+    ],
+    "scout": []
+  },
+  {
+    "id": "wild_fatigued",
+    "balls": 2,
+    "strikes": 1,
+    "inning": 1,
+    "total": 9,
+    "lead": 0,
+    "bases": [
+      -1,
+      -1,
+      -1
+    ],
+    "batter": {
+      "power": 65,
+      "stats": {
+        "pa": 440,
+        "bb": 28,
+        "so": 46
+      }
+    },
+    "hand": "L",
+    "control": 32,
+    "condition": -2,
+    "fatigue": 0.93,
+    "skill": -0.42,
+    "advanced": false,
+    "kinds": [
+      "fast",
+      "slider",
+      "fork",
+      "change",
+      "curve"
+    ],
+    "usage": {},
+    "plate": [],
+    "recent": [],
+    "scout": []
+  },
+  {
+    "id": "ultimate_scout",
+    "balls": 1,
+    "strikes": 2,
+    "inning": 1,
+    "total": 9,
+    "lead": 0,
+    "bases": [
+      -1,
+      -1,
+      -1
+    ],
+    "batter": {
+      "power": 65,
+      "stats": {
+        "pa": 440,
+        "bb": 28,
+        "so": 46
+      }
+    },
+    "hand": "R",
+    "control": 70,
+    "condition": 0,
+    "fatigue": 0,
+    "skill": 1.5,
+    "advanced": true,
+    "kinds": [
+      "fast",
+      "slider",
+      "fork",
+      "change",
+      "curve"
+    ],
+    "usage": {},
+    "plate": [
+      {
+        "id": "fast",
+        "x": 0.75,
+        "y": -0.62,
+        "result": "strike"
+      },
+      {
+        "id": "fast",
+        "x": 0.83,
+        "y": -0.7,
+        "result": "foul"
+      }
+    ],
+    "recent": [],
+    "scout": [
+      {
+        "id": "fork",
+        "x": -0.8,
+        "y": 0.7,
+        "result": "miss"
+      },
+      {
+        "id": "fork",
+        "x": -0.7,
+        "y": 0.65,
+        "result": "strike"
+      },
+      {
+        "id": "fork",
+        "x": 0.1,
+        "y": 1.5,
+        "result": "ball"
+      },
+      {
+        "id": "fast",
+        "x": 0.5,
+        "y": 0.7,
+        "result": "single"
+      },
+      {
+        "id": "slider",
+        "x": -0.7,
+        "y": 0.6,
+        "result": "foul"
+      }
+    ]
+  },
+  {
+    "id": "loaded_late",
+    "balls": 2,
+    "strikes": 2,
+    "inning": 8,
+    "total": 9,
+    "lead": -1,
+    "bases": [
+      0,
+      1,
+      2
+    ],
+    "batter": {
+      "power": 90,
+      "stats": {
+        "pa": 350,
+        "bb": 65,
+        "so": 50
+      }
+    },
+    "hand": "R",
+    "control": 55,
+    "condition": 0,
+    "fatigue": 0.65,
+    "skill": 0.55,
+    "advanced": false,
+    "kinds": [
+      "fast",
+      "slider",
+      "fork",
+      "change",
+      "curve"
+    ],
+    "usage": {},
+    "plate": [],
+    "recent": [],
+    "scout": []
+  },
+  {
+    "id": "measured_usage",
+    "balls": 0,
+    "strikes": 0,
+    "inning": 1,
+    "total": 9,
+    "lead": 0,
+    "bases": [
+      -1,
+      -1,
+      -1
+    ],
+    "batter": {
+      "power": 65,
+      "stats": {
+        "pa": 440,
+        "bb": 28,
+        "so": 46
+      }
+    },
+    "hand": "R",
+    "control": 83,
+    "condition": 2,
+    "fatigue": 0,
+    "skill": 0.18,
+    "advanced": false,
+    "kinds": [
+      "change",
+      "fast",
+      "fork",
+      "cutter"
+    ],
+    "usage": {
+      "change": 45,
+      "fast": 32,
+      "fork": 0,
+      "cutter": 23
+    },
+    "plate": [],
+    "recent": [],
+    "scout": []
+  },
+  {
+    "id": "auto_defense",
+    "balls": 3,
+    "strikes": 2,
+    "inning": 1,
+    "total": 9,
+    "lead": 0,
+    "bases": [
+      -1,
+      -1,
+      -1
+    ],
+    "batter": {
+      "power": 65,
+      "stats": {
+        "pa": 440,
+        "bb": 28,
+        "so": 46
+      }
+    },
+    "hand": "L",
+    "control": 42,
+    "condition": 0,
+    "fatigue": 0.7,
+    "skill": 0,
+    "advanced": false,
+    "kinds": [
+      "fast",
+      "slider",
+      "fork",
+      "change",
+      "curve"
+    ],
+    "usage": {},
+    "plate": [],
+    "recent": [],
+    "scout": []
+  },
+  {
+    "id": "only_fast",
+    "balls": 0,
+    "strikes": 2,
+    "inning": 1,
+    "total": 9,
+    "lead": 0,
+    "bases": [
+      -1,
+      -1,
+      -1
+    ],
+    "batter": {
+      "power": 65,
+      "stats": {
+        "pa": 440,
+        "bb": 28,
+        "so": 46
+      }
+    },
+    "hand": "R",
+    "control": 70,
+    "condition": 0,
+    "fatigue": 0,
+    "skill": 1.5,
+    "advanced": true,
+    "kinds": [
+      "fast"
+    ],
+    "usage": {
+      "fast": 100
+    },
+    "plate": [],
+    "recent": [],
+    "scout": [
+      {
+        "id": "fork",
+        "x": -0.8,
+        "y": 0.7,
+        "result": "miss"
+      },
+      {
+        "id": "fork",
+        "x": -0.7,
+        "y": 0.65,
+        "result": "strike"
+      },
+      {
+        "id": "fork",
+        "x": 0.1,
+        "y": 1.5,
+        "result": "ball"
+      },
+      {
+        "id": "fast",
+        "x": 0.5,
+        "y": 0.7,
+        "result": "single"
+      },
+      {
+        "id": "slider",
+        "x": -0.7,
+        "y": 0.6,
+        "result": "foul"
+      }
+    ]
+  }
+]

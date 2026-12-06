@@ -11,6 +11,35 @@ const Overlay = preload("res://ui/field_overlay.gd")
 const Plate = preload("res://visual/plate_view.gd")
 var failed := false
 
+class PitchParityRng:
+	var value: int
+	func _init(seed_value: int) -> void:
+		value = seed_value
+	func next() -> float:
+		value = (1664525*value+1013904223) & 0xffffffff
+		return float(value)/4294967296.0
+
+func test_web_cpu_pitch() -> void:
+	var model = preload("res://engine/match_intelligence.gd")
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tests/m06_cpu_pitch_cases.json"))
+	check(parsed is Array and parsed.size()==10,"M06 shared source fixtures")
+	if not parsed is Array:
+		return
+	for row in parsed:
+		for seed_value in range(1,33):
+			var draw := PitchParityRng.new(seed_value*7919)
+			var plan: Dictionary = model.web_cpu_pitch_plan(draw.next,row)
+			var target: Vector2 = plan["target"]
+			check(str(plan["kind"]).to_lower() in row["kinds"] and is_finite(target.x) and is_finite(target.y),"M06 valid repertoire and course")
+			print("CPU_PITCH_PARITY "+JSON.stringify({"id":str(row["id"])+":"+str(seed_value),"kind":str(plan["kind"]).to_lower(),"x":target.x,"y":target.y}))
+	check(is_equal_approx(model.web_pitch_workload([{"side":0,"pitcher_id":2,"kind":"FORK"},{"side":1,"pitcher_id":2,"kind":"FAST"}],0,2,2),3.85),"M06 workload uses known pitch cost and legacy fallback")
+	check(is_equal_approx(model.web_pitch_fatigue(40.0,70.0,false),0.48),"M06 source CPU workload fatigue")
+	check(is_equal_approx(model.web_pitch_fatigue(40.0,70.0,true),36.0/70.0),"M06 source player stamina consumption")
+	check(model.web_cpu_profile(Rosters.player(0,0)).get("stats",{}).get("pa",0)==440,"M06 legacy identity matched source discipline")
+	var mgr: Dictionary = model.web_manager_for("owls")
+	check(bool(model.web_relief_decision(mgr,{"role":"SP","pitches":80,"stamina":70})["change"]),"M06 manager relief workload")
+	check(str(model.web_relief_decision(mgr,{"role":"RP","inning":9,"total":9,"lead":2,"has_closer":true})["prefer"])=="CP","M06 manager closer selection")
+
 func _initialize() -> void:
 	call_deferred("run")
 
@@ -57,6 +86,7 @@ func prepare_hit(scene: Match,speed: int) -> void:
 	scene.attempt_swing(scene.sim.pitch_target,false)
 
 func run() -> void:
+	test_web_cpu_pitch()
 	Graphics.override_options = {"park":0,"quality":0,"fps":60,"batting_speed":0}
 	var defaults := Controls.read()
 	check(Controls.speed_steps({}, "field_speed")==1 and Controls.speed_steps({"field_speed":7},"field_speed")==1,"legacy and invalid tempo default to 1")

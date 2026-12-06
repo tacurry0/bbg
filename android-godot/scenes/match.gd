@@ -388,13 +388,16 @@ func apply_bench_tactic(action: String) -> void:
 func intentional_walk() -> void:
 	if not tactics_idle() or batting() or auto_defense:
 		return
+	commit_intentional_walk()
+
+func commit_intentional_walk() -> bool:
 	var before := state.snapshot()
 	if not state.apply_intentional_walk():
-		return
+		return false
 	if not commit_session_state():
 		state.restore(before)
 		status.text = "保存エラー / 敬遠取消"
-		return
+		return false
 	cancel_inputs()
 	cancel_steal()
 	idle_clock = 0.0
@@ -407,6 +410,7 @@ func intentional_walk() -> void:
 	refresh()
 	if state.finished:
 		show_final()
+	return true
 
 func handle_game_back() -> void:
 	if not abs_call.is_empty():
@@ -895,16 +899,12 @@ func start() -> void:
 	# CPU uses the same bullpen limits as the player; substitutions are
 	# made only between plate appearances, before a new delivery.
 	var defense_side := 1-state.half
-	if batting() and state.can_relieve(defense_side):
-		var arm_id := state.pitcher_id(defense_side,state.pitcher_slots[defense_side])
-		var runs := int(state.player_stats(defense_side,arm_id,true)["r"])
-		var book := Intelligence.scouting(state.pitch_log,state.half,state.batter_id(state.half,state.lineup[state.half]))
-		var matchup := Intelligence.weakness(book,"FAST")
-		var pressure := state.bases[1]>=0 or state.bases[2]>=0
-		if Intelligence.should_relieve(current_fatigue(defense_side),runs,matchup,pressure,state.difficulty):
-			state.relieve(defense_side)
+	if batting():
+		web_cpu_relief(defense_side)
 	cpu_substitution()
 	reset_field()
+	if web_cpu_wants_ibb() and commit_intentional_walk():
+		return
 	did_swing = false
 	bunt_attempt = false
 	if not batting() or not state.can_steal(steal_origin):
@@ -948,20 +948,148 @@ func start() -> void:
 		highlight.dismiss()
 	refresh()
 
+
+# Source-level CPU plan reads only completed pitches, not current user input.
+func web_club_id(side: int) -> String:
+	var id := state.clubs[side]
+	if Clubs.valid(id):
+		return str(Rosters.Database.DATA[id]["id"])
+	return str(Clubs.imported_club(id).get("id",""))
+
+func web_pitch_log_row(row: Dictionary) -> Dictionary:
+	var point := BallSim.logical_pitch_point(Vector2(float(row.get("x",0)),float(row.get("y",BallSim.ZONE_CENTER_Y))))
+	var event := str(row.get("event",""))
+	var result := event.to_lower()
+	if event in ["BALL","WALK"]:
+		result = "ball"
+	elif event in ["STRIKE","STRIKEOUT"]:
+		result = "miss" if bool(row.get("swing",false)) else "strike"
+	return {"id":str(row.get("kind","")).to_lower(),"x":float(row.get("target_x",point.x)),"y":float(row.get("target_y",point.y)),"result":result}
+
+func web_pitch_fatigue(side: int) -> float:
+	var arm := state.pitcher_profile(side,state.pitcher_slots[side])
+	var workload := Intelligence.web_pitch_workload(state.pitch_log,1-side,state.pitcher_id(side,state.pitcher_slots[side]),state.pitcher_pitches[side])
+	return Intelligence.web_pitch_fatigue(workload,float(arm.get("stamina",65)),side==user_side,state.carried_fatigue(side))
+
+func web_cpu_plan() -> Dictionary:
+	var side := state.half
+	var arm_id := state.pitcher_id(1-side,state.pitcher_slots[1-side])
+	var batter_id := state.batter_id(side,state.lineup[side])
+	var recent: Array = []
+	var plate: Array = []
+	var scout: Array = []
+	var at_start := state.balls==0 and state.strikes==0
+	var advanced := batting() and state.difficulty==4
+	for i in range(state.pitch_log.size()-1,-1,-1):
+		var row: Dictionary = state.pitch_log[i]
+		if int(row.get("side",-1))!=side:
+			at_start = true
+			continue
+		var row_batter := int(row.get("batter_id",row.get("batter",-1)))
+		var row_arm := int(row.get("pitcher_id",row.get("pitcher",-1)))
+		var mapped := web_pitch_log_row(row)
+		if i>=state.pitch_log.size()-20 and row_arm==arm_id and recent.size()<3:
+			recent.push_front(mapped)
+		if not at_start:
+			if row_batter!=batter_id or int(row.get("inning",-1))!=state.inning or not str(row.get("event","")) in ["BALL","STRIKE","FOUL"]:
+				at_start = true
+			elif plate.size()<4:
+				plate.push_front(mapped)
+		if advanced and row_batter==batter_id and scout.size()<24:
+			scout.push_front(mapped)
+		if at_start and (recent.size()>=3 or i<state.pitch_log.size()-20) and (not advanced or scout.size()>=24):
+			break
+	var kinds: Array[String] = []
+	var usage := {}
+	# Preserve the source repertoire order where present, without enabling
+	# pitches that are not registered in this save-compatible native roster.
+	var source_order: Array = active_pitcher.get("source_pitches",active_pitcher.get("all_pitches",current_repertoire))
+	for raw_id in source_order:
+		var id := str(raw_id).to_upper()
+		if id in current_repertoire and not id.to_lower() in kinds:
+			kinds.append(id.to_lower())
+	for id in current_repertoire:
+		if not id.to_lower() in kinds:
+			kinds.append(id.to_lower())
+		var spec := Rosters.pitch_spec(active_pitcher,id)
+		if spec.get("usage") is float or spec.get("usage") is int:
+			usage[id.to_lower()] = spec["usage"]
+	var hand := str(active_batter.get("hand","R"))
+	if hand=="S":
+		hand = "R" if str(active_pitcher.get("hand","R"))=="L" else "L"
+	var plan := Intelligence.web_cpu_pitch_plan(rng.randf,{
+		"balls":state.balls,"strikes":state.strikes,"inning":state.inning,"total":state.scheduled_innings,
+		"lead":state.scores[side]-state.scores[1-side],"bases":state.bases,
+		"batter":Intelligence.web_cpu_profile(active_batter),"hand":hand,
+		"control":float(active_pitcher.get("control",65)),"condition":Rosters.condition_for(active_pitcher,state.condition_seed_for(1-side)),
+		"fatigue":web_pitch_fatigue(1-side),"skill":Intelligence.web_cpu_skill(state.difficulty) if batting() else 0.0,
+		"advanced":advanced,"kinds":kinds,"usage":usage,"plate":plate,"recent":recent,"scout":scout
+	})
+	var logical: Vector2 = plan["target"]
+	plan["target"] = Vector2(logical.x*BallSim.ZONE_HALF_WIDTH,BallSim.ZONE_CENTER_Y-logical.y*BallSim.ZONE_HALF_HEIGHT)
+	return plan
+
+func web_cpu_relief(side: int) -> void:
+	if not state.can_relieve(side):
+		return
+	var slot := state.pitcher_slots[side]
+	var current := state.pitcher_profile(side,slot)
+	var manager := Intelligence.web_manager_for(web_club_id(side))
+	if state.difficulty==4:
+		manager["hook"] = float(manager["hook"])*0.88
+	var has_closer := false
+	for candidate in range(slot+1,3):
+		if str(state.pitcher_profile(side,candidate).get("role","SP"))=="CP":
+			has_closer = true
+	var record := state.player_stats(side,state.pitcher_id(side,slot),true)
+	var decision := Intelligence.web_relief_decision(manager,{
+		"role":str(current.get("role","SP")),"pitches":state.pitcher_pitches[side],"runs":int(record["r"]),
+		"stamina":float(current.get("stamina",65)),"inning":state.inning,"total":state.scheduled_innings,
+		"lead":state.scores[side]-state.scores[1-side],"has_closer":has_closer
+	})
+	if not bool(decision["change"]):
+		return
+	# Preserve the existing three registered pitcher slots and all used IDs.
+	var best_slot := slot+1
+	var best_rank := -INF
+	for candidate in range(slot+1,3):
+		var profile := state.pitcher_profile(side,candidate)
+		var role := str(profile.get("role","SP"))
+		var rank := float(profile.get("movement",65))+float(profile.get("control",65))+(45.0 if role==str(decision["prefer"]) else 0.0)-(65.0 if bool(decision["protect_closer"]) and role=="CP" else 0.0)-(25.0 if role=="SP" else 0.0)
+		if rank>best_rank:
+			best_rank = rank
+			best_slot = candidate
+	if state.roster_mode and best_slot!=slot+1:
+		var previous: int = state.pitching_order[side][slot+1]
+		state.pitching_order[side][slot+1] = state.pitching_order[side][best_slot]
+		state.pitching_order[side][best_slot] = previous
+	state.relieve(side)
+
+func web_cpu_wants_ibb() -> bool:
+	if state.balls!=0 or state.strikes!=0 or state.outs>=3 or not (batting() or auto_defense):
+		return false
+	var side := state.half
+	var next := state.batter_profile(side,(state.lineup[side]+1)%9)
+	var power := float(active_batter.get("power",65))
+	var contact := float(active_batter.get("contact",65))
+	var manager := Intelligence.web_manager_for(web_club_id(1-side))
+	var tactics := Intelligence.web_manager_tactics(manager,{
+		"balls":state.balls,"strikes":state.strikes,"outs":state.outs,"inning":state.inning,"total":state.scheduled_innings,
+		"lead":state.scores[side]-state.scores[1-side],"bases":state.bases,"power":power,"contact":contact,
+		"threat":power+contact,"next_threat":float(next.get("power",65))+float(next.get("contact",65))
+	})
+	var chance := float(tactics["ibb"])
+	return chance>0.0 and rng.randf()<chance
+
 func release_pitch() -> void:
 	pending = false
 	var pitch_type: String
 	var target: Vector2
 	var tired := current_fatigue(1 - state.half)
-	if batting():
-		var last_kind := ""
-		if not state.pitch_log.is_empty() and int(state.pitch_log.back()["side"]) == state.half:
-			last_kind = str(state.pitch_log.back()["kind"])
-		var plan := Intelligence.cpu_pitch(rng,state.balls,state.strikes,state.difficulty,tired,last_kind,current_repertoire,Rosters.control_scale(Rosters.pitcher_condition_profile(active_pitcher,state.condition_seed_for(1-state.half))))
-		var book := Intelligence.scouting(state.pitch_log,state.half,state.batter_id(state.half,state.lineup[state.half]))
-		pitch_type = Intelligence.adaptive_kind(rng,book,current_repertoire,str(plan["kind"]),state.difficulty,last_kind,state.balls)
-		var course := Intelligence.course_scouting(state.pitch_log,state.half,state.batter_id(state.half,state.lineup[state.half]),state.balls,state.strikes,pitch_type)
-		target = Intelligence.adaptive_target(rng,plan["target"],course,state.difficulty,state.balls)
+	if batting() or auto_defense:
+		var plan := web_cpu_plan()
+		pitch_type = str(plan["kind"])
+		target = plan["target"]
 	else:
 		pitch_type = selected_pitch()
 		var spread := Intelligence.control_spread(tired)*Rosters.control_scale(Rosters.pitcher_condition_profile(active_pitcher,state.condition_seed_for(1-state.half)))
@@ -1063,7 +1191,7 @@ func cpu_bat() -> void:
 		cpu_decided = true
 		var target := BallSim.logical_pitch_point(sim.pitch_target)
 		var effective := effective_batter()
-		var discipline := Intelligence.web_cpu_discipline(active_batter)
+		var discipline := Intelligence.web_cpu_discipline(Intelligence.web_cpu_profile(active_batter))
 		var history := cpu_recent_pitches(target)
 		var repeat := int(history["repeat"])
 		var location_repeat := int(history["location_repeat"])
@@ -1077,9 +1205,7 @@ func cpu_bat() -> void:
 			"repeat":repeat,"location_repeat":location_repeat,"break_amount":break_amount,"skill":skill
 		})
 		cpu_will_swing = rng.randf()<odds
-		var roster := Rosters.players(state.clubs[state.half])
-		var club_slug := str(roster[0].get("id","")).get_slice("-",0) if not roster.is_empty() else ""
-		var manager := Intelligence.web_manager_for(club_slug)
+		var manager := Intelligence.web_manager_for(web_club_id(state.half))
 		cpu_manager_power_mul = float(manager.get("power_mul",1.0))
 		var tactics := Intelligence.web_manager_tactics(manager,{
 			"balls":state.balls,"strikes":state.strikes,"outs":state.outs,"outs_needed":3,
@@ -1792,12 +1918,7 @@ func tick_auto_start(delta: float) -> void:
 	idle_clock += delta
 	if idle_clock < 0.9:
 		return
-	var plan := Intelligence.cpu_pitch(rng,state.balls,state.strikes,1,current_fatigue(user_side),"",current_repertoire,Rosters.control_scale(Rosters.pitcher_condition_profile(active_pitcher,state.condition_seed_for(1-state.half))))
-	set_player_aim(plan["target"])
-	for i in range(kind.item_count):
-		if kind.get_item_metadata(i) == plan["kind"]:
-			select_pitch_index(i)
-			break
+	# The common release path generates the source plan once; no second scatter.
 	start()
 
 func select_pitch_index(index: int) -> void:
