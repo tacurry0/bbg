@@ -289,6 +289,12 @@ static func web_cpu_discipline(batter: Dictionary) -> Dictionary:
 		"strikeout":clampf(0.18+(strikeout_rate-0.18)*weight,0.06,0.38)
 	}
 
+static func web_cpu_aim_error(contact: float,k_rate: float,break_amount: float,kmh: float,repeat: int,location_repeat: int,skill: float) -> float:
+	# Web's skill-aware path sets the additive difficulty adjustment to zero,
+	# then applies only the final opponent-skill multiplier.
+	var base := clampf(0.35+(80.0-contact)*0.004+(k_rate-0.16)*0.75+0.17*break_amount+maxf(0.0,kmh-145.0)*0.004-0.05*float(repeat)-0.025*float(location_repeat),0.17,0.88)
+	return clampf(base*(1.0-skill*0.47),0.075,0.95)
+
 static func web_cpu_swing_odds(ctx: Dictionary) -> float:
 	var balls := int(ctx.get("balls",0))
 	var strikes := int(ctx.get("strikes",0))

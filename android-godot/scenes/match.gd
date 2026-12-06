@@ -1093,8 +1093,7 @@ func cpu_bat() -> void:
 			cpu_will_swing = false
 		var contact := float(effective.get("contact",65))
 		var k_rate := float(discipline["strikeout"])
-		var error := clampf(0.35+(80.0-contact)*0.004+(k_rate-0.16)*0.75+skill+0.17*break_amount+maxf(0.0,sim.pitch_kmh-145.0)*0.004-0.05*float(repeat)-0.025*float(location_repeat),0.17,0.88)
-		error = clampf(error*(1.0-skill*0.47),0.075,0.95)
+		var error := Intelligence.web_cpu_aim_error(contact,k_rate,break_amount,sim.pitch_kmh,repeat,location_repeat,skill)
 		var aim_logical := target+Vector2(rng.randf_range(-error,error),rng.randf_range(-error,error))-Vector2(sim.pitch_bend.x*0.16,sim.pitch_bend.y*0.12)
 		cpu_aim = Vector2(aim_logical.x*BallSim.ZONE_HALF_WIDTH,BallSim.ZONE_CENTER_Y-aim_logical.y*BallSim.ZONE_HALF_HEIGHT)
 		cpu_swing_progress = Intelligence.web_cpu_time(rng,k_rate,break_amount,sim.pitch_kmh,repeat,skill)
@@ -1294,6 +1293,7 @@ func finish_pitch(event: String) -> void:
 	if not pitch_pending:
 		return
 	remember_pitch()
+	var live_result := active_play
 	pitch_pending = false
 	active_play = false
 	pending = false
@@ -1368,7 +1368,8 @@ func finish_pitch(event: String) -> void:
 	if event in ["BALL","STRIKE"] and sim.crossed_plate:
 		feedback.text = "%s  %.0f km/h" % [str(PITCH_NAMES.get(sim.pitch_name,sim.pitch_name)),sim.pitch_kmh] if sim.miss_reason.is_empty() else feedback.text
 	var pitch_event := state.last_event
-	result_wait_left = 0.85 if pitch_event=="FOUL" else (0.70 if pitch_event=="HR" else 0.72)
+	# Web v323 result phase: 850ms foul, 620ms live-ball outcome, 720ms pitch call.
+	result_wait_left = 0.85 if pitch_event=="FOUL" else (0.62 if live_result else 0.72)
 	cpu_bunt_result = ""
 	cpu_will_bunt = false
 	var steal_result := ""
