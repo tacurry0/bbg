@@ -63,3 +63,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-02 user-accessible isolated exhibition
 #47605978966 PASS including clean scene log and scoreboard. Enable imported league cards to open a separate preview confirmation with all 33 other imported opponents, 1–9 innings, clear no-save warning. Launch one-shot session through existing loading screen, no legacy selector/draft writes. Clear pending session and registry if load fails. UI test checks selectable cards, preview page/footer, opponent count, innings and legacy draft preservation. Full menu-to-scene launch and whole-game regression remain pending; persistent save still disabled. CI pending.
+
+## 6-02 menu launch regression correction
+#47606372688 catalog/session PASS; #47606372639 UI failed at menu_ui_test.gd:92 because the new local `card` collided with a subsequent loop variable. Rename to preview_card. Expand isolated scene test to exercise actual menu league filter, NPB card, opponent selection, innings and footer start, threaded scene transition, then existing pitch/contact/relief/result/exit and save checks. Full natural game completion remains pending. CI pending.

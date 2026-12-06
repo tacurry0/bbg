@@ -73,8 +73,8 @@ func run() -> void:
 						check(card.find_child("ClubLogo",true,false)!=null,"imported source logo")
 						check(card.has_meta("home_park_index"),"imported park mapping")
 					check(menu.away_club.selected==before,"league browse leaves legacy draft")
-				var card := team_grid.get_child(0) as Button
-				card.pressed.emit()
+				var preview_card := team_grid.get_child(0) as Button
+				preview_card.pressed.emit()
 				await settle()
 				check(menu.pages.size()==3,"imported confirmation page")
 				var preview_page: MenuPage = menu.pages.back()

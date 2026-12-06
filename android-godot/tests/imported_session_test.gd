@@ -7,6 +7,7 @@ const Match = preload("res://scenes/match.gd")
 const Graphics = preload("res://visual/graphics_settings.gd")
 const Sim = preload("res://engine/ball_sim.gd")
 const Board = preload("res://ui/inning_board.gd")
+const Menu = preload("res://scenes/menu.gd")
 var failed := false
 
 func _initialize() -> void:
@@ -39,17 +40,44 @@ func run() -> void:
 		board.update_state(fixture)
 		check(board.cells.size()==2,"completed scoreboard rows")
 	board.free()
-	var state := State.new(1,3)
-	check(state.configure_imported_preview(12,13),"NPB preview setup")
-	state.match_id = "import-preview"
-	set_meta("imported_match_session",state)
-	var scene: Match = load("res://scenes/match.tscn").instantiate()
-	root.add_child(scene)
-	current_scene = scene
-	scene.set_physics_process(false)
+	var menu: Menu = load("res://scenes/menu.tscn").instantiate()
+	root.add_child(menu)
+	current_scene = menu
 	await process_frame
+	menu.open_match_setup()
+	menu.open_team_picker(0)
+	var picker = menu.pages.back()
+	var filter := picker.find_child("TeamLeagueFilter",true,false) as OptionButton
+	filter.select(2)
+	filter.item_selected.emit(2)
+	var grid := picker.find_child("TeamLeagueGrid",true,false) as GridContainer
+	var first := grid.get_child(0) as Button
+	first.pressed.emit()
+	var confirmation = menu.pages.back()
+	var opponent := confirmation.find_child("ImportedOpponent",true,false) as OptionButton
+	for i in range(opponent.item_count):
+		if opponent.get_item_id(i)==13:
+			opponent.select(i)
+			break
+	check(opponent.get_selected_id()==13,"NPB opponent chosen")
+	var innings := confirmation.find_child("ImportedInnings",true,false) as OptionButton
+	innings.select(0)
+	var start_button := confirmation.footer.get_child(confirmation.footer.get_child_count()-1) as Button
+	start_button.pressed.emit()
+	for i in range(600):
+		await process_frame
+		if current_scene is Match:
+			break
+	var scene := current_scene as Match
+	if scene==null:
+		check(false,"menu-to-match transition")
+		quit(1)
+		return
+	scene.set_physics_process(false)
+	var state := scene.state
+	check(state.clubs==[12,13] and state.scheduled_innings==1,"selected matchup and innings")
 	check(scene.imported_session and not has_meta("imported_match_session"),"one shot scene session")
-	check(scene.state==state and scene.active_batter.has("source_id") and scene.active_pitcher.has("source_id"),"real imported actors")
+	check(scene.active_batter.has("source_id") and scene.active_pitcher.has("source_id"),"real imported actors")
 	check(scene.batter_model.active_kit["shirt"]==Clubs.kit(12,false)["shirt"],"away actor kit")
 	check(scene.graphics_options["park"]==Graphics.ParkCatalog.index_for_id(str(Clubs.imported_club(13)["meta"]["park"])),"home park selection")
 	scene.control_options["auto_pitch"] = false
