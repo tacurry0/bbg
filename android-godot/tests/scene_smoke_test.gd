@@ -224,7 +224,14 @@ func run() -> void:
 			for edge in [-0.48,0.48]:
 				var point: Vector2 = scene.camera.unproject_position(actor.head.global_position+Vector3(float(edge)*actor.scale.x,0,0))
 				check(point.x>0.0 and point.x<bounds.x,"batter head inside viewport")
-			check(scene.pitch_grid.visible and scene.pitch_keys.size() == 6, "six-pitch wheel")
+			check(scene.pitch_grid.visible and scene.pitch_keys.size()==Sim.PITCHES.size(),"all registered pitch wheel keys")
+			var visible_pitch_ids: Array[String] = []
+			for pitch_index in range(scene.pitch_keys.size()):
+				if scene.pitch_keys[pitch_index].visible:
+					visible_pitch_ids.append(scene.pitch_grid.ids[pitch_index])
+			check(visible_pitch_ids.size()==scene.current_repertoire.size(),"visible repertoire count")
+			for pitch_id in scene.current_repertoire:
+				check(pitch_id in visible_pitch_ids,"active pitch available "+pitch_id)
 			var target := Vector2(0.12,0.92)
 			var screen_target: Vector2 = scene.camera.unproject_position(PlateView.point(target))
 			scene.field_move(screen_target,false)
@@ -328,8 +335,18 @@ func run() -> void:
 			check(scene.state.snapshot()==final_snapshot,"result tab is read only")
 			scene.clubhouse.close_button.pressed.emit()
 		elif path.ends_with("lab.tscn"):
-			check(is_instance_valid(scene.side_select) and is_instance_valid(scene.kind_select) and scene.content.get_child_count() > 0, "LAB renders saved data")
-			check(scene.game_select.item_count>=1 and scene.count_select.item_count==4 and scene.player_select.item_count>=1,"LAB game/count/player selectors")
+			var lab_ready: bool = is_instance_valid(scene.side_select) and is_instance_valid(scene.kind_select) and is_instance_valid(scene.content) and is_instance_valid(scene.game_select) and is_instance_valid(scene.count_select) and is_instance_valid(scene.player_select)
+			check(lab_ready,"LAB initializes all controls")
+			if lab_ready:
+				check(scene.content.get_child_count()>0,"LAB renders saved data")
+				check(scene.game_select.item_count>=1 and scene.count_select.item_count==4 and scene.player_select.item_count>=1,"LAB game/count/player selectors")
+				check(scene.kind_select.item_count==Sim.PITCHES.size()+1,"LAB all pitch filters")
+				for pitch_index in range(1,scene.kind_select.item_count):
+					var pitch_id: String = str(scene.kind_select.get_item_metadata(pitch_index))
+					check(Sim.PITCHES.has(pitch_id) and scene.NAMES.has(pitch_id),"LAB pitch name "+pitch_id)
+					scene.kind_select.select(pitch_index)
+					scene.kind_select.item_selected.emit(pitch_index)
+					check(scene.content.get_child_count()>0,"LAB filter renders "+pitch_id)
 		else:
 			check(is_instance_valid(scene.length) and is_instance_valid(scene.difficulty), "menu ready")
 			check(scene.save_slot.item_count==3,"three independent exhibition slots")

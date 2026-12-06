@@ -9,7 +9,8 @@ var game_select: OptionButton
 var count_select: OptionButton
 var player_select: OptionButton
 const VisualTheme = preload("res://ui/visual_theme.gd")
-const NAMES := {"FAST":"直球", "SLIDER":"スライダー", "FORK":"フォーク", "CURVE":"カーブ", "CHANGE":"チェンジ", "CUTTER":"カット"}
+const PitchWheel = preload("res://ui/pitch_wheel.gd")
+const NAMES := PitchWheel.NAMES
 var side_select: OptionButton
 var kind_select: OptionButton
 var content: VBoxContainer
@@ -66,7 +67,7 @@ func _ready() -> void:
 	kind_select.add_item("全球種")
 	kind_select.set_item_metadata(0, "")
 	for key in PitchLog.KINDS:
-		kind_select.add_item(str(NAMES[key]))
+		kind_select.add_item(str(NAMES.get(key,key)))
 		kind_select.set_item_metadata(kind_select.item_count - 1, key)
 	kind_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	kind_select.custom_minimum_size.y = 62
@@ -254,7 +255,7 @@ func render() -> void:
 	for i in range(rows.size() - 1, maxi(-1, rows.size() - 13), -1):
 		var row: Dictionary = rows[i]
 		var result_text := VisualTheme.event_text(str(row["event"]))
-		var line := "%d回%s  %d番  B%d S%d O%d  /  %s %.0f km/h\n%s%s" % [row["inning"], "表" if side == 0 else "裏", int(row["batter"]) + 1, row["balls"], row["strikes"], row["outs"], NAMES[row["kind"]], row["kmh"], result_text, "  打球 %.0f km/h" % row["exit"] if float(row["exit"]) > 0.0 else ""]
+		var line := "%d回%s  %d番  B%d S%d O%d  /  %s %.0f km/h\n%s%s" % [row["inning"], "表" if side == 0 else "裏", int(row["batter"]) + 1, row["balls"], row["strikes"], row["outs"], NAMES.get(row["kind"],row["kind"]), row["kmh"], result_text, "  打球 %.0f km/h" % row["exit"] if float(row["exit"]) > 0.0 else ""]
 		if state.roster_mode and row.has("batter_id"):
 			var batter := Rosters.player(state.clubs[side],int(row["batter_id"]))
 			var pitcher := Rosters.player(state.clubs[1-side],int(row["pitcher_id"]),true)

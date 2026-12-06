@@ -147,3 +147,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 engine gate trigger repair
 The push aa11005 had no workflow runs: android-engine-quick path filters omitted ball_sim_test.gd. Add that test path and touch workflow with [engine-only] so the corrected slowball test and all existing parity gates execute. No gameplay or save change. Keep 6-03 open until the rerun passes.
+
+## 6-03 scene integration repair
+#47632810658 failed after form, physics and match state passed. scene_smoke_test expected six allocated pitch buttons although PitchWheel allocates all 21 and shows active repertoire only. LAB _ready line 69 used a six-key name dictionary against expanded PitchLog.KINDS, followed by nil content access in smoke test. Share PitchWheel.NAMES for selector and history, safe fallback, assert all keys and visible repertoire, exercise every LAB filter and guard missing controls to fail cleanly. No changes to physical simulation or saves. Engine-only gate pending.
