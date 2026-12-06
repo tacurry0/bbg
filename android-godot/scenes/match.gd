@@ -991,7 +991,13 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 	(batter_model as Athlete).pose("bunt" if bunt_attempt else "swing",0.36)
 	var timing_limit := batting_timing_limit() if batting() else 1.05
 	var effective := effective_batter()
-	var hit := sim.bunt(target,Rosters.contact_scale(effective),timing_limit) if bunt_attempt else sim.swing(target,strong,Rosters.contact_scale(effective)*Rosters.clutch_aim_scale(effective,state.bases[1]>=0 or state.bases[2]>=0),Rosters.power_scale(effective),timing_limit,str(active_batter["hand"])=="L",float(effective.get("power",65)),not batting(),0.0,0.0,effective.has("membership_key") and str(effective.get("trait",""))=="長距離砲",Rosters.clutch_contact(effective,state.bases[1]>=0 or state.bases[2]>=0),state.difficulty)
+	var risp := state.bases[1]>=0 or state.bases[2]>=0
+	var clutch_cursor := Rosters.clutch_aim_scale(effective,risp)>1.0
+	var hit := sim.bunt(target,Rosters.contact_scale(effective),timing_limit) if bunt_attempt else sim.swing(
+		target,strong,Rosters.contact_scale(effective),Rosters.power_scale(effective),timing_limit,
+		str(active_batter["hand"])=="L",float(effective.get("power",65)),not batting(),0.0,0.0,
+		effective.has("membership_key") and str(effective.get("trait",""))=="長距離砲",
+		Rosters.clutch_contact(effective,risp),state.difficulty,float(effective.get("contact",65)),clutch_cursor)
 	if batting():
 		swing_feedback(hit)
 	if hit:
@@ -2023,4 +2029,23 @@ func exit_to_menu() -> void:
 		get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 func timing_cue_in_window() -> bool:
+	if visual_bunt():
+		return super.timing_cue_in_window()
 	return absf(sim.web_timing_offset())<=BallSim.web_timing_window(state.difficulty)
+
+func timing_guide_approach() -> float:
+	if visual_bunt():
+		return super.timing_guide_approach()
+	# Keep the guide's existing lead-in, measured in progress at the standard
+	# release distance. Its closed ring always uses the actual hit window.
+	return (-sim.web_timing_offset()-BallSim.web_timing_window(state.difficulty))/(6.0/BallSim.RELEASE.z)
+
+func timing_guide_visible() -> bool:
+	if visual_bunt():
+		return super.timing_guide_visible()
+	return sim.web_timing_offset()<=BallSim.web_timing_window(state.difficulty) and timing_guide_approach()<=1.0
+
+func batting_cursor_radii() -> Vector2:
+	var effective := effective_batter()
+	var risp := state.bases[1]>=0 or state.bases[2]>=0
+	return BallSim.web_bat_radii(float(effective.get("contact",65)),power.button_pressed,Rosters.clutch_aim_scale(effective,risp)>1.0)

@@ -87,14 +87,14 @@ v0.21.0: [公開再実行 #47447504835](https://github.com/tacurry0/bbg/actions/
 | 項目 | 現在 |
 |---|---|
 | 工程 | **最優先 Q — 試合品質集中改善 / 工程6-05以降凍結（歴史的正式完了4/8維持）** |
-| 次の作業 | **Q-00 基準比較・実戦差分棚卸し → Q-01/Q-02 投打のP0/P1集中修正（6-05以降凍結）** |
-| 今回の作業 | ユーザー実機評価による優先順位変更、Qトラック設置、球団分類・状態・更新情報の表示整理。 |
+| 次の作業 | **Q-B03/Q-B04/Q-B05の軽量CI結果確定 → Q-B01/Q-B02と実機の投打比較。6-05以降凍結を維持** |
+| 今回の作業 | 7db56a8のengine CI失敗原因を修正。Q-B03の範囲・ミート楕円・表示寸法、Q-B04の実イベント回帰とキー入力、Q-B05の表示/振動窓を接続。[数値・処理差と検証](docs/Q_BATTING_INPUT.md)。ローカル回帰成功、GitHub軽量CIはpush後確認。 |
 | Android基準 | 公開 v0.24.1 / 22df56a、開発基準 8eee934 |
 | Web基準 | v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f |
 | 直近成功ビルド | [v0.24.1 #47650988654](https://github.com/tacurry0/bbg/actions/runs/47650988654) / `22df56a4275bd22b6ebbc47ee6f954bb11dff8ca` |
 | APK | [最新版 GitHub Releases](https://github.com/tacurry0/bbg/releases/latest) / [v0.24.1 ZIP](https://github.com/tacurry0/bbg/releases/download/android-v0.24.1/NIGHTBALL-android-v0.24.1.zip) |
 | 描画比較資料 | [core9](https://github.com/tacurry0/bbg/actions/runs/47444794898/artifacts/15900142490) / [UI比較6](https://github.com/tacurry0/bbg/actions/runs/47444795014/artifacts/15900210743) / [試合15・メニュー15](https://github.com/tacurry0/bbg/actions/runs/47444794893/artifacts/15899586648) / [工程2台帳](docs/STAGE_2_UI.md) |
-| 実機確認 | 工程1の3点とv0.21.0新UIの表示は下記未確認リストに保持。v0.18.7の設定/打撃2件は確認済み。v0.21.1/v0.22.0の新規操作は未確認。 |
+| 実機確認 | 今回のQ-B03/Q-B04/Q-B05はAPK未生成・端末未確認。既存の工程1の3点、v0.21.0新UI、v0.21.1/v0.22.0新規操作の未確認を維持。v0.18.7の設定/打撃2件のみ確認済み。 |
 | 未解決 | v0.19.0遡及は保留（HTTP 403）。v0.22.0軽量CI #47455196504 失敗（等速/2倍速比較の試合IDがランダム生成されるテスト条件）。c2ac9c9 で固定IDに修正、[再検証 #47455732986](https://github.com/tacurry0/bbg/actions/runs/47455732986) success、実機未確認。v0.22.1は打球後の塁直接タップによる捕球前フォース送球予約を追加。[軽量CI #47456505909](https://github.com/tacurry0/bbg/actions/runs/47456505909) success。v0.22.2守備シフト軽量CI #47457761261 success。v0.22.3軽量CI #47459240870 success。v0.22.4軽量CI #47460186968 success。v0.22.5軽量CI #47496771956 success。v0.22.6エンジン #47497330201 success、UI #47497330175 skipped。v0.22.7軽量CI #47498131008 success。v0.22.8軽量CI #47498956027 success、UI skipped。v0.22.9軽量CI #47499513986 success、UI skipped。v0.22.10軽量CI #47500048997 success。v0.22.11軽量CI #47500834849 success。v0.22.12軽量CI #47519529047 success。v0.22.13軽量CI #47520395919 success、UI skipped。v0.22.14軽量CI #47521516036 success。v0.22.15軽量CI #47522358169 success。v0.22.16軽量CI #47522916104 success。v0.22.17軽量CI #47524087730 success。v0.22.18軽量CI #47525232249 success。v0.22.19投手/野手失策ID分離・旧記録保全・申告敬遠状態処理、[軽量CI #47526099517](https://github.com/tacurry0/bbg/actions/runs/47526099517) success、UI #47526099481 skipped。v0.22.19完了。手動守備位置・先攻後攻・走者独立状態・送球予約・判定/CPU等の工程3節目検証はv0.22.58で完了（詳細は工程3作業記録）。実球団は工程6、音声は工程7、未移植モードは工程8。 |
 | 次工程への移行 | 工程3正式完了（2026-12-06 JST、v0.22.58）。工程4正式完了（2026-12-06 JST、v0.23.0）。工程5節目公開済み・実機等確認保留（ユーザー指示で工程6へ移行、正式完了数4/8=50%）。工程6の6-01棚卸し開始。実機未確認リストとv0.19.0遡及保留は維持。 |
 
@@ -400,3 +400,9 @@ v0.18.0基準コミット: `85a5cb7207a999c011fcd82c357f09bb4b1eebb8`。資産�
 
 ### Q-B05 first implementation (2026-12-06)
 Web v323 game.js 2214–2262: phaseTime/duration−1; human casual/standard/pro .22/.185/.16 × .93 = .2046/.17205/.1488; CPU .24/.21/.18 (ordinary fallback). Native prior ordinary swing z window +1.05 to +2.0 m / −1.05 m and fixed .17205 output window. Normal match now passes difficulty to progress-window swing, uses actual pitch target and signed progress for output/feedback, updates timing cue. Slow speed remains clock scaling, not widened window. CPU scheduling, dynamic CPU skill/form modifiers, exact aim ellipse (Q-B03), practice legacy and bunt remain separate pending. Imported fixture advances clock to plate rather than teleport only. Boundary tests cover all difficulties, CPU/human, early/late and release distances. CI pending; real-device acceptance not claimed. Q-B01–04 remain open; stage6 frozen.
+
+### Q-B03/Q-B04・Q-B05追補 (2026-12-06)
+
+先行7db56a8の [engine #47656932877](https://github.com/tacurry0/bbg/actions/runs/47656932877) はfailure、[roster #47656932904](https://github.com/tacurry0/bbg/actions/runs/47656932904) はsuccessと確認。失敗したengine_input_quickの時計未更新fixtureを実投球進行へ修正。通常打撃の照準範囲、能力別楕円判定、描画半径をWeb v323へ合わせた。スイングボタンは従来からpress発火であり、その仕様を維持してtouch/mouse/keyboard・キャンセル・二本指を実イベントで検証。Q-B05は表示リング/色と振動を進行度窓へ統一し、バントは従来窓へ戻した。
+
+ローカルGodot 4.7.2の軽量回帰・入力182チェック・既存Web数値比較は成功。CIのGodot 4.6、Web DOM 26スナップショットは今回push後に確認する。詳細・限界・実機未確認は [Q_BATTING_INPUT.md](docs/Q_BATTING_INPUT.md) に記録。Q-B01/Q-B02と端末タッチ距離・CPU動的補正は残る。工程6-05以降を再開しない。

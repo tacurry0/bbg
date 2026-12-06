@@ -204,7 +204,13 @@ func pitch_progress() -> float:
 func web_timing_offset() -> float:
 	return pitch_progress()-1.0
 
-func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_scale: float = 1.0,timing_limit: float = 1.05, lefty: bool = false, rating: float = 65.0, cpu: bool = false, spray_noise: float = 0.0, launch_noise: float = 0.0, long_ball: bool = false, clutch: bool = false, difficulty: int = -1) -> bool:
+## Web v323 batSize, in logical strike-zone units. Contact padding (.07)
+## belongs to the collision test, not to the visible cursor radius.
+static func web_bat_radii(contact_rating: float, power: bool = false, clutch_cursor: bool = false) -> Vector2:
+	var scale := 0.62+contact_rating/150.0+(0.08 if clutch_cursor else 0.0)
+	return Vector2(0.19,0.19)*scale if power else Vector2(0.44,0.31)*scale
+
+func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_scale: float = 1.0,timing_limit: float = 1.05, lefty: bool = false, rating: float = 65.0, cpu: bool = false, spray_noise: float = 0.0, launch_noise: float = 0.0, long_ball: bool = false, clutch: bool = false, difficulty: int = -1, contact_rating: float = 65.0, clutch_cursor: bool = false) -> bool:
 	if phase != "pitch":
 		return false
 	var error := Vector2(position.x, position.y) - aim
@@ -225,17 +231,20 @@ func swing(aim: Vector2, power: bool = false, contact_scale: float = 1.0, power_
 		output_window = web_timing_window(difficulty,cpu)
 		var delta := web_timing_offset()
 		timing_ms = -delta*pitch_duration*1000.0
-		timing_miss = absf(delta)>output_window+0.0000001
+		timing_miss = absf(delta)>output_window
 		timing_offset = clampf(delta/output_window,-1.0,1.0)
 		error = pitch_target-aim
 		contact_error = error.length()
 		logical = Vector2(-error.x/ZONE_HALF_WIDTH,error.y/ZONE_HALF_HEIGHT)
-		# Contact scale is existing native effective rating adapter;
-		# exact Web cursor radius is a separate Q-B03 task.
-		normalized = Vector2(-error.x,error.y)/tolerance
-		aim_miss = contact_error>tolerance
+		# Matchup contact and the RISP cursor bonus reproduce Web batSize.
+		# Keep contact_error in metres for feedback; quality and acceptance
+		# use the two logical radii, including the source's ball padding.
+		var radii := web_bat_radii(contact_rating,power,clutch_cursor)
+		normalized = logical/(radii+Vector2(0.07,0.07))
+		aim_miss = normalized.length()>1.07
 	if timing_miss or aim_miss:
-		miss_reason = "AIM" if aim_miss else ("EARLY" if timing_ms>0.0 else "LATE")
+		var timing_reason := "EARLY" if timing_ms>0.0 else "LATE"
+		miss_reason = ("AIM" if aim_miss else timing_reason) if difficulty>=0 else (timing_reason if timing_miss else "AIM")
 		result = "MISS"
 		phase = "done"
 		return false

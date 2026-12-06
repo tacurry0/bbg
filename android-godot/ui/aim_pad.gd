@@ -1,6 +1,7 @@
 extends Control
+const Controls = preload("res://engine/control_settings.gd")
 signal aim_changed(aim: Vector2)
-var aim := Vector2(0.0, 1.02)
+var aim := Controls.AIM_CENTER
 var finger: int = -1
 var mouse_drag: bool = false
 var input_enabled: bool = true
@@ -39,8 +40,8 @@ func grid_rect() -> Rect2:
 	return Rect2(Vector2((size.x-width)*0.5,15),Vector2(width,available.y))
 
 func plot(value: Vector2, grid: Rect2) -> Vector2:
-	var x := (value.x + 0.55) / 1.10 if pitching else (0.55 - value.x) / 1.10
-	return grid.position + Vector2(x, (1.63 - value.y) / 1.20) * grid.size
+	var uv := (value-Controls.AIM_MIN)/(Controls.AIM_MAX-Controls.AIM_MIN)
+	return grid.position + Vector2(uv.x if pitching else 1.0-uv.x,1.0-uv.y) * grid.size
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -61,7 +62,7 @@ func _draw() -> void:
 	var zone := Rect2(Vector2(minf(zone_min.x,zone_max.x),zone_min.y),Vector2(absf(zone_max.x-zone_min.x),zone_max.y-zone_min.y))
 	draw_rect(zone, Color(0.50,0.75,0.85,0.10))
 	draw_rect(zone, Color("#79bad0"), false, 2.0)
-	if show_observed and absf(observed.x) <= 0.55 and observed.y >= 0.43 and observed.y <= 1.63:
+	if show_observed and observed==Controls.clamp_aim(observed):
 		draw_circle(plot(observed, grid), 13.0, Color(0.96, 1.0, 0.92, 0.20))
 		draw_circle(plot(observed, grid), 6.0, Color.WHITE)
 	draw_arc(p, 26.0, 0.0, TAU, 40, Color("#b8ff83"), 3.0, true)
@@ -82,7 +83,7 @@ func update_aim(p: Vector2) -> void:
 		return
 	var uv := (p - grid.position) / grid.size
 	var axis := clampf(uv.x, 0.0, 1.0)
-	aim = Vector2(lerpf(-0.55,0.55,axis) if pitching else lerpf(0.55,-0.55,axis),lerpf(1.63,0.43,clampf(uv.y,0,1)))
+	aim = Vector2(lerpf(Controls.AIM_MIN.x,Controls.AIM_MAX.x,axis if pitching else 1.0-axis),lerpf(Controls.AIM_MAX.y,Controls.AIM_MIN.y,clampf(uv.y,0,1)))
 	aim_changed.emit(aim)
 	queue_redraw()
 

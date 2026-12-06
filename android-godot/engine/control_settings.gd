@@ -1,14 +1,20 @@
 extends RefCounted
 const PATH := "user://nightball_controls.cfg"
 const PlateView = preload("res://visual/plate_view.gd")
+const CURSOR_LIMIT := 1.55
+const AIM_CENTER := Vector2(0.0, 0.94)
+const AIM_HALF_SIZE := Vector2(0.216, 0.44) * CURSOR_LIMIT
+const AIM_MIN := AIM_CENTER - AIM_HALF_SIZE
+const AIM_MAX := AIM_CENTER + AIM_HALF_SIZE
+const KEY_AIM_STEP := Vector2(0.216, 0.44) * 0.1
 
 static func read() -> Dictionary:
 	var cfg := ConfigFile.new()
 	cfg.load(PATH)
 	return {
 		"left_handed": bool(cfg.get_value("controls", "left_handed", false)),
-		"shift": clampf(float(cfg.get_value("controls", "shift", 64.0)), 0.0, 120.0),
-		"lift": clampf(float(cfg.get_value("controls", "lift", 80.0)), 0.0, 140.0),
+		"shift": clampf(float(cfg.get_value("controls", "shift", 64.0)), 0.0, 140.0),
+		"lift": clampf(float(cfg.get_value("controls", "lift", 80.0)), 0.0, 160.0),
 		"auto_pitch": bool(cfg.get_value("controls", "auto_pitch", true)),
 		"release_action": bool(cfg.get_value("controls", "release_action", true)),
 		"timing_guide": bool(cfg.get_value("controls","timing_guide",true)),
@@ -33,9 +39,16 @@ static func speed_steps(options: Dictionary,key: String) -> int:
 static func adjusted(point: Vector2, viewport_width: float, options: Dictionary, touch: bool) -> Vector2:
 	if not touch:
 		return point
+	# Settings use the Web's CSS-pixel values on a 390-wide reference phone.
+	# Godot input is in the stretched virtual viewport (normally 720 wide).
+	# Keep this explicit adapter; physical density parity needs device capture.
 	var ratio := viewport_width / 390.0
-	var sign_x := 1.0 if bool(options["left_handed"]) else -1.0
-	return point + Vector2(float(options["shift"]) * sign_x, -float(options["lift"])) * ratio
+	var sign_x := 1.0 if bool(options.get("left_handed",false)) else -1.0
+	return point + Vector2(float(options.get("shift",64.0)) * sign_x, -float(options.get("lift",80.0))) * ratio
+
+static func clamp_aim(value: Vector2) -> Vector2:
+	# v323 setCursor: logical x/y in [-1.55, 1.55], physical y points up.
+	return Vector2(clampf(value.x,AIM_MIN.x,AIM_MAX.x),clampf(value.y,AIM_MIN.y,AIM_MAX.y))
 
 static func screen_aim(camera: Camera3D, point: Vector2, previous: Vector2) -> Vector2:
 	# Both pitcher and batter use the same reversible classic presentation plane.
@@ -47,4 +60,4 @@ static func screen_aim(camera: Camera3D, point: Vector2, previous: Vector2) -> V
 	if t <= 0.0:
 		return previous
 	var target := PlateView.physical(origin+direction*t)
-	return Vector2(clampf(target.x,-0.55,0.55),clampf(target.y,0.43,1.63))
+	return clamp_aim(target)

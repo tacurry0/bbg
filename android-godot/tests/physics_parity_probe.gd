@@ -87,6 +87,7 @@ func _initialize() -> void:
 	pad.size = Vector2(400,240)
 	pad.set_pitching(true)
 	pad.update_aim(pad.grid_rect().position+pad.grid_rect().size*Vector2(0.75,0.25))
-	print("PHYSICS ",JSON.stringify({"id":"aim_normalized","x":pad.aim.x/0.55,"y":(1.03-pad.aim.y)/0.60}))
+	# Convert the physical cursor back to the pinned Web +/-1.55 range.
+	print("PHYSICS ",JSON.stringify({"id":"aim_normalized","x":pad.aim.x/0.3348,"y":(0.94-pad.aim.y)/0.682}))
 	pad.free()
 	quit(0)

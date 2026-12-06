@@ -47,8 +47,11 @@ func prepare_hit(scene: Match,speed: int) -> void:
 	scene.rng.seed = 421
 	scene.start()
 	scene.release_pitch()
-	scene.sim.position = Vector3(0,1.02,0.1)
-	scene.attempt_swing(Vector2(0,1.02),false)
+	# Normal-match contact uses the pitch clock. Advance the real simulation
+	# to the plate so its clock, position and crossing record stay consistent.
+	scene.sim.step(scene.sim.pitch_duration)
+	check(scene.sim.phase=="pitch" and scene.sim.crossed_plate and is_equal_approx(scene.sim.pitch_progress(),1.0),"live fixture reaches plate")
+	scene.attempt_swing(scene.sim.pitch_target,false)
 
 func run() -> void:
 	Graphics.override_options = {"park":0,"quality":0,"fps":60,"batting_speed":0}
@@ -614,7 +617,7 @@ func run() -> void:
 	touch_probe.pressed = true
 	touch_probe.position = aim_test.grid_rect().get_center()
 	aim_test._gui_input(touch_probe)
-	check(aim_test.input_active() and aim_test.aim.distance_to(Vector2(0,1.03))<0.001,"touch center input")
+	check(aim_test.input_active() and aim_test.aim.distance_to(Vector2(0,0.94))<0.001,"touch center input")
 	var drag_probe := InputEventScreenDrag.new()
 	drag_probe.index = 1
 	drag_probe.position = aim_test.grid_rect().end
@@ -623,7 +626,10 @@ func run() -> void:
 	check(aim_test.aim==aim_before_drag,"second finger ignored")
 	drag_probe.index = 0
 	aim_test._gui_input(drag_probe)
-	check(aim_test.aim.distance_to(Vector2(0.55,0.43))<0.001,"pitch touch drag edge")
+	check(aim_test.aim.distance_to(Vector2(0.3348,0.258))<0.001,"pitch touch drag edge")
+	drag_probe.position = aim_test.grid_rect().position
+	aim_test._gui_input(drag_probe)
+	check(aim_test.aim.distance_to(Vector2(-0.3348,1.622))<0.001,"pitch touch opposite drag edge")
 	aim_test.set_input_enabled(false)
 	check(not aim_test.input_active(),"disable cancels touch")
 	aim_test.free()

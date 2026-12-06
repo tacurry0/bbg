@@ -4,7 +4,8 @@ const PlateView = preload("res://visual/plate_view.gd")
 var camera: Camera3D
 var forecast := Vector2.ZERO
 var show_forecast: bool = false
-var aim := Vector2(0.0, 1.02)
+var aim := Vector2(0.0, 0.94)
+var cursor_radii := Vector2(0.44,0.31)
 var enabled: bool = false
 var strong: bool = false
 var pitching: bool = false
@@ -24,9 +25,9 @@ var previous_projected: bool = false
 static func timing_radius(z: float,limit: float) -> float:
 	return lerpf(16.0,70.0,clampf((z-limit)/6.0,0.0,1.0))
 
-func set_timing_guides(ring: bool,z: float,limit: float,trace: bool,point: Vector2,projected: bool) -> void:
+func set_timing_guides(ring: bool,approach: float,trace: bool,point: Vector2,projected: bool) -> void:
 	timing_ring = ring
-	ring_radius = timing_radius(z,limit)
+	ring_radius = lerpf(16.0,70.0,clampf(approach,0.0,1.0))
 	show_previous = trace
 	previous_pitch = point
 	previous_projected = projected
@@ -38,7 +39,7 @@ func _ready() -> void:
 func project(p: Vector3) -> Vector2:
 	return get_global_transform_with_canvas().affine_inverse() * camera.unproject_position(p)
 
-func update_view(cam: Camera3D, target: Vector2, on: bool, power: bool, throw_mode: bool, ball_pos: Vector3, live_pitch: bool, windup: float, preparing: bool, playback: bool, prediction: Vector2 = Vector2.ZERO, guide: bool = false,path: Array[Vector3] = [],ready: bool = false) -> void:
+func update_view(cam: Camera3D, target: Vector2, on: bool, power: bool, throw_mode: bool, ball_pos: Vector3, live_pitch: bool, windup: float, preparing: bool, playback: bool, prediction: Vector2 = Vector2.ZERO, guide: bool = false,path: Array[Vector3] = [],ready: bool = false,radii: Vector2 = Vector2.ZERO) -> void:
 	forecast = prediction
 	show_forecast = guide
 	pitch_path = path.duplicate()
@@ -47,6 +48,7 @@ func update_view(cam: Camera3D, target: Vector2, on: bool, power: bool, throw_mo
 	aim = target
 	enabled = on
 	strong = power
+	cursor_radii = radii if radii!=Vector2.ZERO else (Vector2(0.19,0.19) if power else Vector2(0.44,0.31))
 	pitching = throw_mode
 	observed = ball_pos
 	show_ball = live_pitch
@@ -77,9 +79,9 @@ func _draw() -> void:
 		draw_line(Vector2(rect.position.x,y),Vector2(rect.end.x,y),Color(0.9,0.96,1.0,0.23),1,true)
 	var center := project(PlateView.point(aim))
 	var color := Color("#ffce96") if pitching else (Color("#ff9233") if strong else Color("#ffec47"))
-	## Classic sweet-spot reticle (not the full permissive engine collision region).
-	var rx := maxf(11.0,absf(project(PlateView.point(aim+Vector2(0.216*(0.19 if strong else 0.44),0))).x-center.x))
-	var ry := maxf(10.0,absf(project(PlateView.point(aim+Vector2(0,0.44*(0.19 if strong else 0.31)))).y-center.y))
+	# The visible batSize excludes the Web's +.07 ball-contact padding.
+	var rx := maxf(11.0,absf(project(PlateView.point(aim+Vector2(0.216*cursor_radii.x,0))).x-center.x))
+	var ry := maxf(10.0,absf(project(PlateView.point(aim+Vector2(0,0.44*cursor_radii.y))).y-center.y))
 	if pitching:
 		rx = 23.0
 		ry = 23.0

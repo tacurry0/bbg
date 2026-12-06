@@ -1,6 +1,7 @@
 extends RefCounted
 ## Web v323 ordinary-match contact output. Input normalized contact error and
-## timing offset are supplied by the native interaction window; no career/derby.
+## timing offset are supplied by BallSim's selected interaction model;
+## ordinary matches use Web batSize and progress windows. No career/derby.
 static func contact(error: Vector2, timing_offset: float, window: float, power: bool, rating: float, lefty: bool, course: float, cpu: bool = false, spray_noise: float = 0.0, launch_noise: float = 0.0, long_ball: bool = false, clutch: bool = false) -> Dictionary:
 	var core := clampf(1.0-error.length(),0.0,1.0)
 	var timing := 1.0-absf(timing_offset)

@@ -97,7 +97,7 @@ var swing_button: Button
 var kind: OptionButton
 var power: CheckButton
 var aim_pad: AimPad
-var aim := Vector2(0.0, 1.02)
+var aim := ControlSettings.AIM_CENTER
 var pitches: int = 0
 var contacts: int = 0
 var homers: int = 0
@@ -396,6 +396,15 @@ func vibrate_feedback(milliseconds: int) -> void:
 func timing_cue_in_window() -> bool:
 	return sim.position.z<=batting_timing_limit() and sim.position.z>=-1.05
 
+func timing_guide_approach() -> float:
+	return (sim.position.z-batting_timing_limit())/6.0
+
+func timing_guide_visible() -> bool:
+	return sim.position.z>=-1.05 and timing_guide_approach()<=1.0
+
+func batting_cursor_radii() -> Vector2:
+	return Vector2(0.19,0.19) if power.button_pressed else Vector2(0.44,0.31)
+
 func update_timing_cue() -> void:
 	if timing_cue_sent or pitching_view() or sim.phase!="pitch":
 		return
@@ -445,12 +454,11 @@ func update_overlay(live_hit: bool) -> void:
 	var on := not live_hit and not paused_play and not replay.active and (pending or sim.phase in ["idle", "pitch"] or (view_prepared and idle_for_action()))
 	var live_pitch := sim.phase=="pitch" and not pitching_view()
 	var guided := live_pitch and batting_rate()<0.99 and bool(control_options.get("arrival_guide",true))
-	var limit := batting_timing_limit()
-	var contact_ready := live_pitch and sim.position.z<=limit and sim.position.z>=-1.05
-	var ring := live_pitch and bool(control_options.get("timing_guide",true)) and sim.position.z<=limit+6.0 and sim.position.z>=-1.05
+	var contact_ready := live_pitch and timing_cue_in_window()
+	var ring := live_pitch and bool(control_options.get("timing_guide",true)) and timing_guide_visible()
 	var trace := previous_pitch_valid and bool(control_options.get("show_trace",true)) and not pitching_view() and view_prepared and idle_for_action()
-	overlay.set_timing_guides(ring,sim.position.z,limit,trace,previous_pitch_point,previous_pitch_projected)
-	overlay.update_view(camera,aim,on,power.button_pressed,pitching_view(),ball.position,live_pitch,elapsed/0.8,pending,replay.active,forecast_aim(),pitching_view() or guided,pitch_path,contact_ready)
+	overlay.set_timing_guides(ring,timing_guide_approach(),trace,previous_pitch_point,previous_pitch_projected)
+	overlay.update_view(camera,aim,on,power.button_pressed,pitching_view(),ball.position,live_pitch,elapsed/0.8,pending,replay.active,forecast_aim(),pitching_view() or guided,pitch_path,contact_ready,batting_cursor_radii())
 
 func begin_delivery(pitch_type: String,target: Vector2,speed_scale: float = 1.0,base_kmh: float = 0.0,break_scale: float = 1.0,lefty: bool = false, base_ms: float = 900.0) -> void:
 	if is_instance_valid(highlight):
@@ -937,7 +945,7 @@ func select_pitch_index(index: int) -> void:
 func set_player_aim(value: Vector2) -> void:
 	if paused_play or replay.active:
 		return
-	aim = Vector2(clampf(value.x, -0.55, 0.55), clampf(value.y, 0.43, 1.63))
+	aim = ControlSettings.clamp_aim(value)
 	aim_pad.set_aim(aim)
 
 func cancel_inputs() -> void:
@@ -1055,6 +1063,12 @@ func field_release(id: int, point: Vector2, touch: bool, canceled: bool = false)
 func _input(event: InputEvent) -> void:
 	if not is_instance_valid(swing_button):
 		return
+	# A focused HUD button must not consume gameplay keys before the scene.
+	# Keep action key repeat suppressed while allowing repeated aim movement.
+	if event is InputEventKey and event.keycode in [KEY_SPACE,KEY_ENTER,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN] and field_aim_allowed():
+		_unhandled_key_input(event)
+		get_viewport().set_input_as_handled()
+		return
 	var handled := false
 	if event is InputEventScreenTouch:
 		if event.index==action_touch:
@@ -1091,23 +1105,30 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo:
+	if not event is InputEventKey or not event.pressed:
 		return
 	if event.keycode == KEY_ESCAPE:
-		handle_game_back()
+		if not event.echo:
+			handle_game_back()
 		get_viewport().set_input_as_handled()
 		return
 	if paused_play or replay.active:
 		return
 	if event.keycode in [KEY_SPACE, KEY_ENTER]:
+		if event.echo:
+			get_viewport().set_input_as_handled()
+			return
 		if idle_for_action() and not pitching_view():
 			start()
 		else:
 			primary_action()
+		get_viewport().set_input_as_handled()
 	elif event.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN] and field_aim_allowed():
+		# The native catcher-side camera mirrors physical x on screen.
 		var x := (-1.0 if event.keycode == KEY_LEFT else (1.0 if event.keycode == KEY_RIGHT else 0.0)) * -1.0
 		var y := 1.0 if event.keycode == KEY_UP else (-1.0 if event.keycode == KEY_DOWN else 0.0)
-		set_player_aim(aim + Vector2(x, y) * 0.055)
+		set_player_aim(aim + Vector2(x, y) * ControlSettings.KEY_AIM_STEP)
+		get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
