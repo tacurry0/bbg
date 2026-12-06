@@ -105,6 +105,16 @@ func _initialize() -> void:
 			check(derived_club.get("id")==Catalog.DERIVED_IDS[engine_id-40],"derived engine identity")
 			check(Catalog.starting_indices(derived_club).size()==9 and Catalog.starting_indices(derived_club,true).size()==3,"derived starting order")
 			check(not Catalog.engine_players(derived_club).is_empty() and not Catalog.engine_players(derived_club,true).is_empty(),"derived engine profile")
+			for home in [true,false]:
+				var derived_kit := Catalog.uniform_kit(derived_club,home)
+				check(not derived_kit.is_empty(),"derived source uniform")
+				if not derived_kit.is_empty():
+					check(JerseyArt.texture(derived_kit,18)!=null and JerseyArt.pants_texture(derived_kit)!=null,"derived kit raster")
+			var derived_meta: Dictionary = derived_club.get("meta",{})
+			if engine_id<44:
+				check(str(derived_meta.get("native_logo","")).begins_with("res://assets/generated/club_logos/") and str(derived_meta.get("logo_sha256","")).length()==64,"custom logo reference")
+			else:
+				check(derived_meta.get("native_logo")==null,"dream source has no logo")
 		var tampered := staging.duplicate(true)
 		tampered["clubs"][0]["slot"] = 0
 		check(Catalog.validate_derived(catalog,tampered).is_empty(),"derived slot collision rejected")

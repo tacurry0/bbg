@@ -52,13 +52,17 @@ assert.equal(count(derived.slice(4)),136);
 assert.equal(count(derived)+count(clubs),2087);
 assert.equal(new Set([...clubs,...derived].map(c=>c.id)).size,42);
 const staging={schema:1,status:'staging-only',web_commit:registry.web_commit,base_clubs:34,base_memberships:1725,clubs:derived};
-fs.writeFileSync(path.join(path.dirname(out),'derived_roster_staging.json'),JSON.stringify(staging,null,2));
+
 console.log('NIGHTBALL derived roster staging PASS',derived.length,count(derived));
 if(dist){
  const dir=path.join(path.dirname(out),'club_logos');
  fs.mkdirSync(dir,{recursive:true});
- for(const club of clubs){
+ for(const club of [...clubs,...derived]){
   const source=club.meta.logo;
+  if(club.league==='dream'&&source==null){
+   club.meta.native_logo=null;
+   continue;
+  }
   assert.ok(typeof source==='string'&&/^\.\/assets\/[a-zA-Z0-9_./-]+\.(png|svg|webp)$/i.test(source), 'invalid logo '+club.id);
   const resolved=path.resolve(dist,source);
   assert.ok(resolved.startsWith(path.resolve(dist,'assets')+path.sep),'logo outside assets');
@@ -71,7 +75,8 @@ if(dist){
   club.meta.native_logo='res://assets/generated/club_logos/'+filename;
   club.meta.logo_sha256=crypto.createHash('sha256').update(bytes).digest('hex');
  }
- console.log('NIGHTBALL club logos PASS',clubs.length);
+ console.log('NIGHTBALL club logos PASS',clubs.length, 'plus four custom logos');
 }
+fs.writeFileSync(path.join(path.dirname(out),'derived_roster_staging.json'),JSON.stringify(staging,null,2));
 fs.writeFileSync(out,JSON.stringify({schema:1,web_commit:registry.web_commit,hashes:registry.hashes,clubs},null,2));
 console.log('NIGHTBALL native catalog PASS',clubs.length);

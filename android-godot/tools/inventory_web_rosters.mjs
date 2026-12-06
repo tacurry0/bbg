@@ -38,8 +38,8 @@ for(const [league,list] of Object.entries(groups)){
   for(const id of c.startingOrder||[])if(!roleIds.b.has(id))issues.push({kind:'unknown_lineup_id',club:c.id,id});
   if(c.startingPitcherId&&!roleIds.p.has(c.startingPitcherId))issues.push({kind:'unknown_starter_id',club:c.id,id:c.startingPitcherId});
   const {batters,pitchers,reserveBatters,reservePitchers,...meta}=c;
-  if(['cpbl','npb','kbo','apbc'].includes(league)){
-   assert.ok(ctx.NightUniforms.hasPreset(c.id),'missing uniform preset '+c.id);
+  {
+   if(['cpbl','npb','kbo','apbc'].includes(league))assert.ok(ctx.NightUniforms.hasPreset(c.id),'missing uniform preset '+c.id);
    meta.uniforms={};
    for(const side of ['home','away']){
     const kit=ctx.NightUniforms.defaultKit(c,side);

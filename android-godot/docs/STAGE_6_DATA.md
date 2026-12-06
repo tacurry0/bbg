@@ -156,3 +156,6 @@ The push aa11005 had no workflow runs: android-engine-quick path filters omitted
 
 ## 6-04 native staging reader
 #47634257750 PASS, including separate staged manifest and legacy session. Add read-only Godot staging reader with pinned source, fixed IDs/slots, membership/raw ID, lineup and group count checks. Reuse existing profile and starting-order adapters, test all eight derived clubs and malformed manifest rejection. Keep base fingerprint and live catalog unchanged; no new playable IDs or save-bound expansion yet. Inventory CI copies staging JSON for native tests. Other workflows may not supply the staging manifest; ensure their tests remain compatible before milestone. CI pending.
+
+## 6-04 derived kit and logo staging
+#47634683196 generation/separation PASS, native reader still running at start. Export pinned NightUniforms.defaultKit for all eight derived clubs (16 home/away kits); keep base preset checks unchanged. Copy actual four custom logos using existing guarded asset path and SHA-256 handling, retain null logo for dream clubs (source has none). Serialize staging after logo metadata is attached. Native tests validate kit conversion and jersey/pants raster generation and logo metadata. No live gameplay or save changes. Custom venue/model and packaging integration remain pending.
