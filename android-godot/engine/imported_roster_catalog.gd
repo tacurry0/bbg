@@ -68,3 +68,61 @@ static func uniform_kit(club: Dictionary,home: bool) -> Dictionary:
 	kit["short"] = str(meta.get("short","TEAM"))
 	kit["mark"] = str(raw.get("capMark",""))
 	return kit
+
+## Engine-facing isolated profiles. The old six clubs are not switched over here.
+## Keep original evidence intact; unsupported pitch types are listed separately.
+const ENGINE_PITCHES := ["FAST","SLIDER","FORK","CURVE","CHANGE","CUTTER"]
+
+static func engine_profile(row: Dictionary) -> Dictionary:
+	var raw: Dictionary = row.get("raw",{})
+	if raw.is_empty():
+		return {}
+	var p := raw.duplicate(true)
+	p["source_id"] = row.get("source_id","")
+	p["membership_key"] = row.get("membership_key","")
+	p["id"] = row.get("legacy_id",p["source_id"])
+	p["no"] = int(raw.get("no",0))
+	p["positions"] = raw.get("positions",[raw.get("pos","DH")])
+	if row.get("role") in ["p","rp"]:
+		p["hand"] = raw.get("throwHand",raw.get("hand","R"))
+		var specs: Dictionary = {}
+		var unsupported: Array = []
+		var details: Dictionary = raw.get("pitchDetails",{})
+		for kind in raw.get("pitches",[]):
+			var key := str(kind).to_upper()
+			if key not in ENGINE_PITCHES:
+				unsupported.append(kind)
+				continue
+			var spec: Dictionary = details.get(kind,{})
+			specs[key] = spec.duplicate(true)
+			if spec.has("speed"):
+				specs[key]["kmh"] = spec["speed"]
+		p["source_pitches"] = raw.get("pitches",[]).duplicate(true)
+		p["unsupported_pitches"] = unsupported
+		p["pitches"] = specs
+	return p
+
+static func engine_players(club: Dictionary,pitching: bool = false) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var roles: Dictionary = club.get("roles",{})
+	for row in roles.get("p" if pitching else "b",[]):
+		result.append(engine_profile(row))
+	return result
+
+static func starting_indices(club: Dictionary,pitching: bool = false) -> Array[int]:
+	var players := engine_players(club,pitching)
+	var meta: Dictionary = club.get("meta",{})
+	var ids: Array = [meta.get("startingPitcherId","")] if pitching else meta.get("startingOrder",[])
+	var result: Array[int] = []
+	var target := 3 if pitching else 9
+	for id in ids:
+		for i in range(players.size()):
+			if players[i]["source_id"]==id and i not in result:
+				result.append(i)
+				break
+	for i in range(players.size()):
+		if result.size()>=target:
+			break
+		if i not in result:
+			result.append(i)
+	return result

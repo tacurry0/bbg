@@ -39,6 +39,7 @@ func _initialize() -> void:
 	var counts := {"cpbl":6,"npb":14,"kbo":10,"apbc":4}
 	var total := 0
 	var kits := 0
+	var engine_profiles := 0
 	var patterns: Dictionary = {}
 	for league in counts:
 		var clubs := Catalog.clubs_for(catalog,league)
@@ -63,9 +64,28 @@ func _initialize() -> void:
 					check(texture!=null and texture.get_size()==Vector2(512,256),"native jersey raster")
 					var pants := JerseyArt.pants_texture(kit)
 					check(pants!=null and pants.get_size()==Vector2(128,32),"native pants raster")
+			for pitching in [false,true]:
+				var profiles := Catalog.engine_players(club,pitching)
+				var order := Catalog.starting_indices(club,pitching)
+				check(order.size()==(3 if pitching else 9),"engine starting order")
+				for profile in profiles:
+					engine_profiles+=1
+					check(not str(profile["id"]).is_empty() and profile["no"] is int,"engine identity")
+					check(profile.get("stats") is Dictionary,"source stats preserved")
+					if pitching:
+						check(profile["pitches"] is Dictionary and profile["source_pitches"] is Array,"pitch adapter")
+						for kind in profile["pitches"]:
+							check(kind in Catalog.ENGINE_PITCHES,"supported pitch")
+					else:
+						check(profile["positions"] is Array,"field positions")
+						for key in ["contact","power","run","field","arm"]:
+							check(profile.has(key),"batter ability "+key)
+				for idx in order:
+					check(idx>=0 and idx<profiles.size(),"engine lineup index")
 			for role in ["b","p","rb","rp"]:
 				total+=club["roles"][role].size()
 	check(total==1725,"membership count")
+	check(engine_profiles==1715,"active engine profiles")
 	check(kits==68 and patterns.size()==5,"68 uniform presets / five patterns")
 	check(Catalog.uniform_kit({},true).is_empty(),"missing uniform safe fallback")
 	var matched := 0
