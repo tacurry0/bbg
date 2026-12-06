@@ -22,6 +22,7 @@ const BASE_POS: Array[Vector3] = [
 const BLUE := Color("#2765a6")
 const RED := Color("#bd3e56")
 var state: MatchState = MatchState.new()
+const ImportedSave = preload("res://engine/imported_match_save.gd")
 var imported_session := false
 var field := FieldPlay.new()
 var active_play: bool = false
@@ -209,7 +210,7 @@ func _ready() -> void:
 		base_models.append(model)
 	reset_field()
 	refresh()
-	status.text = "試験対戦（保存なし）" if imported_session else ("再開  /  %s" % VisualTheme.event_text(state.last_event) if state.pitches > 0 else "プレイボール")
+	status.text = "登録球団対戦" if imported_session else ("再開  /  %s" % VisualTheme.event_text(state.last_event) if state.pitches > 0 else "プレイボール")
 	if state.pitches==0 and not state.finished:
 		begin_cinematic(Vector3(0,32,-26),Vector3(0,0,48),1.4)
 		var lineup_names: PackedStringArray = []
@@ -1971,10 +1972,13 @@ func _physics_process(delta: float) -> void:
 	capture_replay(play_delta, not pitch_pending and not pending and sim.phase == "done")
 
 func commit_session_state() -> bool:
-	return true if imported_session else MatchSave.save(state)
+	return ImportedSave.save(state) if imported_session else MatchSave.save(state)
 
 func exit_to_menu() -> void:
 	if imported_session:
+		if not commit_session_state():
+			status.text = "保存エラー / 再試行"
+			return
 		Clubs.disable_imported_preview()
 		get_tree().change_scene_to_file("res://scenes/menu.tscn")
 		return

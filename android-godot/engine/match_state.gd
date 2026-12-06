@@ -68,6 +68,7 @@ var retired: Array = [[],[]]
 var last_batter_id: int = 0
 var last_pitcher_id: int = 0
 var match_id: String = ""
+var imported_identity: String = ""
 # Optional per-game season modifiers, frozen when the fixture starts.
 var season_bat: Array = [{},{}]
 var season_arm: Array = [{},{}]
@@ -1061,6 +1062,7 @@ func configure_imported_preview(away: int,home: int) -> bool:
 		next_batting.append(bats)
 		next_pitching.append(arms)
 	clubs.assign([away,home])
+	imported_identity = Clubs.Imported.identity_key(Clubs.preview_catalog)
 	batting_order = next_batting
 	pitching_order = next_pitching
 	roster_mode = true
@@ -1120,7 +1122,7 @@ func snapshot() -> Dictionary:
 			active_responsibility[str(slot)] = runner_responsibility[str(slot)].duplicate(true)
 	return {
 		"runner_serial":runner_serial,"virtual_positions":virtual_positions.duplicate(true),"virtual_events":virtual_events.duplicate(true),"relief_virtual_offsets":relief_virtual_offsets.duplicate(true),"virtual_pending_runs":virtual_pending_runs.duplicate(true),"runner_responsibility":active_responsibility,"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
-		"version": 1, "match_id":match_id, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true),"review_history":review_history.duplicate(true),"pending_review":pending_review.duplicate(true),"base_review_history":base_review_history.duplicate(true),"pending_base_review":pending_base_review.duplicate(true),"base_challenges_left":base_challenges_left.duplicate(),"umpire_profile":umpire_profile, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
+		"version": 1, "match_id":match_id, "imported_identity":imported_identity, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true),"review_history":review_history.duplicate(true),"pending_review":pending_review.duplicate(true),"base_review_history":base_review_history.duplicate(true),"pending_base_review":pending_base_review.duplicate(true),"base_challenges_left":base_challenges_left.duplicate(),"umpire_profile":umpire_profile, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
 		"inning": inning, "half": half, "balls": balls, "strikes": strikes,
 		"outs": outs, "bases": bases.duplicate(), "scores": scores.duplicate(),
 		"lineup": lineup.duplicate(), "hits": hits.duplicate(), "errors": errors.duplicate(),
@@ -1284,7 +1286,9 @@ func restore(data: Dictionary) -> bool:
 	if not saved_clubs is Array or saved_clubs.size() != 2:
 		return false
 	for id in saved_clubs:
-		if not PitchLog.whole(id,0,Clubs.CLUBS.size()-1):
+		if not PitchLog.whole(id,0,39):
+			return false
+		if int(id)>=6 and (Clubs.preview_catalog.is_empty() or data.get("imported_identity","")!=Clubs.Imported.identity_key(Clubs.preview_catalog) or not Clubs.preview_valid(int(id))):
 			return false
 	if int(saved_clubs[0]) == int(saved_clubs[1]):
 		return false
@@ -1443,6 +1447,7 @@ func restore(data: Dictionary) -> bool:
 	base_challenges_left.assign(saved_base_left.map(func(n): return int(n)))
 	umpire_profile = int(saved_umpire)
 	match_id = saved_id
+	imported_identity = str(data.get("imported_identity",""))
 	runner_serial = int(saved_serial)
 	virtual_positions = normalize_runner_save(saved_positions)
 	virtual_events = normalize_runner_save(saved_events)

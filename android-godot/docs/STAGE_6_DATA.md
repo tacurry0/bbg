@@ -69,3 +69,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-02 natural game-state completion
 #47606576351 menu-to-match scene test passed; UI #47606576343 still in progress at start. Replace forced finished flag in imported session integration with bounded deterministic OUT/HR events sent through actual finish_pitch callback, verify half transition, natural finish, automatic final scoreboard, one pitch record per callback, and unchanged legacy save after every result. The initial live physics hit is retained; subsequent outcomes are injected for deterministic adjudication rather than manually simulated swings. CI pending. Persistent imported save/record migration remains separate.
+
+## 6-02 persistence integration candidate
+#47606859637 and #47606576343 success. Separate imported current/history filenames, stable ordered identity fingerprint, full MatchState validation, dedicated resume, archive idempotence and totals using existing BoxScore aggregation. Legacy writer still rejects imported IDs. Imported records are local simulated game results, not source real statistics. CI pending; do not mark 6-02 complete before tests. Source estimates and raw fields retained; 6-03 follows verified storage.

@@ -8,6 +8,7 @@ const Graphics = preload("res://visual/graphics_settings.gd")
 const Sim = preload("res://engine/ball_sim.gd")
 const Board = preload("res://ui/inning_board.gd")
 const Menu = preload("res://scenes/menu.gd")
+const ImportedSave = preload("res://engine/imported_match_save.gd")
 var failed := false
 
 func _initialize() -> void:
@@ -95,6 +96,8 @@ func run() -> void:
 		scene._physics_process(Sim.DT)
 	check(not scene.active_play and state.pitches==1 and state.pitch_log.size()==1,"live result once")
 	check(Save.load_match().snapshot()==before,"legacy unchanged after live result")
+	var checkpoint := ImportedSave.load_current()
+	check(checkpoint!=null and checkpoint.pitches==state.pitches and checkpoint.clubs==state.clubs,"imported checkpoint round trip")
 	scene.user_side = 1-state.half
 	scene.change_pitcher()
 	check(state.pitcher_slots[scene.user_side]==1,"live relief")
@@ -134,6 +137,9 @@ func run() -> void:
 	scene.open_result()
 	check(scene.detail_open(),"result panel")
 	check(scene.commit_session_state(),"preview checkpoint")
+	check(ImportedSave.entries().size()==1,"one archived imported match")
+	check(not ImportedSave.totals(12,false).is_empty(),"imported cumulative batting records")
+	check(scene.commit_session_state() and ImportedSave.entries().size()==1,"archive idempotence")
 	check(Save.load_match().snapshot()==before,"legacy unchanged after preview result")
 	scene.exit_to_menu()
 	await process_frame

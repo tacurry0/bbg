@@ -126,3 +126,14 @@ static func starting_indices(club: Dictionary,pitching: bool = false) -> Array[i
 		if i not in result:
 			result.append(i)
 	return result
+
+## Fingerprint ordered membership identities and the pinned source; never reinterpret indices.
+static func identity_key(catalog: Dictionary) -> String:
+	var rows: Array = []
+	for club in catalog.get("clubs",[]):
+		var roles: Dictionary = club.get("roles",{})
+		var ids: Array = [club.get("id","")]
+		for role in ["b","p","rb","rp"]:
+			ids.append(roles.get(role,[]).map(func(row): return row.get("membership_key","")))
+		rows.append(ids)
+	return JSON.stringify([catalog.get("web_commit",""),rows]).sha256_text()

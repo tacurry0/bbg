@@ -109,6 +109,18 @@ func _ready() -> void:
 	refresh_team_cards()
 	refresh_park_summary()
 
+const ImportedSave = preload("res://engine/imported_match_save.gd")
+
+func resume_imported() -> void:
+	if not Clubs.enable_imported_preview(ImportedCatalog.load_catalog()):
+		return
+	var game := ImportedSave.load_current()
+	if game==null:
+		Clubs.disable_imported_preview()
+		return
+	get_tree().set_meta("imported_match_session",game)
+	load_scene("res://scenes/match.tscn","登録球団対戦")
+
 func build_home() -> void:
 	var background := TextureRect.new()
 	background.texture = MenuUI.gradient()
@@ -204,6 +216,8 @@ func build_home() -> void:
 	VisualTheme.primary(continuation)
 	column.add_child(continuation)
 	refresh_continue()
+	if Disk.exists(ImportedSave.CURRENT):
+		column.add_child(MenuUI.button("登録球団対戦・再開",resume_imported,24,true))
 	var primary_grid := GridContainer.new()
 	primary_grid.name = "MainModes"
 	primary_grid.columns = 2
@@ -558,7 +572,7 @@ func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,s
 		return
 	var league: String = ["cpbl","npb","kbo","apbc"][index-1]
 	var clubs := ImportedCatalog.clubs_for(imported,league)
-	status.text = "%d球団 / 試験対戦（保存なし）" % clubs.size()
+	status.text = "%d球団 / 登録球団対戦（専用保存）" % clubs.size()
 	for club in clubs:
 		var meta := ImportedCatalog.presentation(club)
 		var color := Color.from_string(str(meta["primary"]),Color("#2765a6"))
@@ -587,8 +601,8 @@ func open_imported_match_setup(imported: Dictionary,selected_id: int,side: int) 
 	var selected := ImportedCatalog.club_at(imported,selected_id-Clubs.CLUBS.size())
 	if selected.is_empty():
 		return
-	var page := make_page("試験対戦 / 保存なし")
-	page.body.add_child(MenuUI.line("この対戦の中断保存・通算成績への反映は行いません。既存の試合は保持されます。",22))
+	var page := make_page("登録球団対戦 / 専用保存")
+	page.body.add_child(MenuUI.line("登録球団専用のセーブ・成績に保存します。開始すると専用スロットを上書きします。従来の試合は保持されます。",22))
 	page.body.add_child(MenuUI.line(("YOU / " if side==0 else "CPU / ")+str(selected["meta"]["name"]),26))
 	var opponent := OptionButton.new()
 	opponent.name = "ImportedOpponent"
@@ -622,6 +636,13 @@ func launch_imported_session(imported: Dictionary,away: int,home: int,innings: i
 	var next := make_imported_session(imported,away,home,innings)
 	if next==null:
 		return false
+	var previous := ImportedSave.load_current()
+	if previous!=null and previous.finished and not ImportedSave.record(previous):
+		Clubs.disable_imported_preview()
+		return false
+	if not ImportedSave.save(next):
+		Clubs.disable_imported_preview()
+		return false
 	get_tree().set_meta("imported_match_session",next)
 	load_scene("res://scenes/match.tscn","試験対戦")
 	return true
@@ -634,7 +655,7 @@ func make_imported_session(imported: Dictionary,away: int,home: int,innings: int
 	if not next.configure_imported_preview(away,home):
 		Clubs.disable_imported_preview()
 		return null
-	next.match_id = "import-preview"
+	next.match_id = MatchSave.new_id()
 	return next
 
 func select_team(side: int,index: int) -> void:
