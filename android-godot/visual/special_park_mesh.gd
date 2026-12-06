@@ -45,10 +45,14 @@ static func surface(vertices: PackedVector3Array,uvs: PackedVector2Array,color: 
 
 static func texture_for(decal: Dictionary) -> Texture2D:
 	var path: String = str(decal.get("native_asset",""))
+	# Imported textures in exported packages are remapped. Retain the exact
+	# source bytes as non-importable .bin files for integrity and decoding.
+	var raw_path := "res://assets/generated/park_raw/"+path.get_file()+".bin"
+	var source_path := raw_path if FileAccess.file_exists(raw_path) else path
 	# Raw source assets also work in headless tests before Godot import.
-	if FileAccess.file_exists(path) and FileAccess.get_sha256(path)==decal.get("sha256"):
+	if FileAccess.file_exists(source_path) and FileAccess.get_sha256(source_path)==decal.get("sha256"):
 		var img := Image.new()
-		var bytes := FileAccess.get_file_as_bytes(path)
+		var bytes := FileAccess.get_file_as_bytes(source_path)
 		var error := ERR_FILE_UNRECOGNIZED
 		match path.get_extension().to_lower():
 			"svg": error = img.load_svg_from_buffer(bytes)

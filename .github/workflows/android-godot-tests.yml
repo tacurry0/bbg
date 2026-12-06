@@ -80,6 +80,8 @@ jobs:
           mkdir -p android-godot/assets/generated
           node android-godot/tools/inventory_web_rosters.mjs roster-baseline/source/NIGHTBALL-v56/dist android-godot/docs/legacy_roster_map.json /tmp/nightball-roster
           node android-godot/tools/build_roster_catalog.mjs /tmp/nightball-roster/registry.json android-godot/docs/legacy_roster_map.json android-godot/assets/generated/roster_catalog.json roster-baseline/source/NIGHTBALL-v56/dist
+          mkdir -p android-godot/assets/generated/park_raw
+          for file in android-godot/assets/generated/park_art/*; do cp "$file" "android-godot/assets/generated/park_raw/$(basename "$file").bin"; done
       - name: Merge generated native resources
         uses: actions/download-artifact@v4
         with:
@@ -107,7 +109,7 @@ jobs:
           /tmp/godot/godot --headless --path android-godot --editor --import --quit 2>&1 | tee /tmp/godot-import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/godot-import.log; then exit 1; fi
           tests="playability_hotfix_test"
-          if [ "$BUILD_SCOPE" = full ]; then tests="imported_roster_catalog_test form_motion_test ball_sim_test match_state_test scene_smoke_test progression_test graphics_parity_test mascot_quick_test playability_hotfix_test menu_ui_test match_ui_quick engine_input_quick"; fi
+          if [ "$BUILD_SCOPE" = full ]; then tests="imported_roster_catalog_test special_park_catalog_test imported_session_test form_motion_test ball_sim_test match_state_test scene_smoke_test progression_test graphics_parity_test mascot_quick_test playability_hotfix_test menu_ui_test match_ui_quick engine_input_quick"; fi
           for test in $tests; do
             export XDG_DATA_HOME="$(mktemp -d)"
             timeout 120 /tmp/godot/godot --headless --path android-godot --script "res://tests/${test}.gd" 2>&1 | tee "/tmp/${test}.log"
@@ -184,6 +186,12 @@ jobs:
           test -s "$apk"
           "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --verbose "$apk"
           "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk"
+      - name: Verify derived assets inside exported APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 android-godot/tools/verify_derived_apk.py android-godot/build/NIGHTBALL-2.0-dev.apk android-godot/assets/generated | tee /tmp/derived-apk.log
+          grep -q "NIGHTBALL derived APK assets: PASS" /tmp/derived-apk.log
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

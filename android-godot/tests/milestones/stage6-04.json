@@ -1,0 +1,13 @@
+{
+  "version": "0.24.1",
+  "stage": "6-04",
+  "baseline": "712c8a5e02dffbf19d8174ea191c738109f84c80",
+  "required": [
+    "derived APK assets",
+    "full regression",
+    "core parity",
+    "UI quick",
+    "signed APK",
+    "release"
+  ]
+}

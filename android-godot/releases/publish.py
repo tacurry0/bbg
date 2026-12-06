@@ -91,6 +91,8 @@ def validate_checks(build, parity, ui, extended):
     steps = {s["name"]: s["conclusion"] for s in test["steps"]}
     for name in ("Import and test game", "Render real GL preview images", "Export debug APK", "Upload APK"):
         require(steps.get(name) == "success", f"Required build step did not pass: {name}")
+    if version_key(source_version(build["head_sha"])) >= (0,24,1):
+        require(steps.get("Verify derived assets inside exported APK") == "success", "Derived APK asset verification missing")
     compared = {j["name"]: j["conclusion"] for j in jobs(parity)}
     require(compared.get("compare (core)") == "success", "Core nine-case comparison missing")
     if extended:
@@ -232,6 +234,11 @@ def update_ledger(version, tag, release_url, archive_name, digest, sha, build, p
         updated = before + START + "\n" + HEADER + "\n" + "\n".join(rows) + "\n" + END + after
         if latest and rows[0] == row:
             updated = re.sub(r"^\| APK \|.*$", f"| APK | [最新版 GitHub Releases]({URL}/releases/latest) / [v{version} ZIP]({URL}/releases/download/{tag}/{archive_name}) |", updated, count=1, flags=re.M)
+        if version == "0.24.1" and latest and rows[0] == row:
+            updated = updated.replace("- [ ] 6-04 ドリームチーム、カスタムチーム、既存特殊キャラクター球団を登録。", "- [x] 6-04 ドリームチーム、カスタムチーム、既存特殊キャラクター球団を登録。実戦・保存回帰 #47646207434、UI #47646207429、節目APK内部検査・署名・公開成功。実機品質は別管理。")
+            updated = updated.replace("6-04 CI依存配置・対戦相手件数修正、特殊球団実戦と既存保存ハッシュ回帰へ", "6-05 カスタム編集・共有コードへ（6-04正式完了、工程6 4/8=50%）")
+            updated = updated.replace("6-04 節目APK生成・内部検査・公開待ち", "6-05 カスタム編集・共有コードへ（6-04正式完了、工程6 4/8=50%）")
+            updated = updated.replace("6-03 自動検証完了、6-04 着手", "6-04 正式完了（4/8=50%）")
         if updated == original:
             return
         PLAN.write_text(updated)
