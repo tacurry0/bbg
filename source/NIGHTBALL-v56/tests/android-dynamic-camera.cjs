@@ -7,8 +7,13 @@ for(const name of ['ratings-data','players'])vm.runInThisContext(read(name+'.js'
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 async function main(){
  const T=await import('data:text/javascript;base64,'+fs.readFileSync(path.join(dist,'vendor/three.module.min.js')).toString('base64'));
- const source=read('stadium3d.js'),start=source.search(/^[ \t]+followPlay\(g,time\)\{/m),next=source.slice(Math.max(0,start)).search(/^[ \t]+adaptResolution\(/m),end=next<0?-1:start+next;
- assert(start>=0&&end>start);
+ const source=read('stadium3d.js');
+ const start=source.search(/^[ \t]+followPlay\(g,time\)\{/m);
+ assert(start>=0,'Web stadium3d.js: followPlay method not found');
+ const next=source.slice(start).search(/^[ \t]+adaptResolution\(/m);
+ assert(next>0,'Web stadium3d.js: adaptResolution boundary not found after followPlay');
+ const end=start+next;
+ assert(source.slice(start,end).trimEnd().endsWith('}'),'Incomplete Web followPlay method');
  const dome=read('tokyo-nightball.js'),ds=dome.indexOf('export function domeCameraLimit('),de=dome.indexOf('\n}',ds)+2;
  assert(ds>=0&&de>ds);
  const instances=new WeakMap();
