@@ -18,6 +18,7 @@
   "requires_core_visual": true,
   "requires_ui_quick": true,
   "publish_only_if_all_success": true,
-  "release_gate": "same-commit full regression + engine quick + core visual + UI quick + APK verification",
-  "release_attempt": 2
+  "release_gate": "same-commit full regression + engine quick + core visual + UI quick + APK verification; release workflow concurrency isolated by commit SHA",
+  "release_attempt": 3,
+  "concurrency_policy": "one release job per exact commit; avoid indefinite waiters in a shared group blocking a verified milestone"
 }

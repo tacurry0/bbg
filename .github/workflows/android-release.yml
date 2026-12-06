@@ -9,7 +9,7 @@ permissions:
   contents: write
   actions: read
 concurrency:
-  group: nightball-android-release
+  group: nightball-android-release-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   publish:
