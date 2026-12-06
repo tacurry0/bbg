@@ -11,5 +11,11 @@
     "engine quick",
     "APK signature",
     "derived APK contents"
-  ]
+  ],
+  "candidate_commit": "pending-release-gate",
+  "requires_engine_quick": true,
+  "requires_full_regression": true,
+  "requires_core_visual": true,
+  "requires_ui_quick": true,
+  "publish_only_if_all_success": true
 }
