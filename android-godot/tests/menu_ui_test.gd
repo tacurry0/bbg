@@ -92,9 +92,36 @@ func run() -> void:
 					check(menu.pages.size()==4,"imported player list page")
 					var directory_page: MenuPage = menu.pages.back()
 					check_footer(directory_page,context+" imported players")
+					var directory_rows := directory_page.find_child("DirectoryRows",true,false) as VBoxContainer
+					var directory_role := directory_page.find_child("DirectoryRole",true,false) as OptionButton
+					var directory_search := directory_page.find_child("DirectorySearch",true,false) as LineEdit
+					var directory_sort := directory_page.find_child("DirectorySort",true,false) as OptionButton
+					check(directory_rows!=null and directory_role!=null and directory_search!=null and directory_sort!=null,"directory filters")
+					directory_role.select(1)
+					directory_role.item_selected.emit(1)
+					check(directory_rows.get_child_count()==9,"directory starters")
+					directory_role.select(3)
+					directory_role.item_selected.emit(3)
+					for directory_row in directory_rows.get_children():
+						check(directory_row.has_meta("directory_pitching") and directory_row.get_meta("directory_pitching")==true,"directory pitcher filter")
+					directory_role.select(0)
+					directory_role.item_selected.emit(0)
+					directory_search.text = "__NO_MATCH_603__"
+					directory_search.text_changed.emit(directory_search.text)
+					check(directory_rows.get_child_count()==1 and directory_rows.get_child(0) is Label,"directory empty search")
+					directory_search.text = ""
+					directory_search.text_changed.emit("")
+					directory_sort.select(1)
+					directory_sort.item_selected.emit(1)
+					var previous_number := -1
+					for directory_row in directory_rows.get_children():
+						var current_number := int(directory_row.get_meta("directory_number",-1))
+						check(current_number>=previous_number,"directory number sort")
+						previous_number = current_number
+
 					for pitching_detail in [false,true]:
 						var player_button: Button = null
-						for directory_child in directory_page.body.get_children():
+						for directory_child in directory_page.find_child("DirectoryRows",true,false).get_children():
 							if directory_child is Button and directory_child.has_meta("directory_pitching") and directory_child.get_meta("directory_pitching")==pitching_detail:
 								player_button = directory_child
 								break

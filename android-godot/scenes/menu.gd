@@ -655,21 +655,99 @@ func open_imported_directory() -> void:
 	if catalog.is_empty():
 		return
 	var page := make_page("登録球団 / 選手名鑑")
-	for club in catalog.get("clubs",[]):
-		var club_button := MenuUI.button(str(club["league"]).to_upper()+" / "+str(club["meta"]["name"]),open_imported_players.bind(club),23)
-		club_button.set_meta("directory_club",club["slot"])
-		page.body.add_child(club_button)
+	var league_filter := OptionButton.new()
+	league_filter.name = "DirectoryLeague"
+	league_filter.custom_minimum_size.y = 64
+	for league in ["CPBL","NPB","KBO","APBC"]:
+		league_filter.add_item(league)
+	page.body.add_child(league_filter)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.name = "DirectoryClubs"
+	page.body.add_child(grid)
+	league_filter.item_selected.connect(func(index: int): render_directory_clubs(grid,catalog,index))
+	render_directory_clubs(grid,catalog,0)
 	push_page(page)
+
+func render_directory_clubs(grid: GridContainer,catalog: Dictionary,index: int) -> void:
+	for child in grid.get_children():
+		grid.remove_child(child)
+		child.queue_free()
+	for club in ImportedCatalog.clubs_for(catalog,["cpbl","npb","kbo","apbc"][clampi(index,0,3)]):
+		var club_button := MenuUI.button(str(club["meta"]["name"])+"\n%d人" % (ImportedCatalog.engine_players(club,false).size()+ImportedCatalog.engine_players(club,true).size()),open_imported_players.bind(club),22)
+		club_button.set_meta("directory_club",club["slot"])
+		club_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		club_button.custom_minimum_size.y = 100
+		grid.add_child(club_button)
 
 func open_imported_players(club: Dictionary) -> void:
 	var page := make_page(str(club["meta"]["name"])+" / 選手一覧")
-	for pitching in [false,true]:
-		page.body.add_child(MenuUI.line("投手" if pitching else "野手",25))
-		for profile in ImportedCatalog.engine_players(club,pitching):
-			var player_button := MenuUI.button("#%d  %s  %s" % [int(profile.get("no",0)),str(profile.get("name","")),str(profile.get("pos",""))],open_imported_player_detail.bind(profile,pitching),22)
-			player_button.set_meta("directory_pitching",pitching)
-			page.body.add_child(player_button)
+	var role := OptionButton.new()
+	role.name = "DirectoryRole"
+	for label in ["全選手","スタメン","控え野手","投手"]:
+		role.add_item(label)
+	page.body.add_child(role)
+	var search := LineEdit.new()
+	search.name = "DirectorySearch"
+	search.placeholder_text = "選手名・背番号・守備位置"
+	search.custom_minimum_size.y = 64
+	page.body.add_child(search)
+	var sort := OptionButton.new()
+	sort.name = "DirectorySort"
+	for label in ["登録順","背番号","選手名"]:
+		sort.add_item(label)
+	page.body.add_child(sort)
+	var count := MenuUI.line("",20)
+	page.body.add_child(count)
+	var rows := VBoxContainer.new()
+	rows.name = "DirectoryRows"
+	page.body.add_child(rows)
+	var redraw := func(): render_directory_players(rows,count,club,role.selected,search.text,sort.selected)
+	role.item_selected.connect(func(_index: int): redraw.call())
+	sort.item_selected.connect(func(_index: int): redraw.call())
+	search.text_changed.connect(func(_value: String): redraw.call())
+	redraw.call()
 	push_page(page)
+
+func render_directory_players(rows: VBoxContainer,count: Label,club: Dictionary,role: int,query: String,sort: int) -> void:
+	for child in rows.get_children():
+		rows.remove_child(child)
+		child.queue_free()
+	var entries: Array[Dictionary] = []
+	var starters := ImportedCatalog.starting_indices(club,false)
+	var needle := query.strip_edges().to_lower()
+	for pitching in [false,true]:
+		var profiles := ImportedCatalog.engine_players(club,pitching)
+		for i in range(profiles.size()):
+			if role==1 and (pitching or i not in starters):
+				continue
+			if role==2 and (pitching or i in starters):
+				continue
+			if role==3 and not pitching:
+				continue
+			var profile: Dictionary = profiles[i]
+			var number := int(profile.get("no",0))
+			var hay := [str(profile.get("name","")),str(profile.get("nativeName","")),str(number),"%02d" % number,str(profile.get("pos",""))]
+			var matched := needle.is_empty()
+			for value in hay:
+				if needle in str(value).to_lower():
+					matched = true
+			if matched:
+				entries.append({"profile":profile,"pitching":pitching})
+	if sort==1:
+		entries.sort_custom(func(x: Dictionary,y: Dictionary): return int(x["profile"].get("no",0))<int(y["profile"].get("no",0)))
+	elif sort==2:
+		entries.sort_custom(func(x: Dictionary,y: Dictionary): return str(x["profile"].get("name",""))<str(y["profile"].get("name","")))
+	count.text = "%d人" % entries.size()
+	for entry in entries:
+		var profile: Dictionary = entry["profile"]
+		var pitching: bool = entry["pitching"]
+		var player_button := MenuUI.button("#%d  %s  %s" % [int(profile.get("no",0)),str(profile.get("name","")),str(profile.get("pos",""))],open_imported_player_detail.bind(profile,pitching),22)
+		player_button.set_meta("directory_pitching",pitching)
+		player_button.set_meta("directory_number",int(profile.get("no",0)))
+		rows.add_child(player_button)
+	if entries.is_empty():
+		rows.add_child(MenuUI.line("該当する選手がいません",22))
 
 func evidence_value(value: Variant) -> String:
 	if value==null:

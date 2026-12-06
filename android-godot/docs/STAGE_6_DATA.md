@@ -120,3 +120,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 directory visual comparison candidate
 #47628524072 PASS all roster and isolated scene steps; #47628524083 running at inspection. Extend native portrait capture with directory club list, roster, batter and pitcher evidence detail; extend pinned Web Playwright cases via clubhouse, directory club/player and pitcher tab; pair ten cases in two rows of five pairs. The first CPBL club and representative players are used, not guaranteed identical player ordering. Captures and human visual review pending, no game/save logic change. Fixture/career seed remains open.
+
+## 6-03 directory interaction candidate
+#47628524083 navigation, match panels and native capture passed before comparison cancellation; #47628663071 still running at inspection. Add four league selectors with two-column clubs, starter/bench/pitcher filters, name/number/position search and registration/number/name sort; tests cover role, empty result and ascending numbers. No NFKC normalization, rating sort, previous/next or exact Web visual parity yet. No save changes. CI pending.
