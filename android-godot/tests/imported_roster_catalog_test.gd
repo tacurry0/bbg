@@ -2,6 +2,7 @@ extends SceneTree
 const Catalog = preload("res://engine/imported_roster_catalog.gd")
 const Legacy = preload("res://engine/rosters.gd")
 const JerseyArt = preload("res://visual/jersey_art.gd")
+const Sim = preload("res://engine/ball_sim.gd")
 const Clubs = preload("res://engine/clubs.gd")
 const State = preload("res://engine/match_state.gd")
 const Save = preload("res://engine/match_save.gd")
@@ -91,6 +92,16 @@ func _initialize() -> void:
 						check(profile["pitches"] is Dictionary and profile["source_pitches"] is Array,"pitch adapter")
 						for kind in profile["pitches"]:
 							check(kind in Catalog.ENGINE_PITCHES,"supported pitch")
+							var spec := Legacy.pitch_spec(profile,kind)
+							var original: Dictionary = profile.get("pitchDetails",{}).get(kind.to_lower(),{})
+							if original.has("speed"):
+								check(spec.get("speed")==original["speed"],"individual pitch speed preserved")
+							if original.has("breakScale"):
+								check(spec.get("break_scale")==original["breakScale"],"individual break scale connected")
+							var sim := Sim.new()
+							sim.start_pitch(kind,Vector2(0,1),Sim.RELEASE,1.0,float(spec.get("speed",0.0)),float(spec.get("break_scale",1.0)),profile.get("hand")=="L")
+							check(sim.pitch_kmh>0.0 and sim.pitch_bend.is_finite(),"individual pitch physics finite")
+						check(not Legacy.pitches(profile).is_empty(),"playable repertoire")
 					else:
 						check(profile["positions"] is Array,"field positions")
 						for key in ["contact","power","run","field","arm"]:

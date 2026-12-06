@@ -95,8 +95,12 @@ static func engine_profile(row: Dictionary) -> Dictionary:
 				continue
 			var spec: Dictionary = details.get(kind,{})
 			specs[key] = spec.duplicate(true)
+			# The live Match.begin_delivery consumes speed and break_scale.
+			# Keep source camelCase and evidence unchanged; add engine alias only.
 			if spec.has("speed"):
 				specs[key]["kmh"] = spec["speed"]
+			if spec.has("breakScale"):
+				specs[key]["break_scale"] = spec["breakScale"]
 		p["source_pitches"] = raw.get("pitches",[]).duplicate(true)
 		p["unsupported_pitches"] = unsupported
 		p["pitches"] = specs
