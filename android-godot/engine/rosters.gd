@@ -74,6 +74,22 @@ static func defense_at(profile: Dictionary,position: String) -> Dictionary:
 	adjusted["arm"] = floorf(float(profile.get("arm",65))*0.85+0.5)
 	return adjusted
 
+# Web batSize adds .08 to its scale for a clutch trait or positive RBI/PA
+# proxy with RISP. Convert to a relative multiplier for the native aim scale.
+static func clutch_aim_scale(profile: Dictionary,risp: bool) -> float:
+	if not profile.has("membership_key") or not risp:
+		return 1.0
+	var stats: Dictionary = profile.get("stats",{})
+	var pa: Variant = stats.get("pa")
+	var rbi: Variant = stats.get("rbi")
+	var positive := false
+	if (pa is int or pa is float) and (rbi is int or rbi is float):
+		positive = float(pa)>=150.0 and float(rbi)/maxf(1.0,float(pa))>=0.155
+	if str(profile.get("trait",""))!="勝負強い" and not positive:
+		return 1.0
+	var scale := 0.62+float(profile.get("contact",65))/150.0
+	return (scale+0.08)/scale
+
 static func clutch_contact(profile: Dictionary,risp: bool) -> bool:
 	return profile.has("membership_key") and risp and str(profile.get("trait",""))=="勝負強い"
 

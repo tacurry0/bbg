@@ -53,14 +53,18 @@ func trait_contact_regression() -> void:
 
 func _initialize() -> void:
 	var defender := {"membership_key":"fixture","pos":"SS","positions":["SS","2B"],"field":80,"arm":80,"trait":"勝負強い"}
-	var original := defender.duplicate(true)
-	check(Legacy.defense_at(defender,"SS")==original and Legacy.defense_at(defender,"2B")==original,"primary and secondary defense")
+	var defender_original := defender.duplicate(true)
+	check(Legacy.defense_at(defender,"SS")==defender_original and Legacy.defense_at(defender,"2B")==defender_original,"primary and secondary defense")
 	check(Legacy.defense_at(defender,"C").get("field")==44 and Legacy.defense_at(defender,"C").get("arm")==68,"out of position catcher")
 	check(Legacy.defense_at(defender,"LF").get("field")==59,"out of position fielder")
-	check(defender==original,"defense profile immutable")
+	check(defender==defender_original,"defense profile immutable")
 	check(Legacy.defense_at({"field":80,"arm":80},"C")=={"field":80,"arm":80},"legacy defense unchanged")
 	check(Legacy.clutch_contact(defender,true) and not Legacy.clutch_contact(defender,false),"clutch RISP gate")
 	check(not Legacy.clutch_contact({"trait":"勝負強い"},true),"legacy clutch unchanged")
+	check(Legacy.clutch_aim_scale(defender,true)>1.0 and Legacy.clutch_aim_scale(defender,false)==1.0,"clutch aim RISP gate")
+	check(Legacy.clutch_aim_scale({"membership_key":"proxy","contact":70,"stats":{"pa":200,"rbi":40}},true)>1.0,"positive RBI PA proxy")
+	check(Legacy.clutch_aim_scale({"membership_key":"proxy","stats":{"pa":10,"rbi":5}},true)==1.0,"small sample no aim bonus")
+	check(Legacy.clutch_aim_scale({"trait":"勝負強い"},true)==1.0,"legacy aim unchanged")
 	trait_contact_regression()
 	check(number_key(28.0)=="28","JSON integral number")
 	check(number_key("28")=="28","string number")

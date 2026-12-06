@@ -970,7 +970,7 @@ func attempt_swing(target: Vector2, strong: bool) -> void:
 	(batter_model as Athlete).pose("bunt" if bunt_attempt else "swing",0.36)
 	var timing_limit := batting_timing_limit() if batting() else 1.05
 	var effective := effective_batter()
-	var hit := sim.bunt(target,Rosters.contact_scale(effective),timing_limit) if bunt_attempt else sim.swing(target,strong,Rosters.contact_scale(effective),Rosters.power_scale(effective),timing_limit,str(active_batter["hand"])=="L",float(effective.get("power",65)),not batting(),0.0,0.0,effective.has("membership_key") and str(effective.get("trait",""))=="長距離砲",Rosters.clutch_contact(effective,state.bases[1]>=0 or state.bases[2]>=0))
+	var hit := sim.bunt(target,Rosters.contact_scale(effective),timing_limit) if bunt_attempt else sim.swing(target,strong,Rosters.contact_scale(effective)*Rosters.clutch_aim_scale(effective,state.bases[1]>=0 or state.bases[2]>=0),Rosters.power_scale(effective),timing_limit,str(active_batter["hand"])=="L",float(effective.get("power",65)),not batting(),0.0,0.0,effective.has("membership_key") and str(effective.get("trait",""))=="長距離砲",Rosters.clutch_contact(effective,state.bases[1]>=0 or state.bases[2]>=0))
 	if batting():
 		swing_feedback(hit)
 	if hit:
@@ -996,7 +996,7 @@ func cpu_bat() -> void:
 		cpu_decided = true
 		var estimate := sim.projected_plate()
 		var effective := effective_batter()
-		var decision := Intelligence.cpu_batter(rng,Vector2(estimate.x,estimate.y),state.strikes,state.difficulty,Rosters.contact_scale(effective),Rosters.power_scale(effective))
+		var decision := Intelligence.cpu_batter(rng,Vector2(estimate.x,estimate.y),state.strikes,state.difficulty,Rosters.contact_scale(effective)*Rosters.clutch_aim_scale(effective,state.bases[1]>=0 or state.bases[2]>=0),Rosters.power_scale(effective))
 		cpu_aim = decision["aim"]
 		cpu_swing_z = float(decision["z"])
 		cpu_will_swing = bool(decision["swing"])
@@ -1029,7 +1029,7 @@ func resolve_steal(pitch_event: String, half_before: int) -> String:
 		cancel_steal()
 		return ""
 	var profile := state.batter_profile(state.half,state.bases[origin])
-	var catcher_profile: Dictionary = Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])[0] if state.roster_mode else {}
+	var catcher_profile: Dictionary = Rosters.defense_at(Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])[0],"C") if state.roster_mode else {}
 	var chance := Tactics.steal_probability(Rosters.run_speed(profile),float(catcher_profile.get("arm",65)),sim.flight_time,origin)
 	var roll := steal_review_roll if steal_review_roll>=0.0 else rng.randf()
 	steal_review_roll = -1.0
