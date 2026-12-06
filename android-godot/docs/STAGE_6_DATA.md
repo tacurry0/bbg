@@ -129,3 +129,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 directory search normalization
 #47628946249 PASS overall and isolated match regression. #47628806541 passed navigation, match UI and native capture before cancellation of Web comparison; #47628946253 running at inspection. Fold full-width ASCII, ideographic space, half-width katakana and common combining kana marks for search only. Preserve source names and IDs; not full NFKC. Add normalization and fullwidth numeric UI fixtures. No gameplay/save changes. Final UI comparison still pending; avoid superseding latest UI run before comparison completes. Fixture seed remains open.
+
+## 6-03 visual improvement candidate
+#47629078343 and #47629078340 PASS; artifact 15978802073 contains actual 10-pair capture. Improve directory club cards using source logos and existing team_card, light roster buttons, large colored overall rank, individual ability gauges, two-column sourced stat cards. Keep evidence labels, nulls, source URLs and existing navigation. Add UI assertions. No gameplay or save changes. New visual review and fixture seed remain open. CI pending.

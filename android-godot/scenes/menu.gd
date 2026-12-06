@@ -674,10 +674,20 @@ func render_directory_clubs(grid: GridContainer,catalog: Dictionary,index: int) 
 		grid.remove_child(child)
 		child.queue_free()
 	for club in ImportedCatalog.clubs_for(catalog,["cpbl","npb","kbo","apbc"][clampi(index,0,3)]):
-		var club_button := MenuUI.button(str(club["meta"]["name"])+"\n%d人" % (ImportedCatalog.engine_players(club,false).size()+ImportedCatalog.engine_players(club,true).size()),open_imported_players.bind(club),22)
+		var meta := ImportedCatalog.presentation(club)
+		var tint := Color.from_string(str(meta["primary"]),Color("#2765a6"))
+		var accent := Color.from_string(str(meta["accent"]),Color.WHITE)
+		var mark := str(meta["mark"])
+		var club_row: Array = [meta["name"],meta["short"],mark if not mark.is_empty() else str(meta["short"]).left(3),tint.to_html(),Color.WHITE.to_html(),accent.to_html(),"plain"]
+		var club_button := MenuUI.button("",open_imported_players.bind(club),22,true)
+		var logo_path := str(club["meta"].get("native_logo",""))
+		var logo: Texture2D = null
+		if not logo_path.is_empty() and ResourceLoader.exists(logo_path,"Texture2D"):
+			logo = load(logo_path) as Texture2D
+		MenuUI.team_card(club_button,club_row,"%d人" % (ImportedCatalog.engine_players(club,false).size()+ImportedCatalog.engine_players(club,true).size()),false,false,logo)
 		club_button.set_meta("directory_club",club["slot"])
 		club_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		club_button.custom_minimum_size.y = 100
+		club_button.custom_minimum_size.y = 180
 		grid.add_child(club_button)
 
 func open_imported_players(club: Dictionary) -> void:
@@ -772,7 +782,7 @@ func render_directory_players(rows: VBoxContainer,count: Label,club: Dictionary,
 		var profile: Dictionary = entry["profile"]
 		var pitching: bool = entry["pitching"]
 		var rating := Rosters.overall(profile,pitching)
-		var player_button := MenuUI.button("#%d  %s  %s  %s%d" % [int(profile.get("no",0)),str(profile.get("name","")),str(profile.get("pos","")),Rosters.grade(rating),rating],open_imported_player_detail.bind(profile,pitching,entries,entry_index),22)
+		var player_button := MenuUI.button("#%d  %s  %s  %s%d" % [int(profile.get("no",0)),str(profile.get("name","")),str(profile.get("pos","")),Rosters.grade(rating),rating],open_imported_player_detail.bind(profile,pitching,entries,entry_index),22,true)
 		player_button.set_meta("directory_rating",rating)
 		player_button.set_meta("directory_pitching",pitching)
 		player_button.set_meta("directory_number",int(profile.get("no",0)))
@@ -794,14 +804,63 @@ func move_imported_player(entries: Array,index: int) -> void:
 	var entry: Dictionary = entries[index]
 	open_imported_player_detail(entry["profile"],entry["pitching"],entries,index)
 
+func directory_card(parent: Container,tint: Color = Color("#edf3fa")) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = tint
+	style.set_corner_radius_all(14)
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	panel.add_theme_stylebox_override("panel",style)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(panel)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation",8)
+	panel.add_child(body)
+	return body
+
+func directory_rank_color(value: int) -> Color:
+	return Color("#a34b19") if value>=80 else (Color("#237c63") if value>=65 else (Color("#346da6") if value>=50 else Color("#6c7789")))
+
+func directory_ability(parent: Container,label: String,value: int,estimated: bool,velocity: bool = false) -> void:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var caption := MenuUI.line(label+("（推定）" if estimated else ""),21)
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(caption)
+	var number := MenuUI.line(str(value)+" km/h" if velocity else Rosters.grade(value)+" "+str(value),23)
+	number.add_theme_color_override("font_color",directory_rank_color(value) if not velocity else Color("#183957"))
+	row.add_child(number)
+	if not velocity:
+		var gauge := ProgressBar.new()
+		gauge.name = "ImportedAbilityGauge_"+label
+		gauge.max_value = 100
+		gauge.value = value
+		gauge.show_percentage = false
+		gauge.custom_minimum_size.y = 16
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = directory_rank_color(value)
+		fill.set_corner_radius_all(5)
+		var track := StyleBoxFlat.new()
+		track.bg_color = Color("#d5dfe9")
+		track.set_corner_radius_all(5)
+		gauge.add_theme_stylebox_override("fill",fill)
+		gauge.add_theme_stylebox_override("background",track)
+		parent.add_child(gauge)
+
 func open_imported_player_detail(profile: Dictionary,pitching: bool,entries: Array = [],entry_index: int = -1) -> void:
 	var page := make_page("登録選手 / 詳細")
 	var ev := ImportedCatalog.evidence(profile)
 	var overall_rating := Rosters.overall(profile,pitching)
-	var overall_label := MenuUI.line("総合能力（ゲーム）  "+Rosters.grade(overall_rating)+" "+str(overall_rating),27)
+	var hero := directory_card(page.body)
+	hero.add_child(MenuUI.line("総合能力（ゲーム）",20))
+	var overall_label := MenuUI.line(Rosters.grade(overall_rating)+"  "+str(overall_rating),52)
 	overall_label.name = "ImportedOverall"
-	page.body.add_child(overall_label)
-	page.body.add_child(MenuUI.line("#%d  %s" % [int(profile.get("no",0)),str(profile.get("name",""))],32))
+	overall_label.add_theme_color_override("font_color",directory_rank_color(overall_rating))
+	hero.add_child(overall_label)
+	hero.add_child(MenuUI.line("#%d  %s" % [int(profile.get("no",0)),str(profile.get("name",""))],32))
 	page.body.add_child(MenuUI.line("守備位置: "+str(profile.get("pos","不明"))+" / 利き腕: "+evidence_value(profile.get("hand"))+("（推定）" if ev.get("hand_estimated")==true else ""),22))
 	var rating_heading := MenuUI.line("ゲーム内能力（実測値ではありません）",25)
 	rating_heading.name = "ImportedGameRatings"
@@ -821,11 +880,12 @@ func open_imported_player_detail(profile: Dictionary,pitching: bool,entries: Arr
 		page.body.add_child(nav)
 	var labels := {"contact":"ミート","power":"パワー","run":"走力","field":"守備","arm":"肩力","control":"制球","stamina":"スタミナ","movement":"変化量","velocity":"設定球速"}
 	var ratings: Dictionary = ev["game_ratings"]
+	var ability_card := directory_card(page.body)
 	for key in labels:
 		if not ratings.has(key):
 			continue
 		var value := int(ratings[key])
-		page.body.add_child(MenuUI.line(str(labels[key])+"  "+(str(value)+" km/h" if key=="velocity" else Rosters.grade(value)+" "+str(value))+("（推定）" if key in ev.get("estimates",[]) or (key=="velocity" and ev.get("speed_estimated")==true) else ""),22))
+		directory_ability(ability_card,str(labels[key]),value,key in ev.get("estimates",[]) or (key=="velocity" and ev.get("speed_estimated")==true),key=="velocity")
 	page.body.add_child(MenuUI.line("特性（ゲーム設定）: "+evidence_value(ev.get("trait")),22))
 	page.body.add_child(MenuUI.line("フォーム（ゲーム設定）: "+(DetailForms.pitching(profile) if pitching else DetailForms.batting(profile)),22))
 	page.body.add_child(MenuUI.line("守備適性: "+", ".join(PackedStringArray(profile.get("positions",[]))),22))
@@ -851,10 +911,18 @@ func open_imported_player_detail(profile: Dictionary,pitching: bool,entries: Arr
 	var stats: Dictionary = ev["source_stats"]
 	if stats.is_empty():
 		page.body.add_child(MenuUI.line("出典付き成績なし",20))
+	var stat_grid := GridContainer.new()
+	stat_grid.name = "ImportedStatCards"
+	stat_grid.columns = 2
+	stat_grid.add_theme_constant_override("h_separation",8)
+	stat_grid.add_theme_constant_override("v_separation",8)
+	page.body.add_child(stat_grid)
 	for key in stats:
 		if not stats[key] is Dictionary and not stats[key] is Array:
 			var stat_labels := {"pa":"打席","ab":"打数","h":"安打","hr":"本塁打","rbi":"打点","avg":"打率","slg":"長打率","obp":"出塁率","ops":"OPS","bb":"四球","so":"三振","sb":"盗塁","ip":"投球回","era":"防御率","k":"奪三振","wins":"勝利","losses":"敗戦","saves":"セーブ","games":"試合"}
-			page.body.add_child(MenuUI.line(str(stat_labels.get(key,key))+"  "+evidence_value(stats[key]),20))
+			var stat_card := directory_card(stat_grid)
+			stat_card.add_child(MenuUI.line(str(stat_labels.get(key,key)),19))
+			stat_card.add_child(MenuUI.line(evidence_value(stats[key]),27))
 	page.body.add_child(MenuUI.line("出典: "+evidence_value(ev.get("source") if not str(ev.get("source","")).is_empty() else null),17))
 	var split_heading := MenuUI.line("左右別実測成績",25)
 	split_heading.name = "ImportedObservedSplits"
