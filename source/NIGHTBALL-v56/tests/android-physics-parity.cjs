@@ -66,3 +66,18 @@ for(const power of [false,true])for(const hand of ['R','L'])for(const offset of 
 }finally{Math.random=savedRandom;}
 
 for(const rating of [30,70,95])for(const height of [.8,1.5,2.4,3.1])for(const gap of [.5,1,1.5,2])console.log('CATCH_PARITY '+JSON.stringify({id:rating+':'+height.toFixed(1)+':'+gap.toFixed(1),kind:catchProbe({fieldRating:rating,catchReach:.58+rating*.006},{z:height},gap,true)||''}));
+
+
+// Real Web createPitch: measured speed/gap rules, movement, spin and fatigue.
+for(const type of NightGame.TYPES)for(const tired of [0,.5,1])for(const hand of ['R','L']){
+ const detail={speed:143,breakScale:1.18,spinScale:1.12,measuredMax:144};
+ if(hand==='L')detail.measuredAverage=143;
+ const pitcher={id:'fixture-p',velocity:151,movement:hand==='L'?54:96,hand,pitchDetails:{fast:{speed:151},[type.id]:detail},velocityEvidence:{fastMax:152}};
+ const g={pitcher,bases:[false,false,false],difficulty:hand==='L'?'pro':'standard',balls:0,strikes:0,side:'away',userSide:'away',defending:false,inMatch:true,customAdj:()=>0,masteryFor:()=>0,pitchFatigue:()=>tired,setPhase:()=>{},emit:()=>{},notify:()=>{}};
+ const savedRandom=Math.random;Math.random=()=>.73;
+ try{
+  NightGame.prototype.createPitch.call(g,type,{x:0,y:0});
+  const p=g.pitch;
+  console.log('SOURCE_DELIVERY '+JSON.stringify({id:type.id+':'+tired.toFixed(1)+':'+hand,kmh:p.speed,rpm:p.spinRpm,bx:p.bx,by:p.by,ms:p.duration}));
+ }finally{Math.random=savedRandom;}
+}

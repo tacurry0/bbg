@@ -770,10 +770,10 @@ func reset_field() -> void:
 	if not defense_shift in Tactics.available_alignments(state.bases,state.outs):
 		defense_shift = 0
 	field.position_limit = func(candidate: Vector3) -> bool: return stadium.accepts_fielder_position(candidate)
-	var alignment := Intelligence.alignment(state.bases,state.outs,state.inning,state.scheduled_innings,state.scores[1-state.half]-state.scores[state.half],Rosters.power_scale(active_batter),state.difficulty) if batting() else defense_shift
+	var alignment := Intelligence.alignment(state.bases,state.outs,state.inning,state.scheduled_innings,state.scores[1-state.half]-state.scores[state.half],Rosters.power_scale(active_batter),Intelligence.legacy_tier(state.difficulty)) if batting() else defense_shift
 	field.configure_tactics(alignment,state.bases,speeds,batting() and manual_run,-1 if batting() or auto_defense else throw_choice,state.outs,tag_mode if batting() else 0)
-	field.cpu_tactics_level = state.difficulty if batting() else 0
-	field.cpu_runner_level = 0 if batting() else state.difficulty
+	field.cpu_tactics_level = Intelligence.legacy_tier(state.difficulty) if batting() else 0
+	field.cpu_runner_level = 0 if batting() else Intelligence.legacy_tier(state.difficulty)
 	if not batting() and not auto_defense:
 		for index in fielder_offsets.keys():
 			field.adjust_fielder(int(index),fielder_offsets[index])
@@ -848,7 +848,7 @@ func recolor(model: Node3D, color: Color) -> void:
 		actor.set_uniform(color)
 
 func cpu_substitution() -> void:
-	if not state.roster_mode or state.difficulty<3 or state.balls!=0 or state.strikes!=0 or state.inning<maxi(2,state.scheduled_innings-2):
+	if not state.roster_mode or Intelligence.legacy_tier(state.difficulty)<3 or state.balls!=0 or state.strikes!=0 or state.inning<maxi(2,state.scheduled_innings-2):
 		return
 	var side := 1-user_side
 	var lead := state.scores[side]-state.scores[1-side]
@@ -918,7 +918,7 @@ func start() -> void:
 			if state.roster_mode:
 				catch_arm = float(Rosters.defense_at(Rosters.defense_order(state.clubs[1-state.half],state.batting_order[1-state.half])[0],"C").get("arm",65))
 			var chance := Tactics.steal_probability(Rosters.run_speed(runner),catch_arm,0.48,origin)
-			if Intelligence.should_steal(chance,state.outs,state.scores[state.half]-state.scores[1-state.half],state.inning,state.scheduled_innings,state.difficulty,rng.randf()):
+			if Intelligence.should_steal(chance,state.outs,state.scores[state.half]-state.scores[1-state.half],state.inning,state.scheduled_innings,Intelligence.legacy_tier(state.difficulty),rng.randf()):
 				steal_origin = origin
 				break
 	hit_direction = 0.0
@@ -1085,7 +1085,7 @@ func release_pitch() -> void:
 	pending = false
 	var pitch_type: String
 	var target: Vector2
-	var tired := current_fatigue(1 - state.half)
+	var tired := web_pitch_fatigue(1-state.half)
 	if batting() or auto_defense:
 		var plan := web_cpu_plan()
 		pitch_type = str(plan["kind"])
@@ -1096,9 +1096,12 @@ func release_pitch() -> void:
 		target = batter_aim + Vector2(rng.randfn(0, spread), rng.randfn(0, spread))
 	if not pitch_type in current_repertoire:
 		pitch_type = current_repertoire[0]
-	var spec := Rosters.pitch_spec(active_pitcher,pitch_type)
-	var movement := clampf(1.0+(float(active_pitcher.get("movement",65))-65.0)*0.004,0.82,1.14)
-	begin_delivery(pitch_type,target,Intelligence.speed_scale(tired),float(spec.get("speed",0.0)),float(spec.get("break_scale",1.0))*movement,active_pitcher["hand"] == "L",1150.0 if state.difficulty==0 else (760.0 if state.difficulty>=2 else 900.0))
+	var base_ms := Intelligence.web_gameplay_base_ms(state.difficulty)
+	if not batting():
+		var cost := float(Intelligence.WEB_PITCH_COSTS.get(pitch_type.to_lower(),1.65))
+		tired = clampf(tired+cost*0.90/maxf(1.0,float(active_pitcher.get("stamina",65))),0.0,1.0)
+	var delivery := BallSim.WebPitch.delivery_spec(active_pitcher,pitch_type.to_lower(),tired,rng.randf(),base_ms)
+	begin_delivery(pitch_type,target,1.0,0.0,1.0,active_pitcher["hand"]=="L",base_ms,delivery)
 	# Web creates the CPU batting plan with the pitch, before the first flight frame.
 	if not batting():
 		cpu_bat()
@@ -1139,7 +1142,7 @@ func attempt_swing(target: Vector2, strong: bool, force_bunt: bool = false) -> v
 		target,strong,Rosters.contact_scale(effective),Rosters.power_scale(effective),timing_limit,
 		str(active_batter["hand"])=="L",float(effective.get("power",65)),not batting(),0.0,0.0,
 		effective.has("membership_key") and str(effective.get("trait",""))=="長距離砲",
-		Rosters.clutch_contact(effective,risp),state.difficulty,float(effective.get("contact",65)),clutch_cursor,cpu_skill,career_form)
+		Rosters.clutch_contact(effective,risp),Intelligence.legacy_tier(state.difficulty),float(effective.get("contact",65)),clutch_cursor,cpu_skill,career_form)
 	if batting():
 		swing_feedback(hit)
 	if hit:
@@ -1234,7 +1237,7 @@ func cpu_bat() -> void:
 		var edge := maxf(absf(target.x),absf(target.y))
 		var trailing := state.scores[state.half]<state.scores[1-state.half]
 		var power_chance := clampf((0.50 if float(effective.get("power",65))>80.0 else 0.27)*cpu_manager_power_mul+(0.10 if state.balls>=2 and state.strikes==0 else 0.0)-(0.16 if state.strikes==2 else 0.0)-(0.09 if edge>0.85 else 0.0)+(0.06 if trailing and state.inning>=maxi(3,state.scheduled_innings-1) else 0.0),0.04,0.8)
-		var protect := state.difficulty>=4 and state.strikes==2
+		var protect := state.difficulty==4 and state.strikes==2
 		cpu_power = not protect and rng.randf()<power_chance
 		attempt_swing(cpu_aim,cpu_power)
 
@@ -1462,11 +1465,11 @@ func finish_pitch(event: String) -> void:
 	var destinations: Array[int] = []
 	if field.manual_running and resolved in ["SINGLE","DOUBLE","TRIPLE","ERROR"]:
 		destinations = field.completed_runner_destinations(int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"ERROR":error_bases}[resolved]))
-	elif not batting() and state.difficulty>=3 and resolved in ["SINGLE","DOUBLE","TRIPLE"]:
+	elif not batting() and Intelligence.legacy_tier(state.difficulty)>=3 and resolved in ["SINGLE","DOUBLE","TRIPLE"]:
 		var speeds: Array[float] = []
 		for slot in state.bases:
 			speeds.append(Rosters.run_speed(state.batter_profile(state.half,maxi(0,slot))))
-		destinations = Intelligence.runner_destinations(state.bases,speeds,int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3}[resolved]),field.arrival,state.outs,state.difficulty)
+		destinations = Intelligence.runner_destinations(state.bases,speeds,int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3}[resolved]),field.arrival,state.outs,Intelligence.legacy_tier(state.difficulty))
 		for i in range(3):
 			if state.bases[i]>=0 and field.base_targets[i]==i+1:
 				destinations[i] = i+1
@@ -1618,7 +1621,7 @@ func offer_abs_call(call: String) -> bool:
 	abs_clock = 0.0
 	abs_review_result = false
 	var cpu_side := 1-user_side
-	if ABSReview.eligible(cpu_side,state.half,human) and ABSReview.cpu_challenges(sim.last_plate,human,call,state.pitches+1,state.difficulty,state.challenges_left[cpu_side],state.balls,state.strikes):
+	if ABSReview.eligible(cpu_side,state.half,human) and ABSReview.cpu_challenges(sim.last_plate,human,call,state.pitches+1,Intelligence.legacy_tier(state.difficulty),state.challenges_left[cpu_side],state.balls,state.strikes):
 		show_abs_review(cpu_side)
 		return true
 	if state.challenges_left[user_side]<=0 or not ABSReview.eligible(user_side,state.half,human) or auto_defense:
@@ -1844,7 +1847,7 @@ func refresh() -> void:
 	refresh_tactics()
 
 func current_fatigue(side: int) -> float:
-	return clampf(state.carried_fatigue(side)+Intelligence.fatigue(state.pitcher_pitches[side],state.scheduled_innings,Rosters.stamina_scale(state.pitcher_profile(side,state.pitcher_slots[side]))),0.0,1.0)
+	return web_pitch_fatigue(side)
 
 func refresh_relief() -> void:
 	if not is_instance_valid(relief_button):
@@ -2278,7 +2281,7 @@ func exit_to_menu() -> void:
 		get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 func human_timing_window() -> float:
-	return BallSim.web_timing_window(state.difficulty,false,NAN,str(active_batter.get("careerForm","")))
+	return BallSim.web_timing_window(Intelligence.legacy_tier(state.difficulty),false,NAN,str(active_batter.get("careerForm","")))
 
 func timing_cue_in_window() -> bool:
 	# The Web bunt has no narrow swing window; do not present a false cue.

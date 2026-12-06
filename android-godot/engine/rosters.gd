@@ -3,6 +3,7 @@ const Database = preload("res://engine/roster_data.gd")
 const Sim = preload("res://engine/ball_sim.gd")
 const Clubs = preload("res://engine/clubs.gd")
 const Imported = preload("res://engine/imported_roster_catalog.gd")
+const WebLegacy = preload("res://engine/web_cpu_legacy_stats.gd")
 const DEFAULT_BATTING := [0,1,2,3,4,5,6,7,8]
 const DEFAULT_PITCHING := [0,1,2]
 const NEUTRAL_BATTER := {"contact":65,"power":65,"run":65,"field":65,"arm":65,"hand":"R"}
@@ -37,16 +38,45 @@ static func valid_order(order: Variant,club: int,pitching: bool = false) -> bool
 		seen[int(id)] = true
 	return true
 
+# Preserve all existing roster IDs, indices and old pitch details; restore
+# source-supported repertoire entries omitted by the old six-pitch adapter.
+static func web_pitcher_profile(profile: Dictionary) -> Dictionary:
+	if profile.has("membership_key"):
+		return profile
+	var evidence: Dictionary = WebLegacy.PITCHERS.get(str(profile.get("id","")),{})
+	if evidence.is_empty():
+		return profile
+	var result := profile.duplicate(true)
+	var specs: Dictionary = result.get("pitches",{}).duplicate(true)
+	var source_specs: Dictionary = evidence["pitches"]
+	for id in source_specs:
+		if not Sim.PITCHES.has(id):
+			continue
+		var detail: Dictionary = specs.get(id,{}).duplicate(true)
+		detail.merge(source_specs[id],true)
+		if detail.has("breakScale"):
+			detail["break_scale"] = detail["breakScale"]
+		if detail.has("speedBasis"):
+			detail["basis"] = detail["speedBasis"]
+		specs[id] = detail
+	result["pitches"] = specs
+	result["source_pitches"] = evidence["source_pitches"].duplicate()
+	if evidence.has("fast_max"):
+		var velocity_evidence: Dictionary = result.get("velocityEvidence",{}).duplicate(true)
+		velocity_evidence["fastMax"] = evidence["fast_max"]
+		result["velocityEvidence"] = velocity_evidence
+	return result
+
 static func pitches(profile: Dictionary) -> Array[String]:
 	var result: Array[String] = []
-	var specs: Dictionary = profile.get("pitches",{})
+	var specs: Dictionary = web_pitcher_profile(profile).get("pitches",{})
 	for kind in Sim.PITCHES:
 		if (specs.is_empty() and kind in ["FAST","SLIDER","FORK","CURVE","CHANGE","CUTTER"]) or specs.has(kind):
 			result.append(str(kind))
 	return result
 
 static func pitch_spec(profile: Dictionary,kind: String) -> Dictionary:
-	var specs: Dictionary = profile.get("pitches",{})
+	var specs: Dictionary = web_pitcher_profile(profile).get("pitches",{})
 	return specs.get(kind,{})
 
 # Pinned Web NightSquad.overall; a derived game rating, never a measurement.

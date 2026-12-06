@@ -4,6 +4,7 @@ const WebPitch = preload("res://engine/web_pitch_model.gd")
 const WebBat = preload("res://engine/web_batting_model.gd")
 const Field = preload("res://engine/field_play.gd")
 func _initialize() -> void:
+	probe_source_delivery()
 	for rating in [30,70,95]:
 		for height in [0.8,1.5,2.4,3.1]:
 			for gap in [0.5,1.0,1.5,2.0]:
@@ -91,3 +92,20 @@ func _initialize() -> void:
 	print("PHYSICS ",JSON.stringify({"id":"aim_normalized","x":pad.aim.x/0.3348,"y":(0.94-pad.aim.y)/0.682}))
 	pad.free()
 	quit(0)
+
+
+func probe_source_delivery() -> void:
+	for id in WebPitch.TYPES:
+		for tired in [0.0,0.5,1.0]:
+			for lefty in [false,true]:
+				var details := {"FAST":{"speed":151.0}}
+				var detail := {"speed":143.0,"breakScale":1.18,"spinScale":1.12,"measuredMax":144.0}
+				if lefty:
+					detail["measuredAverage"] = 143.0
+				details[id.to_upper()] = detail
+				var profile := {"velocity":151.0,"movement":54.0 if lefty else 96.0,"hand":"L" if lefty else "R","pitches":details,"velocityEvidence":{"fastMax":152.0}}
+				var base_ms := 760.0 if lefty else 900.0
+				var delivery := WebPitch.delivery_spec(profile,id,tired,0.73,base_ms)
+				var ball := Sim.new()
+				ball.start_pitch(id.to_upper(),Vector2.ZERO,Sim.RELEASE,1.0,0.0,1.0,lefty,base_ms,delivery)
+				print("SOURCE_DELIVERY ",JSON.stringify({"id":"%s:%.1f:%s" % [id,tired,"L" if lefty else "R"],"kmh":ball.pitch_kmh,"rpm":ball.pitch_rpm,"bx":ball.pitch_bend.x,"by":ball.pitch_bend.y,"ms":ball.pitch_duration*1000.0}))

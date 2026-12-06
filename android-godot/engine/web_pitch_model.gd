@@ -25,16 +25,44 @@ const TYPES := {
 	"palm": [113, 25, -0.16, 0.9, 1300],
 	"slowball": [90, 35, 0, 0.15, 1250]
 }
-static func spec(id: String, velocity: float, movement: float, lefty: bool = false) -> Dictionary:
+static func numeric(value: Variant) -> bool:
+	return (value is int or value is float) and is_finite(float(value))
+
+static func spec(id: String, velocity: float, movement: float, lefty: bool = false, detail: Dictionary = {}, fast_speed: float = 0.0) -> Dictionary:
 	var row: Array = TYPES[id]
-	var speed := velocity*float(row[0])/148.0
-	if int(row[1])>0:
-		speed = minf(speed,velocity-float(row[1]))
+	var speed := float(detail.get("speed",0.0))
+	if speed==0.0:
+		speed = velocity*float(row[0])/148.0
+	if int(row[1])>0 and not numeric(detail.get("measuredAverage")):
+		speed = minf(speed,(fast_speed if fast_speed>0.0 else velocity)-float(row[1]))
 	speed = maxf(50.0,speed)
-	var rpm := roundi(float(row[4])*(0.78+0.22*movement/82.0))
+	var spin_scale := float(detail.get("spinScale",1.0))
+	if spin_scale==0.0:
+		spin_scale = 1.0
+	var rpm := roundi(float(row[4])*(0.78+0.22*movement/82.0)*spin_scale)
 	var mag := 1.0 if id=="knuckle" else clampf(0.9+0.1*float(rpm)/float(row[4]),0.9,1.1)
-	var scale := movement/82.0*mag*1.3
+	var break_scale := float(detail.get("breakScale",detail.get("break_scale",1.0)))
+	if break_scale==0.0:
+		break_scale = 1.0
+	var scale := movement/82.0*break_scale*mag*1.3
 	return {"kmh":speed,"bx":float(row[2])*scale*(-1.0 if lefty else 1.0),"by":float(row[3])*scale,"rpm":rpm}
+
+# Web v323 createPitch, regular match (no career/custom/mastery/real-board modifiers).
+static func delivery_spec(profile: Dictionary,id: String,fatigue: float,roll: float,base_ms: float) -> Dictionary:
+	var specs: Dictionary = profile.get("pitches",{})
+	var detail: Dictionary = specs.get(id.to_upper(),{})
+	var fast: Dictionary = specs.get("FAST",{})
+	var velocity := float(profile.get("velocity",148.0))
+	var result := spec(id,velocity,float(profile.get("movement",82.0)),str(profile.get("hand","R"))=="L",detail,float(fast.get("speed",velocity)))
+	var observed: Variant = detail.get("measuredMax")
+	if observed==null and id=="fast":
+		observed = profile.get("velocityEvidence",{}).get("fastMax")
+	var ceiling := minf(165.0,float(observed) if numeric(observed) else float(result["kmh"])+(3.0 if id=="fast" else 2.0))
+	var loss := roundi(pow(clampf(fatigue,0.0,1.0),2.0)*6.0)
+	var speed := roundi(maxf(50.0,minf(ceiling,float(result["kmh"])-1.6+3.2*roll-float(loss))))
+	result["kmh"] = float(speed)
+	result["duration_ms"] = duration_ms(float(speed),base_ms)
+	return result
 
 static func duration_ms(speed: float, base_ms: float = 900.0) -> float:
 	var stretched := maxf(70.0,124.0+(speed-124.0)*1.22)

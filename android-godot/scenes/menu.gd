@@ -522,9 +522,9 @@ func build_setup() -> void:
 	difficulty = OptionButton.new()
 	difficulty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	difficulty.fit_to_longest_item = false
-	for i in range(Intelligence.DIFFICULTY.size()):
-		difficulty.add_item(Intelligence.DIFFICULTY[i],i)
-	difficulty.select(existing.difficulty if existing!=null else 1)
+	for id in Intelligence.CPU_LEVEL_ORDER:
+		difficulty.add_item(Intelligence.DIFFICULTY[id],id)
+	difficulty.select(difficulty.get_item_index(existing.difficulty if existing!=null else 1))
 	difficulty.custom_minimum_size.y = 70
 	options.add_child(difficulty)
 	batting_side_option = OptionButton.new()

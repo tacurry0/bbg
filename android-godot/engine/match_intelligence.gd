@@ -1,7 +1,9 @@
 extends RefCounted
 ## Count-aware CPU and pitcher workload, independent of the renderer.
 const PITCHES: Array[String] = ["FAST", "SLIDER", "FORK", "CURVE", "CHANGE", "CUTTER"]
-const DIFFICULTY: Array[String] = ["ルーキー", "スタンダード", "エキスパート", "最強", "超最強"]
+# IDs 0-4 are frozen for existing saves. Web normal is appended as ID 5.
+const DIFFICULTY: Array[String] = ["ルーキー", "スタンダード", "エキスパート", "最強", "超最強", "ノーマル"]
+const CPU_LEVEL_ORDER := [0,5,1,2,3,4]
 const NUMBERS: Array[int] = [18, 21, 47]
 
 static func fatigue(pitches: int, innings: int, stamina: float = 1.0) -> float:
@@ -17,7 +19,7 @@ static func control_spread(tired: float) -> float:
 	return 0.042 + clampf(tired, 0.0, 1.0) * 0.105
 
 static func cpu_pitch(rng: RandomNumberGenerator, balls: int, strikes: int, level: int, tired: float, last_kind: String = "", allowed: Array[String] = [], accuracy: float = 1.0) -> Dictionary:
-	level = clampi(level, 0, 4)
+	level = legacy_tier(level)
 	var breaking := 0.44 + float(level) * 0.11
 	if strikes == 2:
 		breaking += 0.16
@@ -50,7 +52,7 @@ static func cpu_pitch(rng: RandomNumberGenerator, balls: int, strikes: int, leve
 	return {"kind": kind, "target": target}
 
 static func cpu_batter(rng: RandomNumberGenerator, estimate: Vector2, strikes: int, level: int, contact: float = 1.0, power: float = 1.0) -> Dictionary:
-	level = clampi(level, 0, 4)
+	level = legacy_tier(level)
 	var spread: float = [0.20, 0.13, 0.075, 0.052, 0.033][level]/clampf(contact,0.78,1.21)
 	var aim := estimate + Vector2(rng.randfn(0.0, spread), rng.randfn(0.0, spread * 1.08))
 	var in_zone := absf(aim.x) <= 0.25 and aim.y >= 0.48 and aim.y <= 1.41
@@ -58,11 +60,18 @@ static func cpu_batter(rng: RandomNumberGenerator, estimate: Vector2, strikes: i
 	var timing: float = [0.67, 0.37, 0.19, 0.13, 0.085][level]
 	return {"aim": aim, "swing": rng.randf() < swing_chance, "z": clampf(rng.randfn(0.0, timing), -0.82, 0.95), "power": rng.randf() < (0.22 + float(level)*0.035)*clampf(power,0.80,1.16)}
 
-# Native five-level adapter to the Web opponent levels. The Web has a separate
-# gameplay difficulty and six CPU skill selections; this is an explicit map,
-# not a migration of the saved five-level enum or custom difficulty settings.
+# The six source skills in stable native save-ID order.
 static func web_cpu_skill(level: int) -> float:
-	return float([-0.42,0.55,0.80,1.0,1.50][clampi(level,0,4)])
+	return float([-0.42,0.55,0.80,1.0,1.50,0.18][clampi(level,0,5)])
+
+# Non-ported native tactics and the separate gameplay timing retain the
+# previous three/five-tier semantics. Never treat new ID 5 as ultimate.
+static func legacy_tier(level: int) -> int:
+	return 1 if level==5 else clampi(level,0,4)
+
+static func web_gameplay_base_ms(level: int) -> float:
+	var tier := legacy_tier(level)
+	return 1150.0 if tier==0 else (760.0 if tier>=2 else 900.0)
 
 static func web_cpu_strikeout_rate(batter: Dictionary) -> float:
 	var stats: Dictionary = batter.get("stats",{})

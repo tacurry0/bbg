@@ -515,7 +515,24 @@ func run() -> void:
 	check(base_resume.commit_base_review(true) and base_resume.bases[1]==0 and base_resume.outs==0 and base_resume.steals[0]==1 and base_resume.base_challenges_left[0]==2,"base request overturn applies once")
 	check(not base_resume.commit_base_review(true),"base request not applied twice")
 	var cpu_levels = preload("res://engine/match_intelligence.gd")
-	check(cpu_levels.DIFFICULTY.size()==5,"five CPU difficulties")
+	check(cpu_levels.DIFFICULTY.size()==6,"six Web CPU difficulties")
+	var skill_expected := [-0.42,0.18,0.55,0.80,1.0,1.50]
+	for rank in range(cpu_levels.CPU_LEVEL_ORDER.size()):
+		var id: int = cpu_levels.CPU_LEVEL_ORDER[rank]
+		check(is_equal_approx(cpu_levels.web_cpu_skill(id),skill_expected[rank]),"Web CPU skill in display order")
+		var level_state := State.new()
+		level_state.difficulty = id
+		var level_copy := State.new()
+		check(level_copy.restore(level_state.snapshot()) and level_copy.difficulty==id,"all six difficulty IDs round trip")
+	check(cpu_levels.legacy_tier(5)==1 and cpu_levels.web_gameplay_base_ms(5)==900.0,"normal CPU ID does not trigger high native tactics or pro pitch speed")
+	var old_roster := State.new()
+	old_roster.roster_mode = true
+	old_roster.clubs = [0,1]
+	old_roster.pitching_order = [[2,0,1],[2,1,0]]
+	var old_copy := State.new()
+	check(old_copy.restore(old_roster.snapshot()) and old_copy.pitching_order==old_roster.pitching_order,"repertoire adapter retains saved pitcher slot indices")
+	check("SPLIT" in Rosters.pitches(old_copy.pitcher_profile(0,0)) and old_copy.pitcher_id(0,0)==2,"source split restored for same saved player")
+	check(is_equal_approx(float(Rosters.web_pitcher_profile(Rosters.player(0,0,true)).get("velocityEvidence",{}).get("fastMax",0.0)),154.1),"source measured fastball maximum retained")
 	var discipline := cpu_levels.web_cpu_discipline({"stats":{"pa":100,"bb":10,"so":20}})
 	check(absf(float(discipline["walk"])-0.0933333333)<0.0001 and absf(float(discipline["strikeout"])-0.1911111111)<0.0001,"Web v323 sample-shrunk batter discipline")
 	var swing_odds := cpu_levels.web_cpu_swing_odds({"balls":0,"strikes":0,"edge":0.2,"is_strike":true,"walk":0.085,"contact":65.0,"repeat":0,"location_repeat":0,"break_amount":0.0,"skill":0.55})

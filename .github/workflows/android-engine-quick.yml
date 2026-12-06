@@ -137,6 +137,16 @@ jobs:
                   assert abs(ln[k][field]-lw[k][field])<=tolerance,(k,field,ln[k],lw[k])
               assert ln[k]['crossed']==lw[k]['crossed'],(k,ln[k],lw[k])
           print('WEB_LIVE_PITCH_PARITY PASS',len(ln))
+          def delivery(p):
+              rows=[json.loads(x.split('SOURCE_DELIVERY ',1)[1]) for x in open(p) if x.startswith('SOURCE_DELIVERY ')]
+              assert len(rows)==126 and len({r['id'] for r in rows})==126,(p,len(rows))
+              return {r['id']:r for r in rows}
+          dn,dw=delivery('/tmp/native-physics.log'),delivery('/tmp/web-physics.log')
+          assert dn.keys()==dw.keys()
+          for k in dn:
+              for field,tol in dict(kmh=0,rpm=0,bx=0.00001,by=0.00001,ms=0.001).items():
+                  assert abs(dn[k][field]-dw[k][field])<=tol,(k,field,dn[k],dw[k])
+          print('WEB_SOURCE_DELIVERY_PARITY PASS',len(dn))
           def batting(p):
               rows=[json.loads(x.split('BAT_PARITY ',1)[1]) for x in open(p) if x.startswith('BAT_PARITY ')]
               assert len(rows)==36 and len({r['id'] for r in rows})==36

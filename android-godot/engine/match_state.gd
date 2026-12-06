@@ -1101,7 +1101,7 @@ func pitcher_profile(side: int,slot: int) -> Dictionary:
 	if not roster_mode:
 		return Rosters.NEUTRAL_PITCHER.merged({"name":"投手","no":[18,21,47][slot]})
 	var id := int(pitching_order[side][slot])
-	var p := Rosters.player(clubs[side],id,true).duplicate(true)
+	var p := Rosters.web_pitcher_profile(Rosters.player(clubs[side],id,true)).duplicate(true)
 	var change := int(season_arm[side].get(str(id),0))
 	for key in ["control","stamina","movement"]:
 		p[key] = clampi(int(p[key])+change,1,100)
@@ -1274,7 +1274,7 @@ func restore(data: Dictionary) -> bool:
 		return false
 	# Optional v0.5 fields: older saves load without inventing historic data.
 	var level: Variant = data.get("difficulty", 1)
-	if not PitchLog.whole(level, 0, 4):
+	if not PitchLog.whole(level, 0, 5):
 		return false
 	var slots: Variant = data.get("pitcher_slots", [0, 0])
 	var counts: Variant = data.get("pitcher_pitches", [0, 0])

@@ -160,7 +160,7 @@ func pitch_position_at(u: float) -> Vector3:
 func projected_plate() -> Vector3:
 	return pitch_position_at(1.0)
 
-func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed_scale: float = 1.0, base_kmh: float = 0.0, break_scale: float = 1.0, lefty: bool = false, base_ms: float = 900.0) -> void:
+func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed_scale: float = 1.0, base_kmh: float = 0.0, break_scale: float = 1.0, lefty: bool = false, base_ms: float = 900.0, source_delivery: Dictionary = {}) -> void:
 	pitch_id = kind.to_lower() if WebPitch.TYPES.has(kind.to_lower()) else "fast"
 	var spec := WebPitch.spec(pitch_id,148.0,82.0,lefty)
 	pitch_kmh = (clampf(base_kmh,50.0,170.0) if base_kmh>0.0 else float(spec["kmh"]))*clampf(speed_scale,0.75,1.10)
@@ -170,6 +170,11 @@ func start_pitch(kind: String, target: Vector2, origin: Vector3 = RELEASE, speed
 	var movement := clampf(break_scale,0.60,1.50)
 	pitch_bend = Vector2(spec["bx"],spec["by"])*movement
 	pitch_rpm = int(spec["rpm"])
+	if not source_delivery.is_empty():
+		pitch_kmh = float(source_delivery["kmh"])
+		pitch_duration = float(source_delivery["duration_ms"])/1000.0
+		pitch_bend = Vector2(source_delivery["bx"],source_delivery["by"])
+		pitch_rpm = int(source_delivery["rpm"])
 	var legacy: Dictionary = PITCHES.get(kind,PITCHES["FAST"])
 	spin = Vector3(legacy["spin"]).normalized()*float(pitch_rpm)*TAU/60.0
 	if lefty:
