@@ -49,6 +49,12 @@ static func pitch_spec(profile: Dictionary,kind: String) -> Dictionary:
 	var specs: Dictionary = profile.get("pitches",{})
 	return specs.get(kind,{})
 
+# Pinned Web NightSquad.overall; a derived game rating, never a measurement.
+static func overall(profile: Dictionary,pitching: bool) -> int:
+	if pitching:
+		return floori(float(profile.get("control",65))*0.35+float(profile.get("stamina",65))*0.2+float(profile.get("movement",65))*0.35+(float(profile.get("velocity",130))-100.0)*0.2+0.5)
+	return floori(float(profile.get("contact",65))*0.28+float(profile.get("power",65))*0.22+float(profile.get("run",65))*0.16+float(profile.get("field",65))*0.18+float(profile.get("arm",65))*0.16+0.5)
+
 static func grade(value: int) -> String:
 	return "S" if value >= 90 else ("A" if value >= 80 else ("B" if value >= 70 else ("C" if value >= 60 else ("D" if value >= 50 else ("E" if value >= 40 else ("F" if value >= 30 else "G"))))))
 

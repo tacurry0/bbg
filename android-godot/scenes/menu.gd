@@ -694,7 +694,7 @@ func open_imported_players(club: Dictionary) -> void:
 	page.body.add_child(search)
 	var sort := OptionButton.new()
 	sort.name = "DirectorySort"
-	for label in ["登録順","背番号","選手名"]:
+	for label in ["登録順","背番号","選手名","総合能力"]:
 		sort.add_item(label)
 	page.body.add_child(sort)
 	var count := MenuUI.line("",20)
@@ -738,11 +738,16 @@ func render_directory_players(rows: VBoxContainer,count: Label,club: Dictionary,
 		entries.sort_custom(func(x: Dictionary,y: Dictionary): return int(x["profile"].get("no",0))<int(y["profile"].get("no",0)))
 	elif sort==2:
 		entries.sort_custom(func(x: Dictionary,y: Dictionary): return str(x["profile"].get("name",""))<str(y["profile"].get("name","")))
+	elif sort==3:
+		entries.sort_custom(func(x: Dictionary,y: Dictionary): return Rosters.overall(x["profile"],x["pitching"])>Rosters.overall(y["profile"],y["pitching"]))
 	count.text = "%d人" % entries.size()
-	for entry in entries:
+	for entry_index in range(entries.size()):
+		var entry: Dictionary = entries[entry_index]
 		var profile: Dictionary = entry["profile"]
 		var pitching: bool = entry["pitching"]
-		var player_button := MenuUI.button("#%d  %s  %s" % [int(profile.get("no",0)),str(profile.get("name","")),str(profile.get("pos",""))],open_imported_player_detail.bind(profile,pitching),22)
+		var rating := Rosters.overall(profile,pitching)
+		var player_button := MenuUI.button("#%d  %s  %s  %s%d" % [int(profile.get("no",0)),str(profile.get("name","")),str(profile.get("pos","")),Rosters.grade(rating),rating],open_imported_player_detail.bind(profile,pitching,entries,entry_index),22)
+		player_button.set_meta("directory_rating",rating)
 		player_button.set_meta("directory_pitching",pitching)
 		player_button.set_meta("directory_number",int(profile.get("no",0)))
 		rows.add_child(player_button)
@@ -756,14 +761,38 @@ func evidence_value(value: Variant) -> String:
 		return str(value)
 	return str(value)
 
-func open_imported_player_detail(profile: Dictionary,pitching: bool) -> void:
+func move_imported_player(entries: Array,index: int) -> void:
+	if index<0 or index>=entries.size():
+		return
+	close_page()
+	var entry: Dictionary = entries[index]
+	open_imported_player_detail(entry["profile"],entry["pitching"],entries,index)
+
+func open_imported_player_detail(profile: Dictionary,pitching: bool,entries: Array = [],entry_index: int = -1) -> void:
 	var page := make_page("登録選手 / 詳細")
 	var ev := ImportedCatalog.evidence(profile)
+	var overall_rating := Rosters.overall(profile,pitching)
+	var overall_label := MenuUI.line("総合能力（ゲーム）  "+Rosters.grade(overall_rating)+" "+str(overall_rating),27)
+	overall_label.name = "ImportedOverall"
+	page.body.add_child(overall_label)
 	page.body.add_child(MenuUI.line("#%d  %s" % [int(profile.get("no",0)),str(profile.get("name",""))],32))
 	page.body.add_child(MenuUI.line("守備位置: "+str(profile.get("pos","不明"))+" / 利き腕: "+evidence_value(profile.get("hand"))+("（推定）" if ev.get("hand_estimated")==true else ""),22))
 	var rating_heading := MenuUI.line("ゲーム内能力（実測値ではありません）",25)
 	rating_heading.name = "ImportedGameRatings"
 	page.body.add_child(rating_heading)
+	if not entries.is_empty():
+		var nav := HBoxContainer.new()
+		var previous := MenuUI.button("‹ 前の選手",move_imported_player.bind(entries,entry_index-1),21)
+		previous.name = "DirectoryPrevious"
+		previous.disabled = entry_index<=0
+		previous.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nav.add_child(previous)
+		var following := MenuUI.button("次の選手 ›",move_imported_player.bind(entries,entry_index+1),21)
+		following.name = "DirectoryNext"
+		following.disabled = entry_index>=entries.size()-1
+		following.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nav.add_child(following)
+		page.body.add_child(nav)
 	var labels := {"contact":"ミート","power":"パワー","run":"走力","field":"守備","arm":"肩力","control":"制球","stamina":"スタミナ","movement":"変化量","velocity":"設定球速"}
 	var ratings: Dictionary = ev["game_ratings"]
 	for key in labels:

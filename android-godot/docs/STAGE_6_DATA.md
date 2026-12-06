@@ -123,3 +123,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-03 directory interaction candidate
 #47628524083 navigation, match panels and native capture passed before comparison cancellation; #47628663071 still running at inspection. Add four league selectors with two-column clubs, starter/bench/pitcher filters, name/number/position search and registration/number/name sort; tests cover role, empty result and ascending numbers. No NFKC normalization, rating sort, previous/next or exact Web visual parity yet. No save changes. CI pending.
+
+## 6-03 directory overall and navigation
+#47628806552 PASS; UI #47628806541 running at inspection. Port exact pinned squad.js overall weights and JS rounding for each role, display game-only grade and number, sort descending by overall, and navigate previous/next within current filtered order by replacing detail page. Add numeric formula fixtures and UI order/navigation checks. No save changes. Unicode normalization, visual review and fixture seed remain open. CI pending.

@@ -118,6 +118,26 @@ func run() -> void:
 						var current_number := int(directory_row.get_meta("directory_number",-1))
 						check(current_number>=previous_number,"directory number sort")
 						previous_number = current_number
+					directory_sort.select(3)
+					directory_sort.item_selected.emit(3)
+					var previous_rating := 1000
+					for rating_row in directory_rows.get_children():
+						var current_rating := int(rating_row.get_meta("directory_rating",-1))
+						check(current_rating<=previous_rating,"directory overall sort")
+						previous_rating = current_rating
+					var first_directory_player := directory_rows.get_child(0) as Button
+					first_directory_player.pressed.emit()
+					await settle()
+					var next_directory_player := menu.pages.back().find_child("DirectoryNext",true,false) as Button
+					check(next_directory_player!=null and not next_directory_player.disabled,"directory next available")
+					if next_directory_player!=null:
+						next_directory_player.pressed.emit()
+						await settle()
+						check(menu.pages.size()==5,"directory next replaces detail")
+						var previous_directory_player := menu.pages.back().find_child("DirectoryPrevious",true,false) as Button
+						check(previous_directory_player!=null and not previous_directory_player.disabled,"directory previous available")
+					menu.close_page()
+					await settle()
 
 					for pitching_detail in [false,true]:
 						var player_button: Button = null

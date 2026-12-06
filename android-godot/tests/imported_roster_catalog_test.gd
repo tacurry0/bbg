@@ -52,6 +52,8 @@ func trait_contact_regression() -> void:
 			check(is_equal_approx(clutch.launch_angle,neutral.launch_angle),"clutch launch unchanged")
 
 func _initialize() -> void:
+	check(Legacy.overall({"contact":80,"power":70,"run":60,"field":50,"arm":40},false)==63,"Web batter overall")
+	check(Legacy.overall({"control":80,"stamina":70,"movement":60,"velocity":150},true)==73,"Web pitcher overall")
 	var condition_fixture := {"membership_key":"condition","source_id":"abc","gameCondition":2}
 	check(Legacy.condition_for(condition_fixture)==2.0,"explicit condition")
 	check(Legacy.condition_for({"membership_key":"condition","source_id":"abc"})==0.0,"ordinary exhibition neutral")
