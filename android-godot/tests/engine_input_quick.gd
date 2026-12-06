@@ -9,6 +9,7 @@ const Controls = preload("res://engine/control_settings.gd")
 const Graphics = preload("res://visual/graphics_settings.gd")
 const Overlay = preload("res://ui/field_overlay.gd")
 const Plate = preload("res://visual/plate_view.gd")
+const LiveCamera = preload("res://visual/field_camera.gd")
 var failed := false
 
 class PitchParityRng:
@@ -196,6 +197,14 @@ func run() -> void:
 	check(game.active_play and game.sim.phase=="hit","deterministic live play")
 	var neutral_matchup: Dictionary = game.effective_batter()
 	check(float(neutral_matchup["contact"])==61.0 and float(neutral_matchup["power"])==63.0,"live neutral players use Web same-hand matchup")
+	var ground_camera := LiveCamera.live_frame(Vector3.ZERO,0.5,{"launch":0.0},{})
+	check((ground_camera["position"] as Vector3).is_equal_approx(Vector3(-8,16,-11.44)) and (ground_camera["target"] as Vector3).is_equal_approx(Vector3(0,0,2)) and float(ground_camera["fov"])==56.0,"Web ground ball camera composition")
+	var landscape_camera := LiveCamera.live_frame(Vector3.ZERO,1.5,{"launch":0.0},{})
+	check(float(landscape_camera["fov"])==47.0,"Web landscape camera FOV")
+	var aerial_camera := LiveCamera.live_frame(Vector3(-10,12,45),0.5,{"launch":43.0,"landing":Vector3(-18,0,75),"max_travel":45.0},{"id":"tokyo-dome"})
+	check(bool(aerial_camera["outfield"]) and bool(aerial_camera["fit_landing"]) and float(aerial_camera["fov"])==60.0,"Web aerial ball and landing framing")
+	var live_shot := LiveCamera.advance_live({},Vector3(-30,12,55),0.5,Sim.DT,{"launch":43.0,"landing":Vector3(-30,0,75),"max_travel":55.0},{})
+	check((live_shot["position"] as Vector3).is_finite() and (live_shot["target"] as Vector3).is_finite(),"finite Web camera motion on first field frame")
 	var source_arc: Vector3 = game.field.source_return_position(Vector3(0,1.65,10),Vector3(0,0,50),0.5,65.0)
 	check(source_arc.is_equal_approx(Vector3(0,4.45,30)),"Web return arc follows actual throw length")
 	var read_fixture = preload("res://engine/field_play.gd").new()

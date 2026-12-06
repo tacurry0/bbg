@@ -755,6 +755,9 @@ func visual_bunt() -> bool:
 func field_actor(index: int) -> Athlete:
 	return catcher if index==FieldPlay.CATCHER else fielders[index] as Athlete
 
+func contact_has_source_landing() -> bool:
+	return field.contact_read_initialized and not field.source_starts.is_empty()
+
 func reset_field() -> void:
 	field.reset()
 	field.source_live_rules = true
@@ -2296,8 +2299,23 @@ func _physics_process(delta: float) -> void:
 			refresh_tactics()
 		var p: Vector3 = stadium.map_point(field.throw_pos) if field.possession else render_ball_position()
 		ball.position = p
-		var point := Vector3(p.x, maxf(0.5, p.y), p.z)
-		follow_camera(point,play_delta,stadium.map_point(field.throw_target) if field.possession else Vector3.INF)
+		var focus_runner := Vector3.INF
+		var selected := false
+		if is_instance_valid(runner_map) and not runner_map.selected_slots.is_empty():
+			var slot := int(runner_map.selected_slots[0])
+			if field.source_slot_live_or_false(slot):
+				focus_runner = field.runner_world(field.source_slot_progress(slot))
+				selected = true
+		if not focus_runner.is_finite() and not field.tag_attempt and not field.source_retired_batter and field.runner_progress<3.999:
+			focus_runner = field.runner_world(field.runner_progress)
+		if not focus_runner.is_finite():
+			for slot in range(1,4):
+				if field.source_slot_live(slot) and absf(field.source_slot_progress(slot)-float(field.source_slot_command(slot)))>0.00001:
+					focus_runner = field.runner_world(field.source_slot_progress(slot))
+					break
+		var throwing: bool = field.possession and field.throw_duration>0.0
+		var context := {"landing":field.source_landing if contact_has_source_landing() else Vector3.INF,"runner":focus_runner,"selected":selected,"returning":field.possession,"bag":-1 if field.source_cutoff else field.selected_throw,"max_travel":field.source_depth,"forward_speed":0.0 if field.possession else sim.velocity.z}
+		follow_camera(p,delta,stadium.map_point(field.throw_target) if throwing else Vector3.INF,context)
 		if not outcome.is_empty():
 			if outcome in ["OUT","DOUBLE_PLAY","FORCE_OUT","TAG_DOUBLE","SF"]:
 				audio.cue("mitt")

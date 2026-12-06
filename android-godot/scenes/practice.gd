@@ -107,6 +107,9 @@ var rng := RandomNumberGenerator.new()
 var elapsed: float = 0.0
 var pending: bool = false
 var follow := Vector3.ZERO
+var live_camera_state: Dictionary = {}
+var live_camera_landing := Vector3.INF
+var live_camera_depth := 0.0
 var pitcher: Node3D
 var batter_model: Node3D
 var fielders: Array[Node3D] = []
@@ -269,6 +272,9 @@ func reset_camera() -> void:
 	camera.near = 0.8
 	camera.fov = PlateView.camera_fov(str(stadium.park_data.get("id",BattingParkCatalog.id(int(graphics_options.get("park",0))))))
 	follow_ready = false
+	live_camera_state.clear()
+	live_camera_landing = Vector3.INF
+	live_camera_depth = 0.0
 	swing_left = 0.0
 	if is_instance_valid(catcher):
 		# Catcher is physically behind the plate but would occlude the classic camera.
@@ -494,21 +500,43 @@ func swing_feedback(hit: bool) -> String:
 	last_feedback = msg
 	return timing
 
-func follow_camera(point: Vector3, dt: float, destination: Vector3 = Vector3.INF) -> void:
+func follow_camera(point: Vector3,dt: float,destination: Vector3 = Vector3.INF,context: Dictionary = {}) -> void:
 	if not follow_ready:
-		follow = point
 		follow_ready = true
-	follow = follow.lerp(point,1.0-exp(-dt*8.0))
-	var viewport_size := get_viewport().get_visible_rect().size
-	var shot := FieldCamera.frame(follow,viewport_size.x/maxf(1.0,viewport_size.y),destination)
-	var desired: Vector3 = shot["position"]
-	var target: Vector3 = shot["target"]
-	camera.position = camera.position.lerp(desired,1.0-exp(-dt*4.8))
+		live_camera_state.clear()
+		live_camera_depth = 0.0
+		live_camera_landing = context.get("landing",Vector3.INF)
+		if not live_camera_landing.is_finite() and sim.phase=="hit":
+			var prediction: BallSim = sim.flight_copy()
+			for frame in range(1920):
+				if prediction.landed or prediction.phase!="hit":
+					break
+				prediction.step(BallSim.DT)
+			live_camera_landing = Vector3(prediction.position.x,0.0,prediction.position.z)
+	live_camera_depth = maxf(live_camera_depth,Vector2(point.x,point.z).length())
+	var data := context.duplicate()
+	data["landing"] = live_camera_landing
+	data["max_travel"] = maxf(live_camera_depth,float(data.get("max_travel",0.0)))
+	data["launch"] = sim.launch_angle
+	data["returning"] = bool(data.get("returning",false)) or sim.landed or sim.bounced_wall
+	data["wall"] = sim.bounced_wall
+	data["over_fence"] = sim.result=="OVER FENCE"
+	data["destination"] = destination
+	data["forward_speed"] = float(data.get("forward_speed",sim.velocity.z))
+	data["foul"] = sim.fair_status=="foul" or (live_camera_landing.is_finite() and not BallSim.fair_position(live_camera_landing))
+	data["tokyo_mesh"] = stadium.using_web_geometry
+	var park: Dictionary = stadium.park_data.duplicate()
+	if not park.has("id"):
+		park["id"] = BattingParkCatalog.id(int(graphics_options.get("park",0)))
+	var size := get_viewport().get_visible_rect().size
+	live_camera_state = FieldCamera.advance_live(live_camera_state,point,maxf(0.01,size.x/maxf(1.0,size.y)),dt,data,park)
+	camera.position = live_camera_state["position"]
+	var target: Vector3 = live_camera_state["target"]
 	var direction := target-camera.position
 	if direction.length_squared()>0.001 and Vector2(direction.x,direction.z).length_squared()>0.0001:
-		var target_rotation := Basis.looking_at(direction,Vector3.UP).get_rotation_quaternion()
-		camera.quaternion = camera.quaternion.slerp(target_rotation,1.0-exp(-dt*9.0))
-	camera.fov = lerpf(camera.fov,float(shot["fov"]),1.0-exp(-dt*3.0))
+		camera.look_at(target)
+	camera.fov = float(live_camera_state["fov"])
+
 
 func replay_actors() -> Array[Node3D]:
 	var actors: Array[Node3D] = []
@@ -918,8 +946,7 @@ func _physics_process(delta: float) -> void:
 	ball.position = render_ball_position()
 	if sim.phase == "hit" or previous == "hit":
 		var point := ball.position
-		point.y = maxf(.5,point.y)
-		follow_camera(point,play_delta)
+		follow_camera(point,delta)
 	if sim.phase == "done" and not practice_result_seen:
 		practice_result_seen = true
 		remember_pitch()
