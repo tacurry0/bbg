@@ -145,6 +145,19 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	check(not Clubs.preview_valid(12),"preview cleared on exit")
+	var returned := current_scene as Menu
+	check(returned!=null,"return menu")
+	if returned!=null:
+		returned.open_imported_records()
+		var records_page = returned.pages.back()
+		var records_selector := records_page.find_child("ImportedRecordsClub",true,false) as OptionButton
+		check(records_selector!=null and records_selector.item_count==34,"records club selector")
+		if records_selector!=null:
+			records_selector.select(6)
+			records_selector.item_selected.emit(6)
+			var records_body := records_page.find_child("ImportedRecordsBody",true,false) as VBoxContainer
+			check(records_body!=null and records_body.get_child_count()>3,"records page populated")
+		check(not Clubs.preview_valid(12),"records viewer releases registry")
 	check(Save.load_match().snapshot()==before,"legacy unchanged after exit")
 	print("NIGHTBALL imported session: ","FAIL" if failed else "PASS")
 	quit(1 if failed else 0)

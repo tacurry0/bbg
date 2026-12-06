@@ -121,6 +121,55 @@ func resume_imported() -> void:
 	get_tree().set_meta("imported_match_session",game)
 	load_scene("res://scenes/match.tscn","登録球団対戦")
 
+## Dedicated imported records page; never merge with the old six-club records.
+func open_imported_records() -> void:
+	var catalog := ImportedCatalog.load_catalog()
+	if not Clubs.enable_imported_preview(catalog):
+		return
+	var page := make_page("登録球団 / 通算成績")
+	var selector := OptionButton.new()
+	selector.name = "ImportedRecordsClub"
+	selector.fit_to_longest_item = false
+	selector.custom_minimum_size.y = 72
+	for club in catalog.get("clubs",[]):
+		selector.add_item(str(club["league"]).to_upper()+" / "+str(club["meta"]["name"]),int(club["slot"])+Clubs.CLUBS.size())
+	page.body.add_child(MenuUI.line("ゲーム内の試合成績です。現実の実測成績とは別集計です。",21))
+	page.body.add_child(selector)
+	var body := VBoxContainer.new()
+	body.name = "ImportedRecordsBody"
+	page.body.add_child(body)
+	selector.item_selected.connect(func(index: int): render_imported_records(body,catalog,selector.get_item_id(index)))
+	render_imported_records(body,catalog,selector.get_selected_id())
+	Clubs.disable_imported_preview()
+	push_page(page)
+
+func render_imported_records(body: VBoxContainer,catalog: Dictionary,id: int) -> void:
+	for child in body.get_children():
+		body.remove_child(child)
+		child.queue_free()
+	if not Clubs.enable_imported_preview(catalog):
+		return
+	var games := ImportedSave.entries()
+	var games_played := 0
+	for entry in games:
+		if id in entry["snapshot"]["clubs"]:
+			games_played+=1
+	body.add_child(MenuUI.line("試合数 %d" % games_played,23))
+	for pitching in [false,true]:
+		body.add_child(MenuUI.line("投手成績" if pitching else "打者成績",25))
+		var totals := ImportedSave.totals(id,pitching)
+		var profiles := ImportedCatalog.engine_players(Clubs.imported_club(id),pitching)
+		for index in range(profiles.size()):
+			var key := str(index)
+			if not totals.has(key):
+				continue
+			var row: Dictionary = totals[key]
+			var line_text := "%s / %s" % [str(profiles[index]["name"]),str(row)]
+			body.add_child(MenuUI.line(line_text,19))
+		if totals.is_empty():
+			body.add_child(MenuUI.line("記録なし",20))
+	Clubs.disable_imported_preview()
+
 func build_home() -> void:
 	var background := TextureRect.new()
 	background.texture = MenuUI.gradient()
@@ -218,6 +267,8 @@ func build_home() -> void:
 	refresh_continue()
 	if Disk.exists(ImportedSave.CURRENT):
 		column.add_child(MenuUI.button("登録球団対戦・再開",resume_imported,24,true))
+	if not ImportedCatalog.load_catalog().is_empty():
+		column.add_child(MenuUI.button("登録球団・通算成績",open_imported_records,24))
 	var primary_grid := GridContainer.new()
 	primary_grid.name = "MainModes"
 	primary_grid.columns = 2

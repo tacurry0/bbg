@@ -75,3 +75,6 @@ Catalog generator #47602262944 passed (34 clubs, 1725 memberships); engine quick
 
 ## 6-02 persistence regression correction
 #47617112240 UI PASS; #47617112284 failed at native reader: historical test expected imported restore rejection even though matching identity is now intentionally restorable. Replace with positive matching-key and negative missing/wrong-key tests for all 34 clubs; retain legacy writer rejection. Explicitly reject imported identity in legacy slot reader even while catalog is active; require imported club identities at dedicated current/history read and record boundaries. Inventory CI now triggers on save/state changes. Scene persistence test was skipped in failed run; no completion claim until rerun.
+
+## 6-02 dedicated records viewer
+#47618928042 passed matching-key restore, isolated scene persistence and cumulative batting totals; #47617112240 UI passed. Add dedicated imported cumulative records viewer reachable from home; uses existing saved game totals, explicitly labels simulated results, lists all 34 clubs, releases temporary registry after reading. Extend scene regression to open viewer after match and check populated records. UI presentation and new regression pending. No legacy record merges. 6-02 remains open until viewer tests pass; 6-03 is next.
