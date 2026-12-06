@@ -194,6 +194,10 @@ func run() -> void:
 	check(not game.pitch_button.disabled,"next pitch button unlocks after result phase")
 	prepare_hit(game,1)
 	check(game.active_play and game.sim.phase=="hit","deterministic live play")
+	var neutral_matchup: Dictionary = game.effective_batter()
+	check(float(neutral_matchup["contact"])==61.0 and float(neutral_matchup["power"])==63.0,"live neutral players use Web same-hand matchup")
+	var source_arc: Vector3 = game.field.source_return_position(Vector3(0,1.65,10),Vector3(0,0,50),0.5,65.0)
+	check(source_arc.is_equal_approx(Vector3(0,4.45,30)),"Web return arc follows actual throw length")
 	for i in range(40):
 		game._physics_process(Sim.DT)
 	var ball_position: Vector3 = game.sim.position

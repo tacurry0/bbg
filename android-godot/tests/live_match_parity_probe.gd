@@ -145,7 +145,10 @@ func run() -> void:
 		var field_result := {}
 		if not hit.is_empty():
 			samples.append(field_sample())
-			field_result = {"t":game.field.elapsed,"catch":game.field.catch_action,"pickup_t":game.field.pickup_time,"throws":game.field.throw_history.duplicate(),"outcome":game.field.outcome,"runner":game.field.runner_progress,"ball":world(game.sim.position)}
+			var throws: Array = []
+			for bag in game.field.throw_history:
+				throws.append(null if bag<0 else bag+1)
+			field_result = {"t":game.field.elapsed,"catch":game.field.catch_action,"pickup_t":game.field.pickup_time,"throws":throws,"outcome":game.field.outcome,"runner":game.field.runner_progress,"ball":world(game.field.throw_pos if game.field.possession else game.sim.position)}
 		print("LIVE_MATCH "+JSON.stringify({"id":id,"input":command["kind"],"before":before,"after":snapshot_counts(),"event":row["event"],"pitch_ms":pitch_ms,"elapsed":seconds,"hit":hit,"field":field_result,"samples":samples}))
 		sequence += 1
 		half_index += 1

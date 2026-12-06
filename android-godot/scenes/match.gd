@@ -172,6 +172,8 @@ func tick_cinematic(dt: float) -> void:
 var result_motion_left := 0.0
 # Web v323 keeps the result phase active for 720ms (850ms for a foul).
 var result_wait_left := 0.0
+var miss_elapsed := 0.0
+var miss_mitt_played := false
 var result_motion_actor: Athlete
 var result_motion_kind := ""
 func present_result_motion(actor: Athlete,kind: String) -> void:
@@ -755,6 +757,7 @@ func field_actor(index: int) -> Athlete:
 
 func reset_field() -> void:
 	field.reset()
+	field.source_live_rules = true
 	active_batter = state.batter_profile(state.half,state.lineup[state.half])
 	active_pitcher = state.pitcher_profile(1-state.half,state.pitcher_slots[1-state.half])
 	var defense: Array[Dictionary] = []
@@ -1129,6 +1132,15 @@ func effective_batter() -> Dictionary:
 	# Ordinary exhibition remains neutral unless a source override exists.
 	var condition := Rosters.condition_for(active_batter,state.condition_seed_for(state.half))
 	var adaptation := Rosters.adaptation_bonus(state.pitch_log,state.half,state.batter_id(state.half,state.lineup[state.half]),sim.pitch_name,not batting())
+	# The source applies the same no-evidence platoon formula to ordinary
+	# players. Keep the legacy saved profile/API neutral, but not live contact.
+	if not active_batter.has("membership_key"):
+		var effective := active_batter.duplicate(true)
+		var hand := str(active_batter.get("hand","R"))
+		var platoon := 3 if hand=="S" or hand!=str(active_pitcher.get("hand","R")) else -4
+		effective["contact"] = clampf(float(active_batter.get("contact",65))+float(platoon)+condition*3.0+adaptation,10.0,99.0)
+		effective["power"] = clampf(float(active_batter.get("power",65))+floorf(float(platoon)/2.0+0.5)+condition*3.0,10.0,99.0)
+		return effective
 	return Rosters.matchup_profile(active_batter,active_pitcher,state.inning,state.bases[1]>=0 or state.bases[2]>=0,condition,adaptation)
 
 func attempt_swing(target: Vector2, strong: bool, force_bunt: bool = false) -> void:
@@ -1166,7 +1178,13 @@ func attempt_swing(target: Vector2, strong: bool, force_bunt: bool = false) -> v
 	else:
 		audio.cue("miss")
 		(batter_model as Athlete).face("surprise")
-		finish_pitch("STRIKE")
+		# Web miss phase keeps the pitch moving and commits only after 330 ms.
+		miss_elapsed = 0.0
+		miss_mitt_played = sim.crossed_plate
+		if miss_mitt_played:
+			audio.cue("mitt")
+		sim.phase = "miss"
+		refresh()
 
 func cpu_recent_pitches(target: Vector2) -> Dictionary:
 	var repeat := 0
@@ -1472,7 +1490,7 @@ func finish_pitch(event: String) -> void:
 	var loose_kind := loose_recovery_kind if not loose_recovery_kind.is_empty() else detect_loose_pitch(resolved)
 	var error_bases := clampi(field.safe_bases,1,3) if resolved=="ERROR" else 1
 	var destinations: Array[int] = []
-	if field.manual_running and resolved in ["SINGLE","DOUBLE","TRIPLE","ERROR"]:
+	if (field.manual_running or field.source_auto_throw) and not cpu_bunt and resolved in ["SINGLE","DOUBLE","TRIPLE","ERROR"]:
 		destinations = field.completed_runner_destinations(int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"ERROR":error_bases}[resolved]))
 	elif not batting() and Intelligence.legacy_tier(state.difficulty)>=3 and resolved in ["SINGLE","DOUBLE","TRIPLE"]:
 		var speeds: Array[float] = []
@@ -1497,7 +1515,7 @@ func finish_pitch(event: String) -> void:
 	var target_logical := BallSim.logical_pitch_point(sim.pitch_target)
 	state.record_pitch({
 		"target_x":target_logical.x,"target_y":target_logical.y,
-		"defense_play":{"throws":field.throw_history.duplicate(),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"tag_mask":field.tag_mask,"batter_out":field.relay_first_out,"runs":state.last_scored,"outs_timeline":field.out_timeline.duplicate(true),"misfield":field.error_actor,"recovery":field.recovery_actor,"overthrow":field.throwing_error_actor,"loose_pitch":loose_kind,"uncaught_safe":loose_uncaught_safe if resolved=="STRIKE" and not loose_kind.is_empty() else false,"error_player":defense_error_player(half_before) if resolved=="ERROR" else -1,"error_pitcher":(field.throwing_error_actor if field.throwing_error_actor>=0 else field.error_actor)==0,"catcher_player":defense_catcher_player(half_before) if loose_kind=="passed_ball" else -1},
+		"defense_play":{"throws":field.throw_history.filter(func(bag): return bag>=0),"force_mask":field.relay_force_mask,"tag_slot":field.tag_out_slot,"tag_mask":field.tag_mask,"batter_out":field.relay_first_out,"runs":state.last_scored,"outs_timeline":field.out_timeline.duplicate(true),"misfield":field.error_actor,"recovery":field.recovery_actor,"overthrow":field.throwing_error_actor,"loose_pitch":loose_kind,"uncaught_safe":loose_uncaught_safe if resolved=="STRIKE" and not loose_kind.is_empty() else false,"error_player":defense_error_player(half_before) if resolved=="ERROR" else -1,"error_pitcher":(field.throwing_error_actor if field.throwing_error_actor>=0 else field.error_actor)==0,"catcher_player":defense_catcher_player(half_before) if loose_kind=="passed_ball" else -1},
 		"inning": inning_before, "balls": balls_before, "strikes": strikes_before, "outs": outs_before,
 		"kind": sim.pitch_name, "kmh": sim.pitch_kmh, "x": location.x, "y": location.y,
 		"projected": not sim.crossed_plate, "swing": did_swing, "exit": sim.exit_kmh,
@@ -2126,6 +2144,9 @@ func offer_compound_request(event: String) -> bool:
 	return true
 
 func offer_field_request(event: String) -> bool:
+	# A cutoff reception or settled play is not a close call at a base.
+	if field.source_auto_throw and (field.throw_history.is_empty() or field.throw_history.back()<0):
+		return false
 	if field.possession and not field.tag_attempt and not field.out_timeline.is_empty() and (field.mixed_relay or field.tag_mask!=0 or field.relay_force_mask!=0):
 		if offer_compound_request(event):
 			return true
@@ -2227,6 +2248,17 @@ func _physics_process(delta: float) -> void:
 			if offer_abs_call(call):
 				return
 			resolve_reviewed_pitch(call)
+	elif sim.phase=="miss" and pitch_pending:
+		miss_elapsed += delta
+		if sim.flight_time<sim.pitch_duration*1.24:
+			sim.step_pitch(delta)
+			sim.phase = "miss"
+			sim.result = "MISS"
+		if sim.crossed_plate and not miss_mitt_played:
+			miss_mitt_played = true
+			audio.cue("mitt")
+		if miss_elapsed>0.330:
+			finish_pitch("STRIKE")
 	elif active_play:
 		var had_possession := field.possession
 		var old_relay := field.relay_stage

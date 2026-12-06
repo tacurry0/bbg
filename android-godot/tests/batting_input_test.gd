@@ -307,6 +307,15 @@ func run() -> void:
 		await process_frame
 	game.toggle_pad(false)
 
+	prepare_pitch(1.0)
+	game.attempt_swing(Vector2(0.33,0.94),false)
+	check(game.sim.phase=="miss" and game.state.pitches==0,"Web whiff waits before committing pitch")
+	for i in range(39):
+		game._physics_process(Sim.DT)
+	check(game.pitch_pending and game.state.pitches==0,"miss remains live for first 325 ms")
+	game._physics_process(Sim.DT)
+	check(not game.pitch_pending and game.state.pitches==1 and game.state.strikes==1,"miss commits once after 330 ms")
+
 	prepare_pitch()
 	var button := game.swing_button.get_global_rect().get_center()
 	touch(0,button,true)

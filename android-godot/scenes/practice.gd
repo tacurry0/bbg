@@ -447,7 +447,7 @@ func cycle_live_tempo() -> void:
 	update_tempo_button()
 
 func render_ball_position() -> Vector3:
-	if sim.phase == "pitch":
+	if sim.phase in ["pitch","miss"]:
 		var actor := pitcher as Athlete
 		return PlateView.pitch_visual(sim.pitch_id,sim.pitch_progress(),BallSim.logical_pitch_point(sim.pitch_target),sim.pitch_bend,actor.pitch_form,actor.handedness=="L")
 	# Batted-ball physics and existing field mapping remain unchanged.
