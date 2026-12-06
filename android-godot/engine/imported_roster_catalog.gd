@@ -137,3 +137,38 @@ static func identity_key(catalog: Dictionary) -> String:
 			ids.append(roles.get(role,[]).map(func(row): return row.get("membership_key","")))
 		rows.append(ids)
 	return JSON.stringify([catalog.get("web_commit",""),rows]).sha256_text()
+
+## Evidence view: source observations, derived game ratings and simulated records
+## are distinct. Never substitute a rating or zero for a missing observation.
+static func evidence(profile: Dictionary) -> Dictionary:
+	var observed: Dictionary = {}
+	var stats: Variant = profile.get("stats")
+	var source := str(profile.get("sourceUrl",profile.get("source","")))
+	if stats is Dictionary and not source.is_empty() and source!="<null>":
+		observed = stats.duplicate(true)
+	var matchup: Variant = profile.get("matchupEvidence")
+	var splits: Variant = null
+	if matchup is Dictionary and matchup.get("estimated")==false and matchup.get("splits") is Dictionary:
+		splits = {}
+		for hand in ["R","L"]:
+			var row: Variant = matchup["splits"].get(hand)
+			if row is Dictionary and row.get("estimated")==false and row.get("source") is String and not str(row["source"]).is_empty():
+				splits[hand] = row.duplicate(true)
+		if splits.is_empty():
+			splits = null
+	var measured_speeds := {}
+	var pitch_details: Variant = profile.get("pitchDetails")
+	if pitch_details is Dictionary:
+		for kind in pitch_details:
+			var detail: Variant = pitch_details[kind]
+			if not detail is Dictionary:
+				continue
+			if detail.get("measuredAverage") is float or detail.get("measuredAverage") is int:
+				if float(detail.get("samples",0))>0 and detail.get("sourceUrl") is String and not str(detail["sourceUrl"]).is_empty():
+					measured_speeds[kind] = {"average":detail["measuredAverage"],"maximum":detail.get("measuredMax"),"samples":detail["samples"],"source":detail["sourceUrl"]}
+	var ratings := {}
+	for key in ["contact","power","run","field","arm","control","stamina","movement","velocity"]:
+		if profile.has(key):
+			ratings[key] = profile[key]
+	return {"source":source,"source_stats":observed,"stats_period":profile.get("statsPeriod"),"stats_level":profile.get("statsLevel"),"observed_splits":splits,"matchup_evidence":matchup,"measured_pitch_samples":measured_speeds,"velocity_evidence":profile.get("velocityEvidence"),"position_evidence":profile.get("positionEvidence"),"pitch_evidence":profile.get("pitchEvidence"),"game_ratings":ratings,"ratings_based_on_stats":profile.get("ratingsBasedOnStats"),"estimates":profile.get("estimates",[]),"trait":profile.get("trait"),"hand_estimated":profile.get("handEstimated"),"speed_estimated":profile.get("speedEstimated")}
+

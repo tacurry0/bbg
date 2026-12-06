@@ -43,6 +43,8 @@ func _initialize() -> void:
 	var total := 0
 	var kits := 0
 	var engine_profiles := 0
+	var observed_split_profiles := 0
+	var unknown_split_profiles := 0
 	var patterns: Dictionary = {}
 	for league in counts:
 		var clubs := Catalog.clubs_for(catalog,league)
@@ -73,6 +75,16 @@ func _initialize() -> void:
 				check(order.size()==(3 if pitching else 9),"engine starting order")
 				for profile in profiles:
 					engine_profiles+=1
+					var ev := Catalog.evidence(profile)
+					check(ev["game_ratings"] is Dictionary and not ev["game_ratings"].is_empty(),"game ratings separated")
+					if ev["observed_splits"]==null:
+						unknown_split_profiles+=1
+					else:
+						observed_split_profiles+=1
+						for hand in ev["observed_splits"]:
+							var split: Dictionary = ev["observed_splits"][hand]
+							check(split["estimated"]==false and not str(split["source"]).is_empty(),"observed split provenance")
+							check(split==profile["matchupEvidence"]["splits"][hand],"observed split exact including nulls")
 					check(not str(profile["id"]).is_empty() and profile["no"] is int,"engine identity")
 					check(profile.get("stats") is Dictionary,"source stats preserved")
 					if pitching:
@@ -89,6 +101,10 @@ func _initialize() -> void:
 				total+=club["roles"][role].size()
 	check(total==1725,"membership count")
 	check(engine_profiles==1715,"active engine profiles")
+	check(observed_split_profiles>0 and unknown_split_profiles>0 and observed_split_profiles+unknown_split_profiles==1715,"observed and missing splits separated")
+	check(Catalog.evidence({"contact":80,"matchupEvidence":{"estimated":true,"splits":{"R":{"avg":0.3}}}})["observed_splits"]==null,"estimated split not observed")
+	check(Catalog.evidence({"stats":{"ab":0,"h":null},"sourceUrl":"fixture"})["source_stats"]=={"ab":0,"h":null},"zero and unknown preserved")
+	print("NIGHTBALL evidence profiles: observed splits ",observed_split_profiles," / unknown ",unknown_split_profiles)
 	check(kits==68 and patterns.size()==5,"68 uniform presets / five patterns")
 	check(Catalog.uniform_kit({},true).is_empty(),"missing uniform safe fallback")
 	var matched := 0
