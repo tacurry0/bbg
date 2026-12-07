@@ -134,6 +134,15 @@ func run() -> void:
 				check(menu.draft_batting[0].size()==9 and menu.draft_pitching[0].size()==3,"source starting order and pitcher")
 				menu.set_setup_details(true)
 				check(menu.save_slot.item_count==3 and menu.save_slot.is_visible_in_tree() and menu.umpire_option.visible and menu.tiebreak_option.visible,"registered same three save slots and advanced conditions")
+				var previous_slot: int = menu.setup_slot()
+				var legacy_slot: int = menu.MatchSave.exhibition_slot
+				for slot in [0,1,2]:
+					menu.save_slot.select(slot)
+					menu.save_slot.item_selected.emit(slot)
+					check(menu.setup_slot()==slot and menu.ImportedSave.selected_slot()==slot and menu.save_slot.get_selected_id()==slot and menu.setup_save_caption.text.contains("セーブ%d" % (slot+1)),"registered slot selection persists through disk and visible caption")
+					check(menu.MatchSave.exhibition_slot==legacy_slot,"registered slot selection never changes legacy active slot")
+				menu.save_slot.select(previous_slot)
+				menu.save_slot.item_selected.emit(previous_slot)
 				menu.set_setup_details(false)
 				menu.open_roster()
 				await settle()

@@ -21,6 +21,7 @@ on:
       - android-godot/tests/scene_smoke_test.gd
       - android-godot/tests/engine_input_quick.gd
       - android-godot/tests/normal_match_flow_test.gd
+      - android-godot/tests/menu_ui_test.gd
       - android-godot/tests/m06_cpu_pitch_cases.json
       - android-godot/tests/batting_input_test.gd
       - android-godot/tests/milestones/**

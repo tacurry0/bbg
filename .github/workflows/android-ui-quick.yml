@@ -4,6 +4,9 @@ on:
     branches: [android-godot]
     paths:
       - android-godot/scenes/menu.gd
+      - android-godot/engine/imported_match_save.gd
+      - android-godot/engine/lineup_store.gd
+      - android-godot/engine/match_save.gd
       - android-godot/scenes/match.gd
       - android-godot/scenes/practice.gd
       - android-godot/ui/player_*.gd

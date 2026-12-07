@@ -34,6 +34,16 @@ func run() -> void:
 	old.match_id = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 	check(ImportedSave.save(old),"old slot one format")
 	var old_hash := FileAccess.get_sha256("user://"+ImportedSave.CURRENT)
+	var third := State.new(3,3)
+	check(third.configure_imported_preview(8,9),"third registered slot fixture")
+	third.match_id = "cccccccccccccccccccccccccccccccc"
+	check(ImportedSave.save(third,2),"third registered slot saved")
+	var third_path := "user://"+ImportedSave.slot_name(false,2)
+	var third_hash := FileAccess.get_sha256(third_path)
+	check(ImportedSave.load_current(false,2).match_id==third.match_id,"third slot restores separately")
+	check(ImportedSave.select_slot(false,2) and ImportedSave.selected_slot()==2,"third slot selection persists")
+	check(not ImportedSave.select_slot(false,-1) and not ImportedSave.select_slot(false,3) and ImportedSave.selected_slot()==2,"invalid slot selections rejected without changing selection")
+	check(ImportedSave.select_slot(false,0),"restore first slot selection")
 	# Exercise the actual scoreboard for all imported IDs, not only the match pair.
 	var board := Board.new()
 	root.add_child(board)
@@ -229,6 +239,8 @@ func run() -> void:
 	check(scene.commit_session_state() and ImportedSave.entries().size()==1,"archive idempotence")
 	check(Save.load_match().snapshot()==before,"legacy unchanged after preview result")
 	check(FileAccess.get_sha256("user://"+ImportedSave.CURRENT)==old_hash,"old imported slot byte-identical through final result")
+	check(FileAccess.get_sha256(third_path)==third_hash and ImportedSave.load_current(false,2).match_id==third.match_id,"third registered slot byte-identical through second-slot match and resume")
+	print("REGISTERED_SETUP_SLOT_ISOLATION "+JSON.stringify({"first_unchanged":true,"third_unchanged":true,"played_slot":2}))
 	scene.exit_to_menu()
 	await process_frame
 	await process_frame
