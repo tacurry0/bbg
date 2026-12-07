@@ -283,7 +283,7 @@ Webの円形球種パレット、塁そのものを送球タッチ面にする�
 
 公開条件: 同一節目SHAのEngine/UI/Roster/Visual core/Full APK/Release全6CI、通常3/9回・登録球団9回の完走、APK内部素材、package/versionName/versionCode、v2/v3署名、APK/ZIP内APK一致、4添付SHA256、タグ・Latestを検証。公開日時・URL・サイズ・SHA256・署名結果を台帳に記録する。実機操作感・9回実機・更新互換は未確認。通常対戦以外のモード追加/拡張は停止。
 
-### 第9ラウンド v0.34.0 対戦設定・HUD原典優先への方針変更（作業中）
+### 第9ラウンド v0.34.0 対戦設定・HUD原典優先への方針変更（正式公開済み・実機受入待ち）
 
 ユーザー実機報告: v0.33.0まで「いつまで経ってもぐっちゃぐちゃな設定画面とゲームのクオリティ」。設定画面はアプリ設定ではなく対戦を押した直後〜試合開始。従来の項目追加ではなく Web v323 (496de56e013247e0a0bbe33febdc9d37eab91d0f) の画面構成と動作を正解とする。
 
@@ -321,7 +321,29 @@ affc448 を正式ブランチへ反映。UI quick #142・Roster #102 は起動�
 
 登録球団: REGISTERED_SETUP_SLOT_ISOLATION first_unchanged=true played_slot=2 third_unchanged=true、REGISTERED_SETUP_HOME_FLOW innings=9 slot=3 user_side=1 pitches=1 resumed=true other_slots_unchanged=true。REGISTERED_NINE_HOME_FLOW finished=true、innings=9、halves=18、pitches=161、attack_pitches=90、defense_pitches=71、contacts=9、breaks=17、scores=[1,0]、resumed=true、other_slots_unchanged=true、archive_count=2。REGISTERED_NINE_ARCHIVE before=1 after=2 matching=1 restored_final=true。REGISTERED_FX_LIFETIME PASS。初回 affc448 の Engine #172 skipped / UI #142 cancelled は合格に含めない。
 
-公開ゲート: 同一節目SHAでEngine/UI/Roster/Core visual/Full APK/Release全6CI、通常4条件と登録球団9回、署名v2/v3・内部素材・package/versionName/versionCode、APK/ZIP内APKのSHA256一致、4添付チェックサム、タグとLatestを検証する。自動公開後の台帳記録も実測で確認。現時点では節目未検証・v0.34.0未公開。実機受入・表示寸法/描画完全一致・更新互換性は未確認。通常対戦以外は凍結。
+公開ゲート: 同一節目SHAでEngine/UI/Roster/Core visual/Full APK/Release全6CI、通常4条件と登録球団9回、署名v2/v3・内部素材・package/versionName/versionCode、APK/ZIP内APKのSHA256一致、4添付チェックサム、タグとLatestを検証する。自動公開後の台帳記録も実測で確認。節目実行前の状態は未検証・未公開。最終結果は以下の節目公開結果を参照。実機受入・表示寸法/描画完全一致・更新互換性は未確認。通常対戦以外は凍結。
+
+### 第9ラウンド v0.34.0 節目公開結果（2026-12-07）
+
+公開元 a13a65628313854ea59c3ecaf0d5763326528606、タグ android-v0.34.0 は同SHAを指す。versionName 0.34.0 / versionCode 112、package com.nightball.android.dev。全6CIを同一SHAで成功確認。
+
+| CI | 最終結果 |
+|---|---|
+| [Engine quick #174](https://github.com/tacurry0/bbg/actions/runs/47839483492) | SUCCESS |
+| [UI quick #144](https://github.com/tacurry0/bbg/actions/runs/47839483377) | SUCCESS |
+| [Roster inventory quick #104](https://github.com/tacurry0/bbg/actions/runs/47839483656) | SUCCESS |
+| [Visual parity Core #62](https://github.com/tacurry0/bbg/actions/runs/47839483248) | SUCCESS |
+| [Full regression / Android APK #68](https://github.com/tacurry0/bbg/actions/runs/47839483519) | SUCCESS（素材生成5ジョブ、全回帰・完走・実GL・APK内部検証・書き出し） |
+| [GitHub Releases #27](https://github.com/tacurry0/bbg/actions/runs/47839483222) | SUCCESS（署名再検証・4添付SHA256・Latest・台帳更新） |
+
+節目EngineとFullで通常3回先攻55球、3回後攻56球、9回先攻167球、9回後攻165球、全4条件 finished/resumed/other_slot_unchanged=true。節目Rosterで登録球団9回後攻161球・18半回、finished/resumed/other_slots_unchanged=true、履歴復元と一意性確認。節目UIで左右×3画面比、操作・テンポ・実GLキャプチャ合格。Core比較は実GLペア生成成功（画素完全一致や実機評価を意味しない）。
+
+正式公開: 2026-12-07 23:24:41 JST（14:24:41 UTC）。[Release](https://github.com/tacurry0/bbg/releases/tag/android-v0.34.0) / [Latest](https://github.com/tacurry0/bbg/releases/latest) / [APK単体](https://github.com/tacurry0/bbg/releases/download/android-v0.34.0/NIGHTBALL-2.0-dev.apk) 178,047,658 bytes / [ZIP](https://github.com/tacurry0/bbg/releases/download/android-v0.34.0/NIGHTBALL-android-v0.34.0.zip) 178,047,818 bytes。APKおよびZIPの各SHA256ファイルを添付済み。APK署名v2/v3ともtrue（ビルド・公開の両方で確認）。APK内部素材検証 PASS: 追加8球団・362所属・13モデル・8球場・4ロゴ・16デカール。単体APKとZIP内APKのSHA256一致、全4添付のdigest一致を公開ログで確認。自動台帳更新94c0d15を確認済み。
+
+APK SHA256: `f28efe6e85204681290c2d436ebea84af52618b787c5b794ba32f02e182df34c`  
+ZIP SHA256: `17cac868b144b6596e4c326785f58c235aad91d8c121d6c99fbc790c59c862c7`
+
+第9ラウンドの自動回帰・節目公開は完了。実機での通常対戦の操作感・Web版との見た目の完全一致・既存インストールへの上書き更新は未確認。通常対戦以外の機能拡張凍結と既存セーブ保護方針は維持。
 
 ### 停止・保護範囲
 - 6-05の試合接続・球場プレビュー・Web共有互換、6-06以降のエディット・編成・追加モードは凍結。通常対戦に必要な修正のみ行う。ユーザーが明示的に再開を指示するまで先へ進まない。
