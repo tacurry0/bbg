@@ -8,6 +8,7 @@ var failed := false
 var normal_hud_cases := 0
 var normal_hud_hands := 0
 var normal_tempo_complete := false
+var normal_runner_gesture_complete := false
 func _initialize() -> void:
 	call_deferred("run")
 func check(ok: bool, message: String) -> void:
@@ -51,8 +52,9 @@ func run() -> void:
 	panel.free()
 	await check_normal_hud()
 	await check_normal_tempo()
-	check(normal_hud_cases==6 and normal_hud_hands==2 and normal_tempo_complete,"every normal-match fixture must run to completion")
-	print("NORMAL_MATCH_UI_COVERAGE "+JSON.stringify({"screen_hand_cases":normal_hud_cases,"completed_hands":normal_hud_hands,"tempo_completed":normal_tempo_complete}))
+	await check_runner_gesture()
+	check(normal_hud_cases==6 and normal_hud_hands==2 and normal_tempo_complete and normal_runner_gesture_complete,"every normal-match fixture must run to completion")
+	print("NORMAL_MATCH_UI_COVERAGE "+JSON.stringify({"screen_hand_cases":normal_hud_cases,"completed_hands":normal_hud_hands,"tempo_completed":normal_tempo_complete,"runner_gesture_completed":normal_runner_gesture_complete}))
 	print("NIGHTBALL match UI: ","FAIL" if failed else "PASS")
 	quit(1 if failed else 0)
 
@@ -87,6 +89,10 @@ func check_normal_hud() -> void:
 			await settle()
 			check(not game.pitch_grid.visible and not game.atbat_chart.visible and game.batter_card.visible,"batting keeps central view clear")
 			check(game.hud_role.text=="攻撃" and game.count_strip.user_side==0 and game.run_mode_button.visible,"attack header and reachable running mode")
+			check(game.tempo_button.visible and game.tempo_button.get_parent()==game.hud_root and not game.bottom_panel.visible,"speed reachable without optional aim pad")
+			game.result_wait_left = 0.2
+			check(not game.field_aim_allowed(),"batting result cannot start a new field gesture")
+			game.result_wait_left = 0.0
 			var bat_target := Vector2(-0.08,1.03)
 			var bat_point: Vector2 = game.camera.unproject_position(PlateView.point(bat_target))
 			check(game.field_press(31,bat_point,true),"batting touch uses same direct zone")
@@ -103,6 +109,9 @@ func check_normal_hud() -> void:
 			var aim_point: Vector2 = game.camera.unproject_position(PlateView.point(Vector2(0.0,0.94)))
 			check(game.field_contains(aim_point),"center plate not blocked by HUD "+str(dimensions)+" left="+str(left))
 			check(game.pitch_hint.visible and game.pitch_hint.text.contains("狙って投げる"),"manual pitch hint respects saved release setting")
+			var nominal: Dictionary = game.selected_pitch_preview()
+			check(float(nominal.get("kmh",0.0))>0.0 and game.speed_value.text.contains("km/h"),"nominal selected pitch speed is available")
+			check(game.pitch_break_label({"bx":0.55,"by":0.25})=="右下変化2" and game.pitch_break_label({"bx":-0.55,"by":0.25})=="左下変化2","mirrored v323 break direction and level")
 			check(game.field_press(21,aim_point,true),"direct zone touch starts aim")
 			check(game.pitch_touch_direct and game.aim.distance_to(Controls.AIM_CENTER)<0.0001,"direct zone touch ignores thumb offset")
 			var desired := Vector2(0.15,1.10)
@@ -245,6 +254,10 @@ func check_normal_tempo() -> void:
 	game.refresh()
 	game.idle_clock = 0.0
 	var snapshot: Dictionary = game.state.snapshot()
+	game.hud_detail_button.button_pressed = true
+	game.tick_auto_start(2.0)
+	check(not game.pending and game.idle_clock==0.0 and game.state.snapshot()==snapshot,"expanded tactics hold auto pitch")
+	game.hud_detail_button.button_pressed = false
 	game.tick_auto_start(1.19)
 	check(not game.pending and game.state.snapshot()==snapshot,"shorter auto interval retains committed state until ready")
 	game.tick_auto_start(0.02)
@@ -255,6 +268,53 @@ func check_normal_tempo() -> void:
 	var point: Vector2 = game.camera.unproject_position(PlateView.point(Controls.AIM_CENTER))
 	check(game.field_press(91,point,true) and game.pitch_touch_direct,"live batting uses the projected direct zone")
 	check(game.field_release(91,point,true) and game.did_swing and not game.field_release(91,point,true),"live batting release swings once; stale release ignored")
+	check(not game.field_aim_allowed() and not game.field_press(92,point,true),"committed swing cannot acquire another gesture")
 	game.free()
 	await settle()
 	normal_tempo_complete = true
+
+# Real runner-map pointer events; a moving runner crosses a bag while held.
+func check_runner_gesture() -> void:
+	var map = preload("res://ui/runner_map.gd").new()
+	map.normal_compact = true
+	root.add_child(map)
+	map.size = Vector2(200,200)
+	map.set_interactive(true)
+	var progress: Array[float] = [1.8]
+	var slots: Array[int] = [1]
+	var commands: Array = []
+	map.runner_command.connect(func(slot: int,bag: int): commands.append([slot,bag]))
+	map.update_positions(progress,slots)
+	var down := InputEventScreenTouch.new()
+	down.index = 13
+	down.pressed = true
+	down.position = map.point(1.8)
+	map._gui_input(down)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 13
+	drag.position = down.position+Vector2(-60,60)
+	map._gui_input(drag)
+	check(map.drag_moved and map.pointer==13,"drag guide follows owned pointer")
+	progress[0] = 2.1
+	map.update_positions(progress,slots)
+	var up := InputEventScreenTouch.new()
+	up.index = 13
+	up.pressed = false
+	up.position = drag.position
+	map._gui_input(up)
+	check(commands==[[1,3]] and map.pointer==-1,"swipe destination uses current runner position after crossing base")
+	# A drag that returns to its origin is not a tap/selection.
+	down.position = map.point(2.1)
+	map._gui_input(down)
+	drag.position = down.position+Vector2(45,45)
+	map._gui_input(drag)
+	up.position = down.position
+	map._gui_input(up)
+	check(map.selected_slots.is_empty() and commands.size()==1,"drag back to origin does not toggle runner")
+	map._gui_input(down)
+	up.canceled = true
+	map._gui_input(up)
+	check(map.pointer==-1 and map.selected_slots.is_empty() and commands.size()==1,"canceled swipe never issues a command")
+	map.free()
+	await settle()
+	normal_runner_gesture_complete = true

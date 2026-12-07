@@ -26,6 +26,7 @@ var setup_details: PanelContainer
 var setup_details_button: Button
 var setup_save_caption: Label
 var setup_match_summary: Label
+var setup_lineup_button: Button
 var setup_control_summary: Label
 var setup_resume_button: Button
 var setup_start_button: Button
@@ -531,10 +532,10 @@ func build_setup() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		team_buttons.append(b)
 		team_row.add_child(b)
-	var lineup_button := MenuUI.button("スタメン・先発投手を確認  ›",open_roster,22,true)
-	lineup_button.name = "SetupLineup"
-	lineup_button.custom_minimum_size.y = 60
-	body.add_child(lineup_button)
+	setup_lineup_button = MenuUI.button("オーダー・先発を確認  ›",open_roster,20,true)
+	setup_lineup_button.name = "SetupLineup"
+	setup_lineup_button.custom_minimum_size.y = 60
+	body.add_child(setup_lineup_button)
 
 	var basic_panel := PanelContainer.new()
 	basic_panel.name = "SetupBasic"
@@ -669,8 +670,17 @@ func refresh_setup_save_caption() -> void:
 func refresh_setup_overview() -> void:
 	if not is_instance_valid(setup_match_summary) or not is_instance_valid(gameplay_difficulty):
 		return
-	setup_match_summary.text = "%d回 / %s / CPU：%s" % [length.get_selected_id(),"先攻" if batting_side_option.get_selected_id()==0 else "後攻",difficulty.get_item_text(difficulty.selected)]
+	setup_match_summary.text = "%d回 / %s / CPU：%s / 操作：%s" % [length.get_selected_id(),"先攻" if batting_side_option.get_selected_id()==0 else "後攻",difficulty.get_item_text(difficulty.selected),gameplay_difficulty.get_item_text(gameplay_difficulty.selected)]
 	setup_match_summary.tooltip_text = "チームをタップして変更。CPUの強さと投打の難しさは別々に設定できます。"
+	if is_instance_valid(setup_lineup_button):
+		sync_roster_draft()
+		var starters: Array[String] = []
+		for side in range(2):
+			var staff: Array = draft_pitching[side]
+			var profile := Rosters.player(draft_clubs[side],int(staff[0]),true) if not staff.is_empty() else {}
+			starters.append(str(profile.get("name","未選択")))
+		setup_lineup_button.text = "オーダー・先発  ›\n自：%s / 相：%s" % starters
+		setup_lineup_button.tooltip_text = "自チーム先発：%s / 相手先発：%s。タップして打順・投手を確認。" % starters
 	if is_instance_valid(setup_control_summary):
 		var c := ControlSettings.read()
 		setup_control_summary.text = "投球：%s / 打撃時のCPU投球：%s\n打球後：%d倍 / 自動守備：%d倍" % ["タッチを離す" if bool(c["release_action"]) else "ボタン操作","自動" if bool(c["auto_pitch"]) else "手動開始",int(c["field_speed"]),int(c["defense_speed"])]

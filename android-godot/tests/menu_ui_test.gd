@@ -66,7 +66,10 @@ func run() -> void:
 		menu.batting_side_option.select(1)
 		menu.batting_side_option.item_selected.emit(1)
 		check(menu.team_buttons[0].tooltip_text.contains("自チーム・後攻") and menu.team_buttons[1].tooltip_text.contains("CPU・先攻"),"matchup reflects user batting second")
-		check(menu.setup_match_summary.text.contains("後攻") and menu.setup_match_summary.text.contains("CPU："),"overview reflects actual setup without editing save")
+		check(menu.setup_match_summary.text.contains("後攻") and menu.setup_match_summary.text.contains("CPU：") and menu.setup_match_summary.text.contains("操作："),"overview reflects actual setup without editing save")
+		for side in range(2):
+			var profile: Dictionary = menu.Rosters.player(menu.draft_clubs[side],int(menu.draft_pitching[side][0]),true)
+			check(menu.setup_lineup_button.text.contains(str(profile["name"])),"selected starter visible on setup")
 		menu.batting_side_option.select(old_side)
 		menu.batting_side_option.item_selected.emit(old_side)
 		var old_teams := [menu.away_club.selected,menu.home_club.selected]

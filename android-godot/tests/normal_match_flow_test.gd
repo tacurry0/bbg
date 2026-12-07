@@ -144,7 +144,7 @@ func run() -> void:
 				break
 			game._physics_process(Sim.DT)
 		if game.half_wait:
-			check(game.break_panel.visible and not game.break_action.disabled,"half transition action reachable")
+			check(game.break_panel.visible and not game.break_action.disabled and game.break_title.text.contains("終了"),"half transition identifies completed inning and remains reachable")
 			game.break_action.pressed.emit()
 			check(not game.half_wait and not game.pending and not game.pitch_pending,"half transition does not throw a pitch")
 			breaks += 1

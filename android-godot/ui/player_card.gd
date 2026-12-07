@@ -48,7 +48,15 @@ func _draw() -> void:
 		draw_style_box(Style.box(Color("#0d2038e8"),Color("#86acc8"),10,0),Rect2(0,0,334,60))
 		text_in("投手" if is_pitcher else order+"番",Rect2(6,2,68,30),21,Style.LIGHT)
 		text_in("#"+str(profile.get("no","—")),Rect2(6,31,68,26),17,Style.LIGHT)
-		text_in(str(profile.get("name","")),Rect2(77,4,225,52),27)
+		if is_pitcher:
+			text_in(str(profile.get("name","")),Rect2(77,1,225,37),25)
+			# Same fatigue already displayed in the details; keep the live card useful.
+			var bar := Rect2(83,43,205,9)
+			draw_rect(bar,Color("#071423"))
+			var fresh := clampf(stamina,0.0,1.0)
+			draw_rect(Rect2(bar.position,Vector2(bar.size.x*fresh,bar.size.y)),Color("#f5bc66") if fresh<0.38 else Color("#8be1ae"))
+		else:
+			text_in(str(profile.get("name","")),Rect2(77,4,225,52),27)
 		text_in("›",Rect2(303,4,25,52),24,Style.LIGHT)
 		draw_set_transform(Vector2.ZERO)
 		return
