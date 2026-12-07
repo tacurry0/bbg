@@ -129,7 +129,7 @@ func check_normal_hud() -> void:
 			var deck: Rect2 = game.pitch_grid.get_global_rect()
 			check(not deck.intersects(score_rect) and not deck.intersects(pitcher_rect) and not deck.intersects(batter_rect) and not deck.intersects(result_rect),"pitch deck clear of broadcast corners")
 			if not game.normal_palette_hits_zone(game.normal_palette_area(game.pitch_grid.compact_dimensions(),true)):
-				check(game.pitch_grid.position.is_equal_approx(Vector2(16,338)),"unobstructed pitch deck follows Web upper-left")
+				check(game.pitch_grid.position.is_equal_approx(Vector2(16,356)),"unobstructed pitch deck follows Web upper-left")
 			var aim_point: Vector2 = game.camera.unproject_position(PlateView.point(Vector2(0.0,0.94)))
 			check(game.field_contains(aim_point),"center plate not blocked by HUD "+str(dimensions)+" left="+str(left))
 			check(game.pitch_hint.visible and game.pitch_hint.text.contains("狙って投げる"),"manual pitch hint respects saved release setting")
@@ -179,6 +179,7 @@ func check_normal_hud() -> void:
 			check(game.aim.distance_to(Controls.AIM_CENTER)<0.0001,"mouse input never receives mobile thumb correction")
 			check(game.field_release(-2,aim_point,false,true) and not game.pending,"mouse cancellation cannot pitch")
 			check(view.encloses(game.count_strip.get_global_rect()) and view.encloses(game.swing_button.get_global_rect()),"score and primary action on screen")
+			check(not game.swing_button.get_global_rect().intersects(result_rect) and not game.swing_button.get_global_rect().intersects(batter_rect),"manual pitch action clears both lower cards on all screen ratios and hands")
 			var visible_count := 0
 			for key in game.pitch_keys:
 				if key.is_visible_in_tree():

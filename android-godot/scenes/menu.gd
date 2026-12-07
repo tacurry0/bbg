@@ -569,9 +569,10 @@ func setup_segmented(parent: Container,title: String,choice: OptionButton,column
 		var button := MenuUI.button(caption_text,choose_setup_segment.bind(choice,i),18,true)
 		button.tooltip_text = choice.get_item_text(i)
 		button.custom_minimum_size = Vector2(0,66)
-		if choice.name=="SetupInnings":
-			button.custom_minimum_size.y = 72
-			button.add_theme_font_size_override("font_size",22)
+		if choice.name in ["SetupInnings","SetupBattingSide","SetupCPU"]:
+			button.custom_minimum_size.y = 82 if choice.name!="SetupCPU" else 78
+			button.add_theme_font_size_override("font_size",24 if choice.name!="SetupCPU" else 20)
+			button.add_theme_font_override("font",Broadcast.font())
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_stylebox_override("normal",VisualTheme.style(Color("#dfeaf3"),Color("#c9dbe8"),9,2))
 		grid.add_child(button)
@@ -612,10 +613,10 @@ func build_setup() -> void:
 	setup_page.name = "MatchPreflight"
 	setup_page.use_match_preflight("対戦")
 	var body: VBoxContainer = setup_page.body
-	body.add_theme_constant_override("separation",20)
+	body.add_theme_constant_override("separation",24)
 	var margins := body.get_parent() as MarginContainer
 	for side in ["left","right","top","bottom"]:
-		margins.add_theme_constant_override("margin_"+side,24)
+		margins.add_theme_constant_override("margin_"+side,28 if side=="left" or side=="right" else 24)
 	away_club = club_selector("YOU",1)
 	home_club = club_selector("CPU",0)
 	body.add_child(away_club)

@@ -120,14 +120,14 @@ func run() -> void:
 # not use nominal offsets as a substitute for actual post-layout bounds.
 func normal_layout(game) -> Dictionary:
 	var boxes: Dictionary = {}
-	var nodes: Dictionary = {"score":game.count_strip,"pitcher":game.pitcher_card,"batter":game.batter_card,"deck":game.pitch_grid,"hint":game.pitch_hint,"status":game.status,"feedback":game.feedback,"tempo":game.tempo_button,"auto_defense":game.auto_defense_button,"topbar":game.top_panel,"pitch_info":game.pitch_caption.get_parent().get_parent(),"chart":game.atbat_chart}
+	var nodes: Dictionary = {"score":game.count_strip,"pitcher":game.pitcher_card,"batter":game.batter_card,"deck":game.pitch_grid,"hint":game.pitch_hint,"status":game.status,"feedback":game.feedback,"tempo":game.tempo_button,"auto_defense":game.auto_defense_button,"topbar":game.top_panel,"pitch_info":game.pitch_caption.get_parent().get_parent(),"chart":game.atbat_chart,"primary_action":game.swing_button,"next_pitch":game.pitch_button,"bat_style":game.batting_actions,"run_mode":game.run_mode_button}
 	for i in range(game.normal_shift_buttons.size()):
 		nodes["shift_"+str(i)] = game.normal_shift_buttons[i]
 	for key in nodes:
 		var node: Control = nodes[key]
 		var rect := node.get_global_rect()
 		boxes[key] = {"visible":node.is_visible_in_tree(),"x":rect.position.x,"y":rect.position.y,"w":rect.size.x,"h":rect.size.y}
-	var relevant: Array[String] = ["score","pitcher","batter","deck","hint","status","feedback","tempo","auto_defense","topbar","pitch_info","chart","shift_0","shift_1","shift_2"]
+	var relevant: Array[String] = ["score","pitcher","batter","deck","hint","status","feedback","tempo","auto_defense","topbar","pitch_info","chart","shift_0","shift_1","shift_2","primary_action","next_pitch","bat_style","run_mode"]
 	for i in range(relevant.size()):
 		var first: Control = nodes[relevant[i]]
 		if not first.is_visible_in_tree():
@@ -187,6 +187,17 @@ func capture_normal_match() -> void:
 	game.attempt_swing(game.sim.pitch_target,false)
 	if game.active_play:
 		await capture("normal-match-contact")
+		var contact_layout := normal_layout(game)
+		var readout: Label = game.status
+		if not readout.visible or readout.get_line_count()!=2 or readout.get_visible_line_count()!=2 or not readout.text.contains("°"):
+			push_error("Contact readout must show both measured lines, not an ellipsis")
+			errors += 1
+		var contact_metadata := FileAccess.open(OUTPUT+"/contact-layout.json",FileAccess.WRITE)
+		if contact_metadata==null:
+			errors += 1
+		else:
+			contact_metadata.store_string(JSON.stringify({"layout":contact_layout,"readout":readout.text,"line_count":readout.get_line_count(),"visible_lines":readout.get_visible_line_count()}))
+			contact_metadata.close()
 		# Capture the real live ball while its command surface is shown.
 		game.field.manual_running = true
 		game.refresh_tactics()

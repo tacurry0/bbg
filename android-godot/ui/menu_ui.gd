@@ -247,6 +247,8 @@ static func team_card(b: Button,club: Array,subtitle: String,selected: bool,matc
 	var heading := line(subtitle.split("・")[0] if matchup else subtitle,22 if matchup else 21)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if matchup:
+		heading.add_theme_font_override("font",Broadcast.font())
 	heading.add_theme_color_override("font_color",Color("#d3edff") if matchup else Color("#146ca8"))
 	column.add_child(heading)
 	var badge := PanelContainer.new()
@@ -274,12 +276,20 @@ static func team_card(b: Button,club: Array,subtitle: String,selected: bool,matc
 		badge.add_child(mark)
 	var club_name := line(str(club[0]),28 if matchup else 25)
 	club_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if matchup:
+		club_name.add_theme_font_override("font",Broadcast.font())
+		club_name.autowrap_mode = TextServer.AUTOWRAP_OFF
+		club_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	club_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	club_name.add_theme_color_override("font_color",Color.WHITE if matchup else Color("#163d5a"))
 	column.add_child(club_name)
 	if matchup and subtitle.contains("・"):
 		var side := line(subtitle.split("・")[1],20)
 		side.name = "MatchupSide"
+		side.autowrap_mode = TextServer.AUTOWRAP_OFF
+		side.custom_minimum_size = Vector2(78,38)
+		side.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		side.add_theme_font_override("font",Broadcast.font())
 		side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		side.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		side.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

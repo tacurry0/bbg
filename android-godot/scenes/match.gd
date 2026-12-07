@@ -384,9 +384,12 @@ func hud_bounds(node: Control,anchor: Vector2,bounds: Rect2) -> void:
 func configure_normal_hud() -> void:
 	var bar := navigation.get_parent() as HBoxContainer
 	var brand := bar.get_child(0) as Control
-	brand.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	hud_role = hud_label("攻撃",22,BroadcastStyle.LIGHT)
-	hud_role.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Actual 720px capture had a wordmark only ~100px wide and six
+	# oversized controls. Reserve space for the brand without hiding actions.
+	brand.custom_minimum_size = Vector2(158,72)
+	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hud_role = hud_label("攻撃",18,BroadcastStyle.LIGHT)
+	hud_role.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bar.add_child(hud_role)
 	bar.move_child(hud_role,1)
 	hud_detail_button = small_button("詳細",68,21)
@@ -394,6 +397,12 @@ func configure_normal_hud() -> void:
 	hud_detail_button.custom_minimum_size.x = 90
 	hud_detail_button.toggle_mode = true
 	navigation.add_child(hud_detail_button)
+	for child in navigation.get_children():
+		var button := child as Button
+		if button!=null:
+			button.custom_minimum_size = Vector2(82 if button==hud_detail_button else 62,64)
+			button.add_theme_font_size_override("font_size",19)
+	top_panel.offset_bottom = 92
 	hud_detail_button.toggled.connect(func(_expanded: bool):
 		cancel_inputs()
 		idle_clock = 0.0
@@ -403,13 +412,13 @@ func configure_normal_hud() -> void:
 	count_strip.compact = false
 	count_strip.web_normal = true
 	count_strip.user_side = user_side
-	hud_bounds(count_strip,Vector2.ZERO,Rect2(16,98,260,200))
+	hud_bounds(count_strip,Vector2.ZERO,Rect2(16,106,268,206))
 	pitcher_card.compact = false
 	batter_card.compact = false
 	pitcher_card.web_normal = true
 	batter_card.web_normal = true
-	hud_bounds(pitcher_card,Vector2(1,0),Rect2(-408,98,392,132))
-	hud_bounds(batter_card,Vector2(0,1),Rect2(16,-151,392,132))
+	hud_bounds(pitcher_card,Vector2(1,0),Rect2(-404,106,388,132))
+	hud_bounds(batter_card,Vector2(0,1),Rect2(16,-167,388,132))
 	hud_bounds(status,Vector2(1,0),Rect2(-408,234,392,50))
 	hud_bounds(feedback,Vector2(1,0),Rect2(-408,286,392,40))
 	status.add_theme_font_size_override("font_size",20)
@@ -417,6 +426,8 @@ func configure_normal_hud() -> void:
 	for label in [status,feedback]:
 		label.add_theme_stylebox_override("normal",BroadcastStyle.box(Color("#0b1e34ed"),Color("#6386a4"),8,3))
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	feedback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hud_bounds(pitcher_meta,Vector2.ZERO,Rect2(16,310,258,45))
 	hud_bounds(auto_defense_button,Vector2(1,0),Rect2(-229,330,213,60))
@@ -442,6 +453,11 @@ func configure_normal_hud() -> void:
 	# infield. Put baserunning commands under the player's action thumb.
 	var action_anchor := Vector2(0 if left_handed else 1,1)
 	var action_x := 16.0 if left_handed else -246.0
+	# Keep the fallback action above the delivered-speed panel for either
+	# hand; leave a separate strip for the three batting style buttons.
+	var primary_x := 12.0 if left_handed else -198.0
+	hud_bounds(swing_button,action_anchor,Rect2(primary_x,-258,186,72))
+	hud_bounds(batting_actions,action_anchor,Rect2(primary_x,-451,186,178))
 	var map_anchor := Vector2(1 if left_handed else 0,1)
 	hud_bounds(runner_map,map_anchor,Rect2(-216 if left_handed else 16,-212,200,200))
 	runner_map.normal_compact = true
@@ -479,7 +495,7 @@ func configure_normal_hud() -> void:
 # A compact alternative is used only when camera projection demands it.
 func normal_palette_area(dimensions: Vector2,upper: bool) -> Rect2:
 	if upper:
-		return Rect2(Vector2(16,338),dimensions)
+		return Rect2(Vector2(16,356),dimensions)
 	var x := hud_root.size.x-dimensions.x-16.0 if left_handed else 16.0
 	var floor_y := hud_root.size.y-468.0 if pad_open else hud_root.size.y-240.0
 	return Rect2(Vector2(x,floor_y-dimensions.y),dimensions)
@@ -509,7 +525,7 @@ func apply_normal_hud() -> void:
 	atbat_chart.visible = summary and (details or not atbat_chart.rows.is_empty())
 	if atbat_chart.visible:
 		var chart_anchor := Vector2.ZERO if batting() else Vector2(1,0)
-		var chart_bounds := Rect2(16,365 if details else 310,156,164) if batting() else Rect2(-172,518,156,164)
+		var chart_bounds := Rect2(16,365 if details else 322,156,164) if batting() else Rect2(-172,518 if details else 680,156,164)
 		if atbat_chart.anchor_left!=chart_anchor.x or atbat_chart.offset_top!=chart_bounds.position.y:
 			hud_bounds(atbat_chart,chart_anchor,chart_bounds)
 	relief_button.visible = details and not batting()
@@ -542,11 +558,17 @@ func apply_normal_hud() -> void:
 	var show_call := usable and (active_play or result_wait_left>0.0 or sim.phase=="miss" or (batting() and quiet and bool(control_options.get("auto_pitch",true))))
 	status.visible = show_call or save_failed
 	feedback.visible = status.visible
-	var status_top := 98.0 if active_play else 240.0
-	var status_width := 392.0 if active_play else 232.0
-	if status.offset_top!=status_top or status.size.x!=status_width:
-		hud_bounds(status,Vector2(1,0),Rect2(-status_width-16.0,status_top,status_width,48))
-		hud_bounds(feedback,Vector2(1,0),Rect2(-status_width-16.0,status_top+50.0,status_width,40))
+	# Actual contact PNG showed an ellipsis hiding the second measurement
+	# line. Use a dedicated two-line rectangle, then a separate feedback row.
+	var status_top := 106.0 if active_play else 246.0
+	var status_width := 388.0 if active_play else 232.0
+	var status_height := 76.0 if active_play else 44.0
+	var feedback_height := 44.0 if active_play else 68.0
+	status.autowrap_mode = TextServer.AUTOWRAP_OFF if active_play else TextServer.AUTOWRAP_WORD_SMART
+	status.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if active_play else TextServer.OVERRUN_TRIM_ELLIPSIS
+	if status.offset_top!=status_top or status.size.x!=status_width or status.offset_bottom!=status_top+status_height:
+		hud_bounds(status,Vector2(1,0),Rect2(-status_width-16.0,status_top,status_width,status_height))
+		hud_bounds(feedback,Vector2(1,0),Rect2(-status_width-16.0,status_top+status_height+6.0,status_width,feedback_height))
 	bottom_panel.visible = pad_open and summary and field_aim_allowed()
 	pad_toggle.disabled = not usable or active_play or not loose_recovery_event.is_empty()
 	tempo_button.visible = usable and not details and (quiet or active_play or auto_defense)

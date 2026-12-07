@@ -88,7 +88,8 @@ func run() -> void:
 		check(menu.setup_choice_buttons[menu.length][0].text=="1回" and menu.setup_choice_buttons[menu.length][8].text=="9回","Web inning labels retain inning unit")
 		var inning_grid := menu.setup_choice_buttons[menu.length][0].get_parent() as GridContainer
 		check(inning_grid.columns==3 and menu.setup_choice_buttons[menu.length][3].get_global_rect().position.y>menu.setup_choice_buttons[menu.length][0].get_global_rect().position.y,"actual Web capture uses 3 by 3 inning choices")
-		check(menu.team_buttons[0].find_child("MatchupSide",true,false)!=null,"team side badge separated from heading")
+		var side_badge := menu.team_buttons[0].find_child("MatchupSide",true,false) as Label
+		check(side_badge!=null and side_badge.autowrap_mode==TextServer.AUTOWRAP_OFF and side_badge.get_line_count()==1 and side_badge.get_visible_line_count()==1,"team side badge rendered in one horizontal line")
 		for i in range(9):
 			var hitter: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_batting[0][i]))
 			check(menu.setup_order_cells[i].text.contains(str(hitter["name"])) and menu.setup_order_cells[i].text.begins_with(str(i+1)),"actual draft position in main preview")
