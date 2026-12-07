@@ -593,13 +593,13 @@ func set_crowd_colors(home: Color,away: Color) -> void:
 		crowd_visual.set_team_colors(home,away)
 
 func make_web_venue(index: int,quality: int) -> bool:
-	var packed := load(Catalog.path(index)) as PackedScene
+	var packed := load(Catalog.path(index,quality)) as PackedScene
 	if packed==null:
 		return false
 	venue_model = packed.instantiate() as Node3D
 	if venue_model==null:
 		return false
-	venue_model.name = "WebV323Venue"
+	venue_model.name = "HandcraftedVenue" if Catalog.is_handcrafted(index) else "WebV323Venue"
 	add_child(venue_model)
 	var bounds := AABB()
 	var found_vision := false
@@ -642,7 +642,7 @@ func make_web_venue(index: int,quality: int) -> bool:
 	var seats: Array = park_data.get("seats",[])
 	if not seats.is_empty():
 		crowd_visual.make_from_seats(seats,quality)
-	else:
+	elif not Catalog.is_handcrafted(index):
 		crowd_visual.make(quality)
 	crowd_count = crowd_visual.count
 	return true
