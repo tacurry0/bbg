@@ -169,6 +169,20 @@ Web v323 回帰: 26球/6打球接触、同一0-0、差分球0、球最大座標�
 
 03fca88 再検証: Engine #162 成功（先攻55・後攻56、3回完走・保存再開・他枠保護）、Roster #90 成功（REGISTERED_SETUP_SLOT の group=1, selector=1, stored=1, resume=false、登録球団の実試合開始・設定反映・保存再開・完了・旧枠保護）。UIは変更パス対象外だったため、保存/打順関連変更をUI quickの起動対象に追加し、メニューUIテスト変更をEngine quick対象に追加。3枠の実選択・永続化・旧通常枠の分離、第三枠の独立保存・保護、範囲外指定拒否を追加検証する。全3軽量CIを同一候補で再確認する。
 
+### 第5ラウンド v0.30.0 軽量回帰最終結果・節目公開ゲート
+
+対象: 6e0557060acab2bbde314d2a19e8d7d7926212eb、versionName 0.30.0 / versionCode 108。軽量CI 3/3成功。前回の構文エラーおよび登録球団セーブ2のJSON型判定不具合は修正済み。ゲーム本体はこの合格済みコードを維持する。
+
+| CI | 結果 |
+|---|---|
+| [Engine quick #163](https://github.com/tacurry0/bbg/actions/runs/47769850712) | SUCCESS、job 146463448653。先攻・後攻3回完走、保存再開・他枠保護、Web比較・物理・動的カメラ・入力回帰合格。 |
+| [UI quick #132](https://github.com/tacurry0/bbg/actions/runs/47769850827) | SUCCESS、job 146463448707。通常/登録球団共通設定・全3枠選択と永続化、左右×3画面比、走者・テンポ、GL実画面 capture、Web比較合格。 |
+| [Roster inventory quick #91](https://github.com/tacurry0/bbg/actions/runs/47769850720) | SUCCESS、job 146463448238。34登録球団・1725所属/既存180選手、追加8球団、設定反映・実登録球団シーン開始/セーブ2保存再開/完了、セーブ1/3のSHA256不変・従来保存保護合格。 |
+
+独立完走ログ: 先攻55球（攻撃30・守備25）、後攻56球（攻撃30・守備26）、両方 finished=true、innings=3、halves=6、human_contacts=3、breaks=4、scores=[0,0]、resumed=true、other_slot_unchanged=true。NIGHTBALL normal match flow: PASS。JSON計測値最大差は先攻2.5579538487363607e-13、後攻4.831690603168681e-13（既存許容内）。登録球団ログ REGISTERED_SETUP_SLOT: group=1, selector=1, stored=1, resume=false、REGISTERED_SETUP_SLOT_ISOLATION: first_unchanged=true, third_unchanged=true, played_slot=2、NIGHTBALL imported session: PASS。
+
+公開指示に従い節目マーカー・台帳のみ更新し、同一節目コミットの全6 CI（Engine/UI/Roster/Visual core/Full APK/Release）を実行する。既存の公開ゲートにより独立/フルセット完走、内部素材、package/versionName/versionCode、署名v2/v3、APKとZIP内APKのSHA256同一性、4添付digest、タグ・Latestを検証する。正式公開後にUTC/JST時刻、タグ、APK/ZIP SHA256、署名検証結果を台帳へ記録する。実機評価・9回通し・更新互換性は未確認。通常対戦以外、文字化け・バナー重なり・v0.19.0遡及公開は対象外。
+
 ### 停止・保護範囲
 - 6-05の試合接続・球場プレビュー・Web共有互換、6-06以降のエディット・編成・追加モードは凍結。通常対戦に必要な修正のみ行う。ユーザーが明示的に再開を指示するまで先へ進まない。
 - Web基準は v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f。公開Android基準 v0.24.1 / 22df56a、開発基準 8eee934。既存48球団ID・保存形式・実測/推定データの区分を維持。mainは変更しない。
