@@ -355,8 +355,8 @@ Q-01〜06の差分はユーザー報告とWebソース/動画を突き合わせ�
 
 <!-- android-release-details:android-v0.33.0:start -->
 - v0.33.0 正式公開: [android-v0.33.0](https://github.com/tacurry0/bbg/releases/tag/android-v0.33.0) / 2026-12-07T12:37:20Z（2026-12-07 21:37:20 JST） / versionCode 111 / 公開元 `90c9795030e48aa6e012f3bb65ad2975d5efa9e4`
-  - [APK](https://github.com/tacurry0/bbg/releases/download/android-v0.33.0/NIGHTBALL-2.0-dev.apk) SHA256: `50c9bdb05875a47eaeba72997f016a4914d51658f97d32f619356f416152a7cc`
-  - [ZIP](https://github.com/tacurry0/bbg/releases/download/android-v0.33.0/NIGHTBALL-android-v0.33.0.zip) SHA256: `fae94557c1c6b2416cb32bddd0835cbb4e2c8272d9e5371223c9b57852c2b775` / APK署名 v2/v3 検証済み / ZIP内APKと単体APKの一致確認済み。
+  - [APK](https://github.com/tacurry0/bbg/releases/download/android-v0.33.0/NIGHTBALL-2.0-dev.apk) サイズ: 178,027,178 bytes（178.03 MB） / SHA256: `50c9bdb05875a47eaeba72997f016a4914d51658f97d32f619356f416152a7cc`
+  - [ZIP](https://github.com/tacurry0/bbg/releases/download/android-v0.33.0/NIGHTBALL-android-v0.33.0.zip) サイズ: 178,027,338 bytes（178.03 MB） / SHA256: `fae94557c1c6b2416cb32bddd0835cbb4e2c8272d9e5371223c9b57852c2b775` / APK署名 v2/v3 検証済み / ZIP内APKと単体APKの一致確認済み。
 <!-- android-release-details:android-v0.33.0:end -->
 
 <!-- android-release-details:android-v0.32.0:start -->
