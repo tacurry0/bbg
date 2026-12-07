@@ -381,7 +381,7 @@ func exercise_registered_home(menu: Menu,legacy_before: Dictionary) -> Menu:
 # Do not call finish_pitch or set finished directly.
 func complete_registered_nine(scene: Match,first_path: String,first_hash: String,second_path: String,second_hash: String,legacy_before: Dictionary) -> void:
 	var state := scene.state
-	var history_before := ImportedSave.entries().size()
+	var history_before := ImportedSave.entries()
 	var match_id := state.match_id
 	scene.control_options["auto_pitch"] = false
 	scene.control_options["release_action"] = false
@@ -454,7 +454,18 @@ func complete_registered_nine(scene: Match,first_path: String,first_hash: String
 		check(scene.break_panel.visible and not scene.pitch_button.visible and not scene.swing_button.visible,"registered nine final blocks further pitching")
 		check(scene.commit_session_state() and scene.commit_session_state(),"registered nine repeat final saves")
 		var rows := ImportedSave.entries()
-		check(rows.size()==history_before+1 and rows.any(func(row): return row["id"]==match_id and row["snapshot"]["pitches"]==state.pitches and row["snapshot"]["scores"]==state.scores),"registered nine archived once with final result")
+		var matches := 0
+		var restored_final := false
+		for row in rows:
+			if row["id"]!=match_id:
+				continue
+			matches += 1
+			# JSON numeric arrays contain floats. Restore via the production
+			# reader before comparing with the live typed integer arrays.
+			var archived := State.new()
+			restored_final = archived.restore(row["snapshot"]) and archived.finished and archived.match_id==match_id and archived.pitches==state.pitches and archived.scores==state.scores and archived.line_score==state.line_score and archived.pitch_log.size()==state.pitch_log.size() and archived.clubs==state.clubs and archived.batting_order==state.batting_order and archived.pitching_order==state.pitching_order and archived.user_side==state.user_side and archived.scheduled_innings==9
+		check(rows.size()==history_before.size()+1 and matches==1 and restored_final and history_before.all(func(row): return row in rows),"registered nine archived once with final result and existing records")
+		print("REGISTERED_NINE_ARCHIVE "+JSON.stringify({"before":history_before.size(),"after":rows.size(),"matching":matches,"restored_final":restored_final}))
 	var protected: bool = FileAccess.get_sha256(first_path)==first_hash and FileAccess.get_sha256(second_path)==second_hash and Save.load_match().snapshot()==legacy_before
 	check(protected,"registered nine protects other slots and legacy")
 	print("REGISTERED_NINE_HOME_FLOW "+JSON.stringify({"finished":state.finished,"innings":state.scheduled_innings,"halves":halves.size(),"pitches":state.pitches,"attack_pitches":attack_pitches,"defense_pitches":defense_pitches,"contacts":contacts,"breaks":breaks,"scores":state.scores,"resumed":true,"other_slots_unchanged":protected,"archive_count":ImportedSave.entries().size()}))
@@ -492,6 +503,8 @@ func exercise_derived(menu: Menu,base: Dictionary,legacy_before: Dictionary) -> 
 	var game := scene.state
 	check(game.clubs==[40,43] and scene.derived_session,"special match selected")
 	check(game.imported_identity!=base_identity and Clubs.session_identity()==base_identity,"base identity unchanged")
+	var base_history_before := ImportedSave.entries()
+	check(base_history_before.size()==2,"both completed registered matches visible before derived play")
 	check(is_instance_valid(scene.stadium.special_mesh),"special home mesh instantiated")
 	# Home-run effects must not leave an independent SceneTreeTimer referring
 	# to a deleted node after a replacement or match-to-menu transition.
@@ -555,7 +568,7 @@ func exercise_derived(menu: Menu,base: Dictionary,legacy_before: Dictionary) -> 
 	check(ImportedSave.entries(true).size()==1,"derived archive once")
 	check(not ImportedSave.totals(40,false,true).is_empty(),"derived batting totals")
 	check(scene.commit_session_state() and ImportedSave.entries(true).size()==1,"derived archive idempotent")
-	check(ImportedSave.entries().size()==1,"old archive remains separate")
+	check(ImportedSave.entries()==base_history_before,"both existing registered archives remain separate and unchanged")
 	check_protected(protected)
 	check(Save.load_match().snapshot()==legacy_before,"legacy snapshot unchanged")
 	scene.exit_to_menu()
