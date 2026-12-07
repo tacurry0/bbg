@@ -50,6 +50,12 @@ func run() -> void:
 			errors += 1
 	menu.open_match_setup()
 	await capture("match-setup")
+	menu.setup_details_button.button_pressed = true
+	await process_frame
+	menu.setup_page.scroll.scroll_vertical = 100000
+	await capture("match-setup-details")
+	menu.setup_details_button.button_pressed = false
+	menu.setup_page.scroll.scroll_vertical = 0
 	menu.open_team_picker(0)
 	await capture("team-selection")
 	menu.close_page()

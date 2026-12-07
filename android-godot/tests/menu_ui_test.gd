@@ -41,6 +41,8 @@ func run() -> void:
 	check(menu.directory_stat_value("pa",440.0)=="440","integer source count format")
 	check(menu.directory_stat_value("avg",0.3)=="0.300","batting average format")
 	check(menu.directory_stat_value("era",2.5)=="2.50","ERA format")
+	if menu.existing==null:
+		check(menu.length.get_selected_id()==3,"fresh normal match defaults to three innings")
 	check(menu.directory_stat_value("avg",null)=="不明","missing stat remains unknown")
 	for physical_size in [Vector2i(640,1136),Vector2i(780,1690),Vector2i(824,1800)]:
 		root.size = physical_size
@@ -56,6 +58,24 @@ func run() -> void:
 		menu.open_match_setup()
 		await settle()
 		check_footer(menu.setup_page,context+" setup")
+		check(not menu.setup_details.visible and not menu.save_slot.is_visible_in_tree(),"advanced settings collapsed on entry")
+		var scroll_rect := menu.setup_page.scroll.get_global_rect().grow(2)
+		for basic_control in [menu.team_buttons[0],menu.team_buttons[1],menu.length,menu.difficulty,menu.batting_side_option,menu.park_summary]:
+			check(basic_control.is_visible_in_tree() and scroll_rect.encloses(basic_control.get_global_rect()),"essential setup visible without scrolling "+str(basic_control.name)+" "+context)
+		var old_side := menu.batting_side_option.selected
+		menu.batting_side_option.select(1)
+		menu.batting_side_option.item_selected.emit(1)
+		check(menu.team_buttons[0].tooltip_text.contains("自チーム・後攻") and menu.team_buttons[1].tooltip_text.contains("CPU・先攻"),"matchup reflects user batting second")
+		menu.batting_side_option.select(old_side)
+		menu.batting_side_option.item_selected.emit(old_side)
+		var old_teams := [menu.away_club.selected,menu.home_club.selected]
+		menu.setup_details_button.button_pressed = true
+		await settle()
+		check(menu.setup_details.is_visible_in_tree() and menu.save_slot.is_visible_in_tree(),"advanced settings reachable")
+		check(menu.setup_save_caption.text.contains("セーブ%d" % (menu.MatchSave.exhibition_slot+1)),"save destination visible before start")
+		menu.setup_details_button.button_pressed = false
+		await settle()
+		check(not menu.setup_details.visible and [menu.away_club.selected,menu.home_club.selected]==old_teams,"collapse preserves draft")
 		var lighting := menu.setup_page.find_child("Setup_lighting",true,false) as OptionButton
 		menu.set_setup_graphics(1,"lighting",lighting)
 		check(int(Graphics.read()["lighting"])==1 and lighting.selected==1,"inline lighting saved")
