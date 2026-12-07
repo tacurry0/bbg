@@ -10,6 +10,8 @@ const Graphics = preload("res://visual/graphics_settings.gd")
 const Controls = preload("res://engine/control_settings.gd")
 var failed := false
 var game: Match
+var json_rounding_fields := 0
+var json_rounding_max := 0.0
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -18,6 +20,63 @@ func check(ok: bool,message: String) -> void:
 	if not ok:
 		failed = true
 		push_error(message)
+
+# Preserve exact counters, IDs, strings, array lengths, keys, and all
+# non-telemetry values. Only binary floating point pitch measurements may
+# differ by the tiny precision of the existing JSON encoder/decoder.
+# Diagnose the first mismatching path rather than a bare Dictionary ==.
+func same_snapshot(expected: Variant,actual: Variant,path: String = "") -> bool:
+	if expected is Dictionary:
+		if not actual is Dictionary or expected.size()!=actual.size():
+			print("NORMAL_MATCH_SAVE_DIFF structure ",path," expected keys=",expected.keys()," actual type=",typeof(actual)," actual=",JSON.stringify(actual))
+			return false
+		for key in expected:
+			if not actual.has(key):
+				print("NORMAL_MATCH_SAVE_DIFF missing key ",path,".",key)
+				return false
+			if not same_snapshot(expected[key],actual[key],path+"."+str(key)):
+				return false
+		return true
+	if expected is Array:
+		if not actual is Array or expected.size()!=actual.size():
+			print("NORMAL_MATCH_SAVE_DIFF array ",path," expected size=",expected.size()," actual=",JSON.stringify(actual))
+			return false
+		for i in range(expected.size()):
+			if not same_snapshot(expected[i],actual[i],path+"["+str(i)+"]"):
+				return false
+		return true
+	if expected==actual:
+		return true
+	if path.begins_with(".pitch_log[") and expected is float and actual is float and is_finite(expected) and is_finite(actual):
+		var delta := absf(expected-actual)
+		if delta<=1.0e-12*maxf(1.0,absf(expected)):
+			json_rounding_fields += 1
+			json_rounding_max = maxf(json_rounding_max,delta)
+			return true
+	print("NORMAL_MATCH_SAVE_DIFF value ",path," expected=",JSON.stringify(expected,"",true,true)," actual=",JSON.stringify(actual,"",true,true)," types=",typeof(expected),"/",typeof(actual))
+	return false
+
+func primary_save_matches(expected: Dictionary,path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		print("NORMAL_MATCH_SAVE_DIFF missing primary ",path)
+		return false
+	var raw := FileAccess.get_file_as_string(path)
+	var decoded: Variant = JSON.parse_string(raw)
+	if not decoded is Dictionary:
+		print("NORMAL_MATCH_SAVE_DIFF invalid primary JSON ",path)
+		return false
+	# The primary file must contain precisely the existing writer's complete
+	# serialized snapshot, not a fallback or stale backup of the same match.
+	var bytes_match := raw==JSON.stringify(expected)
+	if not bytes_match:
+		print("NORMAL_MATCH_SAVE_DIFF primary file differs from current snapshot ",path)
+		same_snapshot(expected,decoded)
+		return false
+	var direct := State.new()
+	if not direct.restore(decoded):
+		print("NORMAL_MATCH_SAVE_DIFF primary file rejected by restore ",path," pitch=",expected["pitches"]," event=",expected["last_event"])
+		return false
+	return same_snapshot(expected,direct.snapshot())
 
 func spawn_game() -> void:
 	game = load("res://scenes/match.tscn").instantiate()
@@ -125,14 +184,20 @@ func run() -> void:
 		check(game.state.pitches==before+1 and game.state.pitch_log.size()==game.state.pitches,"one committed pitch and log per action")
 		if failed:
 			break
+		var current := game.state.snapshot()
+		check(not game.save_failed and primary_save_matches(current,"user://"+Save.name_for(0)),"primary save contains complete committed pitch")
 		var disk = Save.load_slot(0)
-		check(disk!=null and disk.match_id==initial.match_id and disk.snapshot()==game.state.snapshot(),"committed pitch saved exactly")
+		if disk!=null:
+			print("NORMAL_MATCH_SAVE_READ pitch=",game.state.pitches," loaded=",disk.pitches," event=",game.state.last_event," id=",disk.match_id)
+		else:
+			print("NORMAL_MATCH_SAVE_READ missing pitch=",game.state.pitches)
+		check(disk!=null and disk.match_id==initial.match_id and same_snapshot(current,disk.snapshot()),"committed pitch restored without state loss")
 		if not resumed and game.state.inning>=2 and not game.state.finished and not failed:
 			var snapshot := game.state.snapshot()
 			game.free()
 			spawn_game()
 			await process_frame
-			check(game.state.snapshot()==snapshot and game.state.user_side==0,"resume real saved scene with original side")
+			check(same_snapshot(snapshot,game.state.snapshot()) and game.state.user_side==0,"resume real saved scene with original side")
 			resumed = true
 	check(game.state.finished and game.state.inning>=3 and halves.size()>=5,"three-inning fixture reaches final")
 	check(contacts>0 and attack_pitches>0 and defense_pitches>0 and breaks>=3 and resumed,"batting, manual pitching, contact, half transition and resume exercised")
@@ -143,9 +208,11 @@ func run() -> void:
 		var end := game.state.snapshot()
 		check(game.commit_session_state() and game.commit_session_state() and game.state.snapshot()==end,"repeat final saves are idempotent")
 		var archived = Archive.load_game(initial.match_id)
-		check(archived!=null and archived.snapshot()==end and Archive.entries().size()==before_history+1,"one final archive and actual score")
+		check(primary_save_matches(end,"user://"+Archive.filename(initial.match_id)),"complete final archive file")
+		check(archived!=null and same_snapshot(end,archived.snapshot()) and Archive.entries().size()==before_history+1,"one final archive and actual score")
 	check(FileAccess.get_sha256("user://"+Save.name_for(1))==saved_other,"other exhibition save unchanged")
 	print("NORMAL_MATCH_FLOW "+JSON.stringify({"finished":game.state.finished,"innings":game.state.scheduled_innings,"halves":halves.size(),"pitches":game.state.pitches,"attack_pitches":attack_pitches,"defense_pitches":defense_pitches,"human_contacts":contacts,"breaks":breaks,"resumed":resumed,"scores":game.state.scores,"other_slot_unchanged":FileAccess.get_sha256("user://"+Save.name_for(1))==saved_other}))
+	print("NORMAL_MATCH_SAVE_PRECISION "+JSON.stringify({"rounding_fields":json_rounding_fields,"maximum_absolute_delta":json_rounding_max}, "", true, true))
 	game.free()
 	Graphics.override_options.clear()
 	print("NIGHTBALL normal match flow: ","FAIL" if failed else "PASS")
