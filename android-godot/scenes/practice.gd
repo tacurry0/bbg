@@ -313,6 +313,9 @@ func flash(value: String, accent: bool = false) -> void:
 	banner_tween.tween_property(event_banner, "modulate:a", 0.0, 0.38)
 	banner_tween.tween_callback(event_banner.hide)
 
+func swing_start_phase() -> float:
+	return 0.36
+
 func animate_visuals(dt: float, live_hit: bool) -> void:
 	visual_clock += dt
 	zone_frame.visible = false
@@ -334,7 +337,7 @@ func animate_visuals(dt: float, live_hit: bool) -> void:
 	elif swing_left > 0:
 		swing_left = maxf(0.0,swing_left-dt)
 		var age := SWING_DURATION-swing_left
-		var swing_phase := lerpf(0.36,1.0,clampf(age/0.26,0.0,1.0)) if age<0.26 else 1.0+clampf((age-0.26)/(SWING_DURATION-0.26),0.0,1.0)
+		var swing_phase := lerpf(swing_start_phase(),1.0,clampf(age/0.26,0.0,1.0)) if age<0.26 else 1.0+clampf((age-0.26)/(SWING_DURATION-0.26),0.0,1.0)
 		hitter.pose("swing",swing_phase)
 	else:
 		hitter.pose("ready",visual_clock)

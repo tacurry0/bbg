@@ -195,6 +195,18 @@ func run() -> void:
 	check(not game.pitch_button.disabled,"next pitch button unlocks after result phase")
 	prepare_hit(game,1)
 	check(game.active_play and game.sim.phase=="hit","deterministic live play")
+	if game.normal_match_hud:
+		var contact_snapshot: Dictionary = game.state.snapshot()
+		var contact_position: Vector3 = game.sim.position
+		var contact_velocity: Vector3 = game.sim.velocity
+		check(game.contact_pose_advanced and is_equal_approx(game.batter_model.pose_time,0.62),"actual contact begins visible follow-through")
+		check(game.status.text.contains("km/h") and game.feedback.text.contains(" / "),"normal contact displays actual speed and readable quality")
+		check(game.overlay.live_ball_hint and game.overlay.contact_flash and game.overlay.live_ball_world.is_equal_approx(game.render_ball_position()),"contact marker starts at real ball")
+		check(game.contact_description(0.0,false)=="ゴロ" and game.contact_description(15.0,false)=="ライナー" and game.contact_description(42.0,false)=="フライ" and game.contact_description(1.0,true)=="バント","real launch classes")
+		game.update_overlay(false)
+		check(not game.overlay.live_ball_hint and not game.overlay.contact_flash,"no stale marker outside live play")
+		game.update_overlay(true)
+		check(game.state.snapshot()==contact_snapshot and game.sim.position==contact_position and game.sim.velocity==contact_velocity,"contact presentation never advances or mutates play")
 	var neutral_matchup: Dictionary = game.effective_batter()
 	check(float(neutral_matchup["contact"])==61.0 and float(neutral_matchup["power"])==63.0,"live neutral players use Web same-hand matchup")
 	var ground_camera := LiveCamera.live_frame(Vector3.ZERO,0.5,{"launch":0.0},{})
@@ -276,6 +288,7 @@ func run() -> void:
 		game._physics_process(Sim.DT)
 	var normal: Dictionary = game.state.snapshot()
 	check(not game.active_play and game.state.pitches==1 and game.state.pitch_log.size()==1,"normal play commits once")
+	check(not game.overlay.live_ball_hint and not game.overlay.contact_flash,"contact marker clears after play")
 	check(game.result_wait_left>0.0,"live result enters timed presentation")
 	for result_frame in range(180):
 		if game.result_wait_left<=0.0:

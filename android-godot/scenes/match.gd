@@ -18,6 +18,10 @@ var hud_role: Label
 var pitch_hint: Label
 var pitch_touch_owner: int = FieldGesture.NONE
 var pitch_touch_direct := false
+var contact_pose_advanced := false
+var contact_fx_age := 1.0
+var contact_fx_origin := Vector3.ZERO
+var contact_fx_tint := Color.WHITE
 var count_strip: CountStrip
 const FieldPlay = preload("res://engine/field_play.gd")
 const MatchSave = preload("res://engine/match_save.gd")
@@ -501,12 +505,59 @@ func update_overlay(live_hit: bool) -> void:
 	overlay.manual_pitch_feedback = normal_manual_pitch()
 	overlay.pitch_target_locked = pending
 	overlay.pitch_released = not pending and sim.phase in ["pitch","miss"]
+	var tracking := normal_match_hud and live_hit and active_play and not replay.active and not paused_play and not detail_open() and abs_call.is_empty() and state.pending_base_review.is_empty()
+	overlay.live_ball_hint = tracking and not field.possession and sim.phase=="hit"
+	overlay.live_ball_world = ball.position
+	overlay.contact_flash = tracking and contact_fx_age<0.18
+	overlay.contact_age = contact_fx_age
+	overlay.contact_origin = contact_fx_origin
+	overlay.contact_tint = contact_fx_tint
 	if overlay.manual_pitch_feedback:
 		overlay.show_forecast = false
 		if pending:
 			overlay.aim = batter_aim
 			overlay.progress = clampf(elapsed/Athlete.Forms.windup_seconds((pitcher as Athlete).from_set),0.0,1.0)
 	overlay.queue_redraw()
+
+# Presentation hooks only: no changes to contact calculation or fixed steps.
+func swing_start_phase() -> float:
+	return 0.62 if normal_match_hud and contact_pose_advanced else super.swing_start_phase()
+
+func animate_visuals(dt: float,live_hit: bool) -> void:
+	contact_fx_age = minf(1.0,contact_fx_age+dt) if live_hit else 1.0
+	super.animate_visuals(dt,live_hit)
+
+func contact_description(angle: float,bunt: bool) -> String:
+	if bunt:
+		return "バント"
+	return "ゴロ" if angle<8.0 else ("ライナー" if angle<=22.0 else "フライ")
+
+func contact_quality_text(quality: float,timing_ms: float,bunt: bool) -> String:
+	if bunt:
+		return "バント成功（打球）"
+	var timing := "ジャスト" if absf(timing_ms)<=9.0 else ("タイミング早め" if timing_ms>0.0 else "タイミング遅め")
+	var quality_text := "芯で捉えた" if quality>=0.80 else ("まずまずの当たり" if quality>=0.55 else "詰まった当たり")
+	return quality_text+" / "+timing
+
+func present_normal_contact() -> void:
+	# Contact has already been computed. Show the ball at its actual flight
+	# origin immediately instead of leaving it at the last pitching position.
+	ball.position = render_ball_position()
+	contact_pose_advanced = not bunt_attempt
+	if contact_pose_advanced:
+		(batter_model as Athlete).pose("swing",swing_start_phase())
+	contact_fx_origin = ball.position
+	contact_fx_age = 0.0
+	contact_fx_tint = Color("#ffdf84") if not bunt_attempt and sim.contact_quality>=0.80 else Color("#e0f5ff")
+	status.text = "%s  %.0f km/h" % [contact_description(sim.launch_angle,bunt_attempt),sim.exit_kmh]
+	if batting():
+		feedback.text = contact_quality_text(sim.contact_quality,sim.timing_ms,bunt_attempt)
+	# Avoid a second large contact caption over the action. The actual
+	# field outcome still uses the existing event banner and result clock.
+	if banner_tween!=null and banner_tween.is_valid():
+		banner_tween.kill()
+	event_banner.hide()
+	update_overlay(true)
 
 func detail_open() -> bool:
 	return (is_instance_valid(detail_panel) and detail_panel.visible) or (is_instance_valid(clubhouse) and clubhouse.visible)
@@ -1100,6 +1151,8 @@ func start() -> void:
 	if web_cpu_wants_ibb() and commit_intentional_walk():
 		return
 	did_swing = false
+	contact_pose_advanced = false
+	contact_fx_age = 1.0
 	bunt_attempt = false
 	if not batting() or not state.can_steal(steal_origin):
 		steal_origin = -1
@@ -1332,6 +1385,8 @@ func attempt_swing(target: Vector2, strong: bool, force_bunt: bool = false) -> v
 	if sim.phase != "pitch":
 		return
 	did_swing = true
+	contact_pose_advanced = false
+	contact_fx_age = 1.0
 	cancel_steal()
 	bunt_attempt = force_bunt or (batting() and bunt_button.button_pressed)
 	swing_left = SWING_DURATION
@@ -1356,9 +1411,12 @@ func attempt_swing(target: Vector2, strong: bool, force_bunt: bool = false) -> v
 		(batter_model as Athlete).face("happy")
 		active_play = true
 		audio.cue("bunt" if bunt_attempt else "hit")
-		flash("BUNT" if bunt_attempt else ("NICE CONTACT" if sim.exit_kmh>=140.0 else "CONTACT"),true)
 		runner_model.visible = false
-		status.text = "%.1f km/h  •  %.1f deg" % [sim.exit_kmh, sim.launch_angle]
+		if normal_match_hud:
+			present_normal_contact()
+		else:
+			flash("BUNT" if bunt_attempt else ("NICE CONTACT" if sim.exit_kmh>=140.0 else "CONTACT"),true)
+			status.text = "%.1f km/h  •  %.1f deg" % [sim.exit_kmh, sim.launch_angle]
 		if batting():
 			vibrate_feedback(35)
 		refresh()

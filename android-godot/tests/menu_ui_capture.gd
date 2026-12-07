@@ -133,4 +133,19 @@ func capture_normal_match() -> void:
 	await capture("normal-match-pitching")
 	game.hud_detail_button.button_pressed = true
 	await capture("normal-match-details")
+	# A real contact fixture, not a manually placed ball or a mocked HUD.
+	game.hud_detail_button.button_pressed = false
+	game.state.half = 0
+	game.user_side = 0
+	game.reset_field()
+	game.refresh()
+	game.rng.seed = 421
+	game.start()
+	game.release_pitch()
+	game.sim.step(game.sim.pitch_duration)
+	game.attempt_swing(game.sim.pitch_target,false)
+	if game.active_play:
+		await capture("normal-match-contact")
+	else:
+		errors += 1
 	game.free()

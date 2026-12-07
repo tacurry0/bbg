@@ -28,6 +28,12 @@ var assisted_ball: bool = false
 var manual_pitch_feedback := false
 var pitch_target_locked := false
 var pitch_released := false
+var live_ball_hint := false
+var live_ball_world := Vector3.ZERO
+var contact_flash := false
+var contact_origin := Vector3.ZERO
+var contact_age := 1.0
+var contact_tint := Color.WHITE
 
 func set_source_pitch_guide(visible_guide: bool,p: Vector2,alpha: float,assist: bool) -> void:
 	source_guide = visible_guide
@@ -79,6 +85,8 @@ func _draw() -> void:
 	if replaying:
 		draw_rect(Rect2(Vector2(20, size.y * 0.31), Vector2(8, 90)), Color("#c8ee85"))
 		return
+	if is_instance_valid(camera) and (live_ball_hint or contact_flash):
+		draw_live_contact()
 	if not enabled or not is_instance_valid(camera) or camera.is_position_behind(Vector3(0, 0.94, 0)):
 		return
 	var corners: Array[Vector2] = []
@@ -222,3 +230,26 @@ func draw_manual_pitch_target(zone: Rect2,px: float) -> void:
 		var h := 4.0*px
 		draw_rect(Rect2(pos,Vector2(zone.size.x,h)),Color("#102338d9"))
 		draw_rect(Rect2(pos,Vector2(zone.size.x*clampf(progress,0.0,1.0),h)),tint)
+
+# Actual projected ball only. No prediction, screen-edge teleport, or
+# physical radius change. The hint disappears after pickup/review/replay.
+func draw_live_contact() -> void:
+	var px := reference_pixel()
+	if live_ball_hint and not camera.is_position_behind(live_ball_world):
+		var center := project(live_ball_world)
+		var true_radius := absf(project(live_ball_world+camera.global_transform.basis.x*PlateView.BALL_RADIUS).x-center.x)
+		var min_radius := 3.2*px
+		if true_radius<min_radius and Rect2(Vector2.ZERO,size).grow(-min_radius*2.0).has_point(center):
+			draw_circle(center,min_radius+1.2*px,Color("#102033e8"),true,-1,true)
+			draw_circle(center,min_radius,Color("#fffbed"),true,-1,true)
+	if contact_flash and not camera.is_position_behind(contact_origin):
+		var center := project(contact_origin)
+		var u := clampf(contact_age/0.18,0.0,1.0)
+		if Rect2(Vector2.ZERO,size).has_point(center):
+			var tint := contact_tint
+			tint.a = (1.0-u)*0.88
+			var radius := lerpf(8.0,25.0,u)*px
+			draw_arc(center,radius,0.0,TAU,36,tint,1.8*px,true)
+			for i in range(6):
+				var axis := Vector2.RIGHT.rotated(float(i)*TAU/6.0)
+				draw_line(center+axis*(radius+2.0*px),center+axis*(radius+7.0*px),tint,1.7*px,true)
