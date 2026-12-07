@@ -562,10 +562,12 @@ func setup_segmented(parent: Container,title: String,choice: OptionButton,column
 	column.add_child(grid)
 	var buttons: Array[Button] = []
 	for i in range(choice.item_count):
-		var caption_text := str(choice.get_item_id(i)) if choice.name=="SetupInnings" else choice.get_item_text(i)
+		var caption_text := choice.get_item_text(i)
 		var button := MenuUI.button(caption_text,choose_setup_segment.bind(choice,i),18,true)
 		button.tooltip_text = choice.get_item_text(i)
-		button.custom_minimum_size = Vector2(0,64)
+		button.custom_minimum_size = Vector2(0,66)
+		if choice.name=="SetupInnings":
+			button.add_theme_font_size_override("font_size",16)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_stylebox_override("normal",VisualTheme.style(Color("#dfeaf3"),Color("#c9dbe8"),9,2))
 		grid.add_child(button)
@@ -590,6 +592,16 @@ func refresh_setup_segments() -> void:
 			for color in ["font_color","font_hover_color","font_pressed_color"]:
 				b.add_theme_color_override(color,Color.WHITE if selected else Color("#385b76"))
 			b.set_meta("selected",selected)
+
+# Flat preflight links follow v323's white pf-link / pf-venue surface.
+# These are confined to normal match setup, not the global menu theme.
+func style_setup_link(button: Button,selected: bool=false) -> void:
+	for state in ["normal","hover","pressed"]:
+		var fill := Color("#e8f5ff") if selected or state!="normal" else Color.WHITE
+		button.add_theme_stylebox_override(state,VisualTheme.style(fill,Color("#187ab6") if selected else Color("#d5e2ed"),12,8))
+	for key in ["font_color","font_hover_color","font_pressed_color"]:
+		button.add_theme_color_override(key,Color("#15334d"))
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 func build_setup() -> void:
 	setup_page = make_page("対戦")
@@ -644,14 +656,14 @@ func build_setup() -> void:
 	batting_side_option.add_item("先攻",0)
 	batting_side_option.add_item("後攻",1)
 	batting_side_option.select(existing.user_side if existing!=null else 0)
-	setup_segmented(conditions,"先攻・後攻",batting_side_option,2,0.72)
+	setup_segmented(conditions,"先攻・後攻",batting_side_option,2,0.86)
 	batting_side_option.item_selected.connect(func(_index: int): refresh_team_cards(); refresh_park_summary())
 	length = OptionButton.new()
 	length.name = "SetupInnings"
 	for n in range(1,10):
 		length.add_item("%d回" % n,n)
 	length.select(clampi(existing.scheduled_innings,1,9)-1 if existing!=null else 2)
-	setup_segmented(conditions,"イニング",length,9,1.28)
+	setup_segmented(conditions,"イニング",length,9,1.14)
 	length.item_selected.connect(func(_index: int): refresh_setup_overview())
 	var cpu := VBoxContainer.new()
 	cpu.name = "SetupCPUSection"
@@ -675,12 +687,13 @@ func build_setup() -> void:
 	venue_body.add_child(venue_row)
 	setup_park_image = MenuUI.park_preview(Catalog.metadata(int(GraphicsSettings.read()["park"])))
 	setup_park_image.name = "SetupParkPreview"
-	setup_park_image.custom_minimum_size = Vector2(165,124)
+	setup_park_image.custom_minimum_size = Vector2(178,142)
 	setup_park_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	venue_row.add_child(setup_park_image)
 	park_summary = MenuUI.button("",open_park_picker,23,true)
 	park_summary.name = "SetupPark"
-	park_summary.custom_minimum_size.y = 124
+	park_summary.custom_minimum_size.y = 142
+	style_setup_link(park_summary)
 	park_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	venue_row.add_child(park_summary)
 	for key in ["lighting","weather"]:
@@ -699,7 +712,8 @@ func build_setup() -> void:
 	body.add_child(roster)
 	setup_pitcher_button = MenuUI.button("先発投手  ›",open_setup_pitchers,23,true)
 	setup_pitcher_button.name = "SetupPitcherShortcut"
-	setup_pitcher_button.custom_minimum_size.y = 88
+	setup_pitcher_button.custom_minimum_size.y = 94
+	style_setup_link(setup_pitcher_button)
 	roster.add_child(setup_pitcher_button)
 	var order_card := PanelContainer.new()
 	roster.add_child(order_card)
@@ -707,7 +721,8 @@ func build_setup() -> void:
 	order_card.add_child(order_body)
 	setup_lineup_button = MenuUI.button("オーダー編成  ›",open_roster,23,true)
 	setup_lineup_button.name = "SetupLineup"
-	setup_lineup_button.custom_minimum_size.y = 72
+	setup_lineup_button.custom_minimum_size.y = 76
+	style_setup_link(setup_lineup_button)
 	order_body.add_child(setup_lineup_button)
 	setup_order_preview = GridContainer.new()
 	setup_order_preview.name = "SetupOrderPreview"
@@ -720,14 +735,16 @@ func build_setup() -> void:
 		cell.name = "Order"+str(i+1)
 		cell.autowrap_mode = TextServer.AUTOWRAP_OFF
 		cell.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		cell.custom_minimum_size.y = 32
+		cell.custom_minimum_size.y = 34
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.add_theme_color_override("font_color",Color("#234861"))
 		setup_order_preview.add_child(cell)
 		setup_order_cells.append(cell)
 
 	setup_details_button = MenuUI.button("詳細設定  ›",set_setup_details.bind(true),22,true)
 	setup_details_button.name = "SetupDetailsButton"
-	setup_details_button.custom_minimum_size.y = 72
+	setup_details_button.custom_minimum_size.y = 74
+	style_setup_link(setup_details_button)
 	body.add_child(setup_details_button)
 	setup_save_caption = MenuUI.line("",19)
 	setup_save_caption.name = "SetupSaveCaption"
@@ -840,12 +857,42 @@ func render_setup_pitchers() -> void:
 		setup_pitcher_list.add_child(MenuUI.line({"SP":"先発","RP":"中継ぎ","CP":"抑え"}[role],21))
 		for i in indices:
 			var profile: Dictionary = players[i]
-			var row := MenuUI.button("#%s  %s  %s\n%s" % [str(profile["no"]),str(profile["name"]),"選択中 ✓" if i==int(staff[0]) else "",Rosters.summary(profile,true)],choose_setup_pitcher.bind(i),21,true)
+			var row := MenuUI.button("",choose_setup_pitcher.bind(i),21,true)
 			row.name = "Starter"+str(i)
-			row.custom_minimum_size.y = 102
-			if i==int(staff[0]):
-				MenuUI.primary(row)
+			row.custom_minimum_size.y = 100
+			row.tooltip_text = str(profile["name"])+" / "+Rosters.summary(profile,true)
+			row.set_meta("starter_selected",i==int(staff[0]))
+			style_setup_link(row,i==int(staff[0]))
 			setup_pitcher_list.add_child(row)
+			var cells := HBoxContainer.new()
+			cells.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cells.alignment = BoxContainer.ALIGNMENT_CENTER
+			cells.add_theme_constant_override("separation",8)
+			row.add_child(cells)
+			cells.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			cells.offset_left = 10
+			cells.offset_right = -10
+			for key in ["no","name","speed","grade","check"]:
+				var value := ""
+				var px := 22
+				var width := 0.0
+				match key:
+					"no": value = str(profile["no"]); width = 46.0
+					"name": value = str(profile["name"]); px = 24
+					"speed": value = "%d km/h" % roundi(float(profile.get("velocity",0.0))); width = 122.0; px = 21
+					"grade": value = Rosters.grade(int(profile.get("control",65))); width = 44.0; px = 28
+					"check": value = "✓" if i==int(staff[0]) else " "; width = 30.0
+				var cell := MenuUI.line(value,px)
+				cell.name = "Starter_"+key
+				cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cell.autowrap_mode = TextServer.AUTOWRAP_OFF
+				cell.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				cell.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if key=="name" else HORIZONTAL_ALIGNMENT_CENTER
+				cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL if key=="name" else Control.SIZE_SHRINK_CENTER
+				cell.custom_minimum_size.x = width
+				cell.add_theme_color_override("font_color",Color("#15334d") if key=="name" else Color("#286897"))
+				cells.add_child(cell)
 
 func choose_setup_pitcher(index: int) -> void:
 	var club := draft_clubs[0]

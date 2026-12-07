@@ -16,6 +16,8 @@ var normal_match_hud := false
 var hud_detail_button: Button
 var hud_role: Label
 var pitch_hint: Label
+var pitch_detail_label: Label
+var normal_shift_buttons: Array[Button] = []
 var normal_live_hint: Label
 var normal_auto_stop_requested := false
 # These delays follow the existing result lock; pitch/field simulation clocks stay intact.
@@ -428,7 +430,11 @@ func configure_normal_hud() -> void:
 	BroadcastStyle.place(pitch_hint,hud_root,Vector2(0,1),Rect2(16,-174,414,32))
 	pitch_hint.hide()
 	var speed_panel := pitch_caption.get_parent().get_parent() as Control
-	hud_bounds(speed_panel,Vector2.ONE,Rect2(-228,-147,212,128))
+	hud_bounds(speed_panel,Vector2.ONE,Rect2(-248,-160,232,141))
+	pitch_detail_label = hud_label("",16,BroadcastStyle.LIGHT)
+	pitch_detail_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	pitch_caption.get_parent().add_child(pitch_detail_label)
+	pitch_detail_label.hide()
 	# The active-play controls occupy the bottom safe strip rather than the
 	# infield. Put baserunning commands under the player's action thumb.
 	var action_anchor := Vector2(0 if left_handed else 1,1)
@@ -457,7 +463,14 @@ func configure_normal_hud() -> void:
 	tempo_button.reparent(hud_root,false)
 	tempo_button.add_theme_font_size_override("font_size",20)
 	hud_bounds(tempo_button,Vector2(1,0),Rect2(-212,396,196,50))
+	tempo_button.toggle_mode = true
 	block_controls.append(tempo_button)
+	# Web v304 direct alignment controls, not a repeated cycle.
+	for i in range(3):
+		var button := tactical_button(["長打警戒","前進","俊足警戒"][i],Vector2(1,0),Rect2(-188,690+56*i,172,50),select_normal_shift.bind(i))
+		button.toggle_mode = true
+		button.hide()
+		normal_shift_buttons.append(button)
 
 # Place the pitch deck below the score cube, as in the Web stage.
 # A compact alternative is used only when camera projection demands it.
@@ -468,9 +481,10 @@ func normal_palette_area(dimensions: Vector2,upper: bool) -> Rect2:
 	var floor_y := hud_root.size.y-468.0 if pad_open else hud_root.size.y-240.0
 	return Rect2(Vector2(x,floor_y-dimensions.y),dimensions)
 
-func normal_palette_hits_zone(area: Rect2) -> bool:
+func normal_palette_hits_zone(area: Rect2,display_scale: float=1.0,with_hint: bool=true) -> bool:
 	var factor := hud_root.get_global_transform().get_scale()
-	var local_area := Rect2(area.position-Vector2(0,36),area.size+Vector2(0,36))
+	var hint_height := 36.0 if with_hint else 0.0
+	var local_area := Rect2(area.position-Vector2(0,hint_height),area.size*display_scale+Vector2(0,hint_height))
 	var global_area := Rect2(hud_root.get_global_rect().position+local_area.position*factor,local_area.size*factor)
 	return pitch_zone_rect().grow(16.0).intersects(global_area)
 
@@ -496,7 +510,8 @@ func apply_normal_hud() -> void:
 		if atbat_chart.anchor_left!=chart_anchor.x or atbat_chart.offset_top!=chart_bounds.position.y:
 			hud_bounds(atbat_chart,chart_anchor,chart_bounds)
 	relief_button.visible = details and not batting()
-	shift_button.visible = shift_button.visible and quiet and not batting()
+	shift_button.visible = shift_button.visible and details
+	refresh_normal_shifts(quiet and not details and not batting() and not auto_defense)
 	throw_button.visible = throw_button.visible and details
 	pickoff_button.visible = pickoff_button.visible and details
 	intentional_walk_button.visible = intentional_walk_button.visible and details
@@ -514,29 +529,48 @@ func apply_normal_hud() -> void:
 		auto_defense_button.text = "自動守備 OFF"
 		auto_defense_button.tooltip_text = "次の投球から自動守備"
 	var speed_panel := pitch_caption.get_parent().get_parent() as Control
-	speed_panel.visible = summary
+	# v323 never reveals the delivered type/speed to the batting player
+	# during the pitch. Native manual pitching retains its nominal preview.
+	var actual_pitch_visible := sim.pitch_kmh>0.0 and (result_wait_left>0.0 or sim.phase=="miss" or (not batting() and sim.phase=="pitch"))
+	speed_panel.visible = summary and (actual_pitch_visible or (normal_manual_pitch() and quiet))
+	var status_top := 98.0 if usable and active_play else 234.0
+	if status.offset_top!=status_top:
+		hud_bounds(status,Vector2(1,0),Rect2(-408,status_top,392,50))
+		hud_bounds(feedback,Vector2(1,0),Rect2(-408,status_top+52.0,392,40))
 	bottom_panel.visible = pad_open and summary and field_aim_allowed()
 	pad_toggle.disabled = not usable or active_play or not loose_recovery_event.is_empty()
-	tempo_button.visible = usable and not details and (quiet or active_play)
-	tempo_button.disabled = not usable or (not quiet and not active_play)
+	tempo_button.visible = usable and not details and (quiet or active_play or auto_defense)
+	tempo_button.disabled = not usable or details or (not quiet and not active_play and not auto_defense)
 	var can_change_bat := usable and batting() and field_aim_allowed()
 	for button in [contact_button,strong_button,bunt_button]:
 		button.disabled = not can_change_bat
 	count_strip.user_side = user_side
-	# Keep all available pitches and freeze targets during an owned gesture.
-	pitch_grid.visible = quiet and not batting() and not auto_defense and not details
+	# Web v238: the opposing repertoire is a small read-only reference.
+	# Do not expose the selected CPU pitch, even after the actual pitch
+	# is prepared. Defense retains its full-size actionable deck.
+	var opponent := batting()
+	var read_only := summary and not details and opponent and (quiet or pending or sim.phase=="pitch" or sim.phase=="miss")
+	pitch_grid.visible = read_only or (quiet and not opponent and not auto_defense and not details)
 	if pitch_grid.visible:
-		pitch_grid.scale = Vector2.ONE
+		var display_scale := 0.70 if opponent else 1.0
+		pitch_grid.scale = Vector2.ONE*display_scale
 		if gesture.pointer==FieldGesture.NONE and not aim_pad.input_active():
-			pitch_grid.set_normal_directional(not pad_open and not normal_palette_hits_zone(normal_palette_area(PitchWheel.NORMAL_RING_SIZE,true)))
+			var directional := not (pad_open and not opponent) and not normal_palette_hits_zone(normal_palette_area(PitchWheel.NORMAL_RING_SIZE,true),display_scale,not opponent)
+			pitch_grid.set_normal_directional(directional)
 			var dimensions := pitch_grid.compact_dimensions()
 			var area := normal_palette_area(dimensions,true)
-			if normal_palette_hits_zone(area):
-				area = normal_palette_area(dimensions,false)
+			if normal_palette_hits_zone(area,display_scale,not opponent):
+				if not opponent:
+					area = normal_palette_area(dimensions,false)
 			if pitch_grid.position!=area.position or pitch_grid.size!=dimensions or pitch_grid.anchor_top!=0.0 or pitch_grid.anchor_left!=0.0:
 				hud_bounds(pitch_grid,Vector2.ZERO,area)
+		if opponent and (pitch_grid.interactive or pitch_grid.show_selected):
+			pitch_grid.update_state(kind.selected,false,false)
 		if atbat_chart.visible and atbat_chart.get_global_rect().intersects(pitch_grid.get_global_rect()):
-			atbat_chart.hide()
+			if opponent:
+				hud_bounds(atbat_chart,Vector2.ZERO,Rect2(16,pitch_grid.position.y+pitch_grid.size.y*display_scale+10,156,164))
+			else:
+				atbat_chart.hide()
 	update_normal_pitch_hint()
 	if summary and batting() and not details:
 		if sim.phase=="pitch" and not did_swing:
@@ -571,10 +605,13 @@ func refresh_normal_live_controls() -> void:
 		var empty: Array[int] = []
 		runner_map.set_defense_bases(empty)
 		return
-	var map_top := -212.0 if batting() else -300.0
+	# Larger Web-style defensive diamond: direct base taps are easier
+	# while the four native fallback commands remain in the bottom row.
+	var map_size := 200.0 if batting() else 280.0
+	var map_top := -212.0 if batting() else -380.0
 	var map_anchor := Vector2(1 if left_handed else 0,1)
-	if runner_map.offset_top!=map_top:
-		hud_bounds(runner_map,map_anchor,Rect2(-216 if left_handed else 16,map_top,200,200))
+	if runner_map.offset_top!=map_top or runner_map.size.x!=map_size:
+		hud_bounds(runner_map,map_anchor,Rect2(-map_size-16.0 if left_handed else 16.0,map_top,map_size,map_size))
 	runner_map.defense_view = not batting()
 	if batting():
 		var empty: Array[int] = []
@@ -750,10 +787,19 @@ func update_speed_panel() -> void:
 		speed_value.text = "%.0f km/h" % sim.pitch_kmh
 	var aiming := normal_manual_pitch() and idle_for_action() and (view_prepared or sim.phase=="idle")
 	speed_value.add_theme_font_size_override("font_size",24 if aiming else 36)
+	if is_instance_valid(pitch_detail_label):
+		pitch_detail_label.visible = aiming or sim.pitch_kmh>0.0
+		pitch_detail_label.text = delivered_pitch_detail() if sim.pitch_kmh>0.0 else ""
 	if aiming:
 		pitch_caption.text = str(PITCH_NAMES.get(selected_pitch(),selected_pitch()))
 		var preview := selected_pitch_preview()
 		speed_value.text = "約%d km/h" % roundi(float(preview["kmh"])) if not preview.is_empty() else aim_zone_text()
+		if is_instance_valid(pitch_detail_label):
+			pitch_detail_label.text = pitch_break_label(preview,selected_pitch())
+
+# v323 pitch-detail uses actual delivered bend (20.4 cm per unit) and rpm.
+func delivered_pitch_detail() -> String:
+	return "変化%dcm / %drpm" % [roundi(sim.pitch_bend.length()*20.4),sim.pitch_rpm]
 
 func update_overlay(live_hit: bool) -> void:
 	super.update_overlay(live_hit)
@@ -834,6 +880,9 @@ func present_normal_contact() -> void:
 	status.text = "%s %.0f km/h\n%+.0f° %s" % [contact_description(sim.launch_angle,bunt_attempt),sim.exit_kmh,sim.launch_angle,contact_direction_text(hit_direction)]
 	if batting():
 		feedback.text = contact_quality_text(sim.contact_quality,sim.timing_ms,bunt_attempt)
+		last_feedback = feedback.text
+	else:
+		feedback.text = "捕球・送球を確認"
 		last_feedback = feedback.text
 	# Avoid a second large contact caption over the action. The actual
 	# field outcome still uses the existing event banner and result clock.
@@ -1071,6 +1120,32 @@ func clear_fielder_offsets() -> void:
 	ball.position = (pitcher as Athlete).release_point()
 	refresh_tactics()
 
+func normal_shift_ids() -> Array[int]:
+	var available := Tactics.available_alignments(state.bases,state.outs)
+	return [2,1,available.back()]
+
+func refresh_normal_shifts(show_buttons: bool) -> void:
+	var ids := normal_shift_ids()
+	for i in range(normal_shift_buttons.size()):
+		var button := normal_shift_buttons[i]
+		button.visible = show_buttons
+		button.disabled = not show_buttons or not tactics_idle() or gesture.pointer!=FieldGesture.NONE or aim_pad.input_active()
+		button.text = "ゲッツー" if ids[i]==4 else Tactics.ALIGNMENTS[ids[i]]
+		button.set_pressed_no_signal(defense_shift==ids[i])
+
+func select_normal_shift(index: int) -> void:
+	if not normal_match_hud or index<0 or index>=normal_shift_buttons.size():
+		return
+	if not tactics_idle() or batting() or auto_defense or normal_details_open() or gesture.pointer!=FieldGesture.NONE or aim_pad.input_active():
+		refresh_normal_shifts(false if batting() or auto_defense or normal_details_open() else tactics_idle())
+		return
+	var ids := normal_shift_ids()
+	defense_shift = 0 if defense_shift==ids[index] else ids[index]
+	fielder_offsets.clear()
+	reset_field()
+	ball.position = (pitcher as Athlete).release_point()
+	refresh_tactics()
+
 func cycle_shift() -> void:
 	if not tactics_idle() or batting() or auto_defense:
 		return
@@ -1260,8 +1335,8 @@ func refresh_tactics() -> void:
 	steal_button.text = "盗塁なし" if steal_origin<0 else ("二盗予約" if steal_origin==0 else "三盗予約")
 	runner_map.visible = open and active_play and (attack or (normal_match_hud and not auto_defense))
 	runner_map.set_interactive(runner_map.visible and attack and field.manual_running and not field.tag_attempt and (not normal_match_hud or normal_runner_commands_allowed()))
-	group_advance.visible = runner_map.interactive
-	group_return.visible = runner_map.interactive
+	group_advance.visible = runner_map.interactive and (not normal_match_hud or not runner_map.selected_slots.is_empty())
+	group_return.visible = group_advance.visible
 	group_advance.disabled = runner_map.selected_slots.is_empty()
 	group_return.disabled = runner_map.selected_slots.is_empty()
 	advance_button.visible = open and attack and active_play and field.manual_running
@@ -2514,10 +2589,13 @@ func refresh() -> void:
 		# and level before selection, without consuming delivery randomness.
 		var cues: Dictionary = {}
 		var angles: Dictionary = {}
+		var levels: Dictionary = {}
 		for id in current_repertoire:
 			var preview := nominal_pitch_preview(id,display_pitcher)
 			cues[id] = pitch_break_arrow(preview,id)+" "+pitch_break_label(preview,id).replace("変化","")
 			angles[id] = -PI*0.5 if id=="FAST" or preview.is_empty() else Vector2(float(preview["bx"]),float(preview["by"])).angle()
+			levels[id] = 1 if preview.is_empty() else clampi(roundi(Vector2(float(preview["bx"]),float(preview["by"])).length()*82.0/23.4),1,7)
+		pitch_grid.compact_levels = levels
 		pitch_grid.compact_cues = cues
 		pitch_grid.compact_angles = angles
 	refresh_controls()
@@ -2892,6 +2970,11 @@ func update_runners(dt: float) -> void:
 				else:
 					(base_models[i] as Athlete).pose("ready",visual_clock)
 				base_models[i].position = target
+
+func update_tempo_button() -> void:
+	super.update_tempo_button()
+	if normal_match_hud and is_instance_valid(tempo_button):
+		tempo_button.set_pressed_no_signal(ControlSettings.speed_steps(control_options,tempo_key())==2)
 
 func tempo_key() -> String:
 	return "defense_speed" if auto_defense and not batting() else "field_speed"

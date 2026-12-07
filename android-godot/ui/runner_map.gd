@@ -268,6 +268,10 @@ static func swipe_destination(progress: float, delta: Vector2) -> int:
 			destination = candidate
 	return destination
 
+func local_from_map(point_on_map: Vector2) -> Vector2:
+	var factor := maxf(0.001,minf(size.x,size.y)/200.0)
+	return (size-Vector2.ONE*200.0*factor)*0.5+point_on_map*factor
+
 func map_position(local: Vector2) -> Vector2:
 	var factor := maxf(0.001,minf(size.x,size.y)/200.0)
 	return (local-(size-Vector2.ONE*200.0*factor)*0.5)/factor

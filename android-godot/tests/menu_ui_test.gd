@@ -85,6 +85,7 @@ func run() -> void:
 		var starter_profile: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_pitching[0][0]),true)
 		check(menu.setup_pitcher_button.text.contains(str(starter_profile["name"])) and menu.setup_pitcher_button.text.contains("%d km/h" % roundi(float(starter_profile["velocity"]))),"starter identity and velocity on main screen")
 		check(menu.setup_order_preview.columns==3 and menu.setup_order_cells.size()==9,"original nine-player 3-column order")
+		check(menu.setup_choice_buttons[menu.length][0].text=="1回" and menu.setup_choice_buttons[menu.length][8].text=="9回","Web inning labels retain inning unit")
 		for i in range(9):
 			var hitter: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_batting[0][i]))
 			check(menu.setup_order_cells[i].text.contains(str(hitter["name"])) and menu.setup_order_cells[i].text.begins_with(str(i+1)),"actual draft position in main preview")
@@ -94,6 +95,8 @@ func run() -> void:
 		check(menu.pages.back()==menu.setup_pitcher_page and menu.setup_pitcher_list.get_node("SelectedStarter")!=null,"dedicated starter selection")
 		check_footer(menu.setup_pitcher_page,context+" starter")
 		var original_staff: Array = menu.draft_pitching[0].duplicate()
+		var current_starter := menu.setup_pitcher_list.get_node("Starter"+str(original_staff[0])) as Button
+		check(current_starter.get_meta("starter_selected")==true and current_starter.find_child("Starter_speed",true,false)!=null and current_starter.find_child("Starter_grade",true,false)!=null,"Web starter row includes number/name/speed/control/selection")
 		var alternate: int = int(original_staff[1])
 		menu.setup_pitcher_list.get_node("Starter"+str(alternate)).pressed.emit()
 		check(menu.draft_pitching[0][0]==alternate and menu.configured_match().pitching_order[menu.batting_side_option.get_selected_id()][0]==alternate,"starter selection changes actual configured game")

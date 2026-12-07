@@ -87,7 +87,12 @@ func check_normal_hud() -> void:
 			game.reset_field()
 			game.refresh()
 			await settle()
-			check(not game.pitch_grid.visible and not game.atbat_chart.visible and game.batter_card.visible,"batting keeps central view clear")
+			check(game.pitch_grid.visible and not game.pitch_grid.interactive and not game.pitch_grid.show_selected and is_equal_approx(game.pitch_grid.scale.x,0.70) and not game.atbat_chart.visible and game.batter_card.visible,"Web batting shows only a compact read-only opposing repertoire")
+			for pitch in game.pitch_keys:
+				if pitch.visible:
+					check(pitch.disabled and not pitch.button_pressed and pitch.mouse_filter==Control.MOUSE_FILTER_IGNORE,"opponent deck never reveals or chooses CPU pitch")
+			var batting_speed_panel := game.pitch_caption.get_parent().get_parent() as Control
+			check(not batting_speed_panel.visible,"no hidden delivery information before batting")
 			check(game.hud_role.text=="攻撃" and game.count_strip.user_side==0 and game.run_mode_button.visible,"attack header and reachable running mode")
 			check(game.tempo_button.visible and game.tempo_button.get_parent()==game.hud_root and not game.bottom_panel.visible,"speed reachable without optional aim pad")
 			game.result_wait_left = 0.2
@@ -103,8 +108,16 @@ func check_normal_hud() -> void:
 			game.sim.phase = "idle"
 			game.refresh()
 			await settle()
-			check(game.hud_role.text=="守備" and game.pitch_grid.visible,"pitch bank only on defense")
-			check(game.shift_button.visible and not game.intentional_walk_button.visible,"Web defense shift reachable; secondary tactics collapsed")
+			check(game.hud_role.text=="守備" and game.pitch_grid.visible and game.pitch_grid.interactive and is_equal_approx(game.pitch_grid.scale.x,1.0),"full-size selectable bank on defense")
+			check(not game.shift_button.visible and game.normal_shift_buttons.size()==3 and not game.intentional_walk_button.visible,"Web direct defense shift controls replace cycle in primary HUD")
+			var alignment_snapshot: Dictionary = game.state.snapshot()
+			game.normal_shift_buttons[0].pressed.emit()
+			check(game.defense_shift==2 and game.normal_shift_buttons[0].button_pressed,"deep shift direct selection")
+			game.normal_shift_buttons[1].pressed.emit()
+			check(game.defense_shift==1 and game.normal_shift_buttons[1].button_pressed and not game.normal_shift_buttons[0].button_pressed,"infield shift direct selection")
+			game.normal_shift_buttons[1].pressed.emit()
+			check(game.defense_shift==0 and game.state.snapshot()==alignment_snapshot,"second tap clears shift without changing game state")
+			await settle()
 			var view := root.get_visible_rect().grow(2)
 			var score_rect: Rect2 = game.count_strip.get_global_rect()
 			var pitcher_rect: Rect2 = game.pitcher_card.get_global_rect()
@@ -169,7 +182,7 @@ func check_normal_hud() -> void:
 					check(view.encloses(key.get_global_rect()) and not key.get_global_rect().intersects(game.swing_button.get_global_rect()),"available pitch fits clear of primary action")
 			check(visible_count==game.current_repertoire.size(),"all available pitches preserved")
 			game.pitch_grid.set_normal_directional(true)
-			check(game.pitch_grid.ring_active() and game.pitch_grid.ring_positions.size()==visible_count,"ring accommodates current repertoire")
+			check(game.pitch_grid.ring_active() and game.pitch_grid.ring_positions.size()==visible_count and game.pitch_grid.ring_arrows.size()==visible_count,"every repertoire pitch has its own arrow and pill")
 			var seen_rects: Array[Rect2] = []
 			for key in game.pitch_keys:
 				if key.visible:
@@ -213,10 +226,10 @@ func check_normal_hud() -> void:
 			check(view.encloses(game.runner_map.get_global_rect()) and not game.runner_map.get_global_rect().intersects(game.normal_live_hint.get_global_rect()),"defensive map and throw guidance separated")
 			for base_button in game.defense_base_buttons:
 				check(base_button.visible and view.encloses(base_button.get_global_rect()) and not base_button.get_global_rect().intersects(game.runner_map.get_global_rect()),"four reachable throw destinations clear of opponent map")
-			check(1 in game.runner_map.defense_bases,"first base is directly actionable")
+			check(1 in game.runner_map.defense_bases and game.runner_map.size.x==280.0,"larger defensive diamond has a directly actionable first base")
 			var canceled_tap := InputEventScreenTouch.new()
 			canceled_tap.index = 40
-			canceled_tap.position = game.runner_map.BASES[1]
+			canceled_tap.position = game.runner_map.local_from_map(game.runner_map.BASES[1])
 			canceled_tap.pressed = true
 			game.runner_map._gui_input(canceled_tap)
 			check(game.runner_map.defense_pointer==40,"defense map acquires own pointer")
@@ -227,7 +240,7 @@ func check_normal_hud() -> void:
 			check(game.runner_map.defense_pointer==-1 and game.throw_choice==throw_before,"scene cancellation prevents stale throw release")
 			var tap := InputEventScreenTouch.new()
 			tap.index = 41
-			tap.position = game.runner_map.BASES[1]
+			tap.position = game.runner_map.local_from_map(game.runner_map.BASES[1])
 			tap.pressed = true
 			game.runner_map._gui_input(tap)
 			tap.pressed = false
@@ -252,6 +265,7 @@ func check_normal_hud() -> void:
 		game.field.manual_running = true
 		game.refresh()
 		check(game.runner_map.visible and not game.runner_map.defense_view and game.runner_map.interactive,"attack map restored and accepts only own runners")
+		check(not game.group_advance.visible and not game.group_return.visible,"Web group actions hidden until runners are selected")
 		var map_view := root.get_visible_rect().grow(2)
 		for command in [game.advance_button,game.hold_button,game.return_button,game.group_advance,game.group_return]:
 			check(map_view.encloses(command.get_global_rect()) and not command.get_global_rect().intersects(game.runner_map.get_global_rect()),"runner command reachable without overlapping map")
@@ -373,6 +387,7 @@ func check_normal_tempo() -> void:
 	game.sim.phase = "miss"
 	game.update_speed_panel()
 	check(game.speed_value.text=="%.0f km/h" % previous_kmh,"miss retains actual delivered pitch speed")
+	check(game.delivered_pitch_detail()=="変化%dcm / %drpm" % [roundi(game.sim.pitch_bend.length()*20.4),game.sim.pitch_rpm],"actual delivered break and spin use v323 units")
 	game.sim.phase = "pitch"
 	game.sim.step(game.sim.pitch_duration*0.98)
 	var point: Vector2 = game.camera.unproject_position(PlateView.point(Controls.AIM_CENTER))

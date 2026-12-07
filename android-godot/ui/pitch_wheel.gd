@@ -15,8 +15,11 @@ const NORMAL_RING_SIZE := Vector2(450,252)
 const NORMAL_RING_CENTER := Vector2(225,126)
 const NORMAL_RING_SLOTS: Array[Vector2] = [Vector2(225,32),Vector2(377,32),Vector2(377,126),Vector2(377,220),Vector2(225,220),Vector2(73,220),Vector2(73,126),Vector2(73,32)]
 var compact_angles: Dictionary = {}
+var compact_levels: Dictionary = {}
 var normal_directional := false
 var ring_positions: Dictionary = {}
+var ring_arrows: Dictionary = {}
+var show_selected := true
 var interactive: bool = true
 var selected: int = 0
 var available: Array[String] = []
@@ -46,13 +49,13 @@ func _ready() -> void:
 func set_compact(value: bool) -> void:
 	compact = value
 	custom_minimum_size = Vector2.ZERO if compact else Vector2(522,408)
-	update_state(selected,interactive)
+	update_state(selected,interactive,show_selected)
 
 func set_normal_directional(value: bool) -> void:
 	if normal_directional==value:
 		return
 	normal_directional = value
-	update_state(selected,interactive)
+	update_state(selected,interactive,show_selected)
 
 func ring_active() -> bool:
 	return compact and normal_directional and not available.is_empty() and available.size()<=NORMAL_RING_SLOTS.size()
@@ -78,6 +81,30 @@ func compute_ring_positions() -> Dictionary:
 		result[id] = unused.pop_at(best)
 	return result
 
+# Web v323 draws a marker for every available pitch. Start at the true
+# break angle, spread crowded arrows within 35 degrees, retain the actual
+# direction of each arrowhead, and never encode CPU selection in the deck.
+func compute_ring_arrows() -> Dictionary:
+	var result := {}
+	for id in ids:
+		if not ring_positions.has(id):
+			continue
+		var theta := float(compact_angles.get(id,-PI*0.5 if id=="FAST" else PI*0.5))
+		var best := NORMAL_RING_CENTER+Vector2.from_angle(theta)*43.0
+		var best_cost := INF
+		for radius in [43.0,52.0,61.0]:
+			for drift in [0.0,0.18,-0.18,0.35,-0.35,0.52,-0.52,0.61,-0.61]:
+				var candidate := NORMAL_RING_CENTER+Vector2.from_angle(theta+float(drift))*float(radius)
+				var cost := absf(float(drift))*35.0+absf(float(radius)-43.0)*0.4
+				for other in result.values():
+					var gap := candidate.distance_to(Vector2(other))
+					cost += maxf(0.0,25.0-gap)*100.0
+				if cost<best_cost:
+					best_cost = cost
+					best = candidate
+		result[id] = best
+	return result
+
 func compact_dimensions() -> Vector2:
 	if ring_active():
 		return NORMAL_RING_SIZE
@@ -90,7 +117,7 @@ func compact_dimensions() -> Vector2:
 func set_repertoire(repertoire: Array[String],throws_left: bool = false) -> void:
 	available = repertoire.duplicate()
 	lefty = throws_left
-	update_state(selected,interactive)
+	update_state(selected,interactive,show_selected)
 
 func pick(index: int) -> void:
 	if index<0 or index>=ids.size() or not interactive or not keys[index].visible or keys[index].disabled:
@@ -100,6 +127,7 @@ func pick(index: int) -> void:
 func update_state(index: int, can_choose: bool, show_selection: bool = true) -> void:
 	selected = index
 	interactive = can_choose
+	show_selected = show_selection
 	for i in range(keys.size()):
 		var permitted := ids[i] in SLOTS if available.is_empty() else ids[i] in available
 		keys[i].disabled = not can_choose or not permitted
@@ -118,6 +146,7 @@ func update_state(index: int, can_choose: bool, show_selection: bool = true) -> 
 		if not SLOTS.has(id):
 			expanded = true
 	ring_positions = compute_ring_positions() if ring_active() else {}
+	ring_arrows = compute_ring_arrows() if ring_active() else {}
 	var visible_index := 0
 	for i in range(keys.size()):
 		if not keys[i].visible:
@@ -153,16 +182,20 @@ func draw_normal_ring() -> void:
 	draw_circle(center,20,Color("#fff9ee"),true,-1,true)
 	draw_arc(center+Vector2(-14,0),16,-1.02,1.02,20,Color("#d05c62"),2,true)
 	draw_arc(center+Vector2(14,0),16,PI-1.02,PI+1.02,20,Color("#d05c62"),2,true)
-	if selected<0 or selected>=ids.size() or not ring_positions.has(ids[selected]):
-		return
-	var theta := float(compact_angles.get(ids[selected],-PI*0.5))
-	var direction := Vector2.from_angle(theta)
-	var origin := center+direction*38.0
-	var cross := direction.orthogonal()
-	var arrow := PackedVector2Array([origin-direction*8-cross*5,origin+direction*3-cross*5,origin+direction*3-cross*10,origin+direction*15,origin+direction*3+cross*10,origin+direction*3+cross*5,origin-direction*8+cross*5])
-	draw_colored_polygon(arrow,Color("#8cdcff"))
-	arrow.append(arrow[0])
-	draw_polyline(arrow,Color("#e4f7ff"),1.5,true)
+	var font := Style.font()
+	for id in ring_arrows:
+		var theta := float(compact_angles.get(id,-PI*0.5))
+		var direction := Vector2.from_angle(theta)
+		var origin := Vector2(ring_arrows[id])
+		var cross := direction.orthogonal()
+		var arrow := PackedVector2Array([origin-direction*11-cross*7,origin+direction*2-cross*7,origin+direction*2-cross*12,origin+direction*15,origin+direction*2+cross*12,origin+direction*2+cross*7,origin-direction*11+cross*7])
+		var chosen_now := show_selected and selected>=0 and selected<ids.size() and ids[selected]==id
+		draw_colored_polygon(arrow,Color("#8cdcff") if chosen_now else Color("#267ed2"))
+		arrow.append(arrow[0])
+		draw_polyline(arrow,Color("#e4f7ff"),1.2,true)
+		var level := str(compact_levels.get(id,1))
+		var width := font.get_string_size(level,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
+		draw_string(font,origin+Vector2(-width*0.5,5),level,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#073663") if chosen_now else Color.WHITE)
 
 func _draw() -> void:
 	if compact:
