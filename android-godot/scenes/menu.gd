@@ -30,6 +30,7 @@ var setup_lineup_button: Button
 var setup_order_preview: Label
 var setup_order_toggle: Button
 var setup_full_order: Label
+var setup_order_side: OptionButton
 var setup_directory_button: Button
 var setup_catalog: Dictionary = {}
 var setup_staging: Dictionary = {}
@@ -625,6 +626,14 @@ func build_setup() -> void:
 	setup_order_toggle.toggle_mode = true
 	setup_order_toggle.custom_minimum_size.y = 52
 	body.add_child(setup_order_toggle)
+	setup_order_side = OptionButton.new()
+	setup_order_side.name = "SetupOrderSide"
+	setup_order_side.add_item("自チームの打順",0)
+	setup_order_side.add_item("相手チームの打順",1)
+	setup_order_side.custom_minimum_size.y = 52
+	setup_order_side.add_theme_font_size_override("font_size",20)
+	body.add_child(setup_order_side)
+	setup_order_side.item_selected.connect(func(_index: int): refresh_setup_overview())
 	setup_full_order = MenuUI.line("",20)
 	setup_full_order.name = "SetupFullOrder"
 	setup_full_order.add_theme_color_override("font_color",Color("#42637d"))
@@ -701,7 +710,11 @@ func build_setup() -> void:
 
 func set_setup_order_expanded(expanded: bool) -> void:
 	setup_full_order.visible = expanded
+	setup_order_side.visible = expanded
+	if not expanded:
+		setup_order_side.select(0)
 	setup_order_toggle.set_pressed_no_signal(expanded)
+	refresh_setup_overview()
 	setup_order_toggle.text = "全打順を閉じる  −" if expanded else "全打順を表示  ＋"
 
 func set_setup_details(expanded: bool) -> void:
@@ -799,7 +812,12 @@ func refresh_setup_overview() -> void:
 			setup_order_preview.text = "自チーム上位打線："+" / ".join(top_order)+"  （全%d人）" % full_order.size()
 			setup_order_preview.tooltip_text = "自チーム打順："+ " / ".join(full_order)
 			if is_instance_valid(setup_full_order):
-				setup_full_order.text = "自チーム打順\n"+"\n".join(full_order)
+				var selected_side := maxi(0,setup_order_side.get_selected_id())
+				var selected_order: PackedStringArray = []
+				for i in range(draft_batting[selected_side].size()):
+					var profile := Rosters.player(draft_clubs[selected_side],int(draft_batting[selected_side][i]))
+					selected_order.append("%d %s" % [i+1,str(profile.get("name","—"))])
+				setup_full_order.text = ("自チーム" if selected_side==0 else "相手チーム")+"打順  /  "+str(Clubs.display_row(draft_clubs[selected_side])[1])+"\n"+"\n".join(selected_order)
 	if is_instance_valid(setup_control_summary):
 		var c := ControlSettings.read()
 		setup_control_summary.text = "投球：%s / 打撃時のCPU投球：%s\n打球後：%d倍 / 自動守備：%d倍" % ["タッチを離す" if bool(c["release_action"]) else "ボタン操作","自動" if bool(c["auto_pitch"]) else "手動開始",int(c["field_speed"]),int(c["defense_speed"])]

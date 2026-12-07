@@ -81,9 +81,17 @@ func run() -> void:
 		for order in range(9):
 			var player: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_batting[0][order]))
 			check(menu.setup_full_order.text.contains("%d %s" % [order+1,str(player["name"])]),"complete current draft lineup")
+		var order_before: Array = menu.draft_batting.duplicate(true)
+		menu.setup_order_side.select(1)
+		menu.setup_order_side.item_selected.emit(1)
+		await settle()
+		check(menu.setup_full_order.visible and menu.setup_full_order.text.begins_with("相手チーム打順") and menu.setup_full_order.text.split("\n").size()==10,"opponent lineup accessible by touch")
+		for order in range(9):
+			var player: Dictionary = menu.Rosters.player(menu.draft_clubs[1],int(menu.draft_batting[1][order]))
+			check(menu.setup_full_order.text.contains("%d %s" % [order+1,str(player["name"])]),"actual opponent lineup")
 		menu.setup_order_toggle.button_pressed = false
 		await settle()
-		check(not menu.setup_full_order.visible,"full order closes without changing draft")
+		check(not menu.setup_full_order.visible and not menu.setup_order_side.visible and menu.setup_order_side.selected==0 and menu.draft_batting==order_before,"full order closes without changing draft")
 		menu.batting_side_option.select(old_side)
 		menu.batting_side_option.item_selected.emit(old_side)
 		var old_teams := [menu.away_club.selected,menu.home_club.selected]
@@ -132,6 +140,12 @@ func run() -> void:
 				check(menu.away_club.item_count in [40,48] and menu.home_club.item_count==menu.away_club.item_count,"all team selectors support stable original and imported IDs")
 				check(menu.team_buttons[0].find_child("ClubLogo",true,false)!=null and menu.setup_lineup_button.visible and menu.park_summary.visible and menu.difficulty.visible and menu.gameplay_difficulty.visible and menu.batting_side_option.visible,"same essential controls and source logo")
 				check(menu.draft_batting[0].size()==9 and menu.draft_pitching[0].size()==3,"source starting order and pitcher")
+				menu.set_setup_order_expanded(true)
+				check(menu.setup_order_side.visible and menu.setup_full_order.text.begins_with("自チーム打順"),"registered uses same complete lineup view")
+				menu.setup_order_side.select(1)
+				menu.setup_order_side.item_selected.emit(1)
+				check(menu.setup_full_order.text.begins_with("相手チーム打順"),"mixed matchup opponent lineup accessible")
+				menu.set_setup_order_expanded(false)
 				menu.set_setup_details(true)
 				check(menu.save_slot.item_count==3 and menu.save_slot.is_visible_in_tree() and menu.umpire_option.visible and menu.tiebreak_option.visible,"registered same three save slots and advanced conditions")
 				var previous_slot: int = menu.setup_slot()

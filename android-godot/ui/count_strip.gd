@@ -45,6 +45,19 @@ func word(value: String, center: Vector2, font_size: int, tint: Color = Color.WH
 	var w := font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
 	draw_string(font,center+Vector2(-w/2.0,font.get_ascent(font_size)*0.45),value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,tint)
 
+func compact_mark_color(tint: Color) -> Color:
+	return tint.darkened(0.52) if tint.get_luminance()>0.38 else tint
+
+func draw_compact_mark(value: String,center: Vector2,tint: Color) -> void:
+	var font := Style.font()
+	var px := 18
+	while px>12 and font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>64.0:
+		px -= 1
+	var shown := value
+	while shown.length()>1 and font.get_string_size(shown,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>64.0:
+		shown = shown.substr(0,shown.length()-1)
+	word(shown,center,px,compact_mark_color(tint))
+
 func draw_compact() -> void:
 	draw_set_transform(Vector2.ZERO,0,Vector2(size.x/304.0,size.y/112.0))
 	draw_style_box(Style.box(Color("#0d2038ee"),Color("#86acc8"),11,0),Rect2(0,0,304,112))
@@ -56,7 +69,7 @@ func draw_compact() -> void:
 		if k==half:
 			draw_rect(Rect2(3,y-14,4,28),Style.YELLOW)
 		draw_rect(Rect2(10,y-13,69,26),Color("#f1f7fc"))
-		word(marks[k],Vector2(44,y),18,colors[k])
+		draw_compact_mark(marks[k],Vector2(44,y),colors[k])
 		word("自" if k==user_side else "相",Vector2(89,y),12,Style.LIGHT)
 		word(str(scores[k]),Vector2(122,y),30 if scores[k]<100 else 23,Style.YELLOW if scores[k]>scores[1-k] else Color.WHITE)
 	var bags: Array[Vector2] = [Vector2(282,23),Vector2(264,10),Vector2(246,23)]

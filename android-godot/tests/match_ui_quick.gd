@@ -118,12 +118,15 @@ func check_normal_hud() -> void:
 			check(float(nominal.get("kmh",0.0))>0.0 and game.speed_value.text.contains("km/h"),"nominal selected pitch speed is available")
 			check(game.pitch_break_label({"bx":0.55,"by":0.25})=="右下変化2" and game.pitch_break_label({"bx":-0.55,"by":0.25})=="左下変化2","mirrored v323 break direction and level")
 			check(game.pitch_break_label({"bx":0.0,"by":-0.13},"FAST")=="直球","fastball nominal rise does not count as breaking level")
+			check(game.pitch_break_arrow({"bx":0.55,"by":0.25},"SLIDER")=="↘" and game.pitch_break_arrow({"bx":-0.55,"by":0.25},"SLIDER")=="↙" and game.pitch_break_arrow({},"FAST")=="↑","nominal Web break arrows mirror correctly")
+			check(game.count_strip.compact_mark_color(Color.WHITE).get_luminance()<0.38,"bright team marks readable against white badge")
 			check(game.field_press(21,aim_point,true),"direct zone touch starts aim")
 			check(game.pitch_touch_direct and game.aim.distance_to(Controls.AIM_CENTER)<0.0001,"direct zone touch ignores thumb offset")
 			var desired := Vector2(0.15,1.10)
 			var release_point: Vector2 = game.camera.unproject_position(PlateView.point(desired))
 			game.field_move(release_point,true)
 			check(game.aim.distance_to(desired)<0.0001 and game.overlay.aim.distance_to(desired)<0.0001,"direct drag updates projected target immediately")
+			check(game.aim_course_text()=="ゾーン内・高め" and game.pitch_hint.tooltip_text.contains("高め"),"pitch target cue follows actual vertical location")
 			check(not game.field_release(22,aim_point,true),"second finger cannot release pitch")
 			check(game.field_release(21,release_point,true) and not game.pending and game.pitch_touch_owner==-1,"release-action OFF aims only")
 			# Keep the configured thumb correction when a gesture begins
@@ -153,6 +156,15 @@ func check_normal_hud() -> void:
 					check(not cue.is_empty() and game.pitch_grid.keys[i].text.ends_with("\n"+cue),"all choices expose nominal direction before selection")
 			check(game.contact_direction_text(-25.0)=="左方向" and game.contact_direction_text(25.0)=="右方向" and game.contact_direction_text(0.0)=="中方向","contact spray uses native field direction")
 			check(game.pitcher_card.compact_rating_text().contains("体"),"pitcher card contains actual stamina percentage")
+			var profile_snapshot: Dictionary = game.state.snapshot()
+			var adjusted: Dictionary = game.matchup_batter_profile({"hand":"R","contact":65,"power":65},{"hand":"L"},"")
+			check(float(adjusted["contact"])==68.0 and float(adjusted["power"])==67.0 and game.state.snapshot()==profile_snapshot,"HUD can read the actual platoon modifier without changing game state")
+			game.sim.exit_kmh = 137.0
+			game.sim.launch_angle = 17.0
+			game.sim.timing_ms = 14.0
+			game.sim.contact_error = 0.04
+			check(game.normal_contact_result_feedback(true).contains("137 km/h") and game.normal_contact_result_feedback(true).contains("早め +14ms") and not game.normal_contact_result_feedback(false).contains("ミート"),"actual contact measurements and only own swing timing")
+			game.sim.exit_kmh = 0.0
 			var snapshot: Dictionary = game.state.snapshot()
 			game.hud_detail_button.button_pressed = true
 			await settle()
@@ -173,6 +185,7 @@ func check_normal_hud() -> void:
 				check(base_button.visible and view.encloses(base_button.get_global_rect()) and not base_button.get_global_rect().intersects(game.runner_map.get_global_rect()),"four reachable throw destinations clear of opponent map")
 			game.select_throw_base(0)
 			check(game.defense_base_buttons[0].text.contains("予約"),"throw reservation is immediately visible")
+			check(game.runner_map.defense_destination==1 and game.normal_live_hint.text.contains(game.Tactics.BASE_NAMES[0]),"selected throw base also highlighted on diamond")
 			game.field.possession = true
 			game.field.throw_duration = 0.5
 			game.sim.phase = "hit"
@@ -213,6 +226,13 @@ func check_normal_hud() -> void:
 		game.change_run_limit(1)
 		check(game.field.run_limit==old_limit,"retired batter runner ignores direct command callback")
 		game.field.source_retired_batter = false
+		game.field.outcome = "OUT"
+		game.refresh_tactics()
+		check(not game.runner_map.interactive and not game.normal_runner_commands_allowed(),"resolved play rejects stale runner commands")
+		game.command_map_batter(3)
+		game.command_selected_runners(true)
+		check(game.field.run_limit==old_limit,"resolved-play callbacks preserve runner command")
+		game.field.outcome = ""
 		game.active_play = false
 		game.state.half = 1
 		game.reset_field()
@@ -281,7 +301,16 @@ func check_normal_tempo() -> void:
 	game.reset_field()
 	game.refresh()
 	game.idle_clock = 0.0
+	# Simulate a failed checkpoint at an idle boundary. A retry may write
+	# the state but must never start a pitch or alter its counters.
+	game.state.match_id = "31313131313131313131313131313131"
+	game.save_failed = true
+	game.refresh()
 	var snapshot: Dictionary = game.state.snapshot()
+	game.tick_auto_start(2.0)
+	check(not game.pending and game.idle_clock==0.0 and not game.field_aim_allowed() and game.pitch_button.visible and game.pitch_button.text=="保存を再試行","failed save stops automatic pitches and offers retry")
+	game.pitch_button.pressed.emit()
+	check(not game.save_failed and not game.pending and not game.pitch_pending and game.state.snapshot()==snapshot,"successful save retry consumes no pitch")
 	game.hud_detail_button.button_pressed = true
 	game.tick_auto_start(2.0)
 	check(not game.pending and game.idle_clock==0.0 and game.state.snapshot()==snapshot,"expanded tactics hold auto pitch")

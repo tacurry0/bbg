@@ -55,7 +55,8 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO,0,Vector2(size.x/334.0,size.y/60.0))
 		draw_style_box(Style.box(Color("#0d2038e8"),Color("#86acc8"),10,0),Rect2(0,0,334,60))
 		text_in("投手" if is_pitcher else order+"番",Rect2(6,2,68,30),21,Style.LIGHT)
-		text_in("#"+str(profile.get("no","—")),Rect2(6,31,68,26),17,Style.LIGHT)
+		var position_label := str(POS.get(str(profile.get("pos","P" if is_pitcher else "DH")),"野"))
+		text_in("#"+str(profile.get("no","—"))+" "+position_label,Rect2(6,31,68,26),17,Style.LIGHT)
 		if is_pitcher:
 			text_in(str(profile.get("name","")),Rect2(77,0,225,31),24)
 			text_in(compact_rating_text(),Rect2(77,30,225,20),16,Style.LIGHT)

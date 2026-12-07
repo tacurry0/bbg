@@ -8,6 +8,7 @@ var gesture_slot := -1
 var interactive := false
 var normal_compact := false
 var defense_view := false
+var defense_destination := -1
 var batter_visible := false
 var pointer := -1
 var origin := Vector2.ZERO
@@ -50,6 +51,7 @@ func clear_play() -> void:
 	gesture_slot = -1
 	pointer = -1
 	drag_moved = false
+	defense_destination = -1
 	motion_by_slot.clear()
 	batter_visible = false
 	queue_redraw()
@@ -80,6 +82,12 @@ func update_positions(values: Array[float], ids: Array[int]) -> void:
 			selection_changed.emit()
 	queue_redraw()
 
+func set_defense_destination(bag: int) -> void:
+	if defense_destination==bag:
+		return
+	defense_destination = bag if bag>=1 and bag<=4 else -1
+	queue_redraw()
+
 func _draw() -> void:
 	var factor := minf(size.x,size.y)/200.0
 	var offset := (size-Vector2.ONE*200.0*factor)*0.5
@@ -92,6 +100,8 @@ func _draw() -> void:
 	for i in range(4):
 		var at := offset+BASES[i]*factor
 		draw_rect(Rect2(at-Vector2.ONE*5,Vector2.ONE*10),Color.WHITE)
+		if normal_compact and defense_view and defense_destination==(4 if i==0 else i):
+			draw_arc(at,15.0,0.0,TAU,32,Color("#ffdf55"),3.0,true)
 		if normal_compact:
 			var font := get_theme_default_font()
 			var word: String = ["本","一","二","三"][i]

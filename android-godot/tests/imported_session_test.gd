@@ -260,9 +260,117 @@ func run() -> void:
 		check(not Clubs.preview_valid(12),"records viewer releases registry")
 	check(Save.load_match().snapshot()==before,"legacy unchanged after exit")
 	if returned!=null:
+		returned = await exercise_registered_home(returned,before)
+	if returned!=null:
 		await exercise_derived(returned,imported,before)
 	print("NIGHTBALL imported session: ","FAIL" if failed else "PASS")
 	quit(1 if failed else 0)
+
+# Both registered sides enter the same actual scene. Verify a second setup
+# with user HOME and a different chosen slot, venue and difficulty.
+func exercise_registered_home(menu: Menu,legacy_before: Dictionary) -> Menu:
+	if not menu.pages.is_empty():
+		menu.close_page()
+	menu.open_match_setup()
+	menu.open_team_picker(0)
+	menu.select_team(0,13)
+	menu.open_team_picker(1)
+	menu.select_team(1,12)
+	menu.batting_side_option.select(1)
+	menu.batting_side_option.item_selected.emit(1)
+	menu.set_innings(3)
+	menu.difficulty.select(menu.difficulty.get_item_index(0))
+	menu.gameplay_difficulty.select(0)
+	menu.umpire_option.select(2)
+	menu.tiebreak_option.button_pressed = false
+	menu.open_roster()
+	menu.roster_side = 0
+	menu.render_roster()
+	menu.roster_swap(0,false)
+	menu.roster_swap(1,false)
+	menu.roster_swap(0,true)
+	menu.roster_swap(1,true)
+	var bats: Array = menu.draft_batting[0].duplicate()
+	var arms: Array = menu.draft_pitching[0].duplicate()
+	menu.close_page()
+	menu.open_park_picker()
+	menu.open_park_detail(0)
+	menu.choose_park(0,menu.pages.back())
+	menu.set_setup_graphics(0,"lighting",menu.setup_page.find_child("Setup_lighting",true,false) as OptionButton)
+	menu.set_setup_graphics(2,"weather",menu.setup_page.find_child("Setup_weather",true,false) as OptionButton)
+	var first_path := "user://"+ImportedSave.CURRENT
+	var second_path := "user://"+ImportedSave.slot_name(false,1)
+	var first_hash := FileAccess.get_sha256(first_path)
+	var second_hash := FileAccess.get_sha256(second_path)
+	menu.save_slot.select(2)
+	menu.save_slot.item_selected.emit(2)
+	check(menu.setup_slot()==2 and menu.setup_resume_button.visible,"third slot old match is visible")
+	menu.new_match()
+	check(is_instance_valid(menu.confirm_page) and menu.pages.back()==menu.confirm_page,"third-slot overwrite is explicitly confirmed")
+	if not is_instance_valid(menu.confirm_page):
+		return menu
+	menu.begin_match()
+	for i in range(600):
+		await process_frame
+		if current_scene is Match:
+			break
+	var scene := current_scene as Match
+	if scene==null:
+		check(false,"registered home normal setup enters actual scene")
+		return null
+	scene.set_physics_process(false)
+	var state := scene.state
+	check(scene.normal_match_hud and scene.imported_session and scene.imported_slot==2 and state.clubs==[12,13] and state.user_side==1 and not scene.batting(),"home setup preserves actual away and home mapping")
+	check(state.scheduled_innings==3 and state.difficulty==0 and state.gameplay_difficulty==0 and state.umpire_profile==2 and not state.tiebreak,"home setup rules reach scene")
+	check(state.batting_order[1]==bats and state.pitching_order[1].slice(0,3)==arms,"home edited order and starter reach scene")
+	check(scene.active_pitcher["source_id"]==state.pitcher_profile(1,0)["source_id"],"actual home starting pitcher")
+	check(scene.graphics_options["park"]==0 and scene.graphics_options["lighting"]==0 and scene.graphics_options["weather"]==2,"home explicit park and environment reach scene")
+	check(scene.batter_card.profile["contact"]==scene.matchup_batter_profile(scene.active_batter,scene.active_pitcher,"")["contact"],"registered current matchup HUD")
+	scene.control_options["auto_pitch"] = false
+	scene.control_options["vibration"] = false
+	scene.control_options["field_speed"] = 1
+	scene.control_options["defense_speed"] = 1
+	scene.rng.seed = 312
+	scene.start()
+	check(scene.pending and scene.pitch_pending,"home user begins actual pitching")
+	scene.release_pitch()
+	for frame in range(3600):
+		if state.pitches>0:
+			break
+		scene._physics_process(Sim.DT)
+	check(state.pitches==1 and state.pitch_log.size()==1,"home user actual pitch committed once")
+	var checkpoint := ImportedSave.load_current(false,2)
+	check(checkpoint!=null and checkpoint.pitches==state.pitches and checkpoint.batting_order[1]==bats and checkpoint.pitching_order[1].slice(0,3)==arms,"third slot saves home edited setup")
+	var match_id := state.match_id
+	scene.exit_to_menu()
+	await process_frame
+	await process_frame
+	var reopened := current_scene as Menu
+	if reopened==null:
+		check(false,"home return menu")
+		return null
+	reopened.open_match_setup()
+	reopened.open_team_picker(0)
+	reopened.select_team(0,13)
+	check(reopened.setup_slot()==2 and reopened.setup_resume_button.visible,"third slot persisted and can resume")
+	reopened.setup_resume_button.pressed.emit()
+	for i in range(600):
+		await process_frame
+		if current_scene is Match:
+			break
+	scene = current_scene as Match
+	if scene==null:
+		check(false,"registered home resumed actual scene")
+		return null
+	scene.set_physics_process(false)
+	check(scene.imported_slot==2 and scene.state.match_id==match_id and scene.state.user_side==1 and scene.state.pitches==1 and scene.state.batting_order[1]==bats and scene.state.pitching_order[1].slice(0,3)==arms and scene.graphics_options["park"]==0,"resumed home game retains settings and pitch")
+	var protected := FileAccess.get_sha256(first_path)==first_hash and FileAccess.get_sha256(second_path)==second_hash and Save.load_match().snapshot()==legacy_before
+	check(protected,"home slot3 preserves slots1/2 and legacy save")
+	print("REGISTERED_SETUP_HOME_FLOW "+JSON.stringify({"user_side":scene.state.user_side,"slot":scene.imported_slot+1,"innings":scene.state.scheduled_innings,"pitches":scene.state.pitches,"resumed":true,"other_slots_unchanged":protected}))
+	scene.exit_to_menu()
+	await process_frame
+	await process_frame
+	return current_scene as Menu
 
 ## Hash the pre-existing save files, including backup and history files.
 func protected_files() -> Dictionary:
