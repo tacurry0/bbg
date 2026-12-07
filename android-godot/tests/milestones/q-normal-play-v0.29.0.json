@@ -1,0 +1,105 @@
+{
+  "version": "0.29.0",
+  "version_code": 107,
+  "scope": "normal exhibition only, round 4 v323 interaction refinements",
+  "baseline": "3ea09080ef9d3e0d26c19d7b47672688a1842a6c",
+  "batch": "d235f1551f503746211e014242b4ce0bdb37dbe6",
+  "validated_code": "d235f1551f503746211e014242b4ce0bdb37dbe6",
+  "device_acceptance": false,
+  "stage6_frozen": true,
+  "publish_only_if_all_success": true,
+  "required": [
+    "full regression including both normal match start to final and resume fixtures",
+    "core visual parity",
+    "UI quick including defensive runner map, pitch pad, detail lock, lineup and contact HUD",
+    "Engine quick including both independent normal match flows and Web motion and audio regression",
+    "Roster inventory and legacy save isolation",
+    "APK package, versionName and versionCode, v2/v3 signature",
+    "derived APK contents",
+    "standalone APK and ZIP embedded APK equality",
+    "both asset checksums and published tag identity and latest"
+  ],
+  "preflight": {
+    "engine": {
+      "run": 47746878284,
+      "conclusion": "success",
+      "neutral_away": {
+        "finished": true,
+        "innings": 3,
+        "halves": 6,
+        "pitches": 55,
+        "attack": 30,
+        "defense": 25,
+        "contacts": 3,
+        "breaks": 4,
+        "save_reads": 55,
+        "resumed": true,
+        "other_slot_unchanged": true,
+        "scores": [
+          0,
+          0
+        ],
+        "rounding_fields": 7610,
+        "maximum_absolute_delta": 2.5579538487363607e-13
+      },
+      "roster_home": {
+        "finished": true,
+        "innings": 3,
+        "halves": 6,
+        "pitches": 56,
+        "attack": 30,
+        "defense": 26,
+        "contacts": 3,
+        "breaks": 4,
+        "save_reads": 56,
+        "resumed": true,
+        "other_slot_unchanged": true,
+        "scores": [
+          0,
+          0
+        ],
+        "rounding_fields": 9264,
+        "maximum_absolute_delta": 4.831690603168681e-13
+      }
+    },
+    "ui": {
+      "run": 47746878279,
+      "conclusion": "success",
+      "gl_capture": true
+    },
+    "roster": {
+      "run": 47746878265,
+      "conclusion": "success",
+      "legacy_save_isolation": true
+    }
+  },
+  "release_gate": "same candidate commit all workflows and APK verification",
+  "normal_match_fixtures": [
+    {
+      "innings": 3,
+      "extra_innings": 0,
+      "fixed_user_side": 0,
+      "roster": false,
+      "scripted_human_input": true,
+      "actual_cpu": true,
+      "save_resume": true,
+      "archive_dedup": true
+    },
+    {
+      "innings": 3,
+      "extra_innings": 0,
+      "fixed_user_side": 1,
+      "roster": true,
+      "scripted_human_input": true,
+      "actual_cpu": true,
+      "save_resume": true,
+      "archive_dedup": true
+    }
+  ],
+  "release_assets": [
+    "NIGHTBALL-android-v0.29.0.zip",
+    "NIGHTBALL-android-v0.29.0.zip.sha256",
+    "NIGHTBALL-2.0-dev.apk",
+    "NIGHTBALL-2.0-dev.apk.sha256"
+  ]
+}
