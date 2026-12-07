@@ -25,6 +25,35 @@
     "archive_dedup": true
   },
   "release_gate": "same candidate commit all workflows and APK verification",
-  "previous_candidate": "ebd76dbd05abd896c59067fd3ea251dc5ed2c51e",
-  "fixture_correction": "ABS exhausted counters satisfy persisted invariant; require actual initial save reload"
+  "previous_candidate": "4fa771e8736eeb73fe493a66842221ae78e7e4c9",
+  "fixture_correction": "ABS exhausted counters satisfy persisted invariant; require actual initial save reload",
+  "engine_preflight": {
+    "commit": "4fa771e8736eeb73fe493a66842221ae78e7e4c9",
+    "run_id": 47729260991,
+    "conclusion": "success",
+    "normal_match": {
+      "innings": 3,
+      "halves": 6,
+      "pitches": 55,
+      "attack_pitches": 30,
+      "defense_pitches": 25,
+      "human_contacts": 3,
+      "break_actions": 4,
+      "resumed": true,
+      "finished": true,
+      "scores": [
+        0,
+        0
+      ],
+      "other_slot_unchanged": true
+    },
+    "save_diagnostics": {
+      "primary_complete": true,
+      "restored_every_pitch": true,
+      "archive_dedup": true,
+      "rounding_fields": 7610,
+      "max_absolute_delta": 2.5579538487363607e-13,
+      "scope": "pitch_log floating-point telemetry only"
+    }
+  }
 }
