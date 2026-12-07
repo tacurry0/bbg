@@ -235,6 +235,21 @@ Webの円形球種パレット、塁そのものを送球タッチ面にする�
 
 通常対戦の先攻・後攻3回完走、登録球団の設定/保存再開・派生素材保護、UI左右×3比率を維持し、新たに9回の実シーン・保存再開・他枠/アーカイブ保護を自動回帰に追加。実機操作感・9回実機・更新互換性は未確認。通常対戦以外のモード追加/拡張、文字化け・バナー重なり、v0.19.0遡及公開は対象外。versionName 0.32.0 / versionCode 110。CI・公開は未確認。
 
+### 第7ラウンド v0.32.0 軽量回帰最終結果／節目公開ゲート
+
+対象: 66a0637236c3fd39d2ef1e580e9ac527b79d23da、versionName 0.32.0 / versionCode 110。軽量3CIすべて初回成功。ゲームコードはこの合格済みコミットを維持し、節目マーカーと台帳だけ更新する。
+
+| CI | 結果 |
+|---|---|
+| [Engine quick #168](https://github.com/tacurry0/bbg/actions/runs/47799196292) | SUCCESS、job 146560579779。3回先攻/後攻と9回先攻の実シーン完走・保存再開・他枠保護・成績保存。Web v323同条件物理/実試合/動的カメラ/入力比較、打撃入力276チェック成功。 |
+| [UI quick #138](https://github.com/tacurry0/bbg/actions/runs/47799196342) | SUCCESS、job 146560580200。先発ショートカット、実守備位置、球種リングの非重複配置・全持ち球維持、塁タップ送球、左右×3比率6ケース、走者ジェスチャ・テンポ、実GL capture/比較合格。 |
+| [Roster inventory quick #97](https://github.com/tacurry0/bbg/actions/runs/47799196302) | SUCCESS、job 146560579239。34登録球団・1725所属/180既存選手、登録球団の実先攻/後攻設定反映・実投球・保存再開、他枠/従来データ保護、派生8球団362所属、演出破棄回帰成功。 |
+
+独立完走ログ: NORMAL_MATCH_FLOW 3回先攻55球（攻撃30/守備25）、6半回・打球3・攻守交代操作4・0-0。NORMAL_MATCH_ROSTER_FLOW 3回後攻56球（攻撃30/守備26）、6半回・打球3・攻守交代操作4・0-0。NORMAL_MATCH_NINE_FLOW 9回先攻167球（攻撃90/守備77）、17半回・打球9・攻守交代操作15・0-1（9回裏不要）。3件とも finished=true、resumed=true、other_slot_unchanged=true、最終成績アーカイブ重複防止・保存復元アサーション成功。浮動小数点のJSON復元最大差は順に2.5579538487363607e-13（7610値）、4.831690603168681e-13（9264値）、4.831690603168681e-13（105223値）。NIGHTBALL normal match flow: PASS。
+登録球団ログ: REGISTERED_SETUP_SLOT group=1 selector=1 stored=1 resume=false、REGISTERED_SETUP_SLOT_ISOLATION first_unchanged=true played_slot=2 third_unchanged=true、REGISTERED_SETUP_HOME_FLOW innings=3 other_slots_unchanged=true pitches=1 resumed=true slot=3 user_side=1、REGISTERED_FX_LIFETIME PASS、NIGHTBALL imported session: PASS。登録球団後攻は設定反映・実投球1球・保存再開の検証であり、9回完走は既存ロスターによる通常先攻のスクリプト入力テスト。
+
+公開条件: 同一節目SHAでEngine/UI/Roster/Visual core/Full APK/Release全6CI、独立/フルセットの通常3回・9回完走、APK内部素材、package/versionName/versionCode、署名v2/v3、APKとZIP内APKのSHA256一致、4添付digest、タグ・Latest。公開後に日時・署名・APK/ZIP SHA256の台帳記録と更新コミットを確認する。実機での操作感・9回・更新互換性は未確認。リングは原典と同じ変化方向の考え方を採用した非重複8枠の近似で、狭い画面/パッド使用/多数球種時のグリッド維持、独立送球ボタン併用は意図的な設計判断。通常対戦以外、文字化け・バナー重なり、v0.19.0遡及公開は変更しない。
+
 ### 停止・保護範囲
 - 6-05の試合接続・球場プレビュー・Web共有互換、6-06以降のエディット・編成・追加モードは凍結。通常対戦に必要な修正のみ行う。ユーザーが明示的に再開を指示するまで先へ進まない。
 - Web基準は v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f。公開Android基準 v0.24.1 / 22df56a、開発基準 8eee934。既存48球団ID・保存形式・実測/推定データの区分を維持。mainは変更しない。
