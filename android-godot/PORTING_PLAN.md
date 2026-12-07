@@ -202,6 +202,8 @@ Webの円形球種パレット、塁そのものを送球タッチ面にする�
 
 58aeac0 軽量CI: Engine #165 成功（先攻55球・後攻56球、各3回6半回・保存再開・他枠保護、Web比較）、UI #134 は白系マークの明度が0.38未満にならず6画面ケースで失敗（他の操作ケースは完走）、Roster #93 は追加後攻テストのprotected変数推論でパース失敗。白系マークをさらに暗くし、テストのprotectedを明示bool型に修正。軽量3CIを再実行し、後攻実登録球団の実行結果は未確認。
 
+33bc6b0 再確認: UI #135 SUCCESS（全6画面、左右2、テンポ・走者ジェスチャ、実画面capture PASS）。Roster #94 は登録球団先攻/後攻のアサーション自体はPASS、REGISTERED_SETUP_HOME_FLOW: user_side=1, slot=3, innings=3, pitches=1, resumed=true, other_slots_unchanged=true。旧枠1/3保護と派生球団試合も成立したが、派生球団の試合終了からメニュー遷移/終了時に解放済みlambda capture 2件でCI FAIL。stadium.gdのhome_run_fx()がSceneTreeTimerで破棄済み演出Nodeを参照し得るため、演出Nodeの子Timerへ変更（1.2秒維持、置換/破棄時は親とともに解放）。演出の置換/取消回帰追加、stadium変更をEngine/UIの起動対象へ追加。3CI再確認前は未合格。
+
 ### 停止・保護範囲
 - 6-05の試合接続・球場プレビュー・Web共有互換、6-06以降のエディット・編成・追加モードは凍結。通常対戦に必要な修正のみ行う。ユーザーが明示的に再開を指示するまで先へ進まない。
 - Web基準は v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f。公開Android基準 v0.24.1 / 22df56a、開発基準 8eee934。既存48球団ID・保存形式・実測/推定データの区分を維持。mainは変更しない。

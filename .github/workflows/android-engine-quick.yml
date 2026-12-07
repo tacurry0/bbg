@@ -7,6 +7,7 @@ on:
       - android-godot/visual/athlete.gd
       - android-godot/visual/plate_view.gd
       - android-godot/visual/field_camera.gd
+      - android-godot/visual/stadium.gd
       - android-godot/visual/ballpark_audio.gd
       - android-godot/tests/dynamic_camera_probe.gd
       - source/NIGHTBALL-v56/tests/android-dynamic-camera.cjs

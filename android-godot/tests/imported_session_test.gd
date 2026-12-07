@@ -406,6 +406,18 @@ func exercise_derived(menu: Menu,base: Dictionary,legacy_before: Dictionary) -> 
 	check(game.clubs==[40,43] and scene.derived_session,"special match selected")
 	check(game.imported_identity!=base_identity and Clubs.session_identity()==base_identity,"base identity unchanged")
 	check(is_instance_valid(scene.stadium.special_mesh),"special home mesh instantiated")
+	# Home-run effects must not leave an independent SceneTreeTimer referring
+	# to a deleted node after a replacement or match-to-menu transition.
+	scene.stadium.home_run_fx()
+	var old_fx: Node3D = scene.stadium.celebration_fx
+	scene.stadium.home_run_fx()
+	var fresh_fx: Node3D = scene.stadium.celebration_fx
+	check(old_fx.is_queued_for_deletion() and fresh_fx!=old_fx and fresh_fx.get_children().any(func(child): return child is Timer),"home-run cleanup belongs to the current burst")
+	scene.stadium.clear_celebration_fx()
+	await process_frame
+	await process_frame
+	check(not is_instance_valid(old_fx) and not is_instance_valid(fresh_fx),"replaced and cancelled burst timers are disposed with their nodes")
+	print("REGISTERED_FX_LIFETIME PASS")
 	check(str(scene.sim.park_data.get("id",""))==str(Clubs.imported_club(43)["meta"]["park"]),"live special park physics")
 	check(scene.batter_model.mascot_kind==Clubs.mascot_for(40,scene.active_batter) and scene.batter_model.mascot_kind!="normal","away character model")
 	check(scene.pitcher.mascot_kind.begins_with("yosi-"),"home pitcher character")

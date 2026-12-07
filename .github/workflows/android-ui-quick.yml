@@ -12,6 +12,7 @@ on:
       - android-godot/ui/player_*.gd
       - android-godot/ui/clubhouse_panel.gd
       - android-godot/ui/count_strip.gd
+      - android-godot/visual/stadium.gd
       - android-godot/tests/match_ui_quick.gd
       - android-godot/tests/milestones/**
       - android-godot/ui/menu_*.gd

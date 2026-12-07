@@ -409,10 +409,15 @@ func home_run_fx() -> void:
 			var tween := create_tween().set_parallel(true)
 			tween.tween_property(spark,"position",center+Vector3(cos(angle)*5.0,sin(angle)*5.0,sin(angle*2.0)*2.0),0.85)
 			tween.tween_property(spark,"scale",Vector3.ZERO,0.85)
-	var fx := celebration_fx
-	get_tree().create_timer(1.2).timeout.connect(func(): 
-		if is_instance_valid(fx):
-			fx.queue_free())
+	# A SceneTreeTimer survives a match scene and its captured FX node.
+	# Bind the timeout to a child of that exact burst instead. Clearing,
+	# replacing or leaving the stadium also disposes its timer and callable.
+	var cleanup := Timer.new()
+	cleanup.one_shot = true
+	cleanup.process_mode = Node.PROCESS_MODE_ALWAYS
+	celebration_fx.add_child(cleanup)
+	cleanup.timeout.connect(celebration_fx.queue_free)
+	cleanup.start(1.2)
 
 func celebrate(strength: float = 1.0) -> void:
 	if is_instance_valid(crowd_visual):
