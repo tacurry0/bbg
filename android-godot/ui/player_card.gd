@@ -2,6 +2,7 @@ extends Control
 const Style = preload("res://ui/broadcast_style.gd")
 const Rosters = preload("res://engine/rosters.gd")
 const POS := {"P":"投","C":"捕","1B":"一","2B":"二","3B":"三","SS":"遊","LF":"左","CF":"中","RF":"右","DH":"指","OF":"外","IF":"内"}
+var compact := false
 var profile: Dictionary = {}
 var order: String = "1"
 var is_pitcher: bool = false
@@ -41,6 +42,15 @@ func text_in(value: String, bounds: Rect2, px: int, tint: Color = Color.WHITE) -
 
 func _draw() -> void:
 	if profile.is_empty() or size.x < 1.0:
+		return
+	if compact:
+		draw_set_transform(Vector2.ZERO,0,Vector2(size.x/334.0,size.y/60.0))
+		draw_style_box(Style.box(Color("#0d2038e8"),Color("#86acc8"),10,0),Rect2(0,0,334,60))
+		text_in("投手" if is_pitcher else order+"番",Rect2(6,2,68,30),21,Style.LIGHT)
+		text_in("#"+str(profile.get("no","—")),Rect2(6,31,68,26),17,Style.LIGHT)
+		text_in(str(profile.get("name","")),Rect2(77,4,225,52),27)
+		text_in("›",Rect2(303,4,25,52),24,Style.LIGHT)
+		draw_set_transform(Vector2.ZERO)
 		return
 	draw_set_transform(Vector2.ZERO,0,Vector2(size.x/400.0,size.y/132.0))
 	draw_style_box(Style.gloss("card",Rect2(0,0,400,132).size),Rect2(0,0,400,132))

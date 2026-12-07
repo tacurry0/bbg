@@ -108,5 +108,29 @@ func run() -> void:
 	await capture("loading-error")
 	menu.close_loading()
 	menu.free()
+	await capture_normal_match()
 	print("NIGHTBALL UI capture: ","FAIL" if errors else "PASS")
 	quit(1 if errors else 0)
+
+func capture_normal_match() -> void:
+	# Real GL captures of the actual normal match.
+	var game = load("res://scenes/match.tscn").instantiate()
+	game.control_options["auto_pitch"] = false
+	game.control_options["left_handed"] = false
+	game.graphics_options["quality"] = 0
+	root.add_child(game)
+	game.set_physics_process(false)
+	game.stop_cinematic()
+	game.highlight.dismiss()
+	game.state.half = 0
+	game.user_side = 0
+	game.reset_field()
+	game.refresh()
+	await capture("normal-match-batting")
+	game.state.half = 1
+	game.reset_field()
+	game.refresh()
+	await capture("normal-match-pitching")
+	game.hud_detail_button.button_pressed = true
+	await capture("normal-match-details")
+	game.free()

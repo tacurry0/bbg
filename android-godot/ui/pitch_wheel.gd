@@ -7,6 +7,7 @@ const SLOTS := {"FAST":Vector2(256,39),"CUTTER":Vector2(426,181),"SLIDER":Vector
 const CENTER := Vector2(256,218)
 var keys: Array[Button] = []
 var ids: Array[String] = []
+var compact := false
 var interactive: bool = true
 var selected: int = 0
 var available: Array[String] = []
@@ -32,6 +33,18 @@ func _ready() -> void:
 		keys.append(b)
 		b.pressed.connect(pick.bind(keys.size() - 1))
 	update_state(0, true, false)
+
+func set_compact(value: bool) -> void:
+	compact = value
+	custom_minimum_size = Vector2.ZERO if compact else Vector2(522,408)
+	update_state(selected,interactive)
+
+func compact_dimensions() -> Vector2:
+	var count := 0
+	for key in keys:
+		if key.visible:
+			count += 1
+	return Vector2(414.0,60.0*maxi(1,ceili(float(count)/3.0))-4.0)
 
 func set_repertoire(repertoire: Array[String],throws_left: bool = false) -> void:
 	available = repertoire.duplicate()
@@ -67,7 +80,14 @@ func update_state(index: int, can_choose: bool, show_selection: bool = true) -> 
 	for i in range(keys.size()):
 		if not keys[i].visible:
 			continue
-		if expanded:
+		if compact:
+			keys[i].position = Vector2(float(visible_index%3)*140.0,float(floori(float(visible_index)/3.0))*60.0)
+			keys[i].size = Vector2(134,56)
+			var px := clampi(floori(118.0/maxf(1.0,float(keys[i].text.length()))),15,22)
+			keys[i].add_theme_font_size_override("font_size",px)
+			keys[i].text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			keys[i].tooltip_text = keys[i].text
+		elif expanded:
 			keys[i].position = Vector2(8+float(visible_index%3)*170,8+float(floori(float(visible_index)/3.0))*55)
 			keys[i].size = Vector2(162,51)
 			keys[i].add_theme_font_size_override("font_size",18)
@@ -79,6 +99,8 @@ func update_state(index: int, can_choose: bool, show_selection: bool = true) -> 
 	queue_redraw()
 
 func _draw() -> void:
+	if compact:
+		return
 	for id in available:
 		if not SLOTS.has(id):
 			return

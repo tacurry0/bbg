@@ -12,6 +12,9 @@ const PlayerCard = preload("res://ui/player_card.gd")
 var pitcher_card: PlayerCard
 var batter_card: PlayerCard
 var pitcher_meta: Label
+var normal_match_hud := false
+var hud_detail_button: Button
+var hud_role: Label
 var count_strip: CountStrip
 const FieldPlay = preload("res://engine/field_play.gd")
 const MatchSave = preload("res://engine/match_save.gd")
@@ -215,6 +218,8 @@ func _ready() -> void:
 		if restored != null:
 			state = restored
 	user_side = state.user_side
+	# Only ordinary exhibition slots receive the new layout.
+	normal_match_hud = not imported_session and MatchSave.active_slot in [0,1,2]
 	rng.randomize()
 	build_field()
 	build_ui()
@@ -336,6 +341,86 @@ func build_ui() -> void:
 	clubhouse.home_requested.connect(exit_to_menu)
 	clubhouse.tactical_requested.connect(apply_bench_tactic)
 	block_controls.append(clubhouse)
+	if normal_match_hud:
+		configure_normal_hud()
+
+# Presentation only: keep the existing input callbacks and field projection.
+func hud_bounds(node: Control,anchor: Vector2,bounds: Rect2) -> void:
+	node.anchor_left = anchor.x
+	node.anchor_right = anchor.x
+	node.anchor_top = anchor.y
+	node.anchor_bottom = anchor.y
+	node.offset_left = bounds.position.x
+	node.offset_top = bounds.position.y
+	node.offset_right = bounds.end.x
+	node.offset_bottom = bounds.end.y
+
+func configure_normal_hud() -> void:
+	var bar := navigation.get_parent() as HBoxContainer
+	(bar.get_child(0) as Control).hide()
+	hud_role = hud_label("攻撃",26,BroadcastStyle.LIGHT)
+	hud_role.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(hud_role)
+	bar.move_child(hud_role,0)
+	hud_detail_button = small_button("詳細",68,21)
+	hud_detail_button.name = "NormalMatchDetails"
+	hud_detail_button.custom_minimum_size.x = 90
+	hud_detail_button.toggle_mode = true
+	navigation.add_child(hud_detail_button)
+	hud_detail_button.toggled.connect(func(_expanded: bool):
+		cancel_inputs()
+		refresh()
+	)
+	count_strip.compact = true
+	hud_bounds(count_strip,Vector2.ZERO,Rect2(16,98,304,112))
+	pitcher_card.compact = true
+	batter_card.compact = true
+	hud_bounds(batter_card,Vector2.ZERO,Rect2(16,222,334,60))
+	hud_bounds(pitcher_card,Vector2(1,0),Rect2(-350,222,334,60))
+	hud_bounds(status,Vector2(1,0),Rect2(-386,98,370,62))
+	hud_bounds(feedback,Vector2(1,0),Rect2(-386,162,370,45))
+	status.add_theme_font_size_override("font_size",24)
+	feedback.add_theme_font_size_override("font_size",19)
+	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hud_bounds(pitcher_meta,Vector2.ZERO,Rect2(16,292,258,45))
+	pitch_grid.set_compact(true)
+	var speed_panel := pitch_caption.get_parent().get_parent() as Control
+	hud_bounds(speed_panel,Vector2(0 if left_handed else 1,1),Rect2(12 if left_handed else -228,-147,212,128))
+
+func apply_normal_hud() -> void:
+	if not normal_match_hud:
+		return
+	var summary := not active_play and not replay.active and not half_wait and not state.finished and not detail_open()
+	var quiet := summary and not pending and not pitch_pending and not paused_play and abs_call.is_empty() and state.pending_base_review.is_empty()
+	if not quiet:
+		hud_detail_button.set_pressed_no_signal(false)
+	var details := quiet and hud_detail_button.button_pressed
+	hud_role.text = "攻撃" if batting() else "守備"
+	hud_detail_button.text = "詳細 ON" if details else "詳細"
+	hud_detail_button.disabled = not quiet
+	pitcher_card.visible = summary
+	batter_card.visible = summary
+	pitcher_meta.visible = details
+	atbat_chart.visible = details
+	relief_button.visible = details and not batting()
+	shift_button.visible = shift_button.visible and details
+	throw_button.visible = throw_button.visible and details
+	pickoff_button.visible = pickoff_button.visible and details
+	intentional_walk_button.visible = intentional_walk_button.visible and details
+	for b in position_buttons:
+		b.visible = b.visible and details
+	run_mode_button.visible = run_mode_button.visible and (details or manual_run)
+	auto_defense_button.visible = quiet and not batting()
+	# Keep the full available repertoire and its original selected pitch.
+	var dimensions := pitch_grid.compact_dimensions()
+	var bottom := -468.0 if pad_open else -16.0
+	pitch_grid.scale = Vector2.ONE
+	hud_bounds(pitch_grid,Vector2(1 if left_handed else 0,1),Rect2(Vector2(-dimensions.x-16.0 if left_handed else 16.0,bottom-dimensions.y),dimensions))
+	pitch_grid.visible = quiet and not batting() and not auto_defense
+	if not summary:
+		pitch_button.hide()
+		swing_button.hide()
+		batting_actions.hide()
 
 func detail_open() -> bool:
 	return (is_instance_valid(detail_panel) and detail_panel.visible) or (is_instance_valid(clubhouse) and clubhouse.visible)
@@ -745,6 +830,7 @@ func refresh_tactics() -> void:
 		advance_button.hide()
 		hold_button.hide()
 		return_button.hide()
+	apply_normal_hud()
 
 func toggle_pad(value: bool) -> void:
 	super.toggle_pad(value)

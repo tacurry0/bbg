@@ -1,6 +1,7 @@
 extends Control
 ## Native port of the original game-hud.js score cube geometry (156 x 120).
 const Style = preload("res://ui/broadcast_style.gd")
+var compact := false
 var balls: int = 0
 var strikes: int = 0
 var outs: int = 0
@@ -43,8 +44,37 @@ func word(value: String, center: Vector2, font_size: int, tint: Color = Color.WH
 	var w := font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
 	draw_string(font,center+Vector2(-w/2.0,font.get_ascent(font_size)*0.45),value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,tint)
 
+func draw_compact() -> void:
+	draw_set_transform(Vector2.ZERO,0,Vector2(size.x/304.0,size.y/112.0))
+	draw_style_box(Style.box(Color("#0d2038ee"),Color("#86acc8"),11,0),Rect2(0,0,304,112))
+	word("%d回%s" % [inning,"表" if half==0 else "裏"],Vector2(77,18),20)
+	draw_line(Vector2(150,9),Vector2(150,103),Color("#49637b"),1.0,true)
+	for k in range(2):
+		var y := 49.0+34.0*float(k)
+		draw_rect(Rect2(9,y-13,68,26),Color("#f1f7fc"))
+		word(marks[k],Vector2(43,y),18,colors[k])
+		word(str(scores[k]),Vector2(113,y),30,Style.YELLOW if scores[k]>scores[1-k] else Color.WHITE)
+	var bags: Array[Vector2] = [Vector2(282,23),Vector2(264,10),Vector2(246,23)]
+	for k in range(3):
+		var p := bags[k]
+		var vertices: Array = [[p.x,p.y-8],[p.x+8,p.y],[p.x,p.y+8],[p.x-8,p.y]]
+		polygon(vertices,Color("#ffcf52") if bases[k]!=-1 else Color("#394b57"),Color("#d6e8f5"),1.0)
+	word("走者",Vector2(183,18),15,Style.LIGHT)
+	var spec: Array = [["B",balls,3,Color("#72ed8d")],["S",strikes,2,Color("#ffdf55")],["O",outs,3,Color("#ff6666")]]
+	for row in range(3):
+		var y := 45.0+25.0*float(row)
+		word(str(spec[row][0]),Vector2(173,y),18)
+		for k in range(int(spec[row][2])):
+			var center := Vector2(205+25.0*float(k),y)
+			draw_circle(center,8.0,spec[row][3] if k<int(spec[row][1]) else Color("#3e5266"),true,-1,true)
+			draw_arc(center,8.0,0.0,TAU,24,Color("#9bb4c9"),1.0,true)
+	draw_set_transform(Vector2.ZERO)
+
 func _draw() -> void:
 	if size.x < 1.0 or size.y < 1.0:
+		return
+	if compact:
+		draw_compact()
 		return
 	draw_set_transform(Vector2.ZERO,0,Vector2(size.x/156.0,size.y/120.0))
 	polygon([[3,29],[74,7],[153,29],[153,100],[88,120],[3,100]],Color("#00122688"),Color.TRANSPARENT,0)
