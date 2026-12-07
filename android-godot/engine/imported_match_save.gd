@@ -21,8 +21,10 @@ static func selection_name(derived: bool) -> String:
 
 static func selected_slot(derived: bool=false) -> int:
 	for row in Disk.candidates(selection_name(derived)):
-		if row.get("slot") in [0,1,2]:
-			return int(row["slot"])
+		# JSON numbers are floats in Godot. Array membership is type-sensitive.
+		var value: Variant = row.get("slot")
+		if (value is int or value is float) and is_finite(float(value)) and float(value)==floorf(float(value)) and float(value)>=0.0 and float(value)<=2.0:
+			return int(value)
 	return 0
 
 static func select_slot(derived: bool,slot: int) -> bool:

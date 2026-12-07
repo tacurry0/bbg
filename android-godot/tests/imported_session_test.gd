@@ -95,6 +95,7 @@ func run() -> void:
 	check(FileAccess.get_sha256("user://"+ImportedSave.CURRENT)==old_hash,"cancelled overwrite protects old save")
 	menu.save_slot.select(1)
 	menu.save_slot.item_selected.emit(1)
+	print("REGISTERED_SETUP_SLOT "+JSON.stringify({"group":menu.setup_group(),"selector":menu.save_slot.get_selected_id(),"stored":ImportedSave.selected_slot(),"resume":menu.setup_resume_button.visible,"caption":menu.setup_save_caption.text,"status":menu.setup_status.text}))
 	check(menu.setup_slot()==1 and not menu.setup_resume_button.visible and menu.setup_save_caption.text.contains("セーブ2"),"second registered slot selected")
 	menu.setup_start_button.pressed.emit()
 	for i in range(600):
@@ -103,6 +104,7 @@ func run() -> void:
 			break
 	var scene := current_scene as Match
 	if scene==null:
+		print("REGISTERED_SETUP_START "+JSON.stringify({"status":menu.setup_status.text,"pages":menu.pages.size(),"confirmation":is_instance_valid(menu.confirm_page)}))
 		check(false,"menu-to-match transition")
 		quit(1)
 		return
