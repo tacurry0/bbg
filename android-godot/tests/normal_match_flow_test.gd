@@ -8,6 +8,7 @@ const Archive = preload("res://engine/match_archive.gd")
 const Sim = preload("res://engine/ball_sim.gd")
 const Graphics = preload("res://visual/graphics_settings.gd")
 const Controls = preload("res://engine/control_settings.gd")
+const Rosters = preload("res://engine/rosters.gd")
 var failed := false
 var game: Match
 var json_rounding_fields := 0
@@ -106,10 +107,28 @@ func run() -> void:
 	Save.active_slot = 1
 	check(Save.save(sentinel),"other exhibition slot fixture")
 	var saved_other := FileAccess.get_sha256("user://"+Save.name_for(1))
-	Save.active_slot = 0
+	await run_fixture(0,0,false,saved_other)
+	if not failed:
+		# Also exercise a real roster and the user batting second. Keep the
+		# historical neutral/away fixture and its independent 55-pitch log.
+		var first_save := FileAccess.get_sha256("user://"+Save.name_for(0))
+		await run_fixture(2,1,true,saved_other)
+		check(FileAccess.get_sha256("user://"+Save.name_for(0))==first_save,"second fixture preserves first completed match")
+	Graphics.override_options.clear()
+	print("NIGHTBALL normal match flow: ","FAIL" if failed else "PASS")
+	quit(1 if failed else 0)
+
+func run_fixture(slot: int,user: int,roster: bool,saved_other: String) -> void:
+	json_rounding_fields = 0
+	json_rounding_max = 0.0
+	Save.active_slot = slot
 	var initial := State.new(3,0)
-	initial.match_id = "26262626262626262626262626262626"
-	initial.user_side = 0
+	initial.match_id = "29292929292929292929292929292929" if roster else "26262626262626262626262626262626"
+	initial.user_side = user
+	if roster:
+		initial.roster_mode = true
+		initial.batting_order = [Rosters.DEFAULT_BATTING.duplicate(),Rosters.DEFAULT_BATTING.duplicate()]
+		initial.pitching_order = [Rosters.expanded_pitching_staff(initial.clubs[0],Rosters.DEFAULT_PITCHING),Rosters.expanded_pitching_staff(initial.clubs[1],Rosters.DEFAULT_PITCHING)]
 	initial.difficulty = 0
 	initial.gameplay_difficulty = 1
 	# This fixture deliberately excludes review branches (covered separately).
@@ -120,16 +139,15 @@ func run() -> void:
 	var fixture_roundtrip := State.new()
 	check(fixture_roundtrip.restore(initial.snapshot()),"initial fixture passes production save validation")
 	check(Save.save(initial),"new normal match save")
-	var initial_loaded = Save.load_slot(0)
+	var initial_loaded = Save.load_slot(slot)
 	check(initial_loaded!=null and initial_loaded.snapshot()==initial.snapshot(),"initial fixture reloads from disk with correct innings and identity")
 	if failed:
 		print("NIGHTBALL normal match flow: FAIL (fixture setup)")
-		quit(1)
 		return
 	var before_history := Archive.entries().size()
 	spawn_game()
 	await process_frame
-	check(game.normal_match_hud and game.state.scheduled_innings==3 and game.state.match_id==initial.match_id and game.batting(),"loaded regular match")
+	check(game.normal_match_hud and game.state.scheduled_innings==3 and game.state.match_id==initial.match_id and game.user_side==user and game.batting()==(user==0) and game.state.roster_mode==roster,"loaded regular match with correct user side and roster")
 	var resumed := false
 	var contacts := 0
 	var attack_pitches := 0
@@ -137,7 +155,7 @@ func run() -> void:
 	var breaks := 0
 	var halves := {}
 	var last_contact_half := ""
-	var max_pitches := 240
+	var max_pitches := 360 if roster else 240
 	while not game.state.finished and game.state.pitches<max_pitches and not failed:
 		for frame in range(240):
 			if game.result_wait_left<=0.0:
@@ -185,19 +203,19 @@ func run() -> void:
 		if failed:
 			break
 		var current := game.state.snapshot()
-		check(not game.save_failed and primary_save_matches(current,"user://"+Save.name_for(0)),"primary save contains complete committed pitch")
-		var disk = Save.load_slot(0)
+		check(not game.save_failed and primary_save_matches(current,"user://"+Save.name_for(slot)),"primary save contains complete committed pitch")
+		var disk = Save.load_slot(slot)
 		if disk!=null:
-			print("NORMAL_MATCH_SAVE_READ pitch=",game.state.pitches," loaded=",disk.pitches," event=",game.state.last_event," id=",disk.match_id)
+			print("NORMAL_MATCH_ROSTER_SAVE_READ pitch=" if roster else "NORMAL_MATCH_SAVE_READ pitch=",game.state.pitches," loaded=",disk.pitches," event=",game.state.last_event," id=",disk.match_id)
 		else:
-			print("NORMAL_MATCH_SAVE_READ missing pitch=",game.state.pitches)
+			print("NORMAL_MATCH_ROSTER_SAVE_READ missing pitch=" if roster else "NORMAL_MATCH_SAVE_READ missing pitch=",game.state.pitches)
 		check(disk!=null and disk.match_id==initial.match_id and same_snapshot(current,disk.snapshot()),"committed pitch restored without state loss")
 		if not resumed and game.state.inning>=2 and not game.state.finished and not failed:
 			var snapshot := game.state.snapshot()
 			game.free()
 			spawn_game()
 			await process_frame
-			check(same_snapshot(snapshot,game.state.snapshot()) and game.state.user_side==0,"resume real saved scene with original side")
+			check(same_snapshot(snapshot,game.state.snapshot()) and game.state.user_side==user and game.state.roster_mode==roster,"resume real saved scene with original side and roster")
 			resumed = true
 	check(game.state.finished and game.state.inning>=3 and halves.size()>=5,"three-inning fixture reaches final")
 	check(contacts>0 and attack_pitches>0 and defense_pitches>0 and breaks>=3 and resumed,"batting, manual pitching, contact, half transition and resume exercised")
@@ -211,9 +229,6 @@ func run() -> void:
 		check(primary_save_matches(end,"user://"+Archive.filename(initial.match_id)),"complete final archive file")
 		check(archived!=null and same_snapshot(end,archived.snapshot()) and Archive.entries().size()==before_history+1,"one final archive and actual score")
 	check(FileAccess.get_sha256("user://"+Save.name_for(1))==saved_other,"other exhibition save unchanged")
-	print("NORMAL_MATCH_FLOW "+JSON.stringify({"finished":game.state.finished,"innings":game.state.scheduled_innings,"halves":halves.size(),"pitches":game.state.pitches,"attack_pitches":attack_pitches,"defense_pitches":defense_pitches,"human_contacts":contacts,"breaks":breaks,"resumed":resumed,"scores":game.state.scores,"other_slot_unchanged":FileAccess.get_sha256("user://"+Save.name_for(1))==saved_other}))
-	print("NORMAL_MATCH_SAVE_PRECISION "+JSON.stringify({"rounding_fields":json_rounding_fields,"maximum_absolute_delta":json_rounding_max}, "", true, true))
+	print(("NORMAL_MATCH_ROSTER_FLOW " if roster else "NORMAL_MATCH_FLOW ")+JSON.stringify({"finished":game.state.finished,"innings":game.state.scheduled_innings,"halves":halves.size(),"pitches":game.state.pitches,"attack_pitches":attack_pitches,"defense_pitches":defense_pitches,"human_contacts":contacts,"breaks":breaks,"resumed":resumed,"scores":game.state.scores,"other_slot_unchanged":FileAccess.get_sha256("user://"+Save.name_for(1))==saved_other}))
+	print(("NORMAL_MATCH_ROSTER_SAVE_PRECISION " if roster else "NORMAL_MATCH_SAVE_PRECISION ")+JSON.stringify({"rounding_fields":json_rounding_fields,"maximum_absolute_delta":json_rounding_max}, "", true, true))
 	game.free()
-	Graphics.override_options.clear()
-	print("NIGHTBALL normal match flow: ","FAIL" if failed else "PASS")
-	quit(1 if failed else 0)

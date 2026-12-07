@@ -70,6 +70,10 @@ func run() -> void:
 		for side in range(2):
 			var profile: Dictionary = menu.Rosters.player(menu.draft_clubs[side],int(menu.draft_pitching[side][0]),true)
 			check(menu.setup_lineup_button.text.contains(str(profile["name"])),"selected starter visible on setup")
+		for order in range(3):
+			var hitter: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_batting[0][order]))
+			check(menu.setup_order_preview.text.contains("%d %s" % [order+1,str(hitter["name"])]),"actual user top order visible, even when batting second")
+		check(menu.setup_order_preview.tooltip_text.contains("9 "),"all nine lineup positions in preview tooltip")
 		menu.batting_side_option.select(old_side)
 		menu.batting_side_option.item_selected.emit(old_side)
 		var old_teams := [menu.away_club.selected,menu.home_club.selected]

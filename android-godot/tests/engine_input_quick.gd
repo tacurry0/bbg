@@ -200,7 +200,7 @@ func run() -> void:
 		var contact_position: Vector3 = game.sim.position
 		var contact_velocity: Vector3 = game.sim.velocity
 		check(game.contact_pose_advanced and is_equal_approx(game.batter_model.pose_time,0.62),"actual contact begins visible follow-through")
-		check(game.status.text.contains("km/h") and game.feedback.text.contains(" / "),"normal contact displays actual speed and readable quality")
+		check(game.status.text.contains("km/h") and game.status.text.contains("%+.0f°" % game.sim.launch_angle) and game.feedback.text.contains(" / "),"normal contact displays actual speed, launch and readable quality")
 		check(game.overlay.live_ball_hint and game.overlay.contact_flash and game.overlay.live_ball_world.is_equal_approx(game.render_ball_position()),"contact marker starts at real ball")
 		check(game.contact_description(0.0,false)=="ゴロ" and game.contact_description(15.0,false)=="ライナー" and game.contact_description(42.0,false)=="フライ" and game.contact_description(1.0,true)=="バント","real launch classes")
 		game.update_overlay(false)

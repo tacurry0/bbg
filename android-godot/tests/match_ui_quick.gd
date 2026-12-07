@@ -109,6 +109,11 @@ func check_normal_hud() -> void:
 			var aim_point: Vector2 = game.camera.unproject_position(PlateView.point(Vector2(0.0,0.94)))
 			check(game.field_contains(aim_point),"center plate not blocked by HUD "+str(dimensions)+" left="+str(left))
 			check(game.pitch_hint.visible and game.pitch_hint.text.contains("狙って投げる"),"manual pitch hint respects saved release setting")
+			game.pad_toggle.button_pressed = true
+			await settle()
+			check(game.bottom_panel.visible and game.pitch_hint.visible and not game.pitch_hint.get_global_rect().intersects(game.bottom_panel.get_global_rect()) and not game.pitch_grid.get_global_rect().intersects(game.bottom_panel.get_global_rect()),"optional pad retains distinct pitch bank and cue")
+			game.pad_toggle.button_pressed = false
+			await settle()
 			var nominal: Dictionary = game.selected_pitch_preview()
 			check(float(nominal.get("kmh",0.0))>0.0 and game.speed_value.text.contains("km/h"),"nominal selected pitch speed is available")
 			check(game.pitch_break_label({"bx":0.55,"by":0.25})=="右下変化2" and game.pitch_break_label({"bx":-0.55,"by":0.25})=="左下変化2","mirrored v323 break direction and level")
@@ -142,6 +147,9 @@ func check_normal_hud() -> void:
 			game.hud_detail_button.button_pressed = true
 			await settle()
 			check(game.atbat_chart.visible and game.pitcher_meta.visible and game.shift_button.visible,"secondary controls can be opened")
+			check(not game.swing_button.visible and not game.pitch_grid.visible and not game.field_aim_allowed(),"expanded tactics own the action surface")
+			game.start()
+			check(not game.pending and not game.pitch_pending and game.state.snapshot()==snapshot,"no accidental pitch while tactics open")
 			game.hud_detail_button.button_pressed = false
 			await settle()
 			check(not game.atbat_chart.visible and game.state.snapshot()==snapshot,"HUD toggling preserves game state")
@@ -149,9 +157,10 @@ func check_normal_hud() -> void:
 			game.refresh()
 			await settle()
 			check(not game.pitch_grid.visible and not game.pitcher_card.visible and not game.batter_card.visible and not game.swing_button.visible,"live ball leaves field visible")
-			check(game.normal_live_hint.visible,"manual fielding command guidance")
+			check(game.normal_live_hint.visible and game.runner_map.visible and game.runner_map.defense_view and not game.runner_map.interactive,"manual defense shows opponent runners without running input")
+			check(view.encloses(game.runner_map.get_global_rect()) and not game.runner_map.get_global_rect().intersects(game.normal_live_hint.get_global_rect()),"defensive map and throw guidance separated")
 			for base_button in game.defense_base_buttons:
-				check(base_button.visible and view.encloses(base_button.get_global_rect()),"four reachable throw destinations")
+				check(base_button.visible and view.encloses(base_button.get_global_rect()) and not base_button.get_global_rect().intersects(game.runner_map.get_global_rect()),"four reachable throw destinations clear of opponent map")
 			game.select_throw_base(0)
 			check(game.defense_base_buttons[0].text.contains("予約"),"throw reservation is immediately visible")
 			game.field.possession = true
@@ -171,6 +180,7 @@ func check_normal_hud() -> void:
 		game.active_play = true
 		game.field.manual_running = true
 		game.refresh()
+		check(game.runner_map.visible and not game.runner_map.defense_view and game.runner_map.interactive,"attack map restored and accepts only own runners")
 		var map_view := root.get_visible_rect().grow(2)
 		for command in [game.advance_button,game.hold_button,game.return_button,game.group_advance,game.group_return]:
 			check(map_view.encloses(command.get_global_rect()) and not command.get_global_rect().intersects(game.runner_map.get_global_rect()),"runner command reachable without overlapping map")
@@ -265,6 +275,11 @@ func check_normal_tempo() -> void:
 	check(game.pending and game.pitch_pending and game.state.snapshot()==snapshot,"automatic pitch begins once at new ready delay")
 	game.control_options["release_action"] = true
 	game.release_pitch()
+	var previous_kmh: float = game.sim.pitch_kmh
+	game.sim.phase = "miss"
+	game.update_speed_panel()
+	check(game.speed_value.text=="%.0f km/h" % previous_kmh,"miss retains actual delivered pitch speed")
+	game.sim.phase = "pitch"
 	game.sim.step(game.sim.pitch_duration*0.98)
 	var point: Vector2 = game.camera.unproject_position(PlateView.point(Controls.AIM_CENTER))
 	check(game.field_press(91,point,true) and game.pitch_touch_direct,"live batting uses the projected direct zone")
@@ -316,6 +331,9 @@ func check_runner_gesture() -> void:
 	up.canceled = true
 	map._gui_input(up)
 	check(map.pointer==-1 and map.selected_slots.is_empty() and commands.size()==1,"canceled swipe never issues a command")
+	map._gui_input(down)
+	map.clear_play()
+	check(map.slots.is_empty() and map.selected_slots.is_empty() and map.pointer==-1 and not map.interactive,"new delivery invalidates previous runner selection and pointer")
 	map.free()
 	await settle()
 	normal_runner_gesture_complete = true

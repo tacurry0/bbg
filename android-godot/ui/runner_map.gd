@@ -7,6 +7,7 @@ var selected_slots: Array[int] = []
 var gesture_slot := -1
 var interactive := false
 var normal_compact := false
+var defense_view := false
 var batter_visible := false
 var pointer := -1
 var origin := Vector2.ZERO
@@ -36,6 +37,21 @@ func set_interactive(value: bool) -> void:
 		selected_slots.clear()
 		gesture_slot = -1
 		drag_moved = false
+	queue_redraw()
+
+# A new delivery has new runner identities even if origin slots repeat.
+func clear_play() -> void:
+	if not normal_compact:
+		return
+	set_interactive(false)
+	slots.clear()
+	markers.clear()
+	selected_slots.clear()
+	gesture_slot = -1
+	pointer = -1
+	drag_moved = false
+	motion_by_slot.clear()
+	batter_visible = false
 	queue_redraw()
 
 func update_positions(values: Array[float], ids: Array[int]) -> void:
@@ -86,7 +102,7 @@ func _draw() -> void:
 		if i<slots.size() and slots[i] in selected_slots:
 			draw_arc(at,12.0,0.0,TAU,24,Color.WHITE,2.0,true)
 		draw_circle(at,8.0,Color("#fff6c6"))
-		draw_circle(at,5.5,Color("#ffad29"))
+		draw_circle(at,5.5,Color("#32c9ff") if normal_compact and not defense_view else Color("#ffad29"))
 		if normal_compact and i<slots.size():
 			var movement := float(motion_by_slot.get(slots[i],0.0))
 			if absf(movement)>0.00001:

@@ -27,6 +27,7 @@ var setup_details_button: Button
 var setup_save_caption: Label
 var setup_match_summary: Label
 var setup_lineup_button: Button
+var setup_order_preview: Label
 var setup_control_summary: Label
 var setup_resume_button: Button
 var setup_start_button: Button
@@ -536,6 +537,12 @@ func build_setup() -> void:
 	setup_lineup_button.name = "SetupLineup"
 	setup_lineup_button.custom_minimum_size.y = 60
 	body.add_child(setup_lineup_button)
+	# A short, read-only excerpt of the actual lineup, as on v323.
+	# The full nine-player editor remains one tap away.
+	setup_order_preview = MenuUI.line("",19)
+	setup_order_preview.name = "SetupOrderPreview"
+	setup_order_preview.add_theme_color_override("font_color",Color("#42637d"))
+	body.add_child(setup_order_preview)
 
 	var basic_panel := PanelContainer.new()
 	basic_panel.name = "SetupBasic"
@@ -663,7 +670,11 @@ func refresh_setup_save_caption() -> void:
 	if is_instance_valid(setup_resume_button):
 		setup_resume_button.visible = existing!=null
 		if existing!=null:
-			setup_resume_button.text = "前回の結果を見る  %d - %d" % [existing.scores[0],existing.scores[1]] if existing.finished else "中断した試合を再開  %d回  %d - %d" % [existing.inning,existing.scores[0],existing.scores[1]]
+			# Resume information describes the saved game, not the current draft.
+			var saved_side := clampi(existing.user_side,0,1)
+			var saved_score := "%d - %d（自 - 相）" % [existing.scores[saved_side],existing.scores[1-saved_side]]
+			setup_resume_button.text = "前回の結果  "+saved_score if existing.finished else "中断から再開  %d回%s  %s" % [existing.inning,"表" if existing.half==0 else "裏",saved_score]
+			setup_resume_button.tooltip_text = "%s 対 %s / %s" % [Clubs.display_row(existing.clubs[saved_side])[1],Clubs.display_row(existing.clubs[1-saved_side])[1],"終了" if existing.finished else ("攻撃" if existing.half==saved_side else "守備")]
 	if is_instance_valid(setup_start_button):
 		setup_start_button.text = "新しい試合" if existing!=null and not existing.finished else "試合開始"
 
@@ -681,6 +692,17 @@ func refresh_setup_overview() -> void:
 			starters.append(str(profile.get("name","未選択")))
 		setup_lineup_button.text = "オーダー・先発  ›\n自：%s / 相：%s" % starters
 		setup_lineup_button.tooltip_text = "自チーム先発：%s / 相手先発：%s。タップして打順・投手を確認。" % starters
+		if is_instance_valid(setup_order_preview):
+			var top_order: PackedStringArray = []
+			var full_order: PackedStringArray = []
+			for i in range(draft_batting[0].size()):
+				var batter: Dictionary = Rosters.player(draft_clubs[0],int(draft_batting[0][i]))
+				var entry := "%d %s" % [i+1,str(batter.get("name","—"))]
+				full_order.append(entry)
+				if i<3:
+					top_order.append(entry)
+			setup_order_preview.text = "自チーム上位打線："+" / ".join(top_order)+"  （全%d人）" % full_order.size()
+			setup_order_preview.tooltip_text = "自チーム打順："+ " / ".join(full_order)
 	if is_instance_valid(setup_control_summary):
 		var c := ControlSettings.read()
 		setup_control_summary.text = "投球：%s / 打撃時のCPU投球：%s\n打球後：%d倍 / 自動守備：%d倍" % ["タッチを離す" if bool(c["release_action"]) else "ボタン操作","自動" if bool(c["auto_pitch"]) else "手動開始",int(c["field_speed"]),int(c["defense_speed"])]

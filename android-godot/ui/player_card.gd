@@ -56,7 +56,10 @@ func _draw() -> void:
 			var fresh := clampf(stamina,0.0,1.0)
 			draw_rect(Rect2(bar.position,Vector2(bar.size.x*fresh,bar.size.y)),Color("#f5bc66") if fresh<0.38 else Color("#8be1ae"))
 		else:
-			text_in(str(profile.get("name","")),Rect2(77,4,225,52),27)
+			text_in(str(profile.get("name","")),Rect2(77,0,225,35),25)
+			var hand := "左打" if str(profile.get("hand","R"))=="L" else "右打"
+			var ratings := "ミ%s パ%s  %s" % [Rosters.grade(int(profile.get("contact",65))),Rosters.grade(int(profile.get("power",65))),hand] if use_ratings else hand
+			text_in(ratings,Rect2(77,34,225,24),17,Style.LIGHT)
 		text_in("›",Rect2(303,4,25,52),24,Style.LIGHT)
 		draw_set_transform(Vector2.ZERO)
 		return
