@@ -42,6 +42,8 @@ const RED := Color("#bd3e56")
 var state: MatchState = MatchState.new()
 const ImportedSave = preload("res://engine/imported_match_save.gd")
 var imported_session := false
+var imported_slot := 0
+var imported_setup_venue := false
 var derived_session := false
 const SpecialParks = preload("res://engine/special_park_catalog.gd")
 var field := FieldPlay.new()
@@ -214,27 +216,32 @@ func _ready() -> void:
 		if candidate is MatchState and candidate.clubs.any(func(id): return not Clubs.valid(id)) and candidate.clubs.all(func(id): return Clubs.preview_valid(id)):
 			state = candidate
 			imported_session = true
+			imported_slot = clampi(int(get_tree().get_meta("imported_match_slot",0)),0,2)
+			imported_setup_venue = bool(get_tree().get_meta("imported_match_setup_venue",false))
 			derived_session = state.clubs.any(func(id): return int(id)>=40)
 			var home := Clubs.imported_club(state.clubs[1])
 			var venue := GraphicsSettings.ParkCatalog.index_for_id(str(home.get("meta",{}).get("park","")))
-			if venue>=0:
+			if venue>=0 and not imported_setup_venue:
 				graphics_options = graphics_options.duplicate(true)
 				graphics_options["park"] = venue
-			if derived_session:
+			if derived_session and not imported_setup_venue:
 				var special := SpecialParks.load_catalog(str(Clubs.preview_catalog.get("web_commit","")))
 				var special_home := SpecialParks.by_id(special,str(home.get("meta",{}).get("park","")))
 				if not special_home.is_empty():
 					graphics_options = graphics_options.duplicate(true)
 					graphics_options["special_park"] = special_home
-		if not imported_session:
-			Clubs.disable_imported_preview()
+	for key in ["imported_match_slot","imported_match_setup_venue"]:
+		if get_tree().has_meta(key):
+			get_tree().remove_meta(key)
+	if not imported_session:
+		Clubs.disable_imported_preview()
 	if not imported_session:
 		var restored = MatchSave.load_match()
 		if restored != null:
 			state = restored
 	user_side = state.user_side
 	# Only ordinary exhibition slots receive the new layout.
-	normal_match_hud = not imported_session and MatchSave.active_slot in [0,1,2]
+	normal_match_hud = imported_session or MatchSave.active_slot in [0,1,2]
 	rng.randomize()
 	build_field()
 	build_ui()
@@ -574,9 +581,9 @@ func field_move(point: Vector2,touch: bool) -> void:
 			if pitch_touch_owner!=gesture.pointer:
 				pitch_touch_owner = gesture.pointer
 				pitch_touch_direct = pitch_zone_rect().has_point(point)
-			# Mouse/pen-like non-touch input never receives mobile thumb correction.
+		# Mouse/pen-like non-touch input never receives mobile thumb correction.
 		super.field_move(point,touch and not pitch_touch_direct)
-			return
+		return
 	super.field_move(point,touch)
 
 func field_release(id: int,point: Vector2,touch: bool,canceled: bool = false) -> bool:
@@ -2969,10 +2976,13 @@ func _physics_process(delta: float) -> void:
 	capture_replay(play_delta, not pitch_pending and not pending and sim.phase == "done")
 
 func commit_session_state() -> bool:
-	return ImportedSave.save(state) if imported_session else MatchSave.save(state)
+	return ImportedSave.save(state,imported_slot,imported_setup_venue) if imported_session else MatchSave.save(state)
 
 func exit_to_menu() -> void:
 	if imported_session:
+		if not loose_recovery_event.is_empty():
+			status.text = "プレー確定後に保存してください"
+			return
 		if not commit_session_state():
 			status.text = "保存エラー / 再試行"
 			return

@@ -30,6 +30,12 @@ var setup_lineup_button: Button
 var setup_order_preview: Label
 var setup_order_toggle: Button
 var setup_full_order: Label
+var setup_directory_button: Button
+var setup_catalog: Dictionary = {}
+var setup_staging: Dictionary = {}
+var setup_save_group := -1
+var setup_special_home := false
+const SetupSpecialParks = preload("res://engine/special_park_catalog.gd")
 var setup_control_summary: Label
 var setup_resume_button: Button
 var setup_start_button: Button
@@ -105,8 +111,11 @@ const Archive = preload("res://engine/match_archive.gd")
 
 func _ready() -> void:
 	Clubs.disable_imported_preview()
-	if get_tree().has_meta("imported_match_session"):
-		get_tree().remove_meta("imported_match_session")
+	setup_catalog = ImportedCatalog.load_catalog()
+	setup_staging = ImportedCatalog.load_derived(setup_catalog)
+	for key in ["imported_match_session","imported_match_slot","imported_match_setup_venue"]:
+		if get_tree().has_meta(key):
+			get_tree().remove_meta(key)
 	for config in Disk.candidates("nightball_active_slot.json"):
 		if config.get("slot") in [0,1,2]:
 			MatchSave.exhibition_slot = int(config["slot"])
@@ -124,7 +133,7 @@ func _ready() -> void:
 
 const ImportedSave = preload("res://engine/imported_match_save.gd")
 
-func resume_imported(derived: bool=false) -> void:
+func resume_imported(derived: bool=false,slot: int=-1) -> void:
 	var base := ImportedCatalog.load_catalog()
 	if derived:
 		if not Clubs.enable_derived_preview(base,ImportedCatalog.load_derived(base)):
@@ -132,12 +141,25 @@ func resume_imported(derived: bool=false) -> void:
 	else:
 		if not Clubs.enable_imported_preview(base):
 			return
-	var game := ImportedSave.load_current(derived)
-	if game==null:
+	var requested := ImportedSave.selected_slot(derived) if slot<0 else slot
+	var entry := ImportedSave.load_entry(derived,requested)
+	# Home shortcut can find a populated slot; setup resume is exact.
+	if slot<0 and entry.is_empty():
+		for i in range(3):
+			entry = ImportedSave.load_entry(derived,i)
+			if not entry.is_empty():
+				requested = i
+				break
+	if entry.is_empty():
 		Clubs.disable_imported_preview()
 		return
+	open_imported_game(entry["game"],requested,bool(entry["setup_venue"]))
+
+func open_imported_game(game: MatchState,slot: int,setup_venue: bool) -> void:
 	get_tree().set_meta("imported_match_session",game)
-	load_scene("res://scenes/match.tscn","登録球団対戦")
+	get_tree().set_meta("imported_match_slot",slot)
+	get_tree().set_meta("imported_match_setup_venue",setup_venue)
+	load_scene("res://scenes/match.tscn","試合")
 
 ## Dedicated imported records page; never merge with the old six-club records.
 func open_imported_records(derived: bool=false) -> void:
@@ -292,10 +314,10 @@ func build_home() -> void:
 	VisualTheme.primary(continuation)
 	column.add_child(continuation)
 	refresh_continue()
-	if Disk.exists(ImportedSave.CURRENT):
+	if ImportedSave.has_any():
 		column.add_child(MenuUI.button("登録球団対戦・再開",resume_imported,24,true))
 	if not ImportedCatalog.load_derived(ImportedCatalog.load_catalog()).is_empty():
-		if Disk.exists(ImportedSave.DERIVED_CURRENT):
+		if ImportedSave.has_any(true):
 			column.add_child(MenuUI.button("追加球団対戦・再開",resume_imported.bind(true),24,true))
 		column.add_child(MenuUI.button("追加球団対戦・通算成績",open_imported_records.bind(true),24))
 	if not ImportedCatalog.load_catalog().is_empty():
@@ -485,6 +507,8 @@ func close_page() -> void:
 	refresh_team_cards()
 	refresh_park_summary()
 	refresh_settings_summary()
+	if not pages.has(setup_page):
+		Clubs.disable_imported_preview()
 	update_home_movies()
 	restore_menu_back.call_deferred()
 
@@ -578,7 +602,7 @@ func build_setup() -> void:
 	play_options.add_theme_constant_override("separation",12)
 	basic.add_child(play_options)
 	setup_field(play_options,"自チームの攻撃順",batting_side_option)
-	batting_side_option.item_selected.connect(func(_index: int): refresh_team_cards())
+	batting_side_option.item_selected.connect(func(_index: int): refresh_team_cards(); refresh_park_summary())
 	gameplay_difficulty = OptionButton.new()
 	gameplay_difficulty.name = "Setup_gameplay_difficulty"
 	for id in range(3):
@@ -605,13 +629,18 @@ func build_setup() -> void:
 	setup_full_order.name = "SetupFullOrder"
 	setup_full_order.add_theme_color_override("font_color",Color("#42637d"))
 	body.add_child(setup_full_order)
+	setup_directory_button = MenuUI.button("登録球団の選手一覧・詳細  ›",open_setup_directory,20,true)
+	setup_directory_button.name = "ImportedDirectoryLink"
+	setup_directory_button.custom_minimum_size.y = 52
+	setup_directory_button.hide()
+	body.add_child(setup_directory_button)
 	setup_order_toggle.toggled.connect(set_setup_order_expanded)
 	set_setup_order_expanded(false)
 
 	setup_save_caption = MenuUI.line("",20)
 	setup_save_caption.name = "SetupSaveCaption"
 	body.add_child(setup_save_caption)
-	setup_resume_button = MenuUI.button("中断した試合を再開",resume_match,22,true)
+	setup_resume_button = MenuUI.button("中断した試合を再開",resume_setup_match,22,true)
 	setup_resume_button.name = "SetupResume"
 	setup_resume_button.custom_minimum_size.y = 64
 	body.add_child(setup_resume_button)
@@ -681,24 +710,68 @@ func set_setup_details(expanded: bool) -> void:
 	setup_details_button.text = "詳細設定を閉じる  −" if expanded else "詳細設定（操作・保存先・環境）  ＋"
 	refresh_setup_overview()
 
+func setup_group() -> int:
+	if not is_instance_valid(away_club) or not is_instance_valid(home_club):
+		return 0
+	var highest := maxi(away_club.get_selected_id(),home_club.get_selected_id())
+	return 2 if highest>=40 else (1 if highest>=6 else 0)
+
+func setup_slot() -> int:
+	var group := setup_group()
+	return MatchSave.exhibition_slot if group==0 else ImportedSave.selected_slot(group==2)
+
+func activate_setup_catalog() -> bool:
+	var group := setup_group()
+	if group==0:
+		Clubs.disable_imported_preview()
+		return true
+	if group==2:
+		return Clubs.enable_derived_preview(setup_catalog,setup_staging)
+	return Clubs.enable_imported_preview(setup_catalog)
+
+func setup_saved_match() -> MatchState:
+	var group := setup_group()
+	if group==0:
+		return existing
+	if not activate_setup_catalog():
+		return null
+	return ImportedSave.load_current(group==2,setup_slot())
+
 func refresh_setup_save_caption() -> void:
 	if not is_instance_valid(setup_save_caption):
 		return
-	var state := "空き" if existing==null else ("試合終了・履歴保持" if existing.finished else "中断中の試合あり")
-	setup_save_caption.text = "保存先：セーブ%d（%s）" % [MatchSave.exhibition_slot+1,state]
-	if existing!=null and not existing.finished:
+	var saved := setup_saved_match()
+	var group := setup_group()
+	var state := "空き" if saved==null else ("試合終了・履歴保持" if saved.finished else "中断中の試合あり")
+	var category := "" if group==0 else ("登録球団用 " if group==1 else "追加球団用 ")
+	setup_save_caption.text = "保存先："+category+"セーブ%d（%s）" % [setup_slot()+1,state]
+	if saved!=null and not saved.finished:
 		setup_save_caption.text += "\n新しい試合で上書きする前に確認します。"
-	setup_save_caption.add_theme_color_override("font_color",Color("#9d4b21") if existing!=null and not existing.finished else Color("#42637d"))
+	setup_save_caption.add_theme_color_override("font_color",Color("#9d4b21") if saved!=null and not saved.finished else Color("#42637d"))
 	if is_instance_valid(setup_resume_button):
-		setup_resume_button.visible = existing!=null
-		if existing!=null:
-			# Resume information describes the saved game, not the current draft.
-			var saved_side := clampi(existing.user_side,0,1)
-			var saved_score := "%d - %d（自 - 相）" % [existing.scores[saved_side],existing.scores[1-saved_side]]
-			setup_resume_button.text = "前回の結果  "+saved_score if existing.finished else "中断から再開  %d回%s  %s" % [existing.inning,"表" if existing.half==0 else "裏",saved_score]
-			setup_resume_button.tooltip_text = "%s 対 %s / %s" % [Clubs.display_row(existing.clubs[saved_side])[1],Clubs.display_row(existing.clubs[1-saved_side])[1],"終了" if existing.finished else ("攻撃" if existing.half==saved_side else "守備")]
+		setup_resume_button.visible = saved!=null
+		if saved!=null:
+			var saved_side := clampi(saved.user_side,0,1)
+			var saved_score := "%d - %d（自 - 相）" % [saved.scores[saved_side],saved.scores[1-saved_side]]
+			setup_resume_button.text = "前回の結果  "+saved_score if saved.finished else "中断から再開  %d回%s  %s" % [saved.inning,"表" if saved.half==0 else "裏",saved_score]
+			setup_resume_button.tooltip_text = "%s 対 %s / %s" % [Clubs.display_row(saved.clubs[saved_side])[1],Clubs.display_row(saved.clubs[1-saved_side])[1],"終了" if saved.finished else ("攻撃" if saved.half==saved_side else "守備")]
 	if is_instance_valid(setup_start_button):
-		setup_start_button.text = "新しい試合" if existing!=null and not existing.finished else "試合開始"
+		setup_start_button.text = "新しい試合" if saved!=null and not saved.finished else "試合開始"
+
+func resume_setup_match() -> void:
+	var group := setup_group()
+	if group==0:
+		resume_match()
+	else:
+		resume_imported(group==2,setup_slot())
+
+func open_setup_directory() -> void:
+	if not activate_setup_catalog():
+		return
+	var id := away_club.get_selected_id() if away_club.get_selected_id()>=6 else home_club.get_selected_id()
+	var club := Clubs.imported_club(id)
+	if not club.is_empty():
+		open_imported_players(club)
 
 func refresh_setup_overview() -> void:
 	if not is_instance_valid(setup_match_summary) or not is_instance_valid(gameplay_difficulty):
@@ -757,17 +830,27 @@ func open_match_setup() -> void:
 	push_page(setup_page)
 
 func refresh_team_cards() -> void:
-	if team_buttons.size()!=2 or not is_instance_valid(away_club):
+	if team_buttons.size()!=2 or not is_instance_valid(away_club) or not activate_setup_catalog():
 		return
 	for side in range(2):
-		var index: int = away_club.selected if side==0 else home_club.selected
-		var club: Array = Clubs.CLUBS[index]
+		var index: int = away_club.get_selected_id() if side==0 else home_club.get_selected_id()
+		var club: Array = Clubs.display_row(index)
 		var button := team_buttons[side]
 		var user_bats_first := batting_side_option.get_selected_id()==0
 		var first := (side==0)==user_bats_first
 		var role := "自チーム" if side==0 else "CPU"
-		MenuUI.team_card(button,club,role+("・先攻" if first else "・後攻"),false,true)
+		MenuUI.team_card(button,club,role+("・先攻" if first else "・後攻"),false,true,setup_club_logo(index))
+	if is_instance_valid(setup_directory_button):
+		setup_directory_button.visible = setup_group()!=0
+	if is_instance_valid(save_slot) and setup_save_group!=setup_group():
+		update_slot_labels()
+	refresh_setup_save_caption()
 	refresh_setup_overview()
+
+func setup_club_logo(id: int) -> Texture2D:
+	var raw := Clubs.imported_club(id)
+	var path := str(raw.get("meta",{}).get("native_logo",""))
+	return load(path) as Texture2D if not path.is_empty() and ResourceLoader.exists(path,"Texture2D") else null
 
 func open_team_picker(side: int) -> void:
 	var page := make_page("球団選択  /  "+("YOU" if side==0 else "CPU"))
@@ -802,7 +885,7 @@ func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,s
 		child.queue_free()
 	if index==0:
 		status.text = "オリジナル6球団 / 従来セーブ対応"
-		var selected: int = away_club.selected if side==0 else home_club.selected
+		var selected: int = away_club.get_selected_id() if side==0 else home_club.get_selected_id()
 		for i in range(Clubs.CLUBS.size()):
 			var club: Array = Clubs.CLUBS[i]
 			var button := MenuUI.button("",select_team.bind(side,i),23,true)
@@ -816,7 +899,7 @@ func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,s
 	var league: String = ["cpbl","npb","kbo","apbc","custom","dream"][index-1]
 	var source := ImportedCatalog.load_derived(imported) if index>=5 else imported
 	var clubs := ImportedCatalog.clubs_for(source,league)
-	status.text = "%d球団 / %s" % [clubs.size(),"追加球団専用保存" if index>=5 else "登録球団対戦（専用保存）"]
+	status.text = "%d球団 / 通常対戦・%s用セーブ" % [clubs.size(),"追加球団" if index>=5 else "登録球団"]
 	for club in clubs:
 		var meta := ImportedCatalog.presentation(club)
 		var color := Color.from_string(str(meta["primary"]),Color("#2765a6"))
@@ -833,7 +916,9 @@ func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,s
 		var logo: Texture2D = null
 		if not logo_path.is_empty() and ResourceLoader.exists(logo_path,"Texture2D"):
 			logo = load(logo_path) as Texture2D
-		MenuUI.team_card(button,row,"試験対戦",false,false,logo)
+		var selected: int = away_club.get_selected_id() if side==0 else home_club.get_selected_id()
+		var chosen := int(club["slot"])+Clubs.CLUBS.size()==selected
+		MenuUI.team_card(button,row,"選択中" if chosen else "選択",chosen,false,logo)
 		var park_index := Catalog.index_for_id(str(meta["park_id"]))
 		var park_name := Catalog.names()[park_index] if park_index>=0 else str(meta["park_id"])+"（未対応）"
 		button.tooltip_text = "%s / 本拠地: %s" % [str(meta["name"]),park_name]
@@ -1147,41 +1232,10 @@ func open_imported_player_detail(profile: Dictionary,pitching: bool,entries: Arr
 	push_page(page)
 
 func open_imported_match_setup(imported: Dictionary,selected_id: int,side: int) -> void:
-	var staging := ImportedCatalog.load_derived(imported)
-	var selected := ImportedCatalog.derived_at(staging,selected_id) if selected_id>=40 else ImportedCatalog.club_at(imported,selected_id-Clubs.CLUBS.size())
-	if selected.is_empty():
+	# Registered clubs return to the same setup, never a limited test page.
+	if imported.is_empty() or not selected_id in range(6,48):
 		return
-	var page := make_page("登録球団対戦 / 専用保存")
-	page.body.add_child(MenuUI.line("追加球団を含む対戦は新規専用スロットに保存します。既存の試合・成績は保持されます。",22))
-	page.body.add_child(MenuUI.line(("YOU / " if side==0 else "CPU / ")+str(selected["meta"]["name"]),26))
-	var directory_link := MenuUI.button("選手一覧・詳細",open_imported_players.bind(selected),22)
-	directory_link.name = "ImportedDirectoryLink"
-	page.body.add_child(directory_link)
-	var opponent := OptionButton.new()
-	opponent.name = "ImportedOpponent"
-	opponent.fit_to_longest_item = false
-	opponent.custom_minimum_size.y = 72
-	page.body.add_child(MenuUI.line("相手球団" if side==0 else "自チーム",22))
-	for club in imported.get("clubs",[])+staging.get("clubs",[]):
-		var id := int(club["slot"])+Clubs.CLUBS.size()
-		if id!=selected_id:
-			opponent.add_item(str(club["league"]).to_upper()+" / "+str(club["meta"]["name"]),id)
-	page.body.add_child(opponent)
-	var innings := OptionButton.new()
-	innings.name = "ImportedInnings"
-	innings.custom_minimum_size.y = 72
-	for n in range(1,10):
-		innings.add_item("%dイニング" % n,n)
-	page.body.add_child(innings)
-	var message := MenuUI.line("ビジター YOU / ホーム CPU・本拠地優先",20)
-	page.body.add_child(message)
-	page.add_footer("試験対戦開始",func():
-		var other := opponent.get_selected_id()
-		var away := selected_id if side==0 else other
-		var home := other if side==0 else selected_id
-		if not launch_imported_session(imported,away,home,innings.get_selected_id()):
-			message.text = "対戦を初期化できませんでした。",true)
-	push_page(page)
+	select_team(side,selected_id)
 
 func launch_imported_session(imported: Dictionary,away: int,home: int,innings: int) -> bool:
 	if is_instance_valid(loading_overlay) or innings<1 or innings>9:
@@ -1197,8 +1251,7 @@ func launch_imported_session(imported: Dictionary,away: int,home: int,innings: i
 	if not ImportedSave.save(next):
 		Clubs.disable_imported_preview()
 		return false
-	get_tree().set_meta("imported_match_session",next)
-	load_scene("res://scenes/match.tscn","試験対戦")
+	open_imported_game(next,0,false)
 	return true
 
 ## Deliberately separate from normal save-backed match setup.
@@ -1217,14 +1270,39 @@ func make_imported_session(imported: Dictionary,away: int,home: int,innings: int
 	return next
 
 func select_team(side: int,index: int) -> void:
-	if not Clubs.valid(index):
-		return
 	var changed := away_club if side==0 else home_club
 	var other := home_club if side==0 else away_club
-	changed.select(index)
+	var item := changed.get_item_index(index)
+	if item<0:
+		return
+	var previous := changed.selected
+	var previous_other := other.selected
+	changed.select(item)
 	avoid_duplicate(changed,other)
+	if not activate_setup_catalog() or not Clubs.preview_valid(changed.get_selected_id()) or not Clubs.preview_valid(other.get_selected_id()):
+		changed.select(previous)
+		other.select(previous_other)
+		activate_setup_catalog()
+		return
 	sync_roster_draft()
 	refresh_team_cards()
+	close_page()
+
+func selected_special_home() -> Dictionary:
+	if setup_group()!=2 or not activate_setup_catalog():
+		return {}
+	var home_id := away_club.get_selected_id() if batting_side_option.get_selected_id()==1 else home_club.get_selected_id()
+	var home := Clubs.imported_club(home_id)
+	var special := SetupSpecialParks.load_catalog(str(setup_catalog.get("web_commit","")))
+	return SetupSpecialParks.by_id(special,str(home.get("meta",{}).get("park","")))
+
+func special_home_label(park: Dictionary) -> String:
+	return str(park.get("source",{}).get("name","特殊本拠地"))
+
+func choose_special_home() -> void:
+	if selected_special_home().is_empty():
+		return
+	setup_special_home = true
 	close_page()
 
 func refresh_park_summary() -> void:
@@ -1232,7 +1310,11 @@ func refresh_park_summary() -> void:
 		return
 	var g := GraphicsSettings.read()
 	var names := GraphicsSettings.ParkCatalog.names()
-	park_summary.text = names[int(g["park"])]+"  ›\n"+GraphicsSettings.LIGHTING[int(g["lighting"])]+" / "+GraphicsSettings.WEATHER[int(g["weather"])]
+	var special := selected_special_home() if setup_special_home else {}
+	if special.is_empty():
+		setup_special_home = false
+	var venue_name := names[int(g["park"])] if special.is_empty() else special_home_label(special)
+	park_summary.text = venue_name+"  ›\n"+GraphicsSettings.LIGHTING[int(g["lighting"])]+" / "+GraphicsSettings.WEATHER[int(g["weather"])]
 	for key in ["lighting","weather","quality"]:
 		var choice := setup_page.find_child("Setup_"+key,true,false) as OptionButton
 		if is_instance_valid(choice):
@@ -1240,6 +1322,11 @@ func refresh_park_summary() -> void:
 
 func open_park_picker() -> void:
 	var page := make_page("球場選択")
+	var special := selected_special_home()
+	if not special.is_empty():
+		var home_button := MenuUI.button("特殊本拠地："+special_home_label(special)+("  ✓" if setup_special_home else ""),choose_special_home,22,true)
+		home_button.name = "SetupSpecialHome"
+		page.body.add_child(home_button)
 	park_filter = 0
 	park_query = ""
 	var filters := OptionButton.new()
@@ -1331,6 +1418,7 @@ func choose_park(index: int,page: MenuPage) -> void:
 		page.body.add_child(MenuUI.line("保存できませんでした。再試行してください。",22))
 		return
 	GraphicsSettings.apply(get_viewport(),options)
+	setup_special_home = false
 	close_page()
 	close_page()
 
@@ -1425,16 +1513,28 @@ func make_button(value: String, action: Callable) -> Button:
 	return b
 
 func update_slot_labels() -> void:
+	var group := setup_group()
+	setup_save_group = group
+	if not activate_setup_catalog():
+		return
 	save_slot.clear()
 	for i in range(3):
-		var game = MatchSave.load_slot(i)
+		var game: MatchState = MatchSave.load_slot(i) if group==0 else ImportedSave.load_current(group==2,i)
 		var caption := "空き"
 		if game!=null:
-			caption = "%s %d-%d %s  /  %s" % [Clubs.CLUBS[game.clubs[0]][1],game.scores[0],game.scores[1],Clubs.CLUBS[game.clubs[1]][1],"終了" if game.finished else "%d回" % game.inning]
+			caption = "%s %d-%d %s  /  %s" % [Clubs.display_row(game.clubs[0])[1],game.scores[0],game.scores[1],Clubs.display_row(game.clubs[1])[1],"終了" if game.finished else "%d回" % game.inning]
 		save_slot.add_item("セーブ%d  /  %s" % [i+1,caption],i)
-	save_slot.select(MatchSave.exhibition_slot)
+	save_slot.select(setup_slot())
 
 func select_save_slot(index: int) -> void:
+	var group := setup_group()
+	if group!=0:
+		if not ImportedSave.select_slot(group==2,index):
+			save_slot.select(setup_slot())
+			setup_status.text = "保存先を変更できませんでした。"
+			return
+		refresh_setup_save_caption()
+		return
 	MatchSave.exhibition_slot = index
 	MatchSave.active_slot = index
 	Disk.write("nightball_active_slot.json",{"slot":index})
@@ -1455,7 +1555,8 @@ func open_records() -> void:
 	load_scene("res://scenes/club_records.tscn","球団・試合記録")
 
 func new_match() -> void:
-	if existing != null and not existing.finished:
+	var saved := setup_saved_match()
+	if saved != null and not saved.finished:
 		if is_instance_valid(confirm_page):
 			return
 		confirm_page = make_page("新しく試合を始めますか？")
@@ -1465,28 +1566,25 @@ func new_match() -> void:
 	else:
 		begin_match()
 
-func begin_match() -> void:
-	if is_instance_valid(loading_overlay):
-		return
-	# Never overwrite a completed match whose history could not be committed.
-	if not MatchSave.preserve_finished(MatchSave.active_slot):
-		report_match_error("履歴保存エラー / 空き容量を確認")
-		return
-	var selected := length.get_selected_id()
-	var next := MatchState.new(selected,3)
+func configured_match() -> MatchState:
+	if not activate_setup_catalog():
+		return null
+	var next := MatchState.new(length.get_selected_id(),3)
+	var clubs: Array[int] = [away_club.get_selected_id(),home_club.get_selected_id()]
+	if setup_group()!=0 and not next.configure_imported_preview(clubs[0],clubs[1]):
+		return null
 	next.match_id = MatchSave.new_id()
 	next.difficulty = difficulty.get_selected_id()
 	next.gameplay_difficulty = gameplay_difficulty.get_selected_id()
-	next.clubs = [away_club.selected,home_club.selected]
+	next.clubs.assign(clubs)
 	sync_roster_draft()
 	next.roster_mode = true
 	next.batting_order = draft_batting.duplicate(true)
 	next.pitching_order = []
 	for side in range(2):
 		next.pitching_order.append(Rosters.expanded_pitching_staff(next.clubs[side],draft_pitching[side]))
-		if next.pitching_order[side].is_empty():
-			report_match_error("投手登録を確認してください。")
-			return
+		if not Rosters.valid_order(next.batting_order[side],clubs[side]) or next.pitching_order[side].is_empty():
+			return null
 	next.user_side = batting_side_option.get_selected_id()
 	next.tiebreak = tiebreak_option.button_pressed
 	next.umpire_profile = umpire_option.get_selected_id()
@@ -1494,6 +1592,30 @@ func begin_match() -> void:
 		next.clubs.reverse()
 		next.batting_order.reverse()
 		next.pitching_order.reverse()
+	return next
+
+func begin_match() -> void:
+	if is_instance_valid(loading_overlay):
+		return
+	var group := setup_group()
+	var slot := setup_slot()
+	var next := configured_match()
+	if next==null:
+		report_match_error("オーダー・投手登録を確認してください。")
+		return
+	if group!=0:
+		if not ImportedSave.preserve_finished(group==2,slot):
+			report_match_error("履歴保存エラー / 空き容量を確認")
+			return
+		var use_setup_venue := not setup_special_home or selected_special_home().is_empty()
+		if not ImportedSave.save(next,slot,use_setup_venue):
+			report_match_error("保存できませんでした。以前の試合は保持されます。")
+			return
+		open_imported_game(next,slot,use_setup_venue)
+		return
+	if not MatchSave.preserve_finished(MatchSave.active_slot):
+		report_match_error("履歴保存エラー / 空き容量を確認")
+		return
 	if not MatchSave.save(next):
 		report_match_error("保存できませんでした。以前の試合は保持されます。")
 		return
@@ -1540,7 +1662,9 @@ func close_loading() -> void:
 
 func fail_loading(message: String) -> void:
 	if get_tree().has_meta("imported_match_session"):
-		get_tree().remove_meta("imported_match_session")
+		for key in ["imported_match_session","imported_match_slot","imported_match_setup_venue"]:
+			if get_tree().has_meta(key):
+				get_tree().remove_meta(key)
 		Clubs.disable_imported_preview()
 	loading_failed = true
 	loading_overlay.fail(message)
@@ -1548,6 +1672,8 @@ func fail_loading(message: String) -> void:
 func load_scene(path: String,title: String) -> void:
 	if is_instance_valid(loading_overlay):
 		return
+	if not get_tree().has_meta("imported_match_session"):
+		Clubs.disable_imported_preview()
 	show_loading(title)
 	# Give the loading surface a rendered frame before requesting the scene.
 	await get_tree().process_frame
@@ -1845,17 +1971,20 @@ func club_selector(prefix: String, selected: int) -> OptionButton:
 	selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	selector.custom_minimum_size.y = 58
 	selector.add_theme_font_size_override("font_size",22)
-	for club in Clubs.CLUBS:
-		selector.add_item(prefix+" / "+str(club[1]))
+	for id in range(Clubs.CLUBS.size()):
+		selector.add_item(prefix+" / "+str(Clubs.CLUBS[id][1]),id)
+	for club in setup_catalog.get("clubs",[])+setup_staging.get("clubs",[]):
+		selector.add_item(prefix+" / "+str(club["meta"]["name"]),int(club["slot"])+Clubs.CLUBS.size())
 	selector.select(selected)
 	return selector
 
 func avoid_duplicate(changed: OptionButton, other: OptionButton) -> void:
-	if changed.selected == other.selected:
-		other.select((changed.selected+1)%Clubs.CLUBS.size())
+	if changed.get_selected_id()==other.get_selected_id():
+		var id := changed.get_selected_id()
+		other.select((changed.selected+1)%Clubs.CLUBS.size() if id<6 else (changed.selected+1)%changed.item_count)
 
 func sync_roster_draft() -> void:
-	var selected: Array[int] = [away_club.selected,home_club.selected]
+	var selected: Array[int] = [away_club.get_selected_id(),home_club.get_selected_id()]
 	for side in range(2):
 		if draft_clubs[side] != selected[side]:
 			draft_clubs[side] = selected[side]
@@ -1872,8 +2001,8 @@ func open_roster() -> void:
 	var body: VBoxContainer = roster_dialog.body
 	var selector := OptionButton.new()
 	selector.fit_to_longest_item = false
-	selector.add_item("YOU / "+str(Clubs.CLUBS[draft_clubs[0]][0]))
-	selector.add_item("CPU / "+str(Clubs.CLUBS[draft_clubs[1]][0]))
+	selector.add_item("YOU / "+str(Clubs.display_row(draft_clubs[0])[0]))
+	selector.add_item("CPU / "+str(Clubs.display_row(draft_clubs[1])[0]))
 	selector.select(roster_side)
 	selector.custom_minimum_size.y = 72
 	body.add_child(selector)
@@ -1908,7 +2037,7 @@ func render_roster() -> void:
 	if roster_tab==2:
 		render_reserves(club)
 		return
-	var heading := label("打順  /  野手16人から9人選択",25)
+	var heading := label("打順  /  野手%d人から9人選択" % Rosters.players(club).size(),25)
 	heading.add_theme_color_override("font_color",Color("#176ca8"))
 	roster_content.add_child(heading)
 	for i in range(9):
@@ -1918,7 +2047,7 @@ func render_roster() -> void:
 	roster_content.add_child(pitchers)
 	for i in range(3):
 		add_roster_slot(club,i,true)
-	var note := label("※は推定能力・暫定査定を含む選手。詳細に球種・球速の根拠を表示。\n現時点の一軍登録ではありません。\n球種は現エンジン対応の6種類のみ使用。",19)
+	var note := label("※は推定能力・暫定査定を含む選手。詳細に球種・球速の根拠を表示。\n現時点の一軍登録ではありません。",19)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	roster_content.add_child(note)
 
@@ -1953,7 +2082,7 @@ func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 	var detail := MenuUI.button("詳細",open_roster_detail.bind(selected,pitching),20,true)
 	detail.custom_minimum_size = Vector2(82,62)
 	row.add_child(detail)
-	var info := label(Rosters.summary(selected,pitching)+("  ※" if not selected["estimates"].is_empty() or selected["provisional"] else ""),19)
+	var info := label(Rosters.summary(selected,pitching)+("  ※" if not selected.get("estimates",[]).is_empty() or bool(selected.get("provisional",false)) else ""),19)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card_body.add_child(info)
@@ -2000,6 +2129,9 @@ func roster_swap(slot: int,pitching: bool) -> void:
 	render_roster()
 
 func open_roster_detail(profile: Dictionary,pitching: bool) -> void:
+	if profile.has("membership_key"):
+		open_imported_player_detail(profile,pitching)
+		return
 	var page := make_page("選手詳細")
 	page.body.add_child(MenuUI.line("#%d  %s" % [profile["no"],profile["name"]],32))
 	page.body.add_child(MenuUI.line(str(profile["pos"])+" / "+("左" if profile["hand"]=="L" else "右")+("投" if pitching else "打"),23))

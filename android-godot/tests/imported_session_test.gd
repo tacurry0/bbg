@@ -20,13 +20,20 @@ func check(ok: bool,label: String) -> void:
 		push_error(label)
 
 func run() -> void:
-	Graphics.override_options = {"park":0,"quality":0,"lighting":0,"fps":60}
+	Graphics.override_options = {}
+	check(Graphics.save({"park":0,"quality":0,"lighting":0,"weather":0,"fps":60,"mascot":0,"batting_speed":0}),"initial graphics settings")
 	var legacy := State.new()
 	legacy.match_id = "0123456789abcdef0123456789abcdef"
 	check(Save.save(legacy),"legacy fixture saved")
 	var before: Dictionary = Save.load_match().snapshot()
 	var imported := Catalog.load_catalog()
 	check(Clubs.enable_imported_preview(imported),"imported registry")
+	# Old-format registered slot 1 must stay byte-identical while playing slot 2.
+	var old := State.new(3,3)
+	check(old.configure_imported_preview(6,7),"old registered fixture")
+	old.match_id = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+	check(ImportedSave.save(old),"old slot one format")
+	var old_hash := FileAccess.get_sha256("user://"+ImportedSave.CURRENT)
 	# Exercise the actual scoreboard for all imported IDs, not only the match pair.
 	var board := Board.new()
 	root.add_child(board)
@@ -54,17 +61,42 @@ func run() -> void:
 	var grid := picker.find_child("TeamLeagueGrid",true,false) as GridContainer
 	var first := grid.get_child(0) as Button
 	first.pressed.emit()
-	var confirmation = menu.pages.back()
-	var opponent := confirmation.find_child("ImportedOpponent",true,false) as OptionButton
-	for i in range(opponent.item_count):
-		if opponent.get_item_id(i)==13:
-			opponent.select(i)
-			break
-	check(opponent.get_selected_id()==13,"NPB opponent chosen")
-	var innings := confirmation.find_child("ImportedInnings",true,false) as OptionButton
-	innings.select(0)
-	var start_button := confirmation.footer.get_child(confirmation.footer.get_child_count()-1) as Button
-	start_button.pressed.emit()
+	check(menu.pages.back()==menu.setup_page and menu.away_club.get_selected_id()==12,"NPB selection uses shared setup")
+	menu.open_team_picker(1)
+	menu.select_team(1,13)
+	check(menu.home_club.get_selected_id()==13 and menu.setup_group()==1,"NPB opponent chosen on same screen")
+	menu.open_roster()
+	menu.roster_side = 0
+	menu.render_roster()
+	menu.roster_swap(0,false)
+	menu.roster_swap(1,false)
+	menu.roster_swap(0,true)
+	menu.roster_swap(1,true)
+	var bats: Array = menu.draft_batting[0].duplicate()
+	var arms: Array = menu.draft_pitching[0].duplicate()
+	check(menu.LineupStore.get_order(12,false)==bats and menu.LineupStore.get_order(12,true)==arms,"edited registered order and starter persisted")
+	menu.close_page()
+	menu.length.select(0)
+	menu.difficulty.select(menu.difficulty.get_item_index(2))
+	menu.gameplay_difficulty.select(2)
+	menu.tiebreak_option.button_pressed = true
+	menu.umpire_option.select(1)
+	menu.batting_side_option.select(0)
+	menu.open_park_picker()
+	menu.open_park_detail(2)
+	menu.choose_park(2,menu.pages.back())
+	menu.set_setup_graphics(1,"lighting",menu.setup_page.find_child("Setup_lighting",true,false) as OptionButton)
+	menu.set_setup_graphics(1,"weather",menu.setup_page.find_child("Setup_weather",true,false) as OptionButton)
+	menu.select_save_slot(0)
+	check(menu.setup_resume_button.visible and menu.setup_start_button.text=="新しい試合","old registered slot visible")
+	menu.new_match()
+	check(is_instance_valid(menu.confirm_page) and menu.pages.back()==menu.confirm_page,"registered overwrite confirmation")
+	menu.close_page()
+	check(FileAccess.get_sha256("user://"+ImportedSave.CURRENT)==old_hash,"cancelled overwrite protects old save")
+	menu.save_slot.select(1)
+	menu.save_slot.item_selected.emit(1)
+	check(menu.setup_slot()==1 and not menu.setup_resume_button.visible and menu.setup_save_caption.text.contains("セーブ2"),"second registered slot selected")
+	menu.setup_start_button.pressed.emit()
 	for i in range(600):
 		await process_frame
 		if current_scene is Match:
@@ -77,10 +109,12 @@ func run() -> void:
 	scene.set_physics_process(false)
 	var state := scene.state
 	check(state.clubs==[12,13] and state.scheduled_innings==1,"selected matchup and innings")
-	check(scene.imported_session and not has_meta("imported_match_session"),"one shot scene session")
+	check(scene.imported_session and scene.normal_match_hud and scene.imported_slot==1 and not has_meta("imported_match_session"),"registered match uses ordinary HUD and chosen slot")
+	check(state.user_side==0 and state.difficulty==2 and state.gameplay_difficulty==2 and state.tiebreak and state.umpire_profile==1,"all configured rules reached actual scene")
+	check(state.batting_order[0]==bats and state.pitching_order[0].slice(0,3)==arms and scene.active_batter["source_id"]==state.batter_profile(0,0)["source_id"],"edited lineup and starter reached scene")
 	check(scene.active_batter.has("source_id") and scene.active_pitcher.has("source_id"),"real imported actors")
 	check(scene.batter_model.active_kit["shirt"]==Clubs.kit(12,false)["shirt"],"away actor kit")
-	check(scene.graphics_options["park"]==Graphics.ParkCatalog.index_for_id(str(Clubs.imported_club(13)["meta"]["park"])),"home park selection")
+	check(scene.graphics_options["park"]==2 and scene.graphics_options["lighting"]==1 and scene.graphics_options["weather"]==1,"explicit venue and environment reach scene without home override")
 	scene.control_options["auto_pitch"] = false
 	scene.control_options["vibration"] = false
 	scene.rng.seed = 421
@@ -97,8 +131,38 @@ func run() -> void:
 		scene._physics_process(Sim.DT)
 	check(not scene.active_play and state.pitches==1 and state.pitch_log.size()==1,"live result once")
 	check(Save.load_match().snapshot()==before,"legacy unchanged after live result")
-	var checkpoint := ImportedSave.load_current()
+	var checkpoint := ImportedSave.load_current(false,1)
 	check(checkpoint!=null and checkpoint.pitches==state.pitches and checkpoint.clubs==state.clubs,"imported checkpoint round trip")
+	check(ImportedSave.load_entry(false,1).get("setup_venue")==true and FileAccess.get_sha256("user://"+ImportedSave.CURRENT)==old_hash,"chosen slot and venue metadata isolated")
+	var match_id := state.match_id
+	scene.exit_to_menu()
+	await process_frame
+	await process_frame
+	var resumed_menu := current_scene as Menu
+	if resumed_menu==null:
+		check(false,"return to menu from imported slot")
+		quit(1)
+		return
+	resumed_menu.open_match_setup()
+	resumed_menu.open_team_picker(0)
+	resumed_menu.select_team(0,12)
+	check(resumed_menu.setup_slot()==1 and resumed_menu.setup_resume_button.visible,"persisted registered selected slot and resume button")
+	resumed_menu.setup_resume_button.pressed.emit()
+	for i in range(600):
+		await process_frame
+		if current_scene is Match:
+			break
+	scene = current_scene as Match
+	if scene==null:
+		check(false,"resume chosen slot from same setup")
+		quit(1)
+		return
+	scene.set_physics_process(false)
+	state = scene.state
+	check(state.match_id==match_id and state.pitches==1 and state.batting_order[0]==bats and state.pitching_order[0].slice(0,3)==arms and scene.imported_slot==1 and scene.graphics_options["park"]==2,"actual resume retains configured match and venue")
+	check(FileAccess.get_sha256("user://"+ImportedSave.CURRENT)==old_hash,"old registered slot protected on resume")
+	scene.control_options["auto_pitch"] = false
+	scene.control_options["vibration"] = false
 	# Exercise the current result lock and real bullpen selection, not the
 	# obsolete one-click relief behavior.
 	scene.user_side = 1-state.half
@@ -119,7 +183,7 @@ func run() -> void:
 	if choice!=null:
 		choice.pressed.emit()
 	check(state.pitcher_slots[scene.user_side]==1 and not scene.clubhouse.visible,"live relief committed")
-	var relief_checkpoint := ImportedSave.load_current()
+	var relief_checkpoint := ImportedSave.load_current(false,1)
 	check(relief_checkpoint!=null and relief_checkpoint.pitcher_slots==state.pitcher_slots,"live relief persisted")
 	check(Save.load_match().snapshot()==before,"legacy unchanged after relief")
 	# Complete through the actual match result handler, without forcing finished.
@@ -162,6 +226,7 @@ func run() -> void:
 	check(not ImportedSave.totals(12,false).is_empty(),"imported cumulative batting records")
 	check(scene.commit_session_state() and ImportedSave.entries().size()==1,"archive idempotence")
 	check(Save.load_match().snapshot()==before,"legacy unchanged after preview result")
+	check(FileAccess.get_sha256("user://"+ImportedSave.CURRENT)==old_hash,"old imported slot byte-identical through final result")
 	scene.exit_to_menu()
 	await process_frame
 	await process_frame

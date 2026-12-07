@@ -11,21 +11,59 @@ const DERIVED_HISTORY := "nightball_derived_history_v1.json"
 static func is_derived(game: State) -> bool:
 	return game.clubs.any(func(id): return id>=40)
 
-static func save(game: State) -> bool:
+static func slot_name(derived: bool,slot: int) -> String:
+	if slot==0:
+		return DERIVED_CURRENT if derived else CURRENT
+	return ("nightball_derived_match_slot%d.json" if derived else "nightball_imported_match_slot%d.json") % (slot+1)
+
+static func selection_name(derived: bool) -> String:
+	return "nightball_derived_active_slot.json" if derived else "nightball_imported_active_slot.json"
+
+static func selected_slot(derived: bool=false) -> int:
+	for row in Disk.candidates(selection_name(derived)):
+		if row.get("slot") in [0,1,2]:
+			return int(row["slot"])
+	return 0
+
+static func select_slot(derived: bool,slot: int) -> bool:
+	return slot in [0,1,2] and Disk.write(selection_name(derived),{"slot":slot})
+
+static func has_any(derived: bool=false) -> bool:
+	for slot in range(3):
+		if Disk.exists(slot_name(derived,slot)):
+			return true
+	return false
+
+static func save(game: State,slot: int=0,setup_venue: bool=false) -> bool:
+	if not slot in [0,1,2]:
+		return false
 	if game.imported_identity.is_empty() or game.imported_identity!=Clubs.session_identity(is_derived(game)) or not game.clubs.any(func(id): return id>=6) or not State.new().restore(game.snapshot()):
 		return false
-	if not Disk.write(DERIVED_CURRENT if is_derived(game) else CURRENT,game.snapshot()):
+	var snapshot := game.snapshot()
+	# Optional metadata keeps old slot-1 filenames and match snapshots intact.
+	if setup_venue:
+		snapshot["setup_venue"] = true
+	if not Disk.write(slot_name(is_derived(game),slot),snapshot):
 		return false
 	if game.finished:
-		return record(game)
+		record(game)
 	return true
 
-static func load_current(derived: bool=false) -> State:
-	for raw in Disk.candidates(DERIVED_CURRENT if derived else CURRENT):
+static func load_entry(derived: bool=false,slot: int=0) -> Dictionary:
+	if not slot in [0,1,2]:
+		return {}
+	for raw in Disk.candidates(slot_name(derived,slot)):
 		var game := State.new()
 		if not str(raw.get("imported_identity","")).is_empty() and game.restore(raw) and game.clubs.any(func(id): return id>=6) and is_derived(game)==derived:
-			return game
-	return null
+			return {"game":game,"setup_venue":raw.get("setup_venue",false)==true}
+	return {}
+
+static func load_current(derived: bool=false,slot: int=0) -> State:
+	return load_entry(derived,slot).get("game")
+
+static func preserve_finished(derived: bool,slot: int) -> bool:
+	var old := load_current(derived,slot)
+	return old==null or not old.finished or record(old)
 
 static func entries(derived: bool=false) -> Array:
 	for raw in Disk.candidates(DERIVED_HISTORY if derived else HISTORY):

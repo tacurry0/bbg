@@ -124,20 +124,43 @@ func run() -> void:
 				var preview_card := team_grid.get_child(0) as Button
 				preview_card.pressed.emit()
 				await settle()
-				check(menu.pages.size()==3,"imported confirmation page")
+				check(menu.pages.size()==1 and menu.pages.back()==menu.setup_page,"registered selection returns to the original setup page")
 				var preview_page: MenuPage = menu.pages.back()
-				check_footer(preview_page,context+" preview setup")
-				var opponent := preview_page.find_child("ImportedOpponent",true,false) as OptionButton
-				var innings := preview_page.find_child("ImportedInnings",true,false) as OptionButton
-				check(opponent!=null and opponent.item_count==(41 if league_filter.item_count==7 else 33),"all other imported opponents")
-				check(innings!=null and innings.item_count==9,"preview innings options")
-				check(menu.away_club.selected==before,"preview leaves legacy draft")
+				check_footer(preview_page,context+" registered setup")
+				var registered_id: int = menu.away_club.get_selected_id()
+				check(registered_id>=6 and menu.setup_group()!=0 and menu.length.item_count==9,"registered team uses normal innings control")
+				check(menu.away_club.item_count in [40,48] and menu.home_club.item_count==menu.away_club.item_count,"all team selectors support stable original and imported IDs")
+				check(menu.team_buttons[0].find_child("ClubLogo",true,false)!=null and menu.setup_lineup_button.visible and menu.park_summary.visible and menu.difficulty.visible and menu.gameplay_difficulty.visible and menu.batting_side_option.visible,"same essential controls and source logo")
+				check(menu.draft_batting[0].size()==9 and menu.draft_pitching[0].size()==3,"source starting order and pitcher")
+				menu.set_setup_details(true)
+				check(menu.save_slot.item_count==3 and menu.save_slot.is_visible_in_tree() and menu.umpire_option.visible and menu.tiebreak_option.visible,"registered same three save slots and advanced conditions")
+				menu.set_setup_details(false)
+				menu.open_roster()
+				await settle()
+				check_footer(menu.roster_dialog,context+" registered lineup")
+				menu.roster_side = 0
+				menu.render_roster()
+				var original: Array = menu.draft_batting[0].duplicate()
+				menu.roster_swap(0,false)
+				menu.roster_swap(1,false)
+				check(menu.draft_batting[0][0]==original[1],"registered batting order editable")
+				menu.roster_swap(0,false)
+				menu.roster_swap(1,false)
+				check(menu.draft_batting[0]==original,"registered order restored")
+				menu.close_page()
+				await settle()
+				menu.batting_side_option.select(1)
+				menu.batting_side_option.item_selected.emit(1)
+				var configured := menu.configured_match()
+				check(configured!=null and configured.user_side==1 and configured.clubs[1]==registered_id and configured.batting_order[1]==original,"registered home side and lineup propagate")
+				menu.batting_side_option.select(old_side)
+				menu.batting_side_option.item_selected.emit(old_side)
 				var directory_link := preview_page.find_child("ImportedDirectoryLink",true,false) as Button
 				check(directory_link!=null,"imported directory link")
 				if directory_link!=null:
 					directory_link.pressed.emit()
 					await settle()
-					check(menu.pages.size()==4,"imported player list page")
+					check(menu.pages.size()==2,"imported player list page")
 					var directory_page: MenuPage = menu.pages.back()
 					check_footer(directory_page,context+" imported players")
 					var directory_rows := directory_page.find_child("DirectoryRows",true,false) as VBoxContainer
@@ -187,7 +210,7 @@ func run() -> void:
 					if next_directory_player!=null:
 						next_directory_player.pressed.emit()
 						await settle()
-						check(menu.pages.size()==5,"directory next replaces detail")
+						check(menu.pages.size()==3,"directory next replaces detail")
 						var previous_directory_player := menu.pages.back().find_child("DirectoryPrevious",true,false) as Button
 						check(previous_directory_player!=null and not previous_directory_player.disabled,"directory previous available")
 					menu.close_page()
@@ -217,13 +240,16 @@ func run() -> void:
 						await settle()
 					menu.close_page()
 					await settle()
-				check(menu.away_club.selected==before,"directory leaves legacy draft")
-				menu.close_page()
+				check(menu.away_club.get_selected_id()==registered_id,"directory preserves selected club")
+				menu.open_team_picker(0)
+				menu.select_team(0,before)
 				await settle()
-				league_filter.select(0)
-				league_filter.item_selected.emit(0)
-				check(team_grid.get_child_count()==6,"legacy grid restored")
-				for card in team_grid.get_children():
+				check(menu.setup_group()==0 and menu.away_club.get_selected_id()==before,"original setup and save group restored")
+				menu.open_team_picker(0)
+				await settle()
+				var original_grid := menu.pages.back().find_child("TeamLeagueGrid",true,false) as GridContainer
+				check(original_grid.get_child_count()==6,"legacy grid restored")
+				for card in original_grid.get_children():
 					check(not (card as Button).disabled,"legacy team selectable")
 			else:
 				check(league_filter.item_count==1,"missing catalog safe fallback")
