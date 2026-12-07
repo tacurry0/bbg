@@ -24,5 +24,7 @@
     "save_resume": true,
     "archive_dedup": true
   },
-  "release_gate": "same candidate commit all workflows and APK verification"
+  "release_gate": "same candidate commit all workflows and APK verification",
+  "previous_candidate": "ebd76dbd05abd896c59067fd3ea251dc5ed2c51e",
+  "fixture_correction": "ABS exhausted counters satisfy persisted invariant; require actual initial save reload"
 }

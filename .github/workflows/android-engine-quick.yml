@@ -240,6 +240,7 @@ jobs:
             /tmp/engine_input_quick.log
             /tmp/batting_input_test.log
             /tmp/menu_ui_test.log
+            /tmp/normal-match-flow.log
             /tmp/web-parity.log
             /tmp/native-physics.log
             /tmp/web-physics.log

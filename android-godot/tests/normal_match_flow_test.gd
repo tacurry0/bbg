@@ -53,13 +53,24 @@ func run() -> void:
 	initial.user_side = 0
 	initial.difficulty = 0
 	initial.gameplay_difficulty = 1
+	# This fixture deliberately excludes review branches (covered separately).
+	# The saved ABS invariant is remaining + unsuccessful challenges == 2.
 	initial.challenges_left = [0,0]
+	initial.challenge_losses = [2,2]
 	initial.base_challenges_left = [0,0]
+	var fixture_roundtrip := State.new()
+	check(fixture_roundtrip.restore(initial.snapshot()),"initial fixture passes production save validation")
 	check(Save.save(initial),"new normal match save")
+	var initial_loaded = Save.load_slot(0)
+	check(initial_loaded!=null and initial_loaded.snapshot()==initial.snapshot(),"initial fixture reloads from disk with correct innings and identity")
+	if failed:
+		print("NIGHTBALL normal match flow: FAIL (fixture setup)")
+		quit(1)
+		return
 	var before_history := Archive.entries().size()
 	spawn_game()
 	await process_frame
-	check(game.normal_match_hud and game.state.scheduled_innings==3 and game.batting(),"loaded regular match")
+	check(game.normal_match_hud and game.state.scheduled_innings==3 and game.state.match_id==initial.match_id and game.batting(),"loaded regular match")
 	var resumed := false
 	var contacts := 0
 	var attack_pitches := 0
