@@ -490,10 +490,11 @@ func apply_normal_hud() -> void:
 	batter_card.visible = summary
 	pitcher_meta.visible = details
 	atbat_chart.visible = summary and (details or not atbat_chart.rows.is_empty())
-	if batting():
-		hud_bounds(atbat_chart,Vector2.ZERO,Rect2(16,365 if details else 310,156,164))
-	else:
-		hud_bounds(atbat_chart,Vector2(1,0),Rect2(-172,518,156,164))
+	if atbat_chart.visible:
+		var chart_anchor := Vector2.ZERO if batting() else Vector2(1,0)
+		var chart_bounds := Rect2(16,365 if details else 310,156,164) if batting() else Rect2(-172,518,156,164)
+		if atbat_chart.anchor_left!=chart_anchor.x or atbat_chart.offset_top!=chart_bounds.position.y:
+			hud_bounds(atbat_chart,chart_anchor,chart_bounds)
 	relief_button.visible = details and not batting()
 	shift_button.visible = shift_button.visible and quiet and not batting()
 	throw_button.visible = throw_button.visible and details

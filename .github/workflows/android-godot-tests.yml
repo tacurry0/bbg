@@ -127,6 +127,9 @@ jobs:
           export NIGHTBALL_REQUIRE_WEB_VISUALS=1
           timeout 360 /tmp/godot/godot --headless --path android-godot --script res://tests/normal_match_flow_test.gd 2>&1 | tee /tmp/normal-match-flow.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' /tmp/normal-match-flow.log; then exit 1; fi
+          for fixture in NORMAL_MATCH_FLOW NORMAL_MATCH_ROSTER_FLOW NORMAL_MATCH_NINE_FLOW NORMAL_MATCH_NINE_HOME_FLOW; do
+            grep -q "^$fixture " /tmp/normal-match-flow.log
+          done
           grep -q 'NIGHTBALL normal match flow: PASS' /tmp/normal-match-flow.log
       - name: Render real GL preview images
         if: env.BUILD_SCOPE == 'full'
