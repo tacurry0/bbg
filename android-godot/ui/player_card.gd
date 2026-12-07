@@ -66,6 +66,33 @@ func compact_rating_text() -> String:
 		return "%s 制%s %s" % [hand,Rosters.grade(int(profile.get("control",65))),freshness] if use_ratings else hand+" "+freshness
 	return "ミ%s パ%s 走%s %s" % [Rosters.grade(int(profile.get("contact",65))),Rosters.grade(int(profile.get("power",65))),Rosters.grade(int(profile.get("run",65))),hand] if use_ratings else hand
 
+# Web v323 uses a separate color-coded grade per ability. Keep the same
+# numeric ratings and percent label; only change their compact presentation.
+func draw_compact_ratings() -> void:
+	var raw_hand := str(profile.get("hand","R"))
+	var hand := ("両" if raw_hand=="S" else ("左" if raw_hand=="L" else "右"))+("投" if is_pitcher else "打")
+	if not use_ratings:
+		text_in(compact_rating_text(),Rect2(77,30 if is_pitcher else 34,225,24),17,Style.LIGHT)
+		return
+	if is_pitcher:
+		var control_grade := Rosters.grade(int(profile.get("control",65)))
+		var stamina_grade := Rosters.grade(roundi(float(profile.get("stamina",65))*clampf(stamina,0.0,1.0)))
+		text_in(hand,Rect2(77,30,41,20),15,Style.LIGHT)
+		text_in("制",Rect2(119,30,20,20),15,Style.LIGHT)
+		text_in(control_grade,Rect2(139,30,20,20),17,grade_color(control_grade))
+		text_in("体",Rect2(162,30,20,20),15,Style.LIGHT)
+		text_in(stamina_grade,Rect2(182,30,20,20),17,grade_color(stamina_grade))
+		text_in("%d%%" % roundi(clampf(stamina,0.0,1.0)*100.0),Rect2(204,30,82,20),16,Style.LIGHT)
+	else:
+		var labels: Array[String] = ["ミ","パ","走"]
+		var attrs: Array[String] = ["contact","power","run"]
+		for i in range(3):
+			var x := 77.0+float(i)*54.0
+			var grade := Rosters.grade(int(profile.get(attrs[i],65)))
+			text_in(labels[i],Rect2(x,34,26,24),17,Style.LIGHT)
+			text_in(grade,Rect2(x+25,34,25,24),19,grade_color(grade))
+		text_in(hand,Rect2(241,34,55,24),17,Style.LIGHT)
+
 func _draw() -> void:
 	if profile.is_empty() or size.x < 1.0:
 		return
@@ -77,7 +104,7 @@ func _draw() -> void:
 		text_in("#"+str(profile.get("no","—"))+" "+position_label,Rect2(6,31,68,26),17,Style.LIGHT)
 		if is_pitcher:
 			text_in(str(profile.get("name","")),Rect2(77,0,200,31),24)
-			text_in(compact_rating_text(),Rect2(77,30,225,20),16,Style.LIGHT)
+			draw_compact_ratings()
 			# Keep the actual stamina fraction and the Web-style control grade.
 			var bar := Rect2(83,52,205,5)
 			draw_rect(bar,Color("#071423"))
@@ -85,7 +112,7 @@ func _draw() -> void:
 			draw_rect(Rect2(bar.position,Vector2(bar.size.x*fresh,bar.size.y)),Color("#f5bc66") if fresh<0.38 else Color("#8be1ae"))
 		else:
 			text_in(str(profile.get("name","")),Rect2(77,0,200,35),25)
-			text_in(compact_rating_text(),Rect2(77,34,225,24),17,Style.LIGHT)
+			draw_compact_ratings()
 		draw_condition_face(Vector2(290,16))
 		text_in("›",Rect2(303,4,25,52),24,Style.LIGHT)
 		draw_set_transform(Vector2.ZERO)

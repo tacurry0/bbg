@@ -70,6 +70,8 @@ func run() -> void:
 		for side in range(2):
 			var profile: Dictionary = menu.Rosters.player(menu.draft_clubs[side],int(menu.draft_pitching[side][0]),true)
 			check(menu.setup_lineup_button.text.contains(str(profile["name"])),"selected starter visible on setup")
+			if side==0:
+				check(menu.setup_pitcher_button.text.contains("%d km/h" % roundi(float(profile["velocity"]))),"actual starter velocity visible without opening lineup")
 		for order in range(3):
 			var hitter: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_batting[0][order]))
 			check(menu.setup_order_preview.text.contains("%d %s" % [order+1,str(hitter["name"])]),"actual user top order visible, even when batting second")
@@ -82,6 +84,7 @@ func run() -> void:
 			var player: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_batting[0][order]))
 			check(menu.setup_full_order.text.contains("%d %s" % [order+1,str(player["name"])]),"complete current draft lineup")
 		check(menu.setup_full_order.text.contains("[") and menu.setup_full_order.text.contains("]"),"actual assigned positions included in order")
+		check(menu.setup_position_label("SS")=="遊" and menu.setup_position_label("DH")=="指","Web field position labels")
 		var order_before: Array = menu.draft_batting.duplicate(true)
 		menu.setup_order_side.select(1)
 		menu.setup_order_side.item_selected.emit(1)

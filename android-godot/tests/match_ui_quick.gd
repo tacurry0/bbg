@@ -127,6 +127,14 @@ func check_normal_hud() -> void:
 			game.field_move(release_point,true)
 			check(game.aim.distance_to(desired)<0.0001 and game.overlay.aim.distance_to(desired)<0.0001,"direct drag updates projected target immediately")
 			check(game.aim_course_text()=="ゾーン内・高め" and game.pitch_hint.tooltip_text.contains("高め"),"pitch target cue follows actual vertical location")
+			var committed_pitch: int = game.kind.selected
+			var ring_before: Dictionary = game.pitch_grid.ring_positions.duplicate()
+			for alternate in range(game.pitch_grid.ids.size()):
+				if alternate!=committed_pitch and game.pitch_grid.keys[alternate].visible:
+					game.pitch_grid.keys[alternate].set_pressed_no_signal(true)
+					game.select_pitch_index(alternate)
+					check(game.kind.selected==committed_pitch and game.pitch_grid.selected==committed_pitch and game.pitch_grid.keys[committed_pitch].button_pressed and game.pitch_grid.ring_positions==ring_before,"second finger cannot switch pitch during owned aim")
+					break
 			check(not game.field_release(22,aim_point,true),"second finger cannot release pitch")
 			check(game.field_release(21,release_point,true) and not game.pending and game.pitch_touch_owner==-1,"release-action OFF aims only")
 			# Keep the configured thumb correction when a gesture begins
@@ -195,6 +203,17 @@ func check_normal_hud() -> void:
 			for base_button in game.defense_base_buttons:
 				check(base_button.visible and view.encloses(base_button.get_global_rect()) and not base_button.get_global_rect().intersects(game.runner_map.get_global_rect()),"four reachable throw destinations clear of opponent map")
 			check(1 in game.runner_map.defense_bases,"first base is directly actionable")
+			var canceled_tap := InputEventScreenTouch.new()
+			canceled_tap.index = 40
+			canceled_tap.position = game.runner_map.BASES[1]
+			canceled_tap.pressed = true
+			game.runner_map._gui_input(canceled_tap)
+			check(game.runner_map.defense_pointer==40,"defense map acquires own pointer")
+			var throw_before: int = game.throw_choice
+			game.cancel_inputs()
+			canceled_tap.pressed = false
+			game.runner_map._gui_input(canceled_tap)
+			check(game.runner_map.defense_pointer==-1 and game.throw_choice==throw_before,"scene cancellation prevents stale throw release")
 			var tap := InputEventScreenTouch.new()
 			tap.index = 41
 			tap.position = game.runner_map.BASES[1]
@@ -400,8 +419,17 @@ func check_runner_gesture() -> void:
 	map._gui_input(down)
 	check(map.pointer==-1,"defense map cannot acquire runner input even with stale interactive flag")
 	map.defense_view = false
+	map.set_runner_states({1:"read"})
+	check(map.runner_states[1]=="read" and map.runner_state_tint("read")==Color("#b4f4ff") and map.runner_state_tint("tag")==Color("#ff7777"),"reading and tag-up markers use separate Web colors")
+	map._gui_input(down)
+	map.cancel_live_inputs()
+	up.canceled = false
+	up.position = down.position+Vector2(-60,60)
+	map._gui_input(up)
+	check(map.pointer==-1 and map.gesture_slot==-1 and commands.size()==1,"cancellation invalidates live runner release")
 	map._gui_input(down)
 	map.clear_play()
+	check(map.runner_states.is_empty(),"next delivery clears old runner status")
 	check(map.slots.is_empty() and map.selected_slots.is_empty() and map.pointer==-1 and not map.interactive,"new delivery invalidates previous runner selection and pointer")
 	map.free()
 	await settle()

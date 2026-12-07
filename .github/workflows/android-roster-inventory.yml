@@ -92,7 +92,7 @@ jobs:
           export XDG_DATA_HOME="$(mktemp -d)"
           /tmp/godot/Godot_v4.6-stable_linux.x86_64 --headless --path android-godot --editor --import --quit 2>&1 | tee /tmp/nightball-roster/scene-import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/nightball-roster/scene-import.log; then exit 1; fi
-          timeout 120 /tmp/godot/Godot_v4.6-stable_linux.x86_64 --headless --path android-godot --script res://tests/imported_session_test.gd 2>&1 | tee /tmp/nightball-roster/session.log
+          timeout 240 /tmp/godot/Godot_v4.6-stable_linux.x86_64 --headless --path android-godot --script res://tests/imported_session_test.gd 2>&1 | tee /tmp/nightball-roster/session.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' /tmp/nightball-roster/session.log; then exit 1; fi
           grep -q 'NIGHTBALL imported session: PASS' /tmp/nightball-roster/session.log
       - uses: actions/upload-artifact@v4

@@ -20,6 +20,7 @@ var start_progress := 0.0
 var drag_moved := false
 var drag_point := Vector2.ZERO
 var motion_by_slot: Dictionary = {}
+var runner_states: Dictionary = {}
 var selected := false
 const BASES: Array[Vector2] = [Vector2(100,180),Vector2(180,100),Vector2(100,20),Vector2(20,100),Vector2(100,180)]
 var markers: Array[float] = []
@@ -74,9 +75,31 @@ func defense_bag_at(local: Vector2) -> int:
 	return bag
 
 func cancel_defense_input() -> void:
+	var changed := defense_pointer!=-1 or defense_pressed!=-1
 	defense_pointer = -1
 	defense_pressed = -1
+	if changed:
+		queue_redraw()
+
+# Pause, focus loss, review, or a delivery boundary invalidates every
+# active map gesture. Selected runners are preserved until their play ends.
+func cancel_live_inputs() -> void:
+	cancel_defense_input()
+	var changed := pointer!=-1 or gesture_slot!=-1 or drag_moved
+	pointer = -1
+	gesture_slot = -1
+	drag_moved = false
+	if changed:
+		queue_redraw()
+
+func set_runner_states(states: Dictionary) -> void:
+	if runner_states==states:
+		return
+	runner_states = states.duplicate()
 	queue_redraw()
+
+static func runner_state_tint(value: String) -> Color:
+	return Color("#ff7777") if value=="tag" else Color("#b4f4ff")
 
 func defense_input(event: InputEvent) -> void:
 	if defense_bases.is_empty():
@@ -135,6 +158,7 @@ func clear_play() -> void:
 	set_defense_bases(empty)
 	cancel_defense_input()
 	motion_by_slot.clear()
+	runner_states.clear()
 	batter_visible = false
 	queue_redraw()
 
@@ -204,13 +228,19 @@ func _draw() -> void:
 		draw_circle(at,8.0,Color("#fff6c6"))
 		draw_circle(at,5.5,Color("#32c9ff") if normal_compact and not defense_view else Color("#ffad29"))
 		if normal_compact and i<slots.size():
+			var marker_state := str(runner_states.get(slots[i],""))
+			if marker_state in ["tag","read"]:
+				for segment in range(8):
+					var angle := float(segment)*TAU/8.0
+					draw_arc(at,15.0,angle,angle+TAU/13.0,5,runner_state_tint(marker_state),2.0,true)
 			var movement := float(motion_by_slot.get(slots[i],0.0))
 			if absf(movement)>0.00001:
 				var direction := (point(clampf(markers[i]+signf(movement)*0.03,0.0,4.0))-point(markers[i])).normalized()
 				if direction.length_squared()>0.5:
 					var tip := at+direction*16.0
 					# Web v323 distinguishes returning runners with purple.
-					draw_colored_polygon(PackedVector2Array([tip,at+direction*9.0+direction.orthogonal()*4.0,at+direction*9.0-direction.orthogonal()*4.0]),motion_tint(movement))
+					var arrow_tint := runner_state_tint(marker_state) if marker_state=="tag" else motion_tint(movement)
+					draw_colored_polygon(PackedVector2Array([tip,at+direction*9.0+direction.orthogonal()*4.0,at+direction*9.0-direction.orthogonal()*4.0]),arrow_tint)
 	if normal_compact and pointer!=-1 and drag_moved:
 		draw_line(offset+origin*factor,offset+drag_point*factor,Color("#fff6acd9"),3.0,true)
 

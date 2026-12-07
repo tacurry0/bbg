@@ -498,11 +498,18 @@ func apply_normal_hud() -> void:
 	var bottom := -468.0 if pad_open else -16.0
 	var ring_origin := hud_root.get_global_rect().position+Vector2(hud_root.size.x-PitchWheel.NORMAL_RING_SIZE.x-16.0 if left_handed else 16.0,hud_root.size.y-16.0-PitchWheel.NORMAL_RING_SIZE.y-36.0)
 	var ring_area := Rect2(ring_origin,PitchWheel.NORMAL_RING_SIZE+Vector2(0,36))
-	pitch_grid.set_normal_directional(not pad_open and not batting() and not pitch_zone_rect().grow(16.0).intersects(ring_area))
-	var dimensions := pitch_grid.compact_dimensions()
-	pitch_grid.scale = Vector2.ONE
-	hud_bounds(pitch_grid,Vector2(1 if left_handed else 0,1),Rect2(Vector2(-dimensions.x-16.0 if left_handed else 16.0,bottom-dimensions.y),dimensions))
 	pitch_grid.visible = quiet and not batting() and not auto_defense and not details
+	# This function also runs at live-ball frequency in manual running.
+	# Do not project the strike zone or relayout an invisible pitch palette.
+	if pitch_grid.visible:
+		if gesture.pointer==FieldGesture.NONE and not aim_pad.input_active():
+			pitch_grid.set_normal_directional(not pad_open and not pitch_zone_rect().grow(16.0).intersects(ring_area))
+		var dimensions := pitch_grid.compact_dimensions()
+		pitch_grid.scale = Vector2.ONE
+		var left := -dimensions.x-16.0 if left_handed else 16.0
+		var top := bottom-dimensions.y
+		if pitch_grid.offset_left!=left or pitch_grid.offset_top!=top or pitch_grid.size!=dimensions or pitch_grid.anchor_left!=(1.0 if left_handed else 0.0):
+			hud_bounds(pitch_grid,Vector2(1 if left_handed else 0,1),Rect2(Vector2(left,top),dimensions))
 	update_normal_pitch_hint()
 	if summary and batting() and not details:
 		if sim.phase=="pitch" and not did_swing:
@@ -620,6 +627,8 @@ func field_release(id: int,point: Vector2,touch: bool,canceled: bool = false) ->
 func cancel_inputs() -> void:
 	pitch_touch_owner = FieldGesture.NONE
 	pitch_touch_direct = false
+	if is_instance_valid(runner_map) and normal_match_hud:
+		runner_map.cancel_live_inputs()
 	super.cancel_inputs()
 
 func set_player_aim(value: Vector2) -> void:
@@ -2122,8 +2131,11 @@ func finish_pitch(event: String) -> void:
 	status.text = VisualTheme.event_text(pitch_event)
 	# Keep actual contact measurements through the result lock, not the next
 	# pitch's nominal values. Neither result timing nor scoring is changed.
-	if normal_match_hud and live_result and sim.exit_kmh>0.0:
+	if normal_match_hud and (live_result or event=="FOUL") and sim.exit_kmh>0.0:
 		feedback.text = normal_contact_result_feedback(half_before==user_side)
+		# Only show the measured home-run distance after the result is decided.
+		if pitch_event=="HR" and sim.distance>0.0:
+			feedback.text = "%.1fm / " % sim.distance+normal_contact_metrics()
 	var call_text := VisualTheme.event_text(pitch_event)
 	if not state.finished and state.inning>=state.scheduled_innings and state.half==1 and state.outs==2:
 		highlight.present("LAST","LAST OUT","最終回  /  2アウト",BroadcastStyle.LIGHT,0.8)
@@ -2469,6 +2481,7 @@ func refresh() -> void:
 	if normal_match_hud:
 		pitcher_card.tooltip_text = "調子："+pitcher_card.condition_text()+" / 現在の制球・体力 / タップで選手詳細"
 		batter_card.tooltip_text = "調子："+batter_card.condition_text()+" / 現在の対戦補正を反映 / タップで選手詳細"
+	atbat_chart.normal_match = normal_match_hud
 	atbat_chart.update_state(state)
 	if normal_match_hud:
 		# All available pitches expose their own nominal Web break direction
@@ -2644,8 +2657,12 @@ func tick_auto_start(delta: float) -> void:
 			# Show the actual ready-window countdown, never advance the clock
 			# during a review, tactics overlay or locked result.
 			if not save_failed and (view_prepared or auto_defense):
-				status.text = "自動守備" if auto_defense else "次の投球を待つ"
-				feedback.text = "投球開始まで %.1f秒" % maxf(0.0,delay-idle_clock)
+				var ready_label := "自動守備" if auto_defense else "次の投球を待つ"
+				var ready_feedback := "投球開始まで %.1f秒" % maxf(0.0,delay-idle_clock)
+				if status.text!=ready_label:
+					status.text = ready_label
+				if feedback.text!=ready_feedback:
+					feedback.text = ready_feedback
 			if idle_clock>=delay:
 				start()
 		return
@@ -2664,7 +2681,10 @@ func tick_auto_start(delta: float) -> void:
 func select_pitch_index(index: int) -> void:
 	if index < 0 or index >= kind.item_count or (not current_repertoire.is_empty() and not str(kind.get_item_metadata(index)) in current_repertoire):
 		return
-	if normal_match_hud and (not normal_manual_pitch() or not tactics_idle() or normal_details_open()):
+	if normal_match_hud and (not normal_manual_pitch() or not tactics_idle() or normal_details_open() or gesture.pointer!=FieldGesture.NONE or aim_pad.input_active()):
+		# ButtonGroup can change its pressed visuals before the callback.
+		# Restore the committed selection if another gesture owns the aim.
+		pitch_grid.update_state(kind.selected,pitch_grid.interactive,not batting())
 		return
 	super.select_pitch_index(index)
 	if normal_manual_pitch():
@@ -2798,6 +2818,20 @@ func update_runners(dt: float) -> void:
 				markers.append(progress)
 				marker_slots.append(i+1)
 	runner_map.update_positions(markers,marker_slots)
+	if normal_match_hud:
+		var states: Dictionary = {}
+		var reading := field.contact_read_initialized and field.contact_catchable and not sim.landed and not sim.bounced_wall and not field.possession and field.outs_before<2 and sim.launch_angle>=8.0
+		for i in range(marker_slots.size()):
+			var slot: int = marker_slots[i]
+			if field.tag_attempt and slot==3:
+				states[slot] = "tag"
+			elif reading and slot>0 and not field.source_runner_running[slot]:
+				states[slot] = "read"
+			else:
+				var remaining := float(field.source_slot_command(slot))-markers[i]
+				if absf(remaining)>0.001 and field.source_runner_running[slot]:
+					states[slot] = "return" if remaining<0.0 else "advance"
+		runner_map.set_runner_states(states)
 	if field.tag_attempt:
 		batter_model.hide()
 		var runner := base_models[2] as Athlete

@@ -6,6 +6,7 @@ const Save = preload("res://engine/match_save.gd")
 const Match = preload("res://scenes/match.gd")
 const Graphics = preload("res://visual/graphics_settings.gd")
 const Sim = preload("res://engine/ball_sim.gd")
+const Controls = preload("res://engine/control_settings.gd")
 const Board = preload("res://ui/inning_board.gd")
 const Menu = preload("res://scenes/menu.gd")
 const ImportedSave = preload("res://engine/imported_match_save.gd")
@@ -278,7 +279,7 @@ func exercise_registered_home(menu: Menu,legacy_before: Dictionary) -> Menu:
 	menu.select_team(1,12)
 	menu.batting_side_option.select(1)
 	menu.batting_side_option.item_selected.emit(1)
-	menu.set_innings(3)
+	menu.set_innings(9)
 	menu.difficulty.select(menu.difficulty.get_item_index(0))
 	menu.gameplay_difficulty.select(0)
 	menu.umpire_option.select(2)
@@ -321,7 +322,7 @@ func exercise_registered_home(menu: Menu,legacy_before: Dictionary) -> Menu:
 	scene.set_physics_process(false)
 	var state := scene.state
 	check(scene.normal_match_hud and scene.imported_session and scene.imported_slot==2 and state.clubs==[12,13] and state.user_side==1 and not scene.batting(),"home setup preserves actual away and home mapping")
-	check(state.scheduled_innings==3 and state.difficulty==0 and state.gameplay_difficulty==0 and state.umpire_profile==2 and not state.tiebreak,"home setup rules reach scene")
+	check(state.scheduled_innings==9 and state.difficulty==0 and state.gameplay_difficulty==0 and state.umpire_profile==2 and not state.tiebreak,"home setup rules reach scene")
 	check(state.batting_order[1]==bats and state.pitching_order[1].slice(0,3)==arms,"home edited order and starter reach scene")
 	check(scene.active_pitcher["source_id"]==state.pitcher_profile(1,0)["source_id"],"actual home starting pitcher")
 	check(scene.graphics_options["park"]==0 and scene.graphics_options["lighting"]==0 and scene.graphics_options["weather"]==2,"home explicit park and environment reach scene")
@@ -367,10 +368,96 @@ func exercise_registered_home(menu: Menu,legacy_before: Dictionary) -> Menu:
 	var protected: bool = FileAccess.get_sha256(first_path)==first_hash and FileAccess.get_sha256(second_path)==second_hash and Save.load_match().snapshot()==legacy_before
 	check(protected,"home slot3 preserves slots1/2 and legacy save")
 	print("REGISTERED_SETUP_HOME_FLOW "+JSON.stringify({"user_side":scene.state.user_side,"slot":scene.imported_slot+1,"innings":scene.state.scheduled_innings,"pitches":scene.state.pitches,"resumed":true,"other_slots_unchanged":protected}))
+	# Continue the same real match after resume, rather than injecting final
+	# scores or adjudicated outcomes. Review branches have their own fixtures.
+	if not failed:
+		await complete_registered_nine(scene,first_path,first_hash,second_path,second_hash,legacy_before)
 	scene.exit_to_menu()
 	await process_frame
 	await process_frame
 	return current_scene as Menu
+
+# Production start, swing, CPU and physics callbacks for every delivery.
+# Do not call finish_pitch or set finished directly.
+func complete_registered_nine(scene: Match,first_path: String,first_hash: String,second_path: String,second_hash: String,legacy_before: Dictionary) -> void:
+	var state := scene.state
+	var history_before := ImportedSave.entries().size()
+	var match_id := state.match_id
+	scene.control_options["auto_pitch"] = false
+	scene.control_options["release_action"] = false
+	scene.control_options["vibration"] = false
+	scene.control_options["field_speed"] = 1
+	scene.control_options["defense_speed"] = 1
+	scene.practice_speed = 1.0
+	scene.rng.seed = 421+state.pitches
+	scene.stop_cinematic()
+	scene.highlight.dismiss()
+	state.challenges_left = [0,0]
+	state.challenge_losses = [2,2]
+	state.base_challenges_left = [0,0]
+	scene.refresh()
+	check(scene.commit_session_state(),"registered nine review-free fixture checkpoint")
+	var attack_pitches := 0
+	var defense_pitches := 1
+	var contacts := 0
+	var breaks := 0
+	var halves := {}
+	var last_contact_half := ""
+	while not state.finished and state.pitches<1080 and not failed:
+		for frame in range(240):
+			if scene.result_wait_left<=0.0:
+				break
+			scene._physics_process(Sim.DT)
+		if scene.half_wait:
+			check(scene.break_panel.visible and not scene.break_action.disabled,"registered nine break reachable")
+			scene.break_action.pressed.emit()
+			check(not scene.half_wait and not scene.pending and not scene.pitch_pending,"registered nine break does not consume pitch")
+			breaks += 1
+		if state.finished or failed:
+			break
+		var half_key := "%d:%d" % [state.inning,state.half]
+		halves[half_key] = true
+		var attack := scene.batting()
+		var previous := state.pitches
+		check(scene.idle_for_action(),"registered nine ready for next pitch")
+		if attack:
+			check(scene.pitch_button.visible and not scene.pitch_button.disabled,"registered nine batting control reachable")
+			scene.pitch_button.pressed.emit()
+			attack_pitches += 1
+		else:
+			scene.set_player_aim(Controls.AIM_CENTER)
+			check(scene.swing_button.visible and not scene.swing_button.disabled,"registered nine pitching control reachable")
+			scene.swing_button.pressed.emit()
+			defense_pitches += 1
+		check(scene.pending and scene.pitch_pending,"registered nine exactly one delivery starts")
+		var swung := false
+		for frame in range(3600):
+			if state.pitches>previous or failed:
+				break
+			if attack and not swung and scene.sim.phase=="pitch":
+				var first_contact := last_contact_half!=half_key
+				if scene.sim.pitch_progress()>=(0.98 if first_contact else 0.15):
+					scene.set_player_aim(scene.sim.pitch_target if first_contact else Controls.AIM_MAX)
+					scene.swing_button.pressed.emit()
+					swung = true
+					if scene.active_play:
+						contacts += 1
+						last_contact_half = half_key
+			scene._physics_process(Sim.DT)
+		check(state.pitches==previous+1 and state.pitch_log.size()==state.pitches and not scene.save_failed,"registered nine one committed pitch and checkpoint")
+		var disk := ImportedSave.load_current(false,2)
+		check(disk!=null and disk.match_id==match_id and disk.pitches==state.pitches and disk.scores==state.scores and disk.user_side==1 and disk.scheduled_innings==9,"registered nine checkpoint restores actual result and identity")
+		if state.pitches%12==0:
+			await process_frame
+	check(state.finished and state.inning>=9 and halves.size()>=17 and attack_pitches>0 and defense_pitches>0 and contacts>0 and breaks>=15,"registered nine actual match completion and both controls")
+	if state.finished:
+		check(scene.break_panel.visible and not scene.pitch_button.visible and not scene.swing_button.visible,"registered nine final blocks further pitching")
+		check(scene.commit_session_state() and scene.commit_session_state(),"registered nine repeat final saves")
+		var rows := ImportedSave.entries()
+		check(rows.size()==history_before+1 and rows.any(func(row): return row["id"]==match_id and row["snapshot"]["pitches"]==state.pitches and row["snapshot"]["scores"]==state.scores),"registered nine archived once with final result")
+	var protected: bool = FileAccess.get_sha256(first_path)==first_hash and FileAccess.get_sha256(second_path)==second_hash and Save.load_match().snapshot()==legacy_before
+	check(protected,"registered nine protects other slots and legacy")
+	print("REGISTERED_NINE_HOME_FLOW "+JSON.stringify({"finished":state.finished,"innings":state.scheduled_innings,"halves":halves.size(),"pitches":state.pitches,"attack_pitches":attack_pitches,"defense_pitches":defense_pitches,"contacts":contacts,"breaks":breaks,"scores":state.scores,"resumed":true,"other_slots_unchanged":protected,"archive_count":ImportedSave.entries().size()}))
 
 ## Hash the pre-existing save files, including backup and history files.
 func protected_files() -> Dictionary:

@@ -2,6 +2,7 @@ extends Control
 const Style = preload("res://ui/broadcast_style.gd")
 const CONTINUES := ["BALL","STRIKE","FOUL"]
 var rows: Array[Dictionary] = []
+var normal_match := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -52,5 +53,12 @@ func _draw() -> void:
 		var tint := Color("#4dffaf") if row["event"]=="BALL" else (Color("#ffe34e") if row["event"]=="STRIKE" else Color("#ff9a65"))
 		var radius := 7.0 if i==rows.size()-1 else 4.0
 		draw_circle(p,radius,tint,not bool(row["projected"]),1.7,true)
-	word("記録 %d 球" % rows.size(),Vector2(78,147),17,Style.LIGHT)
+		if normal_match and i==rows.size()-1:
+			draw_arc(p,10.0,0.0,TAU,24,Color.WHITE,1.5,true)
+	if normal_match and not rows.is_empty():
+		var last: Dictionary = rows.back()
+		var result_label := "ボール" if last["event"]=="BALL" else ("ストライク" if last["event"]=="STRIKE" else "ファウル")
+		word("前球 "+result_label,Vector2(78,147),14,Style.LIGHT)
+	else:
+		word("記録 %d 球" % rows.size(),Vector2(78,147),17,Style.LIGHT)
 	draw_set_transform(Vector2.ZERO)

@@ -572,7 +572,7 @@ func build_setup() -> void:
 	roster_row.add_child(setup_lineup_button)
 	setup_pitcher_button = MenuUI.button("先発選択  ›",open_roster.bind(true),20,true)
 	setup_pitcher_button.name = "SetupPitcherShortcut"
-	setup_pitcher_button.custom_minimum_size = Vector2(138,60)
+	setup_pitcher_button.custom_minimum_size = Vector2(166,60)
 	roster_row.add_child(setup_pitcher_button)
 	# A short, read-only excerpt of the actual lineup, as on v323.
 	# The full nine-player editor remains one tap away.
@@ -804,12 +804,17 @@ func refresh_setup_overview() -> void:
 	if is_instance_valid(setup_lineup_button):
 		sync_roster_draft()
 		var starters: Array[String] = []
+		var starter_speeds: Array[String] = []
 		for side in range(2):
 			var staff: Array = draft_pitching[side]
 			var profile := Rosters.player(draft_clubs[side],int(staff[0]),true) if not staff.is_empty() else {}
 			starters.append(str(profile.get("name","未選択")))
+			starter_speeds.append("%d km/h" % roundi(float(profile.get("velocity",0.0))) if not profile.is_empty() else "—")
 		setup_lineup_button.text = "オーダー・先発  ›\n自：%s / 相：%s" % starters
-		setup_lineup_button.tooltip_text = "自チーム先発：%s / 相手先発：%s。タップして打順・投手を確認。" % starters
+		setup_lineup_button.tooltip_text = "自チーム先発：%s（%s） / 相手先発：%s（%s）。タップして打順・投手を確認。" % [starters[0],starter_speeds[0],starters[1],starter_speeds[1]]
+		if is_instance_valid(setup_pitcher_button):
+			setup_pitcher_button.text = "先発選択  ›\n"+starter_speeds[0]
+			setup_pitcher_button.tooltip_text = "自チーム先発 "+starters[0]+" / "+starter_speeds[0]+"。相手の先発も編集できます。"
 		if is_instance_valid(setup_order_preview):
 			var top_order: PackedStringArray = []
 			var full_order: PackedStringArray = []
@@ -827,11 +832,14 @@ func refresh_setup_overview() -> void:
 				for i in range(draft_batting[selected_side].size()):
 					var profile := Rosters.player(draft_clubs[selected_side],int(draft_batting[selected_side][i]))
 					var assigned := Rosters.assigned_position(draft_clubs[selected_side],draft_batting[selected_side],int(draft_batting[selected_side][i]))
-					selected_order.append("%d %s  [%s]" % [i+1,str(profile.get("name","—")),assigned])
+					selected_order.append("%d %s  [%s]" % [i+1,str(profile.get("name","—")),setup_position_label(assigned)])
 				setup_full_order.text = ("自チーム" if selected_side==0 else "相手チーム")+"打順  /  "+str(Clubs.display_row(draft_clubs[selected_side])[1])+"\n"+"\n".join(selected_order)
 	if is_instance_valid(setup_control_summary):
 		var c := ControlSettings.read()
 		setup_control_summary.text = "投球：%s / 打撃時のCPU投球：%s\n打球後：%d倍 / 自動守備：%d倍" % ["タッチを離す" if bool(c["release_action"]) else "ボタン操作","自動" if bool(c["auto_pitch"]) else "手動開始",int(c["field_speed"]),int(c["defense_speed"])]
+
+static func setup_position_label(position: String) -> String:
+	return str({"P":"投","C":"捕","1B":"一","2B":"二","3B":"三","SS":"遊","LF":"左","CF":"中","RF":"右","DH":"指","OF":"外","IF":"内"}.get(position,position))
 
 func set_setup_graphics(value: int,key: String,choice: OptionButton) -> void:
 	var options := GraphicsSettings.read()
