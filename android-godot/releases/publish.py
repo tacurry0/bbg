@@ -61,6 +61,15 @@ def source_version(sha):
     return match.group(1)
 
 
+def source_version_code(sha):
+    import base64
+    data = api(f"contents/android-godot/export_presets.cfg?ref={sha}")
+    cfg = base64.b64decode(data["content"]).decode()
+    match = re.search(r'^version/code=(\d+)$', cfg, re.M)
+    require(match and int(match.group(1)) > 0, "Invalid versionCode in export preset")
+    return int(match.group(1))
+
+
 def successful_run(workflow, sha, run_id=None, wait=False):
     deadline = time.monotonic() + (4800 if wait else 0)
     while True:
@@ -117,18 +126,27 @@ def sha256(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def verify_apk(path, version):
+def verify_apk(path, version, version_code=None):
     sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or "/usr/local/lib/android/sdk")
     tools = sorted((sdk / "build-tools").glob("*/aapt"), reverse=True)
     require(tools, "Android SDK build-tools unavailable")
     aapt = tools[0]
     signer = aapt.with_name("apksigner")
     require(signer.is_file(), "apksigner unavailable")
-    subprocess.run([str(signer), "verify", "--verbose", str(path)], check=True)
+    if version_code is None:
+        subprocess.run([str(signer), "verify", "--verbose", str(path)], check=True)
+    else:
+        signature = cmd(str(signer), "verify", "--verbose", str(path))
+        print(signature, flush=True)
+        for scheme in (2, 3):
+            require(re.search(rf"^Verified using v{scheme} scheme .*: true$", signature, re.M), f"APK signature v{scheme} missing")
     info = cmd(str(aapt), "dump", "badging", str(path))
     package = next((line for line in info.splitlines() if line.startswith("package:")), "")
     require("name='com.nightball.android.dev'" in package, "Unexpected APK package")
     require(f"versionName='{version}'" in package, "APK version mismatch")
+    if version_code is not None:
+        require(f"versionCode='{version_code}'" in package, "APK versionCode mismatch")
+    print(package, flush=True)
 
 
 def releases():
@@ -144,7 +162,7 @@ def check_tag(tag, sha):
     return bool(lines)
 
 
-def publish(tag, version, sha, archive, checksum, notes, temp, release_id=None):
+def publish(tag, version, sha, archive, checksum, notes, temp, release_id=None, extra_files=()):
     # Work by release ID, including drafts. The tag lookup/list may not
     # expose a newly created draft immediately. Never create a second
     # draft merely because the post-create list is stale.
@@ -170,7 +188,7 @@ def publish(tag, version, sha, archive, checksum, notes, temp, release_id=None):
                 "Unexpected create response")
     rid = int(current["id"])
     print(f"Using release ID {rid} for {tag} (draft={current['draft']})", flush=True)
-    for file in (archive, checksum):
+    for file in (archive, checksum, *extra_files):
         assets = pages(f"releases/{rid}/assets?per_page=100")
         asset = next((a for a in assets if a["name"] == file.name), None)
         if not asset:
@@ -207,7 +225,7 @@ def publish(tag, version, sha, archive, checksum, notes, temp, release_id=None):
     for attempt in range(12):
         try:
             if check_tag(tag, sha) and (newer or api("releases/latest")["tag_name"] == tag):
-                return result["html_url"], not newer
+                return result["html_url"], not newer, result.get("published_at") or api(f"releases/{rid}").get("published_at")
         except subprocess.CalledProcessError:
             if attempt == 11:
                 raise
@@ -215,7 +233,7 @@ def publish(tag, version, sha, archive, checksum, notes, temp, release_id=None):
     raise RuntimeError("Release published but tag/latest verification did not converge")
 
 
-def update_ledger(version, tag, release_url, archive_name, digest, sha, build, parity, ui, latest):
+def update_ledger(version, tag, release_url, archive_name, digest, sha, build, parity, ui, latest, details=None):
     row = f"| v{version} | [Release]({release_url}) / [ZIP]({URL}/releases/download/{tag}/{archive_name}) | [#{build['id']}]({build['html_url']}) | [#{parity['id']}]({parity['html_url']}) | "
     row += f"[#{ui['id']}]({ui['html_url']})" if ui else "対象外（当時未導入）"
     row += f" | \x60{sha}\x60 | \x60{digest}\x60 |"
@@ -241,6 +259,25 @@ def update_ledger(version, tag, release_url, archive_name, digest, sha, build, p
             updated = updated.replace("6-04 CI依存配置・対戦相手件数修正、特殊球団実戦と既存保存ハッシュ回帰へ", "6-05 カスタム編集・共有コードへ（6-04正式完了、工程6 4/8=50%）")
             updated = updated.replace("6-04 節目APK生成・内部検査・公開待ち", "6-05 カスタム編集・共有コードへ（6-04正式完了、工程6 4/8=50%）")
             updated = updated.replace("6-03 自動検証完了、6-04 着手", "6-04 正式完了（4/8=50%）")
+        if details:
+            # Keep per-version details outside the rebuilt release table.
+            from datetime import datetime, timedelta, timezone
+            published = details["published_at"]
+            require(published, "Release published_at missing")
+            jst = datetime.fromisoformat(published.replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=9)))
+            start = f"<!-- android-release-details:{tag}:start -->"
+            end = f"<!-- android-release-details:{tag}:end -->"
+            block = (f"{start}\n"
+                     f"- v{version} 正式公開: [{tag}]({release_url}) / {published}（{jst:%Y-%m-%d %H:%M:%S} JST） / "
+                     f"versionCode {details['version_code']} / 公開元 `{sha}`\n"
+                     f"  - [APK]({URL}/releases/download/{tag}/{APK}) SHA256: `{details['apk_digest']}`\n"
+                     f"  - [ZIP]({URL}/releases/download/{tag}/{archive_name}) SHA256: `{digest}` / APK署名 v2/v3 検証済み / ZIP内APKと単体APKの一致確認済み。\n"
+                     f"{end}")
+            require(updated.count(start) == updated.count(end) <= 1, "Release detail markers invalid")
+            if start in updated:
+                updated = re.sub(re.escape(start) + r".*?" + re.escape(end), lambda _: block, updated, count=1, flags=re.S)
+            else:
+                updated = updated.replace(END, END + "\n\n" + block, 1)
         if updated == original:
             return
         PLAN.write_text(updated)
@@ -293,7 +330,10 @@ def main():
         files = [p for p in extracted.rglob("*") if p.is_file()]
         require(len(files) == 1 and files[0].name == APK, "Unexpected APK artifact contents")
         apk = files[0]
-        verify_apk(apk, version)
+        direct_apk = version_key(version) >= (0,28,0) and not backfill
+        version_code = source_version_code(sha) if direct_apk else None
+        verify_apk(apk, version, version_code)
+        apk_digest = sha256(apk)
         archive = temp / f"NIGHTBALL-{tag}.zip"
         # Deterministic ZIP, so retries/backfills produce identical bytes.
         info = zipfile.ZipInfo(APK, date_time=(1980, 1, 1, 0, 0, 0))
@@ -305,9 +345,18 @@ def main():
                 shutil.copyfileobj(source, dest)
         with zipfile.ZipFile(archive) as z:
             require(z.testzip() is None and z.namelist() == [APK], "ZIP verification failed")
+            if direct_apk:
+                with z.open(APK) as embedded:
+                    require(hashlib.file_digest(embedded, "sha256").hexdigest() == apk_digest, "ZIP embedded APK SHA256 mismatch")
+                print(f"Verified embedded APK SHA256: {apk_digest}", flush=True)
         digest = sha256(archive)
         checksum = temp / (archive.name + ".sha256")
         checksum.write_text(f"{digest}  {archive.name}\n")
+        extra_files = ()
+        if direct_apk:
+            apk_checksum = temp / (APK + ".sha256")
+            apk_checksum.write_text(f"{apk_digest}  {APK}\n")
+            extra_files = (apk, apk_checksum)
         notes = temp / "notes.md"
         notes.write_text(f"Android v{version} — milestone debug APK\n\n"
                          f"Source: {sha}\n\n"
@@ -317,11 +366,15 @@ def main():
                          + (f"- Engine quick / Web dynamic comparison: {engine['html_url']}\n" if engine else "")
                          + (f"- Roster and legacy save regression: {roster['html_url']}\n" if roster else "")
                          + f"- Original Actions artifact: {build['html_url']}/artifacts/{artifact['id']}\n"
-                         f"- ZIP SHA256: {digest}\n\n"
+                         f"- ZIP SHA256: {digest}\n"
+                         + (f"- APK versionCode: {version_code}\n- APK SHA256: {apk_digest}\n- Standalone APK and ZIP contain identical verified APK bytes.\n" if direct_apk else "")
+                         + "\n"
+                         +
                          "Extract the ZIP and install the APK. Debug-signed test build; device acceptance and upgrade compatibility are not implied by CI success. If Android rejects an in-place update, do not uninstall an existing installation containing saves merely to install this candidate.\n")
-        release_url, latest = publish(tag, version, sha, archive, checksum, notes, temp, request.get("release_id"))
-        print(f"Published: {release_url}", flush=True)
-        update_ledger(version, tag, release_url, archive.name, digest, sha, build, parity, ui, latest)
+        release_url, latest, published_at = publish(tag, version, sha, archive, checksum, notes, temp, request.get("release_id"), extra_files)
+        print(f"Published: {release_url} at {published_at} (latest={latest})", flush=True)
+        details = {"published_at": published_at, "version_code": version_code, "apk_digest": apk_digest} if direct_apk else None
+        update_ledger(version, tag, release_url, archive.name, digest, sha, build, parity, ui, latest, details)
 
 
 if __name__ == "__main__":

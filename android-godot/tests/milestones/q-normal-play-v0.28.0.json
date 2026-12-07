@@ -1,0 +1,70 @@
+{
+  "version": "0.28.0",
+  "version_code": 106,
+  "scope": "normal exhibition only, round 3 v323 interaction refinements",
+  "baseline": "4d67b668dcde30d3204a46ed4766d99e1bea7fa6",
+  "batch": "3464f4e43f3686ae68dde380fbf52635e275b09e",
+  "validated_code": "7b3d388d37601aff0d9d26283c8ddc6b28bcbe28",
+  "preflight_ledger": "e73d4c90cf630e5f7f8acbd6f472f31c31484782",
+  "device_acceptance": false,
+  "stage6_frozen": true,
+  "publish_only_if_all_success": true,
+  "required": [
+    "full regression including normal match start to final and resume",
+    "core visual parity",
+    "UI quick including six screen/hand cases, two completed hands, runner gesture and tempo",
+    "Engine quick including independent normal match flow, Web motion and audio regression",
+    "Roster inventory and legacy save isolation",
+    "APK package, versionName and versionCode, v2/v3 signature",
+    "derived APK contents",
+    "standalone APK and ZIP embedded APK equality",
+    "both asset checksums and published tag identity and latest"
+  ],
+  "preflight": {
+    "engine": {
+      "run": 47741776450,
+      "conclusion": "success",
+      "innings": 3,
+      "pitches": 55,
+      "attack": 30,
+      "defense": 25,
+      "contacts": 3,
+      "save_reads": 55,
+      "resumed": true,
+      "other_slot_unchanged": true,
+      "scores": [
+        0,
+        0
+      ]
+    },
+    "ui": {
+      "run": 47741776491,
+      "conclusion": "success",
+      "screen_hand_cases": 6,
+      "completed_hands": 2,
+      "runner_gesture_completed": true,
+      "tempo_completed": true
+    },
+    "roster": {
+      "run": 47741776542,
+      "conclusion": "success",
+      "legacy": 180
+    }
+  },
+  "release_gate": "same candidate commit all workflows and APK verification",
+  "normal_match_fixture": {
+    "innings": 3,
+    "extra_innings": 0,
+    "fixed_user_side": 0,
+    "scripted_human_input": true,
+    "actual_cpu": true,
+    "save_resume": true,
+    "archive_dedup": true
+  },
+  "release_assets": [
+    "NIGHTBALL-android-v0.28.0.zip",
+    "NIGHTBALL-android-v0.28.0.zip.sha256",
+    "NIGHTBALL-2.0-dev.apk",
+    "NIGHTBALL-2.0-dev.apk.sha256"
+  ]
+}
