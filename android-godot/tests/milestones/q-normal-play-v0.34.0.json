@@ -1,0 +1,224 @@
+{
+  "version": "0.34.0",
+  "version_code": 112,
+  "scope": "normal exhibition only; Web v323 preflight and broadcast HUD rebuild; all four normal fixtures and registered nine inning completion",
+  "baseline": "90c9795030e48aa6e012f3bb65ad2975d5efa9e4",
+  "web_baseline": "496de56e013247e0a0bbe33febdc9d37eab91d0f",
+  "preflight_candidate": "efdfeb79342d7ee38cc9aa262ab5e862ca29ce72",
+  "batch": "affc4487387bc474d5260ddf90bf8ed0f2d442b2",
+  "validated_code": "011e9b30ec69d08ba2dedb6c4a94f847468bef6e",
+  "device_acceptance": false,
+  "stage6_frozen": true,
+  "publish_only_if_all_success": true,
+  "required": [
+    "full regression including four normal match fixtures and registered nine inning home fixture",
+    "core visual parity",
+    "UI quick with preflight navigation, six screen/hand cases, actual GL and Web pairing",
+    "Engine quick with normal 3/9 inning both sides and Web v323 comparisons",
+    "Roster inventory and registered nine inning completion with save/archival isolation",
+    "APK package, versionName, versionCode, v2/v3 signatures and derived APK contents",
+    "standalone APK and ZIP embedded APK equality",
+    "four asset checksums, tag identity and latest"
+  ],
+  "preflight": {
+    "engine": {
+      "run": 47837692847,
+      "job": 146692845142,
+      "conclusion": "success",
+      "source": "011e9b30ec69d08ba2dedb6c4a94f847468bef6e",
+      "fixtures": [
+        {
+          "innings": 3,
+          "user_side": 0,
+          "roster": false,
+          "pitches": 55,
+          "halves": 6,
+          "attack": 30,
+          "defense": 25,
+          "contacts": 3,
+          "breaks": 4,
+          "scores": [
+            0,
+            0
+          ],
+          "rounding_fields": 7610,
+          "maximum_absolute_delta": 2.5579538487363607e-13,
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true,
+          "archive_dedup": true
+        },
+        {
+          "innings": 3,
+          "user_side": 1,
+          "roster": true,
+          "pitches": 56,
+          "halves": 6,
+          "attack": 30,
+          "defense": 26,
+          "contacts": 3,
+          "breaks": 4,
+          "scores": [
+            0,
+            0
+          ],
+          "rounding_fields": 9264,
+          "maximum_absolute_delta": 4.831690603168681e-13,
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true,
+          "archive_dedup": true
+        },
+        {
+          "innings": 9,
+          "user_side": 0,
+          "roster": true,
+          "pitches": 167,
+          "halves": 17,
+          "attack": 90,
+          "defense": 77,
+          "contacts": 9,
+          "breaks": 15,
+          "scores": [
+            0,
+            1
+          ],
+          "rounding_fields": 105223,
+          "maximum_absolute_delta": 4.831690603168681e-13,
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true,
+          "archive_dedup": true
+        },
+        {
+          "innings": 9,
+          "user_side": 1,
+          "roster": true,
+          "pitches": 165,
+          "halves": 18,
+          "attack": 87,
+          "defense": 78,
+          "contacts": 9,
+          "breaks": 16,
+          "scores": [
+            3,
+            0
+          ],
+          "rounding_fields": 106044,
+          "maximum_absolute_delta": 4.831690603168681e-13,
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true,
+          "archive_dedup": true
+        }
+      ]
+    },
+    "ui": {
+      "run": 47837692808,
+      "job": 146693028064,
+      "conclusion": "success",
+      "source": "011e9b30ec69d08ba2dedb6c4a94f847468bef6e",
+      "gl_capture": true,
+      "screen_hand_cases": 6,
+      "completed_hands": 2,
+      "runner_gesture_completed": true,
+      "tempo_completed": true
+    },
+    "roster": {
+      "run": 47837692841,
+      "job": 146692843847,
+      "conclusion": "success",
+      "source": "011e9b30ec69d08ba2dedb6c4a94f847468bef6e",
+      "registered_nine_home_flow": {
+        "innings": 9,
+        "user_side": 1,
+        "pitches": 161,
+        "halves": 18,
+        "attack_pitches": 90,
+        "defense_pitches": 71,
+        "contacts": 9,
+        "breaks": 17,
+        "scores": [
+          1,
+          0
+        ],
+        "finished": true,
+        "resumed": true,
+        "other_slots_unchanged": true,
+        "archive_count": 2
+      },
+      "registered_nine_archive": {
+        "before": 1,
+        "after": 2,
+        "matching": 1,
+        "restored_final": true
+      },
+      "slot_isolation": {
+        "first_unchanged": true,
+        "played_slot": 2,
+        "third_unchanged": true
+      },
+      "imported_session": "PASS",
+      "fx_lifetime": "PASS"
+    }
+  },
+  "normal_match_fixtures": [
+    {
+      "innings": 3,
+      "fixed_user_side": 0,
+      "roster": false,
+      "extra_innings": 0,
+      "scripted_human_input": true,
+      "actual_cpu": true,
+      "save_resume": true,
+      "archive_dedup": true
+    },
+    {
+      "innings": 3,
+      "fixed_user_side": 1,
+      "roster": true,
+      "extra_innings": 0,
+      "scripted_human_input": true,
+      "actual_cpu": true,
+      "save_resume": true,
+      "archive_dedup": true
+    },
+    {
+      "innings": 9,
+      "fixed_user_side": 0,
+      "roster": true,
+      "extra_innings": 0,
+      "scripted_human_input": true,
+      "actual_cpu": true,
+      "save_resume": true,
+      "archive_dedup": true
+    },
+    {
+      "innings": 9,
+      "fixed_user_side": 1,
+      "roster": true,
+      "extra_innings": 0,
+      "scripted_human_input": true,
+      "actual_cpu": true,
+      "save_resume": true,
+      "archive_dedup": true
+    },
+    {
+      "innings": 9,
+      "fixed_user_side": 1,
+      "roster": true,
+      "registered": true,
+      "scripted_human_input": true,
+      "actual_cpu": true,
+      "save_resume": true,
+      "archive_dedup": true
+    }
+  ],
+  "release_gate": "same milestone SHA all six workflows and verified APK publication",
+  "release_assets": [
+    "NIGHTBALL-android-v0.34.0.zip",
+    "NIGHTBALL-android-v0.34.0.zip.sha256",
+    "NIGHTBALL-2.0-dev.apk",
+    "NIGHTBALL-2.0-dev.apk.sha256"
+  ]
+}

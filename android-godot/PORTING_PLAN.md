@@ -307,6 +307,22 @@ HUDは Web v323 の source/NIGHTBALL-v56/dist/game-hud.css を参照し、通常
 
 affc448 を正式ブランチへ反映。UI quick #142・Roster #102 は起動済み、Engine #172 は既存の `[q-playability]` 起動マーカーがないため skipped。全4通常完走のログ識別子を独立Engine/Full双方の必須条件にし、配球チャートを表示する場合のみ必要な再配置を行う軽量修正を加え、`[q-playability]` 付き候補で3種類を再起動する。初回のCIを成功扱いしない。
 
+### 第9ラウンド v0.34.0 軽量回帰最終結果／節目公開ゲート
+
+対象: 011e9b30ec69d08ba2dedb6c4a94f847468bef6e、versionName 0.34.0 / versionCode 112。通常対戦の画面再構築と回帰変更を正式ブランチに反映し、軽量3CIが同一SHAですべて成功。節目マーカーと台帳のみ追加し、合格済みゲームコードを維持する。
+
+| CI | 結果 |
+|---|---|
+| [Engine quick #173](https://github.com/tacurry0/bbg/actions/runs/47837692847) | SUCCESS、job 146692845142。通常3/9回の先攻・後攻4試合を完走、保存/再開・他枠保護・履歴一意性、Web v323物理/実試合/動的カメラ/入力比較、打撃入力276チェック成功。 |
+| [UI quick #143](https://github.com/tacurry0/bbg/actions/runs/47837692808) | SUCCESS、job 146693028064。Web原典順の対戦設定・9人オーダー・先発専用画面・独立詳細、左右×3画面比、HUD四隅と球種/照準・走塁・テンポ、実GLとWeb比較ペア生成。 |
+| [Roster inventory quick #103](https://github.com/tacurry0/bbg/actions/runs/47837692841) | SUCCESS、job 146692843847。登録球団9回後攻の実シーン完走、保存再開・他枠/旧履歴保護、派生球団、演出寿命。 |
+
+独立完走: 3回先攻55球(攻撃30/守備25、6半回、打球3、交代4、0-0)、3回後攻56球(30/26、6半回、打球3、交代4、0-0)、9回先攻167球(90/77、17半回、打球9、交代15、0-1)、9回後攻165球(87/78、18半回、打球9、交代16、先攻3-後攻0)。全件finished/resumed/other_slot_unchanged=true、履歴一意性合格。計測値JSON復元丸め最大差2.5579538487363607e-13 / 4.831690603168681e-13 / 4.831690603168681e-13 / 4.831690603168681e-13、その他厳密比較維持。
+
+登録球団: REGISTERED_SETUP_SLOT_ISOLATION first_unchanged=true played_slot=2 third_unchanged=true、REGISTERED_SETUP_HOME_FLOW innings=9 slot=3 user_side=1 pitches=1 resumed=true other_slots_unchanged=true。REGISTERED_NINE_HOME_FLOW finished=true、innings=9、halves=18、pitches=161、attack_pitches=90、defense_pitches=71、contacts=9、breaks=17、scores=[1,0]、resumed=true、other_slots_unchanged=true、archive_count=2。REGISTERED_NINE_ARCHIVE before=1 after=2 matching=1 restored_final=true。REGISTERED_FX_LIFETIME PASS。初回 affc448 の Engine #172 skipped / UI #142 cancelled は合格に含めない。
+
+公開ゲート: 同一節目SHAでEngine/UI/Roster/Core visual/Full APK/Release全6CI、通常4条件と登録球団9回、署名v2/v3・内部素材・package/versionName/versionCode、APK/ZIP内APKのSHA256一致、4添付チェックサム、タグとLatestを検証する。自動公開後の台帳記録も実測で確認。現時点では節目未検証・v0.34.0未公開。実機受入・表示寸法/描画完全一致・更新互換性は未確認。通常対戦以外は凍結。
+
 ### 停止・保護範囲
 - 6-05の試合接続・球場プレビュー・Web共有互換、6-06以降のエディット・編成・追加モードは凍結。通常対戦に必要な修正のみ行う。ユーザーが明示的に再開を指示するまで先へ進まない。
 - Web基準は v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f。公開Android基準 v0.24.1 / 22df56a、開発基準 8eee934。既存48球団ID・保存形式・実測/推定データの区分を維持。mainは変更しない。
