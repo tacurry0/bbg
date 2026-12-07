@@ -1,0 +1,139 @@
+{
+  "version": "0.31.0",
+  "version_code": 109,
+  "scope": "normal exhibition only; round 6 six-pillar polish, registered home setup and resume, save retry and effect lifetime",
+  "baseline": "64c3cf7cc708a87736079b279b5bbee7b6d2f20b",
+  "batch": "58aeac049f5b69b3d555b50ded22a7522265cb56",
+  "contrast_and_fixture_fix": "33bc6b05a41d8cca8260080f412704bd8f8c266f",
+  "validated_code": "32822723d43e0ab48a5140cea8c293248501a6c4",
+  "device_acceptance": false,
+  "stage6_frozen": true,
+  "publish_only_if_all_success": true,
+  "required": [
+    "full regression including both normal match fixtures",
+    "core visual parity",
+    "UI quick including shared setup, slot selection, controls and GL capture",
+    "Engine quick with both independent normal match fixtures and Web v323 comparisons",
+    "Roster inventory with actual registered away/home setup, resume, other slot protection and effect lifetime",
+    "APK package, versionName, versionCode, v2 and v3 signature",
+    "derived APK contents",
+    "standalone APK and ZIP embedded APK equality",
+    "four asset checksums, tag identity and latest"
+  ],
+  "preflight": {
+    "engine": {
+      "run": 47791345968,
+      "conclusion": "success",
+      "neutral_away": {
+        "finished": true,
+        "innings": 3,
+        "halves": 6,
+        "pitches": 55,
+        "attack": 30,
+        "defense": 25,
+        "contacts": 3,
+        "breaks": 4,
+        "resumed": true,
+        "other_slot_unchanged": true,
+        "scores": [
+          0,
+          0
+        ],
+        "rounding_fields": 7610,
+        "maximum_absolute_delta": 2.5579538487363607e-13
+      },
+      "roster_home": {
+        "finished": true,
+        "innings": 3,
+        "halves": 6,
+        "pitches": 56,
+        "attack": 30,
+        "defense": 26,
+        "contacts": 3,
+        "breaks": 4,
+        "resumed": true,
+        "other_slot_unchanged": true,
+        "scores": [
+          0,
+          0
+        ],
+        "rounding_fields": 9264,
+        "maximum_absolute_delta": 4.831690603168681e-13
+      },
+      "job": 146534072622
+    },
+    "ui": {
+      "run": 47791345992,
+      "conclusion": "success",
+      "gl_capture": true,
+      "screen_hand_cases": 6,
+      "completed_hands": 2,
+      "runner_gesture_completed": true,
+      "tempo_completed": true,
+      "job": 146534073264
+    },
+    "roster": {
+      "run": 47791345969,
+      "conclusion": "success",
+      "registered_setup_slot": {
+        "group": 1,
+        "selector": 1,
+        "stored": 1,
+        "resume": false
+      },
+      "slot_isolation": {
+        "first_unchanged": true,
+        "played_slot": 2,
+        "third_unchanged": true
+      },
+      "imported_session": "PASS",
+      "legacy_save_isolation": true,
+      "job": 146534071394,
+      "registered_home_flow": {
+        "innings": 3,
+        "other_slots_unchanged": true,
+        "pitches": 1,
+        "resumed": true,
+        "slot": 3,
+        "user_side": 1
+      },
+      "fx_lifetime": "PASS"
+    },
+    "visual": {
+      "run": 47791345967,
+      "job": 146534072639,
+      "conclusion": "success",
+      "native_gl_capture": true,
+      "webgl_capture": true
+    }
+  },
+  "normal_match_fixtures": [
+    {
+      "innings": 3,
+      "extra_innings": 0,
+      "fixed_user_side": 0,
+      "roster": false,
+      "scripted_human_input": true,
+      "actual_cpu": true,
+      "save_resume": true,
+      "archive_dedup": true
+    },
+    {
+      "innings": 3,
+      "extra_innings": 0,
+      "fixed_user_side": 1,
+      "roster": true,
+      "scripted_human_input": true,
+      "actual_cpu": true,
+      "save_resume": true,
+      "archive_dedup": true
+    }
+  ],
+  "release_gate": "same candidate commit all workflows and APK verification",
+  "release_assets": [
+    "NIGHTBALL-android-v0.31.0.zip",
+    "NIGHTBALL-android-v0.31.0.zip.sha256",
+    "NIGHTBALL-2.0-dev.apk",
+    "NIGHTBALL-2.0-dev.apk.sha256"
+  ]
+}

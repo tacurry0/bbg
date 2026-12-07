@@ -204,6 +204,22 @@ Webの円形球種パレット、塁そのものを送球タッチ面にする�
 
 33bc6b0 再確認: UI #135 SUCCESS（全6画面、左右2、テンポ・走者ジェスチャ、実画面capture PASS）。Roster #94 は登録球団先攻/後攻のアサーション自体はPASS、REGISTERED_SETUP_HOME_FLOW: user_side=1, slot=3, innings=3, pitches=1, resumed=true, other_slots_unchanged=true。旧枠1/3保護と派生球団試合も成立したが、派生球団の試合終了からメニュー遷移/終了時に解放済みlambda capture 2件でCI FAIL。stadium.gdのhome_run_fx()がSceneTreeTimerで破棄済み演出Nodeを参照し得るため、演出Nodeの子Timerへ変更（1.2秒維持、置換/破棄時は親とともに解放）。演出の置換/取消回帰追加、stadium変更をEngine/UIの起動対象へ追加。3CI再確認前は未合格。
 
+### 第6ラウンド v0.31.0 軽量・重点描画回帰最終結果／節目公開ゲート
+
+対象: 32822723d43e0ab48a5140cea8c293248501a6c4、versionName 0.31.0 / versionCode 109。軽量3CI＋重点Visual parity 4/4成功。白系球団マークのコントラスト、後攻登録球団テストの型推論、ホームラン演出Nodeの破棄済みlambda参照を修正済み。本体はこの合格済みコードを維持。
+
+| CI | 結果 |
+|---|---|
+| [Engine quick #166](https://github.com/tacurry0/bbg/actions/runs/47791345968) | SUCCESS、job 146534072622。先攻/後攻3回完走、保存再開/他枠保護、Web v323物理・動的カメラ・入力回帰合格。 |
+| [UI quick #136](https://github.com/tacurry0/bbg/actions/runs/47791345992) | SUCCESS、job 146534073264。両球団打順・共通設定、左右×3比率、走者ジェスチャ、テンポ・保存再試行、実GL capture/比較合格。 |
+| [Roster inventory quick #95](https://github.com/tacurry0/bbg/actions/runs/47791345969) | SUCCESS、job 146534071394。34登録球団・1725所属/180既存選手、登録球団の設定反映・実先攻/後攻開始/保存再開、旧枠保護、派生球団/演出破棄回帰合格。 |
+| [Visual parity #58](https://github.com/tacurry0/bbg/actions/runs/47791345967) | SUCCESS、job 146534072639。固定Web v323 WebGL / native GLキャプチャ・比較成功。 |
+
+通常対戦独立完走ログ: 先攻55球（攻撃30・守備25）、後攻56球（攻撃30・守備26）、両方 finished=true、innings=3、halves=6、human_contacts=3、breaks=4、scores=[0,0]、resumed=true、other_slot_unchanged=true。保存復元最大浮動小数点差 2.5579538487363607e-13（7610値）/4.831690603168681e-13（9264値）。NIGHTBALL normal match flow: PASS。
+登録球団ログ: REGISTERED_SETUP_SLOT group=1 selector=1 stored=1 resume=false、REGISTERED_SETUP_SLOT_ISOLATION first_unchanged=true played_slot=2 third_unchanged=true、REGISTERED_SETUP_HOME_FLOW innings=3 other_slots_unchanged=true pitches=1 resumed=true slot=3 user_side=1、REGISTERED_FX_LIFETIME PASS、NIGHTBALL imported session: PASS。登録後攻は設定反映・実投球1球・保存再開の検証で、全3回完走とは区別する。
+
+節目マーカー・台帳のみ変更し、同一節目SHAでEngine/UI/Roster/Visual core/Full APK/Releaseの全6CIを実施。既存公開ゲートで独立/フルセット通常完走、APK内部素材、package/versionName/versionCode、署名v2/v3、APK/ZIP内APKの一致、4添付SHA256、タグ・Latestを検証する。公開日時・APK/ZIP SHA256・署名結果を台帳に自動記録し確認する。実機操作感・9回・更新インストールは未確認。通常対戦以外のモード追加/拡張、文字化け・バナー重なり、v0.19.0遡及公開は対象外のまま。
+
 ### 停止・保護範囲
 - 6-05の試合接続・球場プレビュー・Web共有互換、6-06以降のエディット・編成・追加モードは凍結。通常対戦に必要な修正のみ行う。ユーザーが明示的に再開を指示するまで先へ進まない。
 - Web基準は v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f。公開Android基準 v0.24.1 / 22df56a、開発基準 8eee934。既存48球団ID・保存形式・実測/推定データの区分を維持。mainは変更しない。
