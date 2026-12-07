@@ -5,6 +5,9 @@ var body: VBoxContainer
 var footer: HBoxContainer
 var back_button: Button
 var scroll: ScrollContainer
+var header_row: HBoxContainer
+var header_title: Label
+var header_close: Button
 
 func build(title: String,back: Callable) -> void:
 	theme = Shared.preflight_theme()
@@ -26,11 +29,14 @@ func build(title: String,back: Callable) -> void:
 	header.add_theme_stylebox_override("panel",Base.style(Color("#0b548e"),Color("#87c8ee"),0,14))
 	shell.add_child(header)
 	var top := HBoxContainer.new()
+	header_row = top
 	header.add_child(top)
 	var heading := Shared.line(title,30)
+	header_title = heading
 	heading.add_theme_color_override("font_color",Color.WHITE)
 	top.add_child(heading)
 	var close := Shared.button("閉じる",back,22,true)
+	header_close = close
 	close.custom_minimum_size = Vector2(120,76)
 	top.add_child(close)
 	scroll = ScrollContainer.new()
@@ -56,6 +62,25 @@ func build(title: String,back: Callable) -> void:
 	back_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	back_button.custom_minimum_size.y = 88
 	footer.add_child(back_button)
+
+# v323 preflight chrome only; application settings and other pages keep
+# their existing header/footer and navigation.
+func use_match_preflight(title: String,done: bool=false) -> void:
+	header_title.text = title
+	header_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	header_close.text = "‹"
+	header_close.custom_minimum_size = Vector2(76,76)
+	header_row.move_child(header_close,0)
+	var mark := Shared.line("⚾",28)
+	mark.custom_minimum_size.x = 76
+	mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mark.add_theme_color_override("font_color",Color.WHITE)
+	header_row.add_child(mark)
+	back_button.visible = done
+	if done:
+		back_button.text = "決定"
+		Shared.primary(back_button)
 
 func add_footer(title: String,action: Callable,emphasis: bool = false) -> Button:
 	var b := Shared.button(title,action,26,true)

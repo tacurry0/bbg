@@ -28,7 +28,8 @@ func check_footer(page: MenuPage,context: String) -> void:
 	check(page.visible and page.scroll.size.y>0,"scroll "+context)
 	for child in page.footer.get_children():
 		var button := child as Control
-		check(screen_rect().grow(2).encloses(button.get_global_rect()) and button.is_visible_in_tree(),"footer reachable "+context+" "+str(button.name))
+		if button.visible:
+			check(screen_rect().grow(2).encloses(button.get_global_rect()) and button.is_visible_in_tree(),"footer reachable "+context+" "+str(button.name))
 
 func run() -> void:
 	check(Menu.directory_search_key("　ＡＢＣ１２　")=="abc12","directory full width ASCII")
@@ -58,60 +59,51 @@ func run() -> void:
 		menu.open_match_setup()
 		await settle()
 		check_footer(menu.setup_page,context+" setup")
-		check(not menu.setup_details.visible and not menu.save_slot.is_visible_in_tree(),"advanced settings collapsed on entry")
-		var scroll_rect := menu.setup_page.scroll.get_global_rect().grow(2)
-		for basic_control in [menu.team_buttons[0],menu.team_buttons[1],menu.length,menu.difficulty,menu.batting_side_option,menu.gameplay_difficulty,menu.park_summary]:
-			check(basic_control.is_visible_in_tree() and scroll_rect.encloses(basic_control.get_global_rect()),"essential setup visible without scrolling "+str(basic_control.name)+" "+context)
+		check(not menu.setup_detail_page.visible and not menu.save_slot.is_visible_in_tree(),"advanced is a separate screen")
+		var main: VBoxContainer = menu.setup_page.body
+		var order_names := ["SetupMatchup","SetupConditions","SetupCPUSection","SetupVenue","SetupRoster","SetupDetailsButton","SetupSaveCaption"]
+		var last := -1
+		for section in order_names:
+			var node := main.get_node(section)
+			check(node.get_index()>last and node.visible,"Web v323 section order "+section)
+			last = node.get_index()
+		check(menu.setup_page.header_title.text=="対戦" and not menu.setup_page.back_button.visible and menu.setup_start_button.is_visible_in_tree(),"Web preflight header and fixed launch footer")
+		check(menu.team_buttons[0].is_visible_in_tree() and menu.team_buttons[1].is_visible_in_tree(),"matchup cards visible")
+		check(not menu.length.visible and not menu.difficulty.visible and not menu.batting_side_option.visible,"native choices are segmented, no duplicate dropdowns")
 		var old_side := menu.batting_side_option.selected
-		menu.batting_side_option.select(1)
-		menu.batting_side_option.item_selected.emit(1)
-		check(menu.team_buttons[0].tooltip_text.contains("自チーム・後攻") and menu.team_buttons[1].tooltip_text.contains("CPU・先攻"),"matchup reflects user batting second")
-		check(menu.setup_match_summary.text.contains("後攻") and menu.setup_match_summary.text.contains("CPU：") and menu.setup_match_summary.text.contains("操作："),"overview reflects actual setup without editing save")
-		for side in range(2):
-			var profile: Dictionary = menu.Rosters.player(menu.draft_clubs[side],int(menu.draft_pitching[side][0]),true)
-			check(menu.setup_lineup_button.text.contains(str(profile["name"])),"selected starter visible on setup")
-			if side==0:
-				check(menu.setup_pitcher_button.text.contains("%d km/h" % roundi(float(profile["velocity"]))),"actual starter velocity visible without opening lineup")
-		for order in range(3):
-			var hitter: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_batting[0][order]))
-			check(menu.setup_order_preview.text.contains("%d %s" % [order+1,str(hitter["name"])]),"actual user top order visible, even when batting second")
-		check(menu.setup_order_preview.tooltip_text.contains("9 "),"all nine lineup positions in preview tooltip")
-		check(not menu.setup_full_order.visible and menu.setup_order_toggle.visible,"full lineup is optional and reachable by touch")
-		menu.setup_order_toggle.button_pressed = true
-		await settle()
-		check(menu.setup_full_order.visible and menu.setup_full_order.text.split("\n").size()==10,"nine actual names shown without tooltip")
-		for order in range(9):
-			var player: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_batting[0][order]))
-			check(menu.setup_full_order.text.contains("%d %s" % [order+1,str(player["name"])]),"complete current draft lineup")
-		check(menu.setup_full_order.text.contains("[") and menu.setup_full_order.text.contains("]"),"actual assigned positions included in order")
-		check(menu.setup_position_label("SS")=="遊" and menu.setup_position_label("DH")=="指","Web field position labels")
-		var order_before: Array = menu.draft_batting.duplicate(true)
-		menu.setup_order_side.select(1)
-		menu.setup_order_side.item_selected.emit(1)
-		await settle()
-		check(menu.setup_full_order.visible and menu.setup_full_order.text.begins_with("相手チーム打順") and menu.setup_full_order.text.split("\n").size()==10,"opponent lineup accessible by touch")
-		for order in range(9):
-			var player: Dictionary = menu.Rosters.player(menu.draft_clubs[1],int(menu.draft_batting[1][order]))
-			check(menu.setup_full_order.text.contains("%d %s" % [order+1,str(player["name"])]),"actual opponent lineup")
-		menu.setup_order_toggle.button_pressed = false
-		await settle()
-		check(not menu.setup_full_order.visible and not menu.setup_order_side.visible and menu.setup_order_side.selected==0 and menu.draft_batting==order_before,"full order closes without changing draft")
-		menu.batting_side_option.select(old_side)
-		menu.batting_side_option.item_selected.emit(old_side)
+		var side_keys: Array = menu.setup_choice_buttons[menu.batting_side_option]
+		side_keys[1].pressed.emit()
+		check(menu.batting_side_option.get_selected_id()==1 and side_keys[1].get_meta("selected")==true,"segmented side drives actual model")
+		check(menu.team_buttons[0].tooltip_text.contains("自チーム・後攻") and menu.team_buttons[1].tooltip_text.contains("相手チーム・先攻"),"matchup reflects user batting second")
+		check(menu.setup_match_summary.text.contains("後攻") and menu.setup_match_summary.text.contains("CPU：") and menu.setup_match_summary.text.contains("操作："),"actual setup model")
+		var profile: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_pitching[0][0]),true)
+		check(menu.setup_pitcher_button.text.contains(str(profile["name"])) and menu.setup_pitcher_button.text.contains("%d km/h" % roundi(float(profile["velocity"]))),"starter identity and velocity on main screen")
+		check(menu.setup_order_preview.columns==3 and menu.setup_order_cells.size()==9,"original nine-player 3-column order")
+		for i in range(9):
+			var hitter: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_batting[0][i]))
+			check(menu.setup_order_cells[i].text.contains(str(hitter["name"])) and menu.setup_order_cells[i].text.begins_with(str(i+1)),"actual draft position in main preview")
+		menu.choose_setup_segment(menu.batting_side_option,old_side)
 		menu.setup_pitcher_button.pressed.emit()
 		await settle()
-		check(menu.roster_pitchers_first and menu.roster_content.get_child(0).name=="RosterPitchingHeading","starter shortcut opens pitching first")
+		check(menu.pages.back()==menu.setup_pitcher_page and menu.setup_pitcher_list.get_node("SelectedStarter")!=null,"dedicated starter selection")
+		check_footer(menu.setup_pitcher_page,context+" starter")
+		var original_staff: Array = menu.draft_pitching[0].duplicate()
+		var alternate: int = int(original_staff[1])
+		menu.setup_pitcher_list.get_node("Starter"+str(alternate)).pressed.emit()
+		check(menu.draft_pitching[0][0]==alternate and menu.configured_match().pitching_order[menu.batting_side_option.get_selected_id()][0]==alternate,"starter selection changes actual configured game")
+		menu.choose_setup_pitcher(int(original_staff[0]))
+		check(menu.draft_pitching[0]==original_staff,"starter restoration")
 		menu.close_page()
 		await settle()
 		var old_teams := [menu.away_club.selected,menu.home_club.selected]
-		menu.setup_details_button.button_pressed = true
+		menu.setup_details_button.pressed.emit()
 		await settle()
-		check(menu.setup_details.is_visible_in_tree() and menu.save_slot.is_visible_in_tree(),"advanced settings reachable")
+		check(menu.pages.back()==menu.setup_detail_page and menu.save_slot.is_visible_in_tree() and not menu.setup_page.visible,"advanced screen owns navigation")
 		check(menu.setup_control_summary.text.contains("投球：") and menu.setup_control_summary.text.contains("打球後："),"current input and tempo options summarized")
-		check(menu.setup_save_caption.text.contains("セーブ%d" % (menu.MatchSave.exhibition_slot+1)),"save destination visible before start")
-		menu.setup_details_button.button_pressed = false
+		check(menu.setup_save_caption.text.contains("セーブ%d" % (menu.MatchSave.exhibition_slot+1)),"save destination before start")
+		menu.close_page()
 		await settle()
-		check(not menu.setup_details.visible and [menu.away_club.selected,menu.home_club.selected]==old_teams,"collapse preserves draft")
+		check(not menu.setup_detail_page.visible and menu.setup_page.visible and [menu.away_club.selected,menu.home_club.selected]==old_teams,"back preserves draft")
 		var lighting := menu.setup_page.find_child("Setup_lighting",true,false) as OptionButton
 		menu.set_setup_graphics(1,"lighting",lighting)
 		check(int(Graphics.read()["lighting"])==1 and lighting.selected==1,"inline lighting saved")
@@ -147,14 +139,9 @@ func run() -> void:
 				var registered_id: int = menu.away_club.get_selected_id()
 				check(registered_id>=6 and menu.setup_group()!=0 and menu.length.item_count==9,"registered team uses normal innings control")
 				check(menu.away_club.item_count in [40,48] and menu.home_club.item_count==menu.away_club.item_count,"all team selectors support stable original and imported IDs")
-				check(menu.team_buttons[0].find_child("ClubLogo",true,false)!=null and menu.setup_lineup_button.visible and menu.park_summary.visible and menu.difficulty.visible and menu.gameplay_difficulty.visible and menu.batting_side_option.visible,"same essential controls and source logo")
+				check(menu.team_buttons[0].find_child("ClubLogo",true,false)!=null and menu.setup_lineup_button.visible and menu.park_summary.visible and menu.setup_choice_buttons[menu.difficulty][0].visible and menu.setup_choice_buttons[menu.batting_side_option][0].visible,"same essential controls and source logo")
 				check(menu.draft_batting[0].size()==9 and menu.draft_pitching[0].size()==3,"source starting order and pitcher")
-				menu.set_setup_order_expanded(true)
-				check(menu.setup_order_side.visible and menu.setup_full_order.text.begins_with("自チーム打順"),"registered uses same complete lineup view")
-				menu.setup_order_side.select(1)
-				menu.setup_order_side.item_selected.emit(1)
-				check(menu.setup_full_order.text.begins_with("相手チーム打順"),"mixed matchup opponent lineup accessible")
-				menu.set_setup_order_expanded(false)
+				check(menu.setup_order_cells.size()==9 and menu.setup_order_preview.visible,"registered uses same nine-player preview")
 				menu.set_setup_details(true)
 				check(menu.save_slot.item_count==3 and menu.save_slot.is_visible_in_tree() and menu.umpire_option.visible and menu.tiebreak_option.visible,"registered same three save slots and advanced conditions")
 				var previous_slot: int = menu.setup_slot()
@@ -187,12 +174,13 @@ func run() -> void:
 				check(configured!=null and configured.user_side==1 and configured.clubs[1]==registered_id and configured.batting_order[1]==original,"registered home side and lineup propagate")
 				menu.batting_side_option.select(old_side)
 				menu.batting_side_option.item_selected.emit(old_side)
-				var directory_link := preview_page.find_child("ImportedDirectoryLink",true,false) as Button
+				menu.set_setup_details(true)
+				var directory_link := menu.setup_detail_page.find_child("ImportedDirectoryLink",true,false) as Button
 				check(directory_link!=null,"imported directory link")
 				if directory_link!=null:
 					directory_link.pressed.emit()
 					await settle()
-					check(menu.pages.size()==2,"imported player list page")
+					check(menu.pages.size()==3,"imported player list page from advanced")
 					var directory_page: MenuPage = menu.pages.back()
 					check_footer(directory_page,context+" imported players")
 					var directory_rows := directory_page.find_child("DirectoryRows",true,false) as VBoxContainer
