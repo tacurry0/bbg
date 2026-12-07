@@ -562,7 +562,9 @@ func setup_segmented(parent: Container,title: String,choice: OptionButton,column
 	column.add_child(grid)
 	var buttons: Array[Button] = []
 	for i in range(choice.item_count):
-		var button := MenuUI.button(choice.get_item_text(i),choose_setup_segment.bind(choice,i),18,true)
+		var caption_text := str(choice.get_item_id(i)) if choice.name=="SetupInnings" else choice.get_item_text(i)
+		var button := MenuUI.button(caption_text,choose_setup_segment.bind(choice,i),18,true)
+		button.tooltip_text = choice.get_item_text(i)
 		button.custom_minimum_size = Vector2(0,64)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_stylebox_override("normal",VisualTheme.style(Color("#dfeaf3"),Color("#c9dbe8"),9,2))

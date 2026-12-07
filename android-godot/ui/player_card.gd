@@ -3,6 +3,7 @@ const Style = preload("res://ui/broadcast_style.gd")
 const Rosters = preload("res://engine/rosters.gd")
 const POS := {"P":"投","C":"捕","1B":"一","2B":"二","3B":"三","SS":"遊","LF":"左","CF":"中","RF":"右","DH":"指","OF":"外","IF":"内"}
 var compact := false
+var web_normal := false
 var profile: Dictionary = {}
 var order: String = "1"
 var is_pitcher: bool = false
@@ -128,12 +129,17 @@ func _draw() -> void:
 	text_in(str(profile.get("name","")),Rect2(65,16,222,50),37,Color("#30202a"))
 	# No invented player morale: neutral face denotes normal presentation.
 	var center := Vector2(320,41)
-	var face_color := Color("#ffcd75")
+	var face_color := CONDITION_COLORS[clampi(condition_level+2,0,4)] if web_normal else Color("#ffcd75")
 	draw_circle(center+Vector2(0,2),21,Color("#00142a99"),true,-1,true)
 	draw_circle(center,20,face_color,true,-1,true)
 	draw_circle(center+Vector2(-6,-5),2.8,Color("#18202c"),true,-1,true)
 	draw_circle(center+Vector2(6,-5),2.8,Color("#18202c"),true,-1,true)
-	draw_arc(center+Vector2(0,1),8,0.25,PI-0.25,16,Color("#412a22"),2.0,true)
+	if web_normal and condition_level<0:
+		draw_arc(center+Vector2(0,9),8,PI+0.25,TAU-0.25,16,Color("#412a22"),2.0,true)
+	elif web_normal and condition_level==0:
+		draw_line(center+Vector2(-6,6),center+Vector2(6,6),Color("#412a22"),2.0,true)
+	else:
+		draw_arc(center+Vector2(0,1),8,0.25,PI-0.25,16,Color("#412a22"),2.0,true)
 	draw_style_box(Style.gloss(color,Rect2(345,15,43,53).size),Rect2(345,15,43,53))
 	text_in(str(POS.get(pos,"野")),Rect2(345,15,43,53),31)
 	var entries: Array = [["制球","control"],["スタミナ","stamina"]] if is_pitcher else [["ミート","contact"],["パワー","power"],["走力","run"]]
@@ -144,6 +150,9 @@ func _draw() -> void:
 		var grade := Rosters.grade(int(profile.get(entries[k][1],65))) if use_ratings else "—"
 		if is_pitcher and k == 1 and use_ratings:
 			grade = Rosters.grade(roundi(float(profile.get("stamina",65))*stamina))
-		text_in(str(entries[k][0]),Rect2(r.position.x+4,r.position.y,r.size.x-38,r.size.y),22)
+		var title := str(entries[k][0])
+		if web_normal and is_pitcher and k==1:
+			title = "体力 %d%%" % roundi(clampf(stamina,0.0,1.0)*100.0)
+		text_in(title,Rect2(r.position.x+4,r.position.y,r.size.x-38,r.size.y),22)
 		text_in(grade,Rect2(r.end.x-36,r.position.y,32,r.size.y),32,grade_color(grade))
 	draw_set_transform(Vector2.ZERO)

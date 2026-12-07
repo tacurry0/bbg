@@ -80,7 +80,7 @@ func check_normal_hud() -> void:
 		game.sim.phase = "idle"
 		game.refresh()
 		await settle()
-		check(game.normal_match_hud and game.count_strip.compact and game.pitcher_card.compact,"normal match compact layout")
+		check(game.normal_match_hud and not game.count_strip.compact and game.count_strip.web_normal and not game.pitcher_card.compact and game.pitcher_card.web_normal and game.batter_card.web_normal,"Web v323 score cube and broadcast player cards")
 		for dimensions in [Vector2i(640,1136),Vector2i(780,1690),Vector2i(824,1800)]:
 			root.size = dimensions
 			game.state.half = 0
@@ -104,8 +104,19 @@ func check_normal_hud() -> void:
 			game.refresh()
 			await settle()
 			check(game.hud_role.text=="守備" and game.pitch_grid.visible,"pitch bank only on defense")
-			check(not game.shift_button.visible and not game.intentional_walk_button.visible,"secondary tactics collapsed")
+			check(game.shift_button.visible and not game.intentional_walk_button.visible,"Web defense shift reachable; secondary tactics collapsed")
 			var view := root.get_visible_rect().grow(2)
+			var score_rect: Rect2 = game.count_strip.get_global_rect()
+			var pitcher_rect: Rect2 = game.pitcher_card.get_global_rect()
+			var batter_rect: Rect2 = game.batter_card.get_global_rect()
+			var result_panel := game.pitch_caption.get_parent().get_parent() as Control
+			var result_rect: Rect2 = result_panel.get_global_rect()
+			check(view.encloses(score_rect) and view.encloses(pitcher_rect) and view.encloses(batter_rect) and view.encloses(result_rect),"all four Web HUD corners inside safe viewport")
+			check(score_rect.get_center().x<pitcher_rect.get_center().x and batter_rect.get_center().x<result_rect.get_center().x and batter_rect.position.y>pitcher_rect.end.y and not score_rect.intersects(pitcher_rect) and not batter_rect.intersects(result_rect),"score and pitcher top, batter and pitch result bottom for both hands")
+			var deck: Rect2 = game.pitch_grid.get_global_rect()
+			check(not deck.intersects(score_rect) and not deck.intersects(pitcher_rect) and not deck.intersects(batter_rect) and not deck.intersects(result_rect),"pitch deck clear of broadcast corners")
+			if not game.normal_palette_hits_zone(game.normal_palette_area(game.pitch_grid.compact_dimensions(),true)):
+				check(game.pitch_grid.position.is_equal_approx(Vector2(16,338)),"unobstructed pitch deck follows Web upper-left")
 			var aim_point: Vector2 = game.camera.unproject_position(PlateView.point(Vector2(0.0,0.94)))
 			check(game.field_contains(aim_point),"center plate not blocked by HUD "+str(dimensions)+" left="+str(left))
 			check(game.pitch_hint.visible and game.pitch_hint.text.contains("狙って投げる"),"manual pitch hint respects saved release setting")

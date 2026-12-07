@@ -64,11 +64,17 @@ func run() -> void:
 		var order_names := ["SetupMatchup","SetupConditions","SetupCPUSection","SetupVenue","SetupRoster","SetupDetailsButton","SetupSaveCaption"]
 		var last := -1
 		for section in order_names:
-			var node := main.get_node(section)
-			check(node.get_index()>last and node.visible,"Web v323 section order "+section)
-			last = node.get_index()
+			var node := main.get_node_or_null(section) as Control
+			check(node!=null,"Web v323 section exists "+section)
+			if node!=null:
+				check(node.get_index()>last and node.visible,"Web v323 section order "+section)
+				last = node.get_index()
 		check(menu.setup_page.header_title.text=="対戦" and not menu.setup_page.back_button.visible and menu.setup_start_button.is_visible_in_tree(),"Web preflight header and fixed launch footer")
 		check(menu.team_buttons[0].is_visible_in_tree() and menu.team_buttons[1].is_visible_in_tree(),"matchup cards visible")
+		for choice in [menu.batting_side_option,menu.length,menu.difficulty]:
+			for key in menu.setup_choice_buttons[choice]:
+				var bounds: Rect2 = key.get_global_rect()
+				check(bounds.position.x>=screen_rect().position.x-2 and bounds.end.x<=screen_rect().end.x+2,"segmented control fits horizontally "+context)
 		check(not menu.length.visible and not menu.difficulty.visible and not menu.batting_side_option.visible,"native choices are segmented, no duplicate dropdowns")
 		var old_side := menu.batting_side_option.selected
 		var side_keys: Array = menu.setup_choice_buttons[menu.batting_side_option]
@@ -76,8 +82,8 @@ func run() -> void:
 		check(menu.batting_side_option.get_selected_id()==1 and side_keys[1].get_meta("selected")==true,"segmented side drives actual model")
 		check(menu.team_buttons[0].tooltip_text.contains("自チーム・後攻") and menu.team_buttons[1].tooltip_text.contains("相手チーム・先攻"),"matchup reflects user batting second")
 		check(menu.setup_match_summary.text.contains("後攻") and menu.setup_match_summary.text.contains("CPU：") and menu.setup_match_summary.text.contains("操作："),"actual setup model")
-		var profile: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_pitching[0][0]),true)
-		check(menu.setup_pitcher_button.text.contains(str(profile["name"])) and menu.setup_pitcher_button.text.contains("%d km/h" % roundi(float(profile["velocity"]))),"starter identity and velocity on main screen")
+		var starter_profile: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_pitching[0][0]),true)
+		check(menu.setup_pitcher_button.text.contains(str(starter_profile["name"])) and menu.setup_pitcher_button.text.contains("%d km/h" % roundi(float(starter_profile["velocity"]))),"starter identity and velocity on main screen")
 		check(menu.setup_order_preview.columns==3 and menu.setup_order_cells.size()==9,"original nine-player 3-column order")
 		for i in range(9):
 			var hitter: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_batting[0][i]))
@@ -230,7 +236,7 @@ func run() -> void:
 					if next_directory_player!=null:
 						next_directory_player.pressed.emit()
 						await settle()
-						check(menu.pages.size()==3,"directory next replaces detail")
+						check(menu.pages.size()==4,"directory next replaces detail, preserving setup and advanced pages")
 						var previous_directory_player := menu.pages.back().find_child("DirectoryPrevious",true,false) as Button
 						check(previous_directory_player!=null and not previous_directory_player.disabled,"directory previous available")
 					menu.close_page()
@@ -261,6 +267,9 @@ func run() -> void:
 					menu.close_page()
 					await settle()
 				check(menu.away_club.get_selected_id()==registered_id,"directory preserves selected club")
+				menu.set_setup_details(false)
+				await settle()
+				check(menu.pages.size()==1 and menu.pages.back()==menu.setup_page,"directory and advanced return to preflight")
 				menu.open_team_picker(0)
 				menu.select_team(0,before)
 				await settle()

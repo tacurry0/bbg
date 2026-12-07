@@ -86,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           export XDG_DATA_HOME="$(mktemp -d)"
-          timeout 240 /tmp/godot/godot --headless --path android-godot --script res://tests/normal_match_flow_test.gd 2>&1 | tee /tmp/normal-match-flow.log
+          timeout 360 /tmp/godot/godot --headless --path android-godot --script res://tests/normal_match_flow_test.gd 2>&1 | tee /tmp/normal-match-flow.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' /tmp/normal-match-flow.log; then exit 1; fi
           grep -q 'NIGHTBALL normal match flow: PASS' /tmp/normal-match-flow.log
       - name: Web v323 and Android same-case comparison

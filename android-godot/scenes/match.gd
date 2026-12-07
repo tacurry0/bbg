@@ -381,11 +381,12 @@ func hud_bounds(node: Control,anchor: Vector2,bounds: Rect2) -> void:
 
 func configure_normal_hud() -> void:
 	var bar := navigation.get_parent() as HBoxContainer
-	(bar.get_child(0) as Control).hide()
-	hud_role = hud_label("攻撃",26,BroadcastStyle.LIGHT)
+	var brand := bar.get_child(0) as Control
+	brand.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	hud_role = hud_label("攻撃",22,BroadcastStyle.LIGHT)
 	hud_role.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(hud_role)
-	bar.move_child(hud_role,0)
+	bar.move_child(hud_role,1)
 	hud_detail_button = small_button("詳細",68,21)
 	hud_detail_button.name = "NormalMatchDetails"
 	hud_detail_button.custom_minimum_size.x = 90
@@ -396,19 +397,29 @@ func configure_normal_hud() -> void:
 		idle_clock = 0.0
 		refresh()
 	)
-	count_strip.compact = true
+	# Web v323 game-hud.css: fixed broadcast corners, independent of thumb.
+	count_strip.compact = false
+	count_strip.web_normal = true
 	count_strip.user_side = user_side
-	hud_bounds(count_strip,Vector2.ZERO,Rect2(16,98,304,112))
-	pitcher_card.compact = true
-	batter_card.compact = true
-	hud_bounds(batter_card,Vector2.ZERO,Rect2(16,222,334,60))
-	hud_bounds(pitcher_card,Vector2(1,0),Rect2(-350,222,334,60))
-	hud_bounds(status,Vector2(1,0),Rect2(-386,98,370,62))
-	hud_bounds(feedback,Vector2(1,0),Rect2(-386,162,370,45))
+	hud_bounds(count_strip,Vector2.ZERO,Rect2(16,98,260,200))
+	pitcher_card.compact = false
+	batter_card.compact = false
+	pitcher_card.web_normal = true
+	batter_card.web_normal = true
+	hud_bounds(pitcher_card,Vector2(1,0),Rect2(-408,98,392,132))
+	hud_bounds(batter_card,Vector2(0,1),Rect2(16,-151,392,132))
+	hud_bounds(status,Vector2(1,0),Rect2(-408,234,392,50))
+	hud_bounds(feedback,Vector2(1,0),Rect2(-408,286,392,40))
 	status.add_theme_font_size_override("font_size",24)
 	feedback.add_theme_font_size_override("font_size",19)
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hud_bounds(pitcher_meta,Vector2.ZERO,Rect2(16,292,258,45))
+	hud_bounds(pitcher_meta,Vector2.ZERO,Rect2(16,310,258,45))
+	hud_bounds(auto_defense_button,Vector2(1,0),Rect2(-229,330,213,60))
+	hud_bounds(relief_button,Vector2(1,0),Rect2(-180,396,164,50))
+	hud_bounds(shift_button,Vector2(1,0),Rect2(-188,452,172,60))
+	hud_bounds(throw_button,Vector2(1,0),Rect2(-188,690,172,60))
+	hud_bounds(pickoff_button,Vector2(1,0),Rect2(-188,756,172,60))
+	hud_bounds(intentional_walk_button,Vector2(1,0),Rect2(-188,822,172,60))
 	pitch_grid.set_compact(true)
 	pitch_hint = hud_label("",20,BroadcastStyle.LIGHT)
 	pitch_hint.name = "NormalPitchHint"
@@ -417,7 +428,7 @@ func configure_normal_hud() -> void:
 	BroadcastStyle.place(pitch_hint,hud_root,Vector2(0,1),Rect2(16,-174,414,32))
 	pitch_hint.hide()
 	var speed_panel := pitch_caption.get_parent().get_parent() as Control
-	hud_bounds(speed_panel,Vector2(0 if left_handed else 1,1),Rect2(12 if left_handed else -228,-147,212,128))
+	hud_bounds(speed_panel,Vector2.ONE,Rect2(-228,-147,212,128))
 	# The active-play controls occupy the bottom safe strip rather than the
 	# infield. Put baserunning commands under the player's action thumb.
 	var action_anchor := Vector2(0 if left_handed else 1,1)
@@ -445,8 +456,23 @@ func configure_normal_hud() -> void:
 	# persisted settings, rather than hiding tempo inside the optional aim pad.
 	tempo_button.reparent(hud_root,false)
 	tempo_button.add_theme_font_size_override("font_size",20)
-	hud_bounds(tempo_button,Vector2.ZERO,Rect2(16,292,196,50))
+	hud_bounds(tempo_button,Vector2(1,0),Rect2(-212,396,196,50))
 	block_controls.append(tempo_button)
+
+# Place the pitch deck below the score cube, as in the Web stage.
+# A compact alternative is used only when camera projection demands it.
+func normal_palette_area(dimensions: Vector2,upper: bool) -> Rect2:
+	if upper:
+		return Rect2(Vector2(16,338),dimensions)
+	var x := hud_root.size.x-dimensions.x-16.0 if left_handed else 16.0
+	var floor_y := hud_root.size.y-468.0 if pad_open else hud_root.size.y-240.0
+	return Rect2(Vector2(x,floor_y-dimensions.y),dimensions)
+
+func normal_palette_hits_zone(area: Rect2) -> bool:
+	var factor := hud_root.get_global_transform().get_scale()
+	var local_area := Rect2(area.position-Vector2(0,36),area.size+Vector2(0,36))
+	var global_area := Rect2(hud_root.get_global_rect().position+local_area.position*factor,local_area.size*factor)
+	return pitch_zone_rect().grow(16.0).intersects(global_area)
 
 func apply_normal_hud() -> void:
 	if not normal_match_hud:
@@ -463,9 +489,13 @@ func apply_normal_hud() -> void:
 	pitcher_card.visible = summary
 	batter_card.visible = summary
 	pitcher_meta.visible = details
-	atbat_chart.visible = details
+	atbat_chart.visible = summary and (details or not atbat_chart.rows.is_empty())
+	if batting():
+		hud_bounds(atbat_chart,Vector2.ZERO,Rect2(16,365 if details else 310,156,164))
+	else:
+		hud_bounds(atbat_chart,Vector2(1,0),Rect2(-172,518,156,164))
 	relief_button.visible = details and not batting()
-	shift_button.visible = shift_button.visible and details
+	shift_button.visible = shift_button.visible and quiet and not batting()
 	throw_button.visible = throw_button.visible and details
 	pickoff_button.visible = pickoff_button.visible and details
 	intentional_walk_button.visible = intentional_walk_button.visible and details
@@ -492,24 +522,20 @@ func apply_normal_hud() -> void:
 	for button in [contact_button,strong_button,bunt_button]:
 		button.disabled = not can_change_bat
 	count_strip.user_side = user_side
-	# Keep the full available repertoire and its original selected pitch.
-	# Use a ring when the optional pad is closed and the strike-zone
-	# projection has enough clearance. Keep a compact grid as a safe fallback.
-	var bottom := -468.0 if pad_open else -16.0
-	var ring_origin := hud_root.get_global_rect().position+Vector2(hud_root.size.x-PitchWheel.NORMAL_RING_SIZE.x-16.0 if left_handed else 16.0,hud_root.size.y-16.0-PitchWheel.NORMAL_RING_SIZE.y-36.0)
-	var ring_area := Rect2(ring_origin,PitchWheel.NORMAL_RING_SIZE+Vector2(0,36))
+	# Keep all available pitches and freeze targets during an owned gesture.
 	pitch_grid.visible = quiet and not batting() and not auto_defense and not details
-	# This function also runs at live-ball frequency in manual running.
-	# Do not project the strike zone or relayout an invisible pitch palette.
 	if pitch_grid.visible:
-		if gesture.pointer==FieldGesture.NONE and not aim_pad.input_active():
-			pitch_grid.set_normal_directional(not pad_open and not pitch_zone_rect().grow(16.0).intersects(ring_area))
-		var dimensions := pitch_grid.compact_dimensions()
 		pitch_grid.scale = Vector2.ONE
-		var left := -dimensions.x-16.0 if left_handed else 16.0
-		var top := bottom-dimensions.y
-		if pitch_grid.offset_left!=left or pitch_grid.offset_top!=top or pitch_grid.size!=dimensions or pitch_grid.anchor_left!=(1.0 if left_handed else 0.0):
-			hud_bounds(pitch_grid,Vector2(1 if left_handed else 0,1),Rect2(Vector2(left,top),dimensions))
+		if gesture.pointer==FieldGesture.NONE and not aim_pad.input_active():
+			pitch_grid.set_normal_directional(not pad_open and not normal_palette_hits_zone(normal_palette_area(PitchWheel.NORMAL_RING_SIZE,true)))
+			var dimensions := pitch_grid.compact_dimensions()
+			var area := normal_palette_area(dimensions,true)
+			if normal_palette_hits_zone(area):
+				area = normal_palette_area(dimensions,false)
+			if pitch_grid.position!=area.position or pitch_grid.size!=dimensions or pitch_grid.anchor_top!=0.0 or pitch_grid.anchor_left!=0.0:
+				hud_bounds(pitch_grid,Vector2.ZERO,area)
+		if atbat_chart.visible and atbat_chart.get_global_rect().intersects(pitch_grid.get_global_rect()):
+			atbat_chart.hide()
 	update_normal_pitch_hint()
 	if summary and batting() and not details:
 		if sim.phase=="pitch" and not did_swing:
@@ -657,8 +683,7 @@ func update_normal_pitch_hint() -> void:
 	pitch_hint.text = "%s / %s / %s" % [movement,method,aim_course_text()]
 	pitch_hint.tooltip_text = "%s / %s / %s / %s / 約%d km/h" % [str(PITCH_NAMES.get(selected,selected)),movement,method,aim_course_text(),roundi(float(preview.get("kmh",0.0)))]
 	var dimensions := pitch_grid.compact_dimensions()
-	var bottom := -468.0 if pad_open else -16.0
-	hud_bounds(pitch_hint,Vector2(1 if left_handed else 0,1),Rect2(-dimensions.x-16.0 if left_handed else 16.0,bottom-dimensions.y-36.0,dimensions.x,32))
+	hud_bounds(pitch_hint,Vector2.ZERO,Rect2(pitch_grid.position-Vector2(0,36),Vector2(dimensions.x,32)))
 
 # Nominal profile values only, matching Web pitchSpec before randomized delivery.
 # No RNG consumption, prediction of the actual pitch, or changed physics.

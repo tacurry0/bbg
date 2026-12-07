@@ -50,11 +50,15 @@ func run() -> void:
 			errors += 1
 	menu.open_match_setup()
 	await capture("match-setup")
-	menu.setup_details_button.button_pressed = true
-	await process_frame
 	menu.setup_page.scroll.scroll_vertical = 100000
+	await capture("match-setup-order")
+	menu.setup_page.scroll.scroll_vertical = 0
+	menu.setup_details_button.pressed.emit()
 	await capture("match-setup-details")
-	menu.setup_details_button.button_pressed = false
+	menu.close_page()
+	menu.open_setup_pitchers()
+	await capture("match-setup-pitcher")
+	menu.close_page()
 	menu.setup_page.scroll.scroll_vertical = 0
 	menu.open_team_picker(0)
 	await capture("team-selection")

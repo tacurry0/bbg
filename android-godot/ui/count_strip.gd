@@ -2,6 +2,7 @@ extends Control
 ## Native port of the original game-hud.js score cube geometry (156 x 120).
 const Style = preload("res://ui/broadcast_style.gd")
 var compact := false
+var web_normal := false
 var user_side := 0
 var balls: int = 0
 var strikes: int = 0
@@ -103,7 +104,17 @@ func _draw() -> void:
 	for k in range(2):
 		var y := float(k)*35.0
 		polygon([[6,29+y],[35,36+y],[35,67+y],[6,60+y]],Color("#f5f8fc"),Color("#d1e6fc"),0.55)
-		word(marks[k],Vector2(20,47+y),18,colors[k])
+		if web_normal:
+			var px := 18
+			var font := Style.font()
+			while px>8 and font.get_string_size(marks[k],HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>26.0:
+				px -= 1
+			word(marks[k],Vector2(20,47+y),px,compact_mark_color(colors[k]))
+			if k==half:
+				draw_line(Vector2(4,34+y),Vector2(4,57+y),Style.YELLOW,2.0,true)
+			word("自" if k==user_side else "相",Vector2(43,50+y),8,Style.LIGHT)
+		else:
+			word(marks[k],Vector2(20,47+y),18,colors[k])
 		word(str(scores[k]),Vector2(62,56+y),21 if scores[k]>=10 else 25,Style.YELLOW if scores[k]>scores[1-k] else Color.WHITE)
 	polygon([[88,46],[153,25],[153,96],[88,117]],Color("#080f1c"))
 	var bags: Array = [[[136,25],[145,22],[153,25],[145,28]],[[64,5],[74,2],[86,5],[76,9]],[[10,25],[21,22],[33,25],[22,29]]]
