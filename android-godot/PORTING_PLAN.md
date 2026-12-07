@@ -267,6 +267,22 @@ Webの円形球種パレット、塁そのものを送球タッチ面にする�
 
 16b2e8f 軽量結果: Engine #170 SUCCESS（先攻55・後攻56・9回先攻167、全件完走/保存再開/他枠保護・Web比較）、UI #140 SUCCESS（左右2×3比率、複数指・走者取消・テンポ、実GL capture）。Roster #99 は追加の登録球団後攻9回実シーン完走自体は成立: REGISTERED_NINE_HOME_FLOW finished=true, innings=9, halves=18, pitches=187 (attack=90/defense=97), contacts=9, breaks=17, scores=[2,0], resumed=true, other_slots_unchanged=true, archive_count=2。しかし最終履歴の生JSON配列と型付き配列の比較、および旧履歴1件固定の後続テストでFAIL。履歴をState.restore経由で復元して実スコア/回数/球数/全オーダー/既存行を検証し、派生側は登録球団の2件の履歴が変更されないことを確認する。実行時間が約170秒になったため、Roster・Fullのimported_session_test個別上限を360秒に調整（その他テストの上限・ゲーム進行時間は変更なし）。修正後のRoster再検証は未確認。
 
+### 第8ラウンド v0.33.0 軽量回帰最終結果／節目公開ゲート
+
+対象: b21fdeb3ea01a36854d0c2ba4064a4109cabf4bf、versionName 0.33.0 / versionCode 111。本体は16b2e8fの合格済みコード。b21fdebはテスト・CI設定・台帳のみ変更。
+
+| CI | 結果 |
+|---|---|
+| [Engine quick #170](https://github.com/tacurry0/bbg/actions/runs/47814677988) | SUCCESS、job 146613690253、16b2e8f。通常3回先攻55球・後攻56球、9回先攻167球完走、保存再開・他枠保護、Web v323比較、打撃入力276チェック。 |
+| [UI quick #140](https://github.com/tacurry0/bbg/actions/runs/47814677776) | SUCCESS、job 146613690161、16b2e8f。左右2×3比率、球種の入力所有、走者取消、テンポ、実GL capture。 |
+| [Roster inventory quick #100](https://github.com/tacurry0/bbg/actions/runs/47817677185) | SUCCESS、job 146623883767、b21fdeb。34登録球団・1725所属・既存180選手、設定統一・後攻9回完走、履歴復元・一意性・既存セーブ/履歴保護、派生球団、演出寿命。 |
+
+独立完走: 3回先攻55球（30/25、6半回、打球3、交代4、0-0）、3回後攻56球（30/26、6半回、打球3、交代4、0-0）、9回先攻167球（90/77、17半回、打球9、交代15、0-1）。全件finished/resumed/other_slot_unchanged=true、最終アーカイブ確認済み。浮動小数点復元最大差2.5579538487363607e-13 / 4.831690603168681e-13 / 4.831690603168681e-13。
+
+登録球団: REGISTERED_SETUP_SLOT_ISOLATION first_unchanged=true played_slot=2 third_unchanged=true、REGISTERED_SETUP_HOME_FLOW innings=9 slot=3 user_side=1 pitches=1 resumed=true other_slots_unchanged=true。REGISTERED_NINE_HOME_FLOW finished=true, innings=9, halves=18, pitches=161, attack_pitches=90, defense_pitches=71, contacts=9, breaks=17, scores=[1,0], resumed=true, other_slots_unchanged=true, archive_count=2。REGISTERED_NINE_ARCHIVE before=1 after=2 matching=1 restored_final=true。REGISTERED_FX_LIFETIME PASS、NIGHTBALL imported session: PASS。登録球団の試合IDに由来する条件差により投球数・得点は実行ごとに異なり得る。固定された投球数ではなく自然終了・設定反映・保存/復元/他枠/履歴一意性を判定する。レビューは別回帰。
+
+公開条件: 同一節目SHAのEngine/UI/Roster/Visual core/Full APK/Release全6CI、通常3/9回・登録球団9回の完走、APK内部素材、package/versionName/versionCode、v2/v3署名、APK/ZIP内APK一致、4添付SHA256、タグ・Latestを検証。公開日時・URL・サイズ・SHA256・署名結果を台帳に記録する。実機操作感・9回実機・更新互換は未確認。通常対戦以外のモード追加/拡張は停止。
+
 ### 停止・保護範囲
 - 6-05の試合接続・球場プレビュー・Web共有互換、6-06以降のエディット・編成・追加モードは凍結。通常対戦に必要な修正のみ行う。ユーザーが明示的に再開を指示するまで先へ進まない。
 - Web基準は v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f。公開Android基準 v0.24.1 / 22df56a、開発基準 8eee934。既存48球団ID・保存形式・実測/推定データの区分を維持。mainは変更しない。
