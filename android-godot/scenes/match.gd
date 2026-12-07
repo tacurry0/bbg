@@ -15,6 +15,9 @@ var pitcher_meta: Label
 var normal_match_hud := false
 var hud_detail_button: Button
 var hud_role: Label
+var pitch_hint: Label
+var pitch_touch_owner: int = FieldGesture.NONE
+var pitch_touch_direct := false
 var count_strip: CountStrip
 const FieldPlay = preload("res://engine/field_play.gd")
 const MatchSave = preload("res://engine/match_save.gd")
@@ -384,6 +387,12 @@ func configure_normal_hud() -> void:
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hud_bounds(pitcher_meta,Vector2.ZERO,Rect2(16,292,258,45))
 	pitch_grid.set_compact(true)
+	pitch_hint = hud_label("",20,BroadcastStyle.LIGHT)
+	pitch_hint.name = "NormalPitchHint"
+	pitch_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	pitch_hint.add_theme_stylebox_override("normal",BroadcastStyle.box(Color("#0d2038d9"),Color("#6486a1"),9,3))
+	BroadcastStyle.place(pitch_hint,hud_root,Vector2(0,1),Rect2(16,-174,414,32))
+	pitch_hint.hide()
 	var speed_panel := pitch_caption.get_parent().get_parent() as Control
 	hud_bounds(speed_panel,Vector2(0 if left_handed else 1,1),Rect2(12 if left_handed else -228,-147,212,128))
 
@@ -417,10 +426,87 @@ func apply_normal_hud() -> void:
 	pitch_grid.scale = Vector2.ONE
 	hud_bounds(pitch_grid,Vector2(1 if left_handed else 0,1),Rect2(Vector2(-dimensions.x-16.0 if left_handed else 16.0,bottom-dimensions.y),dimensions))
 	pitch_grid.visible = quiet and not batting() and not auto_defense
+	update_normal_pitch_hint()
+	if normal_manual_pitch() and summary and (pending or pitch_pending):
+		swing_button.text = "投球中"
 	if not summary:
 		pitch_button.hide()
 		swing_button.hide()
 		batting_actions.hide()
+
+# Direct target touches are literal; thumb-offset gestures beginning outside
+# the strike zone retain the user's existing correction for the whole gesture.
+# This is intentionally scoped to manual pitching in ordinary exhibition.
+func normal_manual_pitch() -> bool:
+	return normal_match_hud and not batting() and not auto_defense
+
+func pitch_zone_rect() -> Rect2:
+	var bounds := Rect2(camera.unproject_position(PlateView.point(Vector2(-0.216,0.50))),Vector2.ZERO)
+	for x in [-0.216,0.216]:
+		for y in [0.50,1.38]:
+			bounds = bounds.expand(camera.unproject_position(PlateView.point(Vector2(x,y))))
+	return bounds
+
+func field_move(point: Vector2,touch: bool) -> void:
+	if normal_manual_pitch() and idle_for_action():
+		# An intentional aim must use the actual plate camera, not an intro.
+		stop_cinematic()
+		if touch and gesture.pointer!=FieldGesture.NONE:
+			if pitch_touch_owner!=gesture.pointer:
+				pitch_touch_owner = gesture.pointer
+				pitch_touch_direct = pitch_zone_rect().has_point(point)
+			super.field_move(point,not pitch_touch_direct)
+			return
+	super.field_move(point,touch)
+
+func field_release(id: int,point: Vector2,touch: bool,canceled: bool = false) -> bool:
+	var owned := gesture.owns(id)
+	var handled := super.field_release(id,point,touch,canceled)
+	if owned:
+		pitch_touch_owner = FieldGesture.NONE
+		pitch_touch_direct = false
+	return handled
+
+func cancel_inputs() -> void:
+	pitch_touch_owner = FieldGesture.NONE
+	pitch_touch_direct = false
+	super.cancel_inputs()
+
+func set_player_aim(value: Vector2) -> void:
+	if normal_manual_pitch() and not field_aim_allowed():
+		# The delivery target is already locked. Do not let an optional pad
+		# show a different course during the actual pitch.
+		aim_pad.set_aim(aim)
+		return
+	super.set_player_aim(value)
+	if normal_manual_pitch() and is_instance_valid(overlay) and is_instance_valid(ball):
+		update_overlay(false)
+
+func update_normal_pitch_hint() -> void:
+	if not is_instance_valid(pitch_hint):
+		return
+	pitch_hint.visible = pitch_grid.visible and pitch_grid.interactive and idle_for_action() and not pad_open
+	if not pitch_hint.visible:
+		return
+	var selected := selected_pitch()
+	var method := "離して投球" if bool(control_options.get("release_action",true)) else "狙って投げる"
+	pitch_hint.text = "%s / %s" % [str(PITCH_NAMES.get(selected,selected)),method]
+	var dimensions := pitch_grid.compact_dimensions()
+	hud_bounds(pitch_hint,Vector2(1 if left_handed else 0,1),Rect2(-dimensions.x-16.0 if left_handed else 16.0,-16.0-dimensions.y-36.0,dimensions.x,32))
+
+func update_overlay(live_hit: bool) -> void:
+	super.update_overlay(live_hit)
+	if not is_instance_valid(overlay):
+		return
+	overlay.manual_pitch_feedback = normal_manual_pitch()
+	overlay.pitch_target_locked = pending
+	overlay.pitch_released = not pending and sim.phase in ["pitch","miss"]
+	if overlay.manual_pitch_feedback:
+		overlay.show_forecast = false
+		if pending:
+			overlay.aim = batter_aim
+			overlay.progress = clampf(elapsed/Athlete.Forms.windup_seconds((pitcher as Athlete).from_set),0.0,1.0)
+	overlay.queue_redraw()
 
 func detail_open() -> bool:
 	return (is_instance_valid(detail_panel) and detail_panel.visible) or (is_instance_valid(clubhouse) and clubhouse.visible)
@@ -1047,6 +1133,9 @@ func start() -> void:
 	# Capture the pitching target at the start of the delivery.
 	batter_aim = aim
 	status.text = "投球準備"
+	if normal_manual_pitch():
+		# One confirmation only after the common delivery has actually begun.
+		vibrate_feedback(18)
 	var pa_key := "%d:%d:%d:%d" % [state.inning,state.half,state.lineup[state.half],state.batter_id(state.half,state.lineup[state.half])]
 	if announced_pa!=pa_key and state.balls==0 and state.strikes==0:
 		announced_pa = pa_key
@@ -1055,6 +1144,8 @@ func start() -> void:
 	else:
 		highlight.dismiss()
 	refresh()
+	if normal_manual_pitch():
+		update_overlay(false)
 
 
 # Source-level CPU plan reads only completed pitches, not current user input.
@@ -2060,6 +2151,8 @@ func select_pitch_index(index: int) -> void:
 	if index < 0 or index >= kind.item_count or (not current_repertoire.is_empty() and not str(kind.get_item_metadata(index)) in current_repertoire):
 		return
 	super.select_pitch_index(index)
+	if normal_manual_pitch():
+		update_normal_pitch_hint()
 
 func primary_action() -> void:
 	if loose_recovery_event=="STRIKE":

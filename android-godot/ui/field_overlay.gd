@@ -25,6 +25,9 @@ var source_guide: bool = false
 var source_guide_point := Vector2.ZERO
 var source_guide_opacity: float = 0.0
 var assisted_ball: bool = false
+var manual_pitch_feedback := false
+var pitch_target_locked := false
+var pitch_released := false
 
 func set_source_pitch_guide(visible_guide: bool,p: Vector2,alpha: float,assist: bool) -> void:
 	source_guide = visible_guide
@@ -98,6 +101,12 @@ func _draw() -> void:
 		var y := rect.position.y + rect.size.y * float(i) / 3.0
 		draw_line(Vector2(x,rect.position.y), Vector2(x,rect.end.y), Color(1,1,1,0.13),0.85*px,true)
 		draw_line(Vector2(rect.position.x,y),Vector2(rect.end.x,y),Color(0.9,0.96,1.0,0.23),1,true)
+	if manual_pitch_feedback and pitching:
+		# One high-contrast target; the live ball is never covered by a
+		# second forecast ring. Lock the target during the delivery.
+		if not pitch_released:
+			draw_manual_pitch_target(rect,px)
+		return
 	var center := project(PlateView.point(aim))
 	var color := Color("#ffce96") if pitching else (Color("#ff9233") if strong else Color("#ffec47"))
 	# The visible batSize excludes the Web's +.07 ball-contact padding.
@@ -195,3 +204,21 @@ func _draw() -> void:
 		var w := size.x*0.5
 		draw_rect(Rect2(p,Vector2(w,6)),Color(0.06,0.14,0.20,0.9))
 		draw_rect(Rect2(p,Vector2(w*clampf(progress,0,1),6)),color)
+
+func draw_manual_pitch_target(zone: Rect2,px: float) -> void:
+	var center := project(PlateView.point(aim))
+	var tint := Color("#ffda70") if pitch_target_locked else Color("#b7f9ff")
+	var r := 9.0*px
+	draw_circle(center,r,Color("#10233888"),true,-1,true)
+	draw_arc(center,r,0.0,TAU,48,Color("#101a28"),4.5*px,true)
+	draw_arc(center,r,0.0,TAU,48,tint,2.0*px,true)
+	for i in range(4):
+		var axis := Vector2.RIGHT.rotated(float(i)*PI/2.0)
+		draw_line(center+axis*(r+2.0*px),center+axis*(r+7.0*px),Color("#101a28"),4.0*px,true)
+		draw_line(center+axis*(r+2.0*px),center+axis*(r+7.0*px),tint,2.0*px,true)
+	draw_circle(center,1.7*px,Color.WHITE,true,-1,true)
+	if show_meter:
+		var pos := Vector2(zone.position.x,zone.end.y+12.0*px)
+		var h := 4.0*px
+		draw_rect(Rect2(pos,Vector2(zone.size.x,h)),Color("#102338d9"))
+		draw_rect(Rect2(pos,Vector2(zone.size.x*clampf(progress,0.0,1.0),h)),tint)
