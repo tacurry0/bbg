@@ -404,7 +404,7 @@ func apply_normal_hud() -> void:
 	if not normal_match_hud:
 		return
 	var summary := not active_play and not replay.active and not half_wait and not state.finished and not detail_open()
-	var quiet := summary and not pending and not pitch_pending and not paused_play and abs_call.is_empty() and state.pending_base_review.is_empty()
+	var quiet := summary and idle_for_action() and not paused_play and abs_call.is_empty() and state.pending_base_review.is_empty()
 	if not quiet:
 		hud_detail_button.set_pressed_no_signal(false)
 	var details := quiet and hud_detail_button.button_pressed
@@ -1135,6 +1135,8 @@ func start() -> void:
 		view_prepared = true
 		status.text = "プレイボール"
 		idle_clock = 0.0
+		if normal_match_hud:
+			present_ready_instruction()
 		refresh()
 		return
 	stop_cinematic()
@@ -2061,10 +2063,14 @@ func update_break_board() -> void:
 		break_title.text = final_title()
 		break_next.text = "%s   %d  —  %d   %s\n安打 %d - %d   失策 %d - %d" % [Clubs.display_row(state.clubs[0])[1],state.scores[0],state.scores[1],Clubs.display_row(state.clubs[1])[1],state.hits[0],state.hits[1],state.errors[0],state.errors[1]]
 		break_action.text = "詳細リザルト"
+		if normal_match_hud and save_failed:
+			break_next.text += "\n保存できませんでした。ホームに戻る際に再試行します。"
 	else:
-		break_title.text = "INNING BREAK  /  攻守交代"
+		break_title.text = "攻守交代" if normal_match_hud else "INNING BREAK  /  攻守交代"
 		var next_batter := state.batter_profile(state.half,state.lineup[state.half])
 		break_next.text = "次は %d回%s  /  %s\n%d番  %s" % [state.inning,"表" if state.half==0 else "裏","攻撃" if batting() else "守備",state.lineup[state.half]+1,next_batter["name"]]
+		if normal_match_hud:
+			break_next.text = "%s  %d - %d  %s\n" % [Clubs.display_row(state.clubs[0])[1],state.scores[0],state.scores[1],Clubs.display_row(state.clubs[1])[1]]+break_next.text
 		break_action.text = "攻撃開始" if batting() else "守備開始"
 	break_action.disabled = paused_play or replay.active or (half_wait and not state.finished and result_wait_left>0.0)
 
@@ -2170,12 +2176,31 @@ func field_aim_allowed() -> bool:
 func idle_for_action() -> bool:
 	return super.idle_for_action() and result_wait_left<=0.0 and not pitch_pending and not active_play and not state.finished and state.pending_base_review.is_empty()
 
+func present_ready_instruction() -> void:
+	if not normal_match_hud:
+		return
+	# The actual result lock and physics clock remain unchanged. Only replace
+	# the previous call once the field is ready for the next delivery.
+	if save_failed:
+		status.text = "保存できませんでした"
+		feedback.text = "空き容量を確認してください"
+		return
+	if batting():
+		status.text = "次の投球を待つ" if bool(control_options.get("auto_pitch",true)) else "次の投球で開始"
+		feedback.text = "ボールに合わせてスイング"
+	else:
+		status.text = "自動守備" if auto_defense else "球種を選び、コースを狙う"
+		feedback.text = "離して投球" if bool(control_options.get("release_action",true)) else "投げるボタンで投球"
+
 func prepare_input_view() -> void:
 	if view_prepared or not idle_for_action():
 		return
 	reset_field()
 	ball.position = (pitcher as Athlete).release_point()
 	view_prepared = true
+	if normal_match_hud:
+		present_ready_instruction()
+		refresh()
 
 func auto_should_start() -> bool:
 	return not half_wait and (auto_defense if not batting() else bool(control_options["auto_pitch"]))
@@ -2641,7 +2666,10 @@ func exit_to_menu() -> void:
 		return
 	# An unfinished pitch is discarded; the last committed result is saved.
 	if not commit_session_state():
-		status.text = "SAVE ERROR  /  RETRY"
+		status.text = "保存エラー / 再試行" if normal_match_hud else "SAVE ERROR  /  RETRY"
+		if normal_match_hud:
+			save_failed = true
+			update_break_board()
 		return
 	if MatchSave.active_slot in [MatchSave.CUP_SLOT,MatchSave.SEASON_SLOT]:
 		get_tree().set_meta("club_records_tab",4 if MatchSave.active_slot==MatchSave.SEASON_SLOT else 0)

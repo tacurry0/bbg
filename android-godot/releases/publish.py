@@ -93,6 +93,8 @@ def validate_checks(build, parity, ui, extended):
         require(steps.get(name) == "success", f"Required build step did not pass: {name}")
     if version_key(source_version(build["head_sha"])) >= (0,24,1):
         require(steps.get("Verify derived assets inside exported APK") == "success", "Derived APK asset verification missing")
+    if version_key(source_version(build["head_sha"])) >= (0,26,0):
+        require(steps.get("Normal match start to final and resume") == "success", "Normal match end-to-end regression missing")
     compared = {j["name"]: j["conclusion"] for j in jobs(parity)}
     require(compared.get("compare (core)") == "success", "Core nine-case comparison missing")
     if extended:
@@ -274,6 +276,8 @@ def main():
     roster = None
     if "[q-playability]" in build["head_commit"]["message"] or version_key(version) >= (0,25,0):
         engine = successful_run("android-engine-quick.yml", sha, None, not backfill)
+    if version_key(version) >= (0,26,0):
+        require(engine and any(s["name"] == "Normal match start to final and resume" and s["conclusion"] == "success" for j in jobs(engine) for s in j["steps"]), "Independent normal match end-to-end regression missing")
     # From v0.25.0 require same-source legacy save and roster isolation regression.
     if version_key(version) >= (0,25,0):
         roster = successful_run("android-roster-inventory.yml", sha, None, not backfill)

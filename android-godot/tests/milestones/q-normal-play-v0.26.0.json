@@ -1,0 +1,28 @@
+{
+  "version": "0.26.0",
+  "version_code": 104,
+  "scope": "normal exhibition gameplay quality candidate",
+  "baseline": "d0c6dfbf2455d59981333c3d2e1586cf4cc2b2d2",
+  "device_acceptance": false,
+  "stage6_frozen": true,
+  "required": [
+    "full regression including normal match start to final and resume",
+    "core visual parity",
+    "UI quick",
+    "Engine quick including independent normal match flow, Web motion and audio regression",
+    "Roster inventory and legacy save isolation",
+    "APK signature",
+    "derived APK contents"
+  ],
+  "publish_only_if_all_success": true,
+  "normal_match_fixture": {
+    "innings": 3,
+    "extra_innings": 0,
+    "fixed_user_side": 0,
+    "scripted_human_input": true,
+    "actual_cpu": true,
+    "save_resume": true,
+    "archive_dedup": true
+  },
+  "release_gate": "same candidate commit all workflows and APK verification"
+}
