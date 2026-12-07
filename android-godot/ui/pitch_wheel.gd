@@ -8,6 +8,7 @@ const CENTER := Vector2(256,218)
 var keys: Array[Button] = []
 var ids: Array[String] = []
 var compact := false
+var compact_cues: Dictionary = {}
 var interactive: bool = true
 var selected: int = 0
 var available: Array[String] = []
@@ -81,18 +82,23 @@ func update_state(index: int, can_choose: bool, show_selection: bool = true) -> 
 		if not keys[i].visible:
 			continue
 		if compact:
-			keys[i].position = Vector2(float(visible_index%3)*152.0,float(floori(float(visible_index)/3.0))*66.0)
-			keys[i].size = Vector2(146,62)
-			var px := clampi(floori(134.0/maxf(1.0,float(keys[i].text.length()))),17,23)
+			var base_name: String = NAMES[ids[i]]
+			var cue := str(compact_cues.get(ids[i],""))
+			keys[i].text = base_name+("\n"+cue if not cue.is_empty() else "")
+			var px := clampi(floori(134.0/maxf(1.0,float(base_name.length()))),16,19 if not cue.is_empty() else 23)
 			keys[i].add_theme_font_size_override("font_size",px)
 			keys[i].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			keys[i].text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			keys[i].tooltip_text = keys[i].text
+			keys[i].tooltip_text = base_name+(" / "+cue if not cue.is_empty() else "")
+			keys[i].position = Vector2(float(visible_index%3)*152.0,float(floori(float(visible_index)/3.0))*66.0)
+			keys[i].size = Vector2(146,62)
 		elif expanded:
+			keys[i].text = NAMES[ids[i]]
 			keys[i].position = Vector2(8+float(visible_index%3)*170,8+float(floori(float(visible_index)/3.0))*55)
 			keys[i].size = Vector2(162,51)
 			keys[i].add_theme_font_size_override("font_size",18)
 		else:
+			keys[i].text = NAMES[ids[i]]
 			keys[i].position = SLOTS.get(ids[i],Vector2.ZERO)-Vector2(91,36)
 			keys[i].size = Vector2(182,72)
 			keys[i].add_theme_font_size_override("font_size",25)

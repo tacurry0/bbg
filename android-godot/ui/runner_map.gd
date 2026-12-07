@@ -109,9 +109,13 @@ func _draw() -> void:
 				var direction := (point(clampf(markers[i]+signf(movement)*0.03,0.0,4.0))-point(markers[i])).normalized()
 				if direction.length_squared()>0.5:
 					var tip := at+direction*16.0
-					draw_colored_polygon(PackedVector2Array([tip,at+direction*9.0+direction.orthogonal()*4.0,at+direction*9.0-direction.orthogonal()*4.0]),Color("#fff6ac"))
+					# Web v323 distinguishes returning runners with purple.
+					draw_colored_polygon(PackedVector2Array([tip,at+direction*9.0+direction.orthogonal()*4.0,at+direction*9.0-direction.orthogonal()*4.0]),motion_tint(movement))
 	if normal_compact and pointer!=-1 and drag_moved:
 		draw_line(offset+origin*factor,offset+drag_point*factor,Color("#fff6acd9"),3.0,true)
+
+static func motion_tint(movement: float) -> Color:
+	return Color("#d4b0ff") if movement<0.0 else Color("#fff6ac")
 
 static func swipe_destination(progress: float, delta: Vector2) -> int:
 	if delta.length()<24.0:
@@ -139,7 +143,7 @@ func map_position(local: Vector2) -> Vector2:
 	return (local-(size-Vector2.ONE*200.0*factor)*0.5)/factor
 
 func _gui_input(event: InputEvent) -> void:
-	if not interactive or markers.is_empty():
+	if not interactive or markers.is_empty() or (normal_compact and defense_view):
 		return
 	if normal_compact and pointer!=-1:
 		# The base InputEvent has neither index nor position; refine each subtype

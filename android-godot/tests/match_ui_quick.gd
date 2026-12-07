@@ -136,6 +136,9 @@ func check_normal_hud() -> void:
 			game.field_move(finger,true)
 			check(not game.pitch_touch_direct and game.aim.distance_to(far_target)<0.0001,"legacy thumb correction retained outside zone")
 			check(game.field_release(23,finger,true,true) and not game.pending and not game.field_release(23,finger,true),"cancelled/stale release cannot pitch")
+			check(game.field_press(-2,aim_point,false),"mouse aim acquires gesture")
+			check(game.aim.distance_to(Controls.AIM_CENTER)<0.0001,"mouse input never receives mobile thumb correction")
+			check(game.field_release(-2,aim_point,false,true) and not game.pending,"mouse cancellation cannot pitch")
 			check(view.encloses(game.count_strip.get_global_rect()) and view.encloses(game.swing_button.get_global_rect()),"score and primary action on screen")
 			var visible_count := 0
 			for key in game.pitch_keys:
@@ -143,6 +146,13 @@ func check_normal_hud() -> void:
 					visible_count += 1
 					check(view.encloses(key.get_global_rect()) and not key.get_global_rect().intersects(game.swing_button.get_global_rect()),"available pitch fits clear of primary action")
 			check(visible_count==game.current_repertoire.size(),"all available pitches preserved")
+			for i in range(game.pitch_grid.ids.size()):
+				var id: String = game.pitch_grid.ids[i]
+				if id in game.current_repertoire:
+					var cue: String = str(game.pitch_grid.compact_cues.get(id,""))
+					check(not cue.is_empty() and game.pitch_grid.keys[i].text.ends_with("\n"+cue),"all choices expose nominal direction before selection")
+			check(game.contact_direction_text(-25.0)=="左方向" and game.contact_direction_text(25.0)=="右方向" and game.contact_direction_text(0.0)=="中方向","contact spray uses native field direction")
+			check(game.pitcher_card.compact_rating_text().contains("体"),"pitcher card contains actual stamina percentage")
 			var snapshot: Dictionary = game.state.snapshot()
 			game.hud_detail_button.button_pressed = true
 			await settle()
@@ -196,6 +206,13 @@ func check_normal_hud() -> void:
 		runner_slots.assign([0])
 		game.runner_map.update_positions(progress,runner_slots)
 		check(game.runner_map.selected_slots==[0] and game.runner_map.pointer==-1,"retired runner cannot receive stale group or swipe command")
+		game.field.source_retired_batter = true
+		game.refresh_tactics()
+		check(game.advance_button.disabled and game.hold_button.disabled and game.return_button.disabled,"retired batter runner cannot receive commands")
+		var old_limit: int = game.field.run_limit
+		game.change_run_limit(1)
+		check(game.field.run_limit==old_limit,"retired batter runner ignores direct command callback")
+		game.field.source_retired_batter = false
 		game.active_play = false
 		game.state.half = 1
 		game.reset_field()
@@ -269,8 +286,8 @@ func check_normal_tempo() -> void:
 	game.tick_auto_start(2.0)
 	check(not game.pending and game.idle_clock==0.0 and game.state.snapshot()==snapshot,"expanded tactics hold auto pitch")
 	game.hud_detail_button.button_pressed = false
-	game.tick_auto_start(1.19)
-	check(not game.pending and game.state.snapshot()==snapshot,"shorter auto interval retains committed state until ready")
+	game.tick_auto_start(0.89)
+	check(not game.pending and game.state.snapshot()==snapshot and game.feedback.text.contains("投球開始まで"),"v323 900ms ready window retains state and shows countdown")
 	game.tick_auto_start(0.02)
 	check(game.pending and game.pitch_pending and game.state.snapshot()==snapshot,"automatic pitch begins once at new ready delay")
 	game.control_options["release_action"] = true
@@ -331,6 +348,11 @@ func check_runner_gesture() -> void:
 	up.canceled = true
 	map._gui_input(up)
 	check(map.pointer==-1 and map.selected_slots.is_empty() and commands.size()==1,"canceled swipe never issues a command")
+	check(map.motion_tint(-0.1)==Color("#d4b0ff") and map.motion_tint(0.1)!=map.motion_tint(-0.1),"returning runner has distinct Web-style color")
+	map.defense_view = true
+	map._gui_input(down)
+	check(map.pointer==-1,"defense map cannot acquire runner input even with stale interactive flag")
+	map.defense_view = false
 	map._gui_input(down)
 	map.clear_play()
 	check(map.slots.is_empty() and map.selected_slots.is_empty() and map.pointer==-1 and not map.interactive,"new delivery invalidates previous runner selection and pointer")

@@ -28,6 +28,8 @@ var setup_save_caption: Label
 var setup_match_summary: Label
 var setup_lineup_button: Button
 var setup_order_preview: Label
+var setup_order_toggle: Button
+var setup_full_order: Label
 var setup_control_summary: Label
 var setup_resume_button: Button
 var setup_start_button: Button
@@ -591,6 +593,21 @@ func build_setup() -> void:
 	basic.add_child(MenuUI.line("球場",20))
 	basic.add_child(park_summary)
 
+	# Keep the essential conditions above the fold, with the complete actual
+	# lineup reachable by touch rather than a desktop-only tooltip.
+	setup_order_toggle = MenuUI.button("全打順を表示  ＋",Callable(),20,true)
+	setup_order_toggle.name = "SetupOrderToggle"
+	setup_order_toggle.disabled = false
+	setup_order_toggle.toggle_mode = true
+	setup_order_toggle.custom_minimum_size.y = 52
+	body.add_child(setup_order_toggle)
+	setup_full_order = MenuUI.line("",20)
+	setup_full_order.name = "SetupFullOrder"
+	setup_full_order.add_theme_color_override("font_color",Color("#42637d"))
+	body.add_child(setup_full_order)
+	setup_order_toggle.toggled.connect(set_setup_order_expanded)
+	set_setup_order_expanded(false)
+
 	setup_save_caption = MenuUI.line("",20)
 	setup_save_caption.name = "SetupSaveCaption"
 	body.add_child(setup_save_caption)
@@ -653,6 +670,11 @@ func build_setup() -> void:
 	refresh_setup_save_caption()
 	refresh_setup_overview()
 
+func set_setup_order_expanded(expanded: bool) -> void:
+	setup_full_order.visible = expanded
+	setup_order_toggle.set_pressed_no_signal(expanded)
+	setup_order_toggle.text = "全打順を閉じる  −" if expanded else "全打順を表示  ＋"
+
 func set_setup_details(expanded: bool) -> void:
 	setup_details.visible = expanded
 	setup_details_button.set_pressed_no_signal(expanded)
@@ -703,6 +725,8 @@ func refresh_setup_overview() -> void:
 					top_order.append(entry)
 			setup_order_preview.text = "自チーム上位打線："+" / ".join(top_order)+"  （全%d人）" % full_order.size()
 			setup_order_preview.tooltip_text = "自チーム打順："+ " / ".join(full_order)
+			if is_instance_valid(setup_full_order):
+				setup_full_order.text = "自チーム打順\n"+"\n".join(full_order)
 	if is_instance_valid(setup_control_summary):
 		var c := ControlSettings.read()
 		setup_control_summary.text = "投球：%s / 打撃時のCPU投球：%s\n打球後：%d倍 / 自動守備：%d倍" % ["タッチを離す" if bool(c["release_action"]) else "ボタン操作","自動" if bool(c["auto_pitch"]) else "手動開始",int(c["field_speed"]),int(c["defense_speed"])]
@@ -724,6 +748,7 @@ func set_innings(n: int) -> void:
 func open_match_setup() -> void:
 	if not pages.has(setup_page):
 		set_setup_details(false)
+		set_setup_order_expanded(false)
 		setup_page.scroll.scroll_vertical = 0
 		setup_status.text = ""
 		refresh_setup_save_caption()

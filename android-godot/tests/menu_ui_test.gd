@@ -74,6 +74,16 @@ func run() -> void:
 			var hitter: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_batting[0][order]))
 			check(menu.setup_order_preview.text.contains("%d %s" % [order+1,str(hitter["name"])]),"actual user top order visible, even when batting second")
 		check(menu.setup_order_preview.tooltip_text.contains("9 "),"all nine lineup positions in preview tooltip")
+		check(not menu.setup_full_order.visible and menu.setup_order_toggle.visible,"full lineup is optional and reachable by touch")
+		menu.setup_order_toggle.button_pressed = true
+		await settle()
+		check(menu.setup_full_order.visible and menu.setup_full_order.text.split("\n").size()==10,"nine actual names shown without tooltip")
+		for order in range(9):
+			var player: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_batting[0][order]))
+			check(menu.setup_full_order.text.contains("%d %s" % [order+1,str(player["name"])]),"complete current draft lineup")
+		menu.setup_order_toggle.button_pressed = false
+		await settle()
+		check(not menu.setup_full_order.visible,"full order closes without changing draft")
 		menu.batting_side_option.select(old_side)
 		menu.batting_side_option.item_selected.emit(old_side)
 		var old_teams := [menu.away_club.selected,menu.home_club.selected]

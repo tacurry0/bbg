@@ -20,7 +20,8 @@ var normal_live_hint: Label
 var normal_auto_stop_requested := false
 # These delays follow the existing result lock; pitch/field simulation clocks stay intact.
 const NORMAL_PREPARE_DELAY := 0.35
-const NORMAL_AUTO_PITCH_DELAY := 1.20
+# Web v323 game.js prepare()/update(): the interactive batting style window is 900 ms.
+const NORMAL_AUTO_PITCH_DELAY := 0.90
 # Web v323 game.js update(): auto defense aim phase > 480 ms.
 const NORMAL_AUTO_DEFENSE_DELAY := 0.48
 var pitch_touch_owner: int = FieldGesture.NONE
@@ -525,7 +526,7 @@ func refresh_normal_live_controls() -> void:
 	runner_map.defense_view = not batting()
 	if batting():
 		if field.manual_running:
-			normal_live_hint.text = "タッチアップ中" if field.tag_attempt else ("走者を選択して進塁・帰塁" if runner_map.selected_slots.is_empty() else "%d人選択中 / 進塁・帰塁" % runner_map.selected_slots.size())
+			normal_live_hint.text = "タッチアップ中" if field.tag_attempt else ("判定待ち" if not field.outcome.is_empty() else ("走者を選択して進塁・帰塁" if runner_map.selected_slots.is_empty() else "%d人選択中 / 進塁・帰塁" % runner_map.selected_slots.size()))
 			# Bounds are phase-specific, not recalculated on every physics tick.
 			if normal_live_hint.offset_top!=-264.0 or normal_live_hint.anchor_left!=0.5:
 				hud_bounds(normal_live_hint,Vector2(0.5,1),Rect2(-320,-264,640,42))
@@ -573,7 +574,8 @@ func field_move(point: Vector2,touch: bool) -> void:
 			if pitch_touch_owner!=gesture.pointer:
 				pitch_touch_owner = gesture.pointer
 				pitch_touch_direct = pitch_zone_rect().has_point(point)
-			super.field_move(point,not pitch_touch_direct)
+			# Mouse/pen-like non-touch input never receives mobile thumb correction.
+		super.field_move(point,touch and not pitch_touch_direct)
 			return
 	super.field_move(point,touch)
 
@@ -622,14 +624,17 @@ func update_normal_pitch_hint() -> void:
 # Nominal profile values only, matching Web pitchSpec before randomized delivery.
 # No RNG consumption, prediction of the actual pitch, or changed physics.
 func selected_pitch_preview() -> Dictionary:
-	var id := selected_pitch().to_lower()
-	if active_pitcher.is_empty() or not BallSim.WebPitch.TYPES.has(id):
+	return nominal_pitch_preview(selected_pitch(),active_pitcher)
+
+func nominal_pitch_preview(kind_id: String,profile: Dictionary) -> Dictionary:
+	var id := kind_id.to_lower()
+	if profile.is_empty() or not BallSim.WebPitch.TYPES.has(id):
 		return {}
-	var specs: Dictionary = active_pitcher.get("pitches",{})
+	var specs: Dictionary = profile.get("pitches",{})
 	var detail: Dictionary = specs.get(id.to_upper(),{})
 	var fast: Dictionary = specs.get("FAST",{})
-	var velocity := float(active_pitcher.get("velocity",148.0))
-	return BallSim.WebPitch.spec(id,velocity,float(active_pitcher.get("movement",82.0)),str(active_pitcher.get("hand","R"))=="L",detail,float(fast.get("speed",velocity)))
+	var velocity := float(profile.get("velocity",148.0))
+	return BallSim.WebPitch.spec(id,velocity,float(profile.get("movement",82.0)),str(profile.get("hand","R"))=="L",detail,float(fast.get("speed",velocity)))
 
 static func pitch_break_label(preview: Dictionary,kind_id: String = "") -> String:
 	# v323 renders the fastball as the central straight-pitch choice;
@@ -714,6 +719,13 @@ func contact_quality_text(quality: float,timing_ms: float,bunt: bool) -> String:
 	var quality_text := "芯で捉えた" if quality>=0.80 else ("まずまずの当たり" if quality>=0.55 else "詰まった当たり")
 	return quality_text+" / "+timing
 
+# hit_direction uses the same native world-to-field conversion as pitch_log.
+static func contact_direction_text(direction: float) -> String:
+	return "中方向" if absf(direction)<10.0 else ("右方向" if direction>0.0 else "左方向")
+
+func normal_contact_metrics() -> String:
+	return "打球 %.0f km/h %+.0f° %s" % [sim.exit_kmh,sim.launch_angle,contact_direction_text(hit_direction)]
+
 func normal_miss_feedback() -> String:
 	if sim.miss_reason=="AIM":
 		return "ミート位置がずれた（%.1f cm）" % (sim.contact_error*100.0)
@@ -729,7 +741,7 @@ func present_normal_contact() -> void:
 	contact_fx_origin = ball.position
 	contact_fx_age = 0.0
 	contact_fx_tint = Color("#ffdf84") if not bunt_attempt and sim.contact_quality>=0.80 else Color("#e0f5ff")
-	status.text = "%s %.0f km/h\n%+.0f°" % [contact_description(sim.launch_angle,bunt_attempt),sim.exit_kmh,sim.launch_angle]
+	status.text = "%s %.0f km/h\n%+.0f° %s" % [contact_description(sim.launch_angle,bunt_attempt),sim.exit_kmh,sim.launch_angle,contact_direction_text(hit_direction)]
 	if batting():
 		feedback.text = contact_quality_text(sim.contact_quality,sim.timing_ms,bunt_attempt)
 		last_feedback = feedback.text
@@ -1043,6 +1055,8 @@ func command_map_batter(destination: int) -> void:
 func change_run_limit(delta: int) -> void:
 	if not batting() or not active_play or paused_play or replay.active:
 		return
+	if normal_match_hud and not normal_batter_runner_available():
+		return
 	field.set_run_limit(field.run_limit+delta)
 	refresh_tactics()
 
@@ -1052,8 +1066,13 @@ func cycle_tag() -> void:
 	tag_mode = (tag_mode+1)%3
 	refresh_tactics()
 
+func normal_batter_runner_available() -> bool:
+	return field.manual_running and not field.tag_attempt and field.outcome.is_empty() and field.source_slot_live_or_false(0) and not detail_open() and abs_call.is_empty() and state.pending_base_review.is_empty()
+
 func return_runner() -> void:
 	if batting() and active_play and not paused_play and not replay.active:
+		if normal_match_hud and not normal_batter_runner_available():
+			return
 		field.request_return()
 		refresh_tactics()
 
@@ -1122,7 +1141,7 @@ func refresh_tactics() -> void:
 	steal_button.disabled = not idle
 	steal_button.text = "盗塁なし" if steal_origin<0 else ("二盗予約" if steal_origin==0 else "三盗予約")
 	runner_map.visible = open and active_play and (attack or (normal_match_hud and not auto_defense))
-	runner_map.set_interactive(runner_map.visible and attack and field.manual_running and not field.tag_attempt)
+	runner_map.set_interactive(runner_map.visible and attack and field.manual_running and not field.tag_attempt and (not normal_match_hud or (field.outcome.is_empty() and abs_call.is_empty() and state.pending_base_review.is_empty())))
 	group_advance.visible = runner_map.interactive
 	group_return.visible = runner_map.interactive
 	group_advance.disabled = runner_map.selected_slots.is_empty()
@@ -1154,6 +1173,10 @@ func refresh_tactics() -> void:
 	tag_button.text = ["タッチアップ:自動","タッチアップ:積極","タッチアップ:停止"][tag_mode]
 	return_button.visible = advance_button.visible and not field.tag_attempt
 	return_button.disabled = not field.can_return()
+	if normal_match_hud and not normal_batter_runner_available():
+		advance_button.disabled = true
+		hold_button.disabled = true
+		return_button.disabled = true
 	pickoff_button.visible = open and not attack and not active_play and state.bases[0]>=0
 	pickoff_button.disabled = not idle or auto_defense or not state.can_pickoff()
 	replay_speed_button.visible = replay.active
@@ -2007,6 +2030,10 @@ func finish_pitch(event: String) -> void:
 		present_base_review()
 		return
 	status.text = VisualTheme.event_text(pitch_event)
+	# Keep actual contact measurements through the result lock, not the next
+	# pitch's nominal values. Neither result timing nor scoring is changed.
+	if normal_match_hud and live_result and sim.exit_kmh>0.0:
+		feedback.text = normal_contact_metrics()
 	var call_text := VisualTheme.event_text(pitch_event)
 	if not state.finished and state.inning>=state.scheduled_innings and state.half==1 and state.outs==2:
 		highlight.present("LAST","LAST OUT","最終回  /  2アウト",BroadcastStyle.LIGHT,0.8)
@@ -2328,6 +2355,14 @@ func refresh() -> void:
 	pitcher_meta.text = "体力 %d%%  /  %d球" % [roundi((1.0-tired)*100.0),state.pitcher_pitches[pitching_side]]
 	batter_card.update_player(display_batter,str(state.lineup[state.half]+1),false,state.roster_mode)
 	atbat_chart.update_state(state)
+	if normal_match_hud:
+		# All available pitches expose their own nominal Web break direction
+		# and level before selection, without consuming delivery randomness.
+		var cues: Dictionary = {}
+		for id in current_repertoire:
+			var preview := nominal_pitch_preview(id,display_pitcher)
+			cues[id] = pitch_break_label(preview,id).replace("変化","")
+		pitch_grid.compact_cues = cues
 	refresh_controls()
 	update_tempo_button()
 	if half_wait:
@@ -2483,8 +2518,15 @@ func tick_auto_start(delta: float) -> void:
 		idle_clock += delta
 		if not auto_defense and idle_clock>=NORMAL_PREPARE_DELAY:
 			prepare_input_view()
-		if auto_should_start() and idle_clock>=(NORMAL_AUTO_DEFENSE_DELAY if auto_defense else NORMAL_AUTO_PITCH_DELAY):
-			start()
+		var delay := NORMAL_AUTO_DEFENSE_DELAY if auto_defense else NORMAL_AUTO_PITCH_DELAY
+		if auto_should_start():
+			# Show the actual ready-window countdown, never advance the clock
+			# during a review, tactics overlay or locked result.
+			if not save_failed and (view_prepared or auto_defense):
+				status.text = "自動守備" if auto_defense else "次の投球を待つ"
+				feedback.text = "投球開始まで %.1f秒" % maxf(0.0,delay-idle_clock)
+			if idle_clock>=delay:
+				start()
 		return
 	if not auto_defense:
 		super.tick_auto_start(delta)
