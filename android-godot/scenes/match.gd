@@ -458,6 +458,9 @@ func configure_normal_hud() -> void:
 	var primary_x := 12.0 if left_handed else -198.0
 	hud_bounds(swing_button,action_anchor,Rect2(primary_x,-258,186,72))
 	hud_bounds(batting_actions,action_anchor,Rect2(primary_x,-451,186,178))
+	# The real 720x1472 capture found a 156x10 intersection of the
+	# old -219px next-pitch row with the restored Web batter card.
+	hud_bounds(pitch_button,Vector2(0.5,1),Rect2(-112,-244,224,62))
 	var map_anchor := Vector2(1 if left_handed else 0,1)
 	hud_bounds(runner_map,map_anchor,Rect2(-216 if left_handed else 16,-212,200,200))
 	runner_map.normal_compact = true
@@ -570,6 +573,13 @@ func apply_normal_hud() -> void:
 		hud_bounds(status,Vector2(1,0),Rect2(-status_width-16.0,status_top,status_width,status_height))
 		hud_bounds(feedback,Vector2(1,0),Rect2(-status_width-16.0,status_top+status_height+6.0,status_width,feedback_height))
 	bottom_panel.visible = pad_open and summary and field_aim_allowed()
+	# In manual batting the optional pad must not steal the next-pitch
+	# button: use the free middle strip between pad and swing controls.
+	var next_bounds := Rect2(-112,-244,224,62)
+	if batting() and bottom_panel.visible:
+		next_bounds = Rect2(-145 if left_handed else -35,-244,180,62)
+	if pitch_button.offset_left!=next_bounds.position.x or pitch_button.offset_top!=next_bounds.position.y or pitch_button.offset_right!=next_bounds.end.x:
+		hud_bounds(pitch_button,Vector2(0.5,1),next_bounds)
 	pad_toggle.disabled = not usable or active_play or not loose_recovery_event.is_empty()
 	tempo_button.visible = usable and not details and (quiet or active_play or auto_defense)
 	tempo_button.disabled = not usable or details or (not quiet and not active_play and not auto_defense)

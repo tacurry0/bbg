@@ -93,6 +93,14 @@ func check_normal_hud() -> void:
 					check(pitch.disabled and not pitch.button_pressed and pitch.mouse_filter==Control.MOUSE_FILTER_IGNORE,"opponent deck never reveals or chooses CPU pitch")
 			var batting_speed_panel := game.pitch_caption.get_parent().get_parent() as Control
 			check(not batting_speed_panel.visible,"no hidden delivery information before batting")
+			var next_rect: Rect2 = game.pitch_button.get_global_rect()
+			check(game.pitch_button.visible and root.get_visible_rect().grow(2).encloses(next_rect) and not next_rect.intersects(game.batter_card.get_global_rect()) and not next_rect.intersects(game.swing_button.get_global_rect()) and not next_rect.intersects(game.run_mode_button.get_global_rect()),"manual next pitch clears batter and other controls on every screen and hand")
+			game.pad_toggle.button_pressed = true
+			await settle()
+			next_rect = game.pitch_button.get_global_rect()
+			check(game.bottom_panel.visible and game.pitch_button.visible and not next_rect.intersects(game.bottom_panel.get_global_rect()) and not next_rect.intersects(game.swing_button.get_global_rect()) and not next_rect.intersects(game.batter_card.get_global_rect()),"manual next pitch clears optional batting pad")
+			game.pad_toggle.button_pressed = false
+			await settle()
 			check(game.hud_role.text=="攻撃" and game.count_strip.user_side==0 and game.run_mode_button.visible,"attack header and reachable running mode")
 			check(game.tempo_button.visible and game.tempo_button.get_parent()==game.hud_root and not game.bottom_panel.visible,"speed reachable without optional aim pad")
 			game.result_wait_left = 0.2
