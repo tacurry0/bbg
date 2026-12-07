@@ -5,6 +5,9 @@ const Save = preload("res://engine/match_save.gd")
 const PlateView = preload("res://visual/plate_view.gd")
 const Controls = preload("res://engine/control_settings.gd")
 var failed := false
+var normal_hud_cases := 0
+var normal_hud_hands := 0
+var normal_tempo_complete := false
 func _initialize() -> void:
 	call_deferred("run")
 func check(ok: bool, message: String) -> void:
@@ -48,6 +51,8 @@ func run() -> void:
 	panel.free()
 	await check_normal_hud()
 	await check_normal_tempo()
+	check(normal_hud_cases==6 and normal_hud_hands==2 and normal_tempo_complete,"every normal-match fixture must run to completion")
+	print("NORMAL_MATCH_UI_COVERAGE "+JSON.stringify({"screen_hand_cases":normal_hud_cases,"completed_hands":normal_hud_hands,"tempo_completed":normal_tempo_complete}))
 	print("NIGHTBALL match UI: ","FAIL" if failed else "PASS")
 	quit(1 if failed else 0)
 
@@ -149,6 +154,7 @@ func check_normal_hud() -> void:
 			game.sim.phase = "idle"
 			game.active_play = false
 			game.refresh()
+			normal_hud_cases += 1
 		# The actual runner map must remove retired slots and stale pointers.
 		game.state.half = 0
 		game.reset_field()
@@ -159,11 +165,16 @@ func check_normal_hud() -> void:
 		for command in [game.advance_button,game.hold_button,game.return_button,game.group_advance,game.group_return]:
 			check(map_view.encloses(command.get_global_rect()) and not command.get_global_rect().intersects(game.runner_map.get_global_rect()),"runner command reachable without overlapping map")
 		check(not game.group_advance.get_global_rect().intersects(game.advance_button.get_global_rect()) and not game.group_return.get_global_rect().intersects(game.advance_button.get_global_rect()),"group and batter command surfaces separated")
-		game.runner_map.update_positions([1.1,2.2],[0,1])
-		game.runner_map.selected_slots.assign([0,1])
+		# Match the typed production API even when called through a dynamic scene instance.
+		var progress: Array[float] = [1.1,2.2]
+		var runner_slots: Array[int] = [0,1]
+		game.runner_map.update_positions(progress,runner_slots)
+		game.runner_map.selected_slots.assign(runner_slots)
 		game.runner_map.gesture_slot = 1
 		game.runner_map.pointer = 45
-		game.runner_map.update_positions([1.2],[0])
+		progress.assign([1.2])
+		runner_slots.assign([0])
+		game.runner_map.update_positions(progress,runner_slots)
 		check(game.runner_map.selected_slots==[0] and game.runner_map.pointer==-1,"retired runner cannot receive stale group or swipe command")
 		game.active_play = false
 		game.state.half = 1
@@ -189,6 +200,7 @@ func check_normal_hud() -> void:
 		check(game.sim.phase=="pitch" and game.overlay.pitch_released and not game.overlay.show_forecast,"released ball has no duplicate target forecast")
 		game.free()
 		await settle()
+		normal_hud_hands += 1
 
 # Pacing and queued auto-defense stop use the real scene and input guards.
 func check_normal_tempo() -> void:
@@ -245,3 +257,4 @@ func check_normal_tempo() -> void:
 	check(game.field_release(91,point,true) and game.did_swing and not game.field_release(91,point,true),"live batting release swings once; stale release ignored")
 	game.free()
 	await settle()
+	normal_tempo_complete = true

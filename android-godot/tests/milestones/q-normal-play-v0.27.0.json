@@ -1,0 +1,57 @@
+{
+  "version": "0.27.0",
+  "version_code": 105,
+  "scope": "normal exhibition only, round 2 large-batch quality improvement",
+  "baseline": "74bb3ae72c10107009108d72f77e4ab18e0f3483",
+  "batch": "93f32d689d0f2597cf5f4d47be254cac33634b9c",
+  "device_acceptance": false,
+  "stage6_frozen": true,
+  "required": [
+    "full regression including normal match start to final and resume",
+    "core visual parity",
+    "UI quick including all six screen/hand cases and two completed hands plus tempo",
+    "Engine quick including independent normal match flow, Web motion and audio regression",
+    "Roster inventory and legacy save isolation",
+    "APK signature",
+    "derived APK contents",
+    "ZIP checksum and published tag identity"
+  ],
+  "publish_only_if_all_success": true,
+  "preflight": {
+    "engine": {
+      "run": 47733976933,
+      "conclusion": "success",
+      "innings": 3,
+      "pitches": 55,
+      "attack": 30,
+      "defense": 25,
+      "contacts": 3,
+      "resumed": true,
+      "other_slot_unchanged": true,
+      "scores": [
+        0,
+        0
+      ]
+    },
+    "roster": {
+      "run": 47733976843,
+      "conclusion": "success"
+    },
+    "ui": {
+      "run": 47733976840,
+      "conclusion": "failure",
+      "reason": "test-only typed-array mismatch in runner map fixture",
+      "correction": "use typed arrays and assert full fixture completion"
+    }
+  },
+  "release_gate": "same candidate commit all workflows and APK verification",
+  "normal_match_fixture": {
+    "innings": 3,
+    "extra_innings": 0,
+    "fixed_user_side": 0,
+    "scripted_human_input": true,
+    "actual_cpu": true,
+    "save_resume": true,
+    "archive_dedup": true
+  }
+}
