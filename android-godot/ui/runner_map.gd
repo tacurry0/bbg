@@ -2,6 +2,10 @@ extends Control
 ## Live diamond with stable origin slots for independent commands.
 signal runner_command(slot: int,destination: int)
 signal selection_changed
+signal defense_command(bag: int)
+var defense_bases: Array[int] = []
+var defense_pointer := -1
+var defense_pressed := -1
 var slots: Array[int] = []
 var selected_slots: Array[int] = []
 var gesture_slot := -1
@@ -28,17 +32,92 @@ static func point(progress: float) -> Vector2:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+func update_input_filter() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP if interactive or (normal_compact and defense_view and not defense_bases.is_empty()) else Control.MOUSE_FILTER_IGNORE
+
 func set_interactive(value: bool) -> void:
 	if normal_compact and interactive==value:
+		update_input_filter()
 		return
 	interactive = value
-	mouse_filter = Control.MOUSE_FILTER_STOP if value else Control.MOUSE_FILTER_IGNORE
+	update_input_filter()
 	if not value:
 		pointer = -1
 		selected_slots.clear()
 		gesture_slot = -1
 		drag_moved = false
 	queue_redraw()
+
+# Defense tap gestures are independent of runner swipes. A legal target
+# must remain legal through release; a second finger cannot steal ownership.
+func set_defense_bases(bags: Array[int]) -> void:
+	var changed := defense_bases!=bags
+	defense_bases.assign(bags)
+	if not defense_view or not defense_pressed in defense_bases:
+		defense_pointer = -1
+		defense_pressed = -1
+	update_input_filter()
+	if changed:
+		queue_redraw()
+
+func defense_bag_at(local: Vector2) -> int:
+	var at := map_position(local)
+	var best := 29.0
+	var bag := -1
+	for candidate in defense_bases:
+		if candidate<1 or candidate>4:
+			continue
+		var distance := at.distance_to(BASES[candidate])
+		if distance<=best:
+			bag = candidate
+			best = distance
+	return bag
+
+func cancel_defense_input() -> void:
+	defense_pointer = -1
+	defense_pressed = -1
+	queue_redraw()
+
+func defense_input(event: InputEvent) -> void:
+	if defense_bases.is_empty():
+		return
+	var id := -1
+	var pressed := false
+	var canceled := false
+	var local := Vector2.ZERO
+	if event is InputEventScreenTouch:
+		id = event.index
+		pressed = event.pressed
+		canceled = event.canceled
+		local = event.position
+	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.device!=InputEvent.DEVICE_ID_EMULATION:
+		id = -2
+		pressed = event.pressed
+		local = event.position
+	elif event is InputEventScreenDrag:
+		if event.index==defense_pointer and defense_bag_at(event.position)!=defense_pressed:
+			cancel_defense_input()
+		accept_event()
+		return
+	elif event is InputEventMouseMotion and event.device!=InputEvent.DEVICE_ID_EMULATION:
+		if defense_pointer==-2 and defense_bag_at(event.position)!=defense_pressed:
+			cancel_defense_input()
+		accept_event()
+		return
+	else:
+		return
+	var bag := defense_bag_at(local)
+	if pressed and not canceled:
+		if defense_pointer==-1 and bag>=1:
+			defense_pointer = id
+			defense_pressed = bag
+			queue_redraw()
+	elif defense_pointer==id:
+		var selected_bag := defense_pressed
+		cancel_defense_input()
+		if not canceled and selected_bag==bag and selected_bag in defense_bases:
+			defense_command.emit(selected_bag)
+	accept_event()
 
 # A new delivery has new runner identities even if origin slots repeat.
 func clear_play() -> void:
@@ -52,6 +131,9 @@ func clear_play() -> void:
 	pointer = -1
 	drag_moved = false
 	defense_destination = -1
+	var empty: Array[int] = []
+	set_defense_bases(empty)
+	cancel_defense_input()
 	motion_by_slot.clear()
 	batter_visible = false
 	queue_redraw()
@@ -99,14 +181,22 @@ func _draw() -> void:
 	draw_polyline(diamond,Color("#b4c9b6"),3.0,true)
 	for i in range(4):
 		var at := offset+BASES[i]*factor
-		draw_rect(Rect2(at-Vector2.ONE*5,Vector2.ONE*10),Color.WHITE)
-		if normal_compact and defense_view and defense_destination==(4 if i==0 else i):
-			draw_arc(at,15.0,0.0,TAU,32,Color("#ffdf55"),3.0,true)
+		var bag := 4 if i==0 else i
+		var clickable := normal_compact and defense_view and bag in defense_bases
+		if clickable:
+			draw_circle(at,19.0,Color("#143d66e8"),true,-1,true)
+			draw_arc(at,19.0,0.0,TAU,32,Color("#91d1ff"),2.0,true)
+			if defense_pressed==bag:
+				draw_circle(at,16.0,Color("#2f86d0"),true,-1,true)
+		else:
+			draw_rect(Rect2(at-Vector2.ONE*5,Vector2.ONE*10),Color.WHITE)
+		if normal_compact and defense_view and defense_destination==bag:
+			draw_arc(at,22.0 if clickable else 15.0,0.0,TAU,32,Color("#ffdf55"),3.0,true)
 		if normal_compact:
 			var font := get_theme_default_font()
 			var word: String = ["本","一","二","三"][i]
-			var label_at := at+Vector2(-7,18 if i!=0 else -10)
-			draw_string(font,label_at,word,HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("#d6e8db"))
+			var label_at := at+Vector2(-8,6 if clickable else (18 if i!=0 else -10))
+			draw_string(font,label_at,word,HORIZONTAL_ALIGNMENT_LEFT,-1,17 if clickable else 15,Color.WHITE if clickable else Color("#d6e8db"))
 	for i in range(markers.size()):
 		var at := offset+point(markers[i])*factor
 		if i<slots.size() and slots[i] in selected_slots:
@@ -153,7 +243,10 @@ func map_position(local: Vector2) -> Vector2:
 	return (local-(size-Vector2.ONE*200.0*factor)*0.5)/factor
 
 func _gui_input(event: InputEvent) -> void:
-	if not interactive or markers.is_empty() or (normal_compact and defense_view):
+	if normal_compact and defense_view:
+		defense_input(event)
+		return
+	if not interactive or markers.is_empty():
 		return
 	if normal_compact and pointer!=-1:
 		# The base InputEvent has neither index nor position; refine each subtype

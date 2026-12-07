@@ -114,16 +114,20 @@ func run() -> void:
 		var first_save := FileAccess.get_sha256("user://"+Save.name_for(0))
 		await run_fixture(2,1,true,saved_other)
 		check(FileAccess.get_sha256("user://"+Save.name_for(0))==first_save,"second fixture preserves first completed match")
+	if not failed:
+		var second_save := FileAccess.get_sha256("user://"+Save.name_for(2))
+		await run_fixture(0,0,true,saved_other,9)
+		check(FileAccess.get_sha256("user://"+Save.name_for(2))==second_save,"nine inning fixture preserves second completed match")
 	Graphics.override_options.clear()
 	print("NIGHTBALL normal match flow: ","FAIL" if failed else "PASS")
 	quit(1 if failed else 0)
 
-func run_fixture(slot: int,user: int,roster: bool,saved_other: String) -> void:
+func run_fixture(slot: int,user: int,roster: bool,saved_other: String,innings: int=3) -> void:
 	json_rounding_fields = 0
 	json_rounding_max = 0.0
 	Save.active_slot = slot
-	var initial := State.new(3,0)
-	initial.match_id = "29292929292929292929292929292929" if roster else "26262626262626262626262626262626"
+	var initial := State.new(innings,0)
+	initial.match_id = "32323232323232323232323232323232" if innings==9 else ("29292929292929292929292929292929" if roster else "26262626262626262626262626262626")
 	initial.user_side = user
 	if roster:
 		initial.roster_mode = true
@@ -147,7 +151,7 @@ func run_fixture(slot: int,user: int,roster: bool,saved_other: String) -> void:
 	var before_history := Archive.entries().size()
 	spawn_game()
 	await process_frame
-	check(game.normal_match_hud and game.state.scheduled_innings==3 and game.state.match_id==initial.match_id and game.user_side==user and game.batting()==(user==0) and game.state.roster_mode==roster,"loaded regular match with correct user side and roster")
+	check(game.normal_match_hud and game.state.scheduled_innings==innings and game.state.match_id==initial.match_id and game.user_side==user and game.batting()==(user==0) and game.state.roster_mode==roster,"loaded regular match with correct user side and roster")
 	var resumed := false
 	var contacts := 0
 	var attack_pitches := 0
@@ -155,7 +159,7 @@ func run_fixture(slot: int,user: int,roster: bool,saved_other: String) -> void:
 	var breaks := 0
 	var halves := {}
 	var last_contact_half := ""
-	var max_pitches := 360 if roster else 240
+	var max_pitches := 1080 if innings==9 else (360 if roster else 240)
 	while not game.state.finished and game.state.pitches<max_pitches and not failed:
 		for frame in range(240):
 			if game.result_wait_left<=0.0:
@@ -217,7 +221,7 @@ func run_fixture(slot: int,user: int,roster: bool,saved_other: String) -> void:
 			await process_frame
 			check(same_snapshot(snapshot,game.state.snapshot()) and game.state.user_side==user and game.state.roster_mode==roster,"resume real saved scene with original side and roster")
 			resumed = true
-	check(game.state.finished and game.state.inning>=3 and halves.size()>=5,"three-inning fixture reaches final")
+	check(game.state.finished and game.state.inning>=innings and halves.size()>=innings*2-1,"configured inning fixture reaches final")
 	check(contacts>0 and attack_pitches>0 and defense_pitches>0 and breaks>=3 and resumed,"batting, manual pitching, contact, half transition and resume exercised")
 	if game.state.finished:
 		check(game.break_panel.visible and not game.pitch_button.visible and not game.swing_button.visible,"final screen blocks further pitching")
@@ -229,6 +233,6 @@ func run_fixture(slot: int,user: int,roster: bool,saved_other: String) -> void:
 		check(primary_save_matches(end,"user://"+Archive.filename(initial.match_id)),"complete final archive file")
 		check(archived!=null and same_snapshot(end,archived.snapshot()) and Archive.entries().size()==before_history+1,"one final archive and actual score")
 	check(FileAccess.get_sha256("user://"+Save.name_for(1))==saved_other,"other exhibition save unchanged")
-	print(("NORMAL_MATCH_ROSTER_FLOW " if roster else "NORMAL_MATCH_FLOW ")+JSON.stringify({"finished":game.state.finished,"innings":game.state.scheduled_innings,"halves":halves.size(),"pitches":game.state.pitches,"attack_pitches":attack_pitches,"defense_pitches":defense_pitches,"human_contacts":contacts,"breaks":breaks,"resumed":resumed,"scores":game.state.scores,"other_slot_unchanged":FileAccess.get_sha256("user://"+Save.name_for(1))==saved_other}))
+	print(("NORMAL_MATCH_NINE_FLOW " if innings==9 else ("NORMAL_MATCH_ROSTER_FLOW " if roster else "NORMAL_MATCH_FLOW "))+JSON.stringify({"finished":game.state.finished,"innings":game.state.scheduled_innings,"halves":halves.size(),"pitches":game.state.pitches,"attack_pitches":attack_pitches,"defense_pitches":defense_pitches,"human_contacts":contacts,"breaks":breaks,"resumed":resumed,"scores":game.state.scores,"other_slot_unchanged":FileAccess.get_sha256("user://"+Save.name_for(1))==saved_other}))
 	print(("NORMAL_MATCH_ROSTER_SAVE_PRECISION " if roster else "NORMAL_MATCH_SAVE_PRECISION ")+JSON.stringify({"rounding_fields":json_rounding_fields,"maximum_absolute_delta":json_rounding_max}, "", true, true))
 	game.free()

@@ -81,6 +81,7 @@ func run() -> void:
 		for order in range(9):
 			var player: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_batting[0][order]))
 			check(menu.setup_full_order.text.contains("%d %s" % [order+1,str(player["name"])]),"complete current draft lineup")
+		check(menu.setup_full_order.text.contains("[") and menu.setup_full_order.text.contains("]"),"actual assigned positions included in order")
 		var order_before: Array = menu.draft_batting.duplicate(true)
 		menu.setup_order_side.select(1)
 		menu.setup_order_side.item_selected.emit(1)
@@ -94,6 +95,11 @@ func run() -> void:
 		check(not menu.setup_full_order.visible and not menu.setup_order_side.visible and menu.setup_order_side.selected==0 and menu.draft_batting==order_before,"full order closes without changing draft")
 		menu.batting_side_option.select(old_side)
 		menu.batting_side_option.item_selected.emit(old_side)
+		menu.setup_pitcher_button.pressed.emit()
+		await settle()
+		check(menu.roster_pitchers_first and menu.roster_content.get_child(0).name=="RosterPitchingHeading","starter shortcut opens pitching first")
+		menu.close_page()
+		await settle()
 		var old_teams := [menu.away_club.selected,menu.home_club.selected]
 		menu.setup_details_button.button_pressed = true
 		await settle()

@@ -121,6 +121,19 @@ static func run_speed(profile: Dictionary) -> float:
 	return 5.5+float(profile.get("run",65))*0.028
 
 # Temporary game profile; never change identity or the registered ratings.
+# Report the actual assigned fielding position, not the player's usual
+# position. The ninth lineup member is the DH. No roster mutation.
+static func assigned_position(club: int,order: Array,player_index: int) -> String:
+	if not valid_order(order,club) or not player_index in order:
+		return str(player(club,player_index).get("pos","DH"))
+	var assigned := defense_order(club,order)
+	var positions: Array[String] = ["C","1B","3B","2B","SS","RF","CF","LF"]
+	var profile := player(club,player_index)
+	for i in range(assigned.size()):
+		if assigned[i]==profile:
+			return positions[i]
+	return "DH"
+
 static func defense_at(profile: Dictionary,position: String) -> Dictionary:
 	if not profile.has("membership_key"):
 		return profile

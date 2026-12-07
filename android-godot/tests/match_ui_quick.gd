@@ -149,6 +149,17 @@ func check_normal_hud() -> void:
 					visible_count += 1
 					check(view.encloses(key.get_global_rect()) and not key.get_global_rect().intersects(game.swing_button.get_global_rect()),"available pitch fits clear of primary action")
 			check(visible_count==game.current_repertoire.size(),"all available pitches preserved")
+			game.pitch_grid.set_normal_directional(true)
+			check(game.pitch_grid.ring_active() and game.pitch_grid.ring_positions.size()==visible_count,"ring accommodates current repertoire")
+			var seen_rects: Array[Rect2] = []
+			for key in game.pitch_keys:
+				if key.visible:
+					var bounds: Rect2 = Rect2(key.position,key.size)
+					for prior in seen_rects:
+						check(not bounds.intersects(prior),"ring pills never overlap")
+					seen_rects.append(bounds)
+			game.pitch_grid.set_normal_directional(false)
+			game.refresh()
 			for i in range(game.pitch_grid.ids.size()):
 				var id: String = game.pitch_grid.ids[i]
 				if id in game.current_repertoire:
@@ -183,8 +194,15 @@ func check_normal_hud() -> void:
 			check(view.encloses(game.runner_map.get_global_rect()) and not game.runner_map.get_global_rect().intersects(game.normal_live_hint.get_global_rect()),"defensive map and throw guidance separated")
 			for base_button in game.defense_base_buttons:
 				check(base_button.visible and view.encloses(base_button.get_global_rect()) and not base_button.get_global_rect().intersects(game.runner_map.get_global_rect()),"four reachable throw destinations clear of opponent map")
-			game.select_throw_base(0)
-			check(game.defense_base_buttons[0].text.contains("予約"),"throw reservation is immediately visible")
+			check(1 in game.runner_map.defense_bases,"first base is directly actionable")
+			var tap := InputEventScreenTouch.new()
+			tap.index = 41
+			tap.position = game.runner_map.BASES[1]
+			tap.pressed = true
+			game.runner_map._gui_input(tap)
+			tap.pressed = false
+			game.runner_map._gui_input(tap)
+			check(game.defense_base_buttons[0].text.contains("予約"),"diamond tap reserves throw through production callback")
 			check(game.runner_map.defense_destination==1 and game.normal_live_hint.text.contains(game.Tactics.BASE_NAMES[0]),"selected throw base also highlighted on diamond")
 			game.field.possession = true
 			game.field.throw_duration = 0.5

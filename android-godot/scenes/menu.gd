@@ -31,6 +31,8 @@ var setup_order_preview: Label
 var setup_order_toggle: Button
 var setup_full_order: Label
 var setup_order_side: OptionButton
+var setup_pitcher_button: Button
+var roster_pitchers_first := false
 var setup_directory_button: Button
 var setup_catalog: Dictionary = {}
 var setup_staging: Dictionary = {}
@@ -560,10 +562,18 @@ func build_setup() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		team_buttons.append(b)
 		team_row.add_child(b)
+	var roster_row := HBoxContainer.new()
+	roster_row.add_theme_constant_override("separation",8)
+	body.add_child(roster_row)
 	setup_lineup_button = MenuUI.button("オーダー・先発を確認  ›",open_roster,20,true)
 	setup_lineup_button.name = "SetupLineup"
 	setup_lineup_button.custom_minimum_size.y = 60
-	body.add_child(setup_lineup_button)
+	setup_lineup_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	roster_row.add_child(setup_lineup_button)
+	setup_pitcher_button = MenuUI.button("先発選択  ›",open_roster.bind(true),20,true)
+	setup_pitcher_button.name = "SetupPitcherShortcut"
+	setup_pitcher_button.custom_minimum_size = Vector2(138,60)
+	roster_row.add_child(setup_pitcher_button)
 	# A short, read-only excerpt of the actual lineup, as on v323.
 	# The full nine-player editor remains one tap away.
 	setup_order_preview = MenuUI.line("",19)
@@ -816,7 +826,8 @@ func refresh_setup_overview() -> void:
 				var selected_order: PackedStringArray = []
 				for i in range(draft_batting[selected_side].size()):
 					var profile := Rosters.player(draft_clubs[selected_side],int(draft_batting[selected_side][i]))
-					selected_order.append("%d %s" % [i+1,str(profile.get("name","—"))])
+					var assigned := Rosters.assigned_position(draft_clubs[selected_side],draft_batting[selected_side],int(draft_batting[selected_side][i]))
+					selected_order.append("%d %s  [%s]" % [i+1,str(profile.get("name","—")),assigned])
 				setup_full_order.text = ("自チーム" if selected_side==0 else "相手チーム")+"打順  /  "+str(Clubs.display_row(draft_clubs[selected_side])[1])+"\n"+"\n".join(selected_order)
 	if is_instance_valid(setup_control_summary):
 		var c := ControlSettings.read()
@@ -2009,9 +2020,10 @@ func sync_roster_draft() -> void:
 			draft_batting[side] = LineupStore.get_order(selected[side],false)
 			draft_pitching[side] = LineupStore.get_order(selected[side],true)
 
-func open_roster() -> void:
+func open_roster(pitchers_first: bool=false) -> void:
 	if is_instance_valid(roster_dialog):
 		return
+	roster_pitchers_first = pitchers_first
 	sync_roster_draft()
 	roster_dialog = make_page("選手・試合オーダー")
 	roster_swap_slot = -1
@@ -2055,19 +2067,22 @@ func render_roster() -> void:
 	if roster_tab==2:
 		render_reserves(club)
 		return
-	var heading := label("打順  /  野手%d人から9人選択" % Rosters.players(club).size(),25)
-	heading.add_theme_color_override("font_color",Color("#176ca8"))
-	roster_content.add_child(heading)
-	for i in range(9):
-		add_roster_slot(club,i,false)
-	var pitchers := label("投手  /  先発・優先救援3枠",25)
-	pitchers.add_theme_color_override("font_color",Color("#176ca8"))
-	roster_content.add_child(pitchers)
-	for i in range(3):
-		add_roster_slot(club,i,true)
+	if roster_pitchers_first:
+		add_roster_section(club,true)
+	add_roster_section(club,false)
+	if not roster_pitchers_first:
+		add_roster_section(club,true)
 	var note := label("※は推定能力・暫定査定を含む選手。詳細に球種・球速の根拠を表示。\n現時点の一軍登録ではありません。",19)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	roster_content.add_child(note)
+
+func add_roster_section(club: int,pitching: bool) -> void:
+	var heading := label("投手  /  先発・優先救援3枠" if pitching else "打順  /  野手%d人から9人選択" % Rosters.players(club).size(),25)
+	heading.name = "RosterPitchingHeading" if pitching else "RosterBattingHeading"
+	heading.add_theme_color_override("font_color",Color("#176ca8"))
+	roster_content.add_child(heading)
+	for i in range(3 if pitching else 9):
+		add_roster_slot(club,i,pitching)
 
 func add_roster_slot(club: int,slot: int,pitching: bool) -> void:
 	var order: Array = draft_pitching[roster_side] if pitching else draft_batting[roster_side]

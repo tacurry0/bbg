@@ -8,6 +8,24 @@ var order: String = "1"
 var is_pitcher: bool = false
 var stamina: float = 1.0
 var use_ratings: bool = false
+var condition_level := 0
+const CONDITION_COLORS: Array[Color] = [Color("#8b9cba"),Color("#72baf1"),Color("#ffcf75"),Color("#ff9564"),Color("#f48bcf")]
+
+func condition_text() -> String:
+	return ["絶不調","不調","普通","好調","絶好調"][clampi(condition_level+2,0,4)]
+
+func draw_condition_face(center: Vector2) -> void:
+	var level := clampi(condition_level,-2,2)
+	draw_circle(center,10.0,Color("#071423"),true,-1,true)
+	draw_circle(center,9.0,CONDITION_COLORS[level+2],true,-1,true)
+	draw_circle(center+Vector2(-3,-2),1.3,Color("#18202c"),true,-1,true)
+	draw_circle(center+Vector2(3,-2),1.3,Color("#18202c"),true,-1,true)
+	if level<0:
+		draw_arc(center+Vector2(0,5),4.0,PI+0.5,TAU-0.5,10,Color("#412a22"),1.5,true)
+	elif level>0:
+		draw_arc(center+Vector2(0,1),4.0,0.45,PI-0.45,10,Color("#412a22"),1.5,true)
+	else:
+		draw_line(center+Vector2(-3,3),center+Vector2(3,3),Color("#412a22"),1.5,true)
 signal inspect_requested
 
 func _ready() -> void:
@@ -58,7 +76,7 @@ func _draw() -> void:
 		var position_label := str(POS.get(str(profile.get("pos","P" if is_pitcher else "DH")),"野"))
 		text_in("#"+str(profile.get("no","—"))+" "+position_label,Rect2(6,31,68,26),17,Style.LIGHT)
 		if is_pitcher:
-			text_in(str(profile.get("name","")),Rect2(77,0,225,31),24)
+			text_in(str(profile.get("name","")),Rect2(77,0,200,31),24)
 			text_in(compact_rating_text(),Rect2(77,30,225,20),16,Style.LIGHT)
 			# Keep the actual stamina fraction and the Web-style control grade.
 			var bar := Rect2(83,52,205,5)
@@ -66,8 +84,9 @@ func _draw() -> void:
 			var fresh := clampf(stamina,0.0,1.0)
 			draw_rect(Rect2(bar.position,Vector2(bar.size.x*fresh,bar.size.y)),Color("#f5bc66") if fresh<0.38 else Color("#8be1ae"))
 		else:
-			text_in(str(profile.get("name","")),Rect2(77,0,225,35),25)
+			text_in(str(profile.get("name","")),Rect2(77,0,200,35),25)
 			text_in(compact_rating_text(),Rect2(77,34,225,24),17,Style.LIGHT)
+		draw_condition_face(Vector2(290,16))
 		text_in("›",Rect2(303,4,25,52),24,Style.LIGHT)
 		draw_set_transform(Vector2.ZERO)
 		return
