@@ -384,6 +384,22 @@ Web実DOMの測定: 設定ヘッダー120px、対戦カード314.5px、左右28p
 - [UI quick #147](https://github.com/tacurry0/bbg/actions/runs/47850426497) FAILURE。ナビゲーション・左右×3比率・操作回帰はPASS、実GL撮影ステップで新設した検査が打撃待機のbatter / next_pitch 156×10px重なりを検出。Web撮影ステップは未実行。artifact 16075021254 を取得し、Android 720×1472原寸のmatch-setup.png、normal-match-contact.png、normal-match-batting.pngを直接確認。先攻・後攻バッジ両方横書き1行、打球結果「ライナー 149 km/h」「+13° 中方向」の2行、別枠「芯で捉えた / ジャスト」が描画され、contact-layout.jsonもline_count=2/visible_lines=2、該当文字重なりなし。次の投球ボタンは打者カード上辺と干渉、公開保留。
 - 対応：通常対戦だけ次球ボタンを下端基準-219→-244（25px上）へ移動し、打者カードとの縦間隔を15px確保。オプション微調整パッド表示時は左右の手に応じ中央の空き幅180pxへ配置。左右×3比率で次球・打者・主操作・走塁モード・微調整パッドの重なりを回帰検査。実GL検査は緩和しない。物理、保存形式、他モード変更なし。新SHAで全軽量CI・原寸実Web比較の再取得と目視確認が節目公開条件。背景/選手素材・球種密度等のWebとの差は残り、完全描画一致または実機受入とは判定しない。
 
+### 第10ラウンド v0.35.0 画像優先の軽量回帰最終結果／節目公開ゲート（2026-12-08 JST）
+
+対象コード 91087edc8ca4ec7518101f164021ab9a4df865a8、versionName 0.35.0 / versionCode 113。追加修正候補の軽量3CIは同一SHAで全成功。
+
+| CI | 結果 |
+|---|---|
+| [Engine quick #178](https://github.com/tacurry0/bbg/actions/runs/47853042818) | SUCCESS、job 146746505074。通常3/9回の先攻・後攻4条件を完走、保存・再開・他枠保護、動的カメラ、Web入力26ケース合格。 |
+| [UI quick #148](https://github.com/tacurry0/bbg/actions/runs/47853042624) | SUCCESS、job 146746505777。左右×3画面比、操作、走塁、テンポ、実GL・実Web原寸画像13対生成、重なり・表示行検査合格。 |
+| [Roster inventory quick #108](https://github.com/tacurry0/bbg/actions/runs/47853042785) | SUCCESS、job 146746505009。登録球団9回後攻完走、保存・再開、他枠保護、履歴一意性、演出寿命合格。 |
+
+通常4試合: 3回先攻55球（30/25、6半回、打球3、交代4、0-0）、3回後攻56球（30/26、6半回、打球3、交代4、0-0）、9回先攻167球（90/77、17半回、打球9、交代15、0-1）、9回後攻165球（87/78、18半回、打球9、交代16、先攻3-後攻0）。全件finished/resumed/other_slot_unchanged=true。登録球団9回後攻161球（90/71、18半回、打球9、交代17、先攻1-後攻0）、finished/resumed/other_slots_unchanged=true、履歴before=1 after=2 matching=1 restored_final=true。初回3回のJSON計測値丸め7610箇所・最大2.5579538487363607e-13。
+
+**実画像確認済み**: UI artifact [16074467567](https://github.com/tacurry0/bbg/actions/runs/47853042624/artifacts/16074467567) をダウンロードし、720×1472のmatch-setup.png、normal-match-batting.png、normal-match-contact.png、および実Web/Android投球画面の原寸比較を目視確認。normal-layout.jsonでは次球ボタン(x248,y1228,w224,h62)と打者カード(x16,y1305,w388,h132)の縦間隔15px、可視主要HUD矩形に交差なし。先攻後攻バッジ両方横1行。contact-layout.jsonでは「ライナー 149 km/h」「+13° 中方向」の2行がline_count=visible_lines=2、結果と品質評価の間隔6px。原寸画像でも重複・欠落なし。UI #147の不合格は合格に含めない。
+
+今回の公開判定は指摘された重なり・文字欠落の修正バッチに限定し、WebとAndroidの全画素・外観一致とはしない。球場、選手モデル、球種デッキ配置/密度、ヘッダー操作等の差、CPU選択の長い表示名の折返し、実機受入・上書き更新は未解決／未確認。今回の節目では合格済みゲームコードを変えず、台帳と節目マーカーだけを追加する。節目同一SHAで全6CI、APK内部素材・署名v2/v3、package/version、4添付SHA256、ZIP内APK一致、タグとLatestの合格を必須とする。節目実行前の時点では未公開。通常対戦以外の開発凍結・保存互換の保護は維持。
+
 ### 停止・保護範囲
 - 6-05の試合接続・球場プレビュー・Web共有互換、6-06以降のエディット・編成・追加モードは凍結。通常対戦に必要な修正のみ行う。ユーザーが明示的に再開を指示するまで先へ進まない。
 - Web基準は v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f。公開Android基準 v0.24.1 / 22df56a、開発基準 8eee934。既存48球団ID・保存形式・実測/推定データの区分を維持。mainは変更しない。
