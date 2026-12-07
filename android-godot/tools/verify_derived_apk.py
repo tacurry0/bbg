@@ -74,3 +74,23 @@ with zipfile.ZipFile(apk) as z:
     require(art_count >= 8, "art count")
     # Exact manifest bytes comparison above includes all 16 kit descriptions.
     print("NIGHTBALL derived APK assets: PASS", "clubs=8 memberships=362 models=13 parks=8 logos=4", f"decals={art_count}")
+    # Handcrafted assets are independent of the generated Web assets.
+    # Check actual packaged resource remaps and exact raw metadata/licenses.
+    generated = generated.parent / "handcrafted" / "parks"
+    prefix = "assets/assets/handcrafted/parks/"
+    handcrafted_hashes = {
+        "standard_park.glb": "1740c8ecee53d0ca1bd5abbf55f4043bb7a26cd4825b2dfd8ba4e4e0bb2d831c",
+        "standard_park_medium.glb": "27392e531a75ca408eb76feab2255192d3ba8a6de007151cab1606dda95acc5b",
+        "standard_park_low.glb": "372390beb3895872764d660e5b0a8efb97210f111d0ddd33da8fc68494afeab0",
+        "standard_park.json": "e297e47ef1221c389620a4abebc5e806dd0e435749f261d65819fc08268f8773",
+        "ASSET_LICENSES.md": "782f60d1696a5a9899d4abd13b3b3905f561c34fbcc592384c9160bc323ded9b",
+        "notices/Open-Sans-copyright.txt": "94d4b78643f99d7cfa872145b38da578299f401405ca5cba66a5c95bf13933b0",
+        "notices/Apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    }
+    for rel, expected in handcrafted_hashes.items():
+        require(digest((generated / rel).read_bytes()) == expected, "Original Standard Park SHA256 differs: " + rel)
+        if rel.endswith(".glb"):
+            resource(rel)
+        else:
+            raw(rel)
+    print("NIGHTBALL handcrafted APK assets: PASS (3 LODs, exact metadata and license notices)")

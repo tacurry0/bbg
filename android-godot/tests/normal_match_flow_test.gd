@@ -88,6 +88,8 @@ func spawn_game() -> void:
 	game.control_options["vibration"] = false
 	root.add_child(game)
 	game.set_physics_process(false)
+	if int(Graphics.override_options.get("park",0))==Graphics.ParkCatalog.index_for_id("standard_park"):
+		check(game.stadium.using_web_geometry and game.stadium.park_data.get("id")=="standard_park","production match and resume use selected Standard Park")
 	game.stop_cinematic()
 	game.highlight.dismiss()
 	game.practice_speed = 1.0
@@ -100,7 +102,17 @@ func run() -> void:
 		push_error("Normal match flow requires isolated XDG_DATA_HOME")
 		quit(1)
 		return
-	Graphics.override_options = {"park":0,"quality":0,"fps":60,"batting_speed":2}
+	# Quick CI retains the historic legacy fixture; full milestone also
+	# runs the same production match sequence on the new real park.
+	var test_park := 0
+	if OS.get_environment("NIGHTBALL_REQUIRE_WEB_VISUALS")=="1":
+		test_park = Graphics.ParkCatalog.index_for_id("standard_park")
+		check(Graphics.ParkCatalog.is_handcrafted(test_park),"full match flow requires handcrafted venue")
+		if failed:
+			quit(1)
+			return
+	Graphics.override_options = {"park":test_park,"quality":0,"fps":60,"batting_speed":2}
+	print("NORMAL_MATCH_TEST_PARK ",Graphics.ParkCatalog.id(test_park))
 	root.size = Vector2i(780,1690)
 	var sentinel := State.new(5,0)
 	sentinel.match_id = "11111111111111111111111111111111"

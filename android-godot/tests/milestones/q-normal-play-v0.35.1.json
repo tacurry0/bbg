@@ -1,0 +1,193 @@
+{
+  "version": "0.35.1",
+  "version_code": 114,
+  "scope": "v0.35.0 normal match quality fixes plus NIGHTBALL STANDARD PARK; no new modes",
+  "baseline": "dfd6176145f423ff6d6d6a827a8005539ffefbda",
+  "stadium_source": "3a72bc76205b8629a5f6bf6f72851ab266dbe44e",
+  "web_baseline": "496de56e013247e0a0bbe33febdc9d37eab91d0f",
+  "device_acceptance": false,
+  "stage6_frozen": true,
+  "publish_only_if_all_success": true,
+  "prior_v0350_preflight": {
+    "engine": {
+      "run": 47853042818,
+      "job": 146746505074,
+      "conclusion": "success",
+      "source": "91087edc8ca4ec7518101f164021ab9a4df865a8",
+      "fixtures": [
+        {
+          "innings": 3,
+          "user_side": 0,
+          "roster": false,
+          "pitches": 55,
+          "halves": 6,
+          "attack": 30,
+          "defense": 25,
+          "contacts": 3,
+          "breaks": 4,
+          "scores": [
+            0,
+            0
+          ],
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true
+        },
+        {
+          "innings": 3,
+          "user_side": 1,
+          "roster": true,
+          "pitches": 56,
+          "halves": 6,
+          "attack": 30,
+          "defense": 26,
+          "contacts": 3,
+          "breaks": 4,
+          "scores": [
+            0,
+            0
+          ],
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true
+        },
+        {
+          "innings": 9,
+          "user_side": 0,
+          "roster": true,
+          "pitches": 167,
+          "halves": 17,
+          "attack": 90,
+          "defense": 77,
+          "contacts": 9,
+          "breaks": 15,
+          "scores": [
+            0,
+            1
+          ],
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true
+        },
+        {
+          "innings": 9,
+          "user_side": 1,
+          "roster": true,
+          "pitches": 165,
+          "halves": 18,
+          "attack": 87,
+          "defense": 78,
+          "contacts": 9,
+          "breaks": 16,
+          "scores": [
+            3,
+            0
+          ],
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true
+        }
+      ]
+    },
+    "ui": {
+      "run": 47853042624,
+      "job": 146746505777,
+      "conclusion": "success",
+      "source": "91087edc8ca4ec7518101f164021ab9a4df865a8",
+      "artifact": 16074467567,
+      "gl_capture": true,
+      "screen_hand_cases": 6,
+      "completed_hands": 2,
+      "runner_gesture_completed": true,
+      "tempo_completed": true,
+      "manual_review": {
+        "width": 720,
+        "height": 1472,
+        "next_pitch": {
+          "x": 248,
+          "y": 1228,
+          "w": 224,
+          "h": 62
+        },
+        "batter": {
+          "x": 16,
+          "y": 1305,
+          "w": 388,
+          "h": 132
+        },
+        "vertical_gap_px": 15,
+        "side_badges_single_line": true,
+        "contact_readout": "ライナー 149 km/h\n+13° 中方向",
+        "line_count": 2,
+        "visible_lines": 2,
+        "feedback_separate": true,
+        "scope": "targeted overlap and clipping corrected; not complete visual parity or device acceptance"
+      }
+    },
+    "roster": {
+      "run": 47853042785,
+      "job": 146746505009,
+      "conclusion": "success",
+      "source": "91087edc8ca4ec7518101f164021ab9a4df865a8",
+      "registered_nine_home_flow": {
+        "innings": 9,
+        "user_side": 1,
+        "pitches": 161,
+        "halves": 18,
+        "attack_pitches": 90,
+        "defense_pitches": 71,
+        "contacts": 9,
+        "breaks": 17,
+        "scores": [
+          1,
+          0
+        ],
+        "finished": true,
+        "resumed": true,
+        "other_slots_unchanged": true,
+        "archive_count": 2
+      },
+      "registered_nine_archive": {
+        "before": 1,
+        "after": 2,
+        "matching": 1,
+        "restored_final": true
+      },
+      "imported_session": "PASS",
+      "fx_lifetime": "PASS"
+    }
+  },
+  "park": {
+    "id": "standard_park",
+    "index": 44,
+    "seats": 4876,
+    "radius_m": 110,
+    "fence_m": 3.8,
+    "quality": [
+      "low",
+      "medium",
+      "high"
+    ],
+    "old_ids_unchanged": true
+  },
+  "required": [
+    "same milestone SHA full regression and all four normal match fixtures",
+    "core visual parity",
+    "UI quick actual 720x1472 full Web and native gameplay, preflight and contact captures, nonoverlapping primary HUD, both hands and three ratios",
+    "Engine quick Web v323 and four normal completion fixtures",
+    "Roster inventory and registered nine-inning completion and save isolation",
+    "APK package/versionName/versionCode, v2/v3 signatures and derived assets",
+    "standalone APK and ZIP embedded APK equality",
+    "four asset checksums, tag identity and latest",
+    "3 handcrafted LODs actual import and match scene",
+    "Standard Park menu selection and full 3/9-inning match/save/resume",
+    "exact original GLB/JSON/license source SHA256 and actual APK import remaps",
+    "real GL previews for each quality"
+  ],
+  "release_assets": [
+    "NIGHTBALL-android-v0.35.1.zip",
+    "NIGHTBALL-android-v0.35.1.zip.sha256",
+    "NIGHTBALL-2.0-dev.apk",
+    "NIGHTBALL-2.0-dev.apk.sha256"
+  ]
+}
