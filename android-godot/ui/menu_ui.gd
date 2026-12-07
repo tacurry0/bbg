@@ -231,7 +231,7 @@ static func team_card(b: Button,club: Array,subtitle: String,selected: bool,matc
 	b.tooltip_text = str(club[0])+" / "+subtitle
 	var tint := Color(club[3])
 	for state in ["normal","hover","pressed"]:
-		var background := tint.darkened(.50) if matchup else (Color("#e5f4ff") if selected or state!="normal" else Color.WHITE)
+		var background := tint.lerp(Color("#0a1f35"),0.78) if matchup else (Color("#e5f4ff") if selected or state!="normal" else Color.WHITE)
 		if matchup and state!="normal":
 			background = tint.darkened(.30)
 		b.add_theme_stylebox_override(state,Base.style(background,Color("#168bd2") if selected else tint,14,8))
@@ -244,18 +244,18 @@ static func team_card(b: Button,club: Array,subtitle: String,selected: bool,matc
 	column.offset_right = -8
 	column.offset_top = 6
 	column.offset_bottom = -6
-	var heading := line(subtitle,21)
+	var heading := line(subtitle.split("・")[0] if matchup else subtitle,22 if matchup else 21)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	heading.add_theme_color_override("font_color",Color("#d3edff") if matchup else Color("#146ca8"))
 	column.add_child(heading)
 	var badge := PanelContainer.new()
-	badge.custom_minimum_size = Vector2(88,82)
+	badge.custom_minimum_size = Vector2(132,132) if matchup else Vector2(88,82)
 	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.add_theme_stylebox_override("panel",Base.style(Color.WHITE,tint,15,5))
 	column.add_child(badge)
-	var mark := line(str(club[2]),51)
+	var mark := line(str(club[2]),66 if matchup else 51)
 	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mark.add_theme_font_override("font",Broadcast.font())
@@ -265,15 +265,24 @@ static func team_card(b: Button,club: Array,subtitle: String,selected: bool,matc
 		var image := TextureRect.new()
 		image.name = "ClubLogo"
 		image.texture = logo
-		image.custom_minimum_size = Vector2(76,70)
+		image.custom_minimum_size = Vector2(112,112) if matchup else Vector2(76,70)
 		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge.add_child(image)
 	else:
 		badge.add_child(mark)
-	var club_name := line(str(club[0]),25)
+	var club_name := line(str(club[0]),28 if matchup else 25)
 	club_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	club_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	club_name.add_theme_color_override("font_color",Color.WHITE if matchup else Color("#163d5a"))
 	column.add_child(club_name)
+	if matchup and subtitle.contains("・"):
+		var side := line(subtitle.split("・")[1],20)
+		side.name = "MatchupSide"
+		side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		side.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		side.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		side.add_theme_color_override("font_color",Color("#e4f2ff"))
+		side.add_theme_stylebox_override("normal",Base.style(Color("#ffffff18"),Color("#ffffff33"),7,6))
+		column.add_child(side)

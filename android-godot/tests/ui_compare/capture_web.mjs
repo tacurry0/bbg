@@ -21,6 +21,9 @@ try{
  for(const [name,selectors,proof] of [
   ['home',[],'#home'],
   ['match-setup',['[data-mode="match"]'],'.pf-matchup'],
+  ['match-setup-pitcher',['[data-mode="match"]','[data-action="ui-pitcher-open"]'],'.pf-pitcher-row'],
+  ['normal-match-batting',['[data-mode="match"]','[data-match-home="false"]','[data-action="ui-match-start"]'],'#pitch-deck:not([hidden])'],
+  ['normal-match-pitching',['[data-mode="match"]','[data-match-home="true"]','[data-action="ui-match-start"]'],'#pitch-deck:not([hidden])'],
   ['team-selection',['[data-mode="match"]','[data-ui-team-side="home"]'],'.pf-team-tile'],
   ['park-selection',['[data-mode="match"]','[data-action="ui-park-open"]'],'.pf-park-grid'],
   ['lineup',['[data-mode="match"]','[data-action="match-lineup"]'],'.squad-board'],
@@ -30,7 +33,7 @@ try{
   ['directory-player',['#clubhouse','[data-directory-club]','[data-directory-player]'],'.ui-player-rating'],
   ['directory-pitcher',['#clubhouse','[data-directory-club]','[data-directory-tab="pitcher"]','[data-directory-player]'],'.ui-player-rating']
  ]){
-  const context=await browser.newContext({viewport:{width:390,height:797},deviceScaleFactor:720/390,isMobile:true,hasTouch:true,serviceWorkers:'block',locale:'ja-JP'});
+  const context=await browser.newContext({viewport:{width:360,height:736},deviceScaleFactor:2,isMobile:true,hasTouch:true,serviceWorkers:'block',locale:'ja-JP'});
   const page=await context.newPage();
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -38,12 +41,30 @@ try{
   try{
    await page.goto(url+'/',{waitUntil:'load',timeout:60000});
    for(const selector of selectors)await page.locator(selector).first().click({timeout:15000});
+   if(name.startsWith('normal-match-')){
+    // The full application is running, including app.js and the original
+    // HUD. Do not suppress the app loop or cover the canvas with a test div.
+    await page.locator('#match-intro button').waitFor({state:'visible',timeout:90000}).catch(async e=>{
+     if(!await page.locator('#pitch-deck:not([hidden])').isVisible())throw e;
+    });
+    if(await page.locator('#match-intro button').isVisible())await page.locator('#match-intro button').click();
+    await page.waitForFunction(role=>{
+     const deck=document.querySelector('#pitch-deck'),canvas=document.querySelector('#game-canvas'),game=document.querySelector('#game');
+     return !game.hidden&&!deck.hidden&&deck.getBoundingClientRect().width>0&&getComputedStyle(deck).visibility==='visible'&&canvas.dataset.graphics==='webgl-3d'&&deck.classList.contains('opponent-repertoire')===(role==='normal-match-batting');
+    },name,{timeout:90000});
+   }
    await page.locator(proof).first().waitFor({state:'visible',timeout:15000});
    await page.evaluate(()=>document.fonts.ready);
+   const layout=await page.evaluate(name=>{
+    const selectors=name.startsWith('normal-match-')?['.topbar','#scoreboard','#pitcher-card','#player-card','#pitch-deck','#atbat-chart','#stage-message','#thumb-hint','#defense-shifts','#field-speed','#auto-defense','#running-mode','.pitch-info']:['.pf-header','.pf-matchup','.pf-team-logo','.pf-conditions','.pf-conditions .pf-choice','.pf-cpu','.pf-venue','.pf-roster','.pf-footer','.pf-pitcher-row'];
+    return {width:innerWidth*devicePixelRatio,height:innerHeight*devicePixelRatio,boxes:selectors.flatMap(s=>Array.from(document.querySelectorAll(s)).slice(0,4).map((n,i)=>{
+     const r=n.getBoundingClientRect(),style=getComputedStyle(n);return {id:s+'#'+i,visible:r.width>0&&r.height>0&&style.display!=='none'&&style.visibility==='visible',x:r.x*devicePixelRatio,y:r.y*devicePixelRatio,w:r.width*devicePixelRatio,h:r.height*devicePixelRatio};
+    }))};
+   },name);
    await page.screenshot({path:resolve(out,name+'.png'),animations:'disabled'});
-   rows.push({name,ok:true,errors});
+   rows.push({name,ok:true,errors,layout});
   }catch(e){rows.push({name,ok:false,error:String(e),errors});}
   finally{await context.close();}
  }
 }finally{await browser?.close();server.close();await writeFile(resolve(out,'metadata.json'),JSON.stringify({baseline:'496de56e013247e0a0bbe33febdc9d37eab91d0f',cases:rows},null,2));}
-if(rows.length!==10||rows.some(x=>!x.ok)){console.error(rows);process.exitCode=1;}
+if(rows.length!==13||rows.some(x=>!x.ok)){console.error(rows);process.exitCode=1;}

@@ -68,8 +68,14 @@ func build(title: String,back: Callable) -> void:
 func use_match_preflight(title: String,done: bool=false) -> void:
 	header_title.text = title
 	header_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	header_close.text = "‹"
-	header_close.custom_minimum_size = Vector2(76,76)
+	header_close.text = "×" if title=="対戦" else "‹"
+	header_close.custom_minimum_size = Vector2(80,80)
+	for style in ["normal","hover","pressed"]:
+		header_close.add_theme_stylebox_override(style,Base.style(Color("#ffffff16"),Color("#ffffff33"),14,8))
+	for color in ["font_color","font_hover_color","font_pressed_color"]:
+		header_close.add_theme_color_override(color,Color.WHITE)
+	header_close.add_theme_font_size_override("font_size",32)
+	header_title.add_theme_font_size_override("font_size",34)
 	header_row.move_child(header_close,0)
 	var mark := Shared.line("⚾",28)
 	mark.custom_minimum_size.x = 76

@@ -559,7 +559,10 @@ func setup_segmented(parent: Container,title: String,choice: OptionButton,column
 	grid.columns = columns
 	grid.add_theme_constant_override("h_separation",3)
 	grid.add_theme_constant_override("v_separation",3)
-	column.add_child(grid)
+	var choice_surface := PanelContainer.new()
+	choice_surface.add_theme_stylebox_override("panel",VisualTheme.style(Color("#dfeaf3"),Color("#c9dbe8"),16,6))
+	column.add_child(choice_surface)
+	choice_surface.add_child(grid)
 	var buttons: Array[Button] = []
 	for i in range(choice.item_count):
 		var caption_text := choice.get_item_text(i)
@@ -567,7 +570,8 @@ func setup_segmented(parent: Container,title: String,choice: OptionButton,column
 		button.tooltip_text = choice.get_item_text(i)
 		button.custom_minimum_size = Vector2(0,66)
 		if choice.name=="SetupInnings":
-			button.add_theme_font_size_override("font_size",16)
+			button.custom_minimum_size.y = 72
+			button.add_theme_font_size_override("font_size",22)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_stylebox_override("normal",VisualTheme.style(Color("#dfeaf3"),Color("#c9dbe8"),9,2))
 		grid.add_child(button)
@@ -588,7 +592,7 @@ func refresh_setup_segments() -> void:
 			var selected: bool = i==choice.selected
 			var b: Button = buttons[i]
 			for style in ["normal","hover","pressed"]:
-				b.add_theme_stylebox_override(style,VisualTheme.style(Color("#176fae") if selected else Color("#dfeaf3"),Color("#c9dbe8"),9,2))
+				b.add_theme_stylebox_override(style,VisualTheme.style(Color("#176fae") if selected else Color("#dfeaf3"),Color("#176fae") if selected else Color("#dfeaf3"),12,2))
 			for color in ["font_color","font_hover_color","font_pressed_color"]:
 				b.add_theme_color_override(color,Color.WHITE if selected else Color("#385b76"))
 			b.set_meta("selected",selected)
@@ -608,7 +612,10 @@ func build_setup() -> void:
 	setup_page.name = "MatchPreflight"
 	setup_page.use_match_preflight("対戦")
 	var body: VBoxContainer = setup_page.body
-	body.add_theme_constant_override("separation",12)
+	body.add_theme_constant_override("separation",20)
+	var margins := body.get_parent() as MarginContainer
+	for side in ["left","right","top","bottom"]:
+		margins.add_theme_constant_override("margin_"+side,24)
 	away_club = club_selector("YOU",1)
 	home_club = club_selector("CPU",0)
 	body.add_child(away_club)
@@ -620,7 +627,7 @@ func build_setup() -> void:
 	setup_match_summary.hide()
 	var matchup := Control.new()
 	matchup.name = "SetupMatchup"
-	matchup.custom_minimum_size.y = 252
+	matchup.custom_minimum_size.y = 314
 	body.add_child(matchup)
 	var team_row := HBoxContainer.new()
 	team_row.add_theme_constant_override("separation",2)
@@ -629,7 +636,7 @@ func build_setup() -> void:
 	for side in range(2):
 		var b := MenuUI.button("",open_team_picker.bind(side),23,true)
 		b.name = "SetupTeam"+str(side)
-		b.custom_minimum_size.y = 252
+		b.custom_minimum_size.y = 314
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_contents = true
 		team_buttons.append(b)
@@ -642,10 +649,11 @@ func build_setup() -> void:
 	vs.add_theme_stylebox_override("normal",VisualTheme.style(Color("#e8f5ff"),Color("#93c7e8"),8,2))
 	matchup.add_child(vs)
 	vs.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	vs.offset_left = -28
-	vs.offset_right = 28
-	vs.offset_top = -22
-	vs.offset_bottom = 22
+	vs.offset_left = -30
+	vs.offset_right = 30
+	vs.offset_top = -25
+	vs.offset_bottom = 25
+	vs.rotation = deg_to_rad(-8.0)
 
 	var conditions := HBoxContainer.new()
 	conditions.name = "SetupConditions"
@@ -663,11 +671,14 @@ func build_setup() -> void:
 	for n in range(1,10):
 		length.add_item("%d回" % n,n)
 	length.select(clampi(existing.scheduled_innings,1,9)-1 if existing!=null else 2)
-	setup_segmented(conditions,"イニング",length,9,1.14)
+	setup_segmented(conditions,"イニング",length,3,1.14)
 	length.item_selected.connect(func(_index: int): refresh_setup_overview())
+	var cpu_panel := PanelContainer.new()
+	cpu_panel.name = "SetupCPUSection"
+	cpu_panel.add_theme_stylebox_override("panel",VisualTheme.style(Color("#edf8fd"),Color("#9acde5"),20,16))
+	body.add_child(cpu_panel)
 	var cpu := VBoxContainer.new()
-	cpu.name = "SetupCPUSection"
-	body.add_child(cpu)
+	cpu_panel.add_child(cpu)
 	difficulty = OptionButton.new()
 	difficulty.name = "SetupCPU"
 	# Preserve frozen IDs while adopting the original six displayed labels.

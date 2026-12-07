@@ -116,6 +116,35 @@ func run() -> void:
 	print("NIGHTBALL UI capture: ","FAIL" if errors else "PASS")
 	quit(1 if errors else 0)
 
+# Measure production Control rectangles in the same rendered frame. Do
+# not use nominal offsets as a substitute for actual post-layout bounds.
+func normal_layout(game) -> Dictionary:
+	var boxes: Dictionary = {}
+	var nodes: Dictionary = {"score":game.count_strip,"pitcher":game.pitcher_card,"batter":game.batter_card,"deck":game.pitch_grid,"hint":game.pitch_hint,"status":game.status,"feedback":game.feedback,"tempo":game.tempo_button,"auto_defense":game.auto_defense_button,"topbar":game.top_panel,"pitch_info":game.pitch_caption.get_parent().get_parent(),"chart":game.atbat_chart}
+	for i in range(game.normal_shift_buttons.size()):
+		nodes["shift_"+str(i)] = game.normal_shift_buttons[i]
+	for key in nodes:
+		var node: Control = nodes[key]
+		var rect := node.get_global_rect()
+		boxes[key] = {"visible":node.is_visible_in_tree(),"x":rect.position.x,"y":rect.position.y,"w":rect.size.x,"h":rect.size.y}
+	var relevant: Array[String] = ["score","pitcher","batter","deck","hint","status","feedback","tempo","auto_defense","topbar","pitch_info","chart","shift_0","shift_1","shift_2"]
+	for i in range(relevant.size()):
+		var first: Control = nodes[relevant[i]]
+		if not first.is_visible_in_tree():
+			continue
+		var bounds := first.get_global_rect()
+		if not root.get_visible_rect().grow(2).encloses(bounds):
+			push_error("Rendered HUD outside viewport: "+relevant[i])
+			errors += 1
+		for j in range(i+1,relevant.size()):
+			var second: Control = nodes[relevant[j]]
+			if second.is_visible_in_tree() and bounds.intersects(second.get_global_rect()):
+				var intersection := bounds.intersection(second.get_global_rect())
+				if intersection.size.x>2.0 and intersection.size.y>2.0:
+					push_error("Rendered HUD overlap: "+relevant[i]+" / "+relevant[j]+" "+str(intersection))
+					errors += 1
+	return boxes
+
 func capture_normal_match() -> void:
 	# Real GL captures of the actual normal match.
 	var game = load("res://scenes/match.tscn").instantiate()
@@ -131,10 +160,18 @@ func capture_normal_match() -> void:
 	game.reset_field()
 	game.refresh()
 	await capture("normal-match-batting")
+	var attack_layout := normal_layout(game)
 	game.state.half = 1
 	game.reset_field()
 	game.refresh()
 	await capture("normal-match-pitching")
+	var defense_layout := normal_layout(game)
+	var metadata := FileAccess.open(OUTPUT+"/normal-layout.json",FileAccess.WRITE)
+	if metadata==null:
+		errors += 1
+	else:
+		metadata.store_string(JSON.stringify({"width":root.size.x,"height":root.size.y,"batting":attack_layout,"pitching":defense_layout}, "\t"))
+		metadata.close()
 	game.hud_detail_button.button_pressed = true
 	await capture("normal-match-details")
 	# A real contact fixture, not a manually placed ball or a mocked HUD.

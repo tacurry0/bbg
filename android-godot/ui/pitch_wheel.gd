@@ -189,7 +189,7 @@ func draw_normal_ring() -> void:
 		var origin := Vector2(ring_arrows[id])
 		var cross := direction.orthogonal()
 		var arrow := PackedVector2Array([origin-direction*11-cross*7,origin+direction*2-cross*7,origin+direction*2-cross*12,origin+direction*15,origin+direction*2+cross*12,origin+direction*2+cross*7,origin-direction*11+cross*7])
-		var chosen_now := show_selected and selected>=0 and selected<ids.size() and ids[selected]==id
+		var chosen_now: bool = show_selected and selected>=0 and selected<ids.size() and ids[selected]==str(id)
 		draw_colored_polygon(arrow,Color("#8cdcff") if chosen_now else Color("#267ed2"))
 		arrow.append(arrow[0])
 		draw_polyline(arrow,Color("#e4f7ff"),1.2,true)

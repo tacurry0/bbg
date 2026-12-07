@@ -412,8 +412,11 @@ func configure_normal_hud() -> void:
 	hud_bounds(batter_card,Vector2(0,1),Rect2(16,-151,392,132))
 	hud_bounds(status,Vector2(1,0),Rect2(-408,234,392,50))
 	hud_bounds(feedback,Vector2(1,0),Rect2(-408,286,392,40))
-	status.add_theme_font_size_override("font_size",24)
-	feedback.add_theme_font_size_override("font_size",19)
+	status.add_theme_font_size_override("font_size",20)
+	feedback.add_theme_font_size_override("font_size",16)
+	for label in [status,feedback]:
+		label.add_theme_stylebox_override("normal",BroadcastStyle.box(Color("#0b1e34ed"),Color("#6386a4"),8,3))
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hud_bounds(pitcher_meta,Vector2.ZERO,Rect2(16,310,258,45))
 	hud_bounds(auto_defense_button,Vector2(1,0),Rect2(-229,330,213,60))
@@ -467,7 +470,7 @@ func configure_normal_hud() -> void:
 	block_controls.append(tempo_button)
 	# Web v304 direct alignment controls, not a repeated cycle.
 	for i in range(3):
-		var button := tactical_button(["長打警戒","前進","俊足警戒"][i],Vector2(1,0),Rect2(-188,690+56*i,172,50),select_normal_shift.bind(i))
+		var button := tactical_button(["長打警戒","前進","俊足警戒"][i],Vector2(1,0),Rect2(-188,500+56*i,172,50),select_normal_shift.bind(i))
 		button.toggle_mode = true
 		button.hide()
 		normal_shift_buttons.append(button)
@@ -533,10 +536,17 @@ func apply_normal_hud() -> void:
 	# during the pitch. Native manual pitching retains its nominal preview.
 	var actual_pitch_visible := sim.pitch_kmh>0.0 and (result_wait_left>0.0 or sim.phase=="miss" or (not batting() and sim.phase=="pitch"))
 	speed_panel.visible = summary and (actual_pitch_visible or (normal_manual_pitch() and quiet))
-	var status_top := 98.0 if usable and active_play else 234.0
-	if status.offset_top!=status_top:
-		hud_bounds(status,Vector2(1,0),Rect2(-408,status_top,392,50))
-		hud_bounds(feedback,Vector2(1,0),Rect2(-408,status_top+52.0,392,40))
+	# Actual 720x1472 v0.34 render showed the free-floating readiness
+	# copy over the scoreboard and crossing the pitch hint. Idle guidance
+	# now belongs to the pitch hint/action buttons, not a second banner.
+	var show_call := usable and (active_play or result_wait_left>0.0 or sim.phase=="miss" or (batting() and quiet and bool(control_options.get("auto_pitch",true))))
+	status.visible = show_call or save_failed
+	feedback.visible = status.visible
+	var status_top := 98.0 if active_play else 240.0
+	var status_width := 392.0 if active_play else 232.0
+	if status.offset_top!=status_top or status.size.x!=status_width:
+		hud_bounds(status,Vector2(1,0),Rect2(-status_width-16.0,status_top,status_width,48))
+		hud_bounds(feedback,Vector2(1,0),Rect2(-status_width-16.0,status_top+50.0,status_width,40))
 	bottom_panel.visible = pad_open and summary and field_aim_allowed()
 	pad_toggle.disabled = not usable or active_play or not loose_recovery_event.is_empty()
 	tempo_button.visible = usable and not details and (quiet or active_play or auto_defense)

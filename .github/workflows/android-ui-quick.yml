@@ -119,6 +119,7 @@ jobs:
           name: NIGHTBALL-ui-quick
           path: |
             /tmp/nightball-ui/*.png
+            /tmp/nightball-ui/normal-layout.json
             /tmp/ui-*.log
             /tmp/nightball-web-ui/
             /tmp/nightball-ui-pairs/

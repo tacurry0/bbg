@@ -133,6 +133,10 @@ func check_normal_hud() -> void:
 			var aim_point: Vector2 = game.camera.unproject_position(PlateView.point(Vector2(0.0,0.94)))
 			check(game.field_contains(aim_point),"center plate not blocked by HUD "+str(dimensions)+" left="+str(left))
 			check(game.pitch_hint.visible and game.pitch_hint.text.contains("狙って投げる"),"manual pitch hint respects saved release setting")
+			check(not game.status.visible and not game.feedback.visible,"manual ready screen has no duplicate upper instructions")
+			check(not game.pitch_hint.get_global_rect().intersects(score_rect) and not game.pitch_hint.get_global_rect().intersects(pitcher_rect),"pitch hint clears both upper cards")
+			for shift in game.normal_shift_buttons:
+				check(not shift.get_global_rect().intersects(deck) and not shift.get_global_rect().intersects(game.pitch_hint.get_global_rect()),"direct shift stays clear of deck and hint")
 			game.pad_toggle.button_pressed = true
 			await settle()
 			check(game.bottom_panel.visible and game.pitch_hint.visible and not game.pitch_hint.get_global_rect().intersects(game.bottom_panel.get_global_rect()) and not game.pitch_grid.get_global_rect().intersects(game.bottom_panel.get_global_rect()),"optional pad retains distinct pitch bank and cue")
