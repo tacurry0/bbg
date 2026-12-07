@@ -89,6 +89,22 @@ v0.26.0 (versionCode 104) 実機確認候補。3イニング（延長なしの�
 
 第3ラウンド初回軽量CI（3464f4e、反映済み）：[Engine quick #155](https://github.com/tacurry0/bbg/actions/runs/47738624256) 失敗（Import and affected regression）、[UI quick #125](https://github.com/tacurry0/bbg/actions/runs/47738624209) 失敗（Targeted match panels）、[Roster inventory quick #83](https://github.com/tacurry0/bbg/actions/runs/47738624226) 失敗（Exercise imported match scene with isolated legacy save）。3件の共通一次原因は runner_map.gd の matching_drag の型推論エラー。InputEventScreenDrag / InputEventMouseMotion を明示分岐し bool 型で判定。依存する match.gd の読み込み失敗と Nil エラーが連鎖しているため、初回の完走は未合格。再実行で実際に各工程が最後まで実行されたか検証する。同時に Web の直球に変化量段階を付けない表示を修正しテストを追加。物理・保存・他モード・公開条件の変更なし。v0.28.0 / versionCode 106 の軽量CIのみ再検証。APK生成・正式公開は次の指示まで禁止。
 
+### 第3ラウンド 軽量回帰最終結果（2026-12-07）
+
+対象: v0.28.0 / versionCode 106、修正版 7b3d388d37601aff0d9d26283c8ddc6b28bcbe28（android-godot 反映済み）。初回3件失敗後、走者マップの型推論修正と直球表示修正により再検証3件すべて成功。
+
+| CI | 結果・実測根拠 |
+|---|---|
+| [Engine quick #156](https://github.com/tacurry0/bbg/actions/runs/47741776450) | SUCCESS。job 146374361701。物理・試合ルール・シーン・入力・打撃276チェック・通常対戦完走/再開・Web比較合格。 |
+| [UI quick #126](https://github.com/tacurry0/bbg/actions/runs/47741776491) | SUCCESS。job 146374361860。左右×3画面比6/6、左右操作2/2、テンポと走者ジェスチャー両方完了、実GL UI capture PASS。[描画成果物](https://github.com/tacurry0/bbg/actions/runs/47741776491/artifacts/16026333051)。 |
+| [Roster inventory quick #84](https://github.com/tacurry0/bbg/actions/runs/47741776542) | SUCCESS。job 146374361201。34球団・1725所属・従来180選手、派生8球団362所属、カスタム・球場・imported session PASS。 |
+
+通常対戦3イニング完走（Engine quick #156 の独立 Normal match start to final and resume）: finished=true、innings=3、halves=6、pitches=55（攻撃30・守備25）、human_contacts=3、breaks=4、scores=[0,0]、resumed=true、other_slot_unchanged=true。NORMAL_MATCH_SAVE_READ は55件（第1球 SINGLE → 第55球 OUT、全投球の記録/再読込を検証）。最終履歴の一重登録、再開、他枠の保護を含む PASS。JSON浮動小数点の累積比較差分7610件、最大絶対差2.5579538487363607e-13（既存の計測値許容内、ゲーム状態・判定・保存データの欠落なし）。テストは固定seed・スクリプト入力・中立ロスター・先攻、実機操作感・9回・すべての編成/レビュー分岐の確認ではない。
+
+Web v323 回帰: 26球/6打球接触、同一0-0、差分球0、球最大座標差0.0006717102397251801m・野手0.0006823505616075505m、送球到達/効果音時刻最大差8.985608941358691e-6秒、音28件不一致0、動的カメラ10ケース1500フレーム合格、Webポインター26ケース合格。数値は回帰条件であり、面白さの合格判定ではない。
+
+判定: 今回の軽量回帰バッチは3/3合格、追加コード修正・再実行不要。台帳のみ追記して完了とする。次のユーザー指示まで節目マーカー・フルセット回帰/APK生成・Releases公開を行わない。次回の公開候補はこの合格済みコードを維持し v0.28.0/versionCode 106 とする。実機評価、9回完走、入力遅延・更新署名互換、Webとの実画面比較は引き続き未確認。通常対戦以外、v0.19.0遡及公開、文字化け・バナー重なりには触れない。
+
 ### 停止・保護範囲
 - 6-05の試合接続・球場プレビュー・Web共有互換、6-06以降のエディット・編成・追加モードは凍結。通常対戦に必要な修正のみ行う。ユーザーが明示的に再開を指示するまで先へ進まない。
 - Web基準は v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f。公開Android基準 v0.24.1 / 22df56a、開発基準 8eee934。既存48球団ID・保存形式・実測/推定データの区分を維持。mainは変更しない。
