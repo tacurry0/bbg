@@ -364,7 +364,7 @@ func exercise_registered_home(menu: Menu,legacy_before: Dictionary) -> Menu:
 		return null
 	scene.set_physics_process(false)
 	check(scene.imported_slot==2 and scene.state.match_id==match_id and scene.state.user_side==1 and scene.state.pitches==1 and scene.state.batting_order[1]==bats and scene.state.pitching_order[1].slice(0,3)==arms and scene.graphics_options["park"]==0,"resumed home game retains settings and pitch")
-	var protected := FileAccess.get_sha256(first_path)==first_hash and FileAccess.get_sha256(second_path)==second_hash and Save.load_match().snapshot()==legacy_before
+	var protected: bool = FileAccess.get_sha256(first_path)==first_hash and FileAccess.get_sha256(second_path)==second_hash and Save.load_match().snapshot()==legacy_before
 	check(protected,"home slot3 preserves slots1/2 and legacy save")
 	print("REGISTERED_SETUP_HOME_FLOW "+JSON.stringify({"user_side":scene.state.user_side,"slot":scene.imported_slot+1,"innings":scene.state.scheduled_innings,"pitches":scene.state.pitches,"resumed":true,"other_slots_unchanged":protected}))
 	scene.exit_to_menu()

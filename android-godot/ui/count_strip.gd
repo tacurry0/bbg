@@ -46,7 +46,8 @@ func word(value: String, center: Vector2, font_size: int, tint: Color = Color.WH
 	draw_string(font,center+Vector2(-w/2.0,font.get_ascent(font_size)*0.45),value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,tint)
 
 func compact_mark_color(tint: Color) -> Color:
-	return tint.darkened(0.52) if tint.get_luminance()>0.38 else tint
+	# Keep even pure white below the readable contrast threshold.
+	return tint.darkened(0.68) if tint.get_luminance()>0.38 else tint
 
 func draw_compact_mark(value: String,center: Vector2,tint: Color) -> void:
 	var font := Style.font()
