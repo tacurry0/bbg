@@ -593,13 +593,13 @@ func set_crowd_colors(home: Color,away: Color) -> void:
 		crowd_visual.set_team_colors(home,away)
 
 func make_web_venue(index: int,quality: int) -> bool:
-	var packed := load(Catalog.path(index)) as PackedScene
+	var packed := load(Catalog.path(index,quality)) as PackedScene
 	if packed==null:
 		return false
 	venue_model = packed.instantiate() as Node3D
 	if venue_model==null:
 		return false
-	venue_model.name = "WebV323Venue"
+	venue_model.name = "HandcraftedVenue" if Catalog.is_handcrafted(index) else "WebV323Venue"
 	add_child(venue_model)
 	var bounds := AABB()
 	var found_vision := false
@@ -614,7 +614,10 @@ func make_web_venue(index: int,quality: int) -> bool:
 				vision_area = area
 				bounds = candidate
 				found_vision = true
-		apply_venue_surface(part)
+		# Handcrafted models already carry authored surface textures and materials.
+		# Web-only color and rake-pattern corrections must not replace those.
+		if not Catalog.is_handcrafted(index):
+			apply_venue_surface(part)
 	var b: Array = park_data.get("board",[0,16,135,36,12])
 	var center := Vector3(float(b[0]),float(b[1]),float(b[2])-1.0)
 	var width := float(b[3])
@@ -642,7 +645,7 @@ func make_web_venue(index: int,quality: int) -> bool:
 	var seats: Array = park_data.get("seats",[])
 	if not seats.is_empty():
 		crowd_visual.make_from_seats(seats,quality)
-	else:
+	elif not Catalog.is_handcrafted(index):
 		crowd_visual.make(quality)
 	crowd_count = crowd_visual.count
 	return true

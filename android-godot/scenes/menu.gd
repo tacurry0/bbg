@@ -1583,7 +1583,7 @@ func render_park_grid() -> void:
 		node.queue_free()
 	var current := int(GraphicsSettings.read()["park"])
 	var ids := Catalog.filtered(park_filter,park_query)
-	park_count.text = "%d / %d 球場" % [ids.size(),Catalog.PARKS.size()]
+	park_count.text = "%d / %d 球場" % [ids.size(),Catalog.names().size()]
 	for i in ids:
 		var b := MenuUI.button("",open_park_detail.bind(i),23,true)
 		b.custom_minimum_size.y = 224

@@ -8,6 +8,7 @@ const Sim = preload("res://engine/ball_sim.gd")
 const Park = preload("res://engine/park_physics.gd")
 const ClassicShapes = preload("res://visual/classic_shapes.gd")
 const Crowd = preload("res://visual/crowd.gd")
+const HandcraftedChecks = preload("res://tests/handcrafted_park_checks.gd")
 var failed := false
 
 func _initialize() -> void:
@@ -28,7 +29,9 @@ func run() -> void:
 			check(not required,"missing source park "+Catalog.id(i))
 			continue
 		check(Catalog.available(i),"source GLB exists "+Catalog.id(i))
-		check(data["heights"].size()==97 and int(data["meshCount"])>7,"source metadata "+Catalog.id(i))
+		check(data["heights"].size()==97,"park heights "+Catalog.id(i))
+		if not Catalog.is_handcrafted(i):
+			check(int(data.get("meshCount",0))>7,"source metadata "+Catalog.id(i))
 		if required:
 			check(int(data.get("crowdFormat",0))==2,"crowd schema "+Catalog.id(i))
 		for sample in range(97):
@@ -121,7 +124,7 @@ func run() -> void:
 					check(face_mat!=null and face_mat.albedo_texture!=null,"mascot expression texture "+kind)
 			check(actor.set_mascot("normal") and actor.head.visible,"human rig restored "+kind)
 		actor.free()
-	for spec in [[1,0,2],[2,1,2],[Catalog.PARKS.size()-4,1,0]]:
+	for spec in [[1,0,2],[2,1,2],[Catalog.index_for_id("custom-momonga-face"),1,0]]:
 		if not Catalog.available(spec[0]):
 			continue
 		var stadium := Stadium.new()
@@ -132,5 +135,7 @@ func run() -> void:
 		check(stadium.effective_weather==(0 if Catalog.indoor(spec[0]) else int(spec[2])),"indoor weather suppression")
 		check(is_instance_valid(stadium.weather_layer)==(stadium.effective_weather==2),"rain presentation")
 		stadium.free()
+	if required or Catalog.is_handcrafted(Catalog.index_for_id("standard_park")):
+		HandcraftedChecks.verify(root,check)
 	print("NIGHTBALL graphics parity: ","FAIL" if failed else "PASS")
 	quit(1 if failed else 0)

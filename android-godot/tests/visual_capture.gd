@@ -189,11 +189,15 @@ func run() -> void:
 		await capture("res://scenes/practice.tscn","stage1-mascot-%d.png" % appearance,true,false,1,"",0.0,false,false,"",1,1,0,appearance)
 	for no in range(6):
 		await capture("res://scenes/practice.tscn","stage1-yosi-%s.png" % Graphics.mascot_kind(5,no),true,false,1,"",0.0,false,false,"",1,1,0,5,no)
-	for i in range(Graphics.ParkCatalog.PARKS.size()-8,Graphics.ParkCatalog.PARKS.size()):
+	for i in Graphics.ParkCatalog.filtered(5):
 		await capture("res://scenes/match.tscn","stage1-park-%s.png" % Graphics.ParkCatalog.id(i),false,false,i,"",0.0,false,false,"",1,1)
 	for quality in range(3):
 		await capture("res://scenes/match.tscn","stage1-quality-%d-open.png" % quality,false,false,1,"",0.0,false,false,"",quality,1)
 		await capture("res://scenes/match.tscn","stage1-quality-%d-dome.png" % quality,false,false,2,"",0.0,false,false,"",quality,0)
+	var standard := Graphics.ParkCatalog.index_for_id("standard_park")
+	if Graphics.ParkCatalog.available(standard):
+		for quality in range(3):
+			await capture("res://scenes/match.tscn","standard-park-quality-%d.png" % quality,false,false,standard,"",0.0,false,false,"",quality,quality%2)
 	finish_capture()
 
 func capture_ui_milestone() -> void:
