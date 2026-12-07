@@ -597,7 +597,7 @@ func update_normal_pitch_hint() -> void:
 	var selected := selected_pitch()
 	var method := "離して投球" if bool(control_options.get("release_action",true)) else "狙って投げる"
 	var preview := selected_pitch_preview()
-	var movement := pitch_break_label(preview)
+	var movement := pitch_break_label(preview,selected)
 	pitch_hint.text = "%s / %s / %s" % [movement,method,aim_zone_text()]
 	pitch_hint.tooltip_text = "%s / %s / %s / 約%d km/h" % [str(PITCH_NAMES.get(selected,selected)),movement,method,roundi(float(preview.get("kmh",0.0)))]
 	var dimensions := pitch_grid.compact_dimensions()
@@ -615,7 +615,11 @@ func selected_pitch_preview() -> Dictionary:
 	var velocity := float(active_pitcher.get("velocity",148.0))
 	return BallSim.WebPitch.spec(id,velocity,float(active_pitcher.get("movement",82.0)),str(active_pitcher.get("hand","R"))=="L",detail,float(fast.get("speed",velocity)))
 
-static func pitch_break_label(preview: Dictionary) -> String:
+static func pitch_break_label(preview: Dictionary,kind_id: String = "") -> String:
+	# v323 renders the fastball as the central straight-pitch choice;
+	# its small baseline rise is not a breaking-ball level.
+	if kind_id.to_upper()=="FAST":
+		return "直球"
 	if preview.is_empty():
 		return "球種選択"
 	var bend := Vector2(float(preview["bx"]),float(preview["by"]))

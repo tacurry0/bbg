@@ -87,6 +87,8 @@ v0.26.0 (versionCode 104) 実機確認候補。3イニング（延長なしの�
 
 実機申し送り：先発・設定の理解、右左手での球種選択/照準/スイング、投球方向表示の理解、走者が塁をまたぐ時のスワイプ・複数選択、送球予約の振動、詳細を開閉した際のテンポ、3回/9回完走、セーブ・更新互換、実際に面白いかを比較する。署名互換未確認時に旧アプリを削除しない。
 
+第3ラウンド初回軽量CI（3464f4e、反映済み）：[Engine quick #155](https://github.com/tacurry0/bbg/actions/runs/47738624256) 失敗（Import and affected regression）、[UI quick #125](https://github.com/tacurry0/bbg/actions/runs/47738624209) 失敗（Targeted match panels）、[Roster inventory quick #83](https://github.com/tacurry0/bbg/actions/runs/47738624226) 失敗（Exercise imported match scene with isolated legacy save）。3件の共通一次原因は runner_map.gd の matching_drag の型推論エラー。InputEventScreenDrag / InputEventMouseMotion を明示分岐し bool 型で判定。依存する match.gd の読み込み失敗と Nil エラーが連鎖しているため、初回の完走は未合格。再実行で実際に各工程が最後まで実行されたか検証する。同時に Web の直球に変化量段階を付けない表示を修正しテストを追加。物理・保存・他モード・公開条件の変更なし。v0.28.0 / versionCode 106 の軽量CIのみ再検証。APK生成・正式公開は次の指示まで禁止。
+
 ### 停止・保護範囲
 - 6-05の試合接続・球場プレビュー・Web共有互換、6-06以降のエディット・編成・追加モードは凍結。通常対戦に必要な修正のみ行う。ユーザーが明示的に再開を指示するまで先へ進まない。
 - Web基準は v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f。公開Android基準 v0.24.1 / 22df56a、開発基準 8eee934。既存48球団ID・保存形式・実測/推定データの区分を維持。mainは変更しない。

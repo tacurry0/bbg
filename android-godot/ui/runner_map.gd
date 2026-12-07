@@ -126,7 +126,13 @@ func _gui_input(event: InputEvent) -> void:
 	if not interactive or markers.is_empty():
 		return
 	if normal_compact and pointer!=-1:
-		var matching_drag := (event is InputEventScreenDrag and event.index==pointer) or (event is InputEventMouseMotion and pointer==-2 and event.device!=InputEvent.DEVICE_ID_EMULATION)
+		# The base InputEvent has neither index nor position; refine each subtype
+		# explicitly so Godot can compile this shared UI script.
+		var matching_drag: bool = false
+		if event is InputEventScreenDrag:
+			matching_drag = event.index==pointer
+		elif event is InputEventMouseMotion:
+			matching_drag = pointer==-2 and event.device!=InputEvent.DEVICE_ID_EMULATION
 		if matching_drag:
 			drag_point = map_position(event.position)
 			drag_moved = drag_moved or drag_point.distance_to(origin)>=24.0

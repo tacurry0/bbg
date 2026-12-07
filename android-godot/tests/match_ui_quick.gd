@@ -112,6 +112,7 @@ func check_normal_hud() -> void:
 			var nominal: Dictionary = game.selected_pitch_preview()
 			check(float(nominal.get("kmh",0.0))>0.0 and game.speed_value.text.contains("km/h"),"nominal selected pitch speed is available")
 			check(game.pitch_break_label({"bx":0.55,"by":0.25})=="右下変化2" and game.pitch_break_label({"bx":-0.55,"by":0.25})=="左下変化2","mirrored v323 break direction and level")
+			check(game.pitch_break_label({"bx":0.0,"by":-0.13},"FAST")=="直球","fastball nominal rise does not count as breaking level")
 			check(game.field_press(21,aim_point,true),"direct zone touch starts aim")
 			check(game.pitch_touch_direct and game.aim.distance_to(Controls.AIM_CENTER)<0.0001,"direct zone touch ignores thumb offset")
 			var desired := Vector2(0.15,1.10)
