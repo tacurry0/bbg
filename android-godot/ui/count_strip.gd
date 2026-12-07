@@ -2,6 +2,7 @@ extends Control
 ## Native port of the original game-hud.js score cube geometry (156 x 120).
 const Style = preload("res://ui/broadcast_style.gd")
 var compact := false
+var user_side := 0
 var balls: int = 0
 var strikes: int = 0
 var outs: int = 0
@@ -51,9 +52,13 @@ func draw_compact() -> void:
 	draw_line(Vector2(150,9),Vector2(150,103),Color("#49637b"),1.0,true)
 	for k in range(2):
 		var y := 49.0+34.0*float(k)
-		draw_rect(Rect2(9,y-13,68,26),Color("#f1f7fc"))
-		word(marks[k],Vector2(43,y),18,colors[k])
-		word(str(scores[k]),Vector2(113,y),30,Style.YELLOW if scores[k]>scores[1-k] else Color.WHITE)
+		# Attack indicator and YOU marker are separate from the team color.
+		if k==half:
+			draw_rect(Rect2(3,y-14,4,28),Style.YELLOW)
+		draw_rect(Rect2(10,y-13,69,26),Color("#f1f7fc"))
+		word(marks[k],Vector2(44,y),18,colors[k])
+		word("自" if k==user_side else "相",Vector2(89,y),12,Style.LIGHT)
+		word(str(scores[k]),Vector2(122,y),30 if scores[k]<100 else 23,Style.YELLOW if scores[k]>scores[1-k] else Color.WHITE)
 	var bags: Array[Vector2] = [Vector2(282,23),Vector2(264,10),Vector2(246,23)]
 	for k in range(3):
 		var p := bags[k]
@@ -63,7 +68,7 @@ func draw_compact() -> void:
 	var spec: Array = [["B",balls,3,Color("#72ed8d")],["S",strikes,2,Color("#ffdf55")],["O",outs,3,Color("#ff6666")]]
 	for row in range(3):
 		var y := 45.0+25.0*float(row)
-		word(str(spec[row][0]),Vector2(173,y),18)
+		word(str(spec[row][0]),Vector2(171,y),19)
 		for k in range(int(spec[row][2])):
 			var center := Vector2(205+25.0*float(k),y)
 			draw_circle(center,8.0,spec[row][3] if k<int(spec[row][1]) else Color("#3e5266"),true,-1,true)

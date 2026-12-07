@@ -25,6 +25,10 @@ var setup_status: Label
 var setup_details: PanelContainer
 var setup_details_button: Button
 var setup_save_caption: Label
+var setup_match_summary: Label
+var setup_control_summary: Label
+var setup_resume_button: Button
+var setup_start_button: Button
 var team_buttons: Array[Button] = []
 var park_summary: Button
 var control_status: Label
@@ -505,9 +509,10 @@ func build_setup() -> void:
 	body.add_theme_constant_override("separation",12)
 	var matchup_title := MenuUI.line("対戦チーム",28)
 	body.add_child(matchup_title)
-	var hint := MenuUI.line("チームをタップして変更できます",20)
-	hint.add_theme_color_override("font_color",Color("#42637d"))
-	body.add_child(hint)
+	setup_match_summary = MenuUI.line("チームをタップして変更できます",20)
+	setup_match_summary.name = "SetupMatchSummary"
+	setup_match_summary.add_theme_color_override("font_color",Color("#42637d"))
+	body.add_child(setup_match_summary)
 	# Canonical IDs; selection and lineup storage still use these controls.
 	away_club = club_selector("YOU",1)
 	home_club = club_selector("CPU",0)
@@ -522,11 +527,11 @@ func build_setup() -> void:
 	for side in range(2):
 		var b := MenuUI.button("",open_team_picker.bind(side),23,true)
 		b.name = "SetupTeam"+str(side)
-		b.custom_minimum_size.y = 206
+		b.custom_minimum_size.y = 196
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		team_buttons.append(b)
 		team_row.add_child(b)
-	var lineup_button := MenuUI.button("打順・先発投手を変更  ›",open_roster,22,true)
+	var lineup_button := MenuUI.button("スタメン・先発投手を確認  ›",open_roster,22,true)
 	lineup_button.name = "SetupLineup"
 	lineup_button.custom_minimum_size.y = 60
 	body.add_child(lineup_button)
@@ -559,8 +564,19 @@ func build_setup() -> void:
 	batting_side_option.add_item("先攻（ビジター）",0)
 	batting_side_option.add_item("後攻（ホーム）",1)
 	batting_side_option.select(existing.user_side if existing!=null else 0)
-	setup_field(basic,"自チームの攻撃順",batting_side_option)
+	var play_options := HBoxContainer.new()
+	play_options.add_theme_constant_override("separation",12)
+	basic.add_child(play_options)
+	setup_field(play_options,"自チームの攻撃順",batting_side_option)
 	batting_side_option.item_selected.connect(func(_index: int): refresh_team_cards())
+	gameplay_difficulty = OptionButton.new()
+	gameplay_difficulty.name = "Setup_gameplay_difficulty"
+	for id in range(3):
+		gameplay_difficulty.add_item(["カジュアル","スタンダード","プロ"][id],id)
+	gameplay_difficulty.select(existing.gameplay_tier() if existing!=null else 1)
+	setup_field(play_options,"打撃・投球の難しさ",gameplay_difficulty)
+	for choice in [length,difficulty,gameplay_difficulty]:
+		choice.item_selected.connect(func(_index: int): refresh_setup_overview())
 	park_summary = MenuUI.button("",open_park_picker,24,true)
 	park_summary.name = "SetupPark"
 	park_summary.custom_minimum_size.y = 86
@@ -570,6 +586,10 @@ func build_setup() -> void:
 	setup_save_caption = MenuUI.line("",20)
 	setup_save_caption.name = "SetupSaveCaption"
 	body.add_child(setup_save_caption)
+	setup_resume_button = MenuUI.button("中断した試合を再開",resume_match,22,true)
+	setup_resume_button.name = "SetupResume"
+	setup_resume_button.custom_minimum_size.y = 64
+	body.add_child(setup_resume_button)
 	setup_status = MenuUI.line("",20)
 	setup_status.add_theme_color_override("font_color",Color("#a23e32"))
 	body.add_child(setup_status)
@@ -591,12 +611,12 @@ func build_setup() -> void:
 	setup_field(details,"保存先（既存の試合を確認）",save_slot)
 	update_slot_labels()
 	save_slot.item_selected.connect(select_save_slot)
-	gameplay_difficulty = OptionButton.new()
-	gameplay_difficulty.name = "Setup_gameplay_difficulty"
-	for id in range(3):
-		gameplay_difficulty.add_item(["カジュアル","スタンダード","プロ"][id],id)
-	gameplay_difficulty.select(existing.gameplay_tier() if existing!=null else 1)
-	setup_field(details,"操作の難しさ（CPUの強さとは別）",gameplay_difficulty)
+	setup_control_summary = MenuUI.line("",20)
+	setup_control_summary.name = "SetupControlSummary"
+	details.add_child(setup_control_summary)
+	var input_settings := MenuUI.button("タッチ操作・投球方法・試合速度  ›",open_control_settings,22,true)
+	input_settings.custom_minimum_size.y = 64
+	details.add_child(input_settings)
 	tiebreak_option = CheckButton.new()
 	tiebreak_option.text = "延長タイブレーク（無死二塁）"
 	tiebreak_option.button_pressed = existing.tiebreak if existing!=null else false
@@ -621,13 +641,15 @@ func build_setup() -> void:
 	details.add_child(MenuUI.button("画質・打撃速度など  ›",open_graphics_settings,24,true))
 	setup_details_button.toggled.connect(set_setup_details)
 	set_setup_details(false)
+	setup_start_button = setup_page.add_footer("試合開始",new_match,true)
 	refresh_setup_save_caption()
-	setup_page.add_footer("試合開始",new_match,true)
+	refresh_setup_overview()
 
 func set_setup_details(expanded: bool) -> void:
 	setup_details.visible = expanded
 	setup_details_button.set_pressed_no_signal(expanded)
 	setup_details_button.text = "詳細設定を閉じる  −" if expanded else "詳細設定（操作・保存先・環境）  ＋"
+	refresh_setup_overview()
 
 func refresh_setup_save_caption() -> void:
 	if not is_instance_valid(setup_save_caption):
@@ -637,6 +659,21 @@ func refresh_setup_save_caption() -> void:
 	if existing!=null and not existing.finished:
 		setup_save_caption.text += "\n新しい試合で上書きする前に確認します。"
 	setup_save_caption.add_theme_color_override("font_color",Color("#9d4b21") if existing!=null and not existing.finished else Color("#42637d"))
+	if is_instance_valid(setup_resume_button):
+		setup_resume_button.visible = existing!=null
+		if existing!=null:
+			setup_resume_button.text = "前回の結果を見る  %d - %d" % [existing.scores[0],existing.scores[1]] if existing.finished else "中断した試合を再開  %d回  %d - %d" % [existing.inning,existing.scores[0],existing.scores[1]]
+	if is_instance_valid(setup_start_button):
+		setup_start_button.text = "新しい試合" if existing!=null and not existing.finished else "試合開始"
+
+func refresh_setup_overview() -> void:
+	if not is_instance_valid(setup_match_summary) or not is_instance_valid(gameplay_difficulty):
+		return
+	setup_match_summary.text = "%d回 / %s / CPU：%s" % [length.get_selected_id(),"先攻" if batting_side_option.get_selected_id()==0 else "後攻",difficulty.get_item_text(difficulty.selected)]
+	setup_match_summary.tooltip_text = "チームをタップして変更。CPUの強さと投打の難しさは別々に設定できます。"
+	if is_instance_valid(setup_control_summary):
+		var c := ControlSettings.read()
+		setup_control_summary.text = "投球：%s / 打撃時のCPU投球：%s\n打球後：%d倍 / 自動守備：%d倍" % ["タッチを離す" if bool(c["release_action"]) else "ボタン操作","自動" if bool(c["auto_pitch"]) else "手動開始",int(c["field_speed"]),int(c["defense_speed"])]
 
 func set_setup_graphics(value: int,key: String,choice: OptionButton) -> void:
 	var options := GraphicsSettings.read()
@@ -650,6 +687,7 @@ func set_setup_graphics(value: int,key: String,choice: OptionButton) -> void:
 
 func set_innings(n: int) -> void:
 	length.select(clampi(n,1,9)-1)
+	refresh_setup_overview()
 
 func open_match_setup() -> void:
 	if not pages.has(setup_page):
@@ -672,6 +710,7 @@ func refresh_team_cards() -> void:
 		var first := (side==0)==user_bats_first
 		var role := "自チーム" if side==0 else "CPU"
 		MenuUI.team_card(button,club,role+("・先攻" if first else "・後攻"),false,true)
+	refresh_setup_overview()
 
 func open_team_picker(side: int) -> void:
 	var page := make_page("球団選択  /  "+("YOU" if side==0 else "CPU"))

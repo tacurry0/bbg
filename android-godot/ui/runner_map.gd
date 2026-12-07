@@ -6,6 +6,7 @@ var slots: Array[int] = []
 var selected_slots: Array[int] = []
 var gesture_slot := -1
 var interactive := false
+var normal_compact := false
 var batter_visible := false
 var pointer := -1
 var origin := Vector2.ZERO
@@ -35,6 +36,19 @@ func update_positions(values: Array[float], ids: Array[int]) -> void:
 	slots.assign(ids)
 	batter_visible = 0 in slots
 	markers.assign(values)
+	if normal_compact:
+		# Stable origin slot IDs can disappear after a retirement or score.
+		# Never let a gesture or group command retain a removed runner.
+		var changed := false
+		for slot in selected_slots.duplicate():
+			if not slot in slots:
+				selected_slots.erase(slot)
+				changed = true
+		if gesture_slot>=0 and not gesture_slot in slots:
+			gesture_slot = -1
+			pointer = -1
+		if changed:
+			selection_changed.emit()
 	queue_redraw()
 
 func _draw() -> void:
@@ -49,6 +63,11 @@ func _draw() -> void:
 	for i in range(4):
 		var at := offset+BASES[i]*factor
 		draw_rect(Rect2(at-Vector2.ONE*5,Vector2.ONE*10),Color.WHITE)
+		if normal_compact:
+			var font := get_theme_default_font()
+			var word: String = ["本","一","二","三"][i]
+			var label_at := at+Vector2(-7,18 if i!=0 else -10)
+			draw_string(font,label_at,word,HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("#d6e8db"))
 	for i in range(markers.size()):
 		var at := offset+point(markers[i])*factor
 		if i<slots.size() and slots[i] in selected_slots:

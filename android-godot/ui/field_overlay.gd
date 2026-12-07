@@ -29,6 +29,7 @@ var manual_pitch_feedback := false
 var pitch_target_locked := false
 var pitch_released := false
 var live_ball_hint := false
+var live_throw_hint := false
 var live_ball_world := Vector3.ZERO
 var contact_flash := false
 var contact_origin := Vector3.ZERO
@@ -85,7 +86,7 @@ func _draw() -> void:
 	if replaying:
 		draw_rect(Rect2(Vector2(20, size.y * 0.31), Vector2(8, 90)), Color("#c8ee85"))
 		return
-	if is_instance_valid(camera) and (live_ball_hint or contact_flash):
+	if is_instance_valid(camera) and (live_ball_hint or live_throw_hint or contact_flash):
 		draw_live_contact()
 	if not enabled or not is_instance_valid(camera) or camera.is_position_behind(Vector3(0, 0.94, 0)):
 		return
@@ -235,13 +236,15 @@ func draw_manual_pitch_target(zone: Rect2,px: float) -> void:
 # physical radius change. The hint disappears after pickup/review/replay.
 func draw_live_contact() -> void:
 	var px := reference_pixel()
-	if live_ball_hint and not camera.is_position_behind(live_ball_world):
+	if (live_ball_hint or live_throw_hint) and not camera.is_position_behind(live_ball_world):
 		var center := project(live_ball_world)
 		var true_radius := absf(project(live_ball_world+camera.global_transform.basis.x*PlateView.BALL_RADIUS).x-center.x)
-		var min_radius := 3.2*px
+		var min_radius := (3.6 if live_throw_hint else 3.2)*px
 		if true_radius<min_radius and Rect2(Vector2.ZERO,size).grow(-min_radius*2.0).has_point(center):
 			draw_circle(center,min_radius+1.2*px,Color("#102033e8"),true,-1,true)
 			draw_circle(center,min_radius,Color("#fffbed"),true,-1,true)
+			if live_throw_hint:
+				draw_arc(center,min_radius+2.0*px,0.0,TAU,24,Color("#a9eaff"),1.0*px,true)
 	if contact_flash and not camera.is_position_behind(contact_origin):
 		var center := project(contact_origin)
 		var u := clampf(contact_age/0.18,0.0,1.0)

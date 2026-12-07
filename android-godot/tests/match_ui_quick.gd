@@ -47,6 +47,7 @@ func run() -> void:
 		state.finished = false
 	panel.free()
 	await check_normal_hud()
+	await check_normal_tempo()
 	print("NIGHTBALL match UI: ","FAIL" if failed else "PASS")
 	quit(1 if failed else 0)
 
@@ -80,7 +81,12 @@ func check_normal_hud() -> void:
 			game.refresh()
 			await settle()
 			check(not game.pitch_grid.visible and not game.atbat_chart.visible and game.batter_card.visible,"batting keeps central view clear")
-			check(game.hud_role.text=="攻撃","attack header")
+			check(game.hud_role.text=="攻撃" and game.count_strip.user_side==0 and game.run_mode_button.visible,"attack header and reachable running mode")
+			var bat_target := Vector2(-0.08,1.03)
+			var bat_point: Vector2 = game.camera.unproject_position(PlateView.point(bat_target))
+			check(game.field_press(31,bat_point,true),"batting touch uses same direct zone")
+			check(game.pitch_touch_direct and game.aim.distance_to(bat_target)<0.0001 and game.overlay.aim.distance_to(bat_target)<0.0001,"batting direct aim and immediate display")
+			check(game.field_release(31,bat_point,true,true) and not game.pending,"cancelled batting aim does not trigger pitch")
 			game.state.half = 1
 			game.reset_field()
 			game.sim.phase = "idle"
@@ -128,8 +134,41 @@ func check_normal_hud() -> void:
 			game.refresh()
 			await settle()
 			check(not game.pitch_grid.visible and not game.pitcher_card.visible and not game.batter_card.visible and not game.swing_button.visible,"live ball leaves field visible")
+			check(game.normal_live_hint.visible,"manual fielding command guidance")
+			for base_button in game.defense_base_buttons:
+				check(base_button.visible and view.encloses(base_button.get_global_rect()),"four reachable throw destinations")
+			game.select_throw_base(0)
+			check(game.defense_base_buttons[0].text.contains("予約"),"throw reservation is immediately visible")
+			game.field.possession = true
+			game.field.throw_duration = 0.5
+			game.sim.phase = "hit"
+			game.update_overlay(true)
+			check(game.overlay.live_throw_hint and not game.overlay.live_ball_hint,"actual throw visibility marker, not contact forecast")
+			game.field.possession = false
+			game.field.throw_duration = 0.0
+			game.sim.phase = "idle"
 			game.active_play = false
 			game.refresh()
+		# The actual runner map must remove retired slots and stale pointers.
+		game.state.half = 0
+		game.reset_field()
+		game.active_play = true
+		game.field.manual_running = true
+		game.refresh()
+		var map_view := root.get_visible_rect().grow(2)
+		for command in [game.advance_button,game.hold_button,game.return_button,game.group_advance,game.group_return]:
+			check(map_view.encloses(command.get_global_rect()) and not command.get_global_rect().intersects(game.runner_map.get_global_rect()),"runner command reachable without overlapping map")
+		check(not game.group_advance.get_global_rect().intersects(game.advance_button.get_global_rect()) and not game.group_return.get_global_rect().intersects(game.advance_button.get_global_rect()),"group and batter command surfaces separated")
+		game.runner_map.update_positions([1.1,2.2],[0,1])
+		game.runner_map.selected_slots.assign([0,1])
+		game.runner_map.gesture_slot = 1
+		game.runner_map.pointer = 45
+		game.runner_map.update_positions([1.2],[0])
+		check(game.runner_map.selected_slots==[0] and game.runner_map.pointer==-1,"retired runner cannot receive stale group or swipe command")
+		game.active_play = false
+		game.state.half = 1
+		game.reset_field()
+		game.refresh()
 		# One real manual delivery. Releasing once locks the chosen course;
 		# the windup cue must follow the existing motion clock exactly.
 		game.control_options["release_action"] = true
@@ -150,3 +189,59 @@ func check_normal_hud() -> void:
 		check(game.sim.phase=="pitch" and game.overlay.pitch_released and not game.overlay.show_forecast,"released ball has no duplicate target forecast")
 		game.free()
 		await settle()
+
+# Pacing and queued auto-defense stop use the real scene and input guards.
+func check_normal_tempo() -> void:
+	Save.active_slot = 0
+	var game = load("res://scenes/match.tscn").instantiate()
+	game.control_options["auto_pitch"] = true
+	game.control_options["vibration"] = false
+	game.graphics_options["quality"] = 0
+	root.add_child(game)
+	game.set_physics_process(false)
+	game.stop_cinematic()
+	game.highlight.dismiss()
+	game.state = State.new(3,3)
+	game.user_side = 0
+	game.state.half = 1
+	game.reset_field()
+	game.sim.phase = "idle"
+	game.refresh()
+	await settle()
+	game.set_auto_defense(true)
+	game.pending = true
+	game.pitch_pending = true
+	game.on_auto_defense_toggled(false)
+	check(game.auto_defense and game.normal_auto_stop_requested,"auto defense stop is queued, not applied during flight")
+	game.on_auto_defense_toggled(false)
+	check(game.auto_defense and not game.normal_auto_stop_requested,"queued stop can be cancelled")
+	game.on_auto_defense_toggled(false)
+	game.pending = false
+	game.pitch_pending = false
+	game.result_wait_left = 0.0
+	game.tick_auto_start(0.0)
+	check(not game.auto_defense and not game.pending and not game.normal_auto_stop_requested,"auto defense stops at next idle boundary")
+	game.loose_recovery_event = "STRIKE"
+	game.loose_recovery_manual = true
+	game.refresh()
+	check(game.pitch_button.visible and not game.pitch_button.disabled and game.pitch_button.text=="一塁送球","uncaught third strike still offers first-base throw after HUD refresh")
+	game.pitch_button.pressed.emit()
+	check(game.loose_throw_pressed,"loose-ball action reaches original callback")
+	game.loose_recovery_event = ""
+	game.state.half = 0
+	game.reset_field()
+	game.refresh()
+	game.idle_clock = 0.0
+	var snapshot: Dictionary = game.state.snapshot()
+	game.tick_auto_start(1.19)
+	check(not game.pending and game.state.snapshot()==snapshot,"shorter auto interval retains committed state until ready")
+	game.tick_auto_start(0.02)
+	check(game.pending and game.pitch_pending and game.state.snapshot()==snapshot,"automatic pitch begins once at new ready delay")
+	game.control_options["release_action"] = true
+	game.release_pitch()
+	game.sim.step(game.sim.pitch_duration*0.98)
+	var point: Vector2 = game.camera.unproject_position(PlateView.point(Controls.AIM_CENTER))
+	check(game.field_press(91,point,true) and game.pitch_touch_direct,"live batting uses the projected direct zone")
+	check(game.field_release(91,point,true) and game.did_swing and not game.field_release(91,point,true),"live batting release swings once; stale release ignored")
+	game.free()
+	await settle()

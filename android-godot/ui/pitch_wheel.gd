@@ -44,7 +44,7 @@ func compact_dimensions() -> Vector2:
 	for key in keys:
 		if key.visible:
 			count += 1
-	return Vector2(414.0,60.0*maxi(1,ceili(float(count)/3.0))-4.0)
+	return Vector2(450.0,66.0*maxi(1,ceili(float(count)/3.0))-4.0)
 
 func set_repertoire(repertoire: Array[String],throws_left: bool = false) -> void:
 	available = repertoire.duplicate()
@@ -81,10 +81,11 @@ func update_state(index: int, can_choose: bool, show_selection: bool = true) -> 
 		if not keys[i].visible:
 			continue
 		if compact:
-			keys[i].position = Vector2(float(visible_index%3)*140.0,float(floori(float(visible_index)/3.0))*60.0)
-			keys[i].size = Vector2(134,56)
-			var px := clampi(floori(118.0/maxf(1.0,float(keys[i].text.length()))),15,22)
+			keys[i].position = Vector2(float(visible_index%3)*152.0,float(floori(float(visible_index)/3.0))*66.0)
+			keys[i].size = Vector2(146,62)
+			var px := clampi(floori(134.0/maxf(1.0,float(keys[i].text.length()))),17,23)
 			keys[i].add_theme_font_size_override("font_size",px)
+			keys[i].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			keys[i].text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			keys[i].tooltip_text = keys[i].text
 		elif expanded:

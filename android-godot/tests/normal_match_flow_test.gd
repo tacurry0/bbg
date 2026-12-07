@@ -156,12 +156,12 @@ func run() -> void:
 		var before := game.state.pitches
 		check(game.idle_for_action(),"next pitch becomes ready")
 		if attack:
-			check(game.pitch_button.visible and not game.pitch_button.disabled,"batting next pitch control")
+			check(game.pitch_button.visible and not game.pitch_button.disabled and game.run_mode_button.visible,"batting next pitch and run-mode controls reachable")
 			game.pitch_button.pressed.emit()
 			attack_pitches += 1
 		else:
 			game.set_player_aim(Controls.AIM_CENTER)
-			check(game.swing_button.visible and not game.swing_button.disabled,"manual pitching control")
+			check(game.swing_button.visible and not game.swing_button.disabled and game.pitch_grid.visible,"manual pitching and repertoire reachable")
 			game.swing_button.pressed.emit()
 			defense_pitches += 1
 		check(game.pending and game.pitch_pending,"exactly one delivery starts")

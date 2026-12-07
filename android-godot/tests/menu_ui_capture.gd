@@ -146,6 +146,10 @@ func capture_normal_match() -> void:
 	game.attempt_swing(game.sim.pitch_target,false)
 	if game.active_play:
 		await capture("normal-match-contact")
+		# Capture the real live ball while its command surface is shown.
+		game.field.manual_running = true
+		game.refresh_tactics()
+		await capture("normal-match-running-controls")
 	else:
 		errors += 1
 	game.free()
