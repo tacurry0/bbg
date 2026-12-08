@@ -105,11 +105,14 @@ func run() -> void:
 		menu.choose_setup_segment(menu.batting_side_option,old_side)
 		menu.setup_pitcher_button.pressed.emit()
 		await settle()
-		check(menu.pages.back()==menu.setup_pitcher_page and menu.setup_pitcher_list.get_node("SelectedStarter")!=null,"dedicated starter selection")
+		check(menu.pages.back()==menu.setup_pitcher_page and menu.setup_pitcher_page.shell.get_node("SelectedStarter")!=null,"dedicated starter selection")
 		check_footer(menu.setup_pitcher_page,context+" starter")
 		var original_staff: Array = menu.draft_pitching[0].duplicate()
 		var current_starter := menu.setup_pitcher_list.get_node("Starter"+str(original_staff[0])) as Button
-		check(current_starter.get_meta("starter_selected")==true and current_starter.find_child("Starter_speed",true,false)!=null and current_starter.find_child("Starter_grade",true,false)!=null,"Web starter row includes number/name/speed/control/selection")
+		check(current_starter.get_meta("starter_selected")==true and current_starter.find_child("Starter_speed",true,false)!=null and current_starter.find_child("Starter_grade",true,false)!=null,"Web starter row includes number/name/speed/overall/selection")
+		for stat in ["control","stamina","movement"]:
+			check(current_starter.find_child("Metric_"+stat,true,false)!=null,"Web starter row includes "+stat)
+		check(current_starter.find_child("ConditionFace",true,false)!=null and menu.starter_fixed.find_child("Metric_velocity",true,false)!=null,"Web condition and fixed starter rating panel")
 		var alternate: int = int(original_staff[1])
 		menu.setup_pitcher_list.get_node("Starter"+str(alternate)).pressed.emit()
 		check(menu.draft_pitching[0][0]==alternate and menu.configured_match().pitching_order[menu.batting_side_option.get_selected_id()][0]==alternate,"starter selection changes actual configured game")
@@ -380,6 +383,15 @@ func run() -> void:
 		menu.roster_swap(1,false)
 		menu.roster_swap(0,false)
 		check(menu.draft_batting[menu.roster_side]==order,"swap restores")
+		check(menu.roster_content.find_child("WebLineupBoard",true,false)!=null and menu.roster_fixed.find_child("Metric_contact",true,false)!=null,"Web two-column lineup and fixed ability preview")
+		var available: Array[int] = menu.reserve_ids(menu.draft_clubs[menu.roster_side],false)
+		if not available.is_empty():
+			var replacement := available[0]
+			menu.roster_player_tap(int(order[0]))
+			menu.roster_player_tap(replacement)
+			check(menu.draft_batting[menu.roster_side][0]==replacement and not int(order[0]) in menu.draft_batting[menu.roster_side],"Web starter/bench two-tap replacement")
+			menu.roster_player_drop(replacement,int(order[0]))
+			check(menu.draft_batting[menu.roster_side]==order,"Web drag swap model restores actual order")
 		var club: int = menu.draft_clubs[menu.roster_side]
 		menu.select_roster_tab(1)
 		var rows := menu.defense_rows(club)

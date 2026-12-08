@@ -8,6 +8,13 @@ var hero_art: TextureRect
 const MenuUI = preload("res://ui/menu_ui.gd")
 const MenuPage = preload("res://ui/menu_page.gd")
 const TouchScroll = preload("res://ui/menu_touch_scroll.gd")
+const RosterUI = preload("res://ui/menu_roster_widgets.gd")
+const RosterGrip = preload("res://ui/menu_roster_drag.gd")
+var starter_fixed: PanelContainer
+var roster_fixed: PanelContainer
+var roster_focus_id := -1
+var roster_pending_id := -1
+var roster_lists: Array[ScrollContainer] = []
 const ParkPreview = preload("res://ui/menu_park_preview.gd")
 const LoadingUI = preload("res://ui/menu_loading.gd")
 const ControlPreview = preload("res://ui/menu_control_preview.gd")
@@ -493,8 +500,11 @@ func close_page() -> void:
 		if page==setup_pitcher_page:
 			setup_pitcher_page = null
 			setup_pitcher_list = null
+			starter_fixed = null
 		if page==roster_dialog:
 			roster_dialog = null
+			roster_fixed = null
+			roster_lists.clear()
 		if page==control_dialog:
 			control_dialog = null
 			control_preview = null
@@ -867,21 +877,32 @@ func open_setup_pitchers() -> void:
 	setup_pitcher_page.name = "MatchPreflightPitchers"
 	setup_pitcher_page.use_match_preflight("先発投手",true)
 	setup_pitcher_list = setup_pitcher_page.body
+	starter_fixed = RosterUI.fixed_panel(setup_pitcher_page.shell,Color("#16577f"),Color("#9bcee7"))
+	starter_fixed.name = "SelectedStarter"
 	render_setup_pitchers()
 	push_page(setup_pitcher_page)
 
+
 func render_setup_pitchers() -> void:
-	for child in setup_pitcher_list.get_children():
-		setup_pitcher_list.remove_child(child)
-		child.queue_free()
+	RosterUI.clear(setup_pitcher_list)
+	RosterUI.clear(starter_fixed)
 	var club := draft_clubs[0]
 	var staff: Array = draft_pitching[0]
 	var players := Rosters.players(club,true)
-	setup_pitcher_list.add_child(MenuUI.line(str(Clubs.display_row(club)[0]),27))
 	var active: Dictionary = players[int(staff[0])]
-	var selected := MenuUI.line("選択中の先発投手\n"+str(active["name"])+"  #"+str(active["no"])+"\n"+Rosters.summary(active,true),23)
-	selected.name = "SelectedStarter"
-	setup_pitcher_list.add_child(selected)
+	var summary := VBoxContainer.new()
+	summary.add_theme_constant_override("separation",8)
+	starter_fixed.add_child(summary)
+	summary.add_child(RosterUI.caption("選択中の先発投手",20,Color("#d1eafa"),true))
+	var identity := HBoxContainer.new()
+	summary.add_child(identity)
+	identity.add_child(RosterUI.face(active))
+	var selected_name := RosterUI.caption(str(active["name"]),35,Color.WHITE,true)
+	selected_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	identity.add_child(selected_name)
+	identity.add_child(RosterUI.caption("#"+str(active["no"]),25,Color("#d3e9f8"),true))
+	summary.add_child(RosterUI.metrics(active,true,true))
+	setup_pitcher_list.add_child(RosterUI.club_header(str(Clubs.display_row(club)[0]),setup_club_logo(club)))
 	for role in ["SP","RP","CP"]:
 		var indices: Array[int] = []
 		for i in range(players.size()):
@@ -890,45 +911,17 @@ func render_setup_pitchers() -> void:
 				indices.append(i)
 		if indices.is_empty():
 			continue
-		setup_pitcher_list.add_child(MenuUI.line({"SP":"先発","RP":"中継ぎ","CP":"抑え"}[role],21))
+		setup_pitcher_list.add_child(RosterUI.caption("%s  %d人" % [{"SP":"先発","RP":"中継ぎ","CP":"抑え"}[role],indices.size()],23,Color("#607f96"),true))
 		for i in indices:
 			var profile: Dictionary = players[i]
 			var row := MenuUI.button("",choose_setup_pitcher.bind(i),21,true)
 			row.name = "Starter"+str(i)
-			row.custom_minimum_size.y = 100
+			row.custom_minimum_size.y = 154
 			row.tooltip_text = str(profile["name"])+" / "+Rosters.summary(profile,true)
 			row.set_meta("starter_selected",i==int(staff[0]))
 			style_setup_link(row,i==int(staff[0]))
 			setup_pitcher_list.add_child(row)
-			var cells := HBoxContainer.new()
-			cells.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			cells.alignment = BoxContainer.ALIGNMENT_CENTER
-			cells.add_theme_constant_override("separation",8)
-			row.add_child(cells)
-			cells.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			cells.offset_left = 10
-			cells.offset_right = -10
-			for key in ["no","name","speed","grade","check"]:
-				var value := ""
-				var px := 22
-				var width := 0.0
-				match key:
-					"no": value = str(profile["no"]); width = 46.0
-					"name": value = str(profile["name"]); px = 24
-					"speed": value = "%d km/h" % roundi(float(profile.get("velocity",0.0))); width = 122.0; px = 21
-					"grade": value = Rosters.grade(int(profile.get("control",65))); width = 44.0; px = 28
-					"check": value = "✓" if i==int(staff[0]) else " "; width = 30.0
-				var cell := MenuUI.line(value,px)
-				cell.name = "Starter_"+key
-				cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				cell.autowrap_mode = TextServer.AUTOWRAP_OFF
-				cell.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-				cell.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-				cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if key=="name" else HORIZONTAL_ALIGNMENT_CENTER
-				cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL if key=="name" else Control.SIZE_SHRINK_CENTER
-				cell.custom_minimum_size.x = width
-				cell.add_theme_color_override("font_color",Color("#15334d") if key=="name" else Color("#286897"))
-				cells.add_child(cell)
+			RosterUI.pitcher_row(row,profile,i==int(staff[0]))
 
 func choose_setup_pitcher(index: int) -> void:
 	var club := draft_clubs[0]
@@ -2360,6 +2353,7 @@ func sync_roster_draft() -> void:
 			draft_batting[side] = LineupStore.get_order(selected[side],false)
 			draft_pitching[side] = LineupStore.get_order(selected[side],true)
 
+
 func open_roster(pitchers_first: bool=false) -> void:
 	if is_instance_valid(roster_dialog):
 		return
@@ -2368,54 +2362,207 @@ func open_roster(pitchers_first: bool=false) -> void:
 	roster_dialog = make_page("オーダー編成")
 	roster_dialog.use_match_preflight("オーダー編成",true)
 	roster_swap_slot = -1
+	roster_pending_id = -1
+	roster_focus_id = int(draft_batting[roster_side][0])
 	roster_tab = 0
+	roster_fixed = RosterUI.fixed_panel(roster_dialog.shell,Color("#c9f1fb"),Color("#56bcd6"))
+	roster_fixed.name = "LineupLivePreview"
 	var body: VBoxContainer = roster_dialog.body
-	var selector := OptionButton.new()
-	selector.fit_to_longest_item = false
-	selector.add_item("自チーム / "+str(Clubs.display_row(draft_clubs[0])[0]))
-	selector.add_item("相手チーム / "+str(Clubs.display_row(draft_clubs[1])[0]))
-	selector.select(roster_side)
-	selector.custom_minimum_size.y = 72
-	body.add_child(selector)
-	body.add_child(MenuUI.line("打順ボタンを2つタップすると交換。投手は先発と優先救援を選択。新規対戦では全登録投手が継投候補。",21))
-	roster_status = MenuUI.line("変更はその都度保存されます。",20)
-	body.add_child(roster_status)
-	var tabs := HBoxContainer.new()
-	body.add_child(tabs)
-	for i in range(3):
-		var tab := MenuUI.button(["打順・投手","守備配置","控え選手"][i],select_roster_tab.bind(i),22,true)
-		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tabs.add_child(tab)
+	roster_status = RosterUI.caption("選手を2人タップ、またはつまみをドラッグして交換",20,Color("#185c87"))
+	roster_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	roster_content = VBoxContainer.new()
 	roster_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	roster_content.add_theme_constant_override("separation",10)
 	body.add_child(roster_content)
-	selector.item_selected.connect(func(i: int): roster_side=i; roster_swap_slot=-1; render_roster())
 	render_roster()
 	push_page(roster_dialog)
+
 
 func render_roster() -> void:
 	if not is_instance_valid(roster_dialog) or not is_instance_valid(roster_content):
 		return
-	for child in roster_content.get_children():
-		roster_content.remove_child(child)
-		child.queue_free()
+	var old_offsets: Array[int] = []
+	for list in roster_lists:
+		if is_instance_valid(list):
+			old_offsets.append(list.scroll_vertical)
+	roster_lists.clear()
+	if roster_status.get_parent()==roster_content:
+		roster_content.remove_child(roster_status)
+	RosterUI.clear(roster_content)
 	roster_slot_buttons.clear()
 	var club := draft_clubs[roster_side]
-	if roster_tab==1:
-		render_defense(club)
-		return
-	if roster_tab==2:
-		render_reserves(club)
+	update_roster_preview()
+	var team_row := HBoxContainer.new()
+	roster_content.add_child(team_row)
+	var team_header := RosterUI.club_header(str(Clubs.display_row(club)[0]),setup_club_logo(club))
+	team_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	team_row.add_child(team_header)
+	var team_switch := MenuUI.button("相手チーム" if roster_side==0 else "自チーム",switch_roster_side,19,true)
+	team_switch.custom_minimum_size.x = 126
+	team_row.add_child(team_switch)
+	roster_content.add_child(roster_status)
+	if roster_tab==1 or roster_tab==2:
+		roster_content.add_child(MenuUI.button("オーダー編成に戻る",select_roster_tab.bind(0),22,true))
+		if roster_tab==1:
+			render_defense(club)
+		else:
+			render_reserves(club)
 		return
 	if roster_pitchers_first:
 		add_roster_section(club,true)
-	add_roster_section(club,false)
+	var board := HBoxContainer.new()
+	board.name = "WebLineupBoard"
+	board.add_theme_constant_override("separation",7)
+	roster_content.add_child(board)
+	var starters: Array = draft_batting[roster_side]
+	var bench: Array[int] = reserve_ids(club,false)
+	for side in range(2):
+		var column := PanelContainer.new()
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.size_flags_stretch_ratio = 1.23 if side==0 else 1.0
+		column.add_theme_stylebox_override("panel",VisualTheme.style(Color("#edfbff"),Color("#24b4d0"),22,5))
+		board.add_child(column)
+		var stack := VBoxContainer.new()
+		stack.add_theme_constant_override("separation",7)
+		column.add_child(stack)
+		var header := PanelContainer.new()
+		header.add_theme_stylebox_override("panel",Broadcast.gloss("blue",Vector2(300,56)))
+		stack.add_child(header)
+		var heading := RosterUI.caption("スタメン" if side==0 else "控え  %d人" % bench.size(),23,Color.WHITE,true)
+		heading.custom_minimum_size.y = 56
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		header.add_child(heading)
+		var list := TouchScroll.new() as ScrollContainer
+		list.name = "StarterList" if side==0 else "BenchList"
+		list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		list.custom_minimum_size.y = clampf(get_viewport_rect().size.y*0.47,390,800)
+		stack.add_child(list)
+		roster_lists.append(list)
+		var rows := VBoxContainer.new()
+		rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rows.add_theme_constant_override("separation",5)
+		list.add_child(rows)
+		var ids: Array = starters if side==0 else bench
+		for index in range(ids.size()):
+			var id := int(ids[index])
+			var profile := Rosters.player(club,id)
+			var position := Rosters.assigned_position(club,starters,id) if side==0 else str(profile.get("pos","DH"))
+			var item := HBoxContainer.new()
+			item.add_theme_constant_override("separation",3)
+			rows.add_child(item)
+			var grip := RosterGrip.new()
+			grip.text = ("%d ⠿" % (index+1)) if side==0 else "⠿"
+			grip.custom_minimum_size = Vector2(56 if side==0 else 40,82)
+			grip.setup(id,roster_player_drop,roster_can_drop,true,str(profile["name"]))
+			grip.pressed.connect(roster_player_tap.bind(id))
+			item.add_child(grip)
+			var card := RosterGrip.new()
+			card.name = "LineupPlayer"+str(id)
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			card.custom_minimum_size.y = 82
+			card.setup(id,roster_player_drop,roster_can_drop,false,str(profile["name"]))
+			card.pressed.connect(roster_player_tap.bind(id))
+			card.set_meta("lineup_id",id)
+			card.set_meta("lineup_starter",side==0)
+			item.add_child(card)
+			RosterUI.lineup_card(card,profile,position,id==roster_pending_id)
+			if side==0:
+				roster_slot_buttons.append(card)
+				var pos := RosterUI.position_badge(position)
+				pos.custom_minimum_size.x = 48
+				item.add_child(pos)
+		if side<old_offsets.size():
+			list.set_deferred("scroll_vertical",old_offsets[side])
 	if not roster_pitchers_first:
 		add_roster_section(club,true)
-	var note := label("※は推定能力・暫定査定を含む選手。詳細に球種・球速の根拠を表示。\n現時点の一軍登録ではありません。",19)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	roster_content.add_child(note)
+	var actions := HBoxContainer.new()
+	roster_content.add_child(actions)
+	for idx in range(2):
+		var label_text := ["守備配置を確認","控え一覧を確認"][idx]
+		var button := MenuUI.button(label_text,select_roster_tab.bind(idx+1),20,true)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		actions.add_child(button)
+
+func switch_roster_side() -> void:
+	roster_side = 1-roster_side
+	roster_pending_id = -1
+	roster_swap_slot = -1
+	roster_focus_id = int(draft_batting[roster_side][0])
+	render_roster()
+
+func update_roster_preview() -> void:
+	if not is_instance_valid(roster_fixed):
+		return
+	RosterUI.clear(roster_fixed)
+	var club := draft_clubs[roster_side]
+	if roster_focus_id<0 or roster_focus_id>=Rosters.players(club).size():
+		roster_focus_id = int(draft_batting[roster_side][0])
+	var profile := Rosters.player(club,roster_focus_id)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation",6)
+	roster_fixed.add_child(stack)
+	var identity := HBoxContainer.new()
+	stack.add_child(identity)
+	var logo := RosterUI.logo(setup_club_logo(club),44)
+	identity.add_child(logo)
+	identity.add_child(RosterUI.face(profile))
+	var name_label := RosterUI.caption(str(profile["name"]),28,Color("#153f67"),true)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	identity.add_child(name_label)
+	var hand := "左打" if profile.get("hand")=="L" else ("両打" if profile.get("hand")=="S" else "右打")
+	identity.add_child(RosterUI.caption("%s #%s・%s" % [RosterUI.condition_text(profile),profile["no"],hand],18,Color("#385c77"),true))
+	var pos := HBoxContainer.new()
+	stack.add_child(pos)
+	pos.add_child(RosterUI.caption("守備位置",18,Color("#45677e"),true))
+	pos.add_child(RosterUI.position_badge(Rosters.assigned_position(club,draft_batting[roster_side],roster_focus_id) if roster_focus_id in draft_batting[roster_side] else "控"))
+	pos.add_child(RosterUI.caption("本職",18,Color("#45677e"),true))
+	pos.add_child(RosterUI.position_badge(str(profile.get("pos","DH"))))
+	stack.add_child(RosterUI.metrics(profile,false,true))
+
+func roster_can_drop(first: int,second: int) -> bool:
+	var order: Array = draft_batting[roster_side]
+	var count := Rosters.players(draft_clubs[roster_side]).size()
+	return first!=second and first>=0 and first<count and second>=0 and second<count and (first in order or second in order)
+
+func roster_player_tap(id: int) -> void:
+	roster_focus_id = id
+	if roster_pending_id<0:
+		roster_pending_id = id
+		roster_status.text = "交換する選手をタップ"
+	elif roster_pending_id==id:
+		roster_pending_id = -1
+		roster_status.text = "選手を2人タップ、またはつまみをドラッグして交換"
+	elif roster_can_drop(roster_pending_id,id):
+		roster_player_drop(roster_pending_id,id)
+		return
+	else:
+		roster_pending_id = id
+		roster_status.text = "スタメンの交換先をタップ"
+	render_roster()
+
+func roster_player_drop(first: int,second: int) -> void:
+	if not roster_can_drop(first,second):
+		return
+	var order: Array = draft_batting[roster_side]
+	var previous := order.duplicate()
+	var a := order.find(first)
+	var b := order.find(second)
+	if a>=0 and b>=0:
+		order[a] = second
+		order[b] = first
+	elif a>=0:
+		order[a] = second
+	else:
+		order[b] = first
+	if not LineupStore.save_order(draft_clubs[roster_side],order,draft_pitching[roster_side]):
+		order.assign(previous)
+		roster_status.text = "保存できませんでした。交換を取り消しました。"
+	else:
+		roster_status.text = "選手を交換しました"
+	roster_pending_id = -1
+	roster_swap_slot = -1
+	roster_focus_id = second
+	render_roster()
 
 func add_roster_section(club: int,pitching: bool) -> void:
 	var heading := label("投手  /  先発・優先救援3枠" if pitching else "打順  /  野手%d人から9人選択" % Rosters.players(club).size(),25)

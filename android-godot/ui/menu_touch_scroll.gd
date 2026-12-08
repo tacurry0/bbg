@@ -36,6 +36,16 @@ func _input(event: InputEvent) -> void:
 			return
 		if hovered is Slider or hovered is ScrollBar or hovered is LineEdit or hovered is TextEdit:
 			return
+		# Inner roster scroll owns its gesture; dedicated grips own drag/drop.
+		var ancestor := hovered
+		while ancestor!=null and ancestor!=self:
+			if bool(ancestor.get_meta("roster_drag_handle",false)) or ancestor is ScrollContainer:
+				return
+			ancestor = ancestor.get_parent() as Control
+		for item in find_children("*","Button",true,false):
+			var grip := item as Control
+			if bool(grip.get_meta("roster_drag_handle",false)) and grip.is_visible_in_tree() and grip.get_global_rect().has_point(event.position):
+				return
 		for item in find_children("*","Slider",true,false):
 			var slider := item as Control
 			if slider.is_visible_in_tree() and slider.get_global_rect().has_point(event.position):
