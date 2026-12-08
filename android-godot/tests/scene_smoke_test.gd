@@ -267,7 +267,7 @@ func run() -> void:
 			scene.reset_field()
 			scene.refresh()
 			check(scene.active_pitcher["name"] == "德保拉" and scene.pitcher.handedness == "L","real left-handed pitcher")
-			check(scene.batter_model.handedness == "L" and scene.batter_model.position.x < 0.0,"real left-handed batting box")
+			check(scene.batter_model.handedness == "L" and scene.batter_model.position.x > 0.0,"Web v323 left-handed batter occupies the positive-X box")
 			scene.pitcher.pose("windup",1.0)
 			var left_release: Vector3 = scene.pitcher.release_point()
 			scene.pitcher.pose("throw",0.0)

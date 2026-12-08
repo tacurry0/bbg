@@ -74,6 +74,22 @@ func check_normal_hud() -> void:
 		game.set_physics_process(false)
 		game.stop_cinematic()
 		game.highlight.dismiss()
+		# _ready() may restore a persisted review/timeout from the user's slot.
+		# This fixture tests a fresh normal HUD, so isolate it from that overlay.
+		game.clubhouse.hide()
+		game.detail_panel.hide()
+		game.paused_play = false
+		game.half_wait = false
+		game.normal_fast_forward = false
+		game.fast_forward_request = -1
+		game.active_play = false
+		game.pending = false
+		game.pitch_pending = false
+		game.save_failed = false
+		game.archive_save_failed = false
+		game.replay.active = false
+		game.loose_recovery_event.clear()
+		game.abs_call = ""
 		game.state = State.new(3,3)
 		game.user_side = 0
 		game.reset_field()
@@ -82,12 +98,9 @@ func check_normal_hud() -> void:
 		await settle()
 		check(game.normal_match_hud and not game.count_strip.compact and game.count_strip.web_normal and not game.pitcher_card.compact and game.pitcher_card.web_normal and game.batter_card.web_normal,"Web v323 score cube and broadcast player cards")
 		var top_actions: Array[String] = []
-		var top_action_details: Array[Dictionary] = []
 		for child in game.navigation.get_children():
 			if child is Button and child.visible:
 				top_actions.append(str(child.text))
-				top_action_details.append({"name":child.name,"text":child.text,"disabled":child.disabled})
-		print("NORMAL_TOPBAR_DIAGNOSTIC "+JSON.stringify(top_action_details))
 		check(top_actions.size()==4 and top_actions.has("中断") and top_actions.has("照準") and top_actions.has("交代") and top_actions.has("設定"),"normal topbar is reduced to four deliberate actions")
 		check(not game.replay_button.visible and not game.pause_button.visible and not game.hud_detail_button.visible and not game.hud_role.visible,"secondary controls no longer crowd the Web-style topbar")
 		var before_gameplay := {"pitches":game.state.pitches,"balls":game.state.balls,"strikes":game.state.strikes,"outs":game.state.outs,"half":game.state.half,"inning":game.state.inning,"scores":game.state.scores.duplicate(),"bases":game.state.bases.duplicate()}
@@ -95,7 +108,6 @@ func check_normal_hud() -> void:
 		await settle()
 		var settings_open: bool = game.paused_play and game.clubhouse.visible and game.clubhouse.mode=="SETTINGS"
 		var after_settings := {"pitches":game.state.pitches,"balls":game.state.balls,"strikes":game.state.strikes,"outs":game.state.outs,"half":game.state.half,"inning":game.state.inning,"scores":game.state.scores.duplicate(),"bases":game.state.bases.duplicate()}
-		print("NORMAL_SETTINGS_DIAGNOSTIC "+JSON.stringify({"paused":game.paused_play,"visible":game.clubhouse.visible,"mode":game.clubhouse.mode,"button_disabled":game.settings_button.disabled,"gameplay_before":before_gameplay,"gameplay_after":after_settings}))
 		check(settings_open and after_settings==before_gameplay,"topbar settings opens TIME OUT settings without consuming a pitch")
 		if settings_open:
 			game.clubhouse.close_button.pressed.emit()
