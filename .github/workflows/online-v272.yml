@@ -7,6 +7,7 @@ on:
       - 'source/NIGHTBALL-v56/dist/game.js'
       - 'source/NIGHTBALL-v56/tests/online-*-v272.*'
       - 'source/NIGHTBALL-v56/tests/online-play-v273.cjs'
+      - 'source/NIGHTBALL-v56/tests/online-draft-v324.cjs'
       - 'source/NIGHTBALL-v56/tests/community-v274.cjs'
       - 'source/NIGHTBALL-v56/tests/community-*-v275.*'
       - 'source/NIGHTBALL-v56/server/**'
@@ -32,11 +33,18 @@ jobs:
           node tests/online-stream-v272.cjs
           node tests/online-reconnect-v272.cjs
           node tests/online-play-v273.cjs
+          node tests/online-draft-v324.cjs
           node tests/online-relay-v272.mjs
           node tests/online-sync-v236.mjs
           node tests/online-running-v109.cjs
           node tests/multi-running-v271.cjs
           node tests/release-notes.cjs
+          node --check dist/app.js
+          node --check dist/game.js
+          node --check dist/stadium3d.js
+          node --check dist/renderer.js
+          node --check dist/music.js
+          node --check dist/venue-vision.js
       - name: Install real browser
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
