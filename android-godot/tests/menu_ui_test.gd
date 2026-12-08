@@ -66,9 +66,9 @@ func run() -> void:
 		menu.open_match_setup()
 		await settle()
 		check_footer(menu.setup_page,context+" setup")
-		check(not menu.setup_detail_page.visible and not menu.save_slot.is_visible_in_tree(),"advanced is a separate screen")
+		check(not menu.setup_detail_page.visible and not menu.cpu_detail_panel.visible and menu.setup_page.find_child("SetupSaveSlot",true,false)==null,"no native save selector or expanded default panel")
 		var main: VBoxContainer = menu.setup_page.body
-		var order_names := ["SetupMatchup","SetupConditions","SetupCPUSection","SetupVenue","SetupRoster","SetupSaveCaption"]
+		var order_names := ["SetupMatchup","SetupConditions","SetupCPUSection","SetupVenue","SetupRoster","SetupAdvancedShortcut"]
 		var last := -1
 		for section in order_names:
 			var node := main.get_node_or_null(section) as Control
@@ -90,7 +90,7 @@ func run() -> void:
 		side_keys[1].pressed.emit()
 		check(menu.batting_side_option.get_selected_id()==1 and side_keys[1].get_meta("selected")==true,"segmented side drives actual model")
 		check(menu.team_buttons[0].tooltip_text.contains("自チーム・後攻") and menu.team_buttons[1].tooltip_text.contains("相手チーム・先攻"),"matchup reflects user batting second")
-		check(menu.setup_match_summary.text.contains("後攻") and menu.setup_match_summary.text.contains("CPU：") and menu.setup_match_summary.text.contains("操作："),"actual setup model")
+		check(menu.setup_match_summary.text.contains("後攻") and menu.setup_match_summary.text.contains("CPU："),"actual setup model")
 		var starter_profile: Dictionary = menu.Rosters.player(menu.draft_clubs[0],int(menu.draft_pitching[0][0]),true)
 		check(menu.setup_pitcher_button.text.contains(str(starter_profile["name"])) and menu.setup_pitcher_button.text.contains("%d km/h" % roundi(float(starter_profile["velocity"]))),"starter identity and velocity on main screen")
 		check(menu.setup_order_preview.columns==3 and menu.setup_order_cells.size()==9,"original nine-player 3-column order")
@@ -120,12 +120,46 @@ func run() -> void:
 		var old_teams := [menu.away_club.selected,menu.home_club.selected]
 		menu.setup_details_button.pressed.emit()
 		await settle()
-		check(menu.pages.back()==menu.setup_detail_page and menu.save_slot.is_visible_in_tree() and not menu.setup_page.visible,"advanced screen owns navigation")
-		check(menu.setup_control_summary.text.contains("投球：") and menu.setup_control_summary.text.contains("打球後："),"current input and tempo options summarized")
-		check(menu.setup_save_caption.text.contains("セーブ%d" % (menu.MatchSave.exhibition_slot+1)),"save destination before start")
-		menu.close_page()
+		check(menu.pages.back()==menu.setup_page and menu.cpu_detail_panel.visible,"CPU adjustment expands in place")
+		var adjust := menu.cpu_detail_panel.find_child("CPUAdjust_bat",true,false) as HSlider
+		check(adjust!=null and adjust.min_value==-10 and adjust.max_value==10,"Web CPU slider range")
+		adjust.value = 4
+		var adjusted := menu.configured_match()
+		check(adjusted!=null and adjusted.cpu_adjustments["bat"]==4 and is_equal_approx(menu.Intelligence.web_cpu_skill(1,4),.71),"CPU adjustment reaches actual match formula")
+		var restored := State.new()
+		check(adjusted!=null and restored.restore(adjusted.snapshot()) and restored.cpu_adjustments==adjusted.cpu_adjustments,"CPU adjustment save round trip")
+		adjust.value = 0
+		# Actual emulated touch path: drag starting over a matchup card.
+		menu.setup_page.scroll.scroll_vertical = 0
 		await settle()
-		check(not menu.setup_detail_page.visible and menu.setup_page.visible and [menu.away_club.selected,menu.home_club.selected]==old_teams,"back preserves draft")
+		var start := menu.team_buttons[0].get_global_rect().get_center()
+		var move := InputEventMouseMotion.new()
+		move.device = InputEvent.DEVICE_ID_EMULATION
+		move.position = start
+		root.push_input(move,true)
+		var down := InputEventMouseButton.new()
+		down.device = InputEvent.DEVICE_ID_EMULATION
+		down.button_index = MOUSE_BUTTON_LEFT
+		down.pressed = true
+		down.position = start
+		root.push_input(down,true)
+		move = InputEventMouseMotion.new()
+		move.device = InputEvent.DEVICE_ID_EMULATION
+		move.position = start-Vector2(0,260)
+		move.relative = Vector2(0,-260)
+		move.button_mask = MOUSE_BUTTON_MASK_LEFT
+		root.push_input(move,true)
+		await settle()
+		check(menu.setup_page.scroll.scroll_vertical>0,"drag over a team card actually scrolls")
+		down.pressed = false
+		down.position = move.position
+		root.push_input(down,true)
+		await settle()
+		check(menu.pages.back()==menu.setup_page,"drag release never opens team picker")
+		menu.setup_details_button.pressed.emit()
+		menu.setup_page.scroll.scroll_vertical = 0
+		await settle()
+		check(not menu.cpu_detail_panel.visible and [menu.away_club.selected,menu.home_club.selected]==old_teams,"collapse preserves draft")
 		var lighting := menu.setup_page.find_child("Setup_lighting",true,false) as OptionButton
 		menu.set_setup_graphics(1,"lighting",lighting)
 		check(int(Graphics.read()["lighting"])==1 and lighting.selected==1,"inline lighting saved")
@@ -168,18 +202,13 @@ func run() -> void:
 				check(menu.team_buttons[0].find_child("ClubLogo",true,false)!=null and menu.setup_lineup_button.visible and menu.park_summary.visible and menu.setup_choice_buttons[menu.difficulty][0].visible and menu.setup_choice_buttons[menu.batting_side_option][0].visible,"same essential controls and source logo")
 				check(menu.draft_batting[0].size()==9 and menu.draft_pitching[0].size()==3,"source starting order and pitcher")
 				check(menu.setup_order_cells.size()==9 and menu.setup_order_preview.visible,"registered uses same nine-player preview")
-				menu.set_setup_details(true)
-				check(menu.save_slot.item_count==3 and menu.save_slot.is_visible_in_tree() and menu.umpire_option.visible and menu.tiebreak_option.visible,"registered same three save slots and advanced conditions")
 				var previous_slot: int = menu.setup_slot()
 				var legacy_slot: int = menu.MatchSave.exhibition_slot
 				for slot in [0,1,2]:
-					menu.save_slot.select(slot)
-					menu.save_slot.item_selected.emit(slot)
-					check(menu.setup_slot()==slot and menu.ImportedSave.selected_slot()==slot and menu.save_slot.get_selected_id()==slot and menu.setup_save_caption.text.contains("セーブ%d" % (slot+1)),"registered slot selection persists through disk and visible caption")
-					check(menu.MatchSave.exhibition_slot==legacy_slot,"registered slot selection never changes legacy active slot")
-				menu.save_slot.select(previous_slot)
-				menu.save_slot.item_selected.emit(previous_slot)
-				menu.set_setup_details(false)
+					menu.select_save_slot(slot)
+					check(menu.setup_slot()==slot and menu.ImportedSave.selected_slot()==slot,"internal registered slot storage isolation")
+					check(menu.MatchSave.exhibition_slot==legacy_slot,"registered slot never changes legacy slot")
+				menu.select_save_slot(previous_slot)
 				menu.open_roster()
 				await settle()
 				check_footer(menu.roster_dialog,context+" registered lineup")
@@ -310,31 +339,33 @@ func run() -> void:
 		await settle()
 		check_footer(menu.pages.back(),context+" parks")
 		menu.park_filter = 2
-		menu.park_query = "東京"
 		menu.render_park_grid()
-		check(Catalog.filtered(2,"東京")==[2] and menu.park_grid.get_child_count()==1,"region and search")
-		menu.open_park_detail(2)
+		var dome_card: Button = null
+		for card in menu.park_grid.get_children():
+			if int(card.get_meta("park_index",-1))==2:
+				dome_card = card as Button
+		check(dome_card!=null,"Japan tab exposes Tokyo Dome")
+		if dome_card!=null:
+			dome_card.pressed.emit()
 		await settle()
-		check_footer(menu.pages.back(),context+" park detail")
-		menu.choose_park(2,menu.pages.back())
-		await settle()
-		check(int(Graphics.read()["park"])==2 and menu.pages.size()==1,"park stored and returns to setup")
+		check(int(Graphics.read()["park"])==2 and menu.pages.size()==1,"park selects directly and returns to setup")
+		check(menu.setup_page.find_child("IndoorWeather",true,false).visible,"indoor weather fixed")
 		var standard_park := Catalog.index_for_id("standard_park")
 		if Catalog.is_handcrafted(standard_park):
 			menu.open_park_picker()
 			await settle()
-			menu.park_filter = 7
-			menu.park_query = "STANDARD PARK"
+			menu.park_filter = 5
 			menu.render_park_grid()
-			check(menu.park_grid.get_child_count()==1,"original park search and category")
-			menu.open_park_detail(standard_park)
+			var standard_card: Button = null
+			for card in menu.park_grid.get_children():
+				if int(card.get_meta("park_index",-1))==standard_park:
+					standard_card = card as Button
+			check(standard_card!=null,"custom tab contains standard park")
+			if standard_card!=null:
+				standard_card.pressed.emit()
 			await settle()
-			menu.choose_park(standard_park,menu.pages.back())
-			await settle()
-			check(int(Graphics.read()["park"])==standard_park and menu.pages.size()==1,"new park selected in real preflight")
+			check(int(Graphics.read()["park"])==standard_park and menu.pages.size()==1,"custom park selected directly")
 			menu.open_park_picker()
-			await settle()
-			menu.open_park_detail(2)
 			await settle()
 			menu.choose_park(2,menu.pages.back())
 			await settle()
@@ -367,24 +398,28 @@ func run() -> void:
 		menu.handle_menu_back()
 		await settle()
 		check(menu.setup_page.visible and menu.pages.size()==1,"roster back")
+		menu.handle_menu_back()
+		await settle()
+		menu.open_settings_page()
+		await settle()
 		menu.open_graphics_settings()
 		await settle()
 		check(screen_rect().grow(2).encloses(menu.graphics_save_button.get_global_rect()),"graphics save reachable")
 		check(screen_rect().grow(2).encloses(menu.graphics_cancel_button.get_global_rect()),"graphics cancel reachable")
 		var safe := menu.graphics_dialog.find_child("GraphicsSafeArea",true,false) as MarginContainer
 		check(safe!=null and safe.get_theme_constant("margin_bottom")>=20,"graphics safe padding retained")
-		menu.graphics_data["batting_speed"] = 1
+		menu.graphics_data["quality"] = 0
 		menu.save_graphics_settings()
 		await settle()
-		check(int(Graphics.read()["batting_speed"])==1 and menu.setup_page.visible,"graphics save returns to setup")
+		check(int(Graphics.read()["quality"])==0 and menu.settings_page.visible,"graphics save returns to home settings")
 		check(not quit_on_go_back,"nested back policy retained")
 		menu.handle_menu_back()
 		await settle()
-		check(menu.pages.is_empty() and not menu.setup_page.visible,"setup back to home")
+		check(menu.pages.is_empty() and not menu.setup_page.visible,"settings back to home")
 		menu.open_settings_page()
 		await settle()
 		check_footer(menu.settings_page,context+" settings hub")
-		check(menu.settings_graphics_summary.text.contains(Graphics.BATTING_SPEED_LABELS[1]),"saved graphics summary")
+		check(menu.settings_graphics_summary.text.contains(Graphics.QUALITY[0]),"saved graphics summary")
 		var before: Dictionary = Controls.read()
 		var old_summary: String = menu.settings_controls_summary.text
 		menu.open_control_settings()
@@ -424,10 +459,10 @@ func run() -> void:
 		check(menu.settings_controls_summary.text.contains("左親指") and menu.settings_controls_summary.text.contains("自動投球 OFF"),"settings summary refreshes after save")
 		menu.open_graphics_settings()
 		await settle()
-		menu.graphics_data["batting_speed"] = 2
+		menu.graphics_data["quality"] = 2
 		menu.save_graphics_settings()
 		await settle()
-		check(menu.settings_graphics_summary.text.contains(Graphics.BATTING_SPEED_LABELS[2]),"graphics summary refreshes after save")
+		check(menu.settings_graphics_summary.text.contains(Graphics.QUALITY[2]),"graphics summary refreshes after save")
 		menu.handle_menu_back()
 		await settle()
 		check(menu.pages.is_empty() and quit_on_go_back==menu.home_back_policy,"back policy restored")

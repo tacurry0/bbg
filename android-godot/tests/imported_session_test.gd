@@ -89,9 +89,10 @@ func run() -> void:
 	menu.close_page()
 	menu.length.select(0)
 	menu.difficulty.select(menu.difficulty.get_item_index(2))
-	menu.gameplay_difficulty.select(2)
-	menu.tiebreak_option.button_pressed = true
-	menu.umpire_option.select(1)
+	menu.cpu_adjustments["pitch"] = 3
+	var rules := Controls.read()
+	rules["tiebreak"] = true
+	check(Controls.save(rules),"home game default saved")
 	menu.batting_side_option.select(0)
 	menu.open_park_picker()
 	menu.open_park_detail(2)
@@ -104,10 +105,9 @@ func run() -> void:
 	check(is_instance_valid(menu.confirm_page) and menu.pages.back()==menu.confirm_page,"registered overwrite confirmation")
 	menu.close_page()
 	check(FileAccess.get_sha256("user://"+ImportedSave.CURRENT)==old_hash,"cancelled overwrite protects old save")
-	menu.save_slot.select(1)
-	menu.save_slot.item_selected.emit(1)
-	print("REGISTERED_SETUP_SLOT "+JSON.stringify({"group":menu.setup_group(),"selector":menu.save_slot.get_selected_id(),"stored":ImportedSave.selected_slot(),"resume":menu.setup_resume_button.visible,"caption":menu.setup_save_caption.text,"status":menu.setup_status.text}))
-	check(menu.setup_slot()==1 and not menu.setup_resume_button.visible and menu.setup_save_caption.text.contains("セーブ2"),"second registered slot selected")
+	menu.select_save_slot(1)
+	print("REGISTERED_SETUP_SLOT "+JSON.stringify({"group":menu.setup_group(),"stored":ImportedSave.selected_slot(),"resume":menu.setup_resume_button.visible,"caption":menu.setup_save_caption.text,"status":menu.setup_status.text}))
+	check(menu.setup_slot()==1 and not menu.setup_resume_button.visible,"second registered slot selected")
 	menu.setup_start_button.pressed.emit()
 	for i in range(600):
 		await process_frame
@@ -123,7 +123,7 @@ func run() -> void:
 	var state := scene.state
 	check(state.clubs==[12,13] and state.scheduled_innings==1,"selected matchup and innings")
 	check(scene.imported_session and scene.normal_match_hud and scene.imported_slot==1 and not has_meta("imported_match_session"),"registered match uses ordinary HUD and chosen slot")
-	check(state.user_side==0 and state.difficulty==2 and state.gameplay_difficulty==2 and state.tiebreak and state.umpire_profile==1,"all configured rules reached actual scene")
+	check(state.user_side==0 and state.difficulty==2 and state.gameplay_difficulty==1 and state.tiebreak and state.umpire_profile==0 and state.cpu_adjustments["pitch"]==3,"all configured rules reached actual scene")
 	check(state.batting_order[0]==bats and state.pitching_order[0].slice(0,3)==arms and scene.active_batter["source_id"]==state.batter_profile(0,0)["source_id"],"edited lineup and starter reached scene")
 	check(scene.active_batter.has("source_id") and scene.active_pitcher.has("source_id"),"real imported actors")
 	check(scene.batter_model.active_kit["shirt"]==Clubs.kit(12,false)["shirt"],"away actor kit")
@@ -288,9 +288,9 @@ func exercise_registered_home(menu: Menu,legacy_before: Dictionary) -> Menu:
 	menu.batting_side_option.item_selected.emit(1)
 	menu.set_innings(9)
 	menu.difficulty.select(menu.difficulty.get_item_index(0))
-	menu.gameplay_difficulty.select(0)
-	menu.umpire_option.select(2)
-	menu.tiebreak_option.button_pressed = false
+	var rules := Controls.read()
+	rules["tiebreak"] = false
+	check(Controls.save(rules),"home game default saved")
 	menu.open_roster()
 	menu.roster_side = 0
 	menu.render_roster()
@@ -310,8 +310,7 @@ func exercise_registered_home(menu: Menu,legacy_before: Dictionary) -> Menu:
 	var second_path := "user://"+ImportedSave.slot_name(false,1)
 	var first_hash := FileAccess.get_sha256(first_path)
 	var second_hash := FileAccess.get_sha256(second_path)
-	menu.save_slot.select(2)
-	menu.save_slot.item_selected.emit(2)
+	menu.select_save_slot(2)
 	check(menu.setup_slot()==2 and menu.setup_resume_button.visible,"third slot old match is visible")
 	menu.new_match()
 	check(is_instance_valid(menu.confirm_page) and menu.pages.back()==menu.confirm_page,"third-slot overwrite is explicitly confirmed")
@@ -329,7 +328,7 @@ func exercise_registered_home(menu: Menu,legacy_before: Dictionary) -> Menu:
 	scene.set_physics_process(false)
 	var state := scene.state
 	check(scene.normal_match_hud and scene.imported_session and scene.imported_slot==2 and state.clubs==[12,13] and state.user_side==1 and not scene.batting(),"home setup preserves actual away and home mapping")
-	check(state.scheduled_innings==9 and state.difficulty==0 and state.gameplay_difficulty==0 and state.umpire_profile==2 and not state.tiebreak,"home setup rules reach scene")
+	check(state.scheduled_innings==9 and state.difficulty==0 and state.gameplay_difficulty==1 and state.umpire_profile==0 and not state.tiebreak,"home setup rules reach scene")
 	check(state.batting_order[1]==bats and state.pitching_order[1].slice(0,3)==arms,"home edited order and starter reach scene")
 	check(scene.active_pitcher["source_id"]==state.pitcher_profile(1,0)["source_id"],"actual home starting pitcher")
 	check(scene.graphics_options["park"]==0 and scene.graphics_options["lighting"]==0 and scene.graphics_options["weather"]==2,"home explicit park and environment reach scene")

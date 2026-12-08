@@ -27,19 +27,19 @@ func run() -> void:
 		check(rect.encloses(menu.graphics_cancel_button.get_global_rect()),"back remains within screen")
 		check(rect.encloses(menu.graphics_close_button.get_global_rect()),"close remains within screen")
 		check(menu.graphics_scroll.size.y>0,"scroll area has height")
-		menu.graphics_data["park"] = 2
+		menu.graphics_data["quality"] = 2
 		menu.graphics_cancel_button.pressed.emit()
 		await process_frame
 		check(not is_instance_valid(menu.graphics_dialog),"cancel closes")
 		menu.open_graphics_settings()
 		await process_frame
-		menu.graphics_data["park"] = 2
-		menu.graphics_data["batting_speed"] = 1
+		menu.graphics_data["quality"] = 2
+		menu.graphics_data["fps"] = 30
 		menu.graphics_save_button.pressed.emit()
 		await process_frame
 		check(not is_instance_valid(menu.graphics_dialog),"save closes")
 		var cfg := ConfigFile.new()
-		check(cfg.load(Graphics.PATH)==OK and int(cfg.get_value("graphics","park",-1))==2 and int(cfg.get_value("graphics","batting_speed",-1))==1,"settings persisted")
+		check(cfg.load(Graphics.PATH)==OK and int(cfg.get_value("graphics","quality",-1))==2 and int(cfg.get_value("graphics","fps",-1))==30,"settings persisted")
 		menu.open_graphics_settings()
 		await process_frame
 		check(menu.handle_graphics_back() and not is_instance_valid(menu.graphics_dialog),"Android back closes overlay")

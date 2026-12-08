@@ -58,7 +58,7 @@ func run() -> void:
 	menu.setup_page.scroll.scroll_vertical = 0
 	menu.setup_details_button.pressed.emit()
 	await capture("match-setup-details")
-	menu.close_page()
+	menu.setup_details_button.pressed.emit()
 	menu.open_setup_pitchers()
 	await capture("match-setup-pitcher")
 	menu.close_page()

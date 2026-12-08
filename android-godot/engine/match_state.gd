@@ -58,6 +58,7 @@ var clubs: Array[int] = [1,0]
 # operation setting; new exhibition games persist an explicit Web tier.
 var difficulty: int = 1
 var gameplay_difficulty: int = -1
+var cpu_adjustments := {"bat":0,"pitch":0,"field":0,"run":0}
 # Indexed by defending team. The used prefix of each pitching staff is immutable.
 var pitcher_slots: Array[int] = [0, 0]
 var pitcher_pitches: Array[int] = [0, 0]
@@ -1197,7 +1198,7 @@ func snapshot() -> Dictionary:
 		"lineup": lineup.duplicate(), "hits": hits.duplicate(), "errors": errors.duplicate(),
 		"line_score": line_score.duplicate(true), "finished": finished,
 		"pitches": pitches, "last_event": last_event,
-		"clubs": clubs.duplicate(), "roster_mode":roster_mode, "batting_order":batting_order.duplicate(true), "pitching_order":pitching_order.duplicate(true), "difficulty": difficulty, "gameplay_difficulty": gameplay_difficulty, "pitcher_slots": pitcher_slots.duplicate(),
+		"clubs": clubs.duplicate(), "roster_mode":roster_mode, "batting_order":batting_order.duplicate(true), "pitching_order":pitching_order.duplicate(true), "difficulty": difficulty, "gameplay_difficulty": gameplay_difficulty, "cpu_adjustments":cpu_adjustments.duplicate(), "pitcher_slots": pitcher_slots.duplicate(),
 		"pitcher_pitches": pitcher_pitches.duplicate(), "pitch_log": pitch_log.duplicate(true), "defense_book":defense_book.duplicate(true),
 		"steals":steals.duplicate(), "caught_stealing":caught_stealing.duplicate(), "pickoff_at_pitch":pickoff_at_pitch,
 		"retired":retired.duplicate(true), "batting_book":batting_book.duplicate(true), "pitching_book":pitching_book.duplicate(true), "stats_from_pitch":stats_from_pitch,
@@ -1418,6 +1419,13 @@ func restore(data: Dictionary) -> bool:
 	var gameplay: Variant = data.get("gameplay_difficulty",-1)
 	if not PitchLog.whole(gameplay,-1,2):
 		return false
+	var saved_cpu: Variant = data.get("cpu_adjustments",{"bat":0,"pitch":0,"field":0,"run":0})
+	if not saved_cpu is Dictionary or saved_cpu.size()!=4:
+		return false
+	for key in ["bat","pitch","field","run"]:
+		var value: Variant = saved_cpu.get(key)
+		if not PitchLog.whole(value,-10,10):
+			return false
 	var slots: Variant = data.get("pitcher_slots", [0, 0])
 	var counts: Variant = data.get("pitcher_pitches", [0, 0])
 	if not slots is Array or not counts is Array or slots.size() != 2 or counts.size() != 2:
@@ -1581,6 +1589,8 @@ func restore(data: Dictionary) -> bool:
 	pitching_order = [saved_pitching[0].map(func(id): return int(id)),saved_pitching[1].map(func(id): return int(id))]
 	difficulty = int(level)
 	gameplay_difficulty = int(gameplay)
+	for key in cpu_adjustments:
+		cpu_adjustments[key] = int(saved_cpu[key])
 	for side in range(2):
 		pitcher_slots[side] = int(slots[side])
 		pitcher_pitches[side] = int(counts[side])

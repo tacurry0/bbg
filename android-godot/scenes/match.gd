@@ -256,6 +256,9 @@ func _ready() -> void:
 	user_side = state.user_side
 	# Only ordinary exhibition slots receive the new layout.
 	normal_match_hud = imported_session or MatchSave.active_slot in [0,1,2]
+	if normal_match_hud:
+		practice_speed = 1.0
+		graphics_options["mascot"] = 0
 	# A completed primary checkpoint can survive an earlier archive failure.
 	# Repair only its own archive; never clear or replace existing histories.
 	if normal_match_hud and state.finished:
@@ -1243,6 +1246,7 @@ func fresh_normal_match() -> MatchState:
 	next.user_side = user_side
 	next.difficulty = state.difficulty
 	next.gameplay_difficulty = state.gameplay_difficulty
+	next.cpu_adjustments = state.cpu_adjustments.duplicate()
 	next.tiebreak = state.tiebreak
 	next.umpire_profile = state.umpire_profile
 	next.roster_mode = state.roster_mode
@@ -1797,8 +1801,8 @@ func reset_field() -> void:
 	# Append the same catcher who is already used in the pitching/replay scene.
 	field_profiles.append(Rosters.fielder_condition_profile(Rosters.defense_at(defense[0],"C"),state.condition_seed_for(1-state.half)) if state.roster_mode else {})
 	field.configure(Rosters.run_speed(active_batter),field_profiles)
-	field.source_field_skill = Intelligence.web_cpu_skill(state.difficulty) if batting() or normal_fast_forward else 0.0
-	field.source_run_skill = NAN if batting() and not normal_fast_forward else Intelligence.web_cpu_skill(state.difficulty)
+	field.source_field_skill = Intelligence.web_cpu_skill(state.difficulty,int(state.cpu_adjustments["field"])) if batting() or normal_fast_forward else 0.0
+	field.source_run_skill = NAN if batting() and not normal_fast_forward else Intelligence.web_cpu_skill(state.difficulty,int(state.cpu_adjustments["run"]))
 	field.source_run_advanced = (not batting() or normal_fast_forward) and state.difficulty==4
 	field.source_run_risk = float([0.23,0.08,-0.12][clampi(state.gameplay_tier(),0,2)])
 	field.field_seed = int(state.match_id.hash())+state.pitches*65537
@@ -2088,7 +2092,7 @@ func web_cpu_plan() -> Dictionary:
 		"lead":state.scores[side]-state.scores[1-side],"bases":state.bases,
 		"batter":Intelligence.web_cpu_profile(active_batter),"hand":hand,
 		"control":float(active_pitcher.get("control",65)),"condition":Rosters.condition_for(active_pitcher,state.condition_seed_for(1-side)),
-		"fatigue":web_pitch_fatigue(1-side),"skill":Intelligence.web_cpu_skill(state.difficulty) if batting() or normal_fast_forward else 0.0,
+		"fatigue":web_pitch_fatigue(1-side),"skill":Intelligence.web_cpu_skill(state.difficulty,int(state.cpu_adjustments["pitch"])) if batting() or normal_fast_forward else 0.0,
 		"advanced":advanced,"kinds":kinds,"usage":usage,"plate":plate,"recent":recent,"scout":scout
 	})
 	var logical: Vector2 = plan["target"]
@@ -2217,7 +2221,7 @@ func attempt_swing(target: Vector2, strong: bool, force_bunt: bool = false) -> v
 	var effective := effective_batter()
 	var risp := state.bases[1]>=0 or state.bases[2]>=0
 	var clutch_cursor := Rosters.clutch_aim_scale(effective,risp)>1.0
-	var cpu_skill := NAN if batting() and not normal_fast_forward else Intelligence.web_cpu_skill(state.difficulty)
+	var cpu_skill := NAN if batting() and not normal_fast_forward else Intelligence.web_cpu_skill(state.difficulty,int(state.cpu_adjustments["bat"]))
 	var career_form := str(active_batter.get("careerForm",""))
 	var hit := sim.web_bunt(rng.randf_range(-0.3,0.3)) if bunt_attempt else sim.swing(
 		target,strong,Rosters.contact_scale(effective),Rosters.power_scale(effective),timing_limit,
@@ -2296,7 +2300,7 @@ func cpu_bat() -> void:
 		var location_repeat := int(history["location_repeat"])
 		var edge := maxf(absf(target.x),absf(target.y))
 		var break_amount := sim.pitch_bend.length()
-		var skill := Intelligence.web_cpu_skill(state.difficulty)
+		var skill := Intelligence.web_cpu_skill(state.difficulty,int(state.cpu_adjustments["bat"]))
 		var is_strike := absf(target.x)<=1.06 and absf(target.y)<=1.06
 		var odds := Intelligence.web_cpu_swing_odds({
 			"balls":state.balls,"strikes":state.strikes,"edge":edge,"is_strike":is_strike,

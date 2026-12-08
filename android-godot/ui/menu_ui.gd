@@ -191,33 +191,43 @@ static func club_skin(b: Button,tint: Color,selected: bool) -> void:
 # dimensions, and no need for a second running 3D stadium renderer.
 static var park_textures: Dictionary = {}
 
-static func park_preview(data: Dictionary) -> TextureRect:
+static func park_preview(data: Dictionary,indoor: bool=false) -> TextureRect:
 	var view := TextureRect.new()
 	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var actual: bool = data.get("radii") is Array and data["radii"].size()==97
 	# A generic, explicitly labeled schematic replaces the portrait poster
 	# when source metadata is unavailable. Never infer real dimensions.
-	var key := str(data.get("id","generic")) if actual else "generic"
+	var key := (str(data.get("id","generic")) if actual else "generic")+str(indoor)
 	if park_textures.has(key):
 		view.texture = park_textures[key]
 		return view
 	var radii: Array = data["radii"] if actual else []
 	if not actual:
 		radii.resize(97)
-		radii.fill(1.0)
+		radii.fill(120.0)
 	var maximum := 1.0
 	for value in radii:
 		maximum = maxf(maximum,float(value))
-	var points := PackedStringArray(["180,248"])
-	var seating := PackedStringArray()
-	var scale := 195.0/maximum
-	for i in range(97):
-		var angle := lerpf(-PI/4.0,PI/4.0,float(i)/96.0)
-		var radius := float(radii[i])*scale
-		points.append("%.2f,%.2f" % [180.0+sin(angle)*radius,248.0-cos(angle)*radius])
-		seating.append("%.2f,%.2f" % [180.0+sin(angle)*(radius+15.0),248.0-cos(angle)*(radius+15.0)])
-	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="270" viewBox="0 0 360 270"><rect width="360" height="270" rx="14" fill="#102b44"/><polyline points="%s" fill="none" stroke="#56718b" stroke-width="15"/><polyline points="%s" fill="none" stroke="#96b6c6" stroke-width="2"/><polygon points="%s" fill="#5fa561" stroke="#284c3c" stroke-width="4"/><path d="M180 248L134 202 180 156 226 202Z" fill="#bd8b61" stroke="#f8f4df" stroke-width="2"/><path d="M180 233L148 201 180 169 212 201Z" fill="#73ab65"/><circle cx="180" cy="202" r="7" fill="#cf9569"/><path d="M180 248L134 202M180 248L226 202" stroke="#fff9e3" stroke-width="2"/><g fill="#fff"><rect x="176" y="244" width="8" height="8"/><rect x="130" y="198" width="8" height="8"/><rect x="176" y="152" width="8" height="8"/><rect x="222" y="198" width="8" height="8"/></g></svg>' % [" ".join(seating)," ".join(seating)," ".join(points)]
+	var points := PackedStringArray()
+	var band_outer := PackedStringArray()
+	var band_middle := PackedStringArray()
+	var band_inner := PackedStringArray()
+	var scale := minf(0.55,80.0/maximum)
+	for i in range(31):
+		var angle := -PI/4.0+float(i)*PI/60.0
+		var sample := float(i)*96.0/30.0
+		var lower := mini(95,int(sample))
+		var radius := lerpf(float(radii[lower]),float(radii[lower+1]),sample-float(lower))*scale
+		var x := sin(angle)*radius
+		var y := -cos(angle)*radius
+		points.append("%.2f,%.2f" % [90.0+x,98.0+y])
+		band_outer.append("%.2f,%.2f" % [90.0+x*1.23,98.0+y*1.23])
+		band_middle.append("%.2f,%.2f" % [90.0+x*1.15,98.0+y*1.15])
+		band_inner.append("%.2f,%.2f" % [90.0+x*1.07,98.0+y*1.07])
+	var ring := '<ellipse cx="90" cy="55" rx="84" ry="49" fill="#213f57" stroke="#829bad" stroke-width="2"/>' if indoor else ""
+	var seating := '<polyline points="%s" stroke="#476176" stroke-width="4.4" fill="none"/><polyline points="%s" stroke="#728c9b" stroke-width="4.4" fill="none"/><polyline points="%s" stroke="#476176" stroke-width="4.4" fill="none"/>' % [" ".join(band_outer)," ".join(band_middle)," ".join(band_inner)]
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="220" viewBox="0 0 180 110"><rect width="180" height="110" rx="8" fill="#122e48"/>%s%s<polygon points="90,98 %s" fill="#448d59" stroke="#b8d4c8" stroke-width="1.4"/><path d="M90 98 114 74 90 50 66 74Z" fill="#c89b70"/><path d="M90 92 108 74 90 56 72 74Z" fill="#448d59"/><circle cx="90" cy="74" r="3.7" fill="#c89b70"/><path d="M87 50h6v3h-6ZM66 72h4v4h-4ZM110 72h4v4h-4Z" fill="#fff"/><circle cx="90" cy="98" r="2" fill="#fff"/></svg>' % [ring,seating," ".join(points)]
 	var image := Image.new()
 	if image.load_svg_from_string(svg)==OK:
 		view.texture = ImageTexture.create_from_image(image)

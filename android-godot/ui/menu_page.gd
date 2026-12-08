@@ -1,6 +1,7 @@
 extends Control
 const Shared = preload("res://ui/menu_ui.gd")
 const Base = preload("res://ui/visual_theme.gd")
+const TouchScroll = preload("res://ui/menu_touch_scroll.gd")
 var body: VBoxContainer
 var footer: HBoxContainer
 var back_button: Button
@@ -16,6 +17,7 @@ func build(title: String,back: Callable) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var background := ColorRect.new()
 	background.color = Color("#eef5fa")
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var safe := MarginContainer.new()
@@ -40,7 +42,7 @@ func build(title: String,back: Callable) -> void:
 	header_close = close
 	close.custom_minimum_size = Vector2(120,76)
 	top.add_child(close)
-	scroll = ScrollContainer.new()
+	scroll = TouchScroll.new()
 	scroll.name = "PageScroll"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

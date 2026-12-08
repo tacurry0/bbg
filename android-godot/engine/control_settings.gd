@@ -13,6 +13,7 @@ static func read() -> Dictionary:
 	cfg.load(PATH)
 	return {
 		"left_handed": bool(cfg.get_value("controls", "left_handed", false)),
+		"tiebreak": bool(cfg.get_value("controls","tiebreak",false)),
 		"shift": clampf(float(cfg.get_value("controls", "shift", 64.0)), 0.0, 140.0),
 		"lift": clampf(float(cfg.get_value("controls", "lift", 80.0)), 0.0, 160.0),
 		"auto_pitch": bool(cfg.get_value("controls", "auto_pitch", true)),

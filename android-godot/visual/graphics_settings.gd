@@ -20,7 +20,7 @@ static func read() -> Dictionary:
 	var config := ConfigFile.new()
 	config.load(PATH)
 	return {
-		"park": clampi(int(config.get_value("graphics","park",0)),0,ParkCatalog.names().size()-1),
+		"park": clampi(int(config.get_value("graphics","park",1)),0,ParkCatalog.names().size()-1),
 		"weather":clampi(int(config.get_value("graphics","weather",0)),0,2),
 		"mascot":clampi(int(config.get_value("graphics","mascot",0)),0,MASCOTS.size()-1),
 		"quality": clampi(int(config.get_value("graphics","quality",1)),0,2),

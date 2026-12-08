@@ -7,6 +7,7 @@ var home_scroll: ScrollContainer
 var hero_art: TextureRect
 const MenuUI = preload("res://ui/menu_ui.gd")
 const MenuPage = preload("res://ui/menu_page.gd")
+const TouchScroll = preload("res://ui/menu_touch_scroll.gd")
 const ParkPreview = preload("res://ui/menu_park_preview.gd")
 const LoadingUI = preload("res://ui/menu_loading.gd")
 const ControlPreview = preload("res://ui/menu_control_preview.gd")
@@ -22,7 +23,8 @@ var roster_tab: int = 0
 var pages: Array[MenuPage] = []
 var setup_page: MenuPage
 var setup_status: Label
-var setup_details: PanelContainer
+var cpu_detail_panel: VBoxContainer
+var cpu_adjustments := {"bat":0,"pitch":0,"field":0,"run":0}
 var setup_detail_page: MenuPage
 var setup_pitcher_page: MenuPage
 var setup_pitcher_list: VBoxContainer
@@ -39,10 +41,8 @@ var roster_pitchers_first := false
 var setup_directory_button: Button
 var setup_catalog: Dictionary = {}
 var setup_staging: Dictionary = {}
-var setup_save_group := -1
 var setup_special_home := false
 const SetupSpecialParks = preload("res://engine/special_park_catalog.gd")
-var setup_control_summary: Label
 var setup_resume_button: Button
 var setup_start_button: Button
 var team_buttons: Array[Button] = []
@@ -66,7 +66,7 @@ var roster_slot_buttons: Array[Button] = []
 var reaction_tween: Tween
 var notice_index := 0
 var notice_button: Button
-const NOTICES := ["試合品質集中改善中 / Web v323との操作・描画差を優先","v0.24.1  登録球団34・追加8球団（オリジナル6球団と合わせ48球団）","v0.22.0  投打操作・タイミングガイド・試合速度","v0.21.1  設定画面・親指と照準のプレビュー","v0.21.0  UI工程の完了候補","v0.20.4  ホーム・対戦設定のデザイン仕上げ","v0.20.3  球場3D・守備配置・ロード画面","v0.20.2  ホーム動画・球場検索・打順交換","v0.20.1  試合HUD・ベンチ・結果画面を再構築","v0.20.0  ホーム・対戦設定を再構築","v0.19.0  グラフィック工程完了","打撃速度45%・65%・等速は画質設定から変更"]
+const NOTICES := ["試合品質集中改善中 / Web v323との操作・描画差を優先","v0.24.1  登録球団34・追加8球団","v0.22.0  投打操作・タイミングガイド・試合速度","v0.21.1  設定画面・親指と照準のプレビュー","v0.21.0  UI工程の完了候補","v0.20.4  ホーム・対戦設定のデザイン仕上げ","v0.20.3  球場3D・守備配置・ロード画面","v0.20.2  ホーム動画・球場検索・打順交換","v0.20.1  試合HUD・ベンチ・結果画面を再構築","v0.20.0  ホーム・対戦設定を再構築","v0.19.0  グラフィック工程完了"]
 const HERO = preload("res://assets/menu/motion-hero.webp")
 const MATCH_ART = preload("res://assets/menu/motion-match.webp")
 const SEASON_ART = preload("res://assets/menu/motion-season.webp")
@@ -101,16 +101,12 @@ var roster_content: VBoxContainer
 var roster_side: int = 0
 var away_club: OptionButton
 var batting_side_option: OptionButton
-var tiebreak_option: CheckButton
-var umpire_option: OptionButton
 var home_club: OptionButton
 var length: OptionButton
 var difficulty: OptionButton
-var gameplay_difficulty: OptionButton
 var confirm_page: MenuPage
 var existing
 var continuation: Button
-var save_slot: OptionButton
 const Disk = preload("res://engine/disk_store.gd")
 const LineupStore = preload("res://engine/lineup_store.gd")
 const Archive = preload("res://engine/match_archive.gd")
@@ -256,7 +252,7 @@ func build_home() -> void:
 		var b := MenuUI.button(str(entry[0]),entry[1],21)
 		b.custom_minimum_size = Vector2(105,70)
 		brand_row.add_child(b)
-	home_scroll = ScrollContainer.new()
+	home_scroll = TouchScroll.new()
 	home_scroll.name = "HomeScroll"
 	home_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	home_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -372,7 +368,7 @@ func build_home() -> void:
 	links.add_theme_constant_override("h_separation",6)
 	links.add_theme_constant_override("v_separation",6)
 	utility.add_child(links)
-	for entry in [["総当たり大会",open_league],["NIGHTBALL LAB",open_lab],["選手・オーダー",open_roster],["球場・画質設定",open_graphics_settings]]:
+	for entry in [["総当たり大会",open_league],["NIGHTBALL LAB",open_lab],["選手・オーダー",open_roster],["画面表示",open_graphics_settings]]:
 		links.add_child(MenuUI.mini_mode(str(entry[0]),entry[1]))
 	var notices := HBoxContainer.new()
 	column.add_child(notices)
@@ -700,13 +696,20 @@ func build_setup() -> void:
 	cpu.add_child(cpu_rule)
 	# v323 puts the difficulty-detail entry inside the CPU panel. Reuse
 	# the existing native detail page; do not expose unimplemented options.
-	setup_details_button = MenuUI.button("▶ 投打の難しさ・試合詳細",set_setup_details.bind(true),23,true)
+	setup_details_button = MenuUI.button("▸ 打撃・投球・守備・走塁の個別調整",toggle_cpu_details,21,true)
 	setup_details_button.name = "SetupDetailsButton"
 	setup_details_button.custom_minimum_size.y = 54
 	setup_details_button.add_theme_font_override("font",MenuUI.preflight_font(true))
 	setup_details_button.add_theme_stylebox_override("normal",VisualTheme.style(Color("#edf8fd"),Color("#edf8fd"),6,2))
 	setup_details_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	cpu.add_child(setup_details_button)
+	cpu_detail_panel = VBoxContainer.new()
+	cpu_detail_panel.name = "CPUAdjustments"
+	cpu.add_child(cpu_detail_panel)
+	for row in [["bat","CPU打撃","選球眼・ミート精度・タイミング"],["pitch","CPU投球","配球・コース・制球"],["field","CPU守備","初動・捕球の精度"],["run","CPU走塁","積極性・帰塁判断"]]:
+		add_cpu_adjustment(str(row[0]),str(row[1]),str(row[2]))
+	cpu_detail_panel.add_child(MenuUI.line("選択した強さに上乗せします。0は補正なし。",18))
+	cpu_detail_panel.hide()
 
 	var venue := PanelContainer.new()
 	venue.name = "SetupVenue"
@@ -716,14 +719,14 @@ func build_setup() -> void:
 	venue.add_child(venue_body)
 	var venue_row := HBoxContainer.new()
 	venue_body.add_child(venue_row)
-	setup_park_image = MenuUI.park_preview(Catalog.metadata(int(GraphicsSettings.read()["park"])))
+	setup_park_image = MenuUI.park_preview(Catalog.metadata(int(GraphicsSettings.read()["park"])),Catalog.indoor(int(GraphicsSettings.read()["park"])))
 	setup_park_image.name = "SetupParkPreview"
-	setup_park_image.custom_minimum_size = Vector2(168,110)
+	setup_park_image.custom_minimum_size = Vector2(184,112)
 	setup_park_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	venue_row.add_child(setup_park_image)
 	park_summary = MenuUI.button("",open_park_picker,23,true)
 	park_summary.name = "SetupPark"
-	park_summary.custom_minimum_size.y = 110
+	park_summary.custom_minimum_size.y = 112
 	style_setup_link(park_summary)
 	for state in ["normal","hover","pressed"]:
 		park_summary.add_theme_stylebox_override(state,VisualTheme.style(Color.WHITE,Color.WHITE,8,4))
@@ -738,6 +741,10 @@ func build_setup() -> void:
 		choice.select(int(GraphicsSettings.read()[key]))
 		setup_segmented(venue_body,"時間帯" if key=="lighting" else "天候",choice,labels.size(),1.0,true)
 		choice.item_selected.connect(set_setup_graphics.bind(key,choice))
+	var indoor_label := MenuUI.line("天候       屋内（固定）",22)
+	indoor_label.name = "IndoorWeather"
+	venue_body.add_child(indoor_label)
+	indoor_label.hide()
 
 	var roster := VBoxContainer.new()
 	roster.name = "SetupRoster"
@@ -787,6 +794,7 @@ func build_setup() -> void:
 	body.add_child(auxiliary)
 	setup_save_caption = MenuUI.line("",18)
 	setup_save_caption.name = "SetupSaveCaption"
+	setup_save_caption.hide()
 	body.add_child(setup_save_caption)
 	setup_status = MenuUI.line("",20)
 	setup_status.add_theme_color_override("font_color",Color("#a23e32"))
@@ -804,56 +812,42 @@ func build_setup() -> void:
 	setup_detail_page = make_page("詳細設定")
 	setup_detail_page.name = "MatchPreflightDetails"
 	setup_detail_page.use_match_preflight("詳細設定",true)
-	var detail_panel := PanelContainer.new()
-	detail_panel.name = "SetupDetails"
-	setup_detail_page.body.add_child(detail_panel)
-	setup_details = detail_panel
-	var details := VBoxContainer.new()
-	details.add_theme_constant_override("separation",10)
-	detail_panel.add_child(details)
-	gameplay_difficulty = OptionButton.new()
-	gameplay_difficulty.name = "Setup_gameplay_difficulty"
-	for id in range(3):
-		gameplay_difficulty.add_item(["カジュアル","スタンダード","プロ"][id],id)
-	gameplay_difficulty.select(existing.gameplay_tier() if existing!=null else 1)
-	setup_field(details,"打撃・投球の難しさ",gameplay_difficulty)
-	gameplay_difficulty.item_selected.connect(func(_index: int): refresh_setup_overview())
-	tiebreak_option = CheckButton.new()
-	tiebreak_option.text = "延長タイブレーク（無死二塁）"
-	tiebreak_option.button_pressed = existing.tiebreak if existing!=null else false
-	tiebreak_option.custom_minimum_size.y = 60
-	tiebreak_option.add_theme_font_size_override("font_size",23)
-	details.add_child(tiebreak_option)
-	umpire_option = OptionButton.new()
-	for k in range(5):
-		umpire_option.add_item(["標準","精密","広め","狭め","ばらつき"][k],k)
-	umpire_option.select(existing.umpire_profile if existing!=null else 0)
-	setup_field(details,"球審の判定",umpire_option)
-	save_slot = OptionButton.new()
-	save_slot.name = "SetupSaveSlot"
-	setup_field(details,"保存先（既存の試合を確認）",save_slot)
-	update_slot_labels()
-	save_slot.item_selected.connect(select_save_slot)
-	setup_control_summary = MenuUI.line("",20)
-	setup_control_summary.name = "SetupControlSummary"
-	details.add_child(setup_control_summary)
-	var input_settings := MenuUI.button("タッチ操作・投球方法・試合速度  ›",open_control_settings,22,true)
-	input_settings.custom_minimum_size.y = 64
-	details.add_child(input_settings)
-	var quality := OptionButton.new()
-	quality.name = "Setup_quality"
-	for value in GraphicsSettings.QUALITY:
-		quality.add_item(str(value))
-	quality.select(int(GraphicsSettings.read()["quality"]))
-	setup_field(details,"画質",quality)
-	quality.item_selected.connect(set_setup_graphics.bind("quality",quality))
-	details.add_child(MenuUI.button("画質・打撃速度など  ›",open_graphics_settings,24,true))
-	setup_directory_button = MenuUI.button("選手の能力を見る  ›",open_setup_directory,20,true)
+	# Only implemented Web options belong here; native device preferences are
+	# in home Settings. Do not display unimplemented switches.
+	var details := settings_card(setup_detail_page.body,"選手情報","")
+	setup_directory_button = MenuUI.button("選手の能力を見る  ›",open_setup_directory,22,true)
 	setup_directory_button.name = "ImportedDirectoryLink"
 	details.add_child(setup_directory_button)
-	setup_directory_button.hide()
+	setup_directory_button.visible = setup_group()!=0
 	refresh_setup_save_caption()
 	refresh_setup_overview()
+
+func toggle_cpu_details() -> void:
+	cpu_detail_panel.visible = not cpu_detail_panel.visible
+	setup_details_button.text = ("▾" if cpu_detail_panel.visible else "▸")+" 打撃・投球・守備・走塁の個別調整"
+
+func add_cpu_adjustment(key: String,title: String,explanation: String) -> void:
+	var heading := HBoxContainer.new()
+	cpu_detail_panel.add_child(heading)
+	heading.add_child(MenuUI.line(title+"（"+explanation+"）",19))
+	var number := MenuUI.line("0",20)
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	number.size_flags_horizontal = Control.SIZE_SHRINK_END
+	number.custom_minimum_size.x = 56
+	heading.add_child(number)
+	var slider := HSlider.new()
+	slider.name = "CPUAdjust_"+key
+	slider.min_value = -10
+	slider.max_value = 10
+	slider.step = 1
+	slider.value = float(cpu_adjustments[key])
+	slider.custom_minimum_size.y = 48
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cpu_detail_panel.add_child(slider)
+	slider.value_changed.connect(func(value: float):
+		cpu_adjustments[key] = int(value)
+		number.text = ("+" if value>0.0 else "")+str(int(value))
+	)
 
 func set_setup_details(expanded: bool) -> void:
 	if expanded and pages.has(setup_page) and not pages.has(setup_detail_page):
@@ -984,13 +978,9 @@ func refresh_setup_save_caption() -> void:
 	if not is_instance_valid(setup_save_caption):
 		return
 	var saved := setup_saved_match()
-	var group := setup_group()
-	var state := "空き" if saved==null else ("試合終了・履歴保持" if saved.finished else "中断中の試合あり")
-	var category := "" if group==0 else ("登録球団用 " if group==1 else "追加球団用 ")
-	setup_save_caption.text = "保存先："+category+"セーブ%d（%s）" % [setup_slot()+1,state]
-	if saved!=null and not saved.finished:
-		setup_save_caption.text += "\n新しい試合で上書きする前に確認します。"
-	setup_save_caption.add_theme_color_override("font_color",Color("#9d4b21") if saved!=null and not saved.finished else Color("#42637d"))
+	setup_save_caption.visible = saved!=null and not saved.finished
+	setup_save_caption.text = "新しい試合を開始すると中断中の試合を置き換えます。" if setup_save_caption.visible else ""
+	setup_save_caption.add_theme_color_override("font_color",Color("#9d4b21"))
 	if is_instance_valid(setup_resume_button):
 		setup_resume_button.visible = saved!=null
 		if saved!=null:
@@ -1018,10 +1008,10 @@ func open_setup_directory() -> void:
 		open_imported_players(club)
 
 func refresh_setup_overview() -> void:
-	if not is_instance_valid(setup_match_summary) or not is_instance_valid(gameplay_difficulty) or not activate_setup_catalog():
+	if not is_instance_valid(setup_match_summary) or not activate_setup_catalog():
 		return
-	setup_match_summary.text = "%d回 / %s / CPU：%s / 操作：%s" % [length.get_selected_id(),"先攻" if batting_side_option.get_selected_id()==0 else "後攻",difficulty.get_item_text(difficulty.selected),gameplay_difficulty.get_item_text(gameplay_difficulty.selected)]
-	setup_match_summary.tooltip_text = "チームをタップして変更。CPUの強さと投打の難しさは別々に設定できます。"
+	setup_match_summary.text = "%d回 / %s / CPU：%s" % [length.get_selected_id(),"先攻" if batting_side_option.get_selected_id()==0 else "後攻",difficulty.get_item_text(difficulty.selected)]
+	setup_match_summary.tooltip_text = "チームをタップして変更。"
 	if is_instance_valid(setup_lineup_button):
 		sync_roster_draft()
 		var starters: Array[String] = []
@@ -1046,12 +1036,6 @@ func refresh_setup_overview() -> void:
 			cell.text = "%d  %s  %s" % [i+1,str(profile.get("name","—")),setup_position_label(assigned)]
 			cell.tooltip_text = cell.text
 	refresh_setup_segments()
-	if is_instance_valid(setup_control_summary):
-		var c := ControlSettings.read()
-		setup_control_summary.text = "投球：%s / 打撃時のCPU投球：%s\n打球後：%d倍 / 自動守備：%d倍" % ["タッチを離す" if bool(c["release_action"]) else "ボタン操作","自動" if bool(c["auto_pitch"]) else "手動開始",int(c["field_speed"]),int(c["defense_speed"])]
-
-static func setup_position_label(position: String) -> String:
-	return str({"P":"投","C":"捕","1B":"一","2B":"二","3B":"三","SS":"遊","LF":"左","CF":"中","RF":"右","DH":"指","OF":"外","IF":"内"}.get(position,position))
 
 func set_setup_graphics(value: int,key: String,choice: OptionButton) -> void:
 	var options := GraphicsSettings.read()
@@ -1090,8 +1074,6 @@ func refresh_team_cards() -> void:
 		MenuUI.team_card(button,club,role+("・先攻" if first else "・後攻"),false,true,setup_club_logo(index))
 	if is_instance_valid(setup_directory_button):
 		setup_directory_button.visible = setup_group()!=0
-	if is_instance_valid(save_slot) and setup_save_group!=setup_group():
-		update_slot_labels()
 	refresh_setup_save_caption()
 	refresh_setup_overview()
 
@@ -1635,46 +1617,51 @@ func refresh_park_summary() -> void:
 	if special.is_empty():
 		setup_special_home = false
 	var venue_name := names[int(g["park"])] if special.is_empty() else special_home_label(special)
-	park_summary.text = venue_name+"  ›\n"+GraphicsSettings.LIGHTING[int(g["lighting"])]+" / "+GraphicsSettings.WEATHER[int(g["weather"])]
+	park_summary.text = venue_name+"  ›\n"+("屋内（固定）" if special.is_empty() and Catalog.indoor(int(g["park"])) else GraphicsSettings.WEATHER[int(g["weather"])])
 	if is_instance_valid(setup_park_image):
-		var preview := MenuUI.park_preview(Catalog.metadata(int(g["park"])) if special.is_empty() else {})
+		var preview := MenuUI.park_preview(Catalog.metadata(int(g["park"])) if special.is_empty() else {},special.is_empty() and Catalog.indoor(int(g["park"])))
 		setup_park_image.texture = preview.texture
 		preview.free()
-	for key in ["lighting","weather","quality"]:
-		var page := setup_detail_page if key=="quality" else setup_page
+	for key in ["lighting","weather"]:
+		var page := setup_page
 		var choice := page.find_child("Setup_"+key,true,false) as OptionButton if is_instance_valid(page) else null
 		if is_instance_valid(choice):
 			choice.select(int(g[key]))
+			if key=="weather":
+				var line := choice.get_parent() as Control
+				line.visible = not (special.is_empty() and Catalog.indoor(int(g["park"])))
+	var indoor_label := setup_page.find_child("IndoorWeather",true,false) as Label
+	if is_instance_valid(indoor_label):
+		indoor_label.visible = special.is_empty() and Catalog.indoor(int(g["park"]))
 	refresh_setup_segments()
 
 func open_park_picker() -> void:
 	var page := make_page("球場選択")
-	page.use_match_preflight("球場選択",true)
+	page.use_match_preflight("球場選択")
+	page.name = "MatchParkPicker"
+	page.footer.get_parent().hide()
 	var special := selected_special_home()
 	if not special.is_empty():
 		var home_button := MenuUI.button("特殊本拠地："+special_home_label(special)+("  ✓" if setup_special_home else ""),choose_special_home,22,true)
 		home_button.name = "SetupSpecialHome"
 		page.body.add_child(home_button)
-	park_filter = 0
+	park_filter = clampi(Catalog.region(int(GraphicsSettings.read()["park"])),1,5)
 	park_query = ""
 	var filters := OptionButton.new()
-	filters.custom_minimum_size.y = 72
-	for title in Catalog.REGIONS:
+	filters.name = "ParkRegionFilter"
+	for title in ["台湾","日本","韓国","高校野球","カスタム"]:
 		filters.add_item(title)
-	page.body.add_child(filters)
-	var search := LineEdit.new()
-	search.placeholder_text = "球場名・IDで検索"
-	search.custom_minimum_size.y = 72
-	page.body.add_child(search)
-	park_count = MenuUI.line("",21)
+	filters.select(park_filter-1)
+	picker_tabs(page.body,filters)
+	park_count = MenuUI.line("",18)
 	page.body.add_child(park_count)
+	park_count.hide()
 	park_grid = GridContainer.new()
 	park_grid.columns = 2
 	park_grid.add_theme_constant_override("h_separation",8)
 	park_grid.add_theme_constant_override("v_separation",8)
 	page.body.add_child(park_grid)
-	filters.item_selected.connect(func(i: int): park_filter=i; render_park_grid())
-	search.text_changed.connect(func(value: String): park_query=value; render_park_grid())
+	filters.item_selected.connect(func(i: int): park_filter=i+1; render_park_grid())
 	render_park_grid()
 	push_page(page)
 
@@ -1685,11 +1672,15 @@ func render_park_grid() -> void:
 		park_grid.remove_child(node)
 		node.queue_free()
 	var current := int(GraphicsSettings.read()["park"])
-	var ids := Catalog.filtered(park_filter,park_query)
+	var ids := Catalog.filtered(park_filter,"")
+	if park_filter==5 and Catalog.is_handcrafted(Catalog.index_for_id("standard_park")):
+		ids.append(Catalog.index_for_id("standard_park"))
 	park_count.text = "%d / %d 球場" % [ids.size(),Catalog.names().size()]
 	for i in ids:
-		var b := MenuUI.button("",open_park_detail.bind(i),23,true)
-		b.custom_minimum_size.y = 224
+		var b := MenuUI.button("",func(): choose_park(i,pages.back()),23,true)
+		b.set_meta("park_index",i)
+		b.custom_minimum_size.y = 190
+		b.clip_contents = true
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var content := VBoxContainer.new()
 		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1700,10 +1691,10 @@ func render_park_grid() -> void:
 		content.offset_top = 8
 		content.offset_bottom = -8
 		var data := Catalog.metadata(i)
-		var image := MenuUI.park_preview(data)
+		var image := MenuUI.park_preview(data,Catalog.indoor(i))
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		image.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		image.custom_minimum_size.y = 118
+		image.custom_minimum_size.y = 104
 		content.add_child(image)
 		var name_label := MenuUI.line(Catalog.names()[i]+("  ✓" if i==current else ""),21)
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1742,13 +1733,18 @@ func open_park_detail(index: int) -> void:
 func choose_park(index: int,page: MenuPage) -> void:
 	var options := GraphicsSettings.read()
 	options["park"] = index
+	if Catalog.indoor(index):
+		options["weather"] = 0
 	if not GraphicsSettings.save(options):
 		page.body.add_child(MenuUI.line("保存できませんでした。再試行してください。",22))
 		return
 	GraphicsSettings.apply(get_viewport(),options)
 	setup_special_home = false
+	var direct := page.name=="MatchParkPicker"
 	close_page()
-	close_page()
+	if not direct:
+		close_page()
+	refresh_park_summary()
 
 # The source Web settingsModal groups game, controls, display and system.
 # Native child pages retain their own save/discard semantics. Ordinary-match
@@ -1759,11 +1755,22 @@ func open_settings_page() -> void:
 	settings_page = make_page("設定")
 	var version_card := settings_card(settings_page.body,"アプリの更新","現在のバージョン  v"+str(ProjectSettings.get_setting("application/config/version")))
 	version_card.add_child(MenuUI.button("更新履歴・お知らせ  ›",open_notices,24,true))
-	var graphics_card := settings_card(settings_page.body,"ゲーム・画面表示","")
+	var game_card := settings_card(settings_page.body,"ゲーム","")
+	var tie := CheckButton.new()
+	tie.text = "延長タイブレーク（無死二塁）"
+	tie.button_pressed = bool(ControlSettings.read().get("tiebreak",false))
+	tie.custom_minimum_size.y = 64
+	tie.toggled.connect(func(value: bool):
+		var options := ControlSettings.read()
+		options["tiebreak"] = value
+		ControlSettings.save(options)
+	)
+	game_card.add_child(tie)
+	var graphics_card := settings_card(settings_page.body,"画面表示","")
 	settings_graphics_summary = MenuUI.line("",23)
 	settings_graphics_summary.name = "SavedGraphicsSummary"
 	graphics_card.add_child(settings_graphics_summary)
-	graphics_card.add_child(MenuUI.button("画質・球場・打撃設定  ›",open_graphics_settings,25,true))
+	graphics_card.add_child(MenuUI.button("描画品質・フレームレート  ›",open_graphics_settings,25,true))
 	var controls_card := settings_card(settings_page.body,"操作・サウンド","")
 	settings_controls_summary = MenuUI.line("",23)
 	settings_controls_summary.name = "SavedControlsSummary"
@@ -1795,10 +1802,7 @@ func refresh_settings_summary() -> void:
 		return
 	var saved := GraphicsSettings.read()
 	var controls := ControlSettings.read()
-	settings_graphics_summary.text = "%s  /  %s  /  %d FPS\n%s  /  %s\n打撃速度：%s" % [
-		GraphicsSettings.QUALITY[int(saved["quality"])],GraphicsSettings.LIGHTING[int(saved["lighting"])],int(saved["fps"]),
-		GraphicsSettings.ParkCatalog.names()[int(saved["park"])],GraphicsSettings.WEATHER[int(saved["weather"])],
-		GraphicsSettings.BATTING_SPEED_LABELS[int(saved["batting_speed"])]]
+	settings_graphics_summary.text = "%s / %d FPS" % [GraphicsSettings.QUALITY[int(saved["quality"])],int(saved["fps"])]
 	settings_controls_summary.text = "%s親指  /  横 %.0f px・上 %.0f px\n%s  /  自動投球 %s" % [
 		"左" if bool(controls["left_handed"]) else "右",float(controls["shift"]),float(controls["lift"]),
 		"離して打つ・投げる" if bool(controls["release_action"]) else "ボタンで打つ・投げる",
@@ -1840,31 +1844,15 @@ func make_button(value: String, action: Callable) -> Button:
 	Broadcast.button(b,false)
 	return b
 
-func update_slot_labels() -> void:
-	var group := setup_group()
-	setup_save_group = group
-	if not activate_setup_catalog():
-		return
-	save_slot.clear()
-	for i in range(3):
-		var game: MatchState = MatchSave.load_slot(i) if group==0 else ImportedSave.load_current(group==2,i)
-		var caption := "空き"
-		if game!=null:
-			caption = "%s %d-%d %s  /  %s" % [Clubs.display_row(game.clubs[0])[1],game.scores[0],game.scores[1],Clubs.display_row(game.clubs[1])[1],"終了" if game.finished else "%d回" % game.inning]
-		save_slot.add_item("セーブ%d  /  %s" % [i+1,caption],i)
-	save_slot.select(setup_slot())
-
 func select_save_slot(index: int) -> void:
 	var group := setup_group()
 	if group!=0:
 		if not ImportedSave.select_slot(group==2,index):
-			save_slot.select(setup_slot())
 			setup_status.text = "保存先を変更できませんでした。"
 			return
 		refresh_setup_save_caption()
 		return
 	if not MatchSave.select_exhibition_slot(index):
-		save_slot.select(setup_slot())
 		setup_status.text = "保存先を変更できませんでした。"
 		return
 	existing = MatchSave.load_match()
@@ -1907,7 +1895,8 @@ func configured_match() -> MatchState:
 		return null
 	next.match_id = MatchSave.new_id()
 	next.difficulty = difficulty.get_selected_id()
-	next.gameplay_difficulty = gameplay_difficulty.get_selected_id()
+	next.gameplay_difficulty = 1
+	next.cpu_adjustments = cpu_adjustments.duplicate()
 	next.clubs.assign(clubs)
 	sync_roster_draft()
 	next.roster_mode = true
@@ -1918,8 +1907,8 @@ func configured_match() -> MatchState:
 		if not Rosters.valid_order(next.batting_order[side],clubs[side]) or next.pitching_order[side].is_empty():
 			return null
 	next.user_side = batting_side_option.get_selected_id()
-	next.tiebreak = tiebreak_option.button_pressed
-	next.umpire_profile = umpire_option.get_selected_id()
+	next.tiebreak = bool(ControlSettings.read().get("tiebreak",false))
+	next.umpire_profile = 0
 	if next.user_side==1:
 		next.clubs.reverse()
 		next.batting_order.reverse()
@@ -2056,9 +2045,9 @@ func open_control_settings() -> void:
 	var input_card := settings_card(controls,"投打操作","既存の操作方式を切り替えます。")
 	add_control_toggle(input_card,"release_action","指を離して打つ・投げる","OFFにするとボタンで打撃・投球します。")
 	add_control_toggle(input_card,"auto_pitch","打撃時の自動投球","打撃時にCPU投球を自動で開始します。")
-	var guides := settings_card(controls,"打撃ガイド・振動","打撃速度45% / 65% / 100%は画質・打撃設定で変更できます。")
+	var guides := settings_card(controls,"打撃ガイド・振動","Web版と同じ操作・ガイド設定。")
 	add_control_toggle(guides,"timing_guide","タイミングリング","リングが縮むとスイング可能な時間に近づきます。")
-	add_control_toggle(guides,"arrival_guide","到達位置のガイド","45%・65%の打撃時に到達予測を表示します。")
+	add_control_toggle(guides,"arrival_guide","到達位置のガイド","到達位置の目安を表示します。")
 	add_control_toggle(guides,"show_trace","前の投球位置を表示","次の投球前に表示。未通過の球は予測と明記します。")
 	add_control_toggle(guides,"vibration","振動","打撃の手応えと得点時の振動を有効にします。")
 	add_control_toggle(guides,"timing_haptic","タイミングの短い振動","打撃可能な時間に入ったとき1回だけ振動します。")
@@ -2201,7 +2190,7 @@ func open_graphics_settings() -> void:
 	panel.add_child(column)
 	var header := HBoxContainer.new()
 	column.add_child(header)
-	var title_label := label("画質・球場・打撃設定",27)
+	var title_label := label("画面表示",27)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	header.add_child(title_label)
@@ -2210,7 +2199,7 @@ func open_graphics_settings() -> void:
 	graphics_close_button.custom_minimum_size = Vector2(130,64)
 	header.add_child(graphics_close_button)
 	graphics_close_button.pressed.connect(close_graphics_settings)
-	graphics_scroll = ScrollContainer.new()
+	graphics_scroll = TouchScroll.new()
 	graphics_scroll.name = "SettingsScroll"
 	graphics_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	graphics_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -2219,16 +2208,8 @@ func open_graphics_settings() -> void:
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation",8)
 	graphics_scroll.add_child(body)
-	add_graphics_option(body,"park","球場",GraphicsSettings.ParkCatalog.names())
 	add_graphics_option(body,"quality","描画品質",GraphicsSettings.QUALITY)
-	add_graphics_option(body,"lighting","照明",GraphicsSettings.LIGHTING)
-	add_graphics_option(body,"weather","天候（描画のみ）",GraphicsSettings.WEATHER)
-	add_graphics_option(body,"mascot","選手外観（描画のみ）",GraphicsSettings.MASCOTS)
 	add_graphics_option(body,"fps","フレームレート",["30 FPS","60 FPS"])
-	add_graphics_option(body,"batting_speed","打撃時の投球速度",GraphicsSettings.BATTING_SPEED_LABELS)
-	var note := label("投球速度は打撃時だけ調整。次の試合・練習から適用します。\n45% / 65%では到達予測とタイミング目印も表示します。",20)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_child(note)
 	graphics_status = label("保存して適用、または戻る（変更を破棄）",19)
 	graphics_status.add_theme_color_override("font_color",Color("#42637d"))
 	graphics_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

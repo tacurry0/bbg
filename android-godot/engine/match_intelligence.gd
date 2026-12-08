@@ -61,8 +61,9 @@ static func cpu_batter(rng: RandomNumberGenerator, estimate: Vector2, strikes: i
 	return {"aim": aim, "swing": rng.randf() < swing_chance, "z": clampf(rng.randfn(0.0, timing), -0.82, 0.95), "power": rng.randf() < (0.22 + float(level)*0.035)*clampf(power,0.80,1.16)}
 
 # The six source skills in stable native save-ID order.
-static func web_cpu_skill(level: int) -> float:
-	return float([-0.42,0.55,0.80,1.0,1.50,0.18][clampi(level,0,5)])
+static func web_cpu_skill(level: int,adjustment: int=0) -> float:
+	var base := float([-0.42,0.55,0.80,1.0,1.50,0.18][clampi(level,0,5)])
+	return clampf(base+float(clampi(adjustment,-10,10))*.04,-.60,1.75 if level==4 else 1.25)
 
 # Non-ported native tactics and the separate gameplay timing retain the
 # previous three/five-tier semantics. Never treat new ID 5 as ultimate.

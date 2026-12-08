@@ -341,12 +341,6 @@ func present_timeout_settings(options: Dictionary,rate: float,sound: bool) -> vo
 	var tempo := add_section("プレイ速度")
 	timeout_speed(tempo,"field_speed","打球後を2倍速")
 	timeout_speed(tempo,"defense_speed","自動守備を2倍速")
-	var speed := select_box()
-	for i in range(3):
-		speed.add_item(["打撃速度 45%","打撃速度 65%","打撃速度 100%"][i],i)
-	speed.select(0 if rate<0.55 else (1 if rate<0.9 else 2))
-	speed.item_selected.connect(func(index: int): timeout_rate = float([0.45,0.65,1.0][index]))
-	tempo.add_child(speed)
 	var audio_button := CheckButton.new()
 	audio_button.text = "試合の音"
 	audio_button.button_pressed = sound
@@ -354,7 +348,7 @@ func present_timeout_settings(options: Dictionary,rate: float,sound: bool) -> vo
 	audio_button.add_theme_font_size_override("font_size",23)
 	audio_button.toggled.connect(func(value: bool): timeout_sound = value)
 	tempo.add_child(audio_button)
-	body.add_child(line("操作・表示・音量・走塁方式は次回にも保存。打撃速度と音のON/OFFはこの試合内。球場や画質は対戦設定で変更できます。",20,Style.LIGHT))
+	body.add_child(line("操作・表示・音量・走塁方式は次回にも保存。球場は対戦設定、画質はホームの設定で変更できます。",20,Style.LIGHT))
 	timeout_settings_status = line("",22,Color("#ad332e"))
 	body.add_child(timeout_settings_status)
 	var apply := action("保存して適用",func(): timeout_settings_requested.emit(timeout_draft.duplicate(true),timeout_rate,timeout_sound))
