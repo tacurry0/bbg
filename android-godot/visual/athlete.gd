@@ -12,6 +12,7 @@ var human_visibility: Dictionary = {}
 var mascot_paws: Array[MeshInstance3D] = []
 var mascot_arms: Array[MeshInstance3D] = []
 var mascot_feet: Array[MeshInstance3D] = []
+var web_match_visual := false
 var shoe_material: StandardMaterial3D
 var elbow_guard: MeshInstance3D
 var active_kit: Dictionary = {}
@@ -261,13 +262,16 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	smile = shape(head,ClassicShapes.smile_mesh(),Vector3.ZERO,lip,true)
 	mouth.hide()
 	var helmet_role: bool = role in ["batter","runner","catcher"]
-	helmet_shell = shape(head,ClassicShapes.crown(helmet_role),Vector3.ZERO,helmet_material)
+	helmet_shell = shape(head,ClassicShapes.crown(helmet_role,web_match_visual),Vector3.ZERO,helmet_material)
+	if web_match_visual and helmet_role:
+		helmet_material.metallic = 0.03
 	visor_mesh = shape(head,ClassicShapes.visor(helmet_role),Vector3.ZERO,visor_material)
 	if helmet_role:
 		for sign_value in [-1,1]:
 			var sign_f := float(sign_value)
 			oval(head,Vector3(sign_f*.412,-.077,.048),Vector3(.140,.286,.206),helmet_material)
-			oval(head,Vector3(sign_f*.478,-.045,.075),Vector3(.020,.070,.080),surface(Color("#26313e"),0.56),true)
+			if not web_match_visual:
+				oval(head,Vector3(sign_f*.478,-.045,.075),Vector3(.020,.070,.080),surface(Color("#26313e"),0.56),true)
 	else:
 		oval(head,Vector3(0,.435,0),Vector3(.068,.034,.068),helmet_material,true)
 	cap_logo = face_label(head,"N",Vector3(0,.242,.436 if helmet_role else .408),0.0035)
@@ -289,6 +293,9 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 		cuffs.append(tube(torso,Vector3.ZERO,0.084*visual_factor,.084*visual_factor,.04,uniform_trim,true))
 		shoulder_rounds.append(oval(torso,Vector3.ZERO,Vector3(.140,.140,.140)*visual_factor,sleeve_material))
 		elbows.append(oval(torso,Vector3.ZERO,Vector3(.126,.126,.126)*visual_factor,skin_mat))
+		if web_match_visual:
+			shoulder_rounds.back().hide()
+			elbows.back().hide()
 		var hand := pivot(torso)
 		hands.append(hand)
 		oval(hand, Vector3.ZERO, Vector3(.190,.210,.204)*visual_factor,pants_mat if role == "batter" else skin_mat)
@@ -301,15 +308,23 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 		thighs.append(tube(self, Vector3.ZERO, 0.10*visual_factor,.094*visual_factor,1,leg_material))
 		shins.append(tube(self,Vector3.ZERO,0.079*visual_factor,.074*visual_factor,1,leg_material))
 		knees.append(oval(self,Vector3.ZERO,Vector3(.18,.18,.18)*visual_factor,pants_mat))
+		if web_match_visual:
+			knees.back().hide()
 		socks.append(tube(self, Vector3.ZERO, 0.079*visual_factor,.079*visual_factor,1,socks_material))
 		var foot := pivot(self)
 		feet.append(foot)
 		oval(foot, Vector3(0,.105,.075),Vector3(.250,.172,.454)*visual_factor,shoe_mat)
-		oval(foot, Vector3(0,.037,.075),Vector3(.253,.052,.45)*visual_factor,pants_mat)
-		oval(foot,Vector3(0,.105+.075*visual_factor,.10),Vector3(.176,.052,.30)*visual_factor,pants_mat,true)
-		oval(foot,Vector3(0,.105+.095*visual_factor,.15),Vector3(.124,.030,.16)*visual_factor,helmet_material,true)
-		for lace in range(2):
-			oval(foot,Vector3(0,.105+.115*visual_factor,.075+.046*float(lace)),Vector3(0.115,0.018,0.025),pants_mat,true)
+		if web_match_visual:
+			# v323 stadium3d.js: the sole and upper patch inherit the
+			# shoe ellipsoid scale. No extra round kneecap or stacked lace caps.
+			oval(foot,Vector3(0,.105-.04472*visual_factor,.075),Vector3(.235,.03784,.41768)*visual_factor,pants_mat,true)
+			oval(foot,Vector3(0,.105+.01548*visual_factor,.075-.01135*visual_factor),Vector3(.220,.04472,.21792)*visual_factor,pants_mat,true)
+		else:
+			oval(foot, Vector3(0,.037,.075),Vector3(.253,.052,.45)*visual_factor,pants_mat)
+			oval(foot,Vector3(0,.105+.075*visual_factor,.10),Vector3(.176,.052,.30)*visual_factor,pants_mat,true)
+			oval(foot,Vector3(0,.105+.095*visual_factor,.15),Vector3(.124,.030,.16)*visual_factor,helmet_material,true)
+			for lace in range(2):
+				oval(foot,Vector3(0,.105+.115*visual_factor,.075+.046*float(lace)),Vector3(0.115,0.018,0.025),pants_mat,true)
 	if role == "batter":
 		bat_root = pivot(torso)
 		bat_root.scale = Vector3.ONE*visual_factor

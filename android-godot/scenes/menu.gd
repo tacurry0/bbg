@@ -551,6 +551,9 @@ func setup_segmented(parent: Container,title: String,choice: OptionButton,column
 	parent.add_child(column)
 	var caption := MenuUI.line(title,20)
 	caption.add_theme_color_override("font_color",Color("#5a7186"))
+	if choice.name=="SetupCPU":
+		caption.add_theme_font_override("font",Broadcast.font())
+		caption.add_theme_font_size_override("font_size",24)
 	column.add_child(caption)
 	column.add_child(choice)
 	choice.hide()
@@ -570,7 +573,7 @@ func setup_segmented(parent: Container,title: String,choice: OptionButton,column
 		button.tooltip_text = choice.get_item_text(i)
 		button.custom_minimum_size = Vector2(0,66)
 		if choice.name in ["SetupInnings","SetupBattingSide","SetupCPU"]:
-			button.custom_minimum_size.y = 82 if choice.name!="SetupCPU" else 78
+			button.custom_minimum_size.y = 82 if choice.name!="SetupCPU" else 96
 			button.add_theme_font_size_override("font_size",24 if choice.name!="SetupCPU" else 20)
 			button.add_theme_font_override("font",Broadcast.font())
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -679,6 +682,7 @@ func build_setup() -> void:
 	cpu_panel.add_theme_stylebox_override("panel",VisualTheme.style(Color("#edf8fd"),Color("#9acde5"),20,16))
 	body.add_child(cpu_panel)
 	var cpu := VBoxContainer.new()
+	cpu.add_theme_constant_override("separation",12)
 	cpu_panel.add_child(cpu)
 	difficulty = OptionButton.new()
 	difficulty.name = "SetupCPU"
@@ -688,6 +692,16 @@ func build_setup() -> void:
 	difficulty.select(difficulty.get_item_index(existing.difficulty if existing!=null else 1))
 	setup_segmented(cpu,"CPUの強さ  /  推奨：強い",difficulty,6)
 	difficulty.item_selected.connect(func(_index: int): refresh_setup_overview())
+	var cpu_rule := HSeparator.new()
+	cpu.add_child(cpu_rule)
+	# v323 puts the difficulty-detail entry inside the CPU panel. Reuse
+	# the existing native detail page; do not expose unimplemented options.
+	setup_details_button = MenuUI.button("▶ 投打の難しさ・試合詳細",set_setup_details.bind(true),23,true)
+	setup_details_button.name = "SetupDetailsButton"
+	setup_details_button.custom_minimum_size.y = 78
+	setup_details_button.add_theme_font_override("font",Broadcast.font())
+	style_setup_link(setup_details_button)
+	cpu.add_child(setup_details_button)
 
 	var venue := PanelContainer.new()
 	venue.name = "SetupVenue"
@@ -753,11 +767,6 @@ func build_setup() -> void:
 		setup_order_preview.add_child(cell)
 		setup_order_cells.append(cell)
 
-	setup_details_button = MenuUI.button("詳細設定  ›",set_setup_details.bind(true),22,true)
-	setup_details_button.name = "SetupDetailsButton"
-	setup_details_button.custom_minimum_size.y = 74
-	style_setup_link(setup_details_button)
-	body.add_child(setup_details_button)
 	setup_save_caption = MenuUI.line("",19)
 	setup_save_caption.name = "SetupSaveCaption"
 	body.add_child(setup_save_caption)
@@ -769,7 +778,10 @@ func build_setup() -> void:
 	# the fixed footer rather than another large block in the main screen.
 	setup_resume_button = setup_page.add_footer("再開",resume_setup_match)
 	setup_resume_button.name = "SetupResume"
-	setup_start_button = setup_page.add_footer("試合開始",new_match,true)
+	setup_start_button = setup_page.add_footer("▶ 試合開始",new_match,true)
+	setup_start_button.custom_minimum_size.y = 108
+	setup_start_button.add_theme_font_override("font",Broadcast.font())
+	setup_start_button.add_theme_font_size_override("font_size",30)
 
 	setup_detail_page = make_page("詳細設定")
 	setup_detail_page.name = "MatchPreflightDetails"
@@ -969,7 +981,7 @@ func refresh_setup_save_caption() -> void:
 			setup_resume_button.text = "前回の結果" if saved.finished else "再開  %d回%s" % [saved.inning,"表" if saved.half==0 else "裏"]
 			setup_resume_button.tooltip_text = "%s 対 %s / %s / %s" % [Clubs.display_row(saved.clubs[saved_side])[1],Clubs.display_row(saved.clubs[1-saved_side])[1],saved_score,"終了" if saved.finished else ("攻撃" if saved.half==saved_side else "守備")]
 	if is_instance_valid(setup_start_button):
-		setup_start_button.text = "新しい試合" if saved!=null and not saved.finished else "試合開始"
+		setup_start_button.text = "▶ 新しい試合" if saved!=null and not saved.finished else "▶ 試合開始"
 
 func resume_setup_match() -> void:
 	var group := setup_group()

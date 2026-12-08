@@ -120,6 +120,7 @@ func make(options: Dictionary = {}) -> void:
 		var sky_shader := ShaderMaterial.new()
 		sky_shader.shader = preload("res://visual/stadium_sky.gdshader")
 		sky_shader.set_shader_parameter("night_game",not day)
+		sky_shader.set_shader_parameter("web_match_visual",bool(graphics.get("normal_match_visual",false)))
 		sky.sky_material = sky_shader
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -132,6 +133,13 @@ func make(options: Dictionary = {}) -> void:
 	env.fog_enabled = true
 	env.fog_light_color = (Color("#748688") if day else Color("#334255")) if indoor else (Color("#b1cadd") if day else Color("#253d57"))
 	env.fog_density = .00045 if indoor else (.00085 if day else .00135)
+	if bool(graphics.get("normal_match_visual",false)):
+		# Web uses FogExp2, Godot compatibility exponential fog is not
+		# numerically identical. Retain a conservative near-field density
+		# and lift the distant night architecture with the source fog tint.
+		env.fog_density = (.0009 if requested_park==2 else .0011) if indoor else (.00145 if day else .0021)
+		if not day and not indoor:
+			env.ambient_light_energy = .47
 	# Depth fog remains on architecture and players, but must not replace
 	# the infinite-distance clear sky with the solid fog color.
 	if not indoor and not overcast:
