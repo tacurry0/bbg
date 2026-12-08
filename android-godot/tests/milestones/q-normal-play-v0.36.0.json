@@ -1,0 +1,111 @@
+{
+  "version": "0.36.0",
+  "version_code": 115,
+  "round": 12,
+  "base_release": "android-v0.35.1",
+  "base_commit": "fa8e14f5fcf94f9a8ee968e7ff27ee6538bf3689",
+  "integrated_candidate": "c0ef957874903da68d1750b3fd0cde528bc19905",
+  "integration_commit": "97eddb8ac17bd91067a3f7d22db67dccaa680ada",
+  "repair_parent": "781ae28d8684eb4c42d92682b88747ec88b0f556",
+  "reason": "restore the full round-11 integration tree accidentally omitted by the test-only follow-up; keep the follow-up test correction; forward-only update",
+  "preserve": [
+    "STANDARD PARK GLB assets",
+    "STANDARD PARK license and notices",
+    "park catalog and import verification"
+  ],
+  "prior_runs": {
+    "engine_181": {
+      "run": 47967616758,
+      "conclusion": "success",
+      "normal_match_fixtures": [
+        {
+          "innings": 3,
+          "user_side": 0,
+          "pitches": 55,
+          "halves": 6,
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true
+        },
+        {
+          "innings": 3,
+          "user_side": 1,
+          "pitches": 56,
+          "halves": 6,
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true
+        },
+        {
+          "innings": 9,
+          "user_side": 0,
+          "pitches": 167,
+          "halves": 17,
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true
+        },
+        {
+          "innings": 9,
+          "user_side": 1,
+          "pitches": 165,
+          "halves": 18,
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true
+        }
+      ],
+      "web_parity": {
+        "rules": 6,
+        "cpu_pitch_plans": 320,
+        "match_sequences": 60,
+        "pitch_reference": 252,
+        "live_pitch": 252,
+        "source_delivery": 126,
+        "batting": 36,
+        "catches": 48,
+        "pointer_cases": 26,
+        "camera": "PASS"
+      }
+    },
+    "ui_152": {
+      "run": 47972535915,
+      "conclusion": "success",
+      "artifact": 16129036197
+    },
+    "roster_112": {
+      "run": 47972535925,
+      "conclusion": "success",
+      "registered_nine_home": {
+        "innings": 9,
+        "pitches": 178,
+        "halves": 18,
+        "attack_pitches": 90,
+        "defense_pitches": 88,
+        "contacts": 9,
+        "breaks": 17,
+        "scores": [
+          3,
+          0
+        ],
+        "finished": true,
+        "resumed": true,
+        "other_slots_unchanged": true,
+        "archive_count": 2
+      },
+      "imported_session": "PASS"
+    },
+    "visual_66": {
+      "run": 47972535961,
+      "conclusion": "success",
+      "artifact": 16127544874
+    },
+    "engine_182": {
+      "run": 47972535950,
+      "conclusion": "skipped",
+      "reason": "workflow path filter; must rerun"
+    }
+  },
+  "release_gate": "not yet met; wait for all same-SHA CI, full-flow tests and APK validation",
+  "device_acceptance": false
+}

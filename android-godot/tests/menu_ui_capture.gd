@@ -1,6 +1,9 @@
 extends SceneTree
 const Menu = preload("res://scenes/menu.gd")
 const Imported = preload("res://engine/imported_roster_catalog.gd")
+const Clubs = preload("res://engine/clubs.gd")
+const State = preload("res://engine/match_state.gd")
+const Graphics = preload("res://visual/graphics_settings.gd")
 const OUTPUT := "/tmp/nightball-ui"
 var errors := 0
 
@@ -111,8 +114,12 @@ func run() -> void:
 	menu.fail_loading("画面を読み込めませんでした。")
 	await capture("loading-error")
 	menu.close_loading()
+	if OS.get_environment("NIGHTBALL_UI_ALIGNED")=="1":
+		await capture_aligned_setup(menu)
 	menu.free()
 	await capture_normal_match()
+	if OS.get_environment("NIGHTBALL_UI_ALIGNED")=="1":
+		await capture_aligned_matches()
 	print("NIGHTBALL UI capture: ","FAIL" if errors else "PASS")
 	quit(1 if errors else 0)
 
@@ -143,6 +150,15 @@ func normal_layout(game) -> Dictionary:
 				if intersection.size.x>2.0 and intersection.size.y>2.0:
 					push_error("Rendered HUD overlap: "+relevant[i]+" / "+relevant[j]+" "+str(intersection))
 					errors += 1
+	var pills: Array[Dictionary] = []
+	if game.pitch_grid.visible:
+		for i in range(game.pitch_grid.keys.size()):
+			var key: Button = game.pitch_grid.keys[i]
+			if key.is_visible_in_tree():
+				var rect := key.get_global_rect()
+				pills.append({"id":game.pitch_grid.ids[i],"text":key.text,"x":rect.position.x,"y":rect.position.y,"w":rect.size.x,"h":rect.size.y})
+	boxes["pitch_pills"] = pills
+	boxes["ring_source_fallback"] = game.pitch_grid.ring_source_fallback if game.pitch_grid.ring_active() else false
 	return boxes
 
 func capture_normal_match() -> void:
@@ -205,3 +221,92 @@ func capture_normal_match() -> void:
 	else:
 		errors += 1
 	game.free()
+
+# Use pinned imported clubs and the real exported source stadium. Legacy
+# captures above remain for save compatibility and real-contact coverage.
+func aligned_ids(catalog: Dictionary) -> Array[int]:
+	var ids: Array[int] = []
+	for id in ["owls","foxes"]:
+		var club := Imported.club_by_id(catalog,id)
+		if club.is_empty():
+			return []
+		ids.append(int(club["slot"])+Clubs.CLUBS.size())
+	return ids
+
+func capture_aligned_setup(menu: Menu) -> void:
+	var catalog := Imported.load_catalog()
+	var ids := aligned_ids(catalog)
+	if ids.size()!=2:
+		push_error("Aligned Web clubs unavailable")
+		errors += 1
+		return
+	Graphics.override_options = {"park":1,"quality":1,"lighting":0,"weather":0,"mascot":0}
+	var own := menu.away_club.get_item_index(ids[0])
+	var opponent := menu.home_club.get_item_index(ids[1])
+	if own<0 or opponent<0:
+		errors += 1
+		Graphics.override_options.clear()
+		return
+	menu.away_club.select(own)
+	menu.home_club.select(opponent)
+	menu.batting_side_option.select(menu.batting_side_option.get_item_index(1))
+	if not menu.activate_setup_catalog():
+		errors += 1
+		Graphics.override_options.clear()
+		return
+	menu.sync_roster_draft()
+	menu.difficulty.select(menu.difficulty.get_item_index(1))
+	menu.open_match_setup()
+	menu.set_innings(3)
+	menu.refresh_team_cards()
+	menu.refresh_park_summary()
+	await capture("aligned-match-setup")
+	if menu.draft_clubs!=ids or menu.batting_side_option.get_selected_id()!=1 or menu.length.get_selected_id()!=3:
+		push_error("Aligned setup draft differs from the requested fixture")
+		errors += 1
+	Graphics.override_options.clear()
+
+func capture_aligned_matches() -> void:
+	var catalog := Imported.load_catalog()
+	var ids := aligned_ids(catalog)
+	if ids.size()!=2 or not Clubs.enable_imported_preview(catalog):
+		push_error("Aligned Web roster unavailable")
+		errors += 1
+		return
+	var records: Dictionary = {}
+	for side in [0,1]:
+		var fixture := State.new(3,3)
+		var away: int = ids[0] if side==0 else ids[1]
+		var home: int = ids[1] if side==0 else ids[0]
+		if not Clubs.enable_imported_preview(catalog) or not fixture.configure_imported_preview(away,home):
+			errors += 1
+			break
+		fixture.user_side = side
+		fixture.difficulty = 1
+		fixture.gameplay_difficulty = 1
+		Graphics.override_options = {"park":1,"quality":1,"lighting":0,"weather":0,"mascot":0}
+		set_meta("imported_match_session",fixture)
+		set_meta("imported_match_setup_venue",true)
+		var game = load("res://scenes/match.tscn").instantiate()
+		game.control_options["auto_pitch"] = false
+		game.control_options["left_handed"] = false
+		root.add_child(game)
+		game.set_physics_process(false)
+		game.stop_cinematic()
+		game.highlight.dismiss()
+		game.reset_field()
+		game.refresh()
+		var name := "aligned-match-batting" if side==0 else "aligned-match-pitching"
+		if not game.stadium.using_web_geometry or game.state!=fixture or not game.state.roster_mode or game.state.inning!=1 or game.state.half!=0 or game.user_side!=side or str(game.stadium.park_data.get("id",""))!="night":
+			push_error("Aligned match must use actual source venue and registered roster")
+			errors += 1
+		await capture(name)
+		records[name] = {"own":"owls","opponent":"foxes","away":str(Clubs.imported_club(away).get("id","")),"home":str(Clubs.imported_club(home).get("id","")),"park":game.stadium.park_data.get("id","night"),"source_geometry":game.stadium.using_web_geometry,"inning":game.state.inning,"half":game.state.half,"user_side":game.user_side,"batter":game.active_batter.get("name",""),"pitcher":game.active_pitcher.get("name",""),"repertoire":game.current_repertoire,"layout":normal_layout(game)}
+		game.free()
+		Graphics.override_options.clear()
+	Clubs.disable_imported_preview()
+	var metadata := FileAccess.open(OUTPUT+"/aligned-layout.json",FileAccess.WRITE)
+	if metadata==null:
+		errors += 1
+	else:
+		metadata.store_string(JSON.stringify(records,"\t"))

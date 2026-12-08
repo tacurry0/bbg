@@ -13,7 +13,7 @@ const parkIds=["night","tokyo-dome","brick","sky","harbor","dome","river","taipe
 const kinds=['momonga','mochi','mochi-lion','mie','yosi-rabbit','yosi-bear','yosi-cat','yosi-pig','yosi-dog','yosi-chick'];
 const part=process.argv[4]||"all";
 const selectedKinds=["all","mascots","parity-quick","parity-extended"].includes(part)?kinds:[];
-const selectedParks=part==="all"?parkIds:part==="parity"?["night","tokyo-dome"]:part==="parity-quick"?["night"]:part==="parity-extended"?parkIds.filter(id=>id==="night"||id.startsWith("custom-")):part.startsWith("parks-")?parkIds.filter((_,i)=>i%4===Number(part.slice(6))):[];
+const selectedParks=part==="all"?parkIds:part==="parity"?["night","tokyo-dome"]:["parity-quick","ui-compare"].includes(part)?["night"]:part==="parity-extended"?parkIds.filter(id=>id==="night"||id.startsWith("custom-")):part.startsWith("parks-")?parkIds.filter((_,i)=>i%4===Number(part.slice(6))):[];
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.glb':'model/gltf-binary','.mp3':'audio/mpeg'};
 await mkdir(resolve(out,'parks'),{recursive:true});
 await mkdir(resolve(out,'mascots'),{recursive:true});

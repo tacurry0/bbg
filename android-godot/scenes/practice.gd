@@ -161,6 +161,7 @@ func player(pos: Vector3, color: Color, role: String = "fielder", number: int = 
 	add_child(n)
 	n.position = pos
 	n.visual_quality = int(graphics_options["quality"])
+	n.web_match_visual = bool(graphics_options.get("normal_match_visual",false))
 	n.build(color,role,number)
 	# Match the Web silhouette without changing base distances or the rule engine.
 	n.scale = Vector3.ONE*Athlete.canonical_scale(role)
