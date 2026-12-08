@@ -7,8 +7,24 @@ const Disk = preload("res://engine/disk_store.gd")
 const Archive = preload("res://engine/match_archive.gd")
 const CUP_SLOT := 3
 const SEASON_SLOT := 4
+const SELECTION := "nightball_active_slot.json"
 static var active_slot: int = 0
 static var exhibition_slot: int = 0
+
+static func restore_exhibition_slot() -> void:
+	for config in Disk.candidates(SELECTION):
+		var value: Variant = config.get("slot")
+		if (value is int or value is float) and is_finite(float(value)) and float(value)==floorf(float(value)) and float(value)>=0.0 and float(value)<=2.0:
+			exhibition_slot = int(value)
+			break
+	active_slot = exhibition_slot
+
+static func select_exhibition_slot(slot: int) -> bool:
+	if slot<0 or slot>2 or not Disk.write(SELECTION,{"slot":slot}):
+		return false
+	exhibition_slot = slot
+	active_slot = slot
+	return true
 
 static func name_for(slot: int) -> String:
 	if slot==SEASON_SLOT:

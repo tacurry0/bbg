@@ -122,11 +122,7 @@ func _ready() -> void:
 	for key in ["imported_match_session","imported_match_slot","imported_match_setup_venue"]:
 		if get_tree().has_meta(key):
 			get_tree().remove_meta(key)
-	for config in Disk.candidates("nightball_active_slot.json"):
-		if config.get("slot") in [0,1,2]:
-			MatchSave.exhibition_slot = int(config["slot"])
-			break
-	MatchSave.active_slot = MatchSave.exhibition_slot
+	MatchSave.restore_exhibition_slot()
 	for slot in range(5):
 		MatchSave.preserve_finished(slot)
 	existing = MatchSave.load_match()
@@ -1772,9 +1768,10 @@ func select_save_slot(index: int) -> void:
 			return
 		refresh_setup_save_caption()
 		return
-	MatchSave.exhibition_slot = index
-	MatchSave.active_slot = index
-	Disk.write("nightball_active_slot.json",{"slot":index})
+	if not MatchSave.select_exhibition_slot(index):
+		save_slot.select(setup_slot())
+		setup_status.text = "保存先を変更できませんでした。"
+		return
 	existing = MatchSave.load_match()
 	refresh_continue()
 	refresh_setup_save_caption()

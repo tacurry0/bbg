@@ -250,6 +250,8 @@ func run_fixture(slot: int,user: int,roster: bool,saved_other: String,innings: i
 		check(archived!=null and same_snapshot(end,archived.snapshot()) and Archive.entries().size()==before_history+1,"one final archive and actual score")
 		if innings==3 and not roster and not failed:
 			check_archive_retry(end,before_history+1)
+			if not failed:
+				check_rematch(end,before_history+1)
 	check(FileAccess.get_sha256("user://"+Save.name_for(1))==saved_other,"other exhibition save unchanged")
 	print((("NORMAL_MATCH_NINE_HOME_FLOW " if user==1 else "NORMAL_MATCH_NINE_FLOW ") if innings==9 else ("NORMAL_MATCH_ROSTER_FLOW " if roster else "NORMAL_MATCH_FLOW "))+JSON.stringify({"finished":game.state.finished,"innings":game.state.scheduled_innings,"halves":halves.size(),"pitches":game.state.pitches,"attack_pitches":attack_pitches,"defense_pitches":defense_pitches,"human_contacts":contacts,"breaks":breaks,"resumed":resumed,"scores":game.state.scores,"other_slot_unchanged":FileAccess.get_sha256("user://"+Save.name_for(1))==saved_other}))
 	print(("NORMAL_MATCH_ROSTER_SAVE_PRECISION " if roster else "NORMAL_MATCH_SAVE_PRECISION ")+JSON.stringify({"rounding_fields":json_rounding_fields,"maximum_absolute_delta":json_rounding_max}, "", true, true))
@@ -293,3 +295,25 @@ func check_archive_retry(end: Dictionary,history_count: int) -> void:
 		game.break_action.pressed.emit()
 		check(game.clubhouse.visible and game.clubhouse.mode=="RESULT","saved result becomes reachable after archive retry")
 		print("NORMAL_MATCH_ARCHIVE_RETRY PASS")
+
+func check_rematch(end: Dictionary,history_count: int) -> void:
+	game.clubhouse.select_result_tab(3)
+	game.clubhouse.select_history_filter(1)
+	game.clubhouse.step_history(1)
+	check(game.state.snapshot()==end,"result history browsing is read-only")
+	game.on_timeout_action("restart")
+	check(game.clubhouse.mode=="RESTART","final rematch confirmation")
+	game.clubhouse.dismiss()
+	check(game.clubhouse.mode=="RESULT" and game.state.snapshot()==end,"cancel rematch retains final result")
+	var next := game.fresh_normal_match()
+	check(next!=null and next.match_id!=game.state.match_id and next.pitches==0 and next.scores==[0,0] and next.clubs==game.state.clubs and next.user_side==game.user_side,"rematch creates independent fresh fixture")
+	if next==null or failed:
+		return
+	check(game.save_normal_rematch(next),"fresh fixture saves to same slot")
+	var loaded = Save.load_slot(Save.active_slot)
+	check(loaded!=null and loaded.match_id==next.match_id and loaded.pitches==0,"rematch primary is the new fixture")
+	var archived = Archive.load_game(game.state.match_id)
+	check(Archive.entries().size()==history_count and archived!=null and same_snapshot(end,archived.snapshot()),"rematch retains old archive exactly once")
+	check(Save.save(game.state),"restore completed primary for following isolated fixtures")
+	check(game.state.snapshot()==end,"rematch preparation does not mutate live finished state")
+	print("NORMAL_MATCH_REMATCH PASS")

@@ -238,6 +238,13 @@ func run() -> void:
 	check(ImportedSave.entries().size()==1,"one archived imported match")
 	check(not ImportedSave.totals(12,false).is_empty(),"imported cumulative batting records")
 	check(scene.commit_session_state() and ImportedSave.entries().size()==1,"archive idempotence")
+	var rematch := scene.fresh_normal_match()
+	check(rematch!=null and rematch.imported_identity==state.imported_identity and rematch.clubs==state.clubs and rematch.user_side==scene.user_side and rematch.pitches==0 and rematch.match_id!=state.match_id,"registered rematch preserves identity and resets counters")
+	if rematch!=null:
+		check(scene.save_normal_rematch(rematch),"registered rematch writes only the current slot")
+		var fresh := ImportedSave.load_current(false,scene.imported_slot)
+		check(fresh!=null and fresh.match_id==rematch.match_id and fresh.pitches==0 and ImportedSave.entries().size()==1,"registered rematch preserves previous archive")
+		check(scene.commit_session_state(),"restore completed registered fixture for remaining tests")
 	check(Save.load_match().snapshot()==before,"legacy unchanged after preview result")
 	check(FileAccess.get_sha256("user://"+ImportedSave.CURRENT)==old_hash,"old imported slot byte-identical through final result")
 	check(FileAccess.get_sha256(third_path)==third_hash and ImportedSave.load_current(false,2).match_id==third.match_id,"third registered slot byte-identical through second-slot match and resume")

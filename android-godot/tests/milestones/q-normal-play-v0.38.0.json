@@ -1,0 +1,37 @@
+{
+  "version": "0.38.0",
+  "version_code": 117,
+  "round": 14,
+  "base_release": "android-v0.37.0",
+  "base_commit": "efe4fb513bf3b8beaae0dda6676a82435b5d6f8a",
+  "web_baseline": "496de56e013247e0a0bbe33febdc9d37eab91d0f",
+  "scope": [
+    "ordinary slot restore and selection failure guard",
+    "TIME OUT settings/guide/roster/history/bench/tactics",
+    "live settings including handedness reflow",
+    "read-only live statistics and paged final pitch history",
+    "explicit restart/rematch and same-slot history isolation"
+  ],
+  "tests": [
+    "normal match 4 plus registered nine",
+    "timeout menu and active-play guards",
+    "archive retry and rematch isolation",
+    "registered rematch",
+    "same-sha six CI and standard publisher"
+  ],
+  "preserve": [
+    "legacy/imported/derived slots",
+    "existing modes",
+    "Web main",
+    "physics",
+    "published tags"
+  ],
+  "deferred": [
+    "full-game fast forward",
+    "winning/losing pitcher and MVP",
+    "full Web settings",
+    "mid-play checkpoint",
+    "fine visual differences"
+  ],
+  "device_acceptance": false
+}

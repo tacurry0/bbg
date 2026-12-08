@@ -16,6 +16,14 @@ var tactics_options: Dictionary = {}
 var result_user_side: int = 0
 var result_home_button: Button
 var normal_result := false
+var timeout_draft: Dictionary = {}
+var timeout_rate := 1.0
+var timeout_sound := true
+var timeout_settings_status: Label
+var history_filter := 0
+var history_page := 0
+signal timeout_requested(action_id: String)
+signal timeout_settings_requested(options: Dictionary,rate: float,sound: bool)
 signal tactical_requested(action: String)
 signal substitution_requested(slot: int,id: int,kind: String)
 signal pitcher_requested(slot: int)
@@ -102,6 +110,10 @@ func render_bench(message: String = "") -> void:
 		render_history()
 		return
 	body.add_child(line(message if not message.is_empty() else "投球の合間に交代できます。交代済みの選手は再出場できません。",21,Style.LIGHT))
+	if tactics_options.has("pitcher"):
+		var relief := action("投手交代・継投",emit_tactic.bind("pitcher"))
+		relief.name = "BenchRelief"
+		body.add_child(relief)
 	if not match_state.roster_mode:
 		body.add_child(line("標準選手モードでは選手交代は利用できません。",23))
 		return
@@ -193,7 +205,7 @@ func ensure_home_action() -> void:
 		footer_actions.add_child(result_home_button)
 
 # Web v323 TIME OUT: stop the match before offering a deliberate leave.
-func present_timeout(state: State,user_side: int,can_leave: bool,unfinished: bool,message: String="") -> void:
+func present_timeout(state: State,user_side: int,can_leave: bool,unfinished: bool,message: String="",can_edit: bool=false) -> void:
 	match_state = state
 	side = user_side
 	mode = "TIMEOUT"
@@ -214,8 +226,156 @@ func present_timeout(state: State,user_side: int,can_leave: bool,unfinished: boo
 		body.add_child(line("振り逃げ・捕逸などの処理を確定してから中断してください。",22,Style.YELLOW))
 	if not message.is_empty():
 		body.add_child(line(message,23,Color("#ad332e")))
+	var controls := add_section("試合メニュー")
+	for item in [["settings","試合中設定"],["guide","遊び方"],["roster","選手・打順"],["records","投球履歴・成績"],["bench","選手交代・ベンチ"],["tactics","守備・走塁の作戦"],["restart","最初からやり直す"]]:
+		var b := action(str(item[1]),timeout_requested.emit.bind(str(item[0])))
+		b.name = "Timeout_"+str(item[0])
+		b.disabled = str(item[0]) in ["bench","tactics"] and not can_edit
+		controls.add_child(b)
+	if not can_edit:
+		controls.add_child(line("交代・作戦変更はプレー確定後に利用できます。記録と打順はいつでも確認できます。",20,Style.LIGHT))
 	show()
 	reset_scroll()
+
+func timeout_subpage(next_mode: String,title: String) -> void:
+	mode = next_mode
+	header_title.text = title
+	close_button.text = "戻る"
+	if is_instance_valid(result_home_button):
+		result_home_button.hide()
+	clear_body()
+	show()
+	reset_scroll()
+
+func timeout_check(parent: VBoxContainer,key: String,title: String) -> void:
+	var b := CheckButton.new()
+	b.name = "TimeoutControl_"+key
+	b.text = title
+	b.custom_minimum_size.y = 68
+	b.add_theme_font_size_override("font_size",23)
+	b.button_pressed = bool(timeout_draft.get(key,false))
+	b.toggled.connect(func(value: bool): timeout_draft[key] = value)
+	parent.add_child(b)
+
+func timeout_speed(parent: VBoxContainer,key: String,title: String) -> void:
+	var b := CheckButton.new()
+	b.text = title
+	b.custom_minimum_size.y = 68
+	b.add_theme_font_size_override("font_size",23)
+	b.button_pressed = int(timeout_draft.get(key,1))==2
+	b.toggled.connect(func(value: bool): timeout_draft[key] = 2 if value else 1)
+	parent.add_child(b)
+
+func timeout_offset(parent: VBoxContainer,key: String,title: String,maximum: float) -> void:
+	var caption := line("%s  %.0f px" % [title,float(timeout_draft.get(key,0.0))],22)
+	parent.add_child(caption)
+	var slider := HSlider.new()
+	slider.min_value = 0
+	slider.max_value = maximum
+	slider.step = 4
+	slider.value = float(timeout_draft.get(key,0.0))
+	slider.custom_minimum_size.y = 52
+	slider.value_changed.connect(func(value: float):
+		timeout_draft[key] = value
+		caption.text = "%s  %.0f px" % [title,value]
+	)
+	parent.add_child(slider)
+
+func present_timeout_settings(options: Dictionary,rate: float,sound: bool) -> void:
+	timeout_subpage("SETTINGS","試合中設定")
+	timeout_draft = options.duplicate(true)
+	timeout_rate = rate
+	timeout_sound = sound
+	var input := add_section("操作・照準")
+	timeout_check(input,"left_handed","左親指で操作")
+	timeout_offset(input,"shift","指から横への距離",140.0)
+	timeout_offset(input,"lift","指から上への距離",160.0)
+	timeout_check(input,"release_action","指を離して打つ・投げる")
+	timeout_check(input,"auto_pitch","打撃時のCPU投球を自動開始")
+	var guide := add_section("ガイド・振動")
+	timeout_check(guide,"timing_guide","タイミングリング")
+	timeout_check(guide,"arrival_guide","到達位置のガイド")
+	timeout_check(guide,"show_trace","前の投球位置")
+	timeout_check(guide,"vibration","振動")
+	timeout_check(guide,"timing_haptic","タイミングの短い振動")
+	var tempo := add_section("速度・音")
+	timeout_speed(tempo,"field_speed","打球後を2倍速")
+	timeout_speed(tempo,"defense_speed","自動守備を2倍速")
+	var speed := select_box()
+	for i in range(3):
+		speed.add_item(["打撃速度 45%","打撃速度 65%","打撃速度 100%"][i],i)
+	speed.select(0 if rate<0.55 else (1 if rate<0.9 else 2))
+	speed.item_selected.connect(func(index: int): timeout_rate = float([0.45,0.65,1.0][index]))
+	tempo.add_child(speed)
+	var audio_button := CheckButton.new()
+	audio_button.text = "試合の音"
+	audio_button.button_pressed = sound
+	audio_button.custom_minimum_size.y = 68
+	audio_button.add_theme_font_size_override("font_size",23)
+	audio_button.toggled.connect(func(value: bool): timeout_sound = value)
+	tempo.add_child(audio_button)
+	body.add_child(line("操作設定は次回にも保存。打撃速度・音の変更はこの試合中のみ。球場や画質は対戦設定で変更できます。",20,Style.LIGHT))
+	timeout_settings_status = line("",22,Color("#ad332e"))
+	body.add_child(timeout_settings_status)
+	var apply := action("保存して適用",func(): timeout_settings_requested.emit(timeout_draft.duplicate(true),timeout_rate,timeout_sound))
+	apply.name = "TimeoutSettingsApply"
+	Chrome.primary(apply)
+	body.add_child(apply)
+
+func present_timeout_guide() -> void:
+	timeout_subpage("GUIDE","遊び方")
+	for item in [["打撃","照準を球に合わせてスイング。ミート・強振・バントを選べます。自動投球をOFFにした場合は次の投球を押します。"],["投球","球種とコースを選択。設定に合わせて指を離すか、投げるボタンで投球します。"],["守備","打球が飛んだら塁をタップして送球。守備シフト・牽制・敬遠は投球の合間に選べます。自動守備も利用できます。"],["走塁","手動走塁時は走者を選び進塁・帰塁。盗塁の予約・タッチアップも投球前に指定できます。"],["判定・交代","ABS・リクエストは表示されたボタンで決定。ベンチの交代・継投はプレーの合間に実行します。"],["中断・結果","タイム中は進行が止まります。保存してホームへ戻ると確定したプレーから再開できます。終了時は結果と履歴を保存します。"]]:
+		var section := add_section(str(item[0]))
+		section.add_child(line(str(item[1]),23))
+
+func present_timeout_roster(state: State,user_side: int) -> void:
+	match_state = state
+	result_user_side = user_side
+	side = user_side
+	timeout_subpage("ROSTER","選手・打順")
+	render_timeout_roster()
+
+func render_timeout_roster() -> void:
+	clear_body()
+	tabs([str(Clubs.display_row(match_state.clubs[0])[1]),str(Clubs.display_row(match_state.clubs[1])[1])],side,select_timeout_roster_side)
+	body.add_child(line("現在の打順",25,Style.YELLOW))
+	for slot in range(9):
+		var p := match_state.batter_profile(side,slot)
+		var section := add_section("")
+		section.add_child(line("%d番  #%d %s  %s" % [slot+1,p["no"],p["name"],str(p.get("pos",""))],24))
+		section.add_child(line(Rosters.summary(p,false),20,Style.LIGHT))
+	body.add_child(line("投手陣",25,Style.YELLOW))
+	for slot in range(match_state.pitcher_staff_size(side)):
+		var p := match_state.pitcher_profile(side,slot)
+		var availability := "登板済" if slot<match_state.pitcher_slots[side] else ("登板中" if slot==match_state.pitcher_slots[side] else "待機")
+		body.add_child(line("#%d %s / %s" % [p["no"],p["name"],availability],23))
+
+func select_timeout_roster_side(team: int) -> void:
+	side = clampi(team,0,1)
+	render_timeout_roster()
+	reset_scroll()
+
+func present_timeout_records(state: State,user_side: int) -> void:
+	match_state = state
+	normal_result = true
+	result_user_side = user_side
+	side = user_side
+	result_tab = 3
+	history_filter = 0
+	history_page = 0
+	timeout_subpage("RECORDS","投球履歴・成績")
+	render_result()
+
+func present_restart(state: State) -> void:
+	match_state = state
+	timeout_subpage("RESTART","再戦" if state.finished else "最初からやり直す")
+	body.add_child(line("同じ対戦カード・イニング・難易度で新しい試合を開始します。",26))
+	body.add_child(line("保存済みの試合結果は履歴に残します。" if state.finished else "現在の中断試合を上書きします。この試合の途中経過は履歴に残りません。",23,Style.LIGHT))
+	body.add_child(line("打順と先発投手は対戦設定に保存されている編成から開始します。",21))
+	var confirm := action("新しい試合を開始",func(): timeout_requested.emit("confirm_restart"))
+	confirm.name = "TimeoutConfirmRestart"
+	Chrome.primary(confirm)
+	body.add_child(confirm)
 
 func present_result(state: State,user_side: int,ordinary: bool=false) -> void:
 	match_state = state
@@ -224,6 +384,8 @@ func present_result(state: State,user_side: int,ordinary: bool=false) -> void:
 	mode = "RESULT"
 	result_user_side = user_side
 	result_tab = 0
+	history_filter = 0
+	history_page = 0
 	header_title.text = "試合結果"
 	close_button.text = "スコア画面へ"
 	ensure_home_action()
@@ -250,7 +412,7 @@ func render_result() -> void:
 	var content := VBoxContainer.new()
 	final.add_child(content)
 	var outcome := "引き分け" if match_state.scores[0]==match_state.scores[1] else ("勝利！" if match_state.scores[result_user_side]>match_state.scores[1-result_user_side] else "敗戦")
-	var banner := line("FINAL  /  "+outcome,32)
+	var banner := line(("FINAL  /  "+outcome) if mode=="RESULT" else "%d回%s / 試合中" % [match_state.inning,"表" if match_state.half==0 else "裏"],32)
 	banner.add_theme_color_override("font_color",Style.YELLOW)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(banner)
@@ -280,9 +442,16 @@ func render_result() -> void:
 	var board := InningBoard.new()
 	body.add_child(board)
 	board.update_state(match_state)
-	tabs(["概要","打者成績","投手成績"],result_tab,select_result_tab)
+	tabs(["概要","打者成績","投手成績","投球履歴"] if normal_result else ["概要","打者成績","投手成績"],result_tab,select_result_tab)
+	if normal_result and mode=="RESULT":
+		var again := action("もう一度プレイ",func(): timeout_requested.emit("restart"))
+		again.name = "ResultRematch"
+		body.add_child(again)
 	if match_state.stats_from_pitch>0:
 		body.add_child(line("個人成績は更新後（%d球目以降）の記録のみ。旧記録は補完しません。" % (match_state.stats_from_pitch+1),20,Style.YELLOW))
+	if result_tab==3 and normal_result:
+		render_full_history()
+		return
 	if result_tab==0:
 		var summary := add_section("試合の概要")
 		summary.add_child(line("安打   %d — %d" % [match_state.hits[0],match_state.hits[1]],25))
@@ -304,7 +473,9 @@ func render_result() -> void:
 		if not found:
 			highlights.add_child(line("記録された本塁打なし",22))
 		if normal_result:
-			body.add_child(line("試合結果・履歴を保存済み",22,Style.LIGHT))
+			summary.add_child(line("確定投球  %d球" % match_state.pitches,23))
+			summary.add_child(line("盗塁死  %d — %d" % [match_state.caught_stealing[0],match_state.caught_stealing[1]],23))
+			body.add_child(line("試合結果・履歴を保存済み" if mode=="RESULT" else "現在までに確定した成績",22,Style.LIGHT))
 			body.add_child(line("自責点は投手成績で確認できます。勝敗投手・MVPは未算出。",20,Style.LIGHT))
 		else:
 			body.add_child(line("勝敗投手・自責点・MVPは未算出。",20,Style.LIGHT))
@@ -332,8 +503,48 @@ func render_result() -> void:
 				card.add_child(line("自責点 "+er_text,20))
 		body.add_child(line("登板中失点はその投手の登板中に入った得点。勝敗投手は未算出。" if normal_result else "登板中失点はその投手の登板中に入った得点。自責点・勝敗投手は未算出。",18,Style.LIGHT))
 
+func render_full_history() -> void:
+	tabs(["全投球","自チーム攻撃","相手攻撃"],history_filter,select_history_filter)
+	var rows: Array[Dictionary] = []
+	for i in range(match_state.pitch_log.size()-1,-1,-1):
+		var row: Dictionary = match_state.pitch_log[i]
+		if history_filter==0 or int(row["side"])==(result_user_side if history_filter==1 else 1-result_user_side):
+			rows.append(row)
+	var max_page := maxi(0,ceili(float(rows.size())/30.0)-1)
+	history_page = clampi(history_page,0,max_page)
+	body.add_child(line("確定記録 %d球 / %dページ中 %dページ" % [rows.size(),max_page+1,history_page+1],22))
+	if rows.is_empty():
+		body.add_child(line("該当する投球記録はありません。",22))
+	var nav := HBoxContainer.new()
+	body.add_child(nav)
+	var newer := action("新しい記録へ",step_history.bind(-1))
+	var older := action("古い記録へ",step_history.bind(1))
+	newer.disabled = history_page==0
+	older.disabled = history_page>=max_page
+	for b in [newer,older]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nav.add_child(b)
+	for i in range(history_page*30,mini(rows.size(),history_page*30+30)):
+		var row: Dictionary = rows[i]
+		var card := add_section("")
+		card.add_child(line("%d球目  %d回%s  %d番 / %s" % [int(row["number"]),int(row["inning"]),"表" if int(row["side"])==0 else "裏",int(row["batter"])+1,ThemeStyle.event_text(str(row["event"]))],23))
+		card.add_child(line("%s  %.0f km/h  B%d S%d O%d" % [str(row["kind"]),float(row["kmh"]),int(row["balls"]),int(row["strikes"]),int(row["outs"])],21,Style.LIGHT))
+		if float(row["exit"])>0.0:
+			card.add_child(line("打球 %.0f km/h / %.1f m / %.0f°" % [float(row["exit"]),float(row["distance"]),float(row["angle"])],20))
+
+func select_history_filter(index: int) -> void:
+	history_filter = clampi(index,0,2)
+	history_page = 0
+	render_result()
+	reset_scroll()
+
+func step_history(delta: int) -> void:
+	history_page = maxi(0,history_page+delta)
+	render_result()
+	reset_scroll()
+
 func select_result_tab(index: int) -> void:
-	result_tab = clampi(index,0,2)
+	result_tab = clampi(index,0,3 if normal_result else 2)
 	render_result()
 	reset_scroll()
 

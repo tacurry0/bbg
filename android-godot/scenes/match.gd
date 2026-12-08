@@ -36,6 +36,7 @@ var count_strip: CountStrip
 const FieldPlay = preload("res://engine/field_play.gd")
 const MatchSave = preload("res://engine/match_save.gd")
 const MatchArchive = preload("res://engine/match_archive.gd")
+const NormalLineups = preload("res://engine/lineup_store.gd")
 const BASE_POS: Array[Vector3] = [
 	Vector3.ZERO, Vector3(-19.4, 0, 19.4), Vector3(0, 0, 38.8),
 	Vector3(19.4, 0, 19.4), Vector3.ZERO
@@ -380,6 +381,8 @@ func build_ui() -> void:
 	clubhouse.pitcher_requested.connect(commit_pitcher_change)
 	clubhouse.home_requested.connect(exit_to_menu)
 	clubhouse.tactical_requested.connect(apply_bench_tactic)
+	clubhouse.timeout_requested.connect(on_timeout_action)
+	clubhouse.timeout_settings_requested.connect(apply_timeout_settings)
 	block_controls.append(clubhouse)
 	if normal_match_hud:
 		configure_normal_hud()
@@ -671,7 +674,7 @@ func refresh_normal_live_controls() -> void:
 	var map_size := 200.0 if batting() else 280.0
 	var map_top := -212.0 if batting() else -380.0
 	var map_anchor := Vector2(1 if left_handed else 0,1)
-	if runner_map.offset_top!=map_top or runner_map.size.x!=map_size:
+	if runner_map.offset_top!=map_top or runner_map.size.x!=map_size or runner_map.anchor_left!=map_anchor.x:
 		hud_bounds(runner_map,map_anchor,Rect2(-map_size-16.0 if left_handed else 16.0,map_top,map_size,map_size))
 	runner_map.defense_view = not batting()
 	if batting():
@@ -980,6 +983,9 @@ func open_bench() -> void:
 	cancel_inputs()
 	idle_clock = 0.0
 	highlight.dismiss()
+	clubhouse.present_bench(state,user_side,normal_bench_options())
+
+func normal_bench_options() -> Dictionary:
 	var options := {}
 	if not half_wait and idle_for_action():
 		if batting():
@@ -992,12 +998,22 @@ func open_bench() -> void:
 			options["shift"] = shift_button.text
 			options["throw"] = throw_button.text
 			options["ibb"] = "申告敬遠"
-	clubhouse.present_bench(state,user_side,options)
+			if normal_match_hud and state.can_relieve(user_side):
+				options["pitcher"] = "投手交代・継投"
+			if normal_match_hud and state.can_pickoff():
+				options["pickoff"] = "一塁牽制"
+	return options
 
 func apply_bench_tactic(action: String) -> void:
 	if not clubhouse.visible or clubhouse.mode!="BENCH":
 		return
-	clubhouse.dismiss()
+	if normal_match_hud and paused_play:
+		if not normal_timeout_can_edit():
+			return
+		clubhouse.hide()
+		super.toggle_pause()
+	else:
+		clubhouse.dismiss()
 	match action:
 		"run": cycle_run_mode()
 		"steal": cycle_steal()
@@ -1005,6 +1021,8 @@ func apply_bench_tactic(action: String) -> void:
 		"shift": cycle_shift()
 		"throw": cycle_throw()
 		"ibb": intentional_walk()
+		"pitcher": change_pitcher()
+		"pickoff": attempt_pickoff()
 
 func intentional_walk() -> void:
 	if not tactics_idle() or batting() or auto_defense:
@@ -1036,15 +1054,133 @@ func commit_intentional_walk() -> bool:
 func normal_review_open() -> bool:
 	return not abs_call.is_empty() or not state.pending_base_review.is_empty()
 
+func normal_timeout_can_edit() -> bool:
+	return normal_match_hud and idle_for_action() and not half_wait and not save_failed and not replay.active and not normal_review_open() and loose_recovery_event.is_empty()
+
 func show_normal_timeout(message: String="") -> void:
-	clubhouse.present_timeout(state,user_side,loose_recovery_event.is_empty(),pending or pitch_pending or active_play or not loose_recovery_event.is_empty(),message)
+	clubhouse.present_timeout(state,user_side,loose_recovery_event.is_empty(),pending or pitch_pending or active_play or not loose_recovery_event.is_empty(),message,normal_timeout_can_edit())
 	refresh()
 
 func on_clubhouse_closed() -> void:
-	if normal_match_hud and clubhouse.mode=="TIMEOUT" and paused_play:
-		super.toggle_pause()
+	if normal_match_hud and paused_play:
+		if clubhouse.mode=="TIMEOUT":
+			super.toggle_pause()
+		else:
+			show_normal_timeout()
+	elif normal_match_hud and state.finished and clubhouse.mode=="RESTART":
+		open_result()
 	else:
 		refresh()
+
+func on_timeout_action(action_id: String) -> void:
+	if not normal_match_hud or not clubhouse.visible or normal_review_open():
+		return
+	if action_id=="confirm_restart":
+		if clubhouse.mode=="RESTART" and (paused_play or state.finished):
+			restart_normal_match()
+		return
+	if action_id=="restart" and (clubhouse.mode=="TIMEOUT" or (clubhouse.mode=="RESULT" and state.finished)):
+		clubhouse.present_restart(state)
+		return
+	if not paused_play or clubhouse.mode!="TIMEOUT":
+		return
+	match action_id:
+		"settings":
+			clubhouse.present_timeout_settings(control_options,practice_speed,audio.enabled)
+		"guide":
+			clubhouse.present_timeout_guide()
+		"roster":
+			clubhouse.present_timeout_roster(state,user_side)
+		"records":
+			clubhouse.present_timeout_records(state,user_side)
+		"bench","tactics":
+			if normal_timeout_can_edit():
+				clubhouse.present_bench(state,user_side,normal_bench_options())
+				if action_id=="tactics":
+					clubhouse.select_bench_tab(1)
+				clubhouse.close_button.text = "タイムへ戻る"
+
+func layout_normal_handed_controls() -> void:
+	var action_anchor := Vector2(0 if left_handed else 1,1)
+	var primary_x := 12.0 if left_handed else -198.0
+	var action_x := 16.0 if left_handed else -246.0
+	var map_anchor := Vector2(1 if left_handed else 0,1)
+	hud_bounds(swing_button,action_anchor,Rect2(primary_x,-258,186,72))
+	hud_bounds(batting_actions,action_anchor,Rect2(primary_x,-451,186,178))
+	hud_bounds(bottom_panel,map_anchor,Rect2(-315 if left_handed else 12,-452,303,284))
+	hud_bounds(runner_map,map_anchor,Rect2(-216 if left_handed else 16,-212,200,200))
+	var other_x := -239.0 if left_handed else 12.0
+	for i in range(3):
+		var b: Button = [advance_button,hold_button,return_button][i]
+		hud_bounds(b,action_anchor,Rect2(action_x,-208.0+66.0*float(i),230,60))
+	for i in range(3):
+		var b: Button = [run_mode_button,steal_button,tag_button][i]
+		hud_bounds(b,map_anchor,Rect2(other_x,-232.0-54.0*float(i),227,50))
+
+func apply_timeout_settings(options: Dictionary,rate: float,sound: bool) -> void:
+	if not normal_match_hud or not paused_play or not clubhouse.visible or clubhouse.mode!="SETTINGS":
+		return
+	if not ControlSettings.save(options):
+		clubhouse.timeout_settings_status.text = "操作設定を保存できませんでした。"
+		return
+	cancel_inputs()
+	control_options = options.duplicate(true)
+	left_handed = bool(control_options["left_handed"])
+	practice_speed = clampf(rate,0.45,1.0)
+	sound_toggle.set_pressed_no_signal(sound)
+	audio.set_enabled(sound)
+	layout_normal_handed_controls()
+	idle_clock = 0.0
+	show_normal_timeout("設定を適用しました。")
+
+# v323 restart uses the configured lineup, not the exhausted game bullpen.
+# The new game has its own ID; existing archive and other slots stay intact.
+func fresh_normal_match() -> MatchState:
+	if not normal_match_hud:
+		return null
+	var next := MatchState.new(state.scheduled_innings,state.max_innings-state.scheduled_innings)
+	if imported_session and not next.configure_imported_preview(state.clubs[0],state.clubs[1]):
+		return null
+	next.clubs.assign(state.clubs)
+	next.match_id = MatchSave.new_id()
+	next.user_side = user_side
+	next.difficulty = state.difficulty
+	next.gameplay_difficulty = state.gameplay_difficulty
+	next.tiebreak = state.tiebreak
+	next.umpire_profile = state.umpire_profile
+	next.roster_mode = state.roster_mode
+	if next.roster_mode:
+		for side in range(2):
+			var club := next.clubs[side]
+			var bats := NormalLineups.get_order(club,false)
+			var arms := Rosters.expanded_pitching_staff(club,NormalLineups.get_order(club,true))
+			if not Rosters.valid_order(bats,club) or arms.is_empty():
+				return null
+			next.batting_order[side] = bats
+			next.pitching_order[side] = arms
+	if not MatchState.new().restore(next.snapshot()):
+		return null
+	return next
+
+func save_normal_rematch(next: MatchState) -> bool:
+	if not normal_match_hud or next==null or next.finished or next.pitches!=0 or next.match_id==state.match_id:
+		return false
+	if state.finished and not record_completed_match():
+		return false
+	return ImportedSave.save(next,imported_slot,imported_setup_venue,false) if imported_session else MatchSave.save(next,false)
+
+func restart_normal_match() -> void:
+	var next := fresh_normal_match()
+	var packed := load("res://scenes/match.tscn") as PackedScene
+	if next==null or packed==null or not save_normal_rematch(next):
+		clubhouse.body.add_child(clubhouse.line("新しい試合を保存できませんでした。現在の試合を保持します。",23,Color("#ad332e")))
+		return
+	cancel_inputs()
+	if imported_session:
+		get_tree().set_meta("imported_match_session",next)
+		get_tree().set_meta("imported_match_slot",imported_slot)
+		get_tree().set_meta("imported_match_setup_venue",imported_setup_venue)
+	get_tree().change_scene_to_packed(packed)
 
 func request_normal_exit() -> void:
 	if normal_review_open():
@@ -1115,6 +1251,8 @@ func handle_game_back() -> void:
 func commit_substitution(slot: int,id: int,kind: String) -> void:
 	if not clubhouse.visible or clubhouse.mode!="BENCH" or pending or pitch_pending or active_play or replay.active or state.finished:
 		return
+	if normal_match_hud and paused_play and not normal_timeout_can_edit():
+		return
 	var before := state.snapshot()
 	if not state.substitute(user_side,slot,id,kind):
 		clubhouse.render_bench("現在の状況では交代できません。")
@@ -1134,6 +1272,8 @@ func commit_substitution(slot: int,id: int,kind: String) -> void:
 	view_prepared = true
 	status.text = "%s  /  %s" % [str({"PH":"代打","PR":"代走","DEF":"守備交代"}[kind]),state.batter_profile(user_side,slot)["name"]]
 	clubhouse.hide()
+	if normal_match_hud and paused_play:
+		super.toggle_pause()
 	flash(status.text,true)
 	highlight.present("CHANGE",status.text,"選手交代",BroadcastStyle.LIGHT,1.2)
 	refresh()
