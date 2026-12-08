@@ -61,7 +61,7 @@ func run() -> void:
 		check_footer(menu.setup_page,context+" setup")
 		check(not menu.setup_detail_page.visible and not menu.save_slot.is_visible_in_tree(),"advanced is a separate screen")
 		var main: VBoxContainer = menu.setup_page.body
-		var order_names := ["SetupMatchup","SetupConditions","SetupCPUSection","SetupVenue","SetupRoster","SetupSaveCaption"]
+		var order_names := ["SetupMatchup","SetupConditions","SetupCPUSection","SetupVenue","SetupRoster","SetupDetailsButton","SetupSaveCaption"]
 		var last := -1
 		for section in order_names:
 			var node := main.get_node_or_null(section) as Control
@@ -69,8 +69,6 @@ func run() -> void:
 			if node!=null:
 				check(node.get_index()>last and node.visible,"Web v323 section order "+section)
 				last = node.get_index()
-		check(main.get_node("SetupCPUSection").is_ancestor_of(menu.setup_details_button),"difficulty details inside CPU panel")
-		check(menu.team_buttons[0].find_child("MatchupExchange",true,false)!=null and menu.team_buttons[1].find_child("MatchupAccent",true,false)!=null,"matchup color and exchange affordance")
 		check(menu.setup_page.header_title.text=="対戦" and not menu.setup_page.back_button.visible and menu.setup_start_button.is_visible_in_tree(),"Web preflight header and fixed launch footer")
 		check(menu.team_buttons[0].is_visible_in_tree() and menu.team_buttons[1].is_visible_in_tree(),"matchup cards visible")
 		for choice in [menu.batting_side_option,menu.length,menu.difficulty]:

@@ -30,7 +30,7 @@ jobs:
   menu:
     if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[engine-only]')
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,13 +51,6 @@ jobs:
           mkdir -p android-godot/assets/generated
           node android-godot/tools/inventory_web_rosters.mjs roster-baseline/source/NIGHTBALL-v56/dist android-godot/docs/legacy_roster_map.json /tmp/nightball-roster
           node android-godot/tools/build_roster_catalog.mjs /tmp/nightball-roster/registry.json android-godot/docs/legacy_roster_map.json android-godot/assets/generated/roster_catalog.json roster-baseline/source/NIGHTBALL-v56/dist
-      - name: Install matched venue export dependencies
-        working-directory: android-godot/tools
-        run: |
-          npm install --no-save --no-package-lock playwright@1.56.1 three@0.170.0
-          npx playwright install chromium
-      - name: Generate pinned match comparison venue
-        run: node android-godot/tools/export_web_visuals.mjs roster-baseline/source/NIGHTBALL-v56/dist android-godot/assets/generated ui-compare
       - name: Install Godot and Japanese font
         run: |
           curl --fail --location --retry 3 --output /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.6-stable/Godot_v4.6-stable_linux.x86_64.zip
@@ -98,7 +91,7 @@ jobs:
         run: |
           set -euo pipefail
           export XDG_DATA_HOME="$(mktemp -d)"
-          timeout 150 xvfb-run -a -s "-screen 0 960x1800x24" env NIGHTBALL_UI_ALIGNED=1 LIBGL_ALWAYS_SOFTWARE=1 /tmp/godot/godot --path android-godot --audio-driver Dummy --rendering-method gl_compatibility --resolution 720x1472 --script res://tests/menu_ui_capture.gd 2>&1 | tee /tmp/ui-capture.log
+          timeout 90 xvfb-run -a -s "-screen 0 960x1800x24" env LIBGL_ALWAYS_SOFTWARE=1 /tmp/godot/godot --path android-godot --audio-driver Dummy --rendering-method gl_compatibility --resolution 720x1472 --script res://tests/menu_ui_capture.gd 2>&1 | tee /tmp/ui-capture.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' /tmp/ui-capture.log; then exit 1; fi
           grep -q 'NIGHTBALL UI capture: PASS' /tmp/ui-capture.log
       - name: Checkout pinned Web UI

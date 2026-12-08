@@ -244,8 +244,6 @@ func _ready() -> void:
 	user_side = state.user_side
 	# Only ordinary exhibition slots receive the new layout.
 	normal_match_hud = imported_session or MatchSave.active_slot in [0,1,2]
-	graphics_options = graphics_options.duplicate(true)
-	graphics_options["normal_match_visual"] = normal_match_hud
 	rng.randomize()
 	build_field()
 	build_ui()
@@ -432,8 +430,7 @@ func configure_normal_hud() -> void:
 	feedback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hud_bounds(pitcher_meta,Vector2.ZERO,Rect2(16,310,258,45))
-	hud_bounds(auto_defense_button,Vector2(1,0),Rect2(-154,372,138,50))
-	auto_defense_button.add_theme_font_size_override("font_size",20)
+	hud_bounds(auto_defense_button,Vector2(1,0),Rect2(-229,330,213,60))
 	hud_bounds(relief_button,Vector2(1,0),Rect2(-180,396,164,50))
 	hud_bounds(shift_button,Vector2(1,0),Rect2(-188,452,172,60))
 	hud_bounds(throw_button,Vector2(1,0),Rect2(-188,690,172,60))
@@ -487,15 +484,13 @@ func configure_normal_hud() -> void:
 	# persisted settings, rather than hiding tempo inside the optional aim pad.
 	tempo_button.reparent(hud_root,false)
 	tempo_button.add_theme_font_size_override("font_size",20)
-	hud_bounds(tempo_button,Vector2(1,0),Rect2(-154,430,138,50))
-	tempo_button.add_theme_font_size_override("font_size",20)
+	hud_bounds(tempo_button,Vector2(1,0),Rect2(-212,396,196,50))
 	tempo_button.toggle_mode = true
 	block_controls.append(tempo_button)
 	# Web v304 direct alignment controls, not a repeated cycle.
 	for i in range(3):
-		var button := tactical_button(["長打警戒","前進","俊足警戒"][i],Vector2(1,0),Rect2(-154,592+62*i,138,56),select_normal_shift.bind(i))
+		var button := tactical_button(["長打警戒","前進","俊足警戒"][i],Vector2(1,0),Rect2(-188,500+56*i,172,50),select_normal_shift.bind(i))
 		button.toggle_mode = true
-		button.add_theme_font_size_override("font_size",20)
 		button.hide()
 		normal_shift_buttons.append(button)
 
@@ -503,7 +498,7 @@ func configure_normal_hud() -> void:
 # A compact alternative is used only when camera projection demands it.
 func normal_palette_area(dimensions: Vector2,upper: bool) -> Rect2:
 	if upper:
-		return Rect2(Vector2(28,356),dimensions)
+		return Rect2(Vector2(16,356),dimensions)
 	var x := hud_root.size.x-dimensions.x-16.0 if left_handed else 16.0
 	var floor_y := hud_root.size.y-468.0 if pad_open else hud_root.size.y-240.0
 	return Rect2(Vector2(x,floor_y-dimensions.y),dimensions)
@@ -533,7 +528,7 @@ func apply_normal_hud() -> void:
 	atbat_chart.visible = summary and (details or not atbat_chart.rows.is_empty())
 	if atbat_chart.visible:
 		var chart_anchor := Vector2.ZERO if batting() else Vector2(1,0)
-		var chart_bounds := Rect2(16,365 if details else 322,156,164) if batting() else Rect2(-172,518 if details else 824,156,164)
+		var chart_bounds := Rect2(16,365 if details else 322,156,164) if batting() else Rect2(-172,518 if details else 680,156,164)
 		if atbat_chart.anchor_left!=chart_anchor.x or atbat_chart.offset_top!=chart_bounds.position.y:
 			hud_bounds(atbat_chart,chart_anchor,chart_bounds)
 	relief_button.visible = details and not batting()
@@ -602,10 +597,8 @@ func apply_normal_hud() -> void:
 		var display_scale := 0.70 if opponent else 1.0
 		pitch_grid.scale = Vector2.ONE*display_scale
 		if gesture.pointer==FieldGesture.NONE and not aim_pad.input_active():
-			var directional := not (pad_open and not opponent)
+			var directional := not (pad_open and not opponent) and not normal_palette_hits_zone(normal_palette_area(PitchWheel.NORMAL_RING_SIZE,true),display_scale,not opponent)
 			pitch_grid.set_normal_directional(directional)
-			if directional and normal_palette_hits_zone(normal_palette_area(pitch_grid.compact_dimensions(),true),display_scale,not opponent):
-				pitch_grid.set_normal_directional(false)
 			var dimensions := pitch_grid.compact_dimensions()
 			var area := normal_palette_area(dimensions,true)
 			if normal_palette_hits_zone(area,display_scale,not opponent):
@@ -695,7 +688,7 @@ func refresh_normal_live_controls() -> void:
 		b.tooltip_text = "送球先を指定" if enabled else "現在は送球できない塁"
 	runner_map.set_defense_bases(legal_bases)
 	runner_map.set_defense_destination(destination+1 if destination>=0 else -1)
-	normal_live_hint.text = (Tactics.BASE_NAMES[destination]+("へ送球中" if field.possession and field.throw_duration>0.0 and field.queued_throw<0 else "へ送球予約")) if destination>=0 else ("塁をタップして送球先指定" if choices>0 else ("送球中" if field.possession else "捕球・送球待ち"))
+	normal_live_hint.text = ("送球先："+Tactics.BASE_NAMES[destination]) if destination>=0 else ("塁をタップして送球" if choices>0 else ("送球中" if field.possession else "捕球・送球待ち"))
 	var command_anchor := Vector2(0 if left_handed else 1,1)
 	var command_x := 16.0 if left_handed else -396.0
 	if normal_live_hint.offset_top!=-144.0 or normal_live_hint.anchor_left!=command_anchor.x:

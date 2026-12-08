@@ -234,35 +234,7 @@ static func team_card(b: Button,club: Array,subtitle: String,selected: bool,matc
 		var background := tint.lerp(Color("#0a1f35"),0.78) if matchup else (Color("#e5f4ff") if selected or state!="normal" else Color.WHITE)
 		if matchup and state!="normal":
 			background = tint.darkened(.30)
-		var edge := Color("#168bd2") if selected else (tint.darkened(.35) if matchup else tint)
-		b.add_theme_stylebox_override(state,Base.style(background,edge,20 if matchup else 14,8))
-	if matchup:
-		# The source card's club-colored edge and exchange mark identify the
-		# same team-picker action, rather than introducing a second button.
-		var stripe := ColorRect.new()
-		stripe.name = "MatchupAccent"
-		stripe.color = tint
-		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(stripe)
-		stripe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		stripe.offset_left = 12
-		stripe.offset_right = -12
-		stripe.offset_top = -8
-		stripe.offset_bottom = -3
-		var swap := line("⇄",24)
-		swap.name = "MatchupExchange"
-		swap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		swap.autowrap_mode = TextServer.AUTOWRAP_OFF
-		swap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		swap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		swap.add_theme_color_override("font_color",Color("#d3edff"))
-		swap.add_theme_stylebox_override("normal",Base.style(Color("#ffffff18"),Color("#ffffff33"),7,2))
-		b.add_child(swap)
-		swap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		swap.offset_left = -57
-		swap.offset_right = -9
-		swap.offset_top = 9
-		swap.offset_bottom = 49
+		b.add_theme_stylebox_override(state,Base.style(background,Color("#168bd2") if selected else tint,14,8))
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE

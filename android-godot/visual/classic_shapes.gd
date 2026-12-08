@@ -5,17 +5,17 @@ static var cache: Dictionary = {}
 
 const CAP_PROFILE := [Vector2(.416,.12),Vector2(.427,.155),Vector2(.416,.23),Vector2(.382,.31),Vector2(.30,.385),Vector2(.16,.425),Vector2(0,.43)]
 
-static func crown_edge(angle: float, helmet: bool,source_profile: bool=false) -> float:
+static func crown_edge(angle: float, helmet: bool) -> float:
 	if not helmet:
 		return CAP_PROFILE[0].y
 	# Web's sphere dimensions are retained, but an open forehead keeps the
 	# eyes visible in Godot's double-sided shell. Leave the rear edge intact.
 	var rear := .045+.448*cos(PI*.56)
-	return rear if source_profile else lerpf(rear,.158,smoothstep(0.0,.84,maxf(0.0,cos(angle))))
+	return lerpf(rear,.158,smoothstep(0.0,.84,maxf(0.0,cos(angle))))
 
-static func crown_point(angle: float, progress: float, helmet: bool,source_profile: bool=false) -> Vector3:
+static func crown_point(angle: float, progress: float, helmet: bool) -> Vector3:
 	if helmet:
-		var edge_latitude := acos(clampf((crown_edge(angle,true,source_profile)-.045)/.448,-1.0,1.0))
+		var edge_latitude := acos(clampf((crown_edge(angle,true)-.045)/.448,-1.0,1.0))
 		var theta := lerpf(edge_latitude,0.001,progress)
 		var radius := .448*sin(theta)
 		return Vector3(radius*sin(angle),.045+.448*cos(theta),radius*cos(angle))
@@ -44,8 +44,8 @@ static func smooth_tri(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,helmet: 
 		st.set_normal(crown_normal(p,helmet))
 		st.add_vertex(p)
 
-static func crown(helmet: bool,source_profile: bool=false) -> ArrayMesh:
-	var key := ("helmet_source" if source_profile else "helmet") if helmet else "cap"
+static func crown(helmet: bool) -> ArrayMesh:
+	var key := "helmet" if helmet else "cap"
 	if cache.has(key):
 		return cache[key]
 	var st := SurfaceTool.new()
@@ -54,18 +54,18 @@ static func crown(helmet: bool,source_profile: bool=false) -> ArrayMesh:
 		for j in range(64):
 			var a := TAU*float(j)/64.0
 			var b := TAU*float(j+1)/64.0
-			var p := crown_point(a,float(i)/24.0,helmet,source_profile)
-			var q := crown_point(b,float(i)/24.0,helmet,source_profile)
-			var r := crown_point(a,float(i+1)/24.0,helmet,source_profile)
-			var s := crown_point(b,float(i+1)/24.0,helmet,source_profile)
+			var p := crown_point(a,float(i)/24.0,helmet)
+			var q := crown_point(b,float(i)/24.0,helmet)
+			var r := crown_point(a,float(i+1)/24.0,helmet)
+			var s := crown_point(b,float(i+1)/24.0,helmet)
 			smooth_tri(st,p,r,q,helmet)
 			smooth_tri(st,q,r,s,helmet)
 	# A narrow inward bevel closes the edge without obstructing the face.
 	for j in range(64):
 		var a := TAU*float(j)/64.0
 		var b := TAU*float(j+1)/64.0
-		var p := crown_point(a,0.0,helmet,source_profile)
-		var q := crown_point(b,0.0,helmet,source_profile)
+		var p := crown_point(a,0.0,helmet)
+		var q := crown_point(b,0.0,helmet)
 		var inner_p := Vector3(p.x*0.955,p.y+0.010,p.z*0.955)
 		var inner_q := Vector3(q.x*0.955,q.y+0.010,q.z*0.955)
 		for v in [p,q,inner_p,inner_p,q,inner_q]:

@@ -99,7 +99,7 @@ func run() -> void:
 	menu.set_setup_graphics(1,"lighting",menu.setup_page.find_child("Setup_lighting",true,false) as OptionButton)
 	menu.set_setup_graphics(1,"weather",menu.setup_page.find_child("Setup_weather",true,false) as OptionButton)
 	menu.select_save_slot(0)
-	check(menu.setup_resume_button.visible and menu.setup_start_button.text=="新しい試合","old registered slot visible")
+	check(menu.setup_resume_button.visible and menu.setup_start_button.text.trim_prefix("▶ ")=="新しい試合","old registered slot visible")
 	menu.new_match()
 	check(is_instance_valid(menu.confirm_page) and menu.pages.back()==menu.confirm_page,"registered overwrite confirmation")
 	menu.close_page()
