@@ -20,8 +20,17 @@ for(let i=1;i<=50;i++){
   assert(!D.submit(s,secret,'host',q.id,index));assert(!D.submit(s,secret,'guest',q.id,index+1));
   assert(D.submit(s,secret,'guest',q.id,index,()=>index%2===0?.1:.9));
   if(h.id===q.id){
-   const l=s.retry;assert(l);assert(D.validate(JSON.parse(JSON.stringify(s))));assert.equal(l.first,first===null?s.first:first==='host'?'guest':'host');first=l.first;
-   const loser=l.winner==='host'?'guest':'host';assert(!D.submit(s,secret,loser,h.id,index));assert(D.submit(s,secret,loser,opts.find(c=>c.id!==h.id).id,index));
+   const l=s.lottery;assert(l);assert(D.validate(JSON.parse(JSON.stringify(s))));assert.equal(l.first,first===null?s.first:first==='host'?'guest':'host');first=l.first;
+   assert.equal(l.winner,null);assert.equal(l.winningTicket,null);
+   assert(!D.submit(s,secret,'host',opts[2].id,index));assert(!D.draw(s,secret,l.first==='host'?'guest':'host',0,index));
+   const firstTicket=(i+index)%2,secondTicket=1-firstTicket,second=l.first==='host'?'guest':'host';
+   assert(D.draw(s,secret,l.first,firstTicket,index));assert.equal(l.winner,null);assert.equal(l.winningTicket,null);
+   assert(D.validate(JSON.parse(JSON.stringify(s))));assert(!D.draw(s,secret,second,firstTicket,index));
+   assert(D.draw(s,secret,second,secondTicket,index));assert.equal(l.winner,l.choices.host===l.winningTicket?'host':'guest');assert(D.validate(JSON.parse(JSON.stringify(s))));
+   const loser=l.winner==='host'?'guest':'host';assert(!D.submit(s,secret,loser,opts[2].id,index));
+   assert(D.acknowledge(s,secret,'host',index));assert(!D.acknowledge(s,secret,'host',index));assert(D.validate(JSON.parse(JSON.stringify(s))));
+   assert(D.acknowledge(s,secret,'guest',index));assert(s.retry);assert(!s.lottery);assert(D.validate(JSON.parse(JSON.stringify(s))));
+   assert(!D.submit(s,secret,loser,h.id,index));assert(D.submit(s,secret,loser,opts.find(c=>c.id!==h.id).id,index));
   }
   assert.equal(s.picks.length,(index+1)*2);assert(D.validate(JSON.parse(JSON.stringify(s))));
  }
@@ -44,7 +53,21 @@ for(let i=1;i<=50;i++){
 }
 assert(checkedMascot&&checkedHuman,'mixed original mascot and human players covered');
 const app=read('app.js'),html=read('index.html'),sw=read('sw.js');
-for(const s of ['onlineSelectionClubs','onlineDraftStart','onlineDraftPick','draftEnabled','draft-hello','od-abilities','NightOnlineDraft.STAMPS'])assert(app.includes(s),s);
-for(const f of ['online-draft.js?v=325','online-draft.css?v=325']){assert(html.includes(f));assert(sw.includes(f));}
+for(const s of ['onlineSelectionClubs','onlineDraftStart','onlineDraftPick','draftEnabled','draft-hello','od-abilities','NightOnlineDraft.STAMPS','onlineDraftSelect','onlineDraftConfirm','onlineDraftLotteryAction','onlineDraftScreen'])assert(app.includes(s),s);
+for(const f of ['online-draft.js?v=326','online-draft.css?v=326']){assert(html.includes(f));assert(sw.includes(f));}
 for(const [src] of Object.values(D.STAMPS))assert(fs.existsSync(__dirname+'/../dist/'+src.slice(2)),src);
-console.log('PASS v325: all dream leagues, 50 full simultaneous drafts, hidden nominations, alternating lotteries, distinct original-club players, kits and character identities');
+// Alternating draw order never forces alternating winners: choose the
+// pre-shuffled winning envelope for host in successive contested rounds.
+D.reset();const repeated=D.create('same-winner',NightRandomRoster.mulberry32(321)),sec={};
+for(let i=0;i<3;i++){
+ const opts=D.candidates(repeated),id=opts[0].id;
+ assert(D.submit(repeated,sec,'guest',id,i));assert(D.submit(repeated,sec,'host',id,i,()=>.1));
+ const l=repeated.lottery,order=l.first==='host'?['host','guest']:['guest','host'];
+ assert(D.draw(repeated,sec,order[0],order[0]==='host'?0:1,i));assert.equal(l.winner,null);
+ assert(D.draw(repeated,sec,order[1],order[1]==='host'?0:1,i));assert.equal(l.winner,'host');
+ assert(D.acknowledge(repeated,sec,'guest',i));assert(D.acknowledge(repeated,sec,'host',i));assert(D.submit(repeated,sec,'guest',opts[1].id,i));
+}
+assert.equal(repeated.lotteries[0].first,repeated.lotteries[2].first);assert.notEqual(repeated.lotteries[0].first,repeated.lotteries[1].first);
+assert.deepEqual(D.metrics({pos:'C',contact:47,power:50,run:52,field:73,arm:81}).map(m=>m.value),['E','D','D','B','A']);
+assert.deepEqual(D.metrics({pos:'P',velocity:150,control:80,stamina:60,movement:70}).map(m=>m.value),['150 km/h','A','C','B']);
+console.log('PASS v326: 50 full simultaneous drafts, secret fixed winning tickets, manual alternating draw order, result acknowledgements, consecutive same winner, source kits, grade metrics');
