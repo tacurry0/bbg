@@ -709,6 +709,23 @@ func apply_venue_surface(part: MeshInstance3D) -> void:
 			if effective_weather==2:
 				ground.albedo_color = ground.albedo_color.darkened(.18)
 				ground.roughness = .48
+			if effective_weather==0:
+				# Calibrated against fixed Web v323 / Android GL ground patches.
+				var park_index := int(graphics.get("park",0))
+				var day := effective_lighting==1
+				var tint := Vector3.ONE
+				if turf:
+					if park_index==1:
+						tint = Vector3(0.9179,0.9190,0.9747) if day else Vector3(1.2645,1.0557,0.8061)
+					elif park_index==2:
+						tint = Vector3(0.9469,1.0248,1.3357) if day else Vector3(0.9053,1.0000,1.2317)
+				else:
+					if park_index==1:
+						tint = Vector3(1.0572,1.0695,0.8561) if day else Vector3(1.1639,1.2315,1.2734)
+					elif park_index==2:
+						tint = Vector3(0.9181,1.2480,1.4226) if day else Vector3(0.9770,1.1708,1.3271)
+				var corrected := ground.albedo_color
+				ground.albedo_color = Color(minf(1.0,corrected.r*tint.x),minf(1.0,corrected.g*tint.y),minf(1.0,corrected.b*tint.z),corrected.a)
 			# GLB cannot carry Three.js onBeforeCompile ground shading. Restore
 			# its world-space rake rings on textured clay at standard/high only.
 			# Keep imported albedo, UV transforms and vertex-colored architecture.

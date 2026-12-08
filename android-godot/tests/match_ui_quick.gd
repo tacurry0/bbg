@@ -87,7 +87,7 @@ func check_normal_hud() -> void:
 				top_actions.append(str(child.text))
 		check(top_actions.size()==4 and top_actions.has("中断") and top_actions.has("照準") and top_actions.has("交代") and top_actions.has("設定"),"normal topbar is reduced to four deliberate actions")
 		check(not game.replay_button.visible and not game.pause_button.visible and not game.hud_detail_button.visible and not game.hud_role.visible,"secondary controls no longer crowd the Web-style topbar")
-		var before_settings := game.state.snapshot()
+		var before_settings: Dictionary = game.state.snapshot()
 		game.settings_button.pressed.emit()
 		await settle()
 		check(game.paused_play and game.clubhouse.mode=="SETTINGS" and game.state.snapshot()==before_settings,"topbar settings opens TIME OUT settings without consuming a pitch")
