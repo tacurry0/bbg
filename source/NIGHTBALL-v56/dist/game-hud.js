@@ -62,6 +62,7 @@ function face(condition,ident){
 function card(el,p,pos,order,condition,ratings,club){
  const style=colors[pos]||'infield';
  const grades=ratings.map(([label,value])=>[label,NightPlayers.grade(value)]);
+ if(club?.onlineDraft)club=globalThis.NightOnlineDraft.appearance(club,p);
  const shownName=club?.custom&&club.uniformBaseId==='npb-g'?p.name+' #'+p.no:p.name;
  const key=JSON.stringify([p.id,shownName,pos,order,condition.label,grades]);
  if(el.dataset.key===key)return;

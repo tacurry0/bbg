@@ -47,8 +47,9 @@ export function trackForEvent(music,slots,keys,fallback=null){
 }
 export function trackFor(music,slot,keys){return trackForEvent(music,[slot],keys);}
 const battingMusic=slot=>slot==='cheer'||slot==='chance';
+const eventClub=(game,side,player)=>game.teams[side]?.onlineDraft?(globalThis.NightOnlineDraft?.source(game,side,player)||game.teams[side]):game.teams[side];
 export function gameMusicKeys(game,side,player){
- const team=game.teams[side],keys=[];
+ const team=eventClub(game,side,player),keys=[];
  const career=game.worldMusic||game.career;
  if(career&&side===game.userSide){
   if(player===career.playerId)keys.push(careerMusicKey(career.teamSeed));
@@ -191,14 +192,14 @@ export class BallparkMusic{
  }
  preloadCharacter(game){
   if(!this.audio.context||!game)return;
-  const ids=Object.values(game.teams||{}).map(t=>t?.id);
+  const ids=Object.values(game.teams||{}).flatMap(t=>t?.onlineDraft?Object.values(t.draftSources||{}).map(c=>c.id):[t?.id]);
   for(const id of ids)if(CHARACTER_SOUNDS[id]&&!this.preloadedCharacter.has(id)){
    this.preloadedCharacter.add(id);for(const track of [defaultTeamCheer(id),...Object.values(CHARACTER_SOUNDS[id])])if(track&&!this.buffers.has(track))void this.buffer(track);
   }
  }
- characterVoice(game,{side,clubId,kinds,variants}={}){
+ characterVoice(game,{side,clubId,playerId,kinds,variants}={}){
   const profile=CHARACTER_SOUNDS[clubId];
-  if(!profile||game!==this.game||game.teams[side]?.id!==clubId||!this.enabled||!this.pageActive||!this.characterEnabled||!this.characterVolume||!Array.isArray(kinds)||!this.audio.context)return;
+  if(!profile||game!==this.game||eventClub(game,side,playerId)?.id!==clubId||!this.enabled||!this.pageActive||!this.characterEnabled||!this.characterVolume||!Array.isArray(kinds)||!this.audio.context)return;
   const valid=[...new Set(kinds)].filter(k=>Object.hasOwn(profile,k)&&!(k==='pinch'&&kinds.includes('conceded')));
   if(!valid.length)return;
   // A run takes priority over the earlier scoring-position warning.
@@ -250,7 +251,7 @@ export class BallparkMusic{
     if(previous?.resultKind==='hit'&&previous.atBat!==key)previous.ducked=true;
    }
    const chance=game.bases?.[1]||game.bases?.[2];
-   const fallback=defaultTeamCheer(game.teams[side]?.id,chance)||(game.worldMusic&&side===game.userSide?DEFAULT_CAREER_CHEER:null);
+   const fallback=defaultTeamCheer(eventClub(game,side,game.batter.id)?.id,chance)||(game.worldMusic&&side===game.userSide?DEFAULT_CAREER_CHEER:null);
    const track=trackForEvent(settings,chance?['chance','cheer']:['cheer'],gameMusicKeys(game,side,game.batter.id),fallback);
    if(this.atBat!==key||this.cheerTrack!==track){
     this.atBat=key;this.atBatSide=side;this.cheerTrack=track;
@@ -272,7 +273,7 @@ export class BallparkMusic{
  }
  result(game,kind,player,side=kind==='hit'?game.side:game.side==='home'?'away':'home',thirdOut=false){
   if(!this.enabled||!this.pageActive||game!==this.game||!this.audio.context)return;
-  const id=trackForEvent(this.settings,thirdOut?['thirdOut',kind]:[kind],gameMusicKeys(game,side,player),defaultTeamResult(game.teams[side]?.id,kind));
+  const id=trackForEvent(this.settings,thirdOut?['thirdOut',kind]:[kind],gameMusicKeys(game,side,player),defaultTeamResult(eventClub(game,side,player)?.id,kind));
   if(!id)return;
   // A later cue replaces the previous sound only for the team that owns it.
   this.start(side,id,false,this.atBat,kind);

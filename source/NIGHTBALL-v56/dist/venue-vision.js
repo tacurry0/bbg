@@ -137,7 +137,7 @@ function customPortrait(club,player,side,wire,helmet){
 }
 // Render the current game’s player in the same stylized proportions as the field models.
 function portrait(c,club,player,x,y,w,h,side='home',wire=null,helmet=false){
- club=globalThis.NightDream?.appearance(club,player)||club;
+ if(club?.onlineDraft){const D=globalThis.NightOnlineDraft;wire=D.uniform(club,player,side,wire);club=D.appearance(club,player);}else club=globalThis.NightDream?.appearance(club,player)||club;
  const custom=player&&customPortrait(club,player,side,wire,helmet);
  if(custom){
   const size=Math.min(w,h*.93);
