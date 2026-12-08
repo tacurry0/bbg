@@ -37,5 +37,11 @@
     "custom_editor": "pass",
     "match_ui": "failed: prior fresh fixture checkpoint leakage suspected",
     "roster": "failed: catalog active on hidden setup after exit; nine inning test skipped after earlier failure"
+  },
+  "visual_retry": {
+    "previous_sha": "396e03d1338a9100483db3d503eed07360e3d689",
+    "failed_run": 48042626692,
+    "reason": "core parity export excluded mascot meshes although the manifest requires all ten mascot captures",
+    "fix": "include parity in selectedKinds; keep all existing geometry and visual gates unchanged"
   }
 }
