@@ -34,13 +34,16 @@ static func name_for(slot: int) -> String:
 static func new_id() -> String:
 	return Crypto.new().generate_random_bytes(16).hex_encode()
 
-static func save(state,record_history: bool=true) -> bool:
+static func save(state,record_history: bool=true,live_checkpoint: Dictionary={}) -> bool:
 	for id in state.clubs:
 		if not MatchState.Clubs.valid(id):
 			return false
 	if state.match_id.is_empty():
 		state.match_id = new_id()
-	if not Disk.write(name_for(active_slot),state.snapshot()):
+	var snapshot: Dictionary = state.snapshot()
+	if not live_checkpoint.is_empty() and not state.finished:
+		snapshot["live_checkpoint"] = live_checkpoint
+	if not Disk.write(name_for(active_slot),snapshot):
 		return false
 	# Primary save success is independent of archive failure: no false rollback.
 	if state.finished and record_history:

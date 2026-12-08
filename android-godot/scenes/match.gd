@@ -22,6 +22,9 @@ var normal_live_hint: Label
 var normal_auto_stop_requested := false
 var normal_fast_forward := false
 var fast_forward_request := -1
+const LiveCheckpoint = preload("res://engine/live_checkpoint.gd")
+var interruption_warning := ""
+var final_audio_played := false
 # These delays follow the existing result lock; pitch/field simulation clocks stay intact.
 const NORMAL_PREPARE_DELAY := 0.35
 # Web v323 game.js prepare()/update(): the interactive batting style window is 900 ms.
@@ -257,10 +260,26 @@ func _ready() -> void:
 		archive_save_failed = not record_completed_match()
 	graphics_options = graphics_options.duplicate(true)
 	graphics_options["normal_match_visual"] = normal_match_hud
+	var interrupted: Dictionary = {}
+	if normal_match_hud and not state.finished:
+		var envelope := LiveCheckpoint.read_for(normal_save_name(),state)
+		interrupted = LiveCheckpoint.decode(envelope)
+		if not envelope.is_empty() and interrupted.is_empty():
+			interruption_warning = "中断データが破損しています。直前の確定状態から再開します。"
+		var venue: Variant = interrupted.get("venue",{})
+		if venue is Dictionary and interrupted.get("id")==state.match_id and interrupted.get("pitches")==state.pitches:
+			for key in ["park","weather","lighting","mascot"]:
+				var maximum := GraphicsSettings.ParkCatalog.names().size()-1 if key=="park" else (GraphicsSettings.MASCOTS.size()-1 if key=="mascot" else (1 if key=="lighting" else 2))
+				var v: Variant = venue.get(key)
+				if v is int and v>=0 and v<=maximum:
+					graphics_options[key] = v
 	rng.randomize()
 	build_field()
 	build_ui()
 	build_abs_panel()
+	if normal_match_hud:
+		manual_run = bool(control_options.get("manual_running",false))
+		audio.apply_normal_settings(control_options)
 	runner_model = player(Vector3.ZERO, RED, "runner", 9)
 	runner_model.visible = false
 	for i in range(3):
@@ -281,10 +300,19 @@ func _ready() -> void:
 	if state.finished:
 		show_final()
 	RenderingServer.set_default_clear_color(Color("#9abdd4"))
-	if not state.pending_base_review.is_empty():
-		present_base_review()
-	elif not state.pending_review.is_empty():
-		restore_pending_review()
+	var resumed_live := false
+	if not interrupted.is_empty():
+		resumed_live = restore_normal_interruption(interrupted)
+		if not resumed_live:
+			interruption_warning = "中断データを復元できません。直前の確定状態から再開します。"
+	if not resumed_live:
+		if not state.pending_base_review.is_empty():
+			present_base_review()
+		elif not state.pending_review.is_empty():
+			restore_pending_review()
+	if not interruption_warning.is_empty():
+		status.text = interruption_warning
+		flash(interruption_warning,false)
 
 func batting() -> bool:
 	return state.half == user_side
@@ -661,6 +689,7 @@ func apply_normal_hud() -> void:
 		pitch_button.disabled = false
 		pitch_button.text = "保存を再試行"
 	refresh_normal_live_controls()
+	apply_normal_display_scale()
 	if normal_fast_forward:
 		hud_role.text = "高速進行"
 		for button in [swing_button,pitch_button,batting_actions,pitch_grid,run_mode_button,steal_button,tag_button,auto_defense_button,bench_button,relief_button,pad_toggle]:
@@ -675,6 +704,30 @@ func apply_normal_hud() -> void:
 			feedback.text = "4倍速 / TIME OUTから手動に戻せます"
 	else:
 		pad_toggle.show()
+
+func apply_normal_display_scale() -> void:
+	var hud_factor := float(control_options.get("hud_scale",100))/100.0
+	var button_factor := float(control_options.get("controls_scale",100))/100.0
+	for item in [count_strip,pitcher_card,batter_card]:
+		var node := item as Control
+		node.pivot_offset = Vector2(node.size.x if node==pitcher_card else 0.0,node.size.y if node==batter_card else 0.0)
+		node.scale = Vector2.ONE*hud_factor
+	for item in [swing_button,pitch_button,batting_actions,advance_button,hold_button,return_button]:
+		var node := item as Control
+		node.pivot_offset = Vector2(node.size.x*node.anchor_left,node.size.y)
+		node.scale = Vector2.ONE*button_factor
+
+func step_pitch_for_player(delta: float) -> void:
+	# Web v323 slows the pitch in its .62–1.12 travel window only.
+	if normal_match_hud and bool(control_options.get("batting_assist",false)) and sim.pitch_progress()>0.62 and sim.pitch_progress()<1.12:
+		delta *= 0.76
+	super.step_pitch_for_player(delta)
+
+func update_timing_cue() -> void:
+	var before := timing_cue_sent
+	super.update_timing_cue()
+	if normal_match_hud and not before and timing_cue_sent and bool(control_options.get("timing_sound",false)) and not normal_fast_forward:
+		audio.guide_cue("timing")
 
 func refresh_normal_live_controls() -> void:
 	if not normal_match_hud or not is_instance_valid(normal_live_hint):
@@ -1074,7 +1127,7 @@ func normal_timeout_can_edit() -> bool:
 	return normal_match_hud and not normal_fast_forward and idle_for_action() and not half_wait and not save_failed and not replay.active and not normal_review_open() and loose_recovery_event.is_empty()
 
 func show_normal_timeout(message: String="") -> void:
-	clubhouse.present_timeout(state,user_side,loose_recovery_event.is_empty(),pending or pitch_pending or active_play or not loose_recovery_event.is_empty(),message,normal_timeout_can_edit(),normal_fast_forward,fast_forward_request)
+	clubhouse.present_timeout(state,user_side,true,pending or pitch_pending or active_play or not loose_recovery_event.is_empty(),message,normal_timeout_can_edit(),normal_fast_forward,fast_forward_request)
 	refresh()
 
 func on_clubhouse_closed() -> void:
@@ -1107,7 +1160,9 @@ func on_timeout_action(action_id: String) -> void:
 				apply_fast_forward_request()
 			show_normal_timeout("自動進行を切り替えます。")
 		"settings":
-			clubhouse.present_timeout_settings(control_options,practice_speed,audio.enabled)
+			var options := control_options.duplicate(true)
+			options["manual_running"] = manual_run
+			clubhouse.present_timeout_settings(options,practice_speed,audio.enabled)
 		"guide":
 			clubhouse.present_timeout_guide()
 		"roster":
@@ -1150,6 +1205,8 @@ func apply_timeout_settings(options: Dictionary,rate: float,sound: bool) -> void
 	practice_speed = clampf(rate,0.45,1.0)
 	sound_toggle.set_pressed_no_signal(sound)
 	audio.set_enabled(sound)
+	audio.apply_normal_settings(control_options)
+	manual_run = bool(options.get("manual_running",manual_run))
 	layout_normal_handed_controls()
 	idle_clock = 0.0
 	show_normal_timeout("設定を適用しました。")
@@ -1229,7 +1286,8 @@ func toggle_pause() -> void:
 		return
 	if not paused_play:
 		super.toggle_pause()
-	show_normal_timeout()
+	var saved := save_normal_interruption()
+	show_normal_timeout("" if saved else "中断データを保存できませんでした。再試行してください。")
 
 func handle_game_focus_lost() -> void:
 	if not normal_match_hud:
@@ -1239,9 +1297,12 @@ func handle_game_focus_lost() -> void:
 	cancel_inputs()
 	if normal_review_open():
 		review_focus_suspended = true
+		save_normal_interruption()
 		return
 	if not state.finished and not paused_play and not detail_open():
 		toggle_pause()
+	elif not state.finished and not replay.active:
+		save_normal_interruption()
 
 func handle_game_focus_gained() -> void:
 	review_focus_suspended = false
@@ -1379,6 +1440,9 @@ func cycle_run_mode() -> void:
 	if not tactics_idle() or not batting():
 		return
 	manual_run = not manual_run
+	if normal_match_hud:
+		control_options["manual_running"] = manual_run
+		ControlSettings.save(control_options)
 	refresh_tactics()
 
 func cycle_steal() -> void:
@@ -1910,6 +1974,11 @@ func start() -> void:
 	var pa_key := "%d:%d:%d:%d" % [state.inning,state.half,state.lineup[state.half],state.batter_id(state.half,state.lineup[state.half])]
 	if announced_pa!=pa_key and state.balls==0 and state.strikes==0:
 		announced_pa = pa_key
+		if normal_match_hud and not normal_fast_forward:
+			audio.announce("now-batting")
+			var source_id := str(active_batter.get("source_id",active_batter.get("id","")))
+			if not source_id.is_empty():
+				audio.announce("player-"+source_id,false,web_club_id(state.half))
 		var batter_number := state.lineup[state.half]+1
 		highlight.present("INTRO","%d番  %s" % [batter_number,active_batter["name"]],"#%d   %s打  /  %s" % [active_batter["no"],"左" if active_batter["hand"]=="L" else "右",str(active_batter.get("trait","標準"))],BroadcastStyle.LIGHT,0.72)
 	else:
@@ -2505,6 +2574,8 @@ func finish_pitch(event: String) -> void:
 	if event in ["BALL","STRIKE"] and sim.crossed_plate:
 		feedback.text = "%s  %.0f km/h" % [str(PITCH_NAMES.get(sim.pitch_name,sim.pitch_name)),sim.pitch_kmh] if sim.miss_reason.is_empty() else feedback.text
 	var pitch_event := state.last_event
+	if normal_match_hud and not normal_fast_forward:
+		audio.normal_event(pitch_event,web_club_id(half_before),half_before!=user_side)
 	# Web v323 result phase: 850ms foul, 620ms live-ball outcome, 720ms pitch call.
 	result_wait_left = 0.85 if pitch_event=="FOUL" else (0.62 if live_result else 0.72)
 	cpu_bunt_result = ""
@@ -2777,6 +2848,10 @@ func accept_abs_call() -> void:
 	resolve_reviewed_pitch(resolved)
 
 func show_final() -> void:
+	if normal_match_hud and not final_audio_played:
+		final_audio_played = true
+		if not normal_fast_forward:
+			audio.normal_final(state.scores[user_side]>state.scores[1-user_side])
 	status.text = final_title()
 	if state.scores[0]!=state.scores[1]:
 		(batter_model as Athlete).face("happy" if state.scores[state.half]>state.scores[1-state.half] else "sad")
@@ -3134,6 +3209,8 @@ func select_pitch_index(index: int) -> void:
 
 func primary_action() -> void:
 	if normal_fast_forward:
+		if save_failed:
+			retry_normal_save()
 		return
 	if normal_match_hud and (paused_play or replay.active or detail_open() or normal_details_open() or not abs_call.is_empty() or not state.pending_base_review.is_empty()):
 		return
@@ -3601,10 +3678,7 @@ func commit_session_state() -> bool:
 
 func exit_to_menu() -> void:
 	if normal_match_hud:
-		if not loose_recovery_event.is_empty():
-			status.text = "プレー確定後に保存してください"
-			return
-		save_failed = not commit_session_state()
+		save_failed = not (commit_session_state() if state.finished else save_normal_interruption())
 		if save_failed or archive_save_failed:
 			if clubhouse.visible and clubhouse.mode=="TIMEOUT":
 				show_normal_timeout("保存できませんでした。空き容量を確認して再試行してください。")
@@ -3663,3 +3737,97 @@ func batting_cursor_radii() -> Vector2:
 	var effective := effective_batter()
 	var risp := state.bases[1]>=0 or state.bases[2]>=0
 	return BallSim.web_bat_radii(float(effective.get("contact",65)),power.button_pressed,Rosters.clutch_aim_scale(effective,risp)>1.0)
+
+func normal_save_name() -> String:
+	return ImportedSave.slot_name(derived_session,imported_slot) if imported_session else MatchSave.name_for(MatchSave.active_slot)
+
+func interruption_actors() -> Array[Node3D]:
+	var actors: Array[Node3D] = []
+	actors.assign(fielders)
+	actors.append(batter_model)
+	actors.append(catcher)
+	actors.append(runner_model)
+	actors.append_array(base_models)
+	return actors
+
+func capture_normal_interruption() -> Dictionary:
+	var poses: Array[Dictionary] = []
+	for node in interruption_actors():
+		var actor := node as Athlete
+		poses.append({"transform":actor.transform,"visible":actor.visible,"pose":actor.current_pose,"time":actor.pose_time})
+	return {"id":state.match_id,"pitches":state.pitches,"half":state.half,"inning":state.inning,
+		"scene":LiveCheckpoint.values(self,LiveCheckpoint.SCENE_KEYS),
+		"ball":LiveCheckpoint.values(sim,LiveCheckpoint.BALL_KEYS),
+		"field":LiveCheckpoint.values(field,LiveCheckpoint.FIELD_KEYS),
+		"venue":{"park":int(graphics_options.get("park",0)),"lighting":int(graphics_options.get("lighting",0)),"weather":int(graphics_options.get("weather",0)),"mascot":int(graphics_options.get("mascot",0))},
+		"park_id":str(sim.park_data.get("id","")),"rng":rng.state,
+		"poses":poses,"camera":camera.transform,"fov":camera.fov,"ball_transform":ball.transform,
+		"power":power.button_pressed,"bunt":bunt_button.button_pressed,"kind":selected_pitch(),
+		"sound":audio.enabled,"status":status.text,"feedback":feedback.text}
+
+func save_normal_interruption() -> bool:
+	if not normal_match_hud or state.finished:
+		return commit_session_state()
+	if state.match_id.is_empty() and not commit_session_state():
+		return false
+	var envelope := LiveCheckpoint.encode(capture_normal_interruption())
+	if envelope.is_empty():
+		return false
+	return ImportedSave.save(state,imported_slot,imported_setup_venue,false,envelope) if imported_session else MatchSave.save(state,false,envelope)
+
+func restore_normal_interruption(data: Dictionary) -> bool:
+	if not normal_match_hud or state.finished or data.get("id")!=state.match_id or data.get("pitches")!=state.pitches or data.get("half")!=state.half or data.get("inning")!=state.inning or data.get("park_id")!=str(sim.park_data.get("id","")):
+		return false
+	if not LiveCheckpoint.compatible(self,LiveCheckpoint.SCENE_KEYS,data.get("scene")) or not LiveCheckpoint.compatible(sim,LiveCheckpoint.BALL_KEYS,data.get("ball")) or not LiveCheckpoint.compatible(field,LiveCheckpoint.FIELD_KEYS,data.get("field")):
+		return false
+	var saved_scene: Dictionary = data["scene"]
+	var saved_ball: Dictionary = data["ball"]
+	var saved_field: Dictionary = data["field"]
+	if not saved_ball["phase"] in ["idle","pitch","hit","miss","done"] or saved_field["positions"].size()!=9 or saved_field["occupied"].size()!=3 or saved_field["base_targets"].size()!=3 or saved_field["base_progress"].size()!=3 or saved_field["source_runner_running"].size()!=4:
+		return false
+	if not data.get("rng") is int or not data.get("camera") is Transform3D or not data.get("ball_transform") is Transform3D or not data.get("fov") is float or not data.get("poses") is Array or not data.get("power") is bool or not data.get("bunt") is bool:
+		return false
+	var actors := interruption_actors()
+	if data["poses"].size()!=actors.size():
+		return false
+	for row in data["poses"]:
+		if not row is Dictionary or not row.get("transform") is Transform3D or not row.get("visible") is bool or not row.get("pose") is String or not row.get("time") is float:
+			return false
+	stop_cinematic()
+	highlight.dismiss()
+	if not state.pending_base_review.is_empty():
+		present_base_review()
+	elif not state.pending_review.is_empty() and not str(saved_scene["abs_call"]).is_empty():
+		restore_pending_review()
+	LiveCheckpoint.apply_values(self,LiveCheckpoint.SCENE_KEYS,saved_scene)
+	LiveCheckpoint.apply_values(sim,LiveCheckpoint.BALL_KEYS,saved_ball)
+	LiveCheckpoint.apply_values(field,LiveCheckpoint.FIELD_KEYS,saved_field)
+	rng.state = int(data["rng"])
+	for i in range(actors.size()):
+		var actor := actors[i] as Athlete
+		var row: Dictionary = data["poses"][i]
+		actor.pose(str(row["pose"]),float(row["time"]))
+		actor.transform = row["transform"]
+		actor.visible = bool(row["visible"])
+	camera.transform = data["camera"]
+	camera.fov = float(data["fov"])
+	ball.transform = data["ball_transform"]
+	power.set_pressed_no_signal(bool(data["power"]))
+	bunt_button.set_pressed_no_signal(bool(data["bunt"]))
+	contact_button.set_pressed_no_signal(not power.button_pressed and not bunt_button.button_pressed)
+	strong_button.set_pressed_no_signal(power.button_pressed and not bunt_button.button_pressed)
+	for i in range(kind.item_count):
+		if kind.get_item_metadata(i)==data.get("kind"):
+			kind.select(i)
+			break
+	aim_pad.set_aim(aim)
+	sound_toggle.set_pressed_no_signal(bool(data.get("sound",true)))
+	audio.set_enabled(sound_toggle.button_pressed)
+	status.text = str(data.get("status","中断から再開"))
+	feedback.text = str(data.get("feedback",""))
+	# Replay tape is presentation-only; a new clip begins at the restored frame.
+	if pitch_pending or active_play or pending:
+		begin_recording()
+	refresh()
+	update_overlay(active_play)
+	return true

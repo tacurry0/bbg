@@ -36,12 +36,14 @@ static func has_any(derived: bool=false) -> bool:
 			return true
 	return false
 
-static func save(game: State,slot: int=0,setup_venue: bool=false,record_history: bool=true) -> bool:
+static func save(game: State,slot: int=0,setup_venue: bool=false,record_history: bool=true,live_checkpoint: Dictionary={}) -> bool:
 	if not slot in [0,1,2]:
 		return false
 	if game.imported_identity.is_empty() or game.imported_identity!=Clubs.session_identity(is_derived(game)) or not game.clubs.any(func(id): return id>=6) or not State.new().restore(game.snapshot()):
 		return false
 	var snapshot := game.snapshot()
+	if not live_checkpoint.is_empty() and not game.finished:
+		snapshot["live_checkpoint"] = live_checkpoint
 	# Optional metadata keeps old slot-1 filenames and match snapshots intact.
 	if setup_venue:
 		snapshot["setup_venue"] = true

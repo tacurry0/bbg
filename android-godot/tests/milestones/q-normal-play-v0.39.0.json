@@ -1,0 +1,28 @@
+{
+  "version": "0.39.0",
+  "version_code": 118,
+  "round": 15,
+  "base_release": "android-v0.38.0",
+  "base_commit": "e7191b90dc41a858f6dfc4b77c3890e8fa0ad981",
+  "candidate": "af7db5203ba3d2e229989d6d8433ea16b3169281",
+  "web_baseline": "496de56e013247e0a0bbe33febdc9d37eab91d0f",
+  "scope": [
+    "4x CPU fast-forward",
+    "Web lead decision and heroes",
+    "atomic bounded mid-play checkpoints",
+    "normal-match settings and Web recorded audio"
+  ],
+  "tests": [
+    "normal match 4 plus registered nine",
+    "live checkpoint round trip",
+    "settings persisted and applied",
+    "same-sha six CI and signed APK publisher"
+  ],
+  "limitations": [
+    "historical replay tape and current audio not restored",
+    "process kill before checkpoint not guaranteed",
+    "Web music routing and all names not exact",
+    "browser and mode-specific settings excluded",
+    "device acceptance pending"
+  ]
+}

@@ -221,9 +221,9 @@ func present_timeout(state: State,user_side: int,can_leave: bool,unfinished: boo
 	summary.add_child(line("%s   %d — %d   %s" % [Clubs.display_row(state.clubs[0])[1],state.scores[0],state.scores[1],Clubs.display_row(state.clubs[1])[1]],30))
 	summary.add_child(line("B%d  S%d  O%d  /  確定投球 %d球" % [state.balls,state.strikes,state.outs,state.pitches],24))
 	body.add_child(line("再開すると中断したプレーをそのまま続けます。",23))
-	body.add_child(line("ホームへ戻る場合は確定済みの試合状態を保存します。未確定の投球・打球は保存されません。" if unfinished else "ホームへ戻っても、対戦設定の保存枠から試合を再開できます。",22,Style.LIGHT))
+	body.add_child(line("ホームへ戻る場合は投球・打球・走者・送球の途中状態も同じ保存枠に記録します。" if unfinished else "ホームへ戻っても、対戦設定の保存枠から試合を再開できます。",22,Style.LIGHT))
 	if not can_leave:
-		body.add_child(line("振り逃げ・捕逸などの処理を確定してから中断してください。",22,Style.YELLOW))
+		body.add_child(line("保存できない状態です。試合に戻り、処理を確定してください。",22,Style.YELLOW))
 	if not message.is_empty():
 		body.add_child(line(message,23,Color("#ad332e")))
 	var controls := add_section("試合メニュー")
@@ -286,6 +286,22 @@ func timeout_offset(parent: VBoxContainer,key: String,title: String,maximum: flo
 	)
 	parent.add_child(slider)
 
+func timeout_percent(parent: VBoxContainer,key: String,title: String,minimum: int=0,maximum: int=100,step: int=1) -> void:
+	var caption := line("%s  %d%%" % [title,int(timeout_draft.get(key,100))],22)
+	parent.add_child(caption)
+	var slider := HSlider.new()
+	slider.name = "TimeoutControl_"+key
+	slider.min_value = minimum
+	slider.max_value = maximum
+	slider.step = step
+	slider.value = float(timeout_draft.get(key,100))
+	slider.custom_minimum_size.y = 52
+	slider.value_changed.connect(func(value: float):
+		timeout_draft[key] = roundi(value)
+		caption.text = "%s  %d%%" % [title,roundi(value)]
+	)
+	parent.add_child(slider)
+
 func present_timeout_settings(options: Dictionary,rate: float,sound: bool) -> void:
 	timeout_subpage("SETTINGS","試合中設定")
 	timeout_draft = options.duplicate(true)
@@ -299,11 +315,30 @@ func present_timeout_settings(options: Dictionary,rate: float,sound: bool) -> vo
 	timeout_check(input,"auto_pitch","打撃時のCPU投球を自動開始")
 	var guide := add_section("ガイド・振動")
 	timeout_check(guide,"timing_guide","タイミングリング")
+	timeout_check(guide,"batting_assist","打撃アシスト（手前で減速）")
+	timeout_check(guide,"timing_sound","離すタイミングの音")
+	timeout_check(guide,"audio_cues","判定・打球の音響ガイド")
 	timeout_check(guide,"arrival_guide","到達位置のガイド")
 	timeout_check(guide,"show_trace","前の投球位置")
 	timeout_check(guide,"vibration","振動")
 	timeout_check(guide,"timing_haptic","タイミングの短い振動")
-	var tempo := add_section("速度・音")
+	var display := add_section("表示サイズ")
+	timeout_percent(display,"hud_scale","スコア・選手情報",75,120,5)
+	timeout_percent(display,"controls_scale","操作ボタン",75,120,5)
+	var running := add_section("走塁方式")
+	timeout_check(running,"manual_running","手動走塁（次のプレーから）")
+	var sound_levels := add_section("サウンド")
+	timeout_percent(sound_levels,"sound_volume","全体音量")
+	timeout_percent(sound_levels,"crowd_volume","観客・歓声音量")
+	timeout_check(sound_levels,"character_voice","キャラクター専用ボイス")
+	timeout_percent(sound_levels,"character_volume","キャラクターボイス音量")
+	timeout_check(sound_levels,"stadium_dj","球場アナウンス")
+	timeout_check(sound_levels,"tts","ホームラン英語音声（DJがOFFでも再生）")
+	timeout_percent(sound_levels,"dj_volume","アナウンス音量")
+	timeout_percent(sound_levels,"cheer_volume","応援音量")
+	timeout_percent(sound_levels,"results_volume","結果曲音量")
+	timeout_percent(sound_levels,"overlap_volume","相手の応援と重なるとき")
+	var tempo := add_section("プレイ速度")
 	timeout_speed(tempo,"field_speed","打球後を2倍速")
 	timeout_speed(tempo,"defense_speed","自動守備を2倍速")
 	var speed := select_box()
@@ -319,7 +354,7 @@ func present_timeout_settings(options: Dictionary,rate: float,sound: bool) -> vo
 	audio_button.add_theme_font_size_override("font_size",23)
 	audio_button.toggled.connect(func(value: bool): timeout_sound = value)
 	tempo.add_child(audio_button)
-	body.add_child(line("操作設定は次回にも保存。打撃速度・音の変更はこの試合中のみ。球場や画質は対戦設定で変更できます。",20,Style.LIGHT))
+	body.add_child(line("操作・表示・音量・走塁方式は次回にも保存。打撃速度と音のON/OFFはこの試合内。球場や画質は対戦設定で変更できます。",20,Style.LIGHT))
 	timeout_settings_status = line("",22,Color("#ad332e"))
 	body.add_child(timeout_settings_status)
 	var apply := action("保存して適用",func(): timeout_settings_requested.emit(timeout_draft.duplicate(true),timeout_rate,timeout_sound))
@@ -329,7 +364,7 @@ func present_timeout_settings(options: Dictionary,rate: float,sound: bool) -> vo
 
 func present_timeout_guide() -> void:
 	timeout_subpage("GUIDE","遊び方")
-	for item in [["打撃","照準を球に合わせてスイング。ミート・強振・バントを選べます。自動投球をOFFにした場合は次の投球を押します。"],["投球","球種とコースを選択。設定に合わせて指を離すか、投げるボタンで投球します。"],["守備","打球が飛んだら塁をタップして送球。守備シフト・牽制・敬遠は投球の合間に選べます。自動守備も利用できます。"],["走塁","手動走塁時は走者を選び進塁・帰塁。盗塁の予約・タッチアップも投球前に指定できます。"],["判定・交代","ABS・リクエストは表示されたボタンで決定。ベンチの交代・継投はプレーの合間に実行します。"],["中断・結果","タイム中は進行が止まります。保存してホームへ戻ると確定したプレーから再開できます。終了時は結果と履歴を保存します。"]]:
+	for item in [["打撃","照準を球に合わせてスイング。ミート・強振・バントを選べます。自動投球をOFFにした場合は次の投球を押します。"],["投球","球種とコースを選択。設定に合わせて指を離すか、投げるボタンで投球します。"],["守備","打球が飛んだら塁をタップして送球。守備シフト・牽制・敬遠は投球の合間に選べます。自動守備も利用できます。"],["走塁","手動走塁時は走者を選び進塁・帰塁。盗塁の予約・タッチアップも投球前に指定できます。"],["判定・交代","ABS・リクエストは表示されたボタンで決定。ベンチの交代・継投はプレーの合間に実行します。"],["中断・結果","タイム中は進行が止まります。保存してホームへ戻ると中断したプレーから再開できます。終了時は結果と履歴を保存します。"]]:
 		var section := add_section(str(item[0]))
 		section.add_child(line(str(item[1]),23))
 

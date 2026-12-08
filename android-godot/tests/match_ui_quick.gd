@@ -410,12 +410,19 @@ func check_normal_tempo() -> void:
 	game.clubhouse.timeout_rate = 0.65
 	game.clubhouse.timeout_sound = false
 	game.clubhouse.timeout_draft["release_action"] = false
+	game.clubhouse.timeout_draft["hud_scale"] = 90
+	game.clubhouse.timeout_draft["controls_scale"] = 85
+	game.clubhouse.timeout_draft["sound_volume"] = 35
+	game.clubhouse.timeout_draft["crowd_volume"] = 45
+	game.clubhouse.timeout_draft["batting_assist"] = true
 	var settings_apply := game.clubhouse.find_child("TimeoutSettingsApply",true,false) as Button
 	settings_apply.pressed.emit()
 	check(game.clubhouse.mode=="TIMEOUT" and game.paused_play and game.state.snapshot()==snapshot,"settings apply does not resume or consume a pitch")
 	check(game.left_handed!=bool(before_controls["left_handed"]) and is_equal_approx(game.practice_speed,0.65) and not game.audio.enabled,"real handedness speed and sound updated")
 	check(game.swing_button.anchor_left==(0.0 if game.left_handed else 1.0) and game.bottom_panel.anchor_left==(1.0 if game.left_handed else 0.0),"live handedness layout mirrors primary action and pad")
 	check(Controls.read()["left_handed"]==game.left_handed,"operation settings persisted")
+	check(Controls.read()["hud_scale"]==90 and Controls.read()["controls_scale"]==85 and bool(Controls.read()["batting_assist"]),"new Web settings persisted")
+	check(is_equal_approx(game.audio.master_volume,0.35) and is_equal_approx(game.audio.crowd_volume,0.45),"audio settings applied to production mixer")
 	game.on_timeout_action("settings")
 	game.apply_timeout_settings(before_controls,before_rate,before_sound)
 	game.on_timeout_action("guide")

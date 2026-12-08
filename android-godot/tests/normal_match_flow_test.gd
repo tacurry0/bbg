@@ -205,17 +205,23 @@ func run_fixture(slot: int,user: int,roster: bool,saved_other: String,innings: i
 		check(game.pending and game.pitch_pending,"exactly one delivery starts")
 		if failed:
 			break
+		if innings==3 and not roster and before==0:
+			check_live_checkpoint("windup")
 		var swung := false
 		for frame in range(3600):
 			if game.state.pitches>before:
 				break
 			if attack and not swung and game.sim.phase=="pitch":
+				if innings==3 and not roster and before==0 and game.sim.pitch_progress()<0.05:
+					check_live_checkpoint("pitch")
 				var first_contact := last_contact_half!=half_key
 				if game.sim.pitch_progress()>=(0.98 if first_contact else 0.15):
 					game.set_player_aim(game.sim.pitch_target if first_contact else Controls.AIM_MAX)
 					game.swing_button.pressed.emit()
 					swung = true
 					if game.active_play:
+						if innings==3 and not roster and before==0:
+							check_live_checkpoint("contact")
 						contacts += 1
 						last_contact_half = half_key
 			game._physics_process(Sim.DT)
@@ -317,3 +323,21 @@ func check_rematch(end: Dictionary,history_count: int) -> void:
 	check(Save.save(game.state),"restore completed primary for following isolated fixtures")
 	check(game.state.snapshot()==end,"rematch preparation does not mutate live finished state")
 	print("NORMAL_MATCH_REMATCH PASS")
+
+func check_live_checkpoint(stage: String) -> void:
+	var before := game.capture_normal_interruption()
+	var ball_position: Vector3 = game.sim.position
+	var rng_state: int = game.rng.state
+	check(game.save_normal_interruption(),"live "+stage+" atomic checkpoint")
+	var disk = Save.load_match()
+	check(disk!=null and disk.match_id==game.state.match_id and disk.pitches==game.state.pitches,"live "+stage+" primary unchanged")
+	var packed := game.LiveCheckpoint.read_for(Save.name_for(Save.active_slot),disk)
+	var decoded := game.LiveCheckpoint.decode(packed)
+	check(not decoded.is_empty(),"live "+stage+" bounded decode")
+	if decoded.is_empty():
+		return
+	game.sim.position = Vector3.ZERO
+	game.rng.state = 17
+	check(game.restore_normal_interruption(decoded),"live "+stage+" restore production checkpoint")
+	check(game.sim.position==ball_position and game.rng.state==rng_state and game.pending==bool(before["scene"]["pending"]) and game.active_play==bool(before["scene"]["active_play"]),"live "+stage+" preserves simulation and RNG")
+	print("NORMAL_MATCH_LIVE_CHECKPOINT ",stage," PASS")
