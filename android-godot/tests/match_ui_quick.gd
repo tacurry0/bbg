@@ -93,7 +93,7 @@ func check_normal_hud() -> void:
 		var before_gameplay := {"pitches":game.state.pitches,"balls":game.state.balls,"strikes":game.state.strikes,"outs":game.state.outs,"half":game.state.half,"inning":game.state.inning,"scores":game.state.scores.duplicate(),"bases":game.state.bases.duplicate()}
 		game.settings_button.pressed.emit()
 		await settle()
-		var settings_open := game.paused_play and game.clubhouse.visible and game.clubhouse.mode=="SETTINGS"
+		var settings_open: bool = game.paused_play and game.clubhouse.visible and game.clubhouse.mode=="SETTINGS"
 		var after_settings := {"pitches":game.state.pitches,"balls":game.state.balls,"strikes":game.state.strikes,"outs":game.state.outs,"half":game.state.half,"inning":game.state.inning,"scores":game.state.scores.duplicate(),"bases":game.state.bases.duplicate()}
 		print("NORMAL_SETTINGS_DIAGNOSTIC "+JSON.stringify({"paused":game.paused_play,"visible":game.clubhouse.visible,"mode":game.clubhouse.mode,"button_disabled":game.settings_button.disabled,"gameplay_before":before_gameplay,"gameplay_after":after_settings}))
 		check(settings_open and after_settings==before_gameplay,"topbar settings opens TIME OUT settings without consuming a pitch")

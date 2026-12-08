@@ -222,15 +222,13 @@ func build_field() -> void:
 func frame_batter() -> void:
 	if not is_instance_valid(batter_model):
 		return
-	var viewport_size := get_viewport().get_visible_rect().size
-	var fit := clampf((viewport_size.x/maxf(1.0,viewport_size.y))/(720.0/1472.0),0.76,1.0)
 	var actor := batter_model as Athlete
 	actor.show()
 	var lefty := actor.handedness == "L"
-	actor.scale = Vector3.ONE*1.24*fit
-	# Web v323 deliberately places the batter at +/-1.65 world units; the
-	# portrait crop at the screen edge is part of the original close-up.
-	actor.position.x = (-1.65 if lefty else 1.65)*fit
+	# Web v323 keeps the same batter scale and world offset across portrait
+	# aspect ratios. Right-handed batters sit at -1.65; left-handed at +1.65.
+	actor.scale = Vector3.ONE*1.24
+	actor.position.x = (1.65 if lefty else -1.65)
 	actor.rotation.y = 0.65 if lefty else -0.65
 	actor.pose("ready",0.0)
 
