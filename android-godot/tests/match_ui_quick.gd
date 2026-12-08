@@ -62,6 +62,10 @@ func run() -> void:
 func check_normal_hud() -> void:
 	Save.active_slot = 0
 	for left in [false,true]:
+		# CI uses a dedicated temporary XDG_DATA_HOME. Start each fixture with
+		# a fresh persisted checkpoint so _ready cannot restore another case's
+		# interrupted state. The real restoration tests remain independent.
+		check(Save.save(State.new(3,3),false),"fresh HUD fixture checkpoint")
 		var game = load("res://scenes/match.tscn").instantiate()
 		game.control_options["auto_pitch"] = false
 		game.control_options["left_handed"] = left
@@ -378,6 +382,7 @@ func check_normal_hud() -> void:
 # Pacing and queued auto-defense stop use the real scene and input guards.
 func check_normal_tempo() -> void:
 	Save.active_slot = 0
+	check(Save.save(State.new(3,3),false),"fresh tempo fixture checkpoint")
 	var game = load("res://scenes/match.tscn").instantiate()
 	game.control_options["auto_pitch"] = true
 	game.control_options["vibration"] = false

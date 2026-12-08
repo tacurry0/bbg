@@ -10,7 +10,8 @@
     "measured intercontinental and Tokyo Dome grass/clay color correction",
     "Web four-pitch repertoire source layout",
     "compact normal-match topbar",
-    "10 actual Web/Android mascot AABB captures"
+    "10 actual Web/Android mascot AABB captures",
+    "normal preflight reconstruction from user screenshots; actual CPBL defaults, Web team tabs, compact native light UI"
   ],
   "required": [
     "same 9 baseline visual cases",
@@ -18,7 +19,9 @@
     "normal HUD topbar and settings navigation UI quick",
     "four-pitch positions and non-overlap tests",
     "normal 3/9 innings and registered 9 inning unchanged",
-    "same-SHA six CI and signed APK"
+    "same-SHA six CI and signed APK",
+    "registered/legacy save registry isolated after menu return",
+    "real menu and match UI assertions with independent fresh fixture checkpoints"
   ],
   "preserve": [
     "v0.40.0 release and tags",
@@ -27,5 +30,12 @@
     "Web main",
     "user currently validating v0.40.0; no claim of device acceptance"
   ],
-  "device_acceptance": false
+  "device_acceptance": false,
+  "previous_quick": {
+    "sha": "e7d9e066f142500d967fe2a4dad3b7b1f4e7d276",
+    "menu_navigation": "pass",
+    "custom_editor": "pass",
+    "match_ui": "failed: prior fresh fixture checkpoint leakage suspected",
+    "roster": "failed: catalog active on hidden setup after exit; nine inning test skipped after earlier failure"
+  }
 }

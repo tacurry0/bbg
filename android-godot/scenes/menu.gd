@@ -132,6 +132,9 @@ func _ready() -> void:
 	build_setup()
 	refresh_team_cards()
 	refresh_park_summary()
+	# Imported defaults render the hidden setup, but do not keep its registry
+	# active on the home screen. Resume and setup enable their own catalog.
+	Clubs.disable_imported_preview()
 
 const ImportedSave = preload("res://engine/imported_match_save.gd")
 
