@@ -4475,7 +4475,7 @@ const boardSaveKey='nightball.realBoard';
    o.guestReady=false;o.myReady=false;onlineSendLobbyConfig();onlineModal();
  }
  function onlineDraftPick(id,index,side=online?.role,draftId=online?.draft?.id){
-   const o=online;if(!o||!o.draftEnabled||o.started||!o.session?.open||draftId!==o.draft?.id||index!==o.draft.picks.length||NightOnlineDraft.turn(o.draft)!==side)return;
+   const o=online;if(!o||!o.draftEnabled||!o.draft||o.started||!o.session?.open||draftId!==o.draft.id||index!==o.draft.picks.length||NightOnlineDraft.turn(o.draft)!==side)return;
    if(o.role==='guest'){if(side==='guest')o.session.send({t:'draft-pick',id,index,draftId});return;}
    if(!NightOnlineDraft.pick(o.draft,side,id,index))return;
    if(NightOnlineDraft.complete(o.draft)){
@@ -4493,7 +4493,7 @@ const boardSaveKey='nightball.realBoard';
  function refreshCommunityRoom(){
   const o=online,C=globalThis.NightCommunity;if(!C)return;
   if(!o||o.role!=='host'||!o.communityPublic||!o.communityReady||o.endSent||o.started&&game?.phase==='ended'||o.communityTournament&&!o.started){C.setRoom(null);return;}
-  C.setRoom({code:o.code,status:o.started?'playing':o.session?.open?'full':'waiting',mode:o.draftEnabled?'draft':o.realBoard?'board':o.variety?'variety':o.mode==='derby'?'derby':'match',club:NightTeams.get(o.myClub)?.name||'',guest:o.guestProfile?.name||'',innings:o.realBoard||o.variety?o.innings:settings.innings,watch:!o.variety&&!o.realBoard&&o.mode!=='derby'&&!!o.session?.peer,rated:onlineRated(NightTeams.get(o.myClub),o.remoteClub)});
+  C.setRoom({code:o.code,status:o.started?'playing':o.session?.open?'full':'waiting',mode:o.draftEnabled?'draft':o.realBoard?'board':o.variety?'variety':o.mode==='derby'?'derby':'match',club:NightTeams.get(o.myClub)?.name||'',guest:o.guestProfile?.name||'',innings:o.realBoard||o.variety?o.innings:settings.innings,watch:!o.variety&&!o.realBoard&&o.mode!=='derby'&&!!o.session?.peer&&!o.draftEnabled,rated:onlineRated(NightTeams.get(o.myClub),o.remoteClub)});
  }
  function onlineLobbyRefresh(){refreshCommunityRoom();if(modalKind==='online')onlineModal();}
  // v156 record room (checker item "personal-record-room"): cross-mode
@@ -4699,8 +4699,8 @@ const boardSaveKey='nightball.realBoard';
    }
    const festSetup=festival?host?`<section class="dr-section"><h3>FESTIVAL 設定</h3><div class="fest-form">${[['online','1種目'],['cup','3種目大会']].map(([v,l])=>`<button data-online-fest-form="${v}" class="${festival.form===v?'chosen':''}">${l}</button>`).join('')}</div><div class="fest-form">${NightFestival.modes.map(([v,l])=>`<button data-online-fest-kind="${v}" class="${festival.kind===v?'chosen':''}" ${festival.form==='cup'?'disabled':''}>${l}</button>`).join('')}</div><div class="fest-form">${NightFestival.themes.map(([v,l])=>`<button data-online-fest-theme="${v}" class="${festival.theme===v?'chosen':''}">${l}</button>`).join('')}</div></section>`:`<p class="modal-note">テーマ：${NightFestival.themes.find(t=>t[0]===festival.theme)?.[1]||''}</p>`:'';
    const options=o.variety?varietyConfigHTML(o.variety,!host):board?'<p class="modal-note">ピッチングマシンを交互に操作。停止位置とパネル衝突で判定し、走者は自動進塁します。</p>':derby?`<p class="modal-note">${festival?'FESTIVAL · '+(festival.form==='cup'?'3種目 / 15球':NightFestival.name(festival.kind)+' / 10球')+' · ポイント勝負 / 相手の打席を観戦':'先攻・後攻を抽選。各2分間、同点の場合は1分延長。相手の打席はリアルタイム観戦できます。'}</p>${own?`<section class="dr-section"><h3>出場打者</h3><button class="dr-selected-player" data-action="online-derby-player-open">${derbySelectedPlayer(own,own.batters.find(b=>b.id===o.myDerbyBatter)||NightOnlineDerby.pickBatter(own))}<i>›</i></button></section>`:''}`:host?`<div class="pf-aux"><button data-action="online-options-open">${pfIcon('gear')}<span>詳細設定</span>${pfIcon('chevron')}</button></div>`:(o.config?`<p class="modal-note">対戦条件（ホスト設定）：${uiEscape(onlineConfigSummary(o.config.rules,o.config.handicap))}${o.config.tiebreak?' / タイブレーク':''}</p>`:'');
-   const canStart=connected&&!!o.guestClub&&o.guestReady===true&&(!o.communityTournament||o.guestProfile?.id===o.communityTournament.b)&&(derby?o.guestDerbyVersion===NightOnlineDerby.VERSION:o.guestSyncVersion===ONLINE_SYNC_VERSION);
-   const launch=o.draftEnabled&&!o.draft?(host?`<button class="pf-primary" data-action="online-draft-start" ${connected&&o.guestClub&&o.guestSyncVersion===ONLINE_SYNC_VERSION?'':'disabled'}>ドラフト開始</button>`:'<p class="modal-note">球団を選び、ホストのドラフト開始を待ってください。</p>'):host?`<button class="pf-primary" data-action="online-start" ${canStart?'':'disabled'}>${pfIcon('play')}${canStart?(festival?'FESTIVAL 開始':derby?'HRダービー開始':'対戦開始'):o.guestClub?'相手の準備を待っています':'相手の参加を待っています'}</button>`:`<button class="pf-primary" data-action="online-ready" ${own&&connected&&(derby?o.config?.derbyVersion===NightOnlineDerby.VERSION:o.conditionSeed&&o.config?.syncVersion===ONLINE_SYNC_VERSION)?'':'disabled'}>${o.myReady?'準備完了（変更する）':'準備完了'}</button>`;
+   const canStart=connected&&!!o.guestClub&&o.guestReady===true&&(!o.communityTournament||o.guestProfile?.id===o.communityTournament.b)&&(derby?o.guestDerbyVersion===NightOnlineDerby.VERSION&&o.guestSyncVersion===ONLINE_SYNC_VERSION:o.guestSyncVersion===ONLINE_SYNC_VERSION);
+   const launch=o.draftEnabled&&!o.draft?(host?`<button class="pf-primary" data-action="online-draft-start" ${connected&&o.guestClub&&o.guestSyncVersion===ONLINE_SYNC_VERSION?'':'disabled'}>ドラフト開始</button>`:'<p class="modal-note">球団を選び、ホストのドラフト開始を待ってください。</p>'):host?`<button class="pf-primary" data-action="online-start" ${canStart?'':'disabled'}>${pfIcon('play')}${canStart?(festival?'FESTIVAL 開始':derby?'HRダービー開始':'対戦開始'):o.guestClub?'相手の準備を待っています':'相手の参加を待っています'}</button>`:`<button class="pf-primary" data-action="online-ready" ${own&&connected&&(derby?o.config?.derbyVersion===NightOnlineDerby.VERSION&&o.config?.syncVersion===ONLINE_SYNC_VERSION:o.conditionSeed&&o.config?.syncVersion===ONLINE_SYNC_VERSION)?'':'disabled'}>${o.myReady?'準備完了（変更する）':'準備完了'}</button>`;
    pfScreen('オンライン対戦',room+mode+matchup+(o.draftEnabled?'<p class="modal-note">'+(NightOnlineDraft.complete(o.draft)?'ドラフト完了：投手3人・スタメン9人・控え3人':'各リーグ1人ずつの候補から交互に指名します。')+'</p>':'')+conditions+venue+roster+festSetup+options+(o.waitFailed?'<button class="pf-secondary pf-wide" data-action="online-rejoin">もう一度接続する</button>':''),'online',`<div class="pf-launch"><button class="pf-secondary" data-action="online-cancel">${host?'部屋を閉じる':'退出'}</button>${launch}</div>`,'online-cancel');
  }
  let derbyOnlineIntent=false;
@@ -4739,13 +4739,13 @@ const boardSaveKey='nightball.realBoard';
    onlineCleanup();
    const code=codeOverride||NightOnline.makeCode(),board=derbyOnlineIntent==='board'&&!communityOptions.tournament,variety=derbyOnlineIntent==='variety'&&!communityOptions.tournament,derby=!!derbyOnlineIntent&&!board&&!variety&&!communityOptions.tournament,festival=derbyOnlineIntent==='festival'&&derby?festivalConfig(settings.festivalForm==='cup'?'cup':'online'):null;derbyOnlineIntent=false;
    online={role:'host',code,session:null,myClub:onlineSelectionClubs().some(c=>c.id===(derby?settings.derbyClub:variety?varietyPrefs.own:board?boardPrefs.own:settings.matchTeam))?(derby?settings.derbyClub:variety?varietyPrefs.own:board?boardPrefs.own:settings.matchTeam):onlineClubs()[0].id,myDerbyBatter:derby?settings.derbyBatter:undefined,guestClub:null,myPitcher:0,guestPitcher:0,guestReady:false,conditionSeed:onlineSeed(),mode:derby?'derby':'match',realBoard:board,variety:variety?NightVariety.config(varietyPrefs.config):null,festival,innings:variety?varietyPrefs.innings:board?boardPrefs.innings:settings.innings,hostHome:variety?varietyPrefs.home:board?boardPrefs.home:true,park:derby?settings.derbyPark:variety?varietyPrefs.park:null,started:false,endSent:false,status:'接続を準備中…',pitchSeq:0,lastPitchObj:null,lastStateAt:0,lastStatePhase:'',latency:new NightOnline.LatencyEstimator(),delayQueue:new NightOnline.InputDelayQueue(),pingTimer:null,lastGuestAgeMs:null,communityPublic:communityOptions.publicRoom===true,communityTournament:communityOptions.tournament||null,communityReady:false};
-   if(online.communityTournament&&NightTeams.get(online.myClub)?.custom)online.myClub=NightTeams.all[0].id;
+   if(online.communityTournament&&(NightTeams.get(online.myClub)?.custom||online.myClub==='dream-custom'))online.myClub=NightTeams.all[0].id;
    const created=online;globalThis.NightCommunity?.start();
    onlineModal();
    try{
      created.session=await NightOnline.host(code,{
        onReady:()=>{if(online===created){online.communityReady=true;NightOnline.rememberRoom({code,role:'host',club:online.myClub});online.status='合言葉を相手に伝えてください。接続を待っています…';onlineLobbyRefresh();}},
-       allowSpectator:()=>online===created&&created.communityPublic&&!created.variety&&created.mode==='match'&&created.started&&!created.endSent,
+       allowSpectator:()=>online===created&&created.communityPublic&&!created.variety&&!created.draftEnabled&&created.mode==='match'&&created.started&&!created.endSent,
        allowGuest:meta=>!created.communityTournament||meta?.communityId===created.communityTournament.b,
        onOpen:()=>{if(online===created){online.status='ゲストが接続しました。相手の準備を待っています…';online.session?.send({t:'lobby-mode',mode:online.mode,realBoard:!!online.realBoard});onlineSendLobbyConfig();onlineLobbyRefresh();startHostPing();}},
        onData:m=>{if(online===created)onlineHostData(m);},
@@ -5205,20 +5205,20 @@ const boardSaveKey='nightball.realBoard';
  // swing and ball positions. The observer never re-simulates the opponent.
  function startOnlineDerby(){
   const o=online;if(!o||!o.myClub||!o.guestClub||!o.session?.open)return;
-  if(o.guestDerbyVersion!==NightOnlineDerby.VERSION){toast('双方を最新版に更新してください');return;}
+  if(o.guestDerbyVersion!==NightOnlineDerby.VERSION||o.guestSyncVersion!==ONLINE_SYNC_VERSION){toast('双方を最新版に更新してください');return;}
   if(!o.guestReady&&!o.started)return;
   const hc=NightTeams.get(o.myClub),gc=o.remoteClub||NightTeams.get(o.guestClub);
   const hb=hc.batters.find(p=>p.id===o.myDerbyBatter)||NightOnlineDerby.pickBatter(hc),gb=gc.batters.find(p=>p.id===o.guestDerbyBatter)||NightOnlineDerby.pickBatter(gc);
   if(!hb||!gb)return;
   const park=o.park||hc.park;
-  const m={t:'start-derby',dreamDefs:{host:NightOnlineDraft.dreamWire(hc),guest:NightOnlineDraft.dreamWire(gc)},derbyVersion:NightOnlineDerby.VERSION,contestId:onlineSeed(),festival:o.festival||null,first:Math.random()<.5?0:1,hostClub:hc.id,guestClub:gc.id,customTeams:{host:globalThis.NightCustomTeams?.wire(hc),guest:globalThis.NightCustomTeams?.wire(gc)},hostBatter:hb.id,guestBatter:gb.id,park,parkSpec:onlineParkSpec(park),difficulty:settings.difficulty,battingAssist:settings.battingAssist,uniforms:{host:{home:NightUniforms.snapshot(hc,'home')},guest:{home:NightUniforms.resolvedKit(gc,'home',o.guestUniforms?.home||{})}}};
+  const m={t:'start-derby',syncVersion:ONLINE_SYNC_VERSION,dreamDefs:{host:NightOnlineDraft.dreamWire(hc),guest:NightOnlineDraft.dreamWire(gc)},derbyVersion:NightOnlineDerby.VERSION,contestId:onlineSeed(),festival:o.festival||null,first:Math.random()<.5?0:1,hostClub:hc.id,guestClub:gc.id,customTeams:{host:globalThis.NightCustomTeams?.wire(hc),guest:globalThis.NightCustomTeams?.wire(gc)},hostBatter:hb.id,guestBatter:gb.id,park,parkSpec:onlineParkSpec(park),difficulty:settings.difficulty,battingAssist:settings.battingAssist,uniforms:{host:{home:NightUniforms.snapshot(hc,'home')},guest:{home:NightUniforms.resolvedKit(gc,'home',o.guestUniforms?.home||{})}}};
   if(!o.session.send(m))return;
   NightOnline.rememberRoom({code:o.code,role:'host',club:hc.id,opp:gc.id});
   setupOnlineDerby(m,true);o.communityMatch=null;refreshCommunityRoom();
  }
  function startOnlineGuestDerby(m){
   if(online?.role!=='guest')return;
-  if(m.derbyVersion!==NightOnlineDerby.VERSION){toast('双方を最新版に更新してください');return;}
+  if(m.derbyVersion!==NightOnlineDerby.VERSION||m.syncVersion!==ONLINE_SYNC_VERSION){toast('双方を最新版に更新してください');return;}
   online.mode='derby';NightOnline.rememberRoom({code:online.code,role:'guest',club:online.myClub,opp:m.hostClub});setupOnlineDerby(m,false);
  }
  function setupOnlineDerby(m,amHost){
