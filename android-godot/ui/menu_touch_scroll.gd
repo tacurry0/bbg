@@ -28,7 +28,7 @@ func _input(event: InputEvent) -> void:
 			return
 		if event.device!=InputEvent.DEVICE_ID_EMULATION:
 			return
-		var local := get_global_transform_with_canvas().affine_inverse()*event.position
+		var local: Vector2 = get_global_transform_with_canvas().affine_inverse()*event.position
 		if not Rect2(Vector2.ZERO,size).has_point(local):
 			return
 		var hovered := get_viewport().gui_get_hovered_control()
@@ -45,8 +45,8 @@ func _input(event: InputEvent) -> void:
 		origin = local
 		initial_scroll = scroll_vertical
 	elif event is InputEventMouseMotion and tracking and event.device==InputEvent.DEVICE_ID_EMULATION:
-		var local := get_global_transform_with_canvas().affine_inverse()*event.position
-		var delta := local-origin
+		var local: Vector2 = get_global_transform_with_canvas().affine_inverse()*event.position
+		var delta: Vector2 = local-origin
 		if not dragging and absf(delta.y)>DEADZONE and absf(delta.y)>=absf(delta.x):
 			dragging = true
 			propagate_notification(NOTIFICATION_SCROLL_BEGIN)

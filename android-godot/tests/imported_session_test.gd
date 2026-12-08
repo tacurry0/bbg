@@ -127,7 +127,7 @@ func run() -> void:
 	check(state.batting_order[0]==bats and state.pitching_order[0].slice(0,3)==arms and scene.active_batter["source_id"]==state.batter_profile(0,0)["source_id"],"edited lineup and starter reached scene")
 	check(scene.active_batter.has("source_id") and scene.active_pitcher.has("source_id"),"real imported actors")
 	check(scene.batter_model.active_kit["shirt"]==Clubs.kit(12,false)["shirt"],"away actor kit")
-	check(scene.graphics_options["park"]==2 and scene.graphics_options["lighting"]==1 and scene.graphics_options["weather"]==1,"explicit venue and environment reach scene without home override")
+	check(scene.graphics_options["park"]==2 and scene.graphics_options["lighting"]==1 and scene.graphics_options["weather"]==0,"explicit venue and environment reach scene without home override")
 	scene.control_options["auto_pitch"] = false
 	scene.control_options["vibration"] = false
 	scene.rng.seed = 421

@@ -460,7 +460,7 @@ func check_normal_tempo() -> void:
 	var settings_apply := game.clubhouse.find_child("TimeoutSettingsApply",true,false) as Button
 	settings_apply.pressed.emit()
 	check(game.clubhouse.mode=="TIMEOUT" and game.paused_play and game.state.snapshot()==snapshot,"settings apply does not resume or consume a pitch")
-	check(game.left_handed!=bool(before_controls["left_handed"]) and is_equal_approx(game.practice_speed,0.65) and not game.audio.enabled,"real handedness speed and sound updated")
+	check(game.left_handed!=bool(before_controls["left_handed"]) and is_equal_approx(game.practice_speed,1.0) and not game.audio.enabled,"real handedness and sound updated; normal pitch rate stays fixed")
 	check(game.swing_button.anchor_left==(0.0 if game.left_handed else 1.0) and game.bottom_panel.anchor_left==(1.0 if game.left_handed else 0.0),"live handedness layout mirrors primary action and pad")
 	check(Controls.read()["left_handed"]==game.left_handed,"operation settings persisted")
 	check(Controls.read()["hud_scale"]==90 and Controls.read()["controls_scale"]==85 and bool(Controls.read()["batting_assist"]),"new Web settings persisted")

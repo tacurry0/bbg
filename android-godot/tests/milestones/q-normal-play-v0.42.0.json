@@ -20,5 +20,9 @@
   "remaining": [
     "Web advanced variant rules, presets, spectator and crowd options",
     "legacy internal IDs and training-only settings remain"
-  ]
+  ],
+  "build_retry": {
+    "prior_sha": "12b993f665f9b8513ddc1255d90beb19978c3197",
+    "fix": "Restore lineup position labels and explicitly type touch coordinates; enforce indoor weather and fixed normal match speed."
+  }
 }

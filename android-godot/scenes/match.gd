@@ -1224,7 +1224,7 @@ func apply_timeout_settings(options: Dictionary,rate: float,sound: bool) -> void
 	cancel_inputs()
 	control_options = options.duplicate(true)
 	left_handed = bool(control_options["left_handed"])
-	practice_speed = clampf(rate,0.45,1.0)
+	practice_speed = 1.0 if normal_match_hud else clampf(rate,0.45,1.0)
 	sound_toggle.set_pressed_no_signal(sound)
 	audio.apply_normal_settings(control_options)
 	audio.set_enabled(sound)

@@ -1042,6 +1042,8 @@ static func setup_position_label(position: String) -> String:
 
 func set_setup_graphics(value: int,key: String,choice: OptionButton) -> void:
 	var options := GraphicsSettings.read()
+	if key=="weather" and not setup_special_home and Catalog.indoor(int(options["park"])):
+		value = 0
 	options[key] = value
 	if not GraphicsSettings.save(options):
 		choice.select(int(GraphicsSettings.read()[key]))
