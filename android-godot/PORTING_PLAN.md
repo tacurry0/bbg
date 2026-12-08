@@ -433,6 +433,16 @@ Web実DOMの測定: 設定ヘッダー120px、対戦カード314.5px、左右28p
 - Roster #112: 登録球団9回後攻178球、18半回、攻撃90/守備88、打球9、break17、スコア3-0、finished/resumed/other_slots_unchanged=true、履歴2件、FX寿命合格。UI #152: 設定/先発/オーダー/詳細、試合打撃/投球/打球/走塁の実GL画像を生成。Visual #66: 4ケースのWeb/Androidモデル比較を生成。比較レポートでは背の高い選手の頭部寸法・位置、芝/土色、マスコットのAABB差が残る。画素一致・実機受入とは判定しない。
 - 新しいforward修復コミットでEngine quickを必ず再起動し、他の軽量CIも同一SHAで再確認。通常対戦の設定→試合→交代/作戦→判定/イニング間→終了→結果/履歴→再開は既存のproduction-scene testsで確認。モード追加なし。v0.36.0 / versionCode115の正式公開は同一候補の軽量・節目CIとAPK検証完了後のみ。
 
+### 第12ラウンド 3ebae45 同一SHA節目ゲート準備（2026-12-08 JST）
+
+- 3ebae45 の Engine quick #183 [47976580305] SUCCESS、UI quick #153 [47976580263] SUCCESS、Roster inventory quick #113 [47976580270] SUCCESS、Visual parity quick #67 [47976580274] SUCCESS、Full regression/APK #71 [47976580233] SUCCESS。GitHub Releases #30 [47976580249] は失敗でなくSKIPPED（commit messageに [android-milestone] がなかった）。このため最終節目commitを作成し、全CIを同一SHAで再実行する。
+- Engine #183: 通常3回先攻55球（6半回、打球3、break4、0-0）、3回後攻56球（6半回、打球3、break4、0-0）、9回先攻167球（17半回、打球9、break15、0-1）、9回後攻165球（18半回、打球9、break16、3-0）。全試合finished/resumed/other_slot_unchanged=true。Production match sceneで打撃・手動投球・接触・イニング間・最終画面・結果表示・完全なセーブ/アーカイブ・同一スナップショット再開を確認。Web比較はルール6、CPU配球320、試合順序60、投球基準252、実投球252、配球126、打撃36、捕球48、動的カメラ、Web pointer 26ケースすべてPASS。match_state_testでは投手交代、代走/代打、盗塁、犠打、併殺、フォース、タッチアップ、ピックオフ、守備シフト/送球を回帰。
+- Roster #113: 登録球団9回後攻178球、18半回、攻撃90/守備88、打球9、break17、3-0。finished/resumed/other_slots_unchanged=true、archive before1/after2/matching1/restored_final=true。実際の設定画面から球団、先攻/後攻、9回、審判、延長設定、打順/先発、球場/天候/照明、セーブ枠3を設定し、試合へ入り、1球後の再開と9回完走を確認。旧登録球団枠1・3とlegacy saveを保護。
+- UI #153 artifact 16131410923: 実GL 720×1472の対戦設定、先発、オーダー、詳細、打撃、投球、打球、走塁操作画面。Web v323と同じown=owls/opponent=foxes、night球場、夜/晴/3回、初回、先後攻を揃えた3比較を追加。aligned-layout.jsonで主要矩形と球種pillを確認。投球側は528×464pxデッキ、192×76pxの球種ボタン、全4球種が可視。原典配置の修復が発動しring_source_fallback=trueであるため、ボタン配置はWeb完全一致ではなく、密度/余白は後続微調整対象。重大な画面外・ボタン欠落は確認されず、UI quick PASS。
+- Visual #67 artifact 16131410515: 4ケースの実Web/Android GL比較。球場ジオメトリ・同一選手・ユニフォームを揃えた。背の高い選手の頭部サイズ/高さ・位置、芝/土のRGB、マスコットAABBに残差。pixel parity・実機受入とは判定しない。今回の優先変更に従い、ピクセル単位の差は後続調整へ回し、通常対戦の一連の流れを先に成立させる。
+- Full regression #71 は commit messageが [q-playability] のため BUILD_SCOPE=hotfix で、通常対戦フルフロー/全プレビュー画像のstepはSKIPPED。ただし同じコードのEngine #183で4条件完走、Roster #113で登録9回完走を別CI確認済み。APKはversionName 0.36.0/versionCode 115/package com.nightball.android.dev、APK Signature Scheme v2=true/v3=true。派生素材clubs8/memberships362/models13/parks8/logos4/decals16 PASS、STANDARD PARK 3 LOD・metadata・license notices PASS。APK 185,215,693 bytes、SHA256 `833d26efe0f90c7a7cebe5e5b8636a5363650f3c819f9338c0006cdbf969d7e7`。このhotfix APKはまだ公開しない。最終節目commitでfull regression/visual previewsを再実行し、結果/イニング間/ベンチ画像を確認後、publisherでZIP内APK一致と公開を検証する。
+- 次の節目commit messageに [android-milestone] と [q-playability] を含め、Engine/UI/Roster/Visual Core/Full regression APK/GitHub Releasesを同一SHAで実行する。Release publisherは同一SHAのBuild・Core parity・UI・Engine・Roster成功を待つ。v0.36.0正式公開・Latestはその全成功とAPK検証後。実機受入は未確認のまま明記。通常対戦以外のモード追加なし。
+
 ### 停止・保護範囲
 - 6-05の試合接続・球場プレビュー・Web共有互換、6-06以降のエディット・編成・追加モードは凍結。通常対戦に必要な修正のみ行う。ユーザーが明示的に再開を指示するまで先へ進まない。
 - Web基準は v323 / 496de56e013247e0a0bbe33febdc9d37eab91d0f。公開Android基準 v0.24.1 / 22df56a、開発基準 8eee934。既存48球団ID・保存形式・実測/推定データの区分を維持。mainは変更しない。

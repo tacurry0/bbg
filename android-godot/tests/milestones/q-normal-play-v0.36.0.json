@@ -106,6 +106,179 @@
       "reason": "workflow path filter; must rerun"
     }
   },
-  "release_gate": "not yet met; wait for all same-SHA CI, full-flow tests and APK validation",
-  "device_acceptance": false
+  "release_gate": "same-SHA milestone: Engine quick, UI quick, Roster inventory, Visual parity Core, Full regression/APK including normal-match full flow and previews, release publisher; no publication until all success",
+  "device_acceptance": false,
+  "preflight": {
+    "engine": {
+      "run": 47976580305,
+      "conclusion": "success",
+      "fixtures": [
+        {
+          "innings": 3,
+          "user_side": 0,
+          "pitches": 55,
+          "halves": 6,
+          "contacts": 3,
+          "breaks": 4,
+          "scores": [
+            0,
+            0
+          ],
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true
+        },
+        {
+          "innings": 3,
+          "user_side": 1,
+          "pitches": 56,
+          "halves": 6,
+          "contacts": 3,
+          "breaks": 4,
+          "scores": [
+            0,
+            0
+          ],
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true
+        },
+        {
+          "innings": 9,
+          "user_side": 0,
+          "pitches": 167,
+          "halves": 17,
+          "contacts": 9,
+          "breaks": 15,
+          "scores": [
+            0,
+            1
+          ],
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true
+        },
+        {
+          "innings": 9,
+          "user_side": 1,
+          "pitches": 165,
+          "halves": 18,
+          "contacts": 9,
+          "breaks": 16,
+          "scores": [
+            3,
+            0
+          ],
+          "finished": true,
+          "resumed": true,
+          "other_slot_unchanged": true
+        }
+      ],
+      "web_parity": {
+        "rules": 6,
+        "cpu_pitch_plans": 320,
+        "match_sequences": 60,
+        "pitch_reference": 252,
+        "live_pitch": 252,
+        "source_delivery": 126,
+        "batting": 36,
+        "catches": 48,
+        "pointer_cases": 26,
+        "dynamic_camera": "PASS"
+      }
+    },
+    "ui": {
+      "run": 47976580263,
+      "conclusion": "success",
+      "artifact": 16131410923,
+      "aligned_capture": {
+        "resolution": "720x1472",
+        "web_version": "v323",
+        "own": "owls",
+        "opponent": "foxes",
+        "park": "night",
+        "lighting": "night",
+        "weather": "clear",
+        "innings": 3,
+        "cases": [
+          "aligned-match-setup",
+          "aligned-match-batting",
+          "aligned-match-pitching"
+        ],
+        "pitching_deck": {
+          "width": 528,
+          "height": 464,
+          "pill": [
+            192,
+            76
+          ],
+          "visible_pitch_count": 4,
+          "ring_source_fallback": true
+        }
+      }
+    },
+    "roster": {
+      "run": 47976580270,
+      "conclusion": "success",
+      "registered_nine_home": {
+        "innings": 9,
+        "pitches": 178,
+        "halves": 18,
+        "attack_pitches": 90,
+        "defense_pitches": 88,
+        "contacts": 9,
+        "breaks": 17,
+        "scores": [
+          3,
+          0
+        ],
+        "finished": true,
+        "resumed": true,
+        "other_slots_unchanged": true,
+        "archive_before": 1,
+        "archive_after": 2,
+        "archive_matching": 1,
+        "restored_final": true
+      },
+      "actual_setup_flow": true,
+      "old_slots_unchanged": true
+    },
+    "visual": {
+      "run": 47976580274,
+      "conclusion": "success",
+      "artifact": 16131410515,
+      "cases": 4,
+      "residuals": [
+        "tall-player head scale/position",
+        "grass and dirt color",
+        "mascot AABB"
+      ],
+      "device_acceptance": false
+    },
+    "build": {
+      "run": 47976580233,
+      "conclusion": "success",
+      "artifact": 16130776655,
+      "build_scope": "hotfix",
+      "full_normal_flow_step": "skipped",
+      "apk": {
+        "name": "NIGHTBALL-2.0-dev.apk",
+        "size_bytes": 185215693,
+        "version_name": "0.36.0",
+        "version_code": 115,
+        "package": "com.nightball.android.dev",
+        "signature_v2": true,
+        "signature_v3": true,
+        "sha256": "833d26efe0f90c7a7cebe5e5b8636a5363650f3c819f9338c0006cdbf969d7e7",
+        "derived_assets": "PASS clubs=8 memberships=362 models=13 parks=8 logos=4 decals=16",
+        "handcrafted_assets": "PASS 3 LODs, exact metadata and license notices"
+      }
+    },
+    "release_run": {
+      "run": 47976580249,
+      "conclusion": "skipped",
+      "reason": "commit message missing [android-milestone]"
+    }
+  },
+  "manual_device_acceptance": false
 }
