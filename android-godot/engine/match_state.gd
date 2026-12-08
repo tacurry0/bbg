@@ -1,6 +1,7 @@
 extends RefCounted
 ## Pure baseball rules; no Node, renderer, or input dependency.
 const PitchLog = preload("res://engine/pitch_log.gd")
+const Box = preload("res://engine/box_score.gd")
 const VALID := ["BALL", "STRIKE", "FOUL", "OUT", "SINGLE", "DOUBLE", "TRIPLE", "HR", "ERROR", "SAC", "FORCE_OUT", "FC_SAFE", "DOUBLE_PLAY", "SF", "TAG_DOUBLE"]
 const Tactics = preload("res://engine/tactics.gd")
 var scheduled_innings: int = 9
