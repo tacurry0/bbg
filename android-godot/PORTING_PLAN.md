@@ -1,6 +1,6 @@
 # NIGHTBALL 2.0 — 従来版移植計画・進捗台帳
 
-最終更新: 2026-12-07 (JST)
+最終更新: 2026-12-08 (JST)
 
 ## 目的・進め方
 
@@ -15,6 +15,18 @@
 - 既存素材を再利用する際は出典、利用条件、実際に確認できたデータと推定値の区別を保持する。
 - 各工程の完了判定は「実装した」ではなく、比較・テストで確認できたことを根拠にする。実機未検証は未検証と記録する。画面確認が必要な場合はユーザーの比較画像・指摘も反映する。
 - 各リリースに、対象 ID・変更内容・未完了項目・コミット・Actions・APK・比較画像・実機確認状況を記録する。テストが失敗した場合は修正を優先し、次工程へ進まない。
+
+## 最新再開位置 — v0.36.0 正式公開済み（2026-12-08 JST）
+
+### 第12ラウンド 最終節目検証・正式公開結果（2026-12-08 JST）
+
+- 公開元 `0ee6c0a3a073175430f601069b6fe97be0e82b59`、versionCode 115。12:40:46 JST に [正式公開](https://github.com/tacurry0/bbg/releases/tag/android-v0.36.0)、[Latest](https://github.com/tacurry0/bbg/releases/latest) と APK単体・ZIP・各SHA256の4添付をGitHub Release APIで再確認。自動公開台帳コミット `576bf07c62fa6769c8d3d06026f5095619f0c323`。
+- 同一SHAの [Engine #184](https://github.com/tacurry0/bbg/actions/runs/47979266915) / [UI #154](https://github.com/tacurry0/bbg/actions/runs/47979266918) / [Roster #114](https://github.com/tacurry0/bbg/actions/runs/47979266909) / [Visual Core #68](https://github.com/tacurry0/bbg/actions/runs/47979266913) / [Full regression/APK #72](https://github.com/tacurry0/bbg/actions/runs/47979266969) / [Release #31](https://github.com/tacurry0/bbg/actions/runs/47979266914) は6/6 SUCCESS。Full regressionのNormal match start to final and resumeも実行・成功（候補#71のskipは解消）。
+- Engine最終ログ: 3回先攻55球/0-0、3回後攻56球/0-0、9回先攻167球/0-1、9回後攻165球/3-0。Roster最終ログ: 登録球団9回後攻161球/1-0、18半回、攻撃90/守備71、打球9、履歴before1/after2/matching1/restored_final=true。5条件合計504球、finished/resumed/other_slot(s)_unchanged=true。固定条件のスクリプト回帰であり実機受入とは区別する。
+- Web v323比較: 規則6、CPU配球320、試合順序60、投球基準252、実投球252、配球126、打撃36、捕球48、pointer 26、動的カメラ10条件1500フレームPASS。26球/6打球診断は差のある球0、球座標最大0.672mm、野手座標最大0.682mm、送球到達最大8.986μs、効果音28件不一致0。この診断は全物理条件の一致保証ではない。
+- UI左右×3比率6/6・走者ジェスチャー/テンポPASS、Visual Core実レンダラー9組生成、Full preview PASS。成果物: [UI原寸](https://github.com/tacurry0/bbg/actions/runs/47979266918/artifacts/16132565007)、[Core9](https://github.com/tacurry0/bbg/actions/runs/47979266913/artifacts/16132700078)、[全体プレビュー](https://github.com/tacurry0/bbg/actions/runs/47979266969/artifacts/16132277513)。今回の引き継ぎでは新しい画像の目視とAndroid実機操作は未実施。
+- APK 185,215,693 bytes、package com.nightball.android.dev、v2/v3署名、派生素材・STANDARD PARK内部検査PASS、APK/ZIP同一APKと公開後digestをpublisherで検証。APK SHA256 `13711f687d9186142a84b374801a8f561b378561af08f8318f272cceb680b871`。なおv0.35.1とv0.36.0の両ビルドログに新規debug keystore生成がある。上書き更新互換は保証できない。既存保存がある端末では更新失敗時にアンインストールしない。継続配布には安定した署名鍵の管理が必要。
+- 判定: 通常対戦の一連フローは自動検証・節目配布の条件を達成。実機での見た目・手触り・FPS・上書き更新互換は未確認。次は通常対戦を破綻させる実機/原寸確認の問題を優先し、大バッチでまとめる。投球デッキ完全一致、頭部位置、芝/土色、マスコット寸法の細部調整は一連の流れの成立を優先して後回し可能。6-05以降およびモード構築・拡張の凍結維持。Web main・既存セーブ形式・公開済みタグは変更しない。新しいゲームコード変更・APK再生成は今回なし。
 
 ## 最優先トラック Q — 試合品質の集中改善（2026-12-06 ユーザー指示）
 
