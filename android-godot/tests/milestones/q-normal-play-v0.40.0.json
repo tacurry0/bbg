@@ -12,11 +12,14 @@
   ],
   "required": [
     "normal 3/9 inning flow and registered 9 inning",
-    "fresh scene checkpoint resume",
-    "full CPU fast-forward",
-    "result decision and interview",
-    "home and TIME OUT settings persist",
-    "six milestone CI and signed APK"
+    "fresh-scene live checkpoint preserves paused TIME OUT, pitch/field phase and runner selection",
+    "ABS and base review state survives interruption without auto-acceptance",
+    "Web v323 lead decision, hero ranking and winning-side interview",
+    "home and TIME OUT control/audio/running/display settings persist",
+    "same-SHA Engine/UI/Roster/Visual/Full regression/Release CI",
+    "signed APK v2/v3, standalone APK and ZIP digest equality"
   ],
-  "device_acceptance": false
+  "device_acceptance": false,
+  "candidate_revision": "90585d282f28d27a2062d5769c4bfa4318c0ebb6",
+  "note": "90585d2 fixed the missing Box preload; its follow-up did not trigger all six workflows and omitted two intended checkpoint/settings blobs. This candidate restores those exact blobs before full same-SHA validation."
 }

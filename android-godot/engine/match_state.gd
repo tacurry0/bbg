@@ -1251,12 +1251,13 @@ func result_interview(user_side: int) -> Dictionary:
 			var identity := str(id) if roster_mode else ("P" if pitching else "B")+str(id)
 			if seen.has(identity):
 				continue
-			seen[identity] = true
 			var row := player_stats(user_side,id,pitching)
 			var score := float(row["outs"])*0.35+float(row["k"])*0.8-float(row["r"])*1.7 if pitching else float(row["rbi"])*2.0+float(row["h"])+float(row["hr"])*2.0+float(row["r"])*0.5
-			if score>best_score:
-				best_score = score
-				best = {"id":id,"pitching":pitching,"stats":row,"name":result_player_name(user_side,id,pitching)}
+			if score>0.0:
+				seen[identity] = true
+				if score>best_score:
+					best_score = score
+					best = {"id":id,"pitching":pitching,"stats":row,"name":result_player_name(user_side,id,pitching)}
 	if best.is_empty():
 		return {}
 	var row: Dictionary = best["stats"]
