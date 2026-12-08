@@ -233,7 +233,6 @@ func make(options: Dictionary = {}) -> void:
 		grass_light = grass_light.darkened(.20)
 	var grass_tint := Vector3.ONE
 	if effective_weather==0:
-		var day := effective_lighting==1
 		if park==1:
 			# Fixed patch medians Web/Android: night grass (172,190,99)/(150,184,114),
 			# day (168,191,125)/(177,201,127).
