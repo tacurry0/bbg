@@ -1037,6 +1037,9 @@ func refresh_setup_overview() -> void:
 			cell.tooltip_text = cell.text
 	refresh_setup_segments()
 
+static func setup_position_label(position: String) -> String:
+	return str({"P":"投","C":"捕","1B":"一","2B":"二","3B":"三","SS":"遊","LF":"左","CF":"中","RF":"右","DH":"指","OF":"外","IF":"内"}.get(position,position))
+
 func set_setup_graphics(value: int,key: String,choice: OptionButton) -> void:
 	var options := GraphicsSettings.read()
 	options[key] = value
