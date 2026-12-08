@@ -1,30 +1,50 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 global.window=global;global.localStorage={getItem:()=>null,setItem:()=>{},removeItem:()=>{}};
 const read=f=>fs.readFileSync(__dirname+'/../dist/'+f,'utf8');
-for(const f of ['ratings-data','pitching-expansion-2026','batting-expansion-2026','players','pro-parks','stadium-editor','pennant','npb-data','npb-rosters','kbo-data','kbo-rosters','opening-lineups-2026','custom-teams','game','squad','dream-teams','random-roster','online-draft'])vm.runInThisContext(read(f+'.js'),{filename:f+'.js'});
+for(const f of ['ratings-data','pitching-expansion-2026','batting-expansion-2026','players','pro-parks','stadium-editor','pennant','npb-data','npb-rosters','kbo-data','kbo-rosters','opening-lineups-2026','uniform-editor','custom-teams','real-board','variety','game','squad','dream-teams','random-roster','online-draft'])vm.runInThisContext(read(f+'.js'),{filename:f+'.js'});
 const D=NightOnlineDraft;
 for(const id of NightDream.ids()){
  const club=NightDream.get(id),received=D.receiveClub(id,null,D.dreamWire(club));assert(received);assert.deepEqual(received.batters.map(p=>p.id),club.batters.map(p=>p.id));assert.deepEqual(received.pitchers.map(p=>p.id),club.pitchers.map(p=>p.id));
 }
+let checkedMascot=false,checkedHuman=false;
 for(let i=1;i<=50;i++){
- const s=D.create('draft-'+i,NightRandomRoster.mulberry32(i));assert(s,'all positions must have candidates in all four leagues');assert.equal(s.rounds.length,15);assert.equal(new Set(s.rounds.flatMap(r=>r.options.map(o=>o.id))).size,60);
+ D.reset();
+ const s=D.create('draft-'+i,NightRandomRoster.mulberry32(i),{host:'Alice',guest:'Bob'}),secret={};assert(s,'all positions must have candidates in all four leagues');assert.equal(s.rounds.length,15);assert.equal(new Set(s.rounds.flatMap(r=>r.options.map(o=>o.id))).size,60);
  assert(D.validate(JSON.parse(JSON.stringify(s))));
+ let first=null;
  while(!D.complete(s)){
-  const side=D.turn(s),candidate=D.candidates(s).find(o=>!o.taken);
-  assert(!D.pick(s,side==='host'?'guest':'host',candidate.id));
-  assert(!D.pick(s,side,candidate.id,s.picks.length+1));
-  assert(D.pick(s,side,candidate.id));
-  assert(!D.pick(s,D.turn(s),candidate.id));
+  const index=D.roundIndex(s),opts=D.candidates(s),h=opts[index%4],q=index%3===0?h:opts[(index+1)%4];
+  assert(D.submit(s,secret,'host',h.id,index));
+  assert.equal(s.picks.length,index*2,'first nomination must not reveal a pick');assert(s.locked.host);assert(!s.locked.guest);
+  const snap=D.validate(JSON.parse(JSON.stringify(s)));assert(snap);assert(!Object.hasOwn(snap,'secrets'));
+  assert(!D.submit(s,secret,'host',q.id,index));assert(!D.submit(s,secret,'guest',q.id,index+1));
+  assert(D.submit(s,secret,'guest',q.id,index,()=>index%2===0?.1:.9));
+  if(h.id===q.id){
+   const l=s.retry;assert(l);assert(D.validate(JSON.parse(JSON.stringify(s))));assert.equal(l.first,first===null?s.first:first==='host'?'guest':'host');first=l.first;
+   const loser=l.winner==='host'?'guest':'host';assert(!D.submit(s,secret,loser,h.id,index));assert(D.submit(s,secret,loser,opts.find(c=>c.id!==h.id).id,index));
+  }
+  assert.equal(s.picks.length,(index+1)*2);assert(D.validate(JSON.parse(JSON.stringify(s))));
  }
  const validated=D.validate(JSON.parse(JSON.stringify(s)));assert(validated);assert.equal(new Set(s.picks).size,30);
+ const clubs={};
  for(const side of ['host','guest']){
-  const c=D.build(validated,side,NightTeams.all[0]);assert.equal(c.batters.length,12);assert.equal(c.pitchers.length,3);assert.equal(new Set(c.startingOrder).size,9);assert.equal(Object.keys(c.startingFielding).length,9);
+  const c=D.build(validated,side);clubs[side]=c;assert.equal(c.name,side==='host'?'Alice':'Bob');assert.equal(c.id,D.teamId(side));assert.equal(NightTeams.get(c.id),c);
+  assert.equal(c.batters.length,12);assert.equal(c.pitchers.length,3);assert.equal(new Set(c.startingOrder).size,9);assert.equal(Object.keys(c.startingFielding).length,9);
   const config={order:c.startingOrder.slice(),fielding:{...c.startingFielding},pitcher:0};assert.equal(NightSquad.normalize(c,config).length,9);
+  for(const p of [...c.batters,...c.pitchers]){
+   const source=D.appearance(c,p);assert.equal(source.id,p.draftSourceId);assert(source.batters.some(x=>x.id===p.id)||source.pitchers.some(x=>x.id===p.id));
+   assert.deepEqual(D.uniform(c,p,'home',null),validated.kits[source.id].home);
+   if(source.customModel==='momonga')checkedMascot=true;else if(!source.customModel)checkedHuman=true;
+  }
  }
+ const game=new NightGame('match','standard',()=>{},{clubs:{home:clubs.host,away:clubs.guest},onlineMatch:true,innings:3,userHome:true,weather:'clear'});
+ assert.equal(game.lineups.home.length,9);assert.equal(game.pitchingStaff.away.length,3);
+ assert.equal(game.characterClub(game.side,game.batter).id,game.batter.draftSourceId);
  const damaged=JSON.parse(JSON.stringify(s));damaged.picks[1]=damaged.picks[0];assert.equal(D.validate(damaged),null);
 }
+assert(checkedMascot&&checkedHuman,'mixed original mascot and human players covered');
 const app=read('app.js'),html=read('index.html'),sw=read('sw.js');
-for(const s of ['onlineSelectionClubs','onlineDraftStart','onlineDraftPick','draftEnabled','dreamDefs','NightOnlineDraft.STAMPS'])assert(app.includes(s),s);
-for(const f of ['online-draft.js?v=324','online-draft.css?v=324']){assert(html.includes(f));assert(sw.includes(f));}
+for(const s of ['onlineSelectionClubs','onlineDraftStart','onlineDraftPick','draftEnabled','draft-hello','od-abilities','NightOnlineDraft.STAMPS'])assert(app.includes(s),s);
+for(const f of ['online-draft.js?v=325','online-draft.css?v=325']){assert(html.includes(f));assert(sw.includes(f));}
 for(const [src] of Object.values(D.STAMPS))assert(fs.existsSync(__dirname+'/../dist/'+src.slice(2)),src);
-console.log('PASS v324: all league dreams, 50 deterministic drafts, 30 exclusive picks, legal 12+3 rosters, wire validation and stamp assets');
+console.log('PASS v325: all dream leagues, 50 full simultaneous drafts, hidden nominations, alternating lotteries, distinct original-club players, kits and character identities');
