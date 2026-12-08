@@ -491,7 +491,7 @@ func run() -> void:
 	samples.fill(100.0)
 	samples[48] = 122.0
 	var source: TextureRect = MenuUI.park_preview({"id":"test-metadata","radii":samples})
-	check(source.texture!=null and source.texture.get_width()==360 and source.texture.get_height()==270 and source.texture!=schematic.texture,"source boundary creates landscape texture")
+	check(source.texture!=null and source.texture.get_width()==360 and source.texture.get_height()==220 and source.texture!=schematic.texture,"source boundary creates landscape texture")
 	var cached: TextureRect = MenuUI.park_preview({"id":"test-metadata","radii":samples})
 	check(cached.texture==source.texture,"source texture cache")
 	schematic.free()

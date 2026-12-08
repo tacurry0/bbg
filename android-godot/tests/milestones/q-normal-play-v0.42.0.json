@@ -22,7 +22,7 @@
     "legacy internal IDs and training-only settings remain"
   ],
   "build_retry": {
-    "prior_sha": "12b993f665f9b8513ddc1255d90beb19978c3197",
-    "fix": "Restore lineup position labels and explicitly type touch coordinates; enforce indoor weather and fixed normal match speed."
+    "prior_sha": "54a4062e3c711c89409978ab8da8812cd834fc6a",
+    "fix": "Replace remaining scene-smoke assertions for removed controls; assert actual Web-format 360x220 stadium thumbnail."
   }
 }

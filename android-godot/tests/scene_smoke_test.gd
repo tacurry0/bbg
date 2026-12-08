@@ -357,8 +357,8 @@ func run() -> void:
 		else:
 			check(is_instance_valid(scene.length) and is_instance_valid(scene.difficulty), "menu ready")
 			check(scene.difficulty.item_count==6 and scene.difficulty.get_item_id(1)==5 and scene.difficulty.get_selected_id() in [0,1,2,3,4,5],"six CPU choices retain legacy save IDs")
-			check(is_instance_valid(scene.gameplay_difficulty) and scene.gameplay_difficulty.item_count==3,"independent Web operation difficulty selector")
-			check(scene.save_slot.item_count==3,"three independent exhibition slots")
+			check(is_instance_valid(scene.cpu_detail_panel) and scene.cpu_detail_panel.get_child_count()>=8,"four inline CPU adjustment controls")
+			check(scene.setup_page.find_child("SetupSaveSlot",true,false)==null,"obsolete save slot selector removed")
 			check(is_instance_valid(scene.home_scroll) and scene.hero_art.texture != null,"scrollable native home with original key art")
 			scene.sync_roster_draft()
 			check(scene.draft_batting[0].size()==9 and scene.draft_pitching[1].size()==3,"pregame order ready")
