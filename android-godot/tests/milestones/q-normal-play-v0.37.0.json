@@ -27,5 +27,14 @@
     "Web main",
     "published tags"
   ],
-  "device_acceptance": false
+  "device_acceptance": false,
+  "retry": {
+    "previous_commit": "dd04dff477e55685352f61d75b80863556c0500c",
+    "reason": "Explicit String type for archive failure fixture path; production code unchanged.",
+    "failed_runs": [
+      47981994543,
+      47981994738,
+      47981994562
+    ]
+  }
 }

@@ -261,7 +261,7 @@ func check_archive_retry(end: Dictionary,history_count: int) -> void:
 	game.clubhouse.dismiss()
 	var originals := {}
 	for suffix in ["",".bak"]:
-		var path := "user://"+Archive.INDEX+suffix
+		var path: String = "user://"+Archive.INDEX+str(suffix)
 		originals[path] = FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else null
 		var out := FileAccess.open(path,FileAccess.WRITE)
 		if out==null:

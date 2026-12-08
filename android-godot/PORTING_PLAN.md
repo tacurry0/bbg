@@ -34,6 +34,12 @@
 
 回帰追加: 実Matchの中断/再開・自動投球停止、判定中Back/背景化、一次保存が成功し履歴のみ失敗する異常系/再試行/重複防止。既存の4条件完走・登録9回・全保存・Web比較を維持。v0.37.0候補は全6種同一SHAの節目CIとAPK署名/内部素材/ZIP一致/Latest公開ゲートに従う。現時点は実装候補、CI/実機未検証。成功のみを正式公開として台帳に記録する。細部描画は後回し、6-05以降・モード追加凍結。
 
+### 第13ラウンド 初回節目CI結果と修正再検証（2026-12-08 JST）
+
+dd04dff（v0.37.0/versionCode 116）の全6 CI終了。UI quick [#155](https://github.com/tacurry0/bbg/actions/runs/47981994571)、Roster inventory [#115](https://github.com/tacurry0/bbg/actions/runs/47981994633)、Visual parity [#69](https://github.com/tacurry0/bbg/actions/runs/47981994623) は成功。Engine quick [#185](https://github.com/tacurry0/bbg/actions/runs/47981994543) と Full regression/APK [#73](https://github.com/tacurry0/bbg/actions/runs/47981994738) は Normal match start to final and resume で同一の GDScript Parse Error（normal_match_flow_test.gd:264、型未確定の suffix を連結した path の型推論不可）により停止。後続の Web 比較・APK生成は未実行。GitHub Releases [#32](https://github.com/tacurry0/bbg/actions/runs/47981994562) はフル回帰失敗で公開を中止。v0.37.0タグのリリースは存在せず、Latestはv0.36.0のまま。
+
+テストの path を明示 String 型とし suffix を str() で変換。製品コード・保存形式・バージョン・公開ゲートは変更しない。節目マーカーに失敗したCIと修正理由を記録し、修正した同一コミットで全6 CIを再検証する。履歴障害テストの実行成功、完走、Web比較、APK/署名/公開は再実行結果を確認するまで未確定。
+
 ## 最優先トラック Q — 試合品質の集中改善（2026-12-06 ユーザー指示）
 
 **通常の1試合がWeb版 v323と同じゲームとして遊べる品質を最優先とする。** v0.24.1・開発版の実機評価は「試合のクオリティが低すぎる」「正直まだ遊べるレベルじゃない」「別ゲー」。自動検証成功を実機の合格に置き換えない。工程1〜4の正式完了履歴、6-01〜04完了、6-05途中の実装と成功CI #47654142399 / #47654142346 は維持するが、品質の合格証明ではない。
