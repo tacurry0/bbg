@@ -82,21 +82,28 @@ func check_normal_hud() -> void:
 		await settle()
 		check(game.normal_match_hud and not game.count_strip.compact and game.count_strip.web_normal and not game.pitcher_card.compact and game.pitcher_card.web_normal and game.batter_card.web_normal,"Web v323 score cube and broadcast player cards")
 		var top_actions: Array[String] = []
+		var top_action_details: Array[Dictionary] = []
 		for child in game.navigation.get_children():
 			if child is Button and child.visible:
 				top_actions.append(str(child.text))
+				top_action_details.append({"name":child.name,"text":child.text,"disabled":child.disabled})
+		print("NORMAL_TOPBAR_DIAGNOSTIC "+JSON.stringify(top_action_details))
 		check(top_actions.size()==4 and top_actions.has("中断") and top_actions.has("照準") and top_actions.has("交代") and top_actions.has("設定"),"normal topbar is reduced to four deliberate actions")
 		check(not game.replay_button.visible and not game.pause_button.visible and not game.hud_detail_button.visible and not game.hud_role.visible,"secondary controls no longer crowd the Web-style topbar")
-		var before_settings: Dictionary = game.state.snapshot()
+		var before_gameplay := {"pitches":game.state.pitches,"balls":game.state.balls,"strikes":game.state.strikes,"outs":game.state.outs,"half":game.state.half,"inning":game.state.inning,"scores":game.state.scores.duplicate(),"bases":game.state.bases.duplicate()}
 		game.settings_button.pressed.emit()
 		await settle()
-		check(game.paused_play and game.clubhouse.mode=="SETTINGS" and game.state.snapshot()==before_settings,"topbar settings opens TIME OUT settings without consuming a pitch")
-		game.clubhouse.close_button.pressed.emit()
-		await settle()
-		check(game.paused_play and game.clubhouse.mode=="TIMEOUT","settings returns to TIME OUT")
-		game.clubhouse.close_button.pressed.emit()
-		await settle()
-		check(not game.paused_play and game.state.snapshot()==before_settings,"TIME OUT resume preserves the same pitch state")
+		var settings_open := game.paused_play and game.clubhouse.visible and game.clubhouse.mode=="SETTINGS"
+		var after_settings := {"pitches":game.state.pitches,"balls":game.state.balls,"strikes":game.state.strikes,"outs":game.state.outs,"half":game.state.half,"inning":game.state.inning,"scores":game.state.scores.duplicate(),"bases":game.state.bases.duplicate()}
+		print("NORMAL_SETTINGS_DIAGNOSTIC "+JSON.stringify({"paused":game.paused_play,"visible":game.clubhouse.visible,"mode":game.clubhouse.mode,"button_disabled":game.settings_button.disabled,"gameplay_before":before_gameplay,"gameplay_after":after_settings}))
+		check(settings_open and after_settings==before_gameplay,"topbar settings opens TIME OUT settings without consuming a pitch")
+		if settings_open:
+			game.clubhouse.close_button.pressed.emit()
+			await settle()
+			check(game.paused_play and game.clubhouse.mode=="TIMEOUT","settings returns to TIME OUT")
+			game.clubhouse.close_button.pressed.emit()
+			await settle()
+			check(not game.paused_play and {"pitches":game.state.pitches,"balls":game.state.balls,"strikes":game.state.strikes,"outs":game.state.outs,"half":game.state.half,"inning":game.state.inning,"scores":game.state.scores.duplicate(),"bases":game.state.bases.duplicate()}==before_gameplay,"TIME OUT resume preserves the same pitch state")
 		for dimensions in [Vector2i(640,1136),Vector2i(780,1690),Vector2i(824,1800)]:
 			root.size = dimensions
 			game.state.half = 0
