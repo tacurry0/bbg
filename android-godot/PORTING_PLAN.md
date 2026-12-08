@@ -16,7 +16,17 @@
 - 各工程の完了判定は「実装した」ではなく、比較・テストで確認できたことを根拠にする。実機未検証は未検証と記録する。画面確認が必要な場合はユーザーの比較画像・指摘も反映する。
 - 各リリースに、対象 ID・変更内容・未完了項目・コミット・Actions・APK・比較画像・実機確認状況を記録する。テストが失敗した場合は修正を優先し、次工程へ進まない。
 
-## 最新再開位置 — v0.36.0 正式公開済み（2026-12-08 JST）
+## 最新再開位置 — v0.40.0 正式公開・通常対戦の基本形完成（2026-12-08 JST）
+
+### 第16ラウンド 完成判定と第17ラウンドへの移行
+
+- 通常対戦の基本形（対戦設定→試合→結果・保存・再開）を自動回帰の範囲で完成と判定し、第17ラウンドから微調整・実機品質改善フェーズへ移行する。Web v323との完全一致や実機受入の宣言ではない。
+- 公開元 `47c365fc7e5302a4a0080d752a00d5727263d2cb`、versionCode 119、2026-12-08 16:53:23 JST。 [正式Release](https://github.com/tacurry0/bbg/releases/tag/android-v0.40.0) / [Latest](https://github.com/tacurry0/bbg/releases/latest) / [単体APK](https://github.com/tacurry0/bbg/releases/download/android-v0.40.0/NIGHTBALL-2.0-dev.apk) 209,555,759 bytes。署名v2/v3、ZIP内APKとのSHA256一致、4添付を確認。
+- 同一SHAの6/6成功: [Engine #191](https://github.com/tacurry0/bbg/actions/runs/48012815690)、[UI #160](https://github.com/tacurry0/bbg/actions/runs/48012815704)、[Roster #121](https://github.com/tacurry0/bbg/actions/runs/48012815691)、[Visual #74](https://github.com/tacurry0/bbg/actions/runs/48012815697)、[Full regression/APK #78](https://github.com/tacurry0/bbg/actions/runs/48012815700)、[Release #37](https://github.com/tacurry0/bbg/actions/runs/48012815688)。初回Box参照不足と修正時のファイル欠落・CI起動条件不足は47c365fで修正。
+- Engine完走ログ: 3回55球/0-0、登録球団3回56球/0-0、9回先攻167球/0-1、9回後攻165球/3-0。全4条件finished/resumed/other_slot_unchanged=true。Web投球・打撃・捕球、動的カメラ、ポインター26ケースも合格。
+- 残件: 実機操作・FPS・上書き更新互換、未確定プレーの別シーン復元および全CPU高速進行の独立した通し検証は今回の確認で完了と断定しない。投球デッキ・頭部位置・芝土色・マスコット寸法等の微調整、音響の完全一致は次フェーズ。通常対戦の重大不具合を優先し、6-05以降・新規モード構築/拡張の凍結を継続。既存40球団セーブとWeb mainを維持。
+
+## 過去の再開位置 — v0.36.0 正式公開済み（2026-12-08 JST）
 
 ### 第12ラウンド 最終節目検証・正式公開結果（2026-12-08 JST）
 
