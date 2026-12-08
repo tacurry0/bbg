@@ -88,7 +88,7 @@ func check_normal_hud() -> void:
 		game.save_failed = false
 		game.archive_save_failed = false
 		game.replay.active = false
-		game.loose_recovery_event.clear()
+		game.loose_recovery_event = ""
 		game.abs_call = ""
 		game.state = State.new(3,3)
 		game.user_side = 0
