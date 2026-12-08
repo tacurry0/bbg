@@ -22,6 +22,7 @@ static func read() -> Dictionary:
 		"show_trace": bool(cfg.get_value("controls","show_trace",true)),
 		"vibration": bool(cfg.get_value("controls","vibration",true)),
 		"timing_haptic": bool(cfg.get_value("controls","timing_haptic",true)),
+		"sound_enabled": bool(cfg.get_value("controls","sound_enabled",true)),
 		"batting_assist": bool(cfg.get_value("controls","batting_assist",false)),
 		"timing_sound": bool(cfg.get_value("controls","timing_sound",false)),
 		"audio_cues": bool(cfg.get_value("controls","audio_cues",false)),

@@ -1,0 +1,22 @@
+{
+  "version": "0.40.0",
+  "version_code": 119,
+  "round": 16,
+  "base_release": "android-v0.39.0",
+  "base_commit": "7ad2c88faffe7d7df8cd02bdbef4ff46bc372063",
+  "web_baseline": "496de56e013247e0a0bbe33febdc9d37eab91d0f",
+  "scope": [
+    "checkpoint resume state",
+    "Web result decision and hero interview",
+    "home audio/running/display settings"
+  ],
+  "required": [
+    "normal 3/9 inning flow and registered 9 inning",
+    "fresh scene checkpoint resume",
+    "full CPU fast-forward",
+    "result decision and interview",
+    "home and TIME OUT settings persist",
+    "six milestone CI and signed APK"
+  ],
+  "device_acceptance": false
+}

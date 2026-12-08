@@ -379,6 +379,8 @@ func run() -> void:
 		menu.open_control_settings()
 		await settle()
 		check_footer(menu.control_dialog,context+" controls")
+		check(menu.control_dialog.find_child("Control_sound_enabled",true,false)!=null and menu.control_dialog.find_child("Control_stadium_dj",true,false)!=null and menu.control_dialog.find_child("Control_batting_assist",true,false)!=null and menu.control_dialog.find_child("Control_manual_running",true,false)!=null,"Web v323 audio and running options are reachable from home settings")
+		check(menu.control_dialog.find_child("Control_hud_scale",true,false)!=null and menu.control_dialog.find_child("Control_sound_volume",true,false)!=null,"Web v323 display and volume controls are reachable")
 		var shift := menu.control_dialog.find_child("Control_shift",true,false) as HSlider
 		var lift := menu.control_dialog.find_child("Control_lift",true,false) as HSlider
 		shift.value = 120
@@ -399,9 +401,15 @@ func run() -> void:
 		await settle()
 		menu.store_toggle(true,"left_handed")
 		menu.options_data["auto_pitch"]=false
+		menu.options_data["sound_enabled"]=false
+		menu.options_data["stadium_dj"]=true
+		menu.options_data["batting_assist"]=true
+		menu.options_data["manual_running"]=true
+		menu.options_data["sound_volume"]=65
 		menu.save_control_settings()
 		await settle()
 		check(not bool(Controls.read()["auto_pitch"]) and menu.pages.size()==1,"control settings saved")
+		check(not bool(Controls.read()["sound_enabled"]) and bool(Controls.read()["stadium_dj"]) and bool(Controls.read()["batting_assist"]) and bool(Controls.read()["manual_running"]) and int(Controls.read()["sound_volume"])==65,"Web v323 audio and running options persist")
 		check(menu.settings_controls_summary.text.contains("左親指") and menu.settings_controls_summary.text.contains("自動投球 OFF"),"settings summary refreshes after save")
 		menu.open_graphics_settings()
 		await settle()

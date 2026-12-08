@@ -22,6 +22,7 @@ var normal_live_hint: Label
 var normal_auto_stop_requested := false
 var normal_fast_forward := false
 var fast_forward_request := -1
+var live_checkpoint_restored := false
 const LiveCheckpoint = preload("res://engine/live_checkpoint.gd")
 var interruption_warning := ""
 var final_audio_played := false
@@ -280,6 +281,9 @@ func _ready() -> void:
 	if normal_match_hud:
 		manual_run = bool(control_options.get("manual_running",false))
 		audio.apply_normal_settings(control_options)
+		audio.set_enabled(bool(control_options.get("sound_enabled",true)))
+		if is_instance_valid(sound_toggle):
+			sound_toggle.set_pressed_no_signal(audio.enabled)
 	runner_model = player(Vector3.ZERO, RED, "runner", 9)
 	runner_model.visible = false
 	for i in range(3):
@@ -1196,6 +1200,7 @@ func layout_normal_handed_controls() -> void:
 func apply_timeout_settings(options: Dictionary,rate: float,sound: bool) -> void:
 	if not normal_match_hud or not paused_play or not clubhouse.visible or clubhouse.mode!="SETTINGS":
 		return
+	options["sound_enabled"] = sound
 	if not ControlSettings.save(options):
 		clubhouse.timeout_settings_status.text = "操作設定を保存できませんでした。"
 		return
@@ -1204,8 +1209,8 @@ func apply_timeout_settings(options: Dictionary,rate: float,sound: bool) -> void
 	left_handed = bool(control_options["left_handed"])
 	practice_speed = clampf(rate,0.45,1.0)
 	sound_toggle.set_pressed_no_signal(sound)
-	audio.set_enabled(sound)
 	audio.apply_normal_settings(control_options)
+	audio.set_enabled(sound)
 	manual_run = bool(options.get("manual_running",manual_run))
 	layout_normal_handed_controls()
 	idle_clock = 0.0
@@ -3763,7 +3768,8 @@ func capture_normal_interruption() -> Dictionary:
 		"park_id":str(sim.park_data.get("id","")),"rng":rng.state,
 		"poses":poses,"camera":camera.transform,"fov":camera.fov,"ball_transform":ball.transform,
 		"power":power.button_pressed,"bunt":bunt_button.button_pressed,"kind":selected_pitch(),
-		"sound":audio.enabled,"status":status.text,"feedback":feedback.text}
+		"sound":audio.enabled,"status":status.text,"feedback":feedback.text,
+		"runner_selected":runner_map.selected_slots.duplicate() if is_instance_valid(runner_map) else []}
 
 func save_normal_interruption() -> bool:
 	if not normal_match_hud or state.finished:
@@ -3783,6 +3789,16 @@ func restore_normal_interruption(data: Dictionary) -> bool:
 	var saved_scene: Dictionary = data["scene"]
 	var saved_ball: Dictionary = data["ball"]
 	var saved_field: Dictionary = data["field"]
+	var saved_selected: Variant = data.get("runner_selected",[])
+	if not saved_selected is Array or saved_selected.size()>4:
+		return false
+	var selected_seen := {}
+	for slot in saved_selected:
+		if not slot is int or slot<0 or slot>3 or selected_seen.has(slot):
+			return false
+		selected_seen[slot] = true
+	if not saved_scene["manual_run"] and not saved_selected.is_empty():
+		return false
 	if not saved_ball["phase"] in ["idle","pitch","hit","miss","done"] or saved_field["positions"].size()!=9 or saved_field["occupied"].size()!=3 or saved_field["base_targets"].size()!=3 or saved_field["base_progress"].size()!=3 or saved_field["source_runner_running"].size()!=4:
 		return false
 	if not data.get("rng") is int or not data.get("camera") is Transform3D or not data.get("ball_transform") is Transform3D or not data.get("fov") is float or not data.get("poses") is Array or not data.get("power") is bool or not data.get("bunt") is bool:
@@ -3829,5 +3845,12 @@ func restore_normal_interruption(data: Dictionary) -> bool:
 	if pitch_pending or active_play or pending:
 		begin_recording()
 	refresh()
+	review_focus_suspended = false
+	live_checkpoint_restored = true
+	if paused_play:
+		show_normal_timeout("中断した試合を復元しました。")
+	if not saved_selected.is_empty():
+		runner_map.selected_slots.assign(saved_selected)
+		runner_map.queue_redraw()
 	update_overlay(active_play)
 	return true

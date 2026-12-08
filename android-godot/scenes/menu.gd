@@ -1656,8 +1656,8 @@ func choose_park(index: int,page: MenuPage) -> void:
 	close_page()
 
 # The source Web settingsModal groups game, controls, display and system.
-# Native child pages retain their own save/discard semantics. Only supported
-# options are shown; audio, running rules and localization remain later stages.
+# Native child pages retain their own save/discard semantics. Ordinary-match
+# control, running and audio options are available here and during TIME OUT.
 func open_settings_page() -> void:
 	if is_instance_valid(settings_page):
 		return
@@ -1669,11 +1669,11 @@ func open_settings_page() -> void:
 	settings_graphics_summary.name = "SavedGraphicsSummary"
 	graphics_card.add_child(settings_graphics_summary)
 	graphics_card.add_child(MenuUI.button("画質・球場・打撃設定  ›",open_graphics_settings,25,true))
-	var controls_card := settings_card(settings_page.body,"操作","")
+	var controls_card := settings_card(settings_page.body,"操作・サウンド","")
 	settings_controls_summary = MenuUI.line("",23)
 	settings_controls_summary.name = "SavedControlsSummary"
 	controls_card.add_child(settings_controls_summary)
-	controls_card.add_child(MenuUI.button("操作設定  ›",open_control_settings,25,true))
+	controls_card.add_child(MenuUI.button("操作・サウンド設定  ›",open_control_settings,25,true))
 	var note := MenuUI.line("保存済みの設定を表示しています。操作・画質の変更は各設定画面で保存してください。",20)
 	note.add_theme_color_override("font_color",Color("#526d80"))
 	settings_page.body.add_child(note)
@@ -1943,7 +1943,7 @@ func open_control_settings() -> void:
 	if is_instance_valid(control_dialog):
 		return
 	options_data = ControlSettings.read()
-	control_dialog = make_page("操作設定")
+	control_dialog = make_page("操作・サウンド設定")
 	var controls: VBoxContainer = control_dialog.body
 	var aim := settings_card(controls,"親指と照準","照準が指で隠れないように位置を調整できます。")
 	control_preview = ControlPreview.new()
@@ -1964,6 +1964,25 @@ func open_control_settings() -> void:
 	add_control_toggle(guides,"show_trace","前の投球位置を表示","次の投球前に表示。未通過の球は予測と明記します。")
 	add_control_toggle(guides,"vibration","振動","打撃の手応えと得点時の振動を有効にします。")
 	add_control_toggle(guides,"timing_haptic","タイミングの短い振動","打撃可能な時間に入ったとき1回だけ振動します。")
+	add_control_toggle(guides,"batting_assist","打撃アシスト","Web v323と同じく投球の中盤から終盤だけ0.76倍に減速します。")
+	add_control_toggle(guides,"timing_sound","タイミング音","スイング可能な時間に短い音で知らせます。")
+	add_control_toggle(guides,"audio_cues","判定・打球の音響ガイド","ストライク・ボール・打球・アウトなどを短い音で知らせます。")
+	add_control_toggle(guides,"manual_running","手動走塁","走者を選択して進塁・帰塁を操作します。")
+	var display := settings_card(controls,"画面表示","端末の表示領域に合わせてHUDと操作ボタンを調整します。")
+	add_control_percent(display,"hud_scale","スコア・選手情報",75,120,5)
+	add_control_percent(display,"controls_scale","操作ボタン",75,120,5)
+	var sound := settings_card(controls,"音響・球場演出","音量は全体音量を基準に各音を調整します。")
+	add_control_toggle(sound,"sound_enabled","試合の音","効果音・観客・アナウンスをまとめてON/OFFします。")
+	add_control_percent(sound,"sound_volume","全体音量")
+	add_control_percent(sound,"crowd_volume","観客・歓声音量")
+	add_control_toggle(sound,"stadium_dj","球場アナウンス","打者紹介・打席結果・試合終了を場内放送します。")
+	add_control_toggle(sound,"tts","ホームラン英語音声","球場アナウンスをOFFにしていてもホームラン音声を再生します。")
+	add_control_percent(sound,"dj_volume","アナウンス音量")
+	add_control_toggle(sound,"character_voice","キャラクター専用ボイス","対応するオリジナル球団のキャラクターボイスを再生します。")
+	add_control_percent(sound,"character_volume","キャラクターボイス音量")
+	add_control_percent(sound,"cheer_volume","応援音量")
+	add_control_percent(sound,"results_volume","勝利時の歓声音量")
+	add_control_percent(sound,"overlap_volume","相手の応援と重なるとき")
 	var tempo := settings_card(controls,"プレイ速度","倍速でも投球・打球の記録と物理計算の刻みは変えません。")
 	add_speed_toggle(tempo,"field_speed","打球後を2倍速")
 	add_speed_toggle(tempo,"defense_speed","自動守備を2倍速")
@@ -2025,6 +2044,22 @@ func add_offset_slider(parent: VBoxContainer, key: String, caption: String, maxi
 		options_data[key] = value
 		value_label.text = "%s  %.0f px" % [caption,value]
 		refresh_control_preview()
+	)
+
+func add_control_percent(parent: VBoxContainer,key: String,caption: String,minimum: int=0,maximum: int=100,step: int=5) -> void:
+	var value_label := MenuUI.line("%s  %d%%" % [caption,int(options_data[key])],22)
+	parent.add_child(value_label)
+	var slider := HSlider.new()
+	slider.name = "Control_"+key
+	slider.min_value = minimum
+	slider.max_value = maximum
+	slider.step = step
+	slider.value = float(options_data[key])
+	slider.custom_minimum_size.y = 64
+	parent.add_child(slider)
+	slider.value_changed.connect(func(value: float):
+		options_data[key] = roundi(value)
+		value_label.text = "%s  %d%%" % [caption,roundi(value)]
 	)
 
 func save_control_settings() -> void:

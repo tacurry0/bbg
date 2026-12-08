@@ -531,7 +531,13 @@ func render_result() -> void:
 					awards.add_child(line(detail,21))
 				if heroes.is_empty():
 					awards.add_child(line("活躍選手の記録なし",21))
-				awards.add_child(line("Web版の短縮試合用の算出基準。旧セーブの不明な記録は推定しません。",20,Style.LIGHT))
+				var interview := match_state.result_interview(result_user_side)
+				if not interview.is_empty():
+					var card := add_section("ヒーローインタビュー")
+					card.add_child(line(str(interview["name"])+"  /  "+str(interview["role"]),24,Style.YELLOW))
+					card.add_child(line("「"+str(interview["comment"])+"」",21))
+					card.add_child(line(str(interview["stat"]),20,Style.LIGHT))
+				awards.add_child(line("Web版v323の活躍選手算出基準。旧セーブの不明な記録は推定しません。",20,Style.LIGHT))
 		else:
 			body.add_child(line("勝敗投手・自責点・MVPは未算出。",20,Style.LIGHT))
 		return

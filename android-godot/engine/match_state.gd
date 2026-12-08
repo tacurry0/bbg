@@ -144,7 +144,7 @@ func add_run(runner_slot: int,actual_outs_at_run: int = -1) -> void:
 	# Web v323 addRun(): record the go-ahead run after a tie.
 	if before_lead==0:
 		lead_decision = {"side":half,"winner":pitcher_id(half,pitcher_slots[half]),"loser":responsible if bool(responsibility["known"]) else -1}
-	elif before_lead==-1:
+	elif before_lead+1==0:
 		lead_decision.clear()
 	BoxScore.add(pitching_book,1-half,responsible,"r",1,true)
 	var key := str(responsible)
@@ -1236,6 +1236,58 @@ func result_decision() -> Dictionary:
 	if int(lead_decision["side"])!=side:
 		return {}
 	return {"winner":result_player_name(side,int(lead_decision["winner"]),true),"loser":result_player_name(1-side,int(lead_decision["loser"]),true),"side":side}
+
+# Web v323 buildHeroInterview: the winning user's highest-scoring participant.
+func result_interview(user_side: int) -> Dictionary:
+	if not finished or user_side<0 or user_side>1 or scores[user_side]<=scores[1-user_side]:
+		return {}
+	var best: Dictionary = {}
+	var best_score := 0.0
+	var seen := {}
+	for pitching in [false,true]:
+		var count: int = Rosters.players(clubs[user_side],pitching).size() if roster_mode else (3 if pitching else 9)
+		for id in range(count):
+			var identity := str(id) if roster_mode else ("P" if pitching else "B")+str(id)
+			if seen.has(identity):
+				continue
+			seen[identity] = true
+			var row := player_stats(user_side,id,pitching)
+			var score := float(row["outs"])*0.35+float(row["k"])*0.8-float(row["r"])*1.7 if pitching else float(row["rbi"])*2.0+float(row["h"])+float(row["hr"])*2.0+float(row["r"])*0.5
+			if score>best_score:
+				best_score = score
+				best = {"id":id,"pitching":pitching,"stats":row,"name":result_player_name(user_side,id,pitching)}
+	if best.is_empty():
+		return {}
+	var row: Dictionary = best["stats"]
+	if bool(best["pitching"]):
+		var winner := not lead_decision.is_empty() and int(lead_decision.get("side",-1))==user_side and int(lead_decision.get("winner",-1))==int(best["id"])
+		var stat := "%s回 %d奪三振 %d失点%s" % [Box.innings(int(row["outs"])),row["k"],row["r"]," ・ 勝利投手" if winner else ""]
+		var comment := "自分の役割は果たせたと思います。チームの勝利が何よりうれしいです"
+		if int(row["r"])==0 and int(row["outs"])>=6:
+			comment = "最後まで集中して投げられました。無失点で抑えられたのは、野手のみんなのおかげです"
+		elif int(row["k"])>=5:
+			comment = "今日は球が走っていました。%d個の三振を奪えて、自分の投球ができたと思います" % int(row["k"])
+		elif winner:
+			comment = "勝ち投手になれてほっとしています。チームの勝利に貢献できてうれしいです"
+		return {"name":best["name"],"role":"投手","stat":stat,"comment":comment}
+	var hits := int(row["h"])
+	var homers := int(row["hr"])
+	var rbi := int(row["rbi"])
+	var stat := "%d打数 %d安打%s %d打点" % [row["ab"],hits,(" %d本塁打" % homers) if homers>0 else "",rbi]
+	var comment := "チームの勝利に貢献できてうれしいです。この勢いのまま、次も勝ちにいきます"
+	if is_walkoff() and rbi>0:
+		comment = "最後は自分が決めるつもりで打席に入りました。サヨナラ打を打てて、チームのみんなと喜べて最高です"
+	elif homers>=2:
+		comment = "今日はバットがよく振れていました。%d本塁打は自分でも驚きです。この調子を続けていきたいです" % homers
+	elif homers==1:
+		comment = "完璧に捉えられました。あの一発が勝ちにつながってよかったです"
+	elif hits>=3:
+		comment = "%d安打と、状態は上がってきています。つなぐ意識が結果に出ました。次もこの調子でいきます" % hits
+	elif hits==2:
+		comment = "2安打できて、少しずつ自分の形になってきました。チームの勝利が何よりうれしいです"
+	elif rbi>=2:
+		comment = "チャンスで回ってきたら、とにかく走者を還すことだけを考えていました。仕事ができてよかったです"
+	return {"name":best["name"],"role":"打者","stat":stat,"comment":comment}
 
 static func normalize_runner_save(value: Variant) -> Variant:
 	# JSON parses integral values as floats. These runner records contain only

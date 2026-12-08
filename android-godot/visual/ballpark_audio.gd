@@ -14,6 +14,7 @@ var crowd_volume := 1.0
 var normal_options: Dictionary = {}
 var guide_voice: AudioStreamPlayer
 var guide_cache: Dictionary = {}
+var extra_cache: Dictionary = {}
 var pa: AudioStreamPlayer
 var pa_left := 0.0
 var pa_pack := ""
@@ -139,9 +140,11 @@ func play_extra(player: AudioStreamPlayer,name: String,volume: float) -> void:
 	if not enabled or master_volume<=0.0 or volume<=0.0 or DisplayServer.get_name()=="headless":
 		return
 	var path := EXTRA+name+".mp3"
-	if not ResourceLoader.exists(path):
-		return
-	player.stream = load(path) as AudioStream
+	if not extra_cache.has(name):
+		if not ResourceLoader.exists(path):
+			return
+		extra_cache[name] = load(path) as AudioStream
+	player.stream = extra_cache[name] as AudioStream
 	if player.stream==null:
 		return
 	player.volume_db = -10.0+gain_db(master_volume*volume)
@@ -203,8 +206,10 @@ func normal_event(event: String,club: String,opponent_cheer: bool=false) -> void
 
 func normal_final(won: bool) -> void:
 	announce("final")
-	if won:
-		play_extra(result_music,"strikeout-music",level("results_volume"))
+	if won and enabled and master_volume>0.0 and level("results_volume")>0.0:
+		cheer.stop()
+		cheer.volume_db = -7.0+gain_db(master_volume*level("results_volume")*crowd_volume)
+		cheer.play()
 
 func set_tension(value: float) -> void:
 	tension = clampf(value,0.0,1.0)

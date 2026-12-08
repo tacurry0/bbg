@@ -4,6 +4,7 @@ const Practice = preload("res://scenes/practice.gd")
 const Match = preload("res://scenes/match.gd")
 const State = preload("res://engine/match_state.gd")
 const PitchLog = preload("res://engine/pitch_log.gd")
+const Box = preload("res://engine/box_score.gd")
 const Sim = preload("res://engine/ball_sim.gd")
 const Controls = preload("res://engine/control_settings.gd")
 const Graphics = preload("res://visual/graphics_settings.gd")
@@ -40,6 +41,33 @@ func test_web_cpu_pitch() -> void:
 	var mgr: Dictionary = model.web_manager_for("owls")
 	check(bool(model.web_relief_decision(mgr,{"role":"SP","pitches":80,"stamina":70})["change"]),"M06 manager relief workload")
 	check(str(model.web_relief_decision(mgr,{"role":"RP","inning":9,"total":9,"lead":2,"has_closer":true})["prefer"])=="CP","M06 manager closer selection")
+
+func test_normal_results() -> void:
+	var state := State.new(3,0)
+	state.half = 0
+	state.add_run(0)
+	check(not state.lead_decision.is_empty() and int(state.lead_decision["side"])==0,"Web decision records first go-ahead run")
+	state.half = 1
+	state.add_run(0)
+	check(state.lead_decision.is_empty(),"Web decision clears when score returns to tie")
+	state.half = 0
+	state.add_run(0)
+	state.finished = true
+	check(state.scores==[2,1] and state.result_decision().get("side",-1)==0,"Web decision restores final winner")
+	var bat := Box.blank(false)
+	bat["pa"]=3
+	bat["ab"]=3
+	bat["h"]=3
+	bat["rbi"]=3
+	bat["r"]=1
+	state.batting_book[0]["0"]=bat
+	var heroes := state.result_heroes()
+	check(not heroes.is_empty() and int(heroes[0]["id"])==0 and is_equal_approx(float(heroes[0]["score"]),9.5),"Web hero score formula")
+	check(state.result_interview(0).get("role","")=="打者","Web winning-side hero interview")
+	var draw := State.new(3,0)
+	draw.scores=[1,1]
+	draw.finished=true
+	check(draw.result_decision().is_empty() and draw.result_interview(0).is_empty(),"draw has no winner or interview")
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -121,6 +149,7 @@ func test_m06_staff_and_match() -> void:
 	check(game.finished and game.scores==[2,1],"continuous match final score")
 
 func run() -> void:
+	test_normal_results()
 	test_m06_staff_and_match()
 	test_web_cpu_pitch()
 	Graphics.override_options = {"park":0,"quality":0,"fps":60,"batting_speed":0}
