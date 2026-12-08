@@ -19,7 +19,7 @@ function safeProfile(v){
  return {id:v.id,name:cleanName(v.name)||defaultName(v.id),rating:Number.isInteger(v.rating)?int(v.rating,100,4000):1500,games:int(v.games,0,100000),w:int(v.w,0,100000),l:int(v.l,0,100000),d:int(v.d,0,100000),streak:Number.isInteger(v.streak)?int(v.streak,-100000,100000):0};
 }
 let memory;
-const matchMode=v=>['match','board','variety','derby'].includes(v)?v:'match';
+const matchMode=v=>['match','board','variety','derby','draft'].includes(v)?v:'match';
 const countKeys=['ab','h','hr','k','outs','earned','rs','ra'];
 const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000):0;
 const blank=()=>({w:0,l:0,d:0,rs:0,ra:0,ab:0,h:0,hr:0,k:0,outs:0,earned:0,boxes:0});
@@ -48,7 +48,7 @@ function ratedResult(p,op,result){
  return {...p,rating:Math.max(100,Math.min(4000,p.rating+Math.round(32*(actual-expected)))),games:p.games+1,w:p.w+(result==='win'),l:p.l+(result==='loss'),d:p.d+(result==='draw'),streak:result==='draw'?0:result==='win'?Math.max(0,p.streak)+1:Math.min(0,p.streak)-1};
 }
 function safeRoom(v,owner){
- if(!v||!validCode(v.code)||!['waiting','full','playing'].includes(v.status)||!['match','derby','board'].includes(v.mode))return null;
+ if(!v||!validCode(v.code)||!['waiting','full','playing'].includes(v.status)||!['match','derby','board','draft'].includes(v.mode))return null;
  return {code:v.code,owner:owner.id,host:owner.name,guest:cleanName(v.guest),club:cleanName(v.club),mode:v.mode,status:v.status,innings:Number.isInteger(v.innings)&&v.innings>=1&&v.innings<=9?v.innings:5,watch:v.watch===true&&v.mode==='match',rated:v.rated===true&&v.mode==='match'};
 }
 function newTournament(owner,name,size,id=token()){
@@ -285,7 +285,7 @@ function button(label,action,id='',kind='',disabled=false){return '<button type=
 function empty(s){return '<p class="cl-empty">'+t(s)+'</p>';}
 function roomRow(r){
  const friend=state().friends.some(f=>f.id===r.owner);
- return '<article class="cl-row"><div><b>'+esc(r.host)+(friend?' ★':'')+'</b><small>'+esc(r.club)+' · '+(r.mode==='derby'?'HR':r.mode==='board'?t('リアル野球盤')+' · '+r.innings+t('回'):r.innings+t('回'))+' · '+t(r.status==='playing'?'試合中':r.status==='full'?'準備中':'募集中')+(r.rated?' · '+t('レート対象'):'')+'</small></div><div>'+ (r.status==='waiting'?button('参加','join-room',r.code,'primary'):r.watch&&r.status==='playing'?button('観戦','watch',r.code,'primary'):t('対戦中'))+'</div></article>';
+ return '<article class="cl-row"><div><b>'+esc(r.host)+(friend?' ★':'')+'</b><small>'+esc(r.club)+' · '+(r.mode==='draft'?'ドラフト · '+r.innings+t('回'):r.mode==='derby'?'HR':r.mode==='board'?t('リアル野球盤')+' · '+r.innings+t('回'):r.innings+t('回'))+' · '+t(r.status==='playing'?'試合中':r.status==='full'?'準備中':'募集中')+(r.rated?' · '+t('レート対象'):'')+'</small></div><div>'+ (r.status==='waiting'?button('参加','join-room',r.code,'primary'):r.watch&&r.status==='playing'?button('観戦','watch',r.code,'primary'):t('対戦中'))+'</div></article>';
 }
 function renderRooms(){
  const rooms=snapshot.rooms.filter(r=>r.owner!==profile().id);
@@ -296,7 +296,7 @@ function resultHTML(r){
  const label=r.result==='win'?'勝利':r.result==='loss'?'敗戦':'引分',date=new Date(r.at);
  const table=(b,pitch)=>!b?'':(''+(pitch?b.pitchers:b.batters).map(p=>'<div class="cl-history-player"><b>'+esc(p.name)+'</b><span>'+(pitch?Math.floor(p.outs/3)+'.'+p.outs%3+'回 / '+p.k+'K / '+p.runs+'失点':p.ab+'打数 '+p.h+'安打 '+p.hr+'本塁打 '+p.rbi+'打点')+'</span></div>').join(''));
  const boxHTML=(b,name)=>b?'<h4>'+esc(name)+'</h4><p class="cl-hint">イニング別：'+b.line.map(x=>x??'－').join(' | ')+'</p>'+table(b,false)+table(b,true):'';
- return '<details class="cl-history"><summary><b>'+label+' '+r.rs+' — '+r.ra+'</b><span>'+esc(r.myClub||'—')+' vs '+esc(r.opClub||'—')+' · '+(r.mode==='board'?'野球盤':r.mode==='variety'?'バラエティ':r.mode==='derby'?'HR':'通常')+' · '+(r.innings?r.innings+'回 · ':'')+esc(Number.isFinite(date.getTime())?date.toLocaleString('ja-JP'):'')+'</span></summary><p class="cl-hint">'+(r.rated?'レート '+r.before+' → '+r.after+' ('+(r.delta>=0?'+':'')+r.delta+')':'レート対象外')+'</p>'+boxHTML(r.myBox,r.myClub)+boxHTML(r.opBox,r.opClub)+(r.myBox?'':'<p class="cl-hint">個人成績なし</p>')+'</details>';
+ return '<details class="cl-history"><summary><b>'+label+' '+r.rs+' — '+r.ra+'</b><span>'+esc(r.myClub||'—')+' vs '+esc(r.opClub||'—')+' · '+(r.mode==='draft'?'ドラフト':r.mode==='board'?'野球盤':r.mode==='variety'?'バラエティ':r.mode==='derby'?'HR':'通常')+' · '+(r.innings?r.innings+'回 · ':'')+esc(Number.isFinite(date.getTime())?date.toLocaleString('ja-JP'):'')+'</span></summary><p class="cl-hint">'+(r.rated?'レート '+r.before+' → '+r.after+' ('+(r.delta>=0?'+':'')+r.delta+')':'レート対象外')+'</p>'+boxHTML(r.myBox,r.myClub)+boxHTML(r.opBox,r.opClub)+(r.myBox?'':'<p class="cl-hint">個人成績なし</p>')+'</details>';
 }
 function renderFriendDetail(id){
  const {summary:s,history}=friendRecord(id),name=state().friends.find(f=>f.id===id)?.name||s.name||defaultName(id),games=s.w+s.l+s.d;

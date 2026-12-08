@@ -6,10 +6,10 @@ const cache=new Map(),clubs=g=>g==='cpbl'?NightTeams.all:g==='npb'?NightTeams.np
 const batting=p=>p.contact*.28+p.power*.22+p.run*.16+p.field*.18+p.arm*.16;
 const pitching=p=>p.control*.35+p.stamina*.2+p.movement*.35+(p.velocity-100)*.2;
 function group(id){return id==='dream'?'cpbl':groups.find(g=>id==='dream-'+g);}
-function get(id){
+function get(id,override){
  const g=group(id);if(!g)return null;
- const pool=clubs(g)||[];if(!pool.length)return null;
- const old=cache.get(g);if(old&&old.pool.length===pool.length&&old.pool.every((c,i)=>c===pool[i]))return old.club;
+ const pool=override||clubs(g)||[];if(!pool.length)return null;
+ const old=cache.get(g);if(!override&&old&&old.pool.length===pool.length&&old.pool.every((c,i)=>c===pool[i]))return old.club;
  const distinct=ps=>[...new Map(ps.map(p=>[p.id,p])).values()];
  const batters=distinct(pool.flatMap(c=>c.batters)).filter(p=>p.pos!=='P'&&!p.openingPitcherBatter).sort((a,b)=>batting(b)-batting(a));
  const pitchers=distinct(pool.flatMap(c=>c.pitchers)).sort((a,b)=>pitching(b)-pitching(a));
@@ -25,7 +25,7 @@ function get(id){
  const sp=pitchers.find(p=>p.role==='SP')||pitchers[0];
  const staff=distinct([sp,...['RP','CL'].flatMap(role=>pitchers.filter(p=>p.role===role).slice(0,2)),...pitchers]).slice(0,10);
  const club={id:'dream-'+g,name:labels[g]+' ドリームチーム',short:'ドリーム',park:'tokyo-dome',color:'#7a5cff',accent:'#ffd34d',scoreMark:'夢',logo:null,batters:distinct([...selected,...batters]).slice(0,24),pitchers:staff,startingPitcherId:sp.id,startingOrder:order.map(p=>p.id),startingFielding:fielding};
- cache.set(g,{pool:pool.slice(),club});return club;
+ if(!override)cache.set(g,{pool:pool.slice(),club});return club;
 }
 const prior=NightTeams.get.bind(NightTeams);
 NightTeams.get=id=>get(id)||prior(id);
