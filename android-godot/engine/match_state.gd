@@ -43,6 +43,8 @@ var finished: bool = false
 var pitches: int = 0
 var last_event: String = "PLAY BALL"
 var last_scored: int = 0
+# Optional Web short-game decision; legacy records remain unknown.
+var lead_decision: Dictionary = {}
 var last_batter: int = 0
 var last_side: int = 0
 const Clubs = preload("res://engine/clubs.gd")
@@ -132,12 +134,18 @@ func prepare_runner_responsibility() -> void:
 
 func add_run(runner_slot: int,actual_outs_at_run: int = -1) -> void:
 	# A walk-off hit (other than HR) stops when the winning run scores.
+	var before_lead := scores[half]-scores[1-half]
 	scores[half] += 1
 	line_score[half][inning - 1] += 1
 	last_scored += 1
 	BoxScore.add(batting_book,half,batter_id(half,runner_slot),"r",1,false)
 	var responsibility: Dictionary = runner_responsibility.get(str(runner_slot),{"pitcher":current_responsible_pitcher(),"earned":true,"automatic":false,"known":true})
 	var responsible := int(responsibility["pitcher"])
+	# Web v323 addRun(): record the go-ahead run after a tie.
+	if before_lead==0:
+		lead_decision = {"side":half,"winner":pitcher_id(half,pitcher_slots[half]),"loser":responsible if bool(responsibility["known"]) else -1}
+	elif before_lead==-1:
+		lead_decision.clear()
 	BoxScore.add(pitching_book,1-half,responsible,"r",1,true)
 	var key := str(responsible)
 	var virtual_outs := (outs if actual_outs_at_run<0 else actual_outs_at_run)+error_outs-int(relief_virtual_offsets.get(str(responsible),0))
@@ -1180,7 +1188,7 @@ func snapshot() -> Dictionary:
 	for slot in bases:
 		if slot>=0 and runner_responsibility.has(str(slot)):
 			active_responsibility[str(slot)] = runner_responsibility[str(slot)].duplicate(true)
-	return {
+	var saved := {
 		"runner_serial":runner_serial,"virtual_positions":virtual_positions.duplicate(true),"virtual_events":virtual_events.duplicate(true),"relief_virtual_offsets":relief_virtual_offsets.duplicate(true),"virtual_pending_runs":virtual_pending_runs.duplicate(true),"runner_responsibility":active_responsibility,"earned_runs":earned_runs.duplicate(true),"unknown_earned_runs":unknown_earned_runs.duplicate(true),"error_outs":error_outs,
 		"version": 1, "match_id":match_id, "imported_identity":imported_identity, "condition_seed":condition_seed, "challenges_left":challenges_left.duplicate(),"challenge_wins":challenge_wins.duplicate(),"challenge_losses":challenge_losses.duplicate(),"last_review":last_review.duplicate(true),"review_history":review_history.duplicate(true),"pending_review":pending_review.duplicate(true),"base_review_history":base_review_history.duplicate(true),"pending_base_review":pending_base_review.duplicate(true),"base_challenges_left":base_challenges_left.duplicate(),"umpire_profile":umpire_profile, "user_side":user_side, "tiebreak":tiebreak, "intentional_walks":intentional_walks, "scheduled": scheduled_innings, "max": max_innings,
 		"inning": inning, "half": half, "balls": balls, "strikes": strikes,
@@ -1194,6 +1202,40 @@ func snapshot() -> Dictionary:
 		"retired":retired.duplicate(true), "batting_book":batting_book.duplicate(true), "pitching_book":pitching_book.duplicate(true), "stats_from_pitch":stats_from_pitch,
 		"season_bat":season_bat.duplicate(true),"season_arm":season_arm.duplicate(true),"season_fatigue":season_fatigue.duplicate(true)
 	}
+	if not lead_decision.is_empty():
+		saved["lead_decision"] = lead_decision.duplicate(true)
+	return saved
+
+# Web v323 matchSummary: rank participants by the original score.
+func result_heroes() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	var order := 0
+	for side in range(2):
+		for pitching in [false,true]:
+			var count: int = Rosters.players(clubs[side],pitching).size() if roster_mode else (3 if pitching else 9)
+			for id in range(count):
+				var row := player_stats(side,id,pitching)
+				var score := float(row["outs"])*0.35+float(row["k"])*0.8-float(row["r"])*1.7 if pitching else float(row["rbi"])*2.0+float(row["h"])+float(row["hr"])*2.0+float(row["r"])*0.5
+				if score>0.0:
+					rows.append({"side":side,"id":id,"pitching":pitching,"score":score,"order":order,"stats":row,"name":result_player_name(side,id,pitching)})
+				order += 1
+	rows.sort_custom(func(a: Dictionary,b: Dictionary): return int(a["order"])<int(b["order"]) if float(a["score"])==float(b["score"]) else float(a["score"])>float(b["score"]))
+	return rows.slice(0,3)
+
+func result_player_name(side: int,id: int,pitching: bool) -> String:
+	if side<0 or side>1 or id<0:
+		return "不明"
+	if roster_mode:
+		return str(Rosters.player(clubs[side],id,pitching).get("name","不明"))
+	return str(pitcher_profile(side,id)["name"])+" #"+str(pitcher_profile(side,id)["no"]) if pitching else str(batter_profile(side,id)["name"])
+
+func result_decision() -> Dictionary:
+	if not finished or scores[0]==scores[1] or lead_decision.is_empty():
+		return {}
+	var side := 0 if scores[0]>scores[1] else 1
+	if int(lead_decision["side"])!=side:
+		return {}
+	return {"winner":result_player_name(side,int(lead_decision["winner"]),true),"loser":result_player_name(1-side,int(lead_decision["loser"]),true),"side":side}
 
 static func normalize_runner_save(value: Variant) -> Variant:
 	# JSON parses integral values as floats. These runner records contain only
@@ -1402,6 +1444,15 @@ func restore(data: Dictionary) -> bool:
 	for entry in normalized:
 		if entry.has("batter_id") and (int(entry["batter_id"])>=int(batter_limits[int(entry["side"])]) or int(entry["pitcher_id"])>=int(pitcher_limits[1-int(entry["side"])])):
 			return false
+	var saved_decision: Variant = data.get("lead_decision",{})
+	if not saved_decision is Dictionary:
+		return false
+	if not saved_decision.is_empty():
+		if not PitchLog.whole(saved_decision.get("side"),0,1):
+			return false
+		var leader := int(saved_decision["side"])
+		if not PitchLog.whole(saved_decision.get("winner"),0,int(pitcher_limits[leader])-1) or not PitchLog.whole(saved_decision.get("loser"),-1,int(pitcher_limits[1-leader])-1):
+			return false
 	var saved_bat: Variant = data.get("batting_book",[{},{}])
 	var saved_arm: Variant = data.get("pitching_book",[{},{}])
 	var saved_start: Variant = data.get("stats_from_pitch",int(data["pitches"]))
@@ -1465,6 +1516,7 @@ func restore(data: Dictionary) -> bool:
 	batting_book = BoxScore.normalize(saved_bat)
 	pitching_book = BoxScore.normalize(saved_arm)
 	stats_from_pitch = int(saved_start)
+	lead_decision = {} if saved_decision.is_empty() else {"side":int(saved_decision["side"]),"winner":int(saved_decision["winner"]),"loser":int(saved_decision["loser"])}
 	retired = [saved_retired[0].map(func(id): return int(id)),saved_retired[1].map(func(id): return int(id))]
 	pickoff_at_pitch = int(saved_pickoff)
 	steals.assign(saved_steals.map(func(n): return int(n)))

@@ -20,6 +20,8 @@ var pitch_detail_label: Label
 var normal_shift_buttons: Array[Button] = []
 var normal_live_hint: Label
 var normal_auto_stop_requested := false
+var normal_fast_forward := false
+var fast_forward_request := -1
 # These delays follow the existing result lock; pitch/field simulation clocks stay intact.
 const NORMAL_PREPARE_DELAY := 0.35
 # Web v323 game.js prepare()/update(): the interactive batting style window is 900 ms.
@@ -659,6 +661,20 @@ func apply_normal_hud() -> void:
 		pitch_button.disabled = false
 		pitch_button.text = "保存を再試行"
 	refresh_normal_live_controls()
+	if normal_fast_forward:
+		hud_role.text = "高速進行"
+		for button in [swing_button,pitch_button,batting_actions,pitch_grid,run_mode_button,steal_button,tag_button,auto_defense_button,bench_button,relief_button,pad_toggle]:
+			button.hide()
+		if save_failed and not half_wait and not state.finished and not paused_play and not detail_open():
+			pitch_button.show()
+			pitch_button.disabled = false
+			pitch_button.text = "保存を再試行"
+		status.show()
+		feedback.show()
+		if not save_failed:
+			feedback.text = "4倍速 / TIME OUTから手動に戻せます"
+	else:
+		pad_toggle.show()
 
 func refresh_normal_live_controls() -> void:
 	if not normal_match_hud or not is_instance_valid(normal_live_hint):
@@ -721,7 +737,7 @@ func refresh_normal_live_controls() -> void:
 # The same aiming convention now applies to both batting and pitching in
 # ordinary exhibition, without changing the swing/throw collision model.
 func normal_manual_pitch() -> bool:
-	return normal_match_hud and not batting() and not auto_defense
+	return normal_match_hud and not batting() and not auto_defense and not normal_fast_forward
 
 func pitch_zone_rect() -> Rect2:
 	var bounds := Rect2(camera.unproject_position(PlateView.point(Vector2(-0.216,0.50))),Vector2.ZERO)
@@ -1055,10 +1071,10 @@ func normal_review_open() -> bool:
 	return not abs_call.is_empty() or not state.pending_base_review.is_empty()
 
 func normal_timeout_can_edit() -> bool:
-	return normal_match_hud and idle_for_action() and not half_wait and not save_failed and not replay.active and not normal_review_open() and loose_recovery_event.is_empty()
+	return normal_match_hud and not normal_fast_forward and idle_for_action() and not half_wait and not save_failed and not replay.active and not normal_review_open() and loose_recovery_event.is_empty()
 
 func show_normal_timeout(message: String="") -> void:
-	clubhouse.present_timeout(state,user_side,loose_recovery_event.is_empty(),pending or pitch_pending or active_play or not loose_recovery_event.is_empty(),message,normal_timeout_can_edit())
+	clubhouse.present_timeout(state,user_side,loose_recovery_event.is_empty(),pending or pitch_pending or active_play or not loose_recovery_event.is_empty(),message,normal_timeout_can_edit(),normal_fast_forward,fast_forward_request)
 	refresh()
 
 func on_clubhouse_closed() -> void:
@@ -1085,6 +1101,11 @@ func on_timeout_action(action_id: String) -> void:
 	if not paused_play or clubhouse.mode!="TIMEOUT":
 		return
 	match action_id:
+		"fast_toggle":
+			fast_forward_request = 0 if normal_fast_forward or fast_forward_request==1 else 1
+			if not pending and not pitch_pending and not active_play and loose_recovery_event.is_empty():
+				apply_fast_forward_request()
+			show_normal_timeout("自動進行を切り替えます。")
 		"settings":
 			clubhouse.present_timeout_settings(control_options,practice_speed,audio.enabled)
 		"guide":
@@ -1685,9 +1706,9 @@ func reset_field() -> void:
 	# Append the same catcher who is already used in the pitching/replay scene.
 	field_profiles.append(Rosters.fielder_condition_profile(Rosters.defense_at(defense[0],"C"),state.condition_seed_for(1-state.half)) if state.roster_mode else {})
 	field.configure(Rosters.run_speed(active_batter),field_profiles)
-	field.source_field_skill = Intelligence.web_cpu_skill(state.difficulty) if batting() else 0.0
-	field.source_run_skill = NAN if batting() else Intelligence.web_cpu_skill(state.difficulty)
-	field.source_run_advanced = not batting() and state.difficulty==4
+	field.source_field_skill = Intelligence.web_cpu_skill(state.difficulty) if batting() or normal_fast_forward else 0.0
+	field.source_run_skill = NAN if batting() and not normal_fast_forward else Intelligence.web_cpu_skill(state.difficulty)
+	field.source_run_advanced = (not batting() or normal_fast_forward) and state.difficulty==4
 	field.source_run_risk = float([0.23,0.08,-0.12][clampi(state.gameplay_tier(),0,2)])
 	field.field_seed = int(state.match_id.hash())+state.pitches*65537
 	sim.configure_park(stadium.park_data,stadium.effective_weather==2)
@@ -1699,11 +1720,11 @@ func reset_field() -> void:
 	if not defense_shift in Tactics.available_alignments(state.bases,state.outs):
 		defense_shift = 0
 	field.position_limit = func(candidate: Vector3) -> bool: return stadium.accepts_fielder_position(candidate)
-	var alignment := Intelligence.alignment(state.bases,state.outs,state.inning,state.scheduled_innings,state.scores[1-state.half]-state.scores[state.half],Rosters.power_scale(active_batter),Intelligence.legacy_tier(state.difficulty)) if batting() else defense_shift
-	field.configure_tactics(alignment,state.bases,speeds,batting() and manual_run,-1 if batting() or auto_defense else throw_choice,state.outs,tag_mode if batting() else 0)
-	field.cpu_tactics_level = Intelligence.legacy_tier(state.difficulty) if batting() else 0
-	field.cpu_runner_level = 0 if batting() else Intelligence.legacy_tier(state.difficulty)
-	if not batting() and not auto_defense:
+	var alignment := Intelligence.alignment(state.bases,state.outs,state.inning,state.scheduled_innings,state.scores[1-state.half]-state.scores[state.half],Rosters.power_scale(active_batter),Intelligence.legacy_tier(state.difficulty)) if batting() or normal_fast_forward else defense_shift
+	field.configure_tactics(alignment,state.bases,speeds,batting() and manual_run and not normal_fast_forward,-1 if batting() or auto_defense or normal_fast_forward else throw_choice,state.outs,tag_mode if batting() and not normal_fast_forward else 0)
+	field.cpu_tactics_level = Intelligence.legacy_tier(state.difficulty) if batting() or normal_fast_forward else 0
+	field.cpu_runner_level = 0 if batting() and not normal_fast_forward else Intelligence.legacy_tier(state.difficulty)
+	if not batting() and not auto_defense and not normal_fast_forward:
 		for index in fielder_offsets.keys():
 			field.adjust_fielder(int(index),fielder_offsets[index])
 	for i in range(fielders.size()):
@@ -1841,7 +1862,7 @@ func start() -> void:
 	# CPU uses the same bullpen limits as the player; substitutions are
 	# made only between plate appearances, before a new delivery.
 	var defense_side := 1-state.half
-	if batting():
+	if batting() or normal_fast_forward:
 		web_cpu_relief(defense_side)
 	cpu_substitution()
 	reset_field()
@@ -1851,9 +1872,9 @@ func start() -> void:
 	contact_pose_advanced = false
 	contact_fx_age = 1.0
 	bunt_attempt = false
-	if not batting() or not state.can_steal(steal_origin):
+	if not batting() or normal_fast_forward or not state.can_steal(steal_origin):
 		steal_origin = -1
-	if not batting():
+	if not batting() or normal_fast_forward:
 		for origin in [1,0]:
 			if not state.can_steal(origin):
 				continue
@@ -1928,7 +1949,7 @@ func web_cpu_plan() -> Dictionary:
 	var plate: Array = []
 	var scout: Array = []
 	var at_start := state.balls==0 and state.strikes==0
-	var advanced := batting() and state.difficulty==4
+	var advanced := (batting() or normal_fast_forward) and state.difficulty==4
 	for i in range(state.pitch_log.size()-1,-1,-1):
 		var row: Dictionary = state.pitch_log[i]
 		if int(row.get("side",-1))!=side:
@@ -1971,7 +1992,7 @@ func web_cpu_plan() -> Dictionary:
 		"lead":state.scores[side]-state.scores[1-side],"bases":state.bases,
 		"batter":Intelligence.web_cpu_profile(active_batter),"hand":hand,
 		"control":float(active_pitcher.get("control",65)),"condition":Rosters.condition_for(active_pitcher,state.condition_seed_for(1-side)),
-		"fatigue":web_pitch_fatigue(1-side),"skill":Intelligence.web_cpu_skill(state.difficulty) if batting() else 0.0,
+		"fatigue":web_pitch_fatigue(1-side),"skill":Intelligence.web_cpu_skill(state.difficulty) if batting() or normal_fast_forward else 0.0,
 		"advanced":advanced,"kinds":kinds,"usage":usage,"plate":plate,"recent":recent,"scout":scout
 	})
 	var logical: Vector2 = plan["target"]
@@ -2011,7 +2032,7 @@ func web_cpu_relief(side: int) -> void:
 	state.relieve(side,best_slot)
 
 func web_cpu_wants_ibb() -> bool:
-	if state.balls!=0 or state.strikes!=0 or state.outs>=3 or not (batting() or auto_defense):
+	if state.balls!=0 or state.strikes!=0 or state.outs>=3 or not (batting() or auto_defense or normal_fast_forward):
 		return false
 	var side := state.half
 	var next := state.batter_profile(side,(state.lineup[side]+1)%9)
@@ -2031,7 +2052,7 @@ func release_pitch() -> void:
 	var pitch_type: String
 	var target: Vector2
 	var tired := web_pitch_fatigue(1-state.half)
-	if batting() or auto_defense:
+	if batting() or auto_defense or normal_fast_forward:
 		var plan := web_cpu_plan()
 		pitch_type = str(plan["kind"])
 		target = plan["target"]
@@ -2048,7 +2069,7 @@ func release_pitch() -> void:
 	var delivery := BallSim.WebPitch.delivery_spec(active_pitcher,pitch_type.to_lower(),tired,rng.randf(),base_ms)
 	begin_delivery(pitch_type,target,1.0,0.0,1.0,active_pitcher["hand"]=="L",base_ms,delivery)
 	# Web creates the CPU batting plan with the pitch, before the first flight frame.
-	if not batting():
+	if not batting() or normal_fast_forward:
 		cpu_bat()
 	var projection := sim.projected_plate()
 	planned_plate = Vector2(projection.x, projection.y)
@@ -2059,7 +2080,7 @@ func swing() -> void:
 	if loose_recovery_event=="STRIKE" and batting():
 		loose_run_pressed = true
 		return
-	if paused_play or replay.active or detail_open() or not batting() or sim.phase != "pitch" or not pitch_pending:
+	if normal_fast_forward or paused_play or replay.active or detail_open() or not batting() or sim.phase != "pitch" or not pitch_pending:
 		return
 	attempt_swing(aim, power.button_pressed)
 
@@ -2070,7 +2091,7 @@ func effective_batter() -> Dictionary:
 # already advanced in the score state but models have not reset.
 func matchup_batter_profile(batter: Dictionary,arm: Dictionary,pitch_type: String) -> Dictionary:
 	var condition := Rosters.condition_for(batter,state.condition_seed_for(state.half))
-	var adaptation := Rosters.adaptation_bonus(state.pitch_log,state.half,state.batter_id(state.half,state.lineup[state.half]),pitch_type,not batting())
+	var adaptation := Rosters.adaptation_bonus(state.pitch_log,state.half,state.batter_id(state.half,state.lineup[state.half]),pitch_type,not batting() or normal_fast_forward)
 	# The source applies the same no-evidence platoon formula to ordinary
 	# players. Keep the legacy saved profile/API neutral, but not live contact.
 	if not batter.has("membership_key"):
@@ -2093,18 +2114,18 @@ func attempt_swing(target: Vector2, strong: bool, force_bunt: bool = false) -> v
 	contact_pose_advanced = false
 	contact_fx_age = 1.0
 	cancel_steal()
-	bunt_attempt = force_bunt or (batting() and bunt_button.button_pressed)
+	bunt_attempt = force_bunt or (batting() and not normal_fast_forward and bunt_button.button_pressed)
 	swing_left = SWING_DURATION
 	(batter_model as Athlete).pose("bunt" if bunt_attempt else "swing",0.36)
-	var timing_limit := batting_timing_limit() if batting() else 1.05
+	var timing_limit := batting_timing_limit() if batting() and not normal_fast_forward else 1.05
 	var effective := effective_batter()
 	var risp := state.bases[1]>=0 or state.bases[2]>=0
 	var clutch_cursor := Rosters.clutch_aim_scale(effective,risp)>1.0
-	var cpu_skill := NAN if batting() else Intelligence.web_cpu_skill(state.difficulty)
+	var cpu_skill := NAN if batting() and not normal_fast_forward else Intelligence.web_cpu_skill(state.difficulty)
 	var career_form := str(active_batter.get("careerForm",""))
 	var hit := sim.web_bunt(rng.randf_range(-0.3,0.3)) if bunt_attempt else sim.swing(
 		target,strong,Rosters.contact_scale(effective),Rosters.power_scale(effective),timing_limit,
-		str(active_batter["hand"])=="L",float(effective.get("power",65)),not batting(),0.0,0.0,
+		str(active_batter["hand"])=="L",float(effective.get("power",65)),not batting() or normal_fast_forward,0.0,0.0,
 		effective.has("membership_key") and str(effective.get("trait",""))=="長距離砲",
 		Rosters.clutch_contact(effective,risp),state.gameplay_tier(),float(effective.get("contact",65)),clutch_cursor,cpu_skill,career_form)
 	if batting():
@@ -2167,7 +2188,7 @@ func cpu_recent_pitches(target: Vector2) -> Dictionary:
 	return {"repeat":repeat,"location_repeat":location_repeat}
 
 func cpu_bat() -> void:
-	if batting() or sim.phase != "pitch":
+	if (batting() and not normal_fast_forward) or sim.phase != "pitch":
 		return
 	if not cpu_decided:
 		cpu_decided = true
@@ -2352,7 +2373,7 @@ func begin_loose_recovery(event: String,kind: String) -> void:
 	loose_run_pressed = false
 	loose_throw_pressed = false
 	loose_runner_distance = 0.0
-	loose_recovery_manual = event=="STRIKE" and (manual_run if batting() else not auto_defense)
+	loose_recovery_manual = event=="STRIKE" and not normal_fast_forward and (manual_run if batting() else not auto_defense)
 	if loose_recovery_manual:
 		if batting():
 			swing_button.show()
@@ -2421,7 +2442,7 @@ func finish_pitch(event: String) -> void:
 	var outs_before := state.outs
 	var resolved := event
 	var advance_mask := 0
-	var cpu_bunt := bunt_attempt and not batting() and not cpu_bunt_result.is_empty()
+	var cpu_bunt := bunt_attempt and (not batting() or normal_fast_forward) and not cpu_bunt_result.is_empty()
 	if bunt_attempt:
 		if event=="FOUL" and state.strikes==2:
 			resolved = "STRIKE"
@@ -2450,7 +2471,7 @@ func finish_pitch(event: String) -> void:
 	var destinations: Array[int] = []
 	if (field.manual_running or field.source_auto_throw) and not cpu_bunt and resolved in ["SINGLE","DOUBLE","TRIPLE","ERROR"]:
 		destinations = field.completed_runner_destinations(int({"SINGLE":1,"DOUBLE":2,"TRIPLE":3,"ERROR":error_bases}[resolved]))
-	elif not batting() and Intelligence.legacy_tier(state.difficulty)>=3 and resolved in ["SINGLE","DOUBLE","TRIPLE"]:
+	elif (not batting() or normal_fast_forward) and Intelligence.legacy_tier(state.difficulty)>=3 and resolved in ["SINGLE","DOUBLE","TRIPLE"]:
 		var speeds: Array[float] = []
 		for slot in state.bases:
 			speeds.append(Rosters.run_speed(state.batter_profile(state.half,maxi(0,slot))))
@@ -2618,7 +2639,7 @@ func offer_abs_call(call: String) -> bool:
 	if ABSReview.eligible(cpu_side,state.half,human) and ABSReview.cpu_challenges(sim.last_plate,human,call,state.pitches+1,Intelligence.legacy_tier(state.difficulty),state.challenges_left[cpu_side],state.balls,state.strikes):
 		show_abs_review(cpu_side)
 		return true
-	if state.challenges_left[user_side]<=0 or not ABSReview.eligible(user_side,state.half,human) or auto_defense:
+	if state.challenges_left[user_side]<=0 or not ABSReview.eligible(user_side,state.half,human) or auto_defense or normal_fast_forward:
 		abs_call = ""
 		resolve_reviewed_pitch(human)
 		return true
@@ -2958,6 +2979,8 @@ func normal_details_open() -> bool:
 	return normal_match_hud and is_instance_valid(hud_detail_button) and hud_detail_button.button_pressed
 
 func field_aim_allowed() -> bool:
+	if normal_fast_forward:
+		return false
 	var permitted := super.field_aim_allowed() and not detail_open() and not state.finished and not active_play and not half_wait and not auto_defense
 	if not permitted:
 		return false
@@ -3007,6 +3030,9 @@ func auto_should_start() -> bool:
 	return not half_wait and (auto_defense if not batting() else bool(control_options["auto_pitch"]))
 
 func on_auto_defense_toggled(value: bool) -> void:
+	if normal_fast_forward:
+		auto_defense_button.set_pressed_no_signal(auto_defense)
+		return
 	if normal_match_hud and auto_defense and not tactics_idle() and not half_wait and not state.finished:
 		normal_auto_stop_requested = not normal_auto_stop_requested
 		auto_defense_button.set_pressed_no_signal(true)
@@ -3029,7 +3055,30 @@ func set_auto_defense(value: bool) -> void:
 		present_ready_instruction()
 	refresh()
 
+func apply_fast_forward_request() -> void:
+	if fast_forward_request<0:
+		return
+	normal_fast_forward = fast_forward_request==1
+	fast_forward_request = -1
+	set_auto_defense(normal_fast_forward)
+	idle_clock = 0.0
+
 func tick_auto_start(delta: float) -> void:
+	if normal_match_hud and not pending and not pitch_pending and not active_play and loose_recovery_event.is_empty() and not normal_review_open() and result_wait_left<=0.0:
+		apply_fast_forward_request()
+	if normal_fast_forward:
+		if save_failed or state.finished or paused_play or detail_open() or replay.active or result_wait_left>0.0:
+			return
+		if half_wait:
+			start()
+			return
+		if idle_for_action():
+			if not batting() and not auto_defense:
+				set_auto_defense(true)
+			idle_clock += delta
+			if idle_clock>=(NORMAL_AUTO_PITCH_DELAY if batting() else NORMAL_AUTO_DEFENSE_DELAY):
+				start()
+		return
 	if normal_match_hud:
 		if save_failed:
 			idle_clock = 0.0
@@ -3084,6 +3133,8 @@ func select_pitch_index(index: int) -> void:
 		update_speed_panel()
 
 func primary_action() -> void:
+	if normal_fast_forward:
+		return
 	if normal_match_hud and (paused_play or replay.active or detail_open() or normal_details_open() or not abs_call.is_empty() or not state.pending_base_review.is_empty()):
 		return
 	if loose_recovery_event=="STRIKE":
@@ -3381,6 +3432,14 @@ func offer_field_request(event: String) -> bool:
 	return true
 
 func _physics_process(delta: float) -> void:
+	# Four ordinary timesteps, never enlarge the collision integration step.
+	var count := 4 if normal_fast_forward else 1
+	for i in range(count):
+		tick_match_frame(delta)
+		if state.finished or paused_play or detail_open() or save_failed or not normal_fast_forward:
+			break
+
+func tick_match_frame(delta: float) -> void:
 	if not is_instance_valid(ball) or not is_instance_valid(camera) or not is_instance_valid(aim_pad):
 		return
 	if not state.pending_base_review.is_empty():
@@ -3389,7 +3448,7 @@ func _physics_process(delta: float) -> void:
 		tick_review_clip(delta)
 		tick_cinematic(delta)
 		base_review_clock += delta
-		if base_review_clock>=5.0 and not (normal_match_hud and base_review_save_blocked):
+		if base_review_clock>=(0.15 if normal_fast_forward else 5.0) and not (normal_match_hud and base_review_save_blocked):
 			complete_base_review(false)
 		return
 	if not abs_call.is_empty():
@@ -3398,7 +3457,7 @@ func _physics_process(delta: float) -> void:
 		tick_review_clip(delta)
 		tick_cinematic(delta)
 		abs_clock += delta
-		if abs_clock>= (2.0 if abs_review_result else 5.0):
+		if abs_clock>= (0.15 if normal_fast_forward else (2.0 if abs_review_result else 5.0)):
 			accept_abs_call()
 		return
 	if paused_play or detail_open():
@@ -3436,7 +3495,7 @@ func _physics_process(delta: float) -> void:
 		if elapsed >= Athlete.Forms.windup_seconds((pitcher as Athlete).from_set):
 			release_pitch()
 	if sim.phase == "pitch":
-		if batting():
+		if batting() and not normal_fast_forward:
 			step_pitch_for_player(delta)
 		else:
 			for i in range(steps):

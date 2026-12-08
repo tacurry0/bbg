@@ -205,7 +205,7 @@ func ensure_home_action() -> void:
 		footer_actions.add_child(result_home_button)
 
 # Web v323 TIME OUT: stop the match before offering a deliberate leave.
-func present_timeout(state: State,user_side: int,can_leave: bool,unfinished: bool,message: String="",can_edit: bool=false) -> void:
+func present_timeout(state: State,user_side: int,can_leave: bool,unfinished: bool,message: String="",can_edit: bool=false,fast_forward: bool=false,fast_request: int=-1) -> void:
 	match_state = state
 	side = user_side
 	mode = "TIMEOUT"
@@ -227,6 +227,11 @@ func present_timeout(state: State,user_side: int,can_leave: bool,unfinished: boo
 	if not message.is_empty():
 		body.add_child(line(message,23,Color("#ad332e")))
 	var controls := add_section("試合メニュー")
+	var fast := action("自動進行を止めて操作に戻る" if fast_forward or fast_request==1 else "残りを自動で高速進行",func(): timeout_requested.emit("fast_toggle"))
+	fast.name = "TimeoutFastForward"
+	controls.add_child(fast)
+	if fast_request>=0:
+		controls.add_child(line("現在のプレーを確定してから切り替えます。",20,Style.LIGHT))
 	for item in [["settings","試合中設定"],["guide","遊び方"],["roster","選手・打順"],["records","投球履歴・成績"],["bench","選手交代・ベンチ"],["tactics","守備・走塁の作戦"],["restart","最初からやり直す"]]:
 		var b := action(str(item[1]),timeout_requested.emit.bind(str(item[0])))
 		b.name = "Timeout_"+str(item[0])
@@ -476,7 +481,22 @@ func render_result() -> void:
 			summary.add_child(line("確定投球  %d球" % match_state.pitches,23))
 			summary.add_child(line("盗塁死  %d — %d" % [match_state.caught_stealing[0],match_state.caught_stealing[1]],23))
 			body.add_child(line("試合結果・履歴を保存済み" if mode=="RESULT" else "現在までに確定した成績",22,Style.LIGHT))
-			body.add_child(line("自責点は投手成績で確認できます。勝敗投手・MVPは未算出。",20,Style.LIGHT))
+			if mode=="RESULT":
+				var decision := match_state.result_decision()
+				var awards := add_section("勝敗投手・活躍した選手")
+				var draw := match_state.scores[0]==match_state.scores[1]
+				awards.add_child(line("勝利投手  "+str(decision.get("winner","—" if draw else "不明")),25))
+				awards.add_child(line("敗戦投手  "+str(decision.get("loser","—" if draw else "不明")),25))
+				var heroes := match_state.result_heroes()
+				for index in range(heroes.size()):
+					var hero: Dictionary = heroes[index]
+					var row: Dictionary = hero["stats"]
+					var detail := "%s回 / %d奪三振 / %d失点" % [Box.innings(int(row["outs"])),row["k"],row["r"]] if bool(hero["pitching"]) else "%d打数 %d安打 %d本 %d打点" % [row["ab"],row["h"],row["hr"],row["rbi"]]
+					awards.add_child(line(("%s  " % ("MVP" if index==0 else str(index+1)+"位"))+str(Clubs.display_row(match_state.clubs[int(hero["side"])])[1])+" "+str(hero["name"]),24,Style.YELLOW))
+					awards.add_child(line(detail,21))
+				if heroes.is_empty():
+					awards.add_child(line("活躍選手の記録なし",21))
+				awards.add_child(line("Web版の短縮試合用の算出基準。旧セーブの不明な記録は推定しません。",20,Style.LIGHT))
 		else:
 			body.add_child(line("勝敗投手・自責点・MVPは未算出。",20,Style.LIGHT))
 		return
@@ -501,7 +521,7 @@ func render_result() -> void:
 			if normal_result:
 				var er_text := str(row["er"]) if int(row["er_unknown"])==0 else "%d（不明%d）" % [row["er"],row["er_unknown"]]
 				card.add_child(line("自責点 "+er_text,20))
-		body.add_child(line("登板中失点はその投手の登板中に入った得点。勝敗投手は未算出。" if normal_result else "登板中失点はその投手の登板中に入った得点。自責点・勝敗投手は未算出。",18,Style.LIGHT))
+		body.add_child(line("失点は走者の責任投手に記録。自責点とは異なります。" if normal_result else "登板中失点はその投手の登板中に入った得点。自責点・勝敗投手は未算出。",18,Style.LIGHT))
 
 func render_full_history() -> void:
 	tabs(["全投球","自チーム攻撃","相手攻撃"],history_filter,select_history_filter)
