@@ -248,7 +248,48 @@ func run_fixture(slot: int,user: int,roster: bool,saved_other: String,innings: i
 		var archived = Archive.load_game(initial.match_id)
 		check(primary_save_matches(end,"user://"+Archive.filename(initial.match_id)),"complete final archive file")
 		check(archived!=null and same_snapshot(end,archived.snapshot()) and Archive.entries().size()==before_history+1,"one final archive and actual score")
+		if innings==3 and not roster and not failed:
+			check_archive_retry(end,before_history+1)
 	check(FileAccess.get_sha256("user://"+Save.name_for(1))==saved_other,"other exhibition save unchanged")
 	print((("NORMAL_MATCH_NINE_HOME_FLOW " if user==1 else "NORMAL_MATCH_NINE_FLOW ") if innings==9 else ("NORMAL_MATCH_ROSTER_FLOW " if roster else "NORMAL_MATCH_FLOW "))+JSON.stringify({"finished":game.state.finished,"innings":game.state.scheduled_innings,"halves":halves.size(),"pitches":game.state.pitches,"attack_pitches":attack_pitches,"defense_pitches":defense_pitches,"human_contacts":contacts,"breaks":breaks,"resumed":resumed,"scores":game.state.scores,"other_slot_unchanged":FileAccess.get_sha256("user://"+Save.name_for(1))==saved_other}))
 	print(("NORMAL_MATCH_ROSTER_SAVE_PRECISION " if roster else "NORMAL_MATCH_SAVE_PRECISION ")+JSON.stringify({"rounding_fields":json_rounding_fields,"maximum_absolute_delta":json_rounding_max}, "", true, true))
 	game.free()
+
+# Only isolated test data is used. Corrupt both index candidates with valid
+# JSON of the wrong schema, then restore the exact bytes before retrying.
+func check_archive_retry(end: Dictionary,history_count: int) -> void:
+	game.clubhouse.dismiss()
+	var originals := {}
+	for suffix in ["",".bak"]:
+		var path := "user://"+Archive.INDEX+suffix
+		originals[path] = FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else null
+		var out := FileAccess.open(path,FileAccess.WRITE)
+		if out==null:
+			check(false,"isolated archive failure fixture can be written")
+			break
+		out.store_string("{}")
+		out.close()
+	if not failed:
+		check(game.commit_session_state() and game.archive_save_failed,"primary completion is committed even if history fails")
+		game.refresh()
+		check(game.break_panel.visible and game.break_action.text=="履歴保存を再試行" and not game.save_failed,"history failure has separate retry")
+		check(primary_save_matches(end,"user://"+Save.name_for(Save.active_slot)),"archive failure does not roll back primary")
+		game.open_result()
+		check(not game.clubhouse.visible,"history failure cannot masquerade as saved result")
+	for path in originals:
+		if originals[path]==null:
+			DirAccess.remove_absolute(path)
+		else:
+			var out := FileAccess.open(path,FileAccess.WRITE)
+			if out==null:
+				check(false,"restore isolated archive index")
+				continue
+			out.store_string(str(originals[path]))
+			out.close()
+	if not failed:
+		game.break_action.pressed.emit()
+		check(not game.archive_save_failed and not game.save_failed and game.state.snapshot()==end,"archive retry preserves completed state")
+		check(Archive.entries().size()==history_count,"archive retry cannot duplicate result")
+		game.break_action.pressed.emit()
+		check(game.clubhouse.visible and game.clubhouse.mode=="RESULT","saved result becomes reachable after archive retry")
+		print("NORMAL_MATCH_ARCHIVE_RETRY PASS")

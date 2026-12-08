@@ -35,6 +35,7 @@ var contact_fx_tint := Color.WHITE
 var count_strip: CountStrip
 const FieldPlay = preload("res://engine/field_play.gd")
 const MatchSave = preload("res://engine/match_save.gd")
+const MatchArchive = preload("res://engine/match_archive.gd")
 const BASE_POS: Array[Vector3] = [
 	Vector3.ZERO, Vector3(-19.4, 0, 19.4), Vector3(0, 0, 38.8),
 	Vector3(19.4, 0, 19.4), Vector3.ZERO
@@ -70,6 +71,9 @@ var break_action: Button
 var runner_model: Node3D
 var base_models: Array[Node3D] = []
 var save_failed: bool = false
+var archive_save_failed := false
+var review_focus_suspended := false
+var base_review_save_blocked := false
 var user_side: int = 0
 var batter_aim := Vector2(0.0, 1.02)
 var base_snapshot: Array[int] = []
@@ -244,6 +248,10 @@ func _ready() -> void:
 	user_side = state.user_side
 	# Only ordinary exhibition slots receive the new layout.
 	normal_match_hud = imported_session or MatchSave.active_slot in [0,1,2]
+	# A completed primary checkpoint can survive an earlier archive failure.
+	# Repair only its own archive; never clear or replace existing histories.
+	if normal_match_hud and state.finished:
+		archive_save_failed = not record_completed_match()
 	graphics_options = graphics_options.duplicate(true)
 	graphics_options["normal_match_visual"] = normal_match_hud
 	rng.randomize()
@@ -293,7 +301,11 @@ func replay_actors() -> Array[Node3D]:
 func build_ui() -> void:
 	super.build_ui()
 	role_label = pitcher_detail
-	home_button.text = "戻る"
+	home_button.text = "中断" if normal_match_hud else "戻る"
+	if normal_match_hud:
+		if home_button.pressed.is_connected(exit_to_menu):
+			home_button.pressed.disconnect(exit_to_menu)
+		home_button.pressed.connect(request_normal_exit)
 	relief_button = small_button("継投",60,21)
 	BroadcastStyle.place(relief_button,hud_root,Vector2(1,0),Rect2(-180,355,164,60))
 	block_controls.append(relief_button)
@@ -363,7 +375,7 @@ func build_ui() -> void:
 	bench_button.pressed.connect(open_bench)
 	clubhouse = Clubhouse.new()
 	hud_root.add_child(clubhouse)
-	clubhouse.closed.connect(func(): refresh())
+	clubhouse.closed.connect(on_clubhouse_closed)
 	clubhouse.substitution_requested.connect(commit_substitution)
 	clubhouse.pitcher_requested.connect(commit_pitcher_change)
 	clubhouse.home_requested.connect(exit_to_menu)
@@ -961,6 +973,8 @@ func open_player_detail(pitching: bool) -> void:
 	detail_panel.present(profile,pitching,state.roster_mode,current_fatigue(side) if pitching else 0.0,game_line)
 
 func open_bench() -> void:
+	if normal_match_hud and (paused_play or save_failed or normal_review_open()):
+		return
 	if state.finished or detail_open() or pending or pitch_pending or active_play or paused_play or replay.active:
 		return
 	cancel_inputs()
@@ -1019,7 +1033,74 @@ func commit_intentional_walk() -> bool:
 		show_final()
 	return true
 
+func normal_review_open() -> bool:
+	return not abs_call.is_empty() or not state.pending_base_review.is_empty()
+
+func show_normal_timeout(message: String="") -> void:
+	clubhouse.present_timeout(state,user_side,loose_recovery_event.is_empty(),pending or pitch_pending or active_play or not loose_recovery_event.is_empty(),message)
+	refresh()
+
+func on_clubhouse_closed() -> void:
+	if normal_match_hud and clubhouse.mode=="TIMEOUT" and paused_play:
+		super.toggle_pause()
+	else:
+		refresh()
+
+func request_normal_exit() -> void:
+	if normal_review_open():
+		return
+	if state.finished:
+		if not detail_open():
+			on_board_action()
+		return
+	if not detail_open():
+		toggle_pause()
+
+func toggle_pause() -> void:
+	if not normal_match_hud:
+		super.toggle_pause()
+		return
+	if state.finished or normal_review_open():
+		return
+	if clubhouse.visible and clubhouse.mode=="TIMEOUT":
+		clubhouse.dismiss()
+		return
+	if detail_open():
+		return
+	if replay.active:
+		toggle_replay()
+		return
+	if not paused_play:
+		super.toggle_pause()
+	show_normal_timeout()
+
+func handle_game_focus_lost() -> void:
+	if not normal_match_hud:
+		super.handle_game_focus_lost()
+		return
+	action_touch = -1
+	cancel_inputs()
+	if normal_review_open():
+		review_focus_suspended = true
+		return
+	if not state.finished and not paused_play and not detail_open():
+		toggle_pause()
+
+func handle_game_focus_gained() -> void:
+	review_focus_suspended = false
+
 func handle_game_back() -> void:
+	if normal_match_hud:
+		# Back never silently accepts a pending ABS or base review.
+		if normal_review_open():
+			cancel_inputs()
+			return
+		if replay.active:
+			toggle_replay()
+			return
+		if state.finished and not detail_open():
+			on_board_action()
+			return
 	if not abs_call.is_empty():
 		accept_abs_call()
 		return
@@ -1061,7 +1142,9 @@ func open_result() -> void:
 	if not state.finished or replay.active or detail_open():
 		return
 	cancel_inputs()
-	clubhouse.present_result(state,user_side)
+	if normal_match_hud and (save_failed or archive_save_failed):
+		return
+	clubhouse.present_result(state,user_side,normal_match_hud)
 
 func build_tactics() -> void:
 	bunt_button = small_button("バント",55,24)
@@ -1425,7 +1508,7 @@ func refresh_tactics() -> void:
 	replay_speed_button.text = "再生 %.2f×" % replay.speed
 	if is_instance_valid(bench_button):
 		bench_button.visible = not state.finished and not replay.active and not active_play and not detail_open()
-		bench_button.disabled = pending or pitch_pending or paused_play or detail_open()
+		bench_button.disabled = pending or pitch_pending or paused_play or detail_open() or (normal_match_hud and (save_failed or normal_review_open()))
 	if field.tag_attempt:
 		advance_button.hide()
 		hold_button.hide()
@@ -2454,6 +2537,7 @@ func restore_pending_review() -> void:
 	abs_panel.show()
 
 func present_base_review() -> void:
+	base_review_save_blocked = false
 	if normal_match_hud:
 		cancel_inputs()
 		refresh()
@@ -2481,7 +2565,13 @@ func complete_base_review(requested: bool) -> void:
 	if not commit_session_state():
 		state.restore(before)
 		status.text = "保存エラー / 判定再試行"
+		if normal_match_hud:
+			# Do not retry a failed disk write every physics frame or silently
+			# accept a different call. Leave both explicit decision buttons.
+			base_review_save_blocked = true
+			abs_label.text = "保存できませんでした / 判定未確定\n空き容量を確認し、判定ボタンで再試行"
 		return
+	base_review_save_blocked = false
 	stop_review_clip()
 	stop_cinematic()
 	abs_panel.hide()
@@ -2544,7 +2634,7 @@ func final_title() -> String:
 	return "試合終了  /  "+("勝利！" if state.scores[user_side]>state.scores[1-user_side] else "敗戦")
 
 func retry_normal_save() -> void:
-	if not normal_match_hud or not save_failed or pending or pitch_pending or active_play or paused_play or replay.active or detail_open() or not abs_call.is_empty() or not state.pending_base_review.is_empty() or (result_wait_left>0.0 and not state.finished):
+	if not normal_match_hud or not (save_failed or archive_save_failed) or pending or pitch_pending or active_play or paused_play or replay.active or detail_open() or not abs_call.is_empty() or not state.pending_base_review.is_empty() or (result_wait_left>0.0 and not state.finished):
 		return
 	save_failed = not commit_session_state()
 	idle_clock = 0.0
@@ -2553,7 +2643,7 @@ func retry_normal_save() -> void:
 		present_ready_instruction()
 
 func on_board_action() -> void:
-	if normal_match_hud and save_failed:
+	if normal_match_hud and (save_failed or archive_save_failed):
 		retry_normal_save()
 		return
 	if state.finished:
@@ -2573,8 +2663,13 @@ func update_break_board() -> void:
 		break_title.text = final_title()
 		break_next.text = "%s   %d  —  %d   %s\n安打 %d - %d   失策 %d - %d" % [Clubs.display_row(state.clubs[0])[1],state.scores[0],state.scores[1],Clubs.display_row(state.clubs[1])[1],state.hits[0],state.hits[1],state.errors[0],state.errors[1]]
 		break_action.text = "詳細リザルト"
-		if normal_match_hud and save_failed:
-			break_next.text += "\n保存できませんでした。再試行してください。"
+		if normal_match_hud:
+			if save_failed:
+				break_next.text += "\n試合保存に失敗しました。再試行してください。"
+			elif archive_save_failed:
+				break_next.text += "\n試合は保存済み / 履歴保存を再試行してください。"
+			else:
+				break_next.text += "\n試合結果・履歴 保存済み"
 	else:
 		if normal_match_hud:
 			var ended_inning := state.inning if state.half==1 else maxi(1,state.inning-1)
@@ -2588,11 +2683,15 @@ func update_break_board() -> void:
 		break_action.text = "攻撃開始" if batting() else "守備開始"
 		if normal_match_hud:
 			break_action.text = "次の攻撃へ" if batting() else "次の守備へ"
-	if normal_match_hud and save_failed:
-		break_action.text = "保存を再試行"
+	if normal_match_hud and (save_failed or archive_save_failed):
+		break_action.text = "保存を再試行" if save_failed else "履歴保存を再試行"
 	break_action.disabled = paused_play or replay.active or (half_wait and not state.finished and result_wait_left>0.0)
 
 func refresh() -> void:
+	if normal_match_hud:
+		home_button.text = "結果" if state.finished else "中断"
+		home_button.disabled = normal_review_open()
+		pause_button.disabled = state.finished or normal_review_open()
 	hud.text = "%d回%s   %s\n%s %d  –  %d %s" % [state.inning, "表" if state.half == 0 else "裏", "攻撃" if batting() else "守備", Clubs.display_row(state.clubs[0])[1],state.scores[0],state.scores[1],Clubs.display_row(state.clubs[1])[1]]
 	stadium.update_board("%d  —  %d" % [state.scores[0], state.scores[1]], "%s %d   B%d S%d O%d" % ["TOP" if state.half == 0 else "BOT", state.inning, state.balls, state.strikes, state.outs])
 	var pitching_side := 1-state.half
@@ -3145,13 +3244,17 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(ball) or not is_instance_valid(camera) or not is_instance_valid(aim_pad):
 		return
 	if not state.pending_base_review.is_empty():
+		if normal_match_hud and review_focus_suspended:
+			return
 		tick_review_clip(delta)
 		tick_cinematic(delta)
 		base_review_clock += delta
-		if base_review_clock>=5.0:
+		if base_review_clock>=5.0 and not (normal_match_hud and base_review_save_blocked):
 			complete_base_review(false)
 		return
 	if not abs_call.is_empty():
+		if normal_match_hud and review_focus_suspended:
+			return
 		tick_review_clip(delta)
 		tick_cinematic(delta)
 		abs_clock += delta
@@ -3286,10 +3389,34 @@ func _physics_process(delta: float) -> void:
 		result_motion_left = 0.0
 	capture_replay(play_delta, not pitch_pending and not pending and sim.phase == "done")
 
+func record_completed_match() -> bool:
+	return ImportedSave.record(state) if imported_session else MatchArchive.record(state)
+
 func commit_session_state() -> bool:
-	return ImportedSave.save(state,imported_slot,imported_setup_venue) if imported_session else MatchSave.save(state)
+	# Primary and history are separate commits: a failed archive must not
+	# cause a caller to roll back a state already written to the primary slot.
+	var saved := ImportedSave.save(state,imported_slot,imported_setup_venue,not normal_match_hud) if imported_session else MatchSave.save(state,not normal_match_hud)
+	if normal_match_hud and saved:
+		archive_save_failed = state.finished and not record_completed_match()
+	return saved
 
 func exit_to_menu() -> void:
+	if normal_match_hud:
+		if not loose_recovery_event.is_empty():
+			status.text = "プレー確定後に保存してください"
+			return
+		save_failed = not commit_session_state()
+		if save_failed or archive_save_failed:
+			if clubhouse.visible and clubhouse.mode=="TIMEOUT":
+				show_normal_timeout("保存できませんでした。空き容量を確認して再試行してください。")
+			elif clubhouse.visible:
+				clubhouse.dismiss()
+			refresh()
+			return
+		if imported_session:
+			Clubs.disable_imported_preview()
+		get_tree().change_scene_to_file("res://scenes/menu.tscn")
+		return
 	if imported_session:
 		if not loose_recovery_event.is_empty():
 			status.text = "プレー確定後に保存してください"

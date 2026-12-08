@@ -15,6 +15,7 @@ var result_tab: int = 1
 var tactics_options: Dictionary = {}
 var result_user_side: int = 0
 var result_home_button: Button
+var normal_result := false
 signal tactical_requested(action: String)
 signal substitution_requested(slot: int,id: int,kind: String)
 signal pitcher_requested(slot: int)
@@ -183,20 +184,51 @@ func request_change() -> void:
 		return
 	substitution_requested.emit(choice_slot.get_selected_id(),choice_player.get_selected_id(),str(choice_kind.get_item_metadata(choice_kind.selected)))
 
-func present_result(state: State,user_side: int) -> void:
-	match_state = state
-	side = user_side
-	mode = "RESULT"
-	result_user_side = user_side
-	result_tab = 0
-	header_title.text = "試合結果"
-	close_button.text = "スコア画面へ"
+func ensure_home_action() -> void:
 	if not is_instance_valid(result_home_button):
 		result_home_button = action("ホームへ",func(): home_requested.emit())
 		result_home_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		result_home_button.custom_minimum_size.y = 88
 		Chrome.primary(result_home_button)
 		footer_actions.add_child(result_home_button)
+
+# Web v323 TIME OUT: stop the match before offering a deliberate leave.
+func present_timeout(state: State,user_side: int,can_leave: bool,unfinished: bool,message: String="") -> void:
+	match_state = state
+	side = user_side
+	mode = "TIMEOUT"
+	header_title.text = "タイム / 一時停止"
+	close_button.text = "試合を再開"
+	ensure_home_action()
+	result_home_button.text = "保存してホームへ"
+	result_home_button.disabled = not can_leave
+	result_home_button.show()
+	clear_body()
+	var summary := add_section("現在の試合")
+	summary.add_child(line("%d回%s / %d回制 / %s" % [state.inning,"表" if state.half==0 else "裏",state.scheduled_innings,"攻撃" if state.half==side else "守備"],28,Style.YELLOW))
+	summary.add_child(line("%s   %d — %d   %s" % [Clubs.display_row(state.clubs[0])[1],state.scores[0],state.scores[1],Clubs.display_row(state.clubs[1])[1]],30))
+	summary.add_child(line("B%d  S%d  O%d  /  確定投球 %d球" % [state.balls,state.strikes,state.outs,state.pitches],24))
+	body.add_child(line("再開すると中断したプレーをそのまま続けます。",23))
+	body.add_child(line("ホームへ戻る場合は確定済みの試合状態を保存します。未確定の投球・打球は保存されません。" if unfinished else "ホームへ戻っても、対戦設定の保存枠から試合を再開できます。",22,Style.LIGHT))
+	if not can_leave:
+		body.add_child(line("振り逃げ・捕逸などの処理を確定してから中断してください。",22,Style.YELLOW))
+	if not message.is_empty():
+		body.add_child(line(message,23,Color("#ad332e")))
+	show()
+	reset_scroll()
+
+func present_result(state: State,user_side: int,ordinary: bool=false) -> void:
+	match_state = state
+	normal_result = ordinary
+	side = user_side
+	mode = "RESULT"
+	result_user_side = user_side
+	result_tab = 0
+	header_title.text = "試合結果"
+	close_button.text = "スコア画面へ"
+	ensure_home_action()
+	result_home_button.text = "ホームへ"
+	result_home_button.disabled = false
 	result_home_button.show()
 	render_result()
 	show()
@@ -271,7 +303,11 @@ func render_result() -> void:
 					highlights.add_child(line("%s  %s   %d本" % [Clubs.display_row(match_state.clubs[team])[1],profile["name"],row["hr"]],23))
 		if not found:
 			highlights.add_child(line("記録された本塁打なし",22))
-		body.add_child(line("勝敗投手・自責点・MVPは未算出。",20,Style.LIGHT))
+		if normal_result:
+			body.add_child(line("試合結果・履歴を保存済み",22,Style.LIGHT))
+			body.add_child(line("自責点は投手成績で確認できます。勝敗投手・MVPは未算出。",20,Style.LIGHT))
+		else:
+			body.add_child(line("勝敗投手・自責点・MVPは未算出。",20,Style.LIGHT))
 		return
 	tabs([str(Clubs.display_row(match_state.clubs[0])[1]),str(Clubs.display_row(match_state.clubs[1])[1])],side,switch_side)
 	if result_tab==1:
@@ -291,7 +327,10 @@ func render_result() -> void:
 			var card := add_section("")
 			card.add_child(line("#%d %s    %s 回" % [p["no"],p["name"],Box.innings(int(row["outs"]))],24,Style.LIGHT))
 			card.add_child(line("%d球  対打者%d  被安打%d  被本塁打%d\n四球%d  奪三振%d  登板中失点%d" % [row["pitches"],row["bf"],row["h"],row["hr"],row["bb"],row["k"],row["r"]],20))
-		body.add_child(line("登板中失点はその投手の登板中に入った得点。自責点・勝敗投手は未算出。",18,Style.LIGHT))
+			if normal_result:
+				var er_text := str(row["er"]) if int(row["er_unknown"])==0 else "%d（不明%d）" % [row["er"],row["er_unknown"]]
+				card.add_child(line("自責点 "+er_text,20))
+		body.add_child(line("登板中失点はその投手の登板中に入った得点。勝敗投手は未算出。" if normal_result else "登板中失点はその投手の登板中に入った得点。自責点・勝敗投手は未算出。",18,Style.LIGHT))
 
 func select_result_tab(index: int) -> void:
 	result_tab = clampi(index,0,2)

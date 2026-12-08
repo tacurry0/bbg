@@ -1,0 +1,31 @@
+{
+  "version": "0.37.0",
+  "version_code": 116,
+  "round": 13,
+  "base_release": "android-v0.36.0",
+  "base_commit": "6bca14e15eddede2f4fc865f8b9784651ed8bc47",
+  "web_baseline": "496de56e013247e0a0bbe33febdc9d37eab91d0f",
+  "scope": [
+    "normal match TIME OUT, explicit save and return",
+    "background and back handling during pending reviews",
+    "primary checkpoint and final archive failure separation",
+    "explicit base-review save retry",
+    "actual known earned runs in result"
+  ],
+  "required_regressions": [
+    "four ordinary flows and registered nine innings",
+    "UI timeout resume and auto pitch guard",
+    "pending review focus and back guard",
+    "archive failure and idempotent retry",
+    "Web v323 comparisons and core renderer",
+    "same-SHA six milestone workflows, signed APK and standalone APK/ZIP digests"
+  ],
+  "preserve": [
+    "old slots and data schemas",
+    "all club/park assets",
+    "non-normal mode defaults",
+    "Web main",
+    "published tags"
+  ],
+  "device_acceptance": false
+}

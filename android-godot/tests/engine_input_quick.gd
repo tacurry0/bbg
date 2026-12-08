@@ -939,6 +939,14 @@ func run() -> void:
 		check(game.review_clip!=null and game.review_clip.active,"pending base review clip starts")
 		game.tick_review_clip(0.08)
 		check(game.state.snapshot()==pending_snapshot,"review playback does not mutate pending match")
+		if game.normal_match_hud:
+			game.handle_game_back()
+			check(game.state.snapshot()==pending_snapshot and game.abs_panel.visible and not game.paused_play,"back cannot accept a base review or mask it with pause")
+			game.handle_game_focus_lost()
+			var review_clock: float = game.base_review_clock
+			game._physics_process(6.0)
+			check(game.state.snapshot()==pending_snapshot and game.base_review_clock==review_clock,"background cannot expire pending review")
+			game.handle_game_focus_gained()
 		game.toggle_replay()
 		check(not game.replay.active,"normal replay blocked during review")
 		game.accept_abs_call()

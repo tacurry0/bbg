@@ -1181,7 +1181,15 @@ func _notification(what: int) -> void:
 		handle_game_back()
 		return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and is_instance_valid(pause_button):
-		action_touch = -1
-		cancel_inputs()
-		if not paused_play:
-			toggle_pause()
+		handle_game_focus_lost()
+	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED] and is_instance_valid(pause_button):
+		handle_game_focus_gained()
+
+func handle_game_focus_lost() -> void:
+	action_touch = -1
+	cancel_inputs()
+	if not paused_play:
+		toggle_pause()
+
+func handle_game_focus_gained() -> void:
+	pass

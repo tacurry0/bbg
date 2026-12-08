@@ -18,7 +18,7 @@ static func name_for(slot: int) -> String:
 static func new_id() -> String:
 	return Crypto.new().generate_random_bytes(16).hex_encode()
 
-static func save(state) -> bool:
+static func save(state,record_history: bool=true) -> bool:
 	for id in state.clubs:
 		if not MatchState.Clubs.valid(id):
 			return false
@@ -27,7 +27,7 @@ static func save(state) -> bool:
 	if not Disk.write(name_for(active_slot),state.snapshot()):
 		return false
 	# Primary save success is independent of archive failure: no false rollback.
-	if state.finished:
+	if state.finished and record_history:
 		Archive.record(state)
 	return true
 

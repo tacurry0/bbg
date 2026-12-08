@@ -36,7 +36,7 @@ static func has_any(derived: bool=false) -> bool:
 			return true
 	return false
 
-static func save(game: State,slot: int=0,setup_venue: bool=false) -> bool:
+static func save(game: State,slot: int=0,setup_venue: bool=false,record_history: bool=true) -> bool:
 	if not slot in [0,1,2]:
 		return false
 	if game.imported_identity.is_empty() or game.imported_identity!=Clubs.session_identity(is_derived(game)) or not game.clubs.any(func(id): return id>=6) or not State.new().restore(game.snapshot()):
@@ -47,7 +47,7 @@ static func save(game: State,slot: int=0,setup_venue: bool=false) -> bool:
 		snapshot["setup_venue"] = true
 	if not Disk.write(slot_name(is_derived(game),slot),snapshot):
 		return false
-	if game.finished:
+	if game.finished and record_history:
 		record(game)
 	return true
 

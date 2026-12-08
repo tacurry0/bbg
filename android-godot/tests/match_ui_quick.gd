@@ -390,6 +390,17 @@ func check_normal_tempo() -> void:
 	check(not game.pending and game.idle_clock==0.0 and not game.field_aim_allowed() and game.pitch_button.visible and game.pitch_button.text=="保存を再試行","failed save stops automatic pitches and offers retry")
 	game.pitch_button.pressed.emit()
 	check(not game.save_failed and not game.pending and not game.pitch_pending and game.state.snapshot()==snapshot,"successful save retry consumes no pitch")
+	# Real header action must stop before leaving; dismissing the TIMEOUT
+	# panel resumes the same state without generating a pitch.
+	game.home_button.pressed.emit()
+	await settle()
+	check(game.paused_play and game.clubhouse.visible and game.clubhouse.mode=="TIMEOUT","interrupt opens TIME OUT instead of immediately leaving")
+	check(game.clubhouse.result_home_button.visible and not game.clubhouse.result_home_button.disabled,"explicit save and leave is reachable")
+	check(root.get_visible_rect().grow(2).encloses(game.clubhouse.close_button.get_global_rect()),"timeout resume reachable")
+	game._physics_process(2.0)
+	check(game.state.snapshot()==snapshot and not game.pending,"timeout freezes auto delivery")
+	game.clubhouse.close_button.pressed.emit()
+	check(not game.paused_play and not game.clubhouse.visible and game.state.snapshot()==snapshot,"timeout resume preserves state")
 	game.hud_detail_button.button_pressed = true
 	game.tick_auto_start(2.0)
 	check(not game.pending and game.idle_clock==0.0 and game.state.snapshot()==snapshot,"expanded tactics hold auto pitch")
