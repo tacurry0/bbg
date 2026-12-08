@@ -16,7 +16,25 @@
 - 各工程の完了判定は「実装した」ではなく、比較・テストで確認できたことを根拠にする。実機未検証は未検証と記録する。画面確認が必要な場合はユーザーの比較画像・指摘も反映する。
 - 各リリースに、対象 ID・変更内容・未完了項目・コミット・Actions・APK・比較画像・実機確認状況を記録する。テストが失敗した場合は修正を優先し、次工程へ進まない。
 
-## 最新再開位置 — v0.40.0 正式公開・通常対戦の基本形完成（2026-12-08 JST）
+## 最新再開位置 — v0.40.0 正式公開済み / 第17ラウンド 微調整フェーズ（2026-12-08 JST）
+
+### 第17ラウンド 開始時点の実測比較と今回の調整
+
+- ユーザーは v0.40.0 を実機確認中。実機評価が未着のため、既存の正式版・セーブ形式・公開タグは変更せず、次節目 v0.41.0 / versionCode120 の候補として視覚・操作配置だけを調整する。
+- v0.40.0の実キャプチャ（Visual parity #74 / UI quick #160）を実際のWeb v323とAndroidの同寸画像で比較。WebとAndroidの同一ケース9枚、対戦設定・試合中画面を確認。
+- 打者の頭部中心: Web Y=2.520 / Android Y=2.658、画面X Web=.079 / Android=.145。Webの既知仕様である画面端の打者クロップを含め、左右打者のルート位置±1.65と頭部中心Yを調整。頭部サイズ自体は両者約1.238で一致しているため、頭部スケールは変えない。
+- 4球種デッキのWeb実測DOM座標（720x1472）を取得し、通常のFAST/SLIDER/CURVE/CHANGE構成を同じ相対配置へ。対戦HUD上部はWebの操作密度に合わせ、常時表示を「中断・照準・交代・設定」の4操作に整理。再生/停止/詳細は常時バーから外し、既存のTIME OUT/成績/作戦導線を維持。
+- 芝・土の色は実画像の固定領域RGB中央値から線形色補正を算出。Intercontinental night grass Web(172,190,99)/Android(150,184,114)、day (168,191,125)/(177,201,127)、Tokyo Dome night (159,200,165)/(169,200,146)、day (179,209,168)/(185,206,142)。土も4条件で同様に計測し、park/lighting別tintを追加。補正は計測差の75%を線形光で適用し、濡れ・悪天候は対象外。
+- マスコット10種（mochi / mochi-lion / mie / momonga / yosi-rabbit / yosi-bear / yosi-cat / yosi-pig / yosi-dog / yosi-chick）の実際のWebモデルとAndroidモデルを追加captureし、AABB幅・高さ・画面中心の差を比較する。差分に応じた寸法調整は今回のCIキャプチャを確認してから判断する。
+- 通常対戦の投打・守備走塁の物理、CPU判断、保存・履歴、他モードは変更しない。微調整対象の変更が一通り完了し、同一SHAの6種CIと署名/ZIP/APK一致が成功した場合のみv0.41.0を公開する。実機v0.40.0確認中であることは維持し、実機受入済みとは記録しない。
+
+### 第16ラウンド 完成判定と第17ラウンドへの移行
+
+- 通常対戦の基本形（対戦設定→試合→結果・保存・再開）を自動回帰の範囲で完成と判定し、第17ラウンドから微調整・実機品質改善フェーズへ移行する。Web v323との完全一致や実機受入の宣言ではない。
+- 公開元 `47c365fc7e5302a4a0080d752a00d5727263d2cb`、versionCode 119、2026-12-08 16:53:23 JST。 [正式Release](https://github.com/tacurry0/bbg/releases/tag/android-v0.40.0) / [Latest](https://github.com/tacurry0/bbg/releases/latest) / [単体APK](https://github.com/tacurry0/bbg/releases/download/android-v0.40.0/NIGHTBALL-2.0-dev.apk) 209,555,759 bytes。署名v2/v3、ZIP内APKとのSHA256一致、4添付を確認。
+- 同一SHAの6/6成功: [Engine #191](https://github.com/tacurry0/bbg/actions/runs/48012815690)、[UI #160](https://github.com/tacurry0/bbg/actions/runs/48012815704)、[Roster #121](https://github.com/tacurry0/bbg/actions/runs/48012815691)、[Visual #74](https://github.com/tacurry0/bbg/actions/runs/48012815697)、[Full regression/APK #78](https://github.com/tacurry0/bbg/actions/runs/48012815700)、[Release #37](https://github.com/tacurry0/bbg/actions/runs/48012815688)。初回Box参照不足と修正時のファイル欠落・CI起動条件不足は47c365fで修正。
+
+## 過去の再開位置 — v0.40.0 正式公開・通常対戦の基本形完成（2026-12-08 JST）
 
 ### 第16ラウンド 完成判定と第17ラウンドへの移行
 

@@ -210,6 +210,7 @@ func make(options: Dictionary = {}) -> void:
 	render_mode diffuse_burley, specular_disabled;
 	uniform vec4 grass_dark : source_color = vec4(0.15, 0.34, 0.19, 1.0);
 	uniform vec4 grass_light : source_color = vec4(0.22, 0.43, 0.24, 1.0);
+	uniform vec3 grass_tint = vec3(1.0);
 	varying vec3 world_pos;
 	void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 	void fragment() {
@@ -220,7 +221,7 @@ func make(options: Dictionary = {}) -> void:
 		float grain = sin(phase_a)*sin(phase_b)*pixel_filter;
 		float fade = 1.0-smoothstep(8.0,36.0,length(VERTEX));
 		float mottling = sin(world_pos.x*0.6+world_pos.z*0.27)*sin(world_pos.z*0.9);
-		ALBEDO = mix(grass_dark.rgb,grass_light.rgb,stripe)*(1.0+grain*0.012*fade+mottling*0.026);
+		ALBEDO = mix(grass_dark.rgb,grass_light.rgb,stripe)*grass_tint*(1.0+grain*0.012*fade+mottling*0.026);
 		ROUGHNESS = 0.94;
 	}"""
 	var sm := ShaderMaterial.new()
@@ -230,8 +231,19 @@ func make(options: Dictionary = {}) -> void:
 	if effective_weather==2:
 		grass_dark = grass_dark.darkened(.20)
 		grass_light = grass_light.darkened(.20)
+	var grass_tint := Vector3.ONE
+	if effective_weather==0:
+		var day := effective_lighting==1
+		if park==1:
+			# Fixed patch medians Web/Android: night grass (172,190,99)/(150,184,114),
+			# day (168,191,125)/(177,201,127).
+			grass_tint = Vector3(0.9179,0.9190,0.9747) if day else Vector3(1.2645,1.0557,0.8061)
+		elif park==2:
+			# Tokyo Dome: night (159,200,165)/(169,200,146), day (179,209,168)/(185,206,142).
+			grass_tint = Vector3(0.9469,1.0248,1.3357) if day else Vector3(0.9053,1.0000,1.2317)
 	sm.set_shader_parameter("grass_dark",grass_dark)
 	sm.set_shader_parameter("grass_light",grass_light)
+	sm.set_shader_parameter("grass_tint",grass_tint)
 	turf.material_override = sm
 	# Diamond, base cutouts and track use the same scale as the rules.
 	var diamond := box(Vector3(0, 0.012, 19.4), Vector3(30.5, 0.025, 30.5), DIRT)
@@ -345,6 +357,7 @@ func dirt_surface() -> ShaderMaterial:
 	shader.code = """shader_type spatial;
 	render_mode diffuse_burley, specular_disabled;
 	uniform vec4 soil_color : source_color = vec4(0.53,0.32,0.18,1.0);
+	uniform vec3 soil_tint = vec3(1.0);
 	varying vec3 world_pos;
 	void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz; }
 	void fragment() {
@@ -354,13 +367,25 @@ func dirt_surface() -> ShaderMaterial:
 		float fine = sin(phase_a)*sin(phase_b)*pixel_filter;
 		float coarse = sin(world_pos.x*1.3+world_pos.z*0.7)*sin(world_pos.z*0.84);
 		float fade = 1.0-smoothstep(8.0,32.0,length(VERTEX));
-		ALBEDO=soil_color.rgb*(1.0+fine*0.012*fade+coarse*0.028);
+		ALBEDO=soil_color.rgb*soil_tint*(1.0+fine*0.012*fade+coarse*0.028);
 		ROUGHNESS = 1.0;
 	}"""
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
-	var clay := Color("#d08d5a") if int(graphics.get("park",0))==2 else Color("#d18d6c")
+	var park := int(graphics.get("park",0))
+	var clay := Color("#d08d5a") if park==2 else Color("#d18d6c")
 	mat.set_shader_parameter("soil_color",clay.darkened(.26) if effective_weather==2 else clay)
+	var soil_tint := Vector3.ONE
+	if effective_weather==0:
+		var day := effective_lighting==1
+		if park==1:
+			# Fixed patch medians Web/Android: night clay (201,118,93)/(184,104,80),
+			# day (218,124,83)/(211,119,92).
+			soil_tint = Vector3(1.0572,1.0695,0.8561) if day else Vector3(1.1639,1.2315,1.2734)
+		elif park==2:
+			# Tokyo Dome: night (216,169,136)/(219,154,115), day (229,182,139)/(241,160,113).
+			soil_tint = Vector3(0.9181,1.2480,1.4226) if day else Vector3(0.9770,1.1708,1.3271)
+	mat.set_shader_parameter("soil_tint",soil_tint)
 	return mat
 
 func update_board(score: String, detail: String = "NIGHTBALL  /  2.0") -> void:

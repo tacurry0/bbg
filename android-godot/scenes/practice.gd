@@ -228,21 +228,11 @@ func frame_batter() -> void:
 	actor.show()
 	var lefty := actor.handedness == "L"
 	actor.scale = Vector3.ONE*1.24*fit
-	actor.position.x = (-1.24 if lefty else 1.24)*fit
+	# Web v323 deliberately places the batter at +/-1.65 world units; the
+	# portrait crop at the screen edge is part of the original close-up.
+	actor.position.x = (-1.65 if lefty else 1.65)*fit
 	actor.rotation.y = 0.65 if lefty else -0.65
 	actor.pose("ready",0.0)
-	# Check actual projected head geometry, not the empty corners of a
-	# bounding box. Keep camera, plate, ball and input transforms fixed.
-	if actor.mascot_kind=="normal" and is_instance_valid(camera):
-		var original := actor.position.x
-		var target := original if lefty else 1.65*fit
-		# At most a small inward fallback if the original position clips.
-		var inward := original*.90
-		for i in range(8):
-			actor.position.x = lerpf(target,inward,float(i)/7.0)
-			if batter_head_in_frame(actor,viewport_size.x):
-				break
-			actor.position.x = original
 
 func batter_head_in_frame(actor: Athlete,width: float) -> bool:
 	if not is_instance_valid(camera) or width<=0.0:

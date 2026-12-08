@@ -238,7 +238,7 @@ func build(color: Color, player_role: String = "fielder", no: int = 7) -> void:
 	shape(torso,buckle,body_point(Vector3(0,.46,.264)),gold,true)
 	oval(torso,body_point(Vector3(0,1.083,0)),Vector3(.216,.228,.216)*visual_factor,skin_mat)
 	# Oversized round head, compact body and oversized shoes are deliberate.
-	head = pivot(torso,body_point(Vector3(0,1.36,0)))
+	head = pivot(torso,body_point(Vector3(0,1.29 if role=="batter" else 1.36,0)))
 	var face_mesh := shape(head,head_sphere(),Vector3.ZERO,skin_mat)
 	face_mesh.scale = Vector3(.86,.80,.81)
 	head.scale = Vector3(.72,.72,.70)*visual_factor

@@ -114,6 +114,126 @@
       "width": 720,
       "height": 1472,
       "view": "pitcher"
+    },
+    {
+      "id": "10-mascot-mochi",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "day",
+      "role": "batting",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play",
+      "mascot": "mochi"
+    },
+    {
+      "id": "10-mascot-mochi-lion",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "day",
+      "role": "batting",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play",
+      "mascot": "mochi-lion"
+    },
+    {
+      "id": "10-mascot-mie",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "day",
+      "role": "batting",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play",
+      "mascot": "mie"
+    },
+    {
+      "id": "10-mascot-momonga",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "day",
+      "role": "batting",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play",
+      "mascot": "momonga"
+    },
+    {
+      "id": "10-mascot-yosi-rabbit",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "day",
+      "role": "batting",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play",
+      "mascot": "yosi-rabbit"
+    },
+    {
+      "id": "10-mascot-yosi-bear",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "day",
+      "role": "batting",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play",
+      "mascot": "yosi-bear"
+    },
+    {
+      "id": "10-mascot-yosi-cat",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "day",
+      "role": "batting",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play",
+      "mascot": "yosi-cat"
+    },
+    {
+      "id": "10-mascot-yosi-pig",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "day",
+      "role": "batting",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play",
+      "mascot": "yosi-pig"
+    },
+    {
+      "id": "10-mascot-yosi-dog",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "day",
+      "role": "batting",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play",
+      "mascot": "yosi-dog"
+    },
+    {
+      "id": "10-mascot-yosi-chick",
+      "web_park": "night",
+      "native_park": 1,
+      "lighting": "day",
+      "role": "batting",
+      "hand": "R",
+      "width": 720,
+      "height": 1472,
+      "view": "play",
+      "mascot": "yosi-chick"
     }
   ]
 }

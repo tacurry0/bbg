@@ -1,0 +1,31 @@
+{
+  "version": "0.41.0",
+  "version_code": 120,
+  "round": 17,
+  "base_release": "android-v0.40.0",
+  "base_commit": "ce9544797bd1ed282b222cbb3fd61468ffdde631",
+  "web_baseline": "496de56e013247e0a0bbe33febdc9d37eab91d0f",
+  "scope": [
+    "measured batter crop/head vertical placement parity",
+    "measured intercontinental and Tokyo Dome grass/clay color correction",
+    "Web four-pitch repertoire source layout",
+    "compact normal-match topbar",
+    "10 actual Web/Android mascot AABB captures"
+  ],
+  "required": [
+    "same 9 baseline visual cases",
+    "10 mascot Web/Android sculpt captures with nonempty AABBs",
+    "normal HUD topbar and settings navigation UI quick",
+    "four-pitch positions and non-overlap tests",
+    "normal 3/9 innings and registered 9 inning unchanged",
+    "same-SHA six CI and signed APK"
+  ],
+  "preserve": [
+    "v0.40.0 release and tags",
+    "existing save schemas and physics",
+    "non-normal modes",
+    "Web main",
+    "user currently validating v0.40.0; no claim of device acceptance"
+  ],
+  "device_acceptance": false
+}

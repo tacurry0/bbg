@@ -210,6 +210,23 @@ func source_layout_safe(layout: Dictionary) -> bool:
 	return true
 
 func compute_ring_positions() -> Dictionary:
+	if available.size()==4 and ["FAST","SLIDER","CURVE","CHANGE"].all(func(id: String): return available.has(id)):
+		normal_ring_size = NORMAL_RING_SIZE
+		normal_ring_center = Vector2(264,248)
+		ring_source_fallback = false
+		ring_arrows.clear()
+		var web_positions := {
+			"FAST":Vector2(272,81),
+			"SLIDER":Vector2(96,248),
+			"CURVE":Vector2(429,333),
+			"CHANGE":Vector2(227,425)
+		}
+		var exact: Dictionary = {}
+		for id in available:
+			var theta := float(compact_angles.get(id,-PI*0.5 if id=="FAST" else PI*0.5))
+			ring_arrows[id] = normal_ring_center+Vector2.from_angle(theta)*82.0
+			exact[id] = web_positions[id]
+		return exact
 	var layout := source_ring_layout(204.0)
 	if float(layout["worst"])<2.0 or not source_layout_safe(layout):
 		layout = source_ring_layout(232.0)

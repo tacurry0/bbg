@@ -7,8 +7,9 @@ here=Path(__file__).parent
 scope,out=sys.argv[1:]
 spec=json.loads((here/"cases.json").read_text(encoding="utf-8"))
 extra=json.loads((here/"extended_cases.json").read_text(encoding="utf-8"))
-if len(spec["cases"])!=9 or len(extra)!=18:
-    raise RuntimeError("Unexpected core/extended case count")
+# Core keeps the 9 baseline cases and adds 10 measured mascot captures.
+if len(spec["cases"])!=19 or len(extra)!=18:
+    raise RuntimeError("Unexpected 19-case core / 18-case extended manifest")
 if scope=="extended":
     spec["cases"]=extra
 elif scope=="motion":

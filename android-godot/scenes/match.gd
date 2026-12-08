@@ -15,6 +15,7 @@ var pitcher_meta: Label
 var normal_match_hud := false
 var hud_detail_button: Button
 var hud_role: Label
+var settings_button: Button
 var pitch_hint: Label
 var pitch_detail_label: Label
 var normal_shift_buttons: Array[Button] = []
@@ -443,6 +444,12 @@ func configure_normal_hud() -> void:
 	hud_role.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bar.add_child(hud_role)
 	bar.move_child(hud_role,1)
+	hud_role.hide()
+	home_button.text = "中断"
+	replay_button.hide()
+	pause_button.hide()
+	pad_toggle.text = "照準"
+	bench_button.text = "交代"
 	hud_detail_button = small_button("詳細",68,21)
 	hud_detail_button.name = "NormalMatchDetails"
 	hud_detail_button.custom_minimum_size.x = 90
@@ -451,8 +458,13 @@ func configure_normal_hud() -> void:
 	for child in navigation.get_children():
 		var button := child as Button
 		if button!=null:
-			button.custom_minimum_size = Vector2(82 if button==hud_detail_button else 62,64)
-			button.add_theme_font_size_override("font_size",19)
+			button.custom_minimum_size = Vector2(64,60)
+			button.add_theme_font_size_override("font_size",18)
+	hud_detail_button.hide()
+	settings_button = small_button("設定",64,20)
+	settings_button.name = "NormalMatchSettings"
+	navigation.add_child(settings_button)
+	settings_button.pressed.connect(open_normal_settings)
 	top_panel.offset_bottom = 92
 	hud_detail_button.toggled.connect(func(_expanded: bool):
 		cancel_inputs()
@@ -552,7 +564,7 @@ func configure_normal_hud() -> void:
 # A compact alternative is used only when camera projection demands it.
 func normal_palette_area(dimensions: Vector2,upper: bool) -> Rect2:
 	if upper:
-		return Rect2(Vector2(28,356),dimensions)
+		return Rect2(Vector2(28,359),dimensions)
 	var x := hud_root.size.x-dimensions.x-16.0 if left_handed else 16.0
 	var floor_y := hud_root.size.y-468.0 if pad_open else hud_root.size.y-240.0
 	return Rect2(Vector2(x,floor_y-dimensions.y),dimensions)
@@ -574,6 +586,8 @@ func apply_normal_hud() -> void:
 		hud_detail_button.set_pressed_no_signal(false)
 	var details := quiet and hud_detail_button.button_pressed
 	hud_role.text = "攻撃" if batting() else "守備"
+	if is_instance_valid(settings_button):
+		settings_button.disabled = state.finished or normal_review_open()
 	hud_detail_button.text = "詳細 ON" if details else "詳細"
 	hud_detail_button.disabled = not quiet
 	pitcher_card.visible = summary
@@ -1264,6 +1278,14 @@ func restart_normal_match() -> void:
 		get_tree().set_meta("imported_match_slot",imported_slot)
 		get_tree().set_meta("imported_match_setup_venue",imported_setup_venue)
 	get_tree().change_scene_to_packed(packed)
+
+func open_normal_settings() -> void:
+	if not normal_match_hud or state.finished or normal_review_open():
+		return
+	if not paused_play:
+		toggle_pause()
+	if clubhouse.visible and clubhouse.mode=="TIMEOUT":
+		on_timeout_action("settings")
 
 func request_normal_exit() -> void:
 	if normal_review_open():

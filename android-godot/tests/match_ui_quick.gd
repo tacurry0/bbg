@@ -81,6 +81,22 @@ func check_normal_hud() -> void:
 		game.refresh()
 		await settle()
 		check(game.normal_match_hud and not game.count_strip.compact and game.count_strip.web_normal and not game.pitcher_card.compact and game.pitcher_card.web_normal and game.batter_card.web_normal,"Web v323 score cube and broadcast player cards")
+		var top_actions: Array[String] = []
+		for child in game.navigation.get_children():
+			if child is Button and child.visible:
+				top_actions.append(str(child.text))
+		check(top_actions.size()==4 and top_actions.has("中断") and top_actions.has("照準") and top_actions.has("交代") and top_actions.has("設定"),"normal topbar is reduced to four deliberate actions")
+		check(not game.replay_button.visible and not game.pause_button.visible and not game.hud_detail_button.visible and not game.hud_role.visible,"secondary controls no longer crowd the Web-style topbar")
+		var before_settings := game.state.snapshot()
+		game.settings_button.pressed.emit()
+		await settle()
+		check(game.paused_play and game.clubhouse.mode=="SETTINGS" and game.state.snapshot()==before_settings,"topbar settings opens TIME OUT settings without consuming a pitch")
+		game.clubhouse.close_button.pressed.emit()
+		await settle()
+		check(game.paused_play and game.clubhouse.mode=="TIMEOUT","settings returns to TIME OUT")
+		game.clubhouse.close_button.pressed.emit()
+		await settle()
+		check(not game.paused_play and game.state.snapshot()==before_settings,"TIME OUT resume preserves the same pitch state")
 		for dimensions in [Vector2i(640,1136),Vector2i(780,1690),Vector2i(824,1800)]:
 			root.size = dimensions
 			game.state.half = 0
@@ -137,7 +153,7 @@ func check_normal_hud() -> void:
 			var deck: Rect2 = game.pitch_grid.get_global_rect()
 			check(not deck.intersects(score_rect) and not deck.intersects(pitcher_rect) and not deck.intersects(batter_rect) and not deck.intersects(result_rect),"pitch deck clear of broadcast corners")
 			if not game.normal_palette_hits_zone(game.normal_palette_area(game.pitch_grid.compact_dimensions(),true)):
-				check(game.pitch_grid.position.is_equal_approx(Vector2(28,356)),"unobstructed pitch deck follows Web upper-left")
+				check(game.pitch_grid.position.is_equal_approx(Vector2(28,359)),"unobstructed pitch deck follows Web upper-left")
 			var aim_point: Vector2 = game.camera.unproject_position(PlateView.point(Vector2(0.0,0.94)))
 			check(game.field_contains(aim_point),"center plate not blocked by HUD "+str(dimensions)+" left="+str(left))
 			check(game.pitch_hint.visible and game.pitch_hint.text.contains("狙って投げる"),"manual pitch hint respects saved release setting")
@@ -196,6 +212,8 @@ func check_normal_hud() -> void:
 			check(visible_count==game.current_repertoire.size(),"all available pitches preserved")
 			game.pitch_grid.set_normal_directional(true)
 			check(game.pitch_grid.ring_active() and game.pitch_grid.ring_positions.size()==visible_count and game.pitch_grid.ring_arrows.size()==visible_count,"every repertoire pitch has its own arrow and pill")
+			if visible_count==4 and ["FAST","SLIDER","CURVE","CHANGE"].all(func(id: String): return game.current_repertoire.has(id)):
+				check(game.pitch_grid.ring_positions["FAST"]==Vector2(272,81) and game.pitch_grid.ring_positions["SLIDER"]==Vector2(96,248) and game.pitch_grid.ring_positions["CURVE"]==Vector2(429,333) and game.pitch_grid.ring_positions["CHANGE"]==Vector2(227,425),"four-pitch deck matches Web v323 source positions")
 			var source_dimensions: Vector2 = game.pitch_grid.compact_dimensions()
 			check(source_dimensions.x==528.0 and source_dimensions.y in [408.0,464.0],"source deck uses 528px width and 408/464px height")
 			var seen_rects: Array[Rect2] = []
