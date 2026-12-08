@@ -44,6 +44,13 @@ func run() -> void:
 	check(menu.directory_stat_value("era",2.5)=="2.50","ERA format")
 	if menu.existing==null:
 		check(menu.length.get_selected_id()==3,"fresh normal match defaults to three innings")
+	if not menu.setup_catalog.is_empty():
+		check(menu.away_club.get_selected_id()>=6 and menu.home_club.get_selected_id()>=6,"new match defaults to real CPBL teams")
+		check(menu.team_buttons[0].find_child("ClubLogo",true,false)!=null and menu.team_buttons[1].find_child("ClubLogo",true,false)!=null,"default teams use actual logos")
+	# Explicit legacy fixture verifies old save and roster paths without exposing aliases in the picker.
+	menu.away_club.select(menu.away_club.get_item_index(1))
+	menu.home_club.select(menu.home_club.get_item_index(0))
+	menu.refresh_team_cards()
 	check(menu.directory_stat_value("avg",null)=="不明","missing stat remains unknown")
 	for physical_size in [Vector2i(640,1136),Vector2i(780,1690),Vector2i(824,1800)]:
 		root.size = physical_size
@@ -133,16 +140,20 @@ func run() -> void:
 		check(league_filter!=null and team_grid!=null,"league controls")
 		if league_filter!=null and team_grid!=null:
 			var before: int = menu.away_club.selected
-			check(team_grid.get_child_count()==6,"legacy team cards")
-			check(league_filter.get_item_text(0)=="オリジナル球団・6球団","legacy classification does not imply total")
-			if league_filter.item_count in [5,7]:
-				for league_index in range(1,5):
+			check(not league_filter.visible and league_filter.get_item_text(0)=="CPBL","Web tabs replace legacy dropdown")
+			check(team_page.header_title.text=="球団選択" and not team_page.footer.get_parent().visible,"shared picker header and immediate selection")
+			check(team_page.find_child("TeamSideFilterTab1",true,false)!=null and team_page.find_child("TeamCurrent",true,false)!=null,"side tabs and current identity")
+			if not menu.setup_catalog.is_empty():
+				var derived := not menu.setup_staging.is_empty()
+				for league_index in range(5):
 					league_filter.select(league_index)
 					league_filter.item_selected.emit(league_index)
-					check(team_grid.get_child_count()==[6,14,10,4][league_index-1],"imported league count")
+					check(team_grid.get_child_count()==([7,15,11,5,4] if derived else [6,14,10,0,4])[league_index],"imported league count including the matching dream team")
 					for card in team_grid.get_children():
 						check(not (card as Button).disabled,"imported preview selectable")
-						check(card.find_child("ClubLogo",true,false)!=null,"imported source logo")
+						check(int(card.get_meta("club_id",-1))>=6,"legacy aliases are never selectable")
+						if int(card.get_meta("club_id",-1))<44:
+							check(card.find_child("ClubLogo",true,false)!=null,"imported source logo")
 						check(card.has_meta("home_park_index"),"imported park mapping")
 					check(menu.away_club.selected==before,"league browse leaves legacy draft")
 				var preview_card := team_grid.get_child(0) as Button
@@ -286,11 +297,11 @@ func run() -> void:
 				menu.open_team_picker(0)
 				await settle()
 				var original_grid := menu.pages.back().find_child("TeamLeagueGrid",true,false) as GridContainer
-				check(original_grid.get_child_count()==6,"legacy grid restored")
+				check(original_grid.get_child_count()==(7 if derived else 6),"CPBL grid replaces legacy choices")
 				for card in original_grid.get_children():
-					check(not (card as Button).disabled,"legacy team selectable")
+					check(not (card as Button).disabled and int(card.get_meta("club_id",-1))>=6,"only real/derived teams selectable")
 			else:
-				check(league_filter.item_count==1,"missing catalog safe fallback")
+				check(team_grid.get_child_count()==0,"missing catalog never offers legacy aliases")
 		menu.select_team(0,menu.home_club.selected)
 		await settle()
 		check(menu.pages.size()==1 and menu.setup_page.visible,"team selection returns to setup")

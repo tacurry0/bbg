@@ -67,8 +67,8 @@ func run() -> void:
 	menu.open_team_picker(0)
 	var picker = menu.pages.back()
 	var filter := picker.find_child("TeamLeagueFilter",true,false) as OptionButton
-	filter.select(2)
-	filter.item_selected.emit(2)
+	filter.select(1)
+	filter.item_selected.emit(1)
 	var grid := picker.find_child("TeamLeagueGrid",true,false) as GridContainer
 	var first := grid.get_child(0) as Button
 	first.pressed.emit()

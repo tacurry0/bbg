@@ -6,6 +6,7 @@ var footer: HBoxContainer
 var back_button: Button
 var scroll: ScrollContainer
 var header_row: HBoxContainer
+var shell: VBoxContainer
 var header_title: Label
 var header_close: Button
 
@@ -22,7 +23,7 @@ func build(title: String,back: Callable) -> void:
 	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Shared.safe_margins(safe)
 	resized.connect(func(): Shared.safe_margins(safe))
-	var shell := VBoxContainer.new()
+	shell = VBoxContainer.new()
 	shell.add_theme_constant_override("separation",8)
 	safe.add_child(shell)
 	var header := PanelContainer.new()
@@ -69,30 +70,39 @@ func use_match_preflight(title: String,done: bool=false) -> void:
 	header_title.text = title
 	header_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header_close.text = "×" if title=="対戦" else "‹"
-	header_close.custom_minimum_size = Vector2(88,88)
+	header_close.custom_minimum_size = Vector2(76,76)
 	for style in ["normal","hover","pressed"]:
 		header_close.add_theme_stylebox_override(style,Base.style(Color("#ffffff16"),Color("#ffffff33"),14,8))
 	for color in ["font_color","font_hover_color","font_pressed_color"]:
 		header_close.add_theme_color_override(color,Color.WHITE)
 	header_close.add_theme_font_size_override("font_size",32)
-	header_title.add_theme_font_size_override("font_size",36)
-	header_title.add_theme_font_override("font",Shared.Broadcast.font())
-	(header_row.get_parent() as PanelContainer).custom_minimum_size.y = 120
+	header_title.add_theme_font_size_override("font_size",32)
+	header_title.add_theme_font_override("font",Shared.preflight_font(true))
+	var header := header_row.get_parent() as PanelContainer
+	header.custom_minimum_size.y = 98
+	var header_style := Base.style(Color("#103e65"),Color("#4cbae5"),0,8)
+	header_style.set_border_width_all(0)
+	header_style.border_width_bottom = 3
+	header.add_theme_stylebox_override("panel",header_style)
+	shell.add_theme_constant_override("separation",0)
 	header_row.move_child(header_close,0)
-	var mark := Shared.line("⚾",28)
-	mark.custom_minimum_size.x = 76
+	var mark := TextureRect.new()
+	mark.texture = Shared.preflight_icon("ball",Color("#d6e9f8"))
+	mark.custom_minimum_size = Vector2(76,32)
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mark.add_theme_color_override("font_color",Color.WHITE)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header_row.add_child(mark)
 	back_button.visible = done
+	back_button.custom_minimum_size.y = 76
 	if done:
 		back_button.text = "決定"
 		Shared.primary(back_button)
 
 func add_footer(title: String,action: Callable,emphasis: bool = false) -> Button:
 	var b := Shared.button(title,action,26,true)
-	b.custom_minimum_size.y = 88
+	b.custom_minimum_size.y = 76
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if emphasis:
 		b.size_flags_stretch_ratio = 1.7

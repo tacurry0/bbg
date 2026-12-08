@@ -539,8 +539,8 @@ func setup_field(parent: Container,title: String,choice: OptionButton) -> void:
 # The visible controls follow app.js setupMatch() (v323), not the previous
 # Android settings stack. Hidden OptionButtons are just stable model/ID
 # adapters for existing saves and engine tests, never a second visible UI.
-func setup_segmented(parent: Container,title: String,choice: OptionButton,columns: int,ratio: float=1.0) -> void:
-	var column := VBoxContainer.new()
+func setup_segmented(parent: Container,title: String,choice: OptionButton,columns: int,ratio: float=1.0,inline_label: bool=false) -> void:
+	var column: BoxContainer = HBoxContainer.new() if inline_label else VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.size_flags_stretch_ratio = ratio
 	column.add_theme_constant_override("separation",4)
@@ -548,8 +548,12 @@ func setup_segmented(parent: Container,title: String,choice: OptionButton,column
 	var caption := MenuUI.line(title,20)
 	caption.add_theme_color_override("font_color",Color("#5a7186"))
 	if choice.name=="SetupCPU":
-		caption.add_theme_font_override("font",Broadcast.font())
+		caption.add_theme_font_override("font",MenuUI.preflight_font(true))
 		caption.add_theme_font_size_override("font_size",24)
+	if inline_label:
+		caption.custom_minimum_size.x = 94
+		caption.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	column.add_child(caption)
 	column.add_child(choice)
 	choice.hide()
@@ -561,17 +565,18 @@ func setup_segmented(parent: Container,title: String,choice: OptionButton,column
 	var choice_surface := PanelContainer.new()
 	choice_surface.add_theme_stylebox_override("panel",VisualTheme.style(Color("#dfeaf3"),Color("#c9dbe8"),16,6))
 	column.add_child(choice_surface)
+	choice_surface.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	choice_surface.add_child(grid)
 	var buttons: Array[Button] = []
 	for i in range(choice.item_count):
 		var caption_text := choice.get_item_text(i)
 		var button := MenuUI.button(caption_text,choose_setup_segment.bind(choice,i),18,true)
 		button.tooltip_text = choice.get_item_text(i)
-		button.custom_minimum_size = Vector2(0,66)
+		button.custom_minimum_size = Vector2(0,54 if inline_label else 62)
 		if choice.name in ["SetupInnings","SetupBattingSide","SetupCPU"]:
-			button.custom_minimum_size.y = 82 if choice.name!="SetupCPU" else 96
-			button.add_theme_font_size_override("font_size",24 if choice.name!="SetupCPU" else 20)
-			button.add_theme_font_override("font",Broadcast.font())
+			button.custom_minimum_size.y = 72 if choice.name!="SetupCPU" else 68
+			button.add_theme_font_size_override("font_size",23 if choice.name!="SetupCPU" else 19)
+			button.add_theme_font_override("font",MenuUI.preflight_font(true))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_stylebox_override("normal",VisualTheme.style(Color("#dfeaf3"),Color("#c9dbe8"),9,2))
 		grid.add_child(button)
@@ -612,12 +617,12 @@ func build_setup() -> void:
 	setup_page.name = "MatchPreflight"
 	setup_page.use_match_preflight("対戦")
 	var body: VBoxContainer = setup_page.body
-	body.add_theme_constant_override("separation",24)
+	body.add_theme_constant_override("separation",14)
 	var margins := body.get_parent() as MarginContainer
 	for side in ["left","right","top","bottom"]:
-		margins.add_theme_constant_override("margin_"+side,28 if side=="left" or side=="right" else 24)
-	away_club = club_selector("YOU",1)
-	home_club = club_selector("CPU",0)
+		margins.add_theme_constant_override("margin_"+side,26 if side=="left" or side=="right" else 18)
+	away_club = club_selector("YOU",default_setup_club(0))
+	home_club = club_selector("CPU",default_setup_club(1))
 	body.add_child(away_club)
 	body.add_child(home_club)
 	away_club.hide()
@@ -627,16 +632,16 @@ func build_setup() -> void:
 	setup_match_summary.hide()
 	var matchup := Control.new()
 	matchup.name = "SetupMatchup"
-	matchup.custom_minimum_size.y = 314
+	matchup.custom_minimum_size.y = 286
 	body.add_child(matchup)
 	var team_row := HBoxContainer.new()
-	team_row.add_theme_constant_override("separation",2)
+	team_row.add_theme_constant_override("separation",0)
 	matchup.add_child(team_row)
 	team_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in range(2):
 		var b := MenuUI.button("",open_team_picker.bind(side),23,true)
 		b.name = "SetupTeam"+str(side)
-		b.custom_minimum_size.y = 314
+		b.custom_minimum_size.y = 286
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_contents = true
 		team_buttons.append(b)
@@ -694,9 +699,10 @@ func build_setup() -> void:
 	# the existing native detail page; do not expose unimplemented options.
 	setup_details_button = MenuUI.button("▶ 投打の難しさ・試合詳細",set_setup_details.bind(true),23,true)
 	setup_details_button.name = "SetupDetailsButton"
-	setup_details_button.custom_minimum_size.y = 78
-	setup_details_button.add_theme_font_override("font",Broadcast.font())
-	style_setup_link(setup_details_button)
+	setup_details_button.custom_minimum_size.y = 54
+	setup_details_button.add_theme_font_override("font",MenuUI.preflight_font(true))
+	setup_details_button.add_theme_stylebox_override("normal",VisualTheme.style(Color("#edf8fd"),Color("#edf8fd"),6,2))
+	setup_details_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	cpu.add_child(setup_details_button)
 
 	var venue := PanelContainer.new()
@@ -709,13 +715,15 @@ func build_setup() -> void:
 	venue_body.add_child(venue_row)
 	setup_park_image = MenuUI.park_preview(Catalog.metadata(int(GraphicsSettings.read()["park"])))
 	setup_park_image.name = "SetupParkPreview"
-	setup_park_image.custom_minimum_size = Vector2(178,142)
+	setup_park_image.custom_minimum_size = Vector2(168,110)
 	setup_park_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	venue_row.add_child(setup_park_image)
 	park_summary = MenuUI.button("",open_park_picker,23,true)
 	park_summary.name = "SetupPark"
-	park_summary.custom_minimum_size.y = 142
+	park_summary.custom_minimum_size.y = 110
 	style_setup_link(park_summary)
+	for state in ["normal","hover","pressed"]:
+		park_summary.add_theme_stylebox_override(state,VisualTheme.style(Color.WHITE,Color.WHITE,8,4))
 	park_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	venue_row.add_child(park_summary)
 	for key in ["lighting","weather"]:
@@ -725,7 +733,7 @@ func build_setup() -> void:
 		for value in labels:
 			choice.add_item(str(value))
 		choice.select(int(GraphicsSettings.read()[key]))
-		setup_segmented(venue_body,"時間帯" if key=="lighting" else "天候",choice,labels.size())
+		setup_segmented(venue_body,"時間帯" if key=="lighting" else "天候",choice,labels.size(),1.0,true)
 		choice.item_selected.connect(set_setup_graphics.bind(key,choice))
 
 	var roster := VBoxContainer.new()
@@ -734,7 +742,8 @@ func build_setup() -> void:
 	body.add_child(roster)
 	setup_pitcher_button = MenuUI.button("先発投手  ›",open_setup_pitchers,23,true)
 	setup_pitcher_button.name = "SetupPitcherShortcut"
-	setup_pitcher_button.custom_minimum_size.y = 94
+	setup_pitcher_button.custom_minimum_size.y = 70
+	setup_pitcher_button.icon = MenuUI.preflight_icon("ball")
 	style_setup_link(setup_pitcher_button)
 	roster.add_child(setup_pitcher_button)
 	var order_card := PanelContainer.new()
@@ -743,9 +752,13 @@ func build_setup() -> void:
 	order_card.add_child(order_body)
 	setup_lineup_button = MenuUI.button("オーダー編成  ›",open_roster,23,true)
 	setup_lineup_button.name = "SetupLineup"
-	setup_lineup_button.custom_minimum_size.y = 76
+	setup_lineup_button.custom_minimum_size.y = 56
+	setup_lineup_button.icon = MenuUI.preflight_icon("lineup")
 	style_setup_link(setup_lineup_button)
+	for state in ["normal","hover","pressed"]:
+		setup_lineup_button.add_theme_stylebox_override(state,VisualTheme.style(Color.WHITE,Color.WHITE,8,4))
 	order_body.add_child(setup_lineup_button)
+	order_body.add_child(HSeparator.new())
 	setup_order_preview = GridContainer.new()
 	setup_order_preview.name = "SetupOrderPreview"
 	setup_order_preview.columns = 3
@@ -757,13 +770,19 @@ func build_setup() -> void:
 		cell.name = "Order"+str(i+1)
 		cell.autowrap_mode = TextServer.AUTOWRAP_OFF
 		cell.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		cell.custom_minimum_size.y = 34
+		cell.custom_minimum_size.y = 29
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.add_theme_color_override("font_color",Color("#234861"))
 		setup_order_preview.add_child(cell)
 		setup_order_cells.append(cell)
 
-	setup_save_caption = MenuUI.line("",19)
+	var auxiliary := MenuUI.button("詳細設定  ›",set_setup_details.bind(true),21,true)
+	auxiliary.name = "SetupAdvancedShortcut"
+	auxiliary.icon = MenuUI.preflight_icon("gear")
+	auxiliary.custom_minimum_size.y = 58
+	style_setup_link(auxiliary)
+	body.add_child(auxiliary)
+	setup_save_caption = MenuUI.line("",18)
 	setup_save_caption.name = "SetupSaveCaption"
 	body.add_child(setup_save_caption)
 	setup_status = MenuUI.line("",20)
@@ -775,9 +794,9 @@ func build_setup() -> void:
 	setup_resume_button = setup_page.add_footer("再開",resume_setup_match)
 	setup_resume_button.name = "SetupResume"
 	setup_start_button = setup_page.add_footer("▶ 試合開始",new_match,true)
-	setup_start_button.custom_minimum_size.y = 108
-	setup_start_button.add_theme_font_override("font",Broadcast.font())
-	setup_start_button.add_theme_font_size_override("font_size",30)
+	setup_start_button.custom_minimum_size.y = 78
+	setup_start_button.add_theme_font_override("font",MenuUI.preflight_font(true))
+	setup_start_button.add_theme_font_size_override("font_size",28)
 
 	setup_detail_page = make_page("詳細設定")
 	setup_detail_page.name = "MatchPreflightDetails"
@@ -978,6 +997,7 @@ func refresh_setup_save_caption() -> void:
 			setup_resume_button.tooltip_text = "%s 対 %s / %s / %s" % [Clubs.display_row(saved.clubs[saved_side])[1],Clubs.display_row(saved.clubs[1-saved_side])[1],saved_score,"終了" if saved.finished else ("攻撃" if saved.half==saved_side else "守備")]
 	if is_instance_valid(setup_start_button):
 		setup_start_button.text = "▶ 新しい試合" if saved!=null and not saved.finished else "▶ 試合開始"
+		setup_start_button.disabled = setup_catalog.is_empty()
 
 func resume_setup_match() -> void:
 	var group := setup_group()
@@ -995,7 +1015,7 @@ func open_setup_directory() -> void:
 		open_imported_players(club)
 
 func refresh_setup_overview() -> void:
-	if not is_instance_valid(setup_match_summary) or not is_instance_valid(gameplay_difficulty):
+	if not is_instance_valid(setup_match_summary) or not is_instance_valid(gameplay_difficulty) or not activate_setup_catalog():
 		return
 	setup_match_summary.text = "%d回 / %s / CPU：%s / 操作：%s" % [length.get_selected_id(),"先攻" if batting_side_option.get_selected_id()==0 else "後攻",difficulty.get_item_text(difficulty.selected),gameplay_difficulty.get_item_text(gameplay_difficulty.selected)]
 	setup_match_summary.tooltip_text = "チームをタップして変更。CPUの強さと投打の難しさは別々に設定できます。"
@@ -1010,7 +1030,7 @@ func refresh_setup_overview() -> void:
 			starter_speeds.append("%d km/h" % roundi(float(profile.get("velocity",0.0))) if not profile.is_empty() else "—")
 		setup_lineup_button.text = "オーダー編成  /  %d人  ›" % draft_batting[0].size()
 		setup_lineup_button.tooltip_text = "相手先発：%s（%s）" % [starters[1],starter_speeds[1]]
-		setup_pitcher_button.text = "先発投手  ›\n"+starters[0]+"  "+starter_speeds[0]
+		setup_pitcher_button.text = "先発投手   "+starters[0]+"  "+starter_speeds[0]+"  ›"
 		setup_pitcher_button.tooltip_text = "自チーム先発 "+starters[0]+" / "+starter_speeds[0]
 		for i in range(setup_order_cells.size()):
 			var cell := setup_order_cells[i]
@@ -1077,55 +1097,125 @@ func setup_club_logo(id: int) -> Texture2D:
 	var path := str(raw.get("meta",{}).get("native_logo",""))
 	return load(path) as Texture2D if not path.is_empty() and ResourceLoader.exists(path,"Texture2D") else null
 
+func picker_group_for(side: int) -> int:
+	var id := away_club.get_selected_id() if side==0 else home_club.get_selected_id()
+	var club := Clubs.imported_club(id)
+	var key := str(club.get("league","cpbl"))
+	if key=="dream":
+		key = str(club.get("id","dream-cpbl")).trim_prefix("dream-")
+	return maxi(0,["cpbl","npb","kbo","custom","apbc"].find(key))
+
+func picker_tabs(parent: VBoxContainer,choice: OptionButton) -> void:
+	parent.add_child(choice)
+	choice.hide() # stable model and automated navigation; never a visible dropdown
+	var surface := PanelContainer.new()
+	surface.add_theme_stylebox_override("panel",VisualTheme.style(Color("#dfeaf3"),Color("#c9dbe8"),16,5))
+	parent.add_child(surface)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",4)
+	surface.add_child(row)
+	var tabs: Array[Button] = []
+	for i in range(choice.item_count):
+		var button := MenuUI.button(choice.get_item_text(i),func(): choice.select(i); choice.item_selected.emit(i),23,true)
+		button.name = str(choice.name)+"Tab"+str(i)
+		button.custom_minimum_size.y = 64
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_override("font",MenuUI.preflight_font(true))
+		row.add_child(button)
+		tabs.append(button)
+	choice.item_selected.connect(func(index: int): style_picker_tabs(tabs,index))
+	style_picker_tabs(tabs,choice.selected)
+
+func style_picker_tabs(tabs: Array[Button],selected: int) -> void:
+	for i in range(tabs.size()):
+		var button := tabs[i]
+		var active := i==selected
+		var fill := Color("#176fae") if active else Color("#dfeaf3")
+		for state in ["normal","hover","pressed"]:
+			button.add_theme_stylebox_override(state,VisualTheme.style(fill,fill,12,3))
+		for key in ["font_color","font_hover_color","font_pressed_color"]:
+			button.add_theme_color_override(key,Color.WHITE if active else Color("#385b76"))
+		button.set_meta("selected",active)
+
 func open_team_picker(side: int) -> void:
+	if not activate_setup_catalog():
+		return
 	var page := make_page("球団選択")
-	page.use_match_preflight("自チーム" if side==0 else "相手チーム",true)
-	var imported := ImportedCatalog.load_catalog()
+	page.use_match_preflight("球団選択")
+	page.footer.get_parent().hide()
+	var imported := setup_catalog
+	var sides := OptionButton.new()
+	sides.name = "TeamSideFilter"
+	sides.add_item("自チーム",0)
+	sides.add_item("相手チーム",1)
+	sides.select(side)
+	picker_tabs(page.body,sides)
+	var current := PanelContainer.new()
+	current.name = "TeamCurrent"
+	page.body.add_child(current)
+	var current_row := HBoxContainer.new()
+	current_row.add_theme_constant_override("separation",14)
+	current.add_child(current_row)
+	var current_logo := TextureRect.new()
+	current_logo.custom_minimum_size = Vector2(64,64)
+	current_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	current_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	current_row.add_child(current_logo)
+	var current_name := MenuUI.line("",25)
+	current_name.add_theme_font_override("font",MenuUI.preflight_font(true))
+	current_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	current_row.add_child(current_name)
 	var filter := OptionButton.new()
 	filter.name = "TeamLeagueFilter"
-	filter.custom_minimum_size.y = 72
-	filter.add_item("オリジナル球団・6球団")
-	if not imported.is_empty():
-		for label in ["CPBL","NPB（ファーム含む）","KBO","APBC"]:
-			filter.add_item(label)
-		if not ImportedCatalog.load_derived(imported).is_empty():
-			filter.add_item("特殊キャラクター")
-			filter.add_item("ドリームチーム")
-	page.body.add_child(filter)
-	var status := MenuUI.line("",20)
-	status.name = "TeamLeagueStatus"
-	page.body.add_child(status)
+	# The first four are the Web v323 tabs. APBC remains accessible
+	# as an additional tab; its registered IDs must not be lost.
+	for caption in ["CPBL","NPB","KBO","カスタム","APBC"]:
+		filter.add_item(caption)
+	filter.select(picker_group_for(side))
+	picker_tabs(page.body,filter)
 	var grid := GridContainer.new()
 	grid.name = "TeamLeagueGrid"
 	grid.columns = 3
-	grid.add_theme_constant_override("h_separation",10)
-	grid.add_theme_constant_override("v_separation",10)
+	grid.add_theme_constant_override("h_separation",12)
+	grid.add_theme_constant_override("v_separation",12)
 	page.body.add_child(grid)
-	filter.item_selected.connect(func(index: int): render_team_league(grid,status,imported,side,index))
-	render_team_league(grid,status,imported,side,0)
+	var source_note := MenuUI.line("",18)
+	source_note.name = "TeamLeagueStatus"
+	source_note.hide()
+	var source_button := MenuUI.button("▸ 査定の根拠・出典",func(): source_note.visible = not source_note.visible,21,true)
+	source_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	page.body.add_child(source_button)
+	page.body.add_child(source_note)
+	var refresh := func():
+		var active_side := sides.selected
+		var id := away_club.get_selected_id() if active_side==0 else home_club.get_selected_id()
+		current_name.text = str(Clubs.display_row(id)[0])
+		current_logo.texture = setup_club_logo(id)
+		render_team_league(grid,source_note,imported,active_side,filter.selected)
+	filter.item_selected.connect(func(_index: int): refresh.call())
+	sides.item_selected.connect(func(index: int):
+		filter.select(picker_group_for(index))
+		filter.item_selected.emit(filter.selected)
+	)
+	refresh.call()
 	push_page(page)
 
 func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,side: int,index: int) -> void:
 	for child in grid.get_children():
 		grid.remove_child(child)
 		child.queue_free()
-	if index==0:
-		status.text = "オリジナル6球団 / 従来セーブ対応"
-		var selected: int = away_club.get_selected_id() if side==0 else home_club.get_selected_id()
-		for i in range(Clubs.CLUBS.size()):
-			var club: Array = Clubs.CLUBS[i]
-			var button := MenuUI.button("",select_team.bind(side,i),23,true)
-			button.custom_minimum_size.y = 190
-			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			MenuUI.team_card(button,club,"選択中" if i==selected else "選択",i==selected,false)
-			grid.add_child(button)
+	if index<0 or index>=5:
 		return
-	if index<1 or index>6:
+	var league: String = ["cpbl","npb","kbo","custom","apbc"][index]
+	var clubs := ImportedCatalog.clubs_for(setup_staging if league=="custom" else imported,league)
+	var dream := ImportedCatalog.club_by_id(setup_staging,"dream-"+league)
+	if not dream.is_empty():
+		clubs.append(dream)
+	status.text = "選手名鑑で公式成績・個別の査定情報を確認できます。球速・球種などはゲーム用推定を含みます。"
+	if imported.is_empty():
+		status.text = "球団データが読み込めません。"
+		status.show()
 		return
-	var league: String = ["cpbl","npb","kbo","apbc","custom","dream"][index-1]
-	var source := ImportedCatalog.load_derived(imported) if index>=5 else imported
-	var clubs := ImportedCatalog.clubs_for(source,league)
-	status.text = "%d球団 / 通常対戦・%s用セーブ" % [clubs.size(),"追加球団" if index>=5 else "登録球団"]
 	for club in clubs:
 		var meta := ImportedCatalog.presentation(club)
 		var color := Color.from_string(str(meta["primary"]),Color("#2765a6"))
@@ -1133,22 +1223,24 @@ func render_team_league(grid: GridContainer,status: Label,imported: Dictionary,s
 		var label := str(meta["mark"])
 		if label.is_empty():
 			label = str(meta["short"]).left(3)
-		var row: Array = [meta["name"],meta["short"],label,color.to_html(),Color.WHITE.to_html(),accent.to_html(),"plain"]
-		var button := MenuUI.button("",open_imported_match_setup.bind(imported,int(club["slot"])+Clubs.CLUBS.size(),side),23,true)
-		button.custom_minimum_size.y = 190
+		var id := int(club["slot"])+Clubs.CLUBS.size()
+		var row: Array = [meta["short"],meta["short"],label,color.to_html(),Color.WHITE.to_html(),accent.to_html(),"plain"]
+		var button := MenuUI.button("",open_imported_match_setup.bind(imported,id,side),22,true)
+		button.custom_minimum_size.y = 174
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.clip_contents = true
 		var raw_meta: Dictionary = club.get("meta",{})
 		var logo_path := str(raw_meta.get("native_logo",""))
 		var logo: Texture2D = null
 		if not logo_path.is_empty() and ResourceLoader.exists(logo_path,"Texture2D"):
 			logo = load(logo_path) as Texture2D
 		var selected: int = away_club.get_selected_id() if side==0 else home_club.get_selected_id()
-		var chosen := int(club["slot"])+Clubs.CLUBS.size()==selected
-		MenuUI.team_card(button,row,"選択中" if chosen else "選択",chosen,false,logo)
+		MenuUI.team_card(button,row,"",id==selected,false,logo)
 		var park_index := Catalog.index_for_id(str(meta["park_id"]))
 		var park_name := Catalog.names()[park_index] if park_index>=0 else str(meta["park_id"])+"（未対応）"
 		button.tooltip_text = "%s / 本拠地: %s" % [str(meta["name"]),park_name]
 		button.set_meta("home_park_index",park_index)
+		button.set_meta("club_id",id)
 		grid.add_child(button)
 
 ## Separate confirmation/setup: never mutate legacy draft selectors or saved settings.
@@ -1789,6 +1881,9 @@ func open_records() -> void:
 	load_scene("res://scenes/club_records.tscn","球団・試合記録")
 
 func new_match() -> void:
+	if setup_group()==0 and setup_catalog.is_empty():
+		report_match_error("球団データを読み込めません。アプリのデータを確認してください。")
+		return
 	var saved := setup_saved_match()
 	if saved != null and not saved.finished:
 		if is_instance_valid(confirm_page):
@@ -2080,12 +2175,12 @@ func open_graphics_settings() -> void:
 	graphics_dialog = Control.new()
 	graphics_dialog.name = "GraphicsSettingsOverlay"
 	graphics_dialog.z_index = 100
-	graphics_dialog.theme = theme
+	graphics_dialog.theme = MenuUI.preflight_theme()
 	graphics_dialog.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(graphics_dialog)
 	graphics_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()
-	shade.color = Color("#061522e8")
+	shade.color = Color("#15334d70")
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	graphics_dialog.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -2096,7 +2191,7 @@ func open_graphics_settings() -> void:
 	MenuUI.safe_margins(margin,20)
 	graphics_dialog.resized.connect(func(): MenuUI.safe_margins(margin,20))
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel",VisualTheme.style(Color("#10283c"),Color("#6f9db7"),18,16))
+	panel.add_theme_stylebox_override("panel",VisualTheme.style(Color("#eef5fa"),Color("#c9dbe8"),18,16))
 	margin.add_child(panel)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation",12)
@@ -2132,6 +2227,7 @@ func open_graphics_settings() -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(note)
 	graphics_status = label("保存して適用、または戻る（変更を破棄）",19)
+	graphics_status.add_theme_color_override("font_color",Color("#42637d"))
 	graphics_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(graphics_status)
 	var footer := HBoxContainer.new()
@@ -2147,7 +2243,7 @@ func open_graphics_settings() -> void:
 	graphics_save_button.text = "保存して閉じる"
 	graphics_save_button.custom_minimum_size.y = 76
 	graphics_save_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	VisualTheme.primary(graphics_save_button)
+	MenuUI.primary(graphics_save_button)
 	footer.add_child(graphics_save_button)
 	graphics_save_button.pressed.connect(save_graphics_settings)
 
@@ -2234,6 +2330,14 @@ func _exit_tree() -> void:
 	if get_tree()!=null:
 		get_tree().quit_on_go_back = home_back_policy
 
+# Preserve the original six internal IDs for old saves and regression fixtures.
+# New exhibition starts on the actual CPBL catalog, never the aliases.
+func default_setup_club(side: int) -> int:
+	var real := ImportedCatalog.clubs_for(setup_catalog,"cpbl")
+	if real.size()>=2:
+		return int(real[side]["slot"])+Clubs.CLUBS.size()
+	return 1 if side==0 else 0
+
 func club_selector(prefix: String, selected: int) -> OptionButton:
 	var selector := OptionButton.new()
 	selector.fit_to_longest_item = false
@@ -2244,18 +2348,25 @@ func club_selector(prefix: String, selected: int) -> OptionButton:
 		selector.add_item(prefix+" / "+str(Clubs.CLUBS[id][1]),id)
 	for club in setup_catalog.get("clubs",[])+setup_staging.get("clubs",[]):
 		selector.add_item(prefix+" / "+str(club["meta"]["name"]),int(club["slot"])+Clubs.CLUBS.size())
-	selector.select(selected)
+	selector.select(selector.get_item_index(selected))
 	return selector
 
 func avoid_duplicate(changed: OptionButton, other: OptionButton) -> void:
 	if changed.get_selected_id()==other.get_selected_id():
 		var id := changed.get_selected_id()
-		other.select((changed.selected+1)%Clubs.CLUBS.size() if id<6 else (changed.selected+1)%changed.item_count)
+		if id<6:
+			other.select((changed.selected+1)%Clubs.CLUBS.size())
+		else:
+			for offset in range(1,changed.item_count):
+				var candidate := (changed.selected+offset)%changed.item_count
+				if changed.get_item_id(candidate)>=6:
+					other.select(candidate)
+					break
 
 func sync_roster_draft() -> void:
 	var selected: Array[int] = [away_club.get_selected_id(),home_club.get_selected_id()]
 	for side in range(2):
-		if draft_clubs[side] != selected[side]:
+		if draft_clubs[side] != selected[side] or draft_batting[side].is_empty() or draft_pitching[side].is_empty():
 			draft_clubs[side] = selected[side]
 			draft_batting[side] = LineupStore.get_order(selected[side],false)
 			draft_pitching[side] = LineupStore.get_order(selected[side],true)

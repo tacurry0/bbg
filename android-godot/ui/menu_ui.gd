@@ -4,6 +4,9 @@ const Base = preload("res://ui/visual_theme.gd")
 const Broadcast = preload("res://ui/broadcast_style.gd")
 static var background_texture: Texture2D
 static var light_theme: Theme
+static var menu_font: Font
+static var menu_bold: Font
+static var menu_icons: Dictionary = {}
 
 static func gradient() -> Texture2D:
 	if background_texture==null:
@@ -30,16 +33,58 @@ static func safe_margins(margin: MarginContainer,padding: int = 0) -> void:
 	for i in range(4):
 		margin.add_theme_constant_override("margin_"+["left","top","right","bottom"][i],ceili(insets[i])+padding)
 
+# Use the same bundled Japanese sans face in Linux captures and Android.
+# Source-only development can still run with the platform sans face.
+static func preflight_font(bold: bool=false) -> Font:
+	if menu_font==null:
+		var path := "res://assets/generated/menu_font/NotoSansCJK-Regular.ttc"
+		if ResourceLoader.exists(path,"FontFile"):
+			menu_font = load(path) as Font
+		if menu_font==null:
+			var fallback := SystemFont.new()
+			fallback.font_names = PackedStringArray(["Noto Sans CJK JP","Noto Sans JP","Noto Sans","Roboto","sans-serif"])
+			fallback.allow_system_fallback = true
+			menu_font = fallback
+	if bold and menu_bold==null:
+		var weight := FontVariation.new()
+		weight.base_font = menu_font
+		weight.variation_embolden = 0.55
+		menu_bold = weight
+	return menu_bold if bold else menu_font
+
+static func preflight_icon(kind: String,color: Color=Color("#286897")) -> Texture2D:
+	var key := kind+color.to_html()
+	if menu_icons.has(key):
+		return menu_icons[key]
+	var shapes := {
+		"ball": '<circle cx="16" cy="16" r="13"/><path d="M8 6Q17 16 8 26M24 6Q15 16 24 26"/>',
+		"lineup": '<path d="M16 3 29 16 16 29 3 16Z M16 10v12M10 16h12"/>',
+		"gear": '<circle cx="16" cy="16" r="5"/><path d="M16 2v5m0 18v5M2 16h5m18 0h5M6 6l4 4m12 12 4 4M6 26l4-4M22 10l4-4"/>'
+	}
+	var image := Image.new()
+	var xml := '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#%s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">%s</svg>' % [color.to_html(false),shapes.get(kind,"")]
+	if image.load_svg_from_string(xml)!=OK:
+		return null
+	var texture := ImageTexture.create_from_image(image)
+	menu_icons[key] = texture
+	return texture
+
 static func preflight_theme() -> Theme:
 	if light_theme!=null:
 		return light_theme
 	var t := Base.make()
+	t.default_font = preflight_font()
+	t.set_stylebox("panel","PopupMenu",Base.style(Color.WHITE,Color("#afcbdc"),12,8))
+	t.set_stylebox("hover","PopupMenu",Base.style(Color("#dfeaf3"),Color("#dfeaf3"),8,4))
+	t.set_color("font_color","PopupMenu",Color("#183e5e"))
+	t.set_color("font_hover_color","PopupMenu",Color("#075c9e"))
 	t.set_color("font_color","Label",Color("#163d5a"))
 	for kind in ["Button","OptionButton","CheckButton"]:
 		t.set_color("font_color",kind,Color("#183e5e"))
 		t.set_color("font_hover_color",kind,Color("#075c9e"))
 		t.set_color("font_pressed_color",kind,Color("#075c9e"))
 		t.set_color("font_disabled_color",kind,Color("#8294a0"))
+		t.set_color("font_focus_color",kind,Color("#183e5e"))
 		t.set_stylebox("normal",kind,Base.style(Color.WHITE,Color("#afcbdc"),13,12))
 		t.set_stylebox("hover",kind,Base.style(Color("#e8f5ff"),Color("#187ab6"),13,12))
 		t.set_stylebox("pressed",kind,Base.style(Color("#d4eafd"),Color("#187ab6"),13,12))
@@ -123,7 +168,7 @@ static func mode_card(title: String,subtitle: String,texture: Texture2D,callback
 	copy.offset_bottom = -14
 	var heading := line(title,33)
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	heading.add_theme_font_override("font",Broadcast.font())
+	heading.add_theme_font_override("font",preflight_font(true))
 	heading.add_theme_color_override("font_color",Color.WHITE)
 	copy.add_child(heading)
 	var detail := line(subtitle+("  ›" if enabled else ""),22)
@@ -231,24 +276,33 @@ static func team_card(b: Button,club: Array,subtitle: String,selected: bool,matc
 	b.tooltip_text = str(club[0])+" / "+subtitle
 	var tint := Color(club[3])
 	for state in ["normal","hover","pressed"]:
-		var background := tint.lerp(Color("#0a1f35"),0.78) if matchup else (Color("#e5f4ff") if selected or state!="normal" else Color.WHITE)
+		var background := tint.lerp(Color("#0a1f35"),0.88) if matchup else (Color("#e5f4ff") if selected or state!="normal" else Color.WHITE)
 		if matchup and state!="normal":
 			background = tint.darkened(.30)
-		var edge := Color("#168bd2") if selected else (tint.darkened(.35) if matchup else tint)
-		b.add_theme_stylebox_override(state,Base.style(background,edge,20 if matchup else 14,8))
-	if matchup:
+		var edge := Color("#168bd2") if selected else (Color("#173b57") if matchup else Color("#d3e1ec"))
+		var skin := Base.style(background,edge,20 if matchup else 16,6)
+		if matchup:
+			if subtitle.begins_with("自チーム"):
+				skin.corner_radius_top_right = 0
+				skin.corner_radius_bottom_right = 0
+			else:
+				skin.corner_radius_top_left = 0
+				skin.corner_radius_bottom_left = 0
+		b.add_theme_stylebox_override(state,skin)
+	if not club.is_empty():
 		# The source card's club-colored edge and exchange mark identify the
 		# same team-picker action, rather than introducing a second button.
 		var stripe := ColorRect.new()
-		stripe.name = "MatchupAccent"
+		stripe.name = "MatchupAccent" if matchup else "ClubAccent"
 		stripe.color = tint
 		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(stripe)
 		stripe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		stripe.offset_left = 12
-		stripe.offset_right = -12
-		stripe.offset_top = -8
-		stripe.offset_bottom = -3
+		stripe.offset_left = 5
+		stripe.offset_right = -5
+		stripe.offset_top = -6
+		stripe.offset_bottom = -1
+	if matchup:
 		var swap := line("⇄",24)
 		swap.name = "MatchupExchange"
 		swap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -272,52 +326,69 @@ static func team_card(b: Button,club: Array,subtitle: String,selected: bool,matc
 	column.offset_right = -8
 	column.offset_top = 6
 	column.offset_bottom = -6
-	var heading := line(subtitle.split("・")[0] if matchup else subtitle,22 if matchup else 21)
+	var heading := line(subtitle.split("・")[0] if matchup else subtitle,21 if matchup else 19)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if matchup:
 		heading.add_theme_font_override("font",Broadcast.font())
 	heading.add_theme_color_override("font_color",Color("#d3edff") if matchup else Color("#146ca8"))
-	column.add_child(heading)
+	if matchup or not subtitle.is_empty():
+		column.add_child(heading)
+	else:
+		heading.free()
 	var badge := PanelContainer.new()
-	badge.custom_minimum_size = Vector2(132,132) if matchup else Vector2(88,82)
+	badge.custom_minimum_size = Vector2(120,120) if matchup else Vector2(94,92)
 	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.add_theme_stylebox_override("panel",Base.style(Color.WHITE,tint,15,5))
+	badge.add_theme_stylebox_override("panel",Base.style(Color.WHITE,Color.WHITE,18,4))
 	column.add_child(badge)
 	var mark := line(str(club[2]),66 if matchup else 51)
 	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mark.add_theme_font_override("font",Broadcast.font())
+	mark.add_theme_font_override("font",preflight_font(true))
 	mark.add_theme_color_override("font_color",tint)
 	if logo!=null:
 		mark.free()
 		var image := TextureRect.new()
 		image.name = "ClubLogo"
 		image.texture = logo
-		image.custom_minimum_size = Vector2(112,112) if matchup else Vector2(76,70)
+		image.custom_minimum_size = Vector2(102,102) if matchup else Vector2(86,84)
 		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge.add_child(image)
 	else:
 		badge.add_child(mark)
-	var club_name := line(str(club[0]),28 if matchup else 25)
+	var club_name := line(str(club[1]) if matchup else str(club[0]),26 if matchup else 22)
+	club_name.add_theme_font_override("font",preflight_font(true))
+	club_name.max_lines_visible = 2
+	club_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	club_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if matchup:
-		club_name.add_theme_font_override("font",Broadcast.font())
+		club_name.add_theme_font_override("font",preflight_font(true))
 		club_name.autowrap_mode = TextServer.AUTOWRAP_OFF
 		club_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	club_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	club_name.add_theme_color_override("font_color",Color.WHITE if matchup else Color("#163d5a"))
 	column.add_child(club_name)
+	if selected and not matchup:
+		var check_mark := line("✓",22)
+		check_mark.name = "ClubSelected"
+		check_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		check_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		check_mark.add_theme_color_override("font_color",Color("#176fae"))
+		b.add_child(check_mark)
+		check_mark.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		check_mark.offset_left = -36
+		check_mark.offset_right = -6
+		check_mark.offset_bottom = 32
 	if matchup and subtitle.contains("・"):
 		var side := line(subtitle.split("・")[1],20)
 		side.name = "MatchupSide"
 		side.autowrap_mode = TextServer.AUTOWRAP_OFF
 		side.custom_minimum_size = Vector2(78,38)
 		side.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		side.add_theme_font_override("font",Broadcast.font())
+		side.add_theme_font_override("font",preflight_font(true))
 		side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		side.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		side.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
