@@ -1,15 +1,15 @@
 import { campaignHub } from './campaign-view.js?v=323';
 import { CustomParkPreview } from './custom-park3d.js?v=300';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
-import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=321';
+import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=329';
 import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,halfBreakScoreHTML} from './results.js?v=313';
-import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=317';
+import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=329';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
-import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=325';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=328';
-import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=293';
+import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=329';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=329';
+import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=329';
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id);
@@ -127,7 +127,8 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
  function playCharacterVoice(view,data){
   if(!view||!settings.characterVoice||!settings.characterVoiceVolume||review.playback)return;
   syncAudio();
-  if(ballparkMusic.game!==view||!ballparkMusic.enabled||!ballparkMusic.pageActive||data?.clubId!=='custom-team-momonga'||view.teams[data.side]?.id!==data.clubId)return;
+  if(ballparkMusic.game!==view||!ballparkMusic.enabled||!ballparkMusic.pageActive||data?.clubId!=='custom-team-momonga')return;
+  const source=view.teams[data.side]?.onlineDraft?NightOnlineDraft.source(view,data.side,data.playerId):view.teams[data.side];if(source?.id!==data.clubId)return;
   // PA and character audio can coexist without interrupting each other.
   ballparkMusic.characterVoice(view,data);
  }
@@ -3907,7 +3908,7 @@ const boardSaveKey='nightball.realBoard';
      // (even faster with auto-defence). Hold the actual result for 1.5s
      // of readable wall-clock time, without altering pitch/ABS rules.
      const finalOut=kind==='out'&&!['JUMPING CATCH','DIVING CATCH'].includes(data.en);
-     playFeedback.resultTime=game?.fastForward?0:finalOut?1500+(catchSacrifice?Math.max(0,lastFX?.remaining||0):0):visionTone==='homer'&&!game?.derby?2000:0;
+     playFeedback.resultTime=NightMatchPolish.resultHold({...data,kind},game)+(catchSacrifice?Math.max(0,lastFX?.remaining||0):0);
      stage.className='stage-message show '+kind+(pitchCall?' pitch-call pitch-call--'+pitchCall:'')+(resultCompact?' result-compact':'')+(visionTone?' vision-call':'');
      if(special&&showImpact(data))stage.classList.add('impact-replaced');else if($('impact-fx')?.dataset.source!=='cut')hideImpact();
      stage.dataset.visionTone=visionTone;
@@ -3944,7 +3945,7 @@ const boardSaveKey='nightball.realBoard';
      if(!game?.derby&&review.capture(game,true))playFeedback.pendingReplay=true;
      updatePlayTools();closeChallengeResult();
      $('distance').textContent=!game?.derby?.enhanced&&data.distance?data.distance+' m':'';
-   }else if(type==='play-call'||type==='challenge-result')showPlayCall(data);
+   }else if(type==='play-call'||type==='challenge-result'){NightMatchPolish.noteCall(game,data);showPlayCall(data);}
    else if(type==='scoring-walk'){
      review.captureWalk(game);playFeedback.pendingReplay=true;
    }else if(type==='career-ready')careerAppearance(data);
@@ -4103,8 +4104,8 @@ const boardSaveKey='nightball.realBoard';
  });
  function updateRunningUI(g){
   const available=!g.realBoard&&(g.isFixture||g.mode==='career-bat')&&!g.umpireMode,playing=!!g.field&&['field','result'].includes(g.phase);
-  $('running-mode').hidden=!available;$('running-mode').textContent=`走塁：${g.manualRunning?'手動':'自動'}`;
-  $('running-mode').setAttribute('aria-pressed',String(!!g.manualRunning));$('running-mode').disabled=playing||g.paused;
+  const mode=$('running-mode'),label=`走塁：${g.manualRunning?'手動':'自動'}`;mode.hidden=!available;if(mode.textContent!==label)mode.textContent=label;
+  const pressed=String(!!g.manualRunning);if(mode.getAttribute('aria-pressed')!==pressed)mode.setAttribute('aria-pressed',pressed);mode.disabled=playing||g.paused;
   const active=g.manualPlay&&!review.playback;
   $('run-actions').hidden=!active||!g.selectedRunnerIds().length;
   renderRunnerMap($('runner-map'),g,!review.playback&&!onlineInputBlocked());$('game').classList.toggle('manual-running',active);
@@ -4191,7 +4192,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=328,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=329,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -4265,7 +4266,7 @@ const boardSaveKey='nightball.realBoard';
   const clip=review.clip,frames=clip.frames,step=frames?Math.max(1,Math.ceil(frames.length/72)):1;
   const sampled=frames?frames.filter((_,i)=>i%step===0||i===frames.length-1).map(f=>({...f,trail:f.trail?.slice(-4)||[]})):undefined;
   // Both devices use exactly the same sampled recording and camera.
-  const wire={pitch:clip.pitch,frames:sampled,hit:clip.hit,closeMoment:clip.closeMoment,highlight:clip.highlight,challenge:clip.challenge,view:'outfield'};
+  const wire={pitch:clip.pitch,frames:sampled,hit:clip.hit,closeMoment:clip.closeMoment,highlight:clip.highlight,challenge:clip.challenge,view:NightMatchPolish.replayView(clip)};
   if(!onlineAcquire('replay','both'))return false;
   review.clip={...clip,...wire};
   o.sync.replayPreparedAt=performance.now();
@@ -5675,7 +5676,7 @@ const boardSaveKey='nightball.realBoard';
   let gesture=null;
   const clear=()=>{if(gesture)gesture.game.touch=null;gesture=null;};
   const valid=()=>gesture&&gesture.game===game&&gesture.epoch===online?.sync?.epoch&&!game.paused&&!game.umpireMode&&!game.spectate&&!(game.autoDefense&&game.defending)&&screen==='game'&&gesture.half===game.half&&gesture.inning===game.inning&&gesture.defending===game.defending;
-  const move=e=>{if(!gesture||gesture.pointer!==e.pointerId||!valid()||!['aim','windup','pitch'].includes(game.phase)&&!game.derbyCountdownActive)return;const r=el.getBoundingClientRect();
+  const move=e=>{if(!gesture||gesture.pointer!==e.pointerId||!valid()||!['aim','windup','pitch'].includes(game.phase)&&!game.derbyCountdownActive)return;const samples=e.type==='pointermove'?e.getCoalescedEvents?.():null;if(samples?.length)e=samples.at(-1);const r=el.getBoundingClientRect();if(!r.width||!r.height)return;
    const thumb=e.pointerType!=='mouse'&&e.pointerType!=='pen';
    const x=e.clientX-r.left+(thumb?(settings.leftHanded?settings.cursorShift:-settings.cursorShift):0),y=e.clientY-r.top-(thumb?settings.cursorLift:0);
    const aim=renderer.screenToAim?renderer.screenToAim(x,y):{x:(x/r.width*480-265)/75,y:(y/r.height*540-400)/64};game.setCursor(aim.x,aim.y);game.touch={x:(e.clientX-r.left)/r.width*480,y:(e.clientY-r.top)/r.height*540};
@@ -6401,11 +6402,12 @@ window.addEventListener('popstate',()=>{if(screen==='game'&&game?.phase!=='ended
     if(game.timeAttack)updateTimeAttackClock(game);
     if(!review.playback&&!playFeedback.pendingReplay&&!playFeedback.scoreTime&&!playFeedback.callTime&&!playFeedback.resultTime&&queuedBench&&game.substitutionWindow&&!(game.defending&&game.phase==='windup')){queuedBench=false;benchModal();updateUI();}
     if(game.phase==='ended')queuedBench=false;
-    if(game.onlineGame){renderer.adaptOnlineQuality?.(dt,true);if(!renderer.adaptOnlineQuality)renderer.adaptResolution?.(dt);}else{renderer.adaptOnlineQuality?.(dt,false);if(game.phase==='field')renderer.adaptResolution?.(dt);}
+    if(game.onlineGame){renderer.adaptOnlineQuality?.(dt,true);if(!renderer.adaptOnlineQuality)renderer.adaptResolution?.(dt);}else{renderer.adaptOnlineQuality?.(dt,false);if(!game.paused&&['aim','windup','pitch','miss','field','result'].includes(game.phase))renderer.adaptResolution?.(dt);}
     if(!['abs-review','change','ended'].includes(game.phase)&&(game.phase!=='abs-call'||absFrozenCall!==game.absCall||game.absCalledStrikeout)){
      absFrozenCall=game.absCall;
      renderer.render(game,game.time);
     }
+    if(settings.sound&&!document.hidden&&!review.playback&&$('modal').hidden){const step=NightMatchPolish.foley(game);if(step)stadiumAudio.footstep(step);}
     updateAbsUI(game,true);updateRunningUI(game);updateCoach(game);updateBoardExtension(game);
    }
   }

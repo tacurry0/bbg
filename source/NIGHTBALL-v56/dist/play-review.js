@@ -4,7 +4,7 @@ const copyField=f=>({
  throw:f.throw?{...f.throw,to:{...f.throw.to}}:null,
  manual:f.manual?{secured:f.manual.secured,holder:f.manual.holder,selection:null,userControlled:false}:null,
  trail:f.trail.slice(-14),foul:f.foul,resolved:f.resolved,wallHit:f.wallHit,trajectory:f.trajectory,
- pitchLoose:f.pitchLoose,looseBall:f.looseBall,maxTravel:f.maxTravel,landing:f.landing,landingTime:f.landingTime,elapsed:f.elapsed,impact:f.impact,reviewMoment:f.reviewMoment?{...f.reviewMoment}:null
+ pitchLoose:f.pitchLoose,looseBall:f.looseBall,maxTravel:f.maxTravel,landing:f.landing,landingTime:f.landingTime,elapsed:f.elapsed,impact:f.impact,outcome:f.outcome,overFence:!!f.overFence,greatPlay:f.greatPlay?{...f.greatPlay}:null,reviewMoment:f.reviewMoment?{...f.reviewMoment}:null
 });
 const mix=(a,b,u)=>a+(b-a)*u;
 // Map wall time to recording time with the same slow-motion segment on
@@ -67,10 +67,11 @@ export class PlayReview {
  captureWalk(game){
   this.save(game,{pitch:{...game.pitch}});
  }
- open(game,view='outfield'){
+ open(game,view=null){
   const clip=this.clip;
   if(!clip||clip.game!==game)return false;
   const {pitch,frames}=clip;
+  view=view||clip.view||globalThis.NightMatchPolish?.replayView(clip)||'outfield';
   const projected=Object.create(game);
   Object.assign(projected,{phase:pitch?'pitch':'field',replayView:view,replayCloseMoment:clip.closeMoment||null,replayChallenge:!!clip.challenge,replayHighlight:clip.highlight||null,hit:clip.hit,teams:clip.teams,lineups:clip.lineups,
    field:pitch?null:{...frames[0]},pitch:pitch?{...pitch}:game.pitch,phaseTime:0,inning:clip.inning,half:clip.half,outs:clip.outs,

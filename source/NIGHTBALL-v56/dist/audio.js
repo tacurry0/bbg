@@ -5,7 +5,7 @@
  const FILES=['bat-1','bat-2','mitt-1','mitt-2','crowd-bed','crowd-cheer','swish','strike-call','strikeout-music'];
  class NightAudio{
   constructor(){
-   this.context=null;this.buffers={};this.voices=new Set();this.lastVariant={};this.scene={enabled:true,active:false,volume:78,crowd:50,park:'night',cues:false};this.sceneKey='';this.bed=null;this.lastCheer=-100;this.disposed=false;this.excitement=0;this.bedGain=.26;this.atmosphere={attendance:1,pan:0,tempo:1};
+   this.context=null;this.buffers={};this.voices=new Set();this.lastVariant={};this.scene={enabled:true,active:false,volume:78,crowd:50,park:'night',cues:false};this.sceneKey='';this.bed=null;this.lastCheer=-100;this.disposed=false;this.excitement=0;this.bedGain=.26;this.atmosphere={attendance:1,pan:0,tempo:1};this.fxSeed=0x7ad392a1;this.foleyBuffers={};
    // Fetch early; decode once a user gesture creates the context. Works offline via the service worker.
    this.files=Promise.all(FILES.map(async id=>{try{const r=await fetch(`./assets/audio/${id}.mp3`);if(!r.ok)throw Error(r.status);return [id,await r.arrayBuffer()];}catch{return [id,null];}}));
   }
@@ -29,9 +29,11 @@
    const c=this.context;if(!c)return;this.park=park;this.parkId=parkId;
    const dome=park==='dome'||parkId?.includes('dome'),school=parkId?.startsWith('school-');
    // Stylized acoustic profiles, not measured architectural impulse responses.
-   const profile=parkId==='taipei-dome'?[1.50,.29,.16]:dome?[1.35,.26,.14]:school?[.36,.075,.04]:park==='pro-outdoor'?[.64,.14,.08]:[.52,.11,.065];
+   const profile=parkId==='taipei-dome'?[1.50,.29,.16]:dome?[1.35,.26,.14]:school?[.36,.075,.04]:park==='pro-outdoor'?[.76,.15,.09]:[.52,.11,.065];
    const [seconds,decay,mix]=profile,n=Math.ceil(c.sampleRate*seconds),ir=c.createBuffer(2,n,c.sampleRate);let seed=7319;
    for(let ch=0;ch<2;ch++){const a=ir.getChannelData(ch);let smooth=0;for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;smooth=smooth*.58+((seed>>>0)/2147483648-1)*.42;a[i]=smooth*Math.exp(-i/(c.sampleRate*decay))*.30;if(i<c.sampleRate*.018)a[i]=0;}}
+   // Early wall/roof reflections differ between covered and open parks.
+   for(let ch=0;ch<2;ch++){const a=ir.getChannelData(ch);for(const [i,delay] of (dome?[.033,.064,.102]:[.023,.046]).entries()){const at=Math.floor((delay+ch*.003)*c.sampleRate);if(at<a.length)a[at]+=(i%2?-.024:.037)*(dome?1:.55);}}
    this.reverb.buffer=ir;this.wet.gain.setTargetAtTime(mix,c.currentTime,.08);
   }
   setCharacterDuck(active){
@@ -49,6 +51,7 @@
    if(!s.enabled||!s.active){this.stopBed();if(!s.enabled)this.stopEffects();}else this.updateBed();
    this.wasActive=s.active&&s.enabled;
   }
+  rand(){this.fxSeed=(Math.imul(this.fxSeed,1664525)+1013904223)|0;return (this.fxSeed>>>0)/4294967296;}
   variant(group){const n=this.lastVariant[group]===1?2:1;this.lastVariant[group]=n;return `${group}-${n}`;}
   sample(id,{gain=1,rate=1,pan=0,delay=0,crowd=false,duration,fade=.04,offset=0,loop=false,lowpass=0}={}){
    const c=this.context,buffer=this.buffers[id];if(!c||!buffer||!this.scene.enabled||this.disposed)return null;
@@ -87,14 +90,31 @@
    if(c.currentTime-this.lastCheer<.45&&scaled<=this.cheerLevel)return;
    if(this.cheerVoice)this.stopVoice(this.cheerVoice);
    this.lastCheer=c.currentTime;this.cheerLevel=scaled;
-   this.cheerVoice=this.sample('crowd-cheer',{gain:scaled*.54,crowd:true,pan,rate:(.96+this.atmosphere.tempo*.04)*rate,duration:seconds,offset:Math.random()*.5,fade:Math.min(1.4,seconds*.55)});
+   this.cheerVoice=this.sample('crowd-cheer',{gain:scaled*.54,crowd:true,pan,rate:(.96+this.atmosphere.tempo*.04)*rate,duration:seconds,offset:this.rand()*.5,fade:Math.min(1.4,seconds*.55)});
   }
   noise(kind,gain=.2){
    const c=this.context;if(!c||!this.scene.enabled)return;
    const length=['wall','metal','concrete'].includes(kind)?.21:['bounce','dirt'].includes(kind)?.115:.035,n=Math.ceil(c.sampleRate*length),buffer=c.createBuffer(1,n,c.sampleRate),a=buffer.getChannelData(0);
-   let smooth=0;for(let i=0;i<n;i++){smooth=.68*smooth+.32*(Math.random()*2-1);a[i]=(smooth+(['wall','metal','concrete'].includes(kind)?Math.sin(i/c.sampleRate*2*Math.PI*(kind==='metal'?480:kind==='concrete'?205:105))*.47:0))*Math.exp(-i/(c.sampleRate*(['wall','metal','concrete'].includes(kind)?(kind==='metal'?.061:.043):['bounce','dirt'].includes(kind)?.018:.005)))*Math.min(1,i/20);}
+   let smooth=0;for(let i=0;i<n;i++){smooth=.68*smooth+.32*(this.rand()*2-1);a[i]=(smooth+(['wall','metal','concrete'].includes(kind)?Math.sin(i/c.sampleRate*2*Math.PI*(kind==='metal'?480:kind==='concrete'?205:105))*.47:0))*Math.exp(-i/(c.sampleRate*(['wall','metal','concrete'].includes(kind)?(kind==='metal'?.061:.043):['bounce','dirt'].includes(kind)?.018:.005)))*Math.min(1,i/20);}
    // Same bounded voice lifecycle as recordings, without caching throwaway buffers.
    this.buffers['transient']=buffer;this.sample('transient',{gain,rate:kind==='timing'?1.7:1});
+  }
+  footstep(event){
+   const c=this.context;if(!event||!c||!this.scene.active||!this.scene.enabled||this.scene.volume<=0)return;
+   const surface=['dirt','artificial','natural'].includes(event.surface)?event.surface:'natural',kind=event.kind==='slide'?'slide':'step',key='foley-'+kind+'-'+surface;
+   // Cache at most six small mono foley buffers. Noise is local and
+   // never consumes the engine's Math.random stream.
+   if(!this.foleyBuffers[key]){
+    const duration=kind==='slide'?.28:surface==='dirt'?.085:.06;
+    const buffer=c.createBuffer(1,Math.ceil(c.sampleRate*duration),c.sampleRate),data=buffer.getChannelData(0);
+    let low=0;for(let i=0;i<data.length;i++){const t=i/c.sampleRate,noise=this.rand()*2-1;low=low*.72+noise*.28;const grit=surface==='dirt'?.88:surface==='artificial'?.52:.30;const env=kind==='slide'?Math.sin(Math.PI*Math.min(1,t/duration))*.72:Math.exp(-t/(surface==='dirt'?.019:.012));data[i]=(low*.75+(noise-low)*grit+Math.sin(t*Math.PI*2*95)*.14)*env*Math.min(1,i/18);}
+    this.foleyBuffers[key]=buffer;
+   }
+   this.buffers[key]=this.foleyBuffers[key];this.sample(key,{gain:Math.min(.25,Math.max(0,event.gain||0)),rate:.91+this.rand()*.18,pan:Math.max(-.75,Math.min(.75,event.pan||0)),lowpass:surface==='dirt'?5500:surface==='artificial'?3200:2100});
+  }
+  benchClap(pan=0){
+   if(!this.scene.active||!this.scene.enabled||this.atmosphere.attendance===0)return;
+   this.sample(this.variant('mitt'),{gain:.10,rate:1.43,pan,delay:.08,duration:.095,lowpass:5400});
   }
   // Accessibility audio cues (v131): short, quiet synthesized tones routed
   // through the effects bus, so the existing SE (sound) volume governs them.
@@ -117,7 +137,7 @@
   }
   play(name,detail={}){
    if(!this.context||!this.scene.enabled)return;
-   const jitter=()=>.975+Math.random()*.05,pan=detail.hand==='L'?.16:-.16;
+   const jitter=()=>.975+this.rand()*.05,pan=detail.hand==='L'?.16:-.16;
    switch(name){
     case'hit':case'perfect':{
      const f=globalThis.NightPlayFeel?.contactSound(detail)||{gain:name==='perfect'?.96:.76,rate:1,lowpass:7500,duration:.12,cheer:.15};
@@ -136,8 +156,8 @@
     case'throw':{const force=Math.min(1,(detail.throwKmh||75)/130);this.sample('swish',{gain:.055+.13*force,rate:(1.50+force*.7)*jitter(),lowpass:4400+force*6500,delay:.035,pan:detail.ballPan||0});break;}
     case'bounce':this.noise(detail.hardGround?'dirt':'bounce',.20+.08*Math.min(1,(detail.contactKmh||100)/150));break;
     case'wall':this.noise(detail.wall==='metal'?'metal':detail.wall==='concrete'?'concrete':'wall',.45);this.cheer(.47,1.8,detail.pan);break;
-    case'great':this.cheer(.92,3.1,-(detail.pan??this.atmosphere.pan),1.05);break;
-    case'run-score':this.cheer(.85,3.0,detail.pan??this.atmosphere.pan,1.04);break;
+    case'great':this.cheer(.92,3.1,-(detail.pan??this.atmosphere.pan),1.05);this.benchClap(-(detail.pan||0));break;
+    case'run-score':this.cheer(.85,3.0,detail.pan??this.atmosphere.pan,1.04);this.benchClap(detail.pan||0);break;
     case'safe':this.cheer(detail.result==='triple'?.79:detail.result==='double'?.65:.42,2.2,detail.pan??this.atmosphere.pan);break;
     case'foul':this.cheer(Math.abs(detail.ballPan||0)>.35?.25:.12,1.0,detail.ballPan||this.atmosphere.pan,1.12);break;
     case'out':if(this.cheerLevel<.6&&this.cheerVoice){this.stopVoice(this.cheerVoice);this.lastCheer=-100;}this.cheer(detail.result==='doubleplay'||detail.great?.86:.34,detail.great?2.7:1.5,-(detail.pan??this.atmosphere.pan),1.04);break;

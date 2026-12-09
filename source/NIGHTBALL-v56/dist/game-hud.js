@@ -64,10 +64,10 @@ function card(el,p,pos,order,condition,ratings,club){
  const grades=ratings.map(([label,value])=>[label,NightPlayers.grade(value)]);
  if(club?.onlineDraft)club=globalThis.NightOnlineDraft.appearance(club,p);
  const shownName=club?.custom&&club.uniformBaseId==='npb-g'?p.name+' #'+p.no:p.name;
- const key=JSON.stringify([p.id,shownName,pos,order,condition.label,grades]);
+ const key=JSON.stringify([p.id,shownName,pos,order,condition.label,grades,club?.id]);
  if(el.dataset.key===key)return;
  el.dataset.key=key;
- el.dataset.positionStyle=style;
+ el.dataset.positionStyle=style;if(club?.name)el.title=club.name+' · '+shownName;
  el.setAttribute('aria-label',`${shownName}、調子 ${condition.label}、${grades.map(([l,g])=>l+' '+g).join('、')}。選手の能力を見る`);
  el.innerHTML=`<span class="hud-player-main"><b class="hud-order">${order}</b><strong class="hud-name"><span class="hud-name-text"></span></strong>${face(condition,el.id)}<b class="hud-position">${posLabels[pos]||'野'}</b></span>
   <span class="hud-player-ratings">${grades.map(([l,k])=>`<span>${l}<b data-hud-grade="${k}">${k}</b></span>`).join('')}</span>`;
