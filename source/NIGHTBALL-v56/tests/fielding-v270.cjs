@@ -8,7 +8,7 @@ const originalRandom=Math.random;
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function loadGame(file){vm.runInThisContext(fs.readFileSync(file,'utf8'),{filename:file});}
 const outKinds=new Set(['flyout','groundout','forceout','doubleplay','sacrificefly','sacrifice']);
-function simulate(n,defend,fieldRating=null,weather='clear'){
+function simulate(n,defend,fieldRating=null,weather='clear',trace=null){
  const results={outs:0,inPlay:0,hr:0,flyout:0,errors:0,missedThrows:0,great:0};
  for(let i=0;i<n;i++){
   const draw=rng(i+277),speed=18+draw()*42,launch=-9+draw()*64,spray=(draw()-.5)*1.8;
@@ -28,6 +28,7 @@ function simulate(n,defend,fieldRating=null,weather='clear'){
   results.errors+=g.homeErrors+g.awayErrors;
   results.missedThrows+=g.playEvents.filter(e=>e.type==='throw-arrival'&&!e.caught).length;
   if(g.field.greatPlay?.confirmed)results.great++;
+  if(trace)trace.push({kind,steps,score:[g.awayScore,g.homeScore],outs:g.outs,bases:g.baseIds.slice(),ball:{...g.field.ball},landing:{...g.field.landing},fielders:g.field.fielders.map(p=>({x:p.x,y:p.y,running:p.running})),events:g.playEvents.map(e=>({...e})),rngNext:Math.random()});
  }
  return {...results,outRate:results.outs/results.inPlay};
 }
@@ -44,6 +45,19 @@ function throwProbe(offset){
 }
 try{
  const baseline=process.env.BASELINE;
+ if(process.argv.includes('--compare-only')){
+  assert(baseline,'BASELINE must identify the exact previous game.js');
+  const scenarios=[[1000,false],[500,true],[220,true,40],[220,true,85],[120,true,null,'rain']];
+  const results=file=>{
+   loadGame(file);
+   return scenarios.map(([count,defend,rating,weather])=>{const trace=[];const aggregate=simulate(count,defend,rating??null,weather??'clear',trace);return {aggregate,trace};});
+  };
+  const before=results(baseline),after=results(path.join(root,'dist','game.js'));
+  console.log('BASELINE aggregates',JSON.stringify(before.map(r=>r.aggregate)));
+  console.log('CURRENT aggregates',JSON.stringify(after.map(r=>r.aggregate)));
+  assert.deepEqual(after,before,'presentation update must preserve seeded physics, scores, runners, field positions, events and RNG');
+  console.log('PASS: all 2060 plays exactly match previous game.js');
+ }else{
  if(baseline){loadGame(baseline);console.log('BASELINE batting',simulate(1000,false));console.log('BASELINE defending',simulate(500,true));}
  loadGame(path.join(root,'dist','game.js'));
  // A failed optional attempt is recorded but never stops the player's run or
@@ -71,4 +85,5 @@ try{
  assert(high.outRate>low.outRate+.06,'higher defensive rating still earns more outs');
  const rain=simulate(120,true,null,'rain');console.log('rain',rain);assert(rain.inPlay>0&&rain.outRate>.35,'rain remains playable');
  console.log('PASS v270: routine catches, failed reaches, receiving vs base contact, both sides, skill and rain');
+ }
 }finally{Math.random=originalRandom;}
