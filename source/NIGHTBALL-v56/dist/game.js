@@ -4,10 +4,12 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const BOARD_ENCORE_CHANCE=.10;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+// Catcher-view coordinates: positive bx is glove-side for a right-handed pitcher.
+// Curve families break glove-side; the knuckle has no fixed horizontal break.
 const TYPES=[
  {id:'fast',name:'ストレート',short:'直球',speed:148,bx:0,by:-.10,cost:1.2,spin:2250},
  {id:'slider',name:'スライダー',short:'スライダー',speed:129,gap:13,bx:.85,by:.13,cost:1.8,spin:2450},
- {id:'curve',name:'カーブ',short:'カーブ',speed:108,gap:26,bx:-.50,by:.95,cost:1.7,spin:2350},
+ {id:'curve',name:'カーブ',short:'カーブ',speed:108,gap:26,bx:.50,by:.95,cost:1.7,spin:2350},
  {id:'fork',name:'フォーク',short:'フォーク',speed:129,gap:14,bx:.04,by:1.15,cost:2.2,spin:1050},
  {id:'sinker',name:'シンカー',short:'シンカー',speed:126,gap:12,bx:-.72,by:.64,cost:1.8,spin:1850},
  // v187 direction audit: the changeup fades ARM-side like the sinker /
@@ -21,13 +23,13 @@ const TYPES=[
  {id:'shoot',name:'シュート',short:'シュート',speed:139,gap:8,bx:-.56,by:.16,cost:1.7,spin:2000},
  {id:'split',name:'スプリット',short:'スプリット',speed:135,gap:10,bx:.02,by:.85,cost:2,spin:1200},
  {id:'vslider',name:'縦スライダー',short:'縦スラ',speed:125,gap:15,bx:.22,by:1.08,cost:2,spin:2400},
- {id:'slowcurve',name:'スローカーブ',short:'スローカーブ',speed:93,gap:34,bx:-.72,by:1.32,cost:1.5,spin:2050},
- {id:'knuckle',name:'ナックル',short:'ナックル',speed:100,gap:30,bx:.32,by:.38,cost:1.6,spin:300},
+ {id:'slowcurve',name:'スローカーブ',short:'スローカーブ',speed:93,gap:34,bx:.72,by:1.32,cost:1.5,spin:2050},
+ {id:'knuckle',name:'ナックル',short:'ナックル',speed:100,gap:30,bx:0,by:.38,cost:1.6,spin:300},
  {"id":"twoseam","name":"ツーシーム","short":"ツーシーム","speed":144,"gap":4,"bx":-0.52,"by":0.25,"cost":1.5,"spin":1950},
  {"id":"sweeper","name":"スイーパー","short":"スイーパー","speed":128,"gap":15,"bx":1.12,"by":0.16,"cost":1.8,"spin":2400},
- {"id":"knucklecurve","name":"ナックルカーブ","short":"ナックルC","speed":116,"gap":23,"bx":-0.34,"by":1.05,"cost":1.8,"spin":2500},
+ {"id":"knucklecurve","name":"ナックルカーブ","short":"ナックルC","speed":116,"gap":23,"bx":0.34,"by":1.05,"cost":1.8,"spin":2500},
  {"id":"slurve","name":"スラーブ","short":"スラーブ","speed":118,"gap":20,"bx":0.62,"by":0.81,"cost":1.8,"spin":2350},
- {"id":"powercurve","name":"パワーカーブ","short":"パワーC","speed":124,"gap":18,"bx":-0.31,"by":0.87,"cost":1.8,"spin":2450},
+ {"id":"powercurve","name":"パワーカーブ","short":"パワーC","speed":124,"gap":18,"bx":0.31,"by":0.87,"cost":1.8,"spin":2450},
  {"id":"screw","name":"スクリュー","short":"スクリュー","speed":121,"gap":16,"bx":-0.78,"by":0.63,"cost":1.8,"spin":1900},
  {"id":"oneseam","name":"ワンシーム","short":"ワンシーム","speed":144,"gap":4,"bx":-0.46,"by":0.39,"cost":1.6,"spin":1900},
  {"id":"palm","name":"パーム","short":"パーム","speed":113,"gap":25,"bx":-0.16,"by":0.9,"cost":1.5,"spin":1300},
@@ -2221,7 +2223,7 @@ window.NightGame=class NightGame{
  }
  pitchAt(u){
   const p=this.pitch,k=Math.pow(clamp(u,0,1.3),1.65),late=Math.pow(clamp(u,0,1.3),4.4);
-  const flutter=p.id==='knuckle'?Math.sin(u*31)*Math.sin(Math.min(1,u)*Math.PI)*.23:0;return{x:(p.releaseX??((p.throwHand||this.pitcher.hand)==='L'?1:-1)*.76/.68)*(1-Math.min(1,Math.max(0,u)))+p.targetX*k+p.bx*(late-k)+flutter,y:(p.releaseY??0)*(1-Math.min(1,Math.max(0,u)))+p.targetY*k+p.by*(late-k)+flutter*.6};
+  const flutter=p.id==='knuckle'?Math.sin(u*31)*Math.sin(Math.min(1,u)*Math.PI)*.23*(p.throwHand==='L'?-1:1):0;return{x:(p.releaseX??((p.throwHand||this.pitcher.hand)==='L'?1:-1)*.76/.68)*(1-Math.min(1,Math.max(0,u)))+p.targetX*k+p.bx*(late-k)+flutter,y:(p.releaseY??0)*(1-Math.min(1,Math.max(0,u)))+p.targetY*k+p.by*(late-k)+flutter*.6};
  }
  // Start at the no-break point on the plate plane, then follow the
  // developing break so the guide and live ball meet at the plate.

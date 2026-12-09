@@ -1,4 +1,4 @@
-/* v334 fixed six-direction pitch picker with hold-and-drag.
+/* v335 fixed six-direction pitch picker with layered buttons and hold-and-drag.
  * Direction is read from the engine, never inferred from a pitch's name.
  * This module changes selection UI only; it never changes pitch physics.
  */
@@ -29,7 +29,7 @@ function primary(group,remember,selected,readOnly){
  return (!readOnly&&group.items.find(p=>p.id===selected))||group.items.find(p=>p.id===remember)||group.items[0];
 }
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function arrow(p){return '<span class="pt-arrow-mark" aria-hidden="true"><span class="pt-arrow-shape" style="transform:rotate('+p.angle.toFixed(1)+'deg)"></span>'+(p.level?'<span class="pt-arrow-num">'+p.level+'</span>':'')+'</span>';}
+function arrow(p){if(p.id==='knuckle')return '<span class="pt-arrow-mark pt-wobble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L7 7l10 5-10 5 5 5m-4-3 4 3 4-3"/></svg></span>';return '<span class="pt-arrow-mark" aria-hidden="true"><span class="pt-arrow-shape" style="transform:rotate('+p.angle.toFixed(1)+'deg)"></span>'+(p.level?'<span class="pt-arrow-num">'+p.level+'</span>':'')+'</span>';}
 function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,translate=s=>s}){
  const doc=deck.ownerDocument,win=doc.defaultView;
  let game=null,context='',phase='',readOnly=false,enabled=false,visible=false,model=[],memory=new Map(),selected='',signature='',press=null,suppress=null,menu=null,anchor=null,eatClick=null,suppressClick=false;
@@ -45,8 +45,8 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,tra
  function canChoose(){return live()&&!readOnly&&enabled;}
  function itemButton(p,group){
   const multiple=group.items.length>1,active=!readOnly&&p.id===selected;
-  const label=translate(p.name)+(p.level?' '+translate('変化量')+p.level:'')+(multiple?' / '+translate('長押しで別球種'):'');
-  return '<button type="button" class="pitch-type pitch-slot '+(p.id==='fast'?'straight':'breaking')+(active?' active':'')+'" data-direction="'+group.slot+'" data-pitch="'+escape(p.id)+'" aria-label="'+escape(label)+'" title="'+escape(label)+'"'+(readOnly?'':(' aria-pressed="'+active+'"'))+(multiple?' aria-haspopup="true" aria-expanded="false" aria-keyshortcuts="Alt+ArrowDown"':'')+(!readOnly&&!enabled?' disabled':'')+(readOnly&&!multiple?' aria-disabled="true" tabindex="-1"':'')+'><span class="pt-pill"><span class="pt-name">'+tr(String(p.name).length<=9?p.name:p.short)+'</span>'+(multiple?'<span class="pt-extra" aria-hidden="true"></span>':'')+'</span>'+arrow(p)+'<small hidden>'+p.speed+'km/h</small></button>';
+  const label=translate(p.name)+(p.level?' '+translate('変化量')+p.level:'')+(multiple?' / '+group.items.map(q=>translate(q.name)).join('・'):'');
+  return '<button type="button" class="pitch-type pitch-slot '+(p.id==='fast'?'straight':'breaking')+(active?' active':'')+'" data-direction="'+group.slot+'" data-count="'+group.items.length+'" data-pitch="'+escape(p.id)+'" aria-label="'+escape(label)+'"'+(readOnly?'':(' aria-pressed="'+active+'"'))+(multiple?' aria-haspopup="true" aria-expanded="false" aria-keyshortcuts="Alt+ArrowDown"':'')+(!readOnly&&!enabled?' disabled':'')+(readOnly&&!multiple?' aria-disabled="true" tabindex="-1"':'')+'><span class="pt-pill"><span class="pt-name">'+tr(String(p.name).length<=9?p.name:p.short)+'</span>'+'</span>'+arrow(p)+'<small hidden>'+p.speed+'km/h</small></button>';
  }
  function render(){
   const sig=JSON.stringify([context,readOnly,enabled,model.map(g=>{const p=primary(g,memory.get(keyFor(g.slot)),selected,readOnly);return [g.slot,p.id,p.name,p.short,p.speed,p.angle,p.level,g.items.length,!readOnly&&p.id===selected];})]);
@@ -65,7 +65,14 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,tra
    const x=sr.right-r.left+8,available=(pr?.width?pr.left-r.left:r.width-pad)-x-6;
    if(available>=180){left=x;top=8;width=Math.min(max,available);}
   }
-  if(left===pad&&br?.height&&br.top>r.top){const h=deck.offsetHeight||(readOnly?165:202),limit=br.top-r.top-h-5;if(limit>=top-10)top=Math.min(top,limit);}
+  // Keep opponent repertoire separate from the pitch history, even before pitch one.
+  if(readOnly&&left===pad&&r.width<=r.height){
+   const cr=stage.querySelector('.atbat-chart')?.getBoundingClientRect();
+   const chartWidth=cr?.width||Math.min(115,Math.max(70,r.width*.24));
+   left=Math.min(Math.max(pad+chartWidth+12,cr?.width?cr.right-r.left+12:0),Math.max(pad,r.width-pad-172));
+   width=Math.min(max,r.width-left-pad);
+  }
+  if((left===pad||readOnly)&&br?.height&&br.top>r.top){const h=deck.offsetHeight||(readOnly?165:202),limit=br.top-r.top-h-5;if(limit>=top-10)top=Math.min(top,limit);}
   // The screen can be extremely short in landscape: keep all six slots
   // on screen even when adjacent HUD cards do not leave a full-width lane.
   top=Math.max(5,Math.min(top,r.height-(deck.offsetHeight||(readOnly?165:202))-5));
@@ -99,7 +106,7 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,tra
   if(menu&&anchor===b)return true;
   close();anchor=b;deck.classList.add('pitch-menu-open');b.setAttribute('aria-expanded','true');
   menu=doc.createElement('div');menu.className='pitch-choice-menu'+(drag?' drag-choosing':'');menu.setAttribute('role','group');menu.setAttribute('aria-label',translate('同方向の球種'));
-  menu.innerHTML='<div class="pitch-choice-title"><span>'+tr('同方向の球種')+'</span><button type="button" data-pitch-close aria-label="'+tr('閉じる')+'">×</button></div><div class="pitch-choice-list">'+group.items.map(p=>'<button type="button" data-pitch-choice="'+escape(p.id)+'" class="pitch-choice'+(!readOnly&&p.id===selected?' current':'')+'">'+arrow(p)+'<span>'+tr(p.name)+'</span><small>'+p.speed+' km/h</small></button>').join('')+'</div>';
+  menu.innerHTML='<div class="pitch-choice-list">'+group.items.map(p=>'<button type="button" data-pitch-choice="'+escape(p.id)+'" class="pitch-choice'+(!readOnly&&p.id===selected?' current':'')+'">'+arrow(p)+'<span>'+tr(p.name)+'</span><small>'+p.speed+' km/h</small></button>').join('')+'</div>';
   deck.append(menu);
   const bounds=stage.getBoundingClientRect(),parent=deck.getBoundingClientRect(),rect=b.getBoundingClientRect();
   const left=Math.max(6,bounds.left+6),right=Math.min(win.innerWidth-6,bounds.right-6),top=Math.max(6,bounds.top+6),bottom=Math.min(win.innerHeight-6,bounds.bottom-6);
