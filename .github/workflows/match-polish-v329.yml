@@ -33,6 +33,7 @@ jobs:
           node --check dist/match-quality.js
           node --check dist/pitch-picker.js
           node tests/pitch-picker-v332.cjs
+          node tests/field-camera-v333.mjs
           node tests/match-quality-v331.cjs
           node tests/match-polish-v329.mjs
           node tests/match-feel-v328.mjs

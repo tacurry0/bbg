@@ -837,6 +837,8 @@ export class StadiumVFX {
     this._next = new T.Vector3();
   }
 
+  cosmeticRandom(){let x=this.cosmeticSeed||0x726f7131;x^=x<<13;x^=x>>>17;x^=x<<5;this.cosmeticSeed=x>>>0;return this.cosmeticSeed/4294967296;}
+
   spawnSpark(x, y, z, vx, vy, vz, colorHex, size = 0.22, maxLife = 0.38, gravity = 9.0) {
     if (this.sparks.length >= MAX_PARTICLES) this.sparks.shift();
     this.sparks.push({ x, y, z, vx, vy, vz, colorHex, size, age: 0, maxLife, gravity });
@@ -1025,21 +1027,13 @@ export class StadiumVFX {
       if (this.lastField !== f) {
         this.lastField = f;
         this.lastImpactTime = -1;
-        if (f.elapsed < 0.12 && !f.foul && !g.replayView) {
+        if (f.elapsed < 0.12 && !f.foul && !g.replayView && (g.derby||g.variety)) {
           this.burstContact(0, 1.05, 0.55, !!f.perfect, !!g.power || (g.hit?.exitKmh >= 150));
         }
       }
-      const hot = isHR || f.perfect || (g.hit?.exitKmh >= 152);
-      const runningAfterHomer=g.phase==='result'&&f.outcome==='hr'&&!g.derby;
-      const pts = runningAfterHomer?[]:f.trail.slice(-RIBBON_POINTS).map(p => ({ x: p.x, y: p.z + 0.08, z: p.y }));
-      if(!runningAfterHomer)pts.push({ x: f.ball.x, y: f.ball.z + 0.08, z: f.ball.y });
-      this.updateRibbonFromPoints(
-        pts,
-        hot ? 0.15 : 0.095,
-        hot ? 0xfff8c8 : 0xfffce8,
-        isHR ? 0xff6e2e : hot ? 0xffa834 : 0xffe08a,
-        hot ? 0.86 : 0.64
-      );
+      // A real baseball remains the only flight indicator. Do not build a
+      // second ribbon, even for a perfect contact or a home run.
+      this.ribbon.visible = false;
 
       // Bounce / wall impact particles
       if (f.impact && f.impact.time !== this.lastImpactTime && f.elapsed - f.impact.time < 0.25) {
@@ -1064,19 +1058,19 @@ export class StadiumVFX {
         for (const r of f.runners) {
           const sAge = elapsed - (r.slide?.time ?? -9);
           if (sAge >= 0 && sAge < 0.42 && !r.out) {
-            this.spawnDust(r.x + (Math.random() - 0.5) * 0.4, 0.18, r.y + (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 1.1, 0.7 + Math.random() * 0.6, (Math.random() - 0.5) * 1.1, 0xe2ba91, 0.62, 0.52);
+            this.spawnDust(r.x + (this.cosmeticRandom() - 0.5) * 0.4, 0.18, r.y + (this.cosmeticRandom() - 0.5) * 0.4, (this.cosmeticRandom() - 0.5) * 1.1, 0.7 + this.cosmeticRandom() * 0.6, (this.cosmeticRandom() - 0.5) * 1.1, 0xe2ba91, 0.62, 0.52);
           }
         }
         for (const fd of f.fielders) {
           const aAge = elapsed - (fd.action?.time ?? -9);
           if (fd.action?.type === 'dive' && aAge >= 0 && aAge < 0.32) {
-            this.spawnDust(fd.x, 0.20, fd.y, (Math.random() - 0.5) * 1.3, 0.8, (Math.random() - 0.5) * 1.3, fd.y < 42 ? 0xd9ad82 : 0x8ab882, 0.55, 0.46);
+            this.spawnDust(fd.x, 0.20, fd.y, (this.cosmeticRandom() - 0.5) * 1.3, 0.8, (this.cosmeticRandom() - 0.5) * 1.3, fd.y < 42 ? 0xd9ad82 : 0x8ab882, 0.55, 0.46);
           }
         }
       }
 
       // Home Run Stadium Fireworks!
-      if (isHR && !g.derby && !g.replayView && !g.park?.roofHeight) {
+      if (isHR && !g.derby && !g.replayView && g.phase==='result' && !g.park?.roofHeight && (f.homerCelebration?.level||1)>=3) {
         const palettes = globalThis.NightStadium?.mie(g.park)||g.teams?.[g.side]?.uniformBaseId==='npb-l'&&g.teams?.[g.side]?.custom?[[0xff86bd,0xffffff,0xffc9df],[0xf3acd4,0xffffff,0xffe3ef],[0xff68a4,0xffffff,0xffb9d6]]:[
           [0xffdf59, 0xff7b39, 0xffffff],
           [0x6ce8ff, 0x4f9dff, 0xfff5c0],
@@ -1088,13 +1082,6 @@ export class StadiumVFX {
           this.lastFirework = tSec;
           this.burstFirework(-11, 17.5, centerZ + 7, palettes[0]);
           this.burstFirework(11, 19.5, centerZ + 9, palettes[1]);
-          if(g.derby?.enhanced)this.burstFirework(0,indoors?16:24,centerZ+6,palettes[2]);
-        } else if ((f.homerCelebration?.level||1)>=2 && tSec - this.lastFirework > 0.65 && g.phaseTime<2600) {
-          this.lastFirework = tSec;
-          const fx = (Math.random() - 0.5) * 34;
-          const fy = 15 + Math.random() * 13;
-          const fz = centerZ + 6 + Math.random() * 9;
-          this.burstFirework(fx, fy, fz, palettes[Math.floor(Math.random() * palettes.length)]);
         }
       }
     } else {
@@ -1102,7 +1089,7 @@ export class StadiumVFX {
       this.ribbon.visible = false;
     }
 
-    this.updateSwingArc(g, this.r.batter, fieldMode);
+    if(g?.derby||g?.variety)this.updateSwingArc(g,this.r.batter,fieldMode);else this.swingArc.visible=false;
 
     // Update shockwave ring
     if (this.shockState) {

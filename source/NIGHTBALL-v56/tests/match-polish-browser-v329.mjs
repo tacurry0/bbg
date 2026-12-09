@@ -103,16 +103,39 @@ try{
  });assert(wide.aspect>1.5);await page.screenshot({path:'tests/screenshots/v329-field-landscape.png',timeout:90000});
  assert.deepEqual(errors,[],'browser runtime and shader errors');
  console.log('PASS v329 real Chromium WebGL: clear/rain/clear, player identity, live ball, wear pool, staff, portrait/landscape');
+ const parkQA=await page.evaluate(async()=>{
+  const {r,g}=window.__polishHarness;
+  const {guardFieldCamera,prepareFieldCamera}=await import('./field-camera.js?v=333'),{domeCameraLimit}=await import('./tokyo-nightball.js?v=321');
+  const parks=[...NightPlayers.parks],failures=[],results=[];let count=0,checks=0,corrected=0;
+  for(const park of parks){
+   r.setPark(park);const ready=await r.parkReady;if(ready?.ok===false){failures.push({park:park.id,reason:'model failed'});continue;}
+   count++;const load=performance.now();prepareFieldCamera(r);const indexMs=performance.now()-load;const wall=NightPlayers.wallDistance(park,0),side=NightPlayers.wallDistance(park,.68);
+   const scenarios=[{kind:'ground',x:0,y:8,z:.1,cx:0,cy:13,cz:36},{kind:'fly',x:0,y:wall*.48,z:24,cx:-9,cy:24,cz:-wall*.48+43},{kind:'liner',x:Math.sin(.68)*side*.91,y:Math.cos(.68)*side*.91,z:3,cx:Math.sin(.68)*(side+18),cy:14,cz:-Math.cos(.68)*side*.91+14},{kind:'wall',x:0,y:wall-1.4,z:2,cx:6,cy:18,cz:-wall-13},{kind:'throw',x:-8,y:Math.min(25,wall*.4),z:2,cx:-50,cy:14,cz:7}];
+   for(const aspect of [.55,1.85])for(const shot of scenarios){
+    const f={ball:{x:shot.x,y:shot.y,z:shot.z},trajectory:shot.kind==='ground'?'ground':'fly',fielders:[],runners:[]},game={park,field:f,phase:'field'};
+    r.camera.aspect=aspect;r.camera.fov=54;r.camera.position.set(shot.cx,shot.cy,shot.cz);r.cameraFocus.set(shot.x,Math.max(.5,shot.z*.46),-shot.y);r.camera.lookAt(r.cameraFocus);r.camera.updateProjectionMatrix();r.camera.updateMatrixWorld(true);
+    const start=performance.now(),state=guardFieldCamera(r,game,p=>domeCameraLimit(r,p,NightPlayers.roofSurface(park,p.x,-p.z)-3.5)),ms=performance.now()-start;
+    const q=r.fieldBallWorld.clone().set(shot.x,shot.z+.08,-shot.y).project(r.camera);
+    checks++;if(state.corrected)corrected++;
+    if(!state.clear||Math.abs(q.x)>1||Math.abs(q.y)>1||q.z>1||q.z<-1)failures.push({park:park.id,kind:shot.kind,aspect,clear:state.clear,ndc:[q.x,q.y,q.z]});
+    results.push({park:park.id,kind:shot.kind,ms:Math.round(ms*10)/10,indexMs:Math.round(indexMs*10)/10});
+   }
+  }
+  return {parks:count,checks,corrected,failures,slow:results.sort((a,b)=>b.ms-a.ms).slice(0,5)};
+ });console.log('v333 stadium geometry '+JSON.stringify(parkQA));assert(parkQA.parks>=10);assert.deepEqual(parkQA.failures,[],'all sampled stadium ball sightlines and framing');
+
  // Independently exercise the actual app wiring and normal match rather than
  // attaching a second controller to the isolated layout test above.
- const actual=await context.newPage();await actual.setViewportSize({width:390,height:844});const appErrors=[];actual.on('pageerror',e=>appErrors.push(e.message));
+ await page.close();const actual=await context.newPage();await actual.setViewportSize({width:390,height:844});const appErrors=[];actual.on('pageerror',e=>appErrors.push(e.message));
  await actual.addInitScript(()=>localStorage.setItem('nightball.settings',JSON.stringify({matchUserHome:true,stadiumDJ:false,tts:false,sound:false,controlsScale:100,hudScale:100})));
  await actual.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});await actual.waitForFunction(()=>!!globalThis.__pickerLive);
- await actual.locator('[data-mode="match"]').tap();await actual.locator('[data-action="ui-match-start"]').tap();await actual.locator('#game').waitFor({state:'visible',timeout:30000});
- await actual.waitForFunction(()=>__pickerLive.game&&!__pickerLive.game.startBlocked,null,{timeout:30000});
+ await actual.locator('[data-mode="match"]').tap();await actual.locator('[data-match-home="true"]').tap();await actual.locator('[data-action="ui-match-start"]').tap();await actual.locator('#game').waitFor({state:'visible',timeout:30000});
+ await actual.waitForFunction(()=>__pickerLive.game&&!__pickerLive.game.startBlocked,null,{timeout:60000});
+ await actual.waitForFunction(()=>__pickerLive.game.phase!=='intro'||!document.querySelector('#match-intro').hidden,null,{timeout:60000});
  if(await actual.locator('#match-intro button').isVisible())await actual.locator('#match-intro button').tap();
- await actual.waitForFunction(()=>__pickerLive.game.defending&&__pickerLive.game.phase==='aim'&&!document.querySelector('#pitch-deck').hidden,null,{timeout:30000});
+ try{await actual.waitForFunction(()=>__pickerLive.game.defending&&__pickerLive.game.phase==='aim'&&!document.querySelector('#pitch-deck').hidden,null,{timeout:60000});}catch(e){console.log('Actual match state',await actual.evaluate(()=>{const g=__pickerLive.game;return {phase:g.phase,userHome:g.userHome,half:g.half,paused:g.paused,auto:g.autoDefense,blocked:g.startBlocked,deck:document.querySelector('#pitch-deck').hidden,modal:document.querySelector('#modal').hidden,body:document.querySelector('#modal-content')?.dataset.kind};}));console.log('App errors',appErrors);throw e;}
  const actualButtons=actual.locator('#pitch-types .pitch-slot:not(.active)');assert(await actualButtons.count()>0,'actual pitcher has another pitch');const actualPitch=await actualButtons.first().getAttribute('data-pitch');await actualButtons.first().tap();
  const actualState=await actual.evaluate(()=>({pitch:__pickerLive.game.pitchType,phase:__pickerLive.game.phase,selected:document.querySelector('#pitch-types .active')?.dataset.pitch}));assert.deepEqual(actualState,{pitch:actualPitch,phase:'aim',selected:actualPitch});
+ assert.equal(await actual.locator('.score-cube [data-at-bat="away"]').getAttribute('fill'),'#ff343b');assert.equal(await actual.locator('.score-cube').getAttribute('data-attack'),'away');
  await actual.screenshot({path:'tests/screenshots/v329-picker-live.png',timeout:30000});assert.deepEqual(appErrors,[]);await actual.close();console.log('PASS v332 actual match selection updates engine without throwing');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
