@@ -1,3 +1,4 @@
+import './field-visuals.js?v=327';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=322';
 import {syncYosiPose} from './yosi-model.js?v=303';
@@ -127,7 +128,7 @@ export class StadiumRenderer {
   this.ballShadow.userData.dynamic=true;this.ballShadow.rotation.x=-Math.PI/2;
   const trailG=new T.BufferGeometry();trailG.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(42),3));this.trail=new T.Line(trailG,new T.LineBasicMaterial({color:0xffe8ad,transparent:true,opacity:.5}));this.trail.userData.dynamic=true;this.scene.add(this.trail);
   this.landing=this.mesh(new T.RingGeometry(.64,.78,48),new T.MeshBasicMaterial({color:0xffe147,transparent:true,opacity:.92,side:T.DoubleSide,depthWrite:false}));this.landing.userData.dynamic=true;this.landing.rotation.x=-Math.PI/2;
-  this.landingInner=this.mesh(new T.RingGeometry(.44,.50,48),this.landing.material);this.landingInner.userData.dynamic=true;this.landingInner.rotation.x=-Math.PI/2;
+  this.landingInner=this.mesh(new T.RingGeometry(.44,.50,48),new T.MeshBasicMaterial({color:0xfffef1,transparent:true,opacity:.94,side:T.DoubleSide,depthWrite:false}));this.landingInner.userData.dynamic=true;this.landingInner.rotation.x=-Math.PI/2;
   if(!hero){this.hud=document.createElement('canvas');this.hud.className='stadium-hud';this.hud.setAttribute('aria-hidden','true');canvas.parentElement.appendChild(this.hud);this.ctx=this.hud.getContext('2d');}
   this.resetCamera();this.resize();
  }
@@ -1168,11 +1169,13 @@ export class StadiumRenderer {
   const portrait=this.camera.aspect<.95,park=g.park;
   const infield=trot||f.trajectory==='ground'&&f.maxTravel<44&&!f.wallHit&&(!th||th.base===1);
   const replay=g.replayView,broadcast=park.id==='tokyo-dome';
-  const aimLanding=!trot&&!returning&&!g.realBoard&&!g.derby&&!g.replayView&&['fly','blooper'].includes(f.trajectory)&&!f.foul&&f.landing;
+  const groundView=!trot&&!g.realBoard&&!g.derby&&!replay&&!f.pitchLoose;
+  const plan=groundView?NightFieldVisuals.cameraPlan(f,b,span,portrait,returning):null;
+  const aimLanding=!trot&&!returning&&!g.realBoard&&!g.derby&&!g.replayView&&['fly','blooper','liner'].includes(f.trajectory)&&!f.foul&&!f.overFence&&f.landing;
    // Keep the aerial ball, its shadow and the landing area visible together.
    // Bias toward the landing only as it comes within a useful framing range.
    const landingGap=aimLanding?Math.hypot(f.landing.x-b.x,f.landing.y-b.y):0;
-   if(aimLanding&&landingGap<55)bias(f.landing.x,f.landing.y,.26,12);
+   if(aimLanding&&landingGap<55)bias(f.landing.x,f.landing.y,groundView?.22:.26,groundView?10:12);
    const height=clamp((infield?16:29)+span*(portrait?.57:.37)+b.z*(outfield?.76:.20)+(aimLanding?Math.min(13,landingGap*.19):0),infield?15:28,68);
   const centerZ=outfield?z+clamp((b.vy||0)*.07,-2,3):clamp(z+Math.min(5,Math.max(0,b.vy||0)*.12),f.pitchLoose||f.looseBall?-Math.max(18,park.foulWidth||18):2,g.derby?140:park.center+3);
   const highFly=!returning&&b.z>5&&(f.trajectory==='fly'||f.trajectory==='blooper');
@@ -1183,8 +1186,8 @@ export class StadiumRenderer {
   else if(highFly)baseSide=clamp(b.x*.16,-12,12);
   else if(th)baseSide=clamp((b.x-th.to.x)*.10,-9,9);
   const side=replay?(replay==='infield'?20:broadcast?-26:-22):trot?(runner?.progress>2?-9:9):baseSide;
-  const target=this.fieldFocus.set(x,Math.max(0,b.z*(aimLanding?.48:outfield?.82:.43)),-centerZ);
-  const camera=this.fieldPosition.set(x*.91+side,height,-centerZ+height*(infield?.84:aerial?.76:.63));
+  const target=this.fieldFocus.set(x,plan?plan.focusHeight:Math.max(0,b.z*(aimLanding?.48:outfield?.82:.43)),-centerZ);
+  const camera=this.fieldPosition.set(plan?x+plan.side:x*.91+side,plan?plan.height:height,-centerZ+(plan?plan.back:height*(infield?.84:aerial?.76:.63)));
   const roofLimit=(position)=>domeCameraLimit(this, position, NightPlayers.roofSurface(park,position.x,-position.z)-3.5);
   const squeeze=Math.max(0,camera.y-roofLimit(camera));
   if(squeeze){
@@ -1193,21 +1196,26 @@ export class StadiumRenderer {
   }
   if(this.cameraPlay!==f){
    this.cameraPlay=f;
+   if(plan){this.camera.position.copy(camera);this.cameraFocus.copy(target);this.camera.fov=plan.fov;}
+   else{
    if(park.id==='sky')this.camera.position.set(0,25,17);
    else this.camera.position.set(0,36,24);
    this.cameraFocus.set(0,0,-12);
    this.camera.fov=portrait?58:47;
+   }
   }
   const dt=clamp((time-this.lastTime)/1000,0,.07);
-  this.camera.position.lerp(camera,1-Math.exp(-dt*(outfield?10:6)));
+  this.camera.position.lerp(camera,1-Math.exp(-dt*(plan?6.5:outfield?10:6)));
   this.camera.position.y=Math.min(this.camera.position.y,roofLimit(this.camera.position));
-  this.cameraFocus.lerp(target,1-Math.exp(-dt*(outfield?17:10)));
-  const fov=(trot?(portrait?50:41):portrait?56:47)+Math.min(10,squeeze*.46)+(aimLanding?4:0);
+  this.cameraFocus.lerp(target,1-Math.exp(-dt*(plan?9:outfield?17:10)));
+  const fov=(plan?plan.fov:trot?(portrait?50:41):portrait?56:47)+Math.min(10,squeeze*.46)+(aimLanding&&!plan?4:0);
   this.camera.fov+=(fov-this.camera.fov)*(1-Math.exp(-dt*4));
   this.camera.lookAt(this.cameraFocus);
   this.camera.updateProjectionMatrix();
   this.camera.updateMatrixWorld(true);
-  if(aimLanding&&landingGap<55){
+  if(plan){
+   this.fitLiveFieldFrame(g,b,aimLanding&&landingGap<42,roofLimit,fov);
+  }else if(aimLanding&&landingGap<55){
    let required=0;
    for(const p of [new T.Vector3(b.x,b.z+.08,-b.y),new T.Vector3(f.landing.x,.12,-f.landing.y)]){
     p.applyMatrix4(this.camera.matrixWorldInverse);
@@ -1227,9 +1235,17 @@ export class StadiumRenderer {
      this.camera.position.copy(camera);
      this.camera.position.y=Math.min(this.camera.position.y,roofLimit(this.camera.position));
     }
-    this.cameraFocus.copy(world);
-    this.camera.lookAt(this.cameraFocus);
-    this.camera.updateMatrixWorld(true);
+    if(plan){
+     // Never recenter solely on the airborne ball: that loses the ground
+     // reference. Frame the midpoint, then widen/back off under the roof.
+     this.cameraFocus.set(b.x,Math.max(.08,b.z*.46),-b.y);
+     this.camera.lookAt(this.cameraFocus);this.camera.updateMatrixWorld(true);
+     this.fitLiveFieldFrame(g,b,aimLanding&&landingGap<35,roofLimit,fov);
+    }else{
+     this.cameraFocus.copy(world);
+     this.camera.lookAt(this.cameraFocus);
+     this.camera.updateMatrixWorld(true);
+    }
    }
   }
   if(this.keyLight){
@@ -1238,6 +1254,38 @@ export class StadiumRenderer {
    this.keyLight.position.set(fx-27,55,fz-20);
    this.keyLight.target.updateMatrixWorld();
   }
+ }
+ // Fit the true ball and its ground projection as a pair. A nearby
+ // landing/receiver is a secondary reference; never replace the shadow with it.
+ fitLiveFieldFrame(g,b,includeLanding,roofLimit,baseFov){
+  const f=g.field,c=this.camera,points=[new T.Vector3(b.x,b.z+.08,-b.y),new T.Vector3(b.x,.10,-b.y)];
+  if(includeLanding&&f.landing){
+   points.push(new T.Vector3(f.landing.x,.12,-f.landing.y));
+   const chaser=f.fielders?.[f.chaser];
+   if(chaser&&Math.hypot(chaser.x-f.landing.x,chaser.y-f.landing.y)<9)points.push(new T.Vector3(chaser.x,1.5,-chaser.y));
+  }
+  if(f.throw?.to&&Math.hypot(f.throw.to.x-b.x,f.throw.to.y-b.y)<25)points.push(new T.Vector3(f.throw.to.x,1.2,-f.throw.to.y));
+  const needed=()=>{
+   let ratio=0;
+   for(const p of points){
+    const v=p.clone().applyMatrix4(c.matrixWorldInverse),depth=-v.z;
+    if(depth<=c.near)return 130;
+    ratio=Math.max(ratio,Math.abs(v.x)/(depth*c.aspect*.83),Math.abs(v.y)/(depth*.81));
+   }
+   return T.MathUtils.radToDeg(2*Math.atan(ratio));
+  };
+  let fit=needed();
+  // Back away horizontally in the rare extreme shot rather than raise the
+  // camera or tilt straight up. Keep the same roof clearance as normal play.
+  for(let n=0;n<3&&fit>82;n++){
+   const away=new T.Vector3(c.position.x-this.cameraFocus.x,0,c.position.z-this.cameraFocus.z);
+   if(away.lengthSq()<.1)away.set(0,0,1);away.normalize();
+   c.position.addScaledVector(away,clamp((fit-78)*.65,4,25));
+   c.position.y=Math.min(c.position.y,roofLimit(c.position));
+   c.lookAt(this.cameraFocus);c.updateMatrixWorld(true);fit=needed();
+  }
+  const required=clamp(fit,baseFov,84);
+  if(required>c.fov){c.fov=required;c.updateProjectionMatrix();}
  }
  adaptResolution(frameMs){
   if(this.gl.isSoftwareRenderer||!this.width||frameMs<=0||frameMs>240)return;
@@ -1500,35 +1548,26 @@ export class StadiumRenderer {
       c.strokeStyle='#14252d';c.lineWidth=4;c.stroke();c.strokeStyle=color;c.lineWidth=2;c.stroke();c.restore();
      }
     }
-    const point=this.project(b.x,b.z+.08,b.y),shadow=this.project(b.x,.10,b.y);
-    if(field.trajectory!=='ground'&&!b.bounces&&!field.wallHit&&b.z>1.6&&visible(point,0)&&visible(shadow,3)){
-     c.save();c.globalAlpha=.44;c.setLineDash([3,5]);c.beginPath();c.moveTo(shadow.x,shadow.y);c.lineTo(point.x,point.y);c.strokeStyle='#edf9ff';c.lineWidth=1.2;c.stroke();c.setLineDash([]);
-     c.globalAlpha=.76;c.beginPath();c.ellipse(shadow.x,shadow.y,5.5,2.5,0,0,Math.PI*2);c.fillStyle='#172b26';c.fill();c.strokeStyle='#cff3ef';c.lineWidth=1;c.stroke();c.restore();
-    }
-    const indicator=g.landingIndicator?.();
-    if(indicator?.kind==='fly'){
+    // Distinct, opaque ground shadow. No vertical guide line.
+    const shadow=this.project(b.x,.10,b.y);
+    if(visible(shadow,0))NightFieldVisuals.drawShadow(c,shadow,b.z);
+    const indicator=g.realBoard?null:g.landingIndicator?.();
+    const landingStyle=NightFieldVisuals.landingStyle(indicator);
+    if(landingStyle){
      const center=this.project(indicator.x,.12,indicator.y),side=this.project(indicator.x+3,.12,indicator.y),far=this.project(indicator.x,.12,indicator.y+3);
      if(visible(center,5)){
-      const rx=clamp(Math.hypot(side.x-center.x,side.y-center.y),18,32),ry=clamp(Math.hypot(far.x-center.x,far.y-center.y),Math.max(9,rx*.46),rx*.80);
-      const progress=clamp(indicator.scale,0,1);
-      c.save();c.translate(center.x,center.y);c.scale(1,ry/rx);
-      c.beginPath();c.arc(0,0,rx,0,Math.PI*2);c.fillStyle='#c2f4e51c';c.fill();c.lineWidth=3;c.strokeStyle='#14252de6';c.stroke();
-      c.setLineDash([4,4]);c.lineWidth=1.7;c.strokeStyle='#effff4';c.stroke();c.setLineDash([]);
-      const radius=rx*(.27+.73*progress);
-      c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.lineWidth=4;c.strokeStyle='#17252d';c.stroke();
-      c.lineWidth=2.5;c.strokeStyle='#ffe28a';c.stroke();
-      c.beginPath();c.arc(0,0,3,0,Math.PI*2);c.fillStyle='#ffffff';c.fill();c.lineWidth=1.5;c.strokeStyle='#14252d';c.stroke();
-      c.beginPath();c.moveTo(-9,0);c.lineTo(-5,0);c.moveTo(5,0);c.lineTo(9,0);c.moveTo(0,-9);c.lineTo(0,-5);c.moveTo(0,5);c.lineTo(0,9);c.strokeStyle='#fff';c.lineWidth=1.6;c.stroke();c.restore();
+      const rx=clamp(Math.hypot(side.x-center.x,side.y-center.y),15,29),ry=clamp(Math.hypot(far.x-center.x,far.y-center.y),Math.max(7,rx*.35),rx*.72);
+      NightFieldVisuals.drawLanding(c,center,rx,ry,indicator);
      }else if(Number.isFinite(center.x+center.y)){
-      // Off-screen landing hint, clearly an edge arrow rather than a fake
-      // landing circle on a different patch of grass.
+      // Indicate an off-screen target without inventing a ground location.
       const x=clamp(center.x,18,this.width-18),y=clamp(center.y,18,this.height-18),angle=Math.atan2(center.y-y,center.x-x);
-      c.save();c.translate(x,y);c.rotate(angle);c.beginPath();c.moveTo(7,0);c.lineTo(-5,-5);c.lineTo(-2,0);c.lineTo(-5,5);c.closePath();c.fillStyle='#ffe28a';c.fill();c.strokeStyle='#17252d';c.lineWidth=1.5;c.stroke();c.restore();
+      c.save();c.translate(x,y);c.rotate(angle);c.beginPath();c.moveTo(7,0);c.lineTo(-5,-5);c.lineTo(-2,0);c.lineTo(-5,5);c.closePath();c.fillStyle='#ffdc69';c.fill();c.strokeStyle='#17252d';c.lineWidth=1.5;c.stroke();c.restore();
      }
     }
     const p=field.fielders?.[field.chaser];
     if(p&&!g.derby)diamond(this.project(p.x,.17,p.y),'#b4f4ff',10);
    }
+   if(!g.replayView&&th&&!field.resolved){const shadow=this.project(b.x,.10,b.y);if(visible(shadow,0))NightFieldVisuals.drawShadow(c,shadow,b.z);}
    if(!g.replayView&&!field.foul&&!g.derby)for(const r of field.runners){
     if(!r.out&&!r.scored&&r.progress<3.999)diamond(this.project(r.x,.19,r.y),r.needsTag?'#ff7777':r.readingFly?'#b4f4ff':r.running?'#ffc676':'#ffebae',r.batter?8:6);
    }
@@ -1723,16 +1762,18 @@ export class StadiumRenderer {
    this.ball.rotation.set(time*.0006*(f.ball.spinSide||0)/60,0,time*.0006*(f.ball.spinBack||600)/60);
    this.ball.visible=showBall;this.ballHalo.visible=showBall;
    this.ballHalo.scale.set(.40*ballSize,.40*ballSize,1);
-   this.ballShadow.position.set(f.ball.x,.05,f.ball.y);this.ballShadow.visible=showBall;this.ballShadow.scale.setScalar(1+Math.min(5,f.ball.z*.12));
+   const shadowStyle=NightFieldVisuals.shadowStyle(f.ball.z);
+   this.ballShadow.position.set(f.ball.x,.06,f.ball.y);this.ballShadow.visible=showBall;this.ballShadow.scale.setScalar(shadowStyle.scale);this.ballShadow.material.opacity=shadowStyle.worldAlpha;
    const pos=this.trail.geometry.attributes.position;const ps=f.trail;for(let i=0;i<14;i++){const p=ps[Math.max(0,ps.length-14+i)]||f.ball;pos.setXYZ(i,p.x,p.z+.08,p.y);}pos.needsUpdate=true;
    this.trail.visible=showBall&&ps.length>1&&(this.hud?(g.replayView&&this.gl.isSoftwareRenderer):!f.resolved&&!f.manual?.secured&&!f.throw);
-   const indicator=g.replayView||g.realBoard?null:g.landingIndicator();this.landing.visible=!!(!this.hud&&indicator?.kind==='fly');this.landingInner.visible=this.landing.visible;
-   if(indicator){
-    const ground=indicator.kind==='ground',fly=indicator.kind==='fly';
+   const indicator=g.replayView||g.realBoard?null:g.landingIndicator(),marker=NightFieldVisuals.landingStyle(indicator);
+   this.landing.visible=!!(!this.hud&&marker);this.landingInner.visible=this.landing.visible;
+   if(marker){
     this.landing.position.set(indicator.x,.16,indicator.y);
     this.landing.scale.setScalar(4.0);
-    this.landing.material.color.setHex(ground?0xffb851:fly?0xc1ffee:0xffe4a5);
-    if(fly){this.landingInner.position.copy(this.landing.position);this.landingInner.scale.setScalar(1.8+3.8*indicator.scale);}
+    this.landing.material.color.setHex(marker.imminent?0xfff5b3:0xffdc69);
+    this.landingInner.position.copy(this.landing.position);
+    this.landingInner.scale.setScalar(4*.71*marker.inner/.47);
    }
   }else{
    const left=(g?.battingHand||g?.batter.hand)==='L',swing=g&&g.swingAge<380?g.swingAge/760:0;
@@ -1755,7 +1796,7 @@ export class StadiumRenderer {
     this.ball.quaternion.setFromAxisAngle(this.pitchSpinAxis,spin*Math.PI*.56);
     this.ball.visible=true;
     this.ballShadow.position.set(this.ball.position.x,.05,this.ball.position.z);
-    this.ballShadow.scale.setScalar(.88);this.ballShadow.visible=true;
+    this.ballShadow.scale.setScalar(.88);this.ballShadow.material.opacity=this.contactShadowTex?.72:.38;this.ballShadow.visible=true;
    }
   }
    if(victory){this.ball.visible=this.ballHalo.visible=this.ballShadow.visible=this.trail.visible=this.landing.visible=this.landingInner.visible=false;}
