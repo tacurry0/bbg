@@ -105,11 +105,11 @@ try{
  console.log('PASS v329 real Chromium WebGL: clear/rain/clear, player identity, live ball, wear pool, staff, portrait/landscape');
  const parkQA=await page.evaluate(async()=>{
   const {r,g}=window.__polishHarness;
-  const {guardFieldCamera}=await import('./field-camera.js?v=333'),{domeCameraLimit}=await import('./tokyo-nightball.js?v=321');
+  const {guardFieldCamera,prepareFieldCamera}=await import('./field-camera.js?v=333'),{domeCameraLimit}=await import('./tokyo-nightball.js?v=321');
   const parks=[...NightPlayers.parks],failures=[],results=[];let count=0,checks=0,corrected=0;
   for(const park of parks){
    r.setPark(park);const ready=await r.parkReady;if(ready?.ok===false){failures.push({park:park.id,reason:'model failed'});continue;}
-   count++;const wall=NightPlayers.wallDistance(park,0),side=NightPlayers.wallDistance(park,.68);
+   count++;const load=performance.now();prepareFieldCamera(r);const indexMs=performance.now()-load;const wall=NightPlayers.wallDistance(park,0),side=NightPlayers.wallDistance(park,.68);
    const scenarios=[{kind:'ground',x:0,y:8,z:.1,cx:0,cy:13,cz:36},{kind:'fly',x:0,y:wall*.48,z:24,cx:-9,cy:24,cz:-wall*.48+43},{kind:'liner',x:Math.sin(.68)*side*.91,y:Math.cos(.68)*side*.91,z:3,cx:Math.sin(.68)*(side+18),cy:14,cz:-Math.cos(.68)*side*.91+14},{kind:'wall',x:0,y:wall-1.4,z:2,cx:6,cy:18,cz:-wall-13},{kind:'throw',x:-8,y:Math.min(25,wall*.4),z:2,cx:-50,cy:14,cz:7}];
    for(const aspect of [.55,1.85])for(const shot of scenarios){
     const f={ball:{x:shot.x,y:shot.y,z:shot.z},trajectory:shot.kind==='ground'?'ground':'fly',fielders:[],runners:[]},game={park,field:f,phase:'field'};
@@ -118,7 +118,7 @@ try{
     const q=r.fieldBallWorld.clone().set(shot.x,shot.z+.08,-shot.y).project(r.camera);
     checks++;if(state.corrected)corrected++;
     if(!state.clear||Math.abs(q.x)>1||Math.abs(q.y)>1||q.z>1||q.z<-1)failures.push({park:park.id,kind:shot.kind,aspect,clear:state.clear,ndc:[q.x,q.y,q.z]});
-    results.push({park:park.id,kind:shot.kind,ms:Math.round(ms*10)/10});
+    results.push({park:park.id,kind:shot.kind,ms:Math.round(ms*10)/10,indexMs:Math.round(indexMs*10)/10});
    }
   }
   return {parks:count,checks,corrected,failures,slow:results.sort((a,b)=>b.ms-a.ms).slice(0,5)};

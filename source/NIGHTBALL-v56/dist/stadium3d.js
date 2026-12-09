@@ -1,4 +1,4 @@
-import {guardFieldCamera} from './field-camera.js?v=333';
+import {guardFieldCamera,prepareFieldCamera} from './field-camera.js?v=333';
 import './match-quality.js?v=331';
 import './field-visuals.js?v=333';
 import './play-feel.js?v=333';
@@ -335,6 +335,7 @@ export class StadiumRenderer {
   this.setPark(g.park,window.nightSettings?.gameLighting);
   const status=await this.parkReady;
   if(status?.ok===false)throw Error("stadium load failed");
+  if(!g.realBoard&&!g.variety&&!g.derby)prepareFieldCamera(this);
   await this.uniformReady;
  }
  loadUniforms(){

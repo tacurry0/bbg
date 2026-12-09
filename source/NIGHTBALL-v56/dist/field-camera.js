@@ -3,11 +3,65 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const material=new T.MeshBasicMaterial({side:T.DoubleSide});
 const ignore=/crowd|spectator|audience|seat rows|seat backs|grass|turf|field line|mountain|tree|netting|protective net|light beam|sky dome/i;
 const up=new T.Vector3(0,1,0);
+const trees=new WeakMap();
+// Local-space triangle BVH. A single roof or deck mesh may have tens of
+// thousands of triangles. Three's default raycast scans them all for every
+// ray; the immutable tree narrows that to the triangles near a sight line.
+// Geometry is shared with the renderer; only triangle indices/bounds are kept.
+class TriangleTree{
+ constructor(geometry){
+  this.position=geometry.attributes.position;this.index=geometry.index;
+  const n=Math.floor((this.index?.count??this.position.count)/3);
+  this.order=new Uint32Array(n);const bounds=new Float32Array(n*6);
+  for(let i=0;i<n;i++){
+   this.order[i]=i;const off=i*6;
+   for(let axis=0;axis<3;axis++){bounds[off+axis]=Infinity;bounds[off+axis+3]=-Infinity;}
+   for(let j=0;j<3;j++){const k=this.index?this.index.getX(i*3+j):i*3+j;
+    const x=this.position.getX(k),y=this.position.getY(k),z=this.position.getZ(k);
+    bounds[off]=Math.min(bounds[off],x);bounds[off+1]=Math.min(bounds[off+1],y);bounds[off+2]=Math.min(bounds[off+2],z);
+    bounds[off+3]=Math.max(bounds[off+3],x);bounds[off+4]=Math.max(bounds[off+4],y);bounds[off+5]=Math.max(bounds[off+5],z);
+   }
+  }
+  const centroid=(i,a)=>bounds[i*6+a]+bounds[i*6+a+3];
+  const build=(start,end)=>{
+   const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity],lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+   for(let k=start;k<end;k++){const i=this.order[k];for(let a=0;a<3;a++){const c=centroid(i,a);min[a]=Math.min(min[a],bounds[i*6+a]);max[a]=Math.max(max[a],bounds[i*6+a+3]);lo[a]=Math.min(lo[a],c);hi[a]=Math.max(hi[a],c);}}
+   const node={box:new T.Box3(new T.Vector3(...min),new T.Vector3(...max)),start,end};
+   if(end-start<=12)return node;
+   const span=hi.map((v,a)=>v-lo[a]),axis=span.indexOf(Math.max(...span));
+   if(span[axis]<1e-7)return node;
+   const split=(lo[axis]+hi[axis])*.5;let i=start,j=end-1;
+   while(i<=j){if(centroid(this.order[i],axis)<split)i++;else{const v=this.order[i];this.order[i]=this.order[j];this.order[j--]=v;}}
+   // If the midpoint is highly unbalanced, use a balanced median split.
+   if(i-start<(end-start)*.10||end-i<(end-start)*.10){this.order.subarray(start,end).sort((a,b)=>centroid(a,axis)-centroid(b,axis));i=start+((end-start)>>1);}
+   node.left=build(start,i);node.right=build(i,end);return node;
+  };
+  this.root=n?build(0,n):null;
+ }
+ hit(ray,segment,near,far,scratch){
+  if(!this.root)return false;
+  const {a,b,c,hit}=scratch,lo=near*near,hi=far*far;
+  const read=(v,i)=>v.fromBufferAttribute(this.position,this.index?this.index.getX(i):i);
+  const visit=node=>{
+   if(!node.box.intersectsBox(segment)||!ray.intersectsBox(node.box))return false;
+   if(node.left)return visit(node.left)||visit(node.right);
+   for(let k=node.start;k<node.end;k++){
+    const i=this.order[k]*3;read(a,i);read(b,i+1);read(c,i+2);
+    if(ray.intersectTriangle(a,b,c,false,hit)){const d=hit.distanceToSquared(ray.origin);if(d>=lo&&d<=hi)return true;}
+   }
+   return false;
+  };
+  return visit(this.root);
+ }
+}
+function triangleTree(geometry){
+ let tree=trees.get(geometry);if(!tree){tree=new TriangleTree(geometry);trees.set(geometry,tree);}return tree;
+}
 // Cache real static stadium triangle geometry and transformed bounding boxes.
 // Only intersect boxes touching the sight ray; no per-frame scene traversal.
 export class StadiumObstacles{
  constructor(roots){
-  this.entries=[];this.ray=new T.Raycaster();this.segment=new T.Box3();this.hits=[];this.dir=new T.Vector3();
+  this.entries=[];this.ray=new T.Raycaster();this.segment=new T.Box3();this.hits=[];this.dir=new T.Vector3();this.localRay=new T.Ray();this.localSegment=new T.Box3();this.localEnd=new T.Vector3();this.scratch={a:new T.Vector3(),b:new T.Vector3(),c:new T.Vector3(),hit:new T.Vector3()};
   for(const root of roots.filter(Boolean)){
    if(!root.visible)continue;root.updateWorldMatrix(true,true);
    root.traverseVisible(o=>{
@@ -16,8 +70,9 @@ export class StadiumObstacles{
     if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
     const box=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
     if(box.max.y<.8||box.isEmpty())return;
-    const proxy=new T.Mesh(o.geometry,material);proxy.matrixAutoUpdate=false;proxy.matrixWorld.copy(o.matrixWorld);
-    this.entries.push({box,proxy});
+    const count=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;
+    if(count>180){this.entries.push({box,tree:triangleTree(o.geometry),inverse:o.matrixWorld.clone().invert()});}
+    else{const proxy=new T.Mesh(o.geometry,material);proxy.matrixAutoUpdate=false;proxy.matrixWorld.copy(o.matrixWorld);this.entries.push({box,proxy});}
    });
   }
  }
@@ -25,9 +80,14 @@ export class StadiumObstacles{
   const d=this.dir.copy(b).sub(a),length=d.length();if(length<=.25)return false;
   d.multiplyScalar(1/length);this.ray.set(a,d);this.ray.near=.025;this.ray.far=Math.max(.026,length-tail);
   this.segment.min.copy(a).min(b).addScalar(-.02);this.segment.max.copy(a).max(b).addScalar(.02);
-  for(const {box,proxy} of this.entries){
+  for(const {box,proxy,tree,inverse} of this.entries){
    if(!box.intersectsBox(this.segment)||!this.ray.ray.intersectsBox(box))continue;
-   this.hits.length=0;proxy.raycast(this.ray,this.hits);if(this.hits.length)return true;
+   if(tree){
+    const ray=this.localRay;ray.origin.copy(a).applyMatrix4(inverse);this.localEnd.copy(b).applyMatrix4(inverse);
+    const localLength=ray.direction.copy(this.localEnd).sub(ray.origin).length();if(localLength<1e-9)continue;
+    ray.direction.divideScalar(localLength);this.localSegment.min.copy(ray.origin).min(this.localEnd).addScalar(-1e-5);this.localSegment.max.copy(ray.origin).max(this.localEnd).addScalar(1e-5);
+    const ratio=localLength/length;if(tree.hit(ray,this.localSegment,this.ray.near*ratio,this.ray.far*ratio,this.scratch))return true;
+   }else{this.hits.length=0;proxy.raycast(this.ray,this.hits);if(this.hits.length)return true;}
   }
   return false;
  }
@@ -63,6 +123,7 @@ function index(renderer){
  if(renderer.fieldCameraIndex?.key!==key)renderer.fieldCameraIndex={key,obstacles:new StadiumObstacles(real?[model]:[renderer.parkDecor,renderer.wallGroup,renderer.board])};
  return renderer.fieldCameraIndex.obstacles;
 }
+export function prepareFieldCamera(renderer){return index(renderer);}
 export function guardFieldCamera(renderer,g,roof){
  if(!renderer.scene||!g?.field||g.realBoard||g.variety||g.derby)return null;
  const c=renderer.camera,f=g.field,b=f.ball,park=g.park;
