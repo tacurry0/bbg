@@ -50,11 +50,11 @@ function replayView(clip){
 }
 function resultHold(data,g){
  if(g?.fastForward)return 0;
- if(data?.en==='HOME RUN')return g?.derby?0:2000;
- if(data?.lastCount)return 1500;
+ if(data?.en==='HOME RUN')return g?.derby?0:1500;
+ if(data?.lastCount)return 1250;
  if(['JUMPING CATCH','DIVING CATCH'].includes(data?.en))return 0;
- if(['STRIKEOUT','DOUBLE PLAY','ROBBERY','LASER BEAM'].includes(data?.en))return 1200;
- return /OUT/.test(data?.en||'')||data?.kind==='out'?850:0;
+ if(['STRIKEOUT','DOUBLE PLAY','ROBBERY','LASER BEAM'].includes(data?.en))return 1050;
+ return /OUT/.test(data?.en||'')||data?.kind==='out'?650:0;
 }
 function qualityStep(state,ms,maxRatio){
  if(!Number.isFinite(ms)||ms<=0||ms>240)return state;

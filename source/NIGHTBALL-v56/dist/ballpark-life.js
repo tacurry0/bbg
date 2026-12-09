@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import './match-polish.js?v=330';
+import './match-polish.js?v=333';
 const P=globalThis.NightMatchPolish,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const reduced=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const visible=(r,x,y,z,pad=.16)=>{

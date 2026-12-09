@@ -20,7 +20,7 @@ function sanitize(d={}){
   deepFlight:!!d.deepFlight,ballPan:clamp(n(d.ballPan),-.75,.75),pan:clamp(n(d.pan),-.75,.75),
   result:e(d.result,['single','double','triple','hr','error','flyout','groundout','forceout','doubleplay','foul','buntsingle','sacrifice']),
   action:e(d.action,['jump','dive','wall','robbery','stop','bobble','pickup','catch','wild']),great:!!d.great,
-  pressure:v(d.pressure,1),wall:e(d.wall,['metal','concrete','padded'],'padded'),hardGround:!!d.hardGround};
+  pressure:v(d.pressure,1),wall:e(d.wall,['metal','concrete','padded'],'padded'),hardGround:!!d.hardGround,surface:e(d.surface,['dirt','natural','artificial'],d.hardGround?'dirt':'natural'),impactKmh:v(d.impactKmh,220)};
 }
 function detail(g,event){
  const f=g?.field,b=f?.ball,th=f?.throw,p=g?.pitch,h=g?.hit;
@@ -31,7 +31,7 @@ function detail(g,event){
  return sanitize({umpireId:g?.umpireMode?'player':g?.umpireId,hand:g?.batter?.hand,side,contactKind:f?.trajectory,contactType:contactKind(h),contactKmh:h?.exitKmh,
   power:event==='swing'?!!(p?.swingPower??g?.power):!!h?.powerContact,pitchKmh:p?.speed,throwKmh:throwSpeed,catchKmh:f?(th?throwSpeed:n(action?.speedKmh,speed)):p?.speed,
   deepFlight:!!f?.landing&&Math.hypot(f.landing.x,f.landing.y)>Math.min(90,(park?.center||122)*.78),ballPan:b?clamp(n(b.x)/75,-.75,.75):0,pan:side==='home'?.36:-.36,
-  result:f?.outcome||h?.kind,action:action?.type,great:!!f?.greatPlay?.confirmed,pressure:g?.crowdExcitement?.(),wall:park?.customSpec?.wallMaterial,hardGround:park?.customSpec?.surface==='dirt'||!!park?.school});
+  result:f?.outcome||h?.kind,action:action?.type,great:!!f?.greatPlay?.confirmed,pressure:g?.crowdExcitement?.(),wall:park?.customSpec?.wallMaterial,hardGround:b?globalThis.NightGame?.fieldSurface?.(park,b.x,b.y)==='dirt':park?.customSpec?.surface==='dirt'||!!park?.school,surface:b?globalThis.NightGame?.fieldSurface?.(park,b.x,b.y):undefined,impactKmh:speed});
 }
 function contactSound(d){
  const f={sweet:[1.02,1.08,11500,.13],solid:[.82,1,7900,.14],jammed:[.59,.84,2500,.13],tip:[.58,1.18,9200,.11],weak:[.45,.92,3300,.12],bunt:[.32,1.12,4700,.08]}[d.contactType]||[.78,1,7000,.13];

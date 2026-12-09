@@ -1,9 +1,9 @@
 import {guardFieldCamera} from './field-camera.js?v=333';
 import './match-quality.js?v=331';
 import './field-visuals.js?v=333';
-import './play-feel.js?v=331';
-import {BallparkLife,polishPlayer} from './ballpark-life.js?v=330';
-import './match-polish.js?v=330';
+import './play-feel.js?v=333';
+import {BallparkLife,polishPlayer} from './ballpark-life.js?v=333';
+import './match-polish.js?v=333';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=322';
 import {syncYosiPose} from './yosi-model.js?v=303';
