@@ -1,0 +1,54 @@
+name: Match polish and browser rendering
+on:
+  push:
+    paths:
+      - 'source/NIGHTBALL-v56/dist/**'
+      - 'source/NIGHTBALL-v56/tests/match-polish-v329.mjs'
+      - 'source/NIGHTBALL-v56/tests/match-polish-browser-v329.mjs'
+      - '.github/workflows/match-polish-v329.yml'
+  pull_request:
+    paths:
+      - 'source/NIGHTBALL-v56/dist/**'
+      - 'source/NIGHTBALL-v56/tests/match-polish-v329.mjs'
+      - 'source/NIGHTBALL-v56/tests/match-polish-browser-v329.mjs'
+      - '.github/workflows/match-polish-v329.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  polish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: source/NIGHTBALL-v56
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax, polish and seeded gameplay
+        run: |
+          for f in app.js game.js audio.js stadium3d.js stadium-fx.js game-lighting.js uniform-render.js play-review.js runner-map.js match-polish.js ballpark-life.js sw.js; do node --check dist/$f; done
+          node tests/match-polish-v329.mjs
+          node tests/match-feel-v328.mjs
+          node tests/multi-running-v271.cjs
+          node tests/release-notes.cjs
+          git fetch --depth=1 origin c06e9bd6424ead6bac33ca414f5c8d2f6698cfc1
+          baseline="$(mktemp)"
+          git show c06e9bd6424ead6bac33ca414f5c8d2f6698cfc1:source/NIGHTBALL-v56/dist/game.js > "$baseline"
+          BASELINE="$baseline" node tests/fielding-v270.cjs --compare-only
+          rm -f "$baseline"
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install chromium
+      - name: Render real match
+        run: node tests/match-polish-browser-v329.mjs
+      - name: Capture screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v329-match-polish-screenshots
+          path: source/NIGHTBALL-v56/tests/screenshots/v329-*.png
+          if-no-files-found: ignore
