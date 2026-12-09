@@ -87,5 +87,5 @@ function crowdDetail(state,avg,ratio,ms){
  return s;
 }
 function turningPoint(line){let best=null;const n=Math.max(line.away?.length||0,line.home?.length||0);let away=0,home=0;for(let i=0;i<n;i++){for(const side of ['away','home']){const v=line[side]?.[i];if(!Number.isFinite(v))continue;const before=home-away;if(side==='away')away+=v;else home+=v;const after=home-away;if(v>0){const swing=(before===0||Math.sign(before)!==Math.sign(after)?3:0)+v+(i+1)/Math.max(1,n);if(!best||swing>best.swing)best={side,inning:i+1,runs:v,away,home,swing};}}}return best;}
-globalThis.NightMatchQuality=Object.freeze({gait,foot,delivery,swingShape,subjects,fieldStatus,regularCpu,pitchAdjustment,courseAdjustment,situationalBat,benchChoice,crowdDetail,turningPoint});
+globalThis.NightMatchQuality=Object.freeze({ease,gait,foot,delivery,swingShape,subjects,fieldStatus,regularCpu,pitchAdjustment,courseAdjustment,situationalBat,benchChoice,crowdDetail,turningPoint});
 })();

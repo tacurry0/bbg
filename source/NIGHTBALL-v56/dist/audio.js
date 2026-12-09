@@ -153,7 +153,7 @@
     case'pickup':this.sample(this.variant('mitt'),{gain:.31+.16*Math.min(1,(detail.catchKmh||60)/125),rate:.89*jitter(),lowpass:3500,pan:detail.ballPan||0,duration:.10});if(detail.hardGround)this.noise('dirt',.09);break;
     case'swing':this.sample('swish',{gain:detail.power?.24:.13,rate:(detail.power?1.48:1.87)*jitter(),lowpass:detail.power?6800:10500,pan});break;
     case'pitch':this.sample('swish',{gain:.035+.065*Math.min(1,(detail.pitchKmh||120)/160),rate:(1.5+(detail.pitchKmh||120)/200)*jitter(),pan:.08});break;
-    case'throw':{const force=Math.min(1,(detail.throwKmh||75)/130);this.sample('swish',{gain:.055+.13*force,rate:(1.50+force*.7)*jitter(),lowpass:4400+force*6500,delay:.035,pan:detail.ballPan||0});break;}
+    case'throw':{const force=Math.min(1,(detail.throwKmh||75)/130);this.sample('swish',{gain:.055+.13*force,rate:(1.50+force*.7)*jitter(),lowpass:4400+force*6500,pan:detail.ballPan||0});break;}
     case'bounce':this.noise(detail.hardGround?'dirt':'bounce',.20+.08*Math.min(1,(detail.contactKmh||100)/150));break;
     case'wall':this.noise(detail.wall==='metal'?'metal':detail.wall==='concrete'?'concrete':'wall',.45);this.cheer(.47,1.8,detail.pan);break;
     case'great':this.cheer(.92,3.1,-(detail.pan??this.atmosphere.pan),1.05);this.benchClap(-(detail.pan||0));break;

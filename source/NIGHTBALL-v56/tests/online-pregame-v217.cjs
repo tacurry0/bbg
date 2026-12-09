@@ -84,6 +84,7 @@ const assert = require('node:assert/strict');
       await p.addInitScript(initScript);
       await p.goto(url,{waitUntil:'domcontentloaded'});
       await p.waitForFunction(()=>document.querySelector('[data-mode="online"]')?.onclick);
+      await p.evaluate(()=>NightCommunity.setName('Regression '+(document.title||'Nightball').slice(0,10)));
       await p.evaluate(()=>{const old=NightGame.prototype.conditionFor;NightGame.prototype.conditionFor=function(p){if(this.onlineGame)window.__game=this;return old.call(this,p);};});
     }
     const tap=async(p,s)=>p.locator(s).first().tap();
@@ -139,7 +140,7 @@ const assert = require('node:assert/strict');
     for(const [p,swapIndex] of [[host,1],[guest,2]]){
       await tap(p,'[data-action="online-pitchers-open"]');await kind(p,'online-pitchers');
       const pitcher=Number(await p.locator('[data-online-pitcher]').nth(swapIndex).getAttribute('data-online-pitcher'));
-      await p.locator('[data-online-pitcher]').nth(swapIndex).tap();
+      await p.locator('[data-online-pitcher]').nth(swapIndex).tap();await tap(p,'.pf-footer [data-action="online-lobby-back"]');
       await tap(p,'[data-action="online-lineup-open"]');await kind(p,'lineup');
       const forms=()=>p.locator('[data-editor-player]').evaluateAll(xs=>Object.fromEntries(xs.map(x=>[x.dataset.editorPlayer,Number(x.querySelector('.lineup-condition-face')?.dataset.condition)])));
       const before=await forms();assert(Object.values(before).every(v=>Number.isInteger(v)&&v>=-2&&v<=2));

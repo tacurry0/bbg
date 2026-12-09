@@ -26,7 +26,7 @@ function detail(g,event){
  const f=g?.field,b=f?.ball,th=f?.throw,p=g?.pitch,h=g?.hit;
  const speed=b?Math.hypot(n(b.vx),n(b.vy),n(b.vz))*3.6:0;
  const action=(f?.fielders||[]).map(a=>a.action).filter(Boolean).reduce((best,a)=>!best||a.time>best.time?a:best,null);
- const throwSpeed=th?n(th.distance,Math.hypot(n(th.to?.x)-n(th.from?.x),n(th.to?.y)-n(th.from?.y)))/Math.max(.1,n(th.duration,1))*3.6:0;
+ const throwSpeed=th?n(th.distance,Math.hypot(n(th.to?.x)-n(th.from?.x),n(th.to?.y)-n(th.from?.y)))/Math.max(.1,n(th.duration,1)-n(th.release))*3.6:0;
  const park=g?.park,side=g?.side==='away'?'away':'home';
  return sanitize({umpireId:g?.umpireMode?'player':g?.umpireId,hand:g?.batter?.hand,side,contactKind:f?.trajectory,contactType:contactKind(h),contactKmh:h?.exitKmh,
   power:event==='swing'?!!(p?.swingPower??g?.power):!!h?.powerContact,pitchKmh:p?.speed,throwKmh:throwSpeed,catchKmh:f?(th?throwSpeed:n(action?.speedKmh,speed)):p?.speed,

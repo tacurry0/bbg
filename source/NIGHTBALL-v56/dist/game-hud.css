@@ -356,3 +356,6 @@
 .game-screen :is(#bench-button,#sub,#swing):focus-visible{outline:2px solid #fff4b3;outline-offset:2px}
 .game-screen :is(#bench-button,#sub,#swing):active:not(:disabled){filter:brightness(1.13)}
 .match-turning-point{margin:8px 0;padding:10px 12px;border-left:3px solid #dfb95a;background:#15283a;color:#eef4f8;display:flex;flex-wrap:wrap;gap:5px 12px;align-items:baseline}.match-turning-point small{font-weight:700;color:#f4d783}.match-turning-point strong{font-size:14px}.match-turning-point span{font-variant-numeric:tabular-nums;color:#b8c9d9;font-size:12px}
+
+/* Compact, sortable-by-default comparison in the existing bench panel. */
+.bench-reserve-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center;min-width:0}.bench-reserve-row>.squad-player{min-width:0;width:100%}.bench-compare{display:grid;grid-template-columns:auto auto;gap:0 4px;align-items:center;justify-content:center;min-width:46px;font-size:10px;font-variant-numeric:tabular-nums;color:#e0e9f1}.bench-compare small{grid-column:1/-1;font-size:9px;color:#9eafbc;white-space:nowrap}.bench-compare b{font-weight:900}.bench-compare em{font-style:normal;font-weight:800}.bench-compare.better em{color:#9be8a6}.bench-compare.worse em{color:#ffadac}.squad-column.reserves h3 small{font-size:10px;opacity:.75}

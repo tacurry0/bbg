@@ -43,7 +43,7 @@ try{
  await tap('[data-action="ui-pitcher-open"]');await kind('match-pitchers');
  assert((await page.locator('[data-ui-pitcher]').count())>1);await page.screenshot({path:'tests/screenshots/pregame-pitchers.png'});
  const pitcher=await page.locator('[data-ui-pitcher]').nth(1).getAttribute('data-ui-pitcher');
- await tap('[data-ui-pitcher="'+pitcher+'"]');await kind('setup');assert.equal((await state()).matchLineups[club].pitcher,Number(pitcher));
+ await tap('[data-ui-pitcher="'+pitcher+'"]');await kind('match-pitchers');assert.equal(await page.locator('[data-ui-pitcher="'+pitcher+'"]').getAttribute('aria-pressed'),'true');await tap('.pf-footer [data-action="ui-park-back"]');await kind('setup');assert.equal((await state()).matchLineups[club].pitcher,Number(pitcher));
  await tap('[data-action="match-lineup"]');await kind('lineup');
  const before=await page.locator('.squad-starter-row [data-editor-player]').evaluateAll(xs=>xs.map(x=>x.dataset.editorPlayer));
  const getForms=()=>page.locator('[data-editor-player]').evaluateAll(xs=>Object.fromEntries(xs.map(x=>[x.dataset.editorPlayer,Number(x.querySelector('.lineup-condition-face')?.dataset.condition)])));

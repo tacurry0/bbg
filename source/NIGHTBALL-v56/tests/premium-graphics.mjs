@@ -38,9 +38,11 @@ const player={
  capMat:renderer.mat('cap',0x123756),accentMat:renderer.mat('team',0xebc86b)
 };
 decorateChibiPlayer(renderer,player);
-assert(player.head.children.length>=11,'preserved oversize chibi face with detailed helmet');
-assert(player.body.children.length>=9,'kit piping and shoulder details');
-assert(player.root.children.length>=4,'cleat details');
+// Face, role-specific helmet and clothing are created in makePlayer, not
+// duplicated by decorateChibiPlayer. This isolated helper must add only cleats.
+assert.equal(player.head.children.length,0,'no duplicate face/helmet meshes');
+assert.equal(player.body.children.length,0,'no overlapping uniform accessories');
+assert.equal(player.root.children.length,4,'paired cleat tongue and stripes');
 renderer.gl.isSoftwareRenderer=true;
 const previous=renderer.parkDecor.children.length;
 buildPremiumPark(renderer,park);
