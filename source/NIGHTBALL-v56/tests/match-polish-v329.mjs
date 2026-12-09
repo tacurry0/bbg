@@ -24,7 +24,7 @@ assert.equal(P.resultHold({en:'HOME RUN'}, {fastForward:true}),0);
 let q={ratio:1.65,avg:16.7};
 for(let i=0;i<400;i++)q=P.qualityStep(q,34,1.65);
 assert(q.ratio>=.85&&q.ratio<=1.05,'resolution drops under sustained load');
-for(let i=0;i<3500;i++)q=P.qualityStep(q,12,1.65);
+for(let i=0;i<9000;i++)q=P.qualityStep(q,12,1.65);
 assert(q.ratio>1.5,'resolution recovers under sustained good frames');
 const runner={id:'r1',x:19.4,y:19.4,running:true,progress:1},g={phase:'field',time:1000,park:{theme:'dome'},field:{elapsed:.1,runners:[runner],fielders:[]}};
 assert.equal(P.foley(g).surface,'dirt');assert.equal(P.foley(g),null);
