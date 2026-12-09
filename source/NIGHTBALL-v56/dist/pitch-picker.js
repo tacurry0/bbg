@@ -1,0 +1,146 @@
+/* v332 fixed six-direction pitch picker.
+ * Direction is read from the engine, never inferred from a pitch's name.
+ * This module changes selection UI only; it never changes pitch physics.
+ */
+(()=>{
+'use strict';
+if(globalThis.NightPitchPicker)return;
+const slots=['up','left','right','down-left','down-right','down'];
+const directions=[['right',0],['down-right',45],['down',90],['down-left',135],['left',180],['up',-90]];
+const priority=['fast','slider','shoot','curve','sinker','fork','split','cutter','sweeper','twoseam','oneseam','screw','change','vslider','slowcurve','knucklecurve','powercurve','slurve','palm','knuckle','slowball'];
+const rank=id=>{const n=priority.indexOf(id);return n<0?priority.length:n;};
+const angleDistance=(a,b)=>Math.abs(((a-b+540)%360)-180);
+function direction(id,dx,dy){
+ if(id==='fast'||Math.hypot(dx,dy)<.00001)return 'up';
+ const a=Math.atan2(dy,dx)*180/Math.PI;
+ return directions.reduce((best,d)=>angleDistance(a,d[1])<angleDistance(a,best[1])?d:best)[0];
+}
+function groups(pitcher,spec,straight=false){
+ const map=new Map(slots.map(k=>[k,[]]));
+ const ids=straight?['fast']:[...new Set(pitcher.pitches||[])];
+ for(const id of ids){
+  const p=spec(pitcher,id),dx=(Number(p.bx)||0)*(pitcher.hand==='L'?-1:1),dy=Number(p.by)||0;
+  const slot=direction(id,dx,dy),angle=id==='fast'||Math.hypot(dx,dy)<.00001?-90:Math.atan2(dy,dx)*180/Math.PI;
+  map.get(slot).push({id,name:p.name,short:p.short||p.name,speed:Math.round(p.speed),angle,level:id==='fast'?0:Math.max(1,Math.min(7,Math.round(Math.hypot(dx,dy)*82/23.4))),slot});
+ }
+ return [...map].filter(([,items])=>items.length).map(([slot,items])=>({slot,items:items.sort((a,b)=>rank(a.id)-rank(b.id))}));
+}
+function primary(group,remember,selected,readOnly){
+ return (!readOnly&&group.items.find(p=>p.id===selected))||group.items.find(p=>p.id===remember)||group.items[0];
+}
+const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function arrow(p){return '<span class="pt-arrow-mark" aria-hidden="true"><span class="pt-arrow-shape" style="transform:rotate('+p.angle.toFixed(1)+'deg)"></span>'+(p.level?'<span class="pt-arrow-num">'+p.level+'</span>':'')+'</span>';}
+function create({deck,types,stage,spec,onSelect,isLive,onLongPress,translate=s=>s}){
+ const doc=deck.ownerDocument,win=doc.defaultView;
+ let game=null,context='',phase='',readOnly=false,enabled=false,visible=false,model=[],memory=new Map(),selected='',signature='',press=null,suppress=null,menu=null,anchor=null,eatClick=null;
+ const tr=s=>escape(translate(s)),find=slot=>model.find(g=>g.slot===slot);
+ const keyFor=slot=>context+'/'+slot;
+ function close(restore=false){
+  if(!menu)return;
+  const b=anchor;menu.remove();menu=null;anchor=null;deck.classList.remove('pitch-menu-open');
+  b?.setAttribute('aria-expanded','false');if(restore&&b?.isConnected)b.focus({preventScroll:true});
+ }
+ function clearPress(){if(press){win.clearTimeout(press.timer);press=null;}}
+ function live(){return visible&&isLive(game,readOnly);}
+ function canChoose(){return live()&&!readOnly&&enabled;}
+ function itemButton(p,group){
+  const multiple=group.items.length>1,active=!readOnly&&p.id===selected;
+  const label=translate(p.name)+(p.level?' '+translate('変化量')+p.level:'')+(multiple?' / '+translate('長押しで別球種'):'');
+  return '<button type="button" class="pitch-type pitch-slot '+(p.id==='fast'?'straight':'breaking')+(active?' active':'')+'" data-direction="'+group.slot+'" data-pitch="'+escape(p.id)+'" aria-label="'+escape(label)+'" title="'+escape(label)+'"'+(readOnly?'':(' aria-pressed="'+active+'"'))+(multiple?' aria-haspopup="true" aria-expanded="false" aria-keyshortcuts="Alt+ArrowDown"':'')+(!readOnly&&!enabled?' disabled':'')+(readOnly&&!multiple?' aria-disabled="true" tabindex="-1"':'')+'><span class="pt-pill"><span class="pt-name">'+tr(String(p.name).length<=9?p.name:p.short)+'</span>'+(multiple?'<span class="pt-extra">+'+(group.items.length-1)+'</span>':'')+'</span>'+arrow(p)+'<small hidden>'+p.speed+'km/h</small></button>';
+ }
+ function render(){
+  const sig=JSON.stringify([context,readOnly,enabled,model.map(g=>{const p=primary(g,memory.get(keyFor(g.slot)),selected,readOnly);return [g.slot,p.id,p.name,p.short,p.speed,p.angle,p.level,g.items.length,!readOnly&&p.id===selected];})]);
+  if(sig===signature)return;
+  close();clearPress();signature=sig;
+  types.innerHTML='<div class="pitch-ball" aria-hidden="true"></div>'+model.map(g=>itemButton(primary(g,memory.get(keyFor(g.slot)),selected,readOnly),g)).join('');
+ }
+ function update(g,{show,readOnly:ro,enabled:can}){
+  if(game!==g){close();clearPress();memory.clear();game=g;context='';signature='';}
+  visible=!!show;readOnly=!!ro;enabled=!!can;
+  if(!visible){close();clearPress();return;}
+  const p=g.pitcher,straight=!!(g.variety?.effects.straight||g.variantRules?.noBreaking);
+  const next=JSON.stringify([readOnly,p.id,p.hand,p.pitches,p.velocity,p.movement,p.pitchDetails,straight]);
+  if(context!==next||phase!==g.phase||!live()){close();clearPress();}
+  if(context!==next){context=next;model=groups(p,spec,straight);}
+  phase=g.phase;selected=readOnly?'':g.pitchType;
+  // A selected pitch from a saved game / external legal action is also the
+  // remembered representative, but never consult the CPU's hidden choice.
+  if(!readOnly){const chosen=model.find(gr=>gr.items.some(p=>p.id===selected));if(chosen)memory.set(keyFor(chosen.slot),selected);}
+  render();
+  deck.dataset.multiple=String(model.some(g=>g.items.length>1));
+  if(!live()){close();clearPress();}
+ }
+ function choose(p,slot,fromMenu=false){
+  if(!live()||!find(slot)?.items.some(i=>i.id===p))return;
+  if(readOnly){if(fromMenu){memory.set(keyFor(slot),p);close();render();}return;}
+  if(!canChoose())return;
+  memory.set(keyFor(slot),p);close();selected=p;onSelect(game,p);render();
+ }
+ function open(b){
+  const group=find(b?.dataset.direction);
+  if(!live()||!group||group.items.length<2||(!readOnly&&!enabled))return false;
+  if(menu&&anchor===b)return true;
+  close();anchor=b;deck.classList.add('pitch-menu-open');b.setAttribute('aria-expanded','true');
+  menu=doc.createElement('div');menu.className='pitch-choice-menu';menu.setAttribute('role','group');menu.setAttribute('aria-label',translate('同方向の球種'));
+  menu.innerHTML='<div class="pitch-choice-title"><span>'+tr('同方向の球種')+'</span><button type="button" data-pitch-close aria-label="'+tr('閉じる')+'">×</button></div><div class="pitch-choice-list">'+group.items.map(p=>'<button type="button" data-pitch-choice="'+escape(p.id)+'" class="pitch-choice'+(!readOnly&&p.id===selected?' current':'')+'">'+arrow(p)+'<span>'+tr(p.name)+'</span><small>'+p.speed+' km/h</small></button>').join('')+'</div>';
+  deck.append(menu);
+  const bounds=stage.getBoundingClientRect(),parent=deck.getBoundingClientRect(),rect=b.getBoundingClientRect();
+  const left=Math.max(6,bounds.left+6),right=Math.min(win.innerWidth-6,bounds.right-6),top=Math.max(6,bounds.top+6),bottom=Math.min(win.innerHeight-6,bounds.bottom-6);
+  menu.style.width=Math.max(128,Math.min(226,right-left))+'px';
+  menu.style.maxHeight=Math.max(64,bottom-top)+'px';
+  const m=menu.getBoundingClientRect(),x=Math.min(Math.max(rect.left,left),Math.max(left,right-m.width));
+  const below=rect.bottom+5,above=rect.top-m.height-5,y=below+m.height<=bottom?below:above>=top?above:Math.max(top,Math.min(below,bottom-m.height));
+  menu.style.left=(x-parent.left)+'px';menu.style.top=(y-parent.top)+'px';
+  onLongPress?.();return true;
+ }
+ function button(e){return e.target.closest?.('button[data-direction]');}
+ types.addEventListener('pointerdown',e=>{
+  const b=button(e);if(!b||!live())return;
+  suppress=null;clearPress();if(e.button!==0||find(b.dataset.direction)?.items.length<2||(!readOnly&&!enabled))return;
+  press={id:e.pointerId,b,x:e.clientX,y:e.clientY,game,timer:win.setTimeout(()=>{
+   if(press?.b!==b||press.game!==game||!b.isConnected||!live())return;
+   if(open(b))suppress=b.dataset.direction;
+  },350)};
+  try{b.setPointerCapture(e.pointerId);}catch{}
+ });
+ types.addEventListener('pointermove',e=>{
+  if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){suppress=press.b.dataset.direction;clearPress();}
+ });
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])types.addEventListener(event,e=>{if(press?.id===e.pointerId){if(event==='pointercancel')suppress=press.b.dataset.direction;clearPress();}});
+ types.addEventListener('contextmenu',e=>{const b=button(e);if(!b)return;e.preventDefault();e.stopPropagation();if(open(b))suppress=b.dataset.direction;});
+ types.addEventListener('keydown',e=>{
+  const b=button(e);if(!b)return;
+  if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'||e.altKey&&e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();if(open(b))menu.querySelector('[data-pitch-choice]')?.focus({preventScroll:true});}
+  else if(e.key===' '||e.key==='Enter')e.stopPropagation();
+ });
+ deck.addEventListener('click',e=>{
+  const choice=e.target.closest?.('[data-pitch-choice]');
+  if(choice&&menu&&anchor){e.preventDefault();e.stopPropagation();choose(choice.dataset.pitchChoice,anchor.dataset.direction,true);return;}
+  if(e.target.closest?.('[data-pitch-close]')){e.preventDefault();e.stopPropagation();close(true);return;}
+  const b=button(e);if(!b)return;e.preventDefault();e.stopPropagation();
+  if(suppress===b.dataset.direction){suppress=null;return;}
+  if(readOnly&&find(b.dataset.direction)?.items.length>1){open(b);return;}
+  if(menu){close();return;}choose(b.dataset.pitch,b.dataset.direction);
+ });
+ // An outside tap only dismisses the chooser; it is never a pitch, swing
+ // or other game action. The following independent tap works normally.
+ doc.addEventListener('pointerdown',e=>{
+  eatClick=null;
+  if(!menu||menu.contains(e.target))return;
+  if(anchor?.contains(e.target)){return;}
+  eatClick={target:e.target,id:e.pointerId};close();clearPress();e.preventDefault();e.stopImmediatePropagation();
+ },true);
+ doc.addEventListener('click',e=>{if(eatClick){const a=eatClick;eatClick=null;if(a.target===e.target||a.target?.contains?.(e.target)){e.preventDefault();e.stopImmediatePropagation();}}},true);
+ doc.addEventListener('keydown',e=>{
+  if(!menu)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close(true);}
+ },true);
+ // Key activation inside the menu must still reach the native button; stop
+ // bubbling at the menu's parent, before the game's global Space handler.
+ deck.addEventListener('keydown',e=>{if(menu?.contains(e.target)&&(e.key===' '||e.key==='Enter'))e.stopPropagation();});
+ win.addEventListener('resize',()=>{close();clearPress();});win.addEventListener('blur',()=>{close();clearPress();});
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden){close();clearPress();}});
+ return {update,close,isOpen:()=>!!menu,dismiss(){clearPress();close();}};
+}
+globalThis.NightPitchPicker=Object.freeze({direction,groups,primary,create});
+})();

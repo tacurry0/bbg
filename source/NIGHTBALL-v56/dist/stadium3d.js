@@ -1,5 +1,5 @@
 import './match-quality.js?v=331';
-import './field-visuals.js?v=327';
+import './field-visuals.js?v=332';
 import './play-feel.js?v=331';
 import {BallparkLife,polishPlayer} from './ballpark-life.js?v=330';
 import './match-polish.js?v=330';
@@ -1572,12 +1572,8 @@ export class StadiumRenderer {
  screenToAim(x,y){this.camera.updateMatrixWorld();this.raycaster.setFromCamera(new T.Vector2(x/this.width*2-1,1-y/this.height*2),this.camera);const point=new T.Vector3();if(!this.raycaster.ray.intersectPlane(this.aimPlane,point))return{x:0,y:0};return{x:point.x/.68,y:(1.25-point.y)/.62};}
  project(x,y,z){const p=new T.Vector3(x,y,-z).project(this.camera);return{x:(p.x*.5+.5)*this.width,y:(-.5*p.y+.5)*this.height};}
  fieldBallRadius(ball,throwing){
-  const depth=-new T.Vector3(ball.x,ball.z+.08,-ball.y).applyMatrix4(this.camera.matrixWorldInverse).z;
-  if(depth<this.camera.near)return 0;
-  const focalPixels=this.height*this.camera.projectionMatrix.elements[5]/2;
-  // Keep a readable marker over the mesh while letting depth and altitude change its size.
-  const prominence=NightGame.ballVisualScale(ball.z,0)/NightGame.ballVisualScale(0,0);
-  return .85+(throwing?4.5:5.8)*focalPixels/(focalPixels+depth*12)*prominence;
+  const depth=-(this.ballDepthScratch??=new T.Vector3()).set(ball.x,ball.z+.08,-ball.y).applyMatrix4(this.camera.matrixWorldInverse).z;
+  return NightFieldVisuals.projectedBallRadius(BALL_RADIUS*NightFieldVisuals.BALL_MESH_SCALE,depth,this.height*this.camera.projectionMatrix.elements[5]/2,this.camera.near);
  }
  aimPoint(x,y){return this.project(x*.68,1.25-y*.62,.6);}
  drawPitchGuide(g){
@@ -1616,16 +1612,6 @@ export class StadiumRenderer {
    // camera distances, turf colours and both GPU/software renderers.
    const live=!field.resolved&&!field.manual?.secured&&!th;
    if(live&&!g.replayView){
-    const color=field.trajectory==='ground'||b.bounces||field.wallHit?'#ffbb64':field.trajectory==='liner'?'#fff0ad':'#b4f4ff';
-    const path=field.trail||[];
-    if(path.length>1){
-     for(let i=1;i<path.length;i++){
-      const a=this.project(path[i-1].x,path[i-1].z+.08,path[i-1].y),p=this.project(path[i].x,path[i].z+.08,path[i].y);
-      if(!visible(a,0)||!visible(p,0))continue;
-      c.save();c.globalAlpha=.12+.60*i/path.length;c.lineCap='round';c.beginPath();c.moveTo(a.x,a.y);c.lineTo(p.x,p.y);
-      c.strokeStyle='#14252d';c.lineWidth=4;c.stroke();c.strokeStyle=color;c.lineWidth=2;c.stroke();c.restore();
-     }
-    }
     // Distinct, opaque ground shadow. No vertical guide line.
     const shadow=this.project(b.x,.10,b.y);
     if(visible(shadow,0))NightFieldVisuals.drawShadow(c,shadow,b.z);
@@ -1674,7 +1660,7 @@ export class StadiumRenderer {
    }
    if(field.manual?.secured&&!th||field.resolved)return;
    const rawSize=this.fieldBallRadius(b,!!th);
-   if(!(rawSize>0))return;const size=Math.max(3.25,rawSize);
+   if(!(rawSize>0))return;
    const point=this.project(b.x,b.z+.08,b.y);
    if(!visible(point,0)){
     const x=clamp(point.x,12,this.width-12),y=clamp(point.y,13,this.height-17);
@@ -1685,8 +1671,7 @@ export class StadiumRenderer {
     c.fillStyle='#fbe7ad';c.strokeStyle='#17272e';c.lineWidth=1.7;c.fill();c.stroke();c.restore();
     return;
    }
-   c.beginPath();c.arc(point.x,point.y,size,0,Math.PI*2);
-   c.strokeStyle='#111a25f2';c.lineWidth=Math.min(2.6,size*.7);c.stroke();c.fillStyle='#fffef4';c.fill();
+   NightFieldVisuals.drawBallLocator(c,point,rawSize);
    return;
   }
 
@@ -1854,16 +1839,16 @@ export class StadiumRenderer {
     actor.lastX=drawn.x;actor.lastZ=drawn.y;
    });
    const showBall=!(g.phase==='result'&&f.outcome==='hr'&&!g.derby);
-   const ballSize=NightGame.ballVisualScale(f.ball.z,Math.hypot(f.ball.x,f.ball.y));
+   const ballSize=NightFieldVisuals.BALL_MESH_SCALE;
    this.ball.position.set(f.ball.x,f.ball.z+.08,f.ball.y);this.ball.scale.setScalar(ballSize);
    // Use elapsed flight time so pausing, replaying and seeking preserve seam phase.
    const rotation=f.elapsed*Math.PI*2/60;this.ball.rotation.set(rotation*(f.ball.spinSide||0),0,rotation*(f.ball.spinBack||600));
-   this.ball.visible=showBall;this.ballHalo.visible=showBall;
+   this.ball.visible=showBall;this.ballHalo.visible=showBall&&!this.hud;
    this.ballHalo.scale.set(.40*ballSize,.40*ballSize,1);
    const shadowStyle=NightFieldVisuals.shadowStyle(f.ball.z);
    this.ballShadow.position.set(f.ball.x,.06,f.ball.y);this.ballShadow.visible=showBall;this.ballShadow.scale.setScalar(shadowStyle.scale);this.ballShadow.material.opacity=shadowStyle.worldAlpha;
    const pos=this.trail.geometry.attributes.position;const ps=f.trail;for(let i=0;i<14;i++){const p=ps[Math.max(0,ps.length-14+i)]||f.ball;pos.setXYZ(i,p.x,p.z+.08,p.y);}pos.needsUpdate=true;
-   this.trail.visible=showBall&&ps.length>1&&(this.hud?(g.replayView&&this.gl.isSoftwareRenderer):!f.resolved&&!f.manual?.secured&&!f.throw);
+   this.trail.visible=false; // no flight path overlay in the live camera or replay
    const indicator=g.replayView||g.realBoard?null:g.landingIndicator(),marker=NightFieldVisuals.landingStyle(indicator);
    this.landing.visible=!!(!this.hud&&marker);this.landingInner.visible=this.landing.visible;
    if(marker){
@@ -1891,7 +1876,7 @@ export class StadiumRenderer {
     const u=Math.min(1.24,pitch.progress+(g.phase==='miss'?g.phaseTime/pitch.duration:0)),p=g.pitchAt(u);
     this.ball.position.set(p.x*.68,2.10-.85*u-p.y*.62,(g.realBoard?16.64:17.2)*(1-u)+.6);
     if(g.isFixture&&!g.realBoard&&!g.variety&&g.phase==='pitch'&&u<.13){const at=g.pitchAt(0);this.alignHand(this.pitcher,pitch.throwHand==='L'?0:1,at.x*.68,2.10-at.y*.62,17.8,1-NightMatchQuality.ease(u/.13));}
-    this.ball.scale.setScalar(1+.34*Math.min(1,u)**2);
+    this.ball.scale.setScalar(NightFieldVisuals.BALL_MESH_SCALE);
     const spin=(pitch.spinRpm??2000)*u*pitch.duration/60000;
     this.pitchSpinAxis.set(1,(pitch.bx||0)*.62,(pitch.throwHand==='L'?-1:1)*(.68+Math.min(.35,Math.abs(pitch.by||0)*.14))).normalize();
     this.ball.quaternion.setFromAxisAngle(this.pitchSpinAxis,spin*Math.PI*2);

@@ -8,7 +8,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=329';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=331';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=331';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=332';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=329';
 (()=>{
  'use strict';
@@ -360,6 +360,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=32
   }finally{navPop=false;}
  }
  function modal(html,kind){
+  renderPitchDirections.controller?.dismiss();
   if(utilityDestination(kind)){utilityPage(html,kind);return;}
   if(utilityTab)leaveUtilityPage();
   const backdrop=$('modal'),content=$('modal-content');
@@ -4075,8 +4076,7 @@ const boardSaveKey='nightball.realBoard';
    $('action-label').textContent=def?'PITCH':'SWING';$('action-hint').textContent=def?'離して投球':'離してスイング';$('swing-icon').innerHTML=svg(def?'ball':'bat');
    $('pitch-status').textContent=field?(g.realBoard?'ボールの行方で判定':NightMatchQuality.fieldStatus(g)||'プレー中'):g.phase==='aim'?'球種を選び、コースを指定':g.phase==='pitch'?(def?'投球中 · 打者との勝負':'カーソルをボールのコースへ！'):g.phase==='windup'?'投球モーション…':'次の1球へ';
    g.battingAssist=(g.onlineDerby?online?.derbyConfig?.battingAssist:settings.battingAssist)&&g.career?.difficulty!=='expert';$('game').classList.toggle('batting-touch',!def);$('game').classList.toggle('pitching-touch',def);$('game').classList.toggle('in-play',field);$('thumb-hint').hidden=field||halfDone;$('release-label').textContent=def?'離して投げる':'離して打つ';$('game-canvas').setAttribute('aria-label',def?'球場を押したままコースを狙い、指を離して投球':'球場を押したまま狙い、指を離してスイング');
-   const readOnly=!def,showPitchDeck=!field&&!g.broadcastIntro&&!g.umpireMode&&!g.spectate&&!g.derby&&(def?g.phase==='aim'&&!g.autoDefense:['aim','windup','pitch','miss'].includes(g.phase)&&!g.autoBatting);if(showPitchDeck)renderPitchDirections(g);$('pitch-deck').classList.toggle('opponent-repertoire',readOnly);$('pitch-deck').hidden=!showPitchDeck;$('pitch-types').hidden=false;$('pitch-types').style.setProperty('--pitch-count',g.pitcher.pitches.length);$('pitch-deck-status').textContent=g.variety?.effects.straight?'直球限定 / LOCK':g.phase==='aim'?'コースを狙って離す':g.phase==='windup'?'投球モーション中':g.phase==='pitch'?'投球中':'次の1球へ';$('pitch-types').classList.toggle('four',g.pitcher.pitches.length===4);$('bat-options').hidden=!!g.derby||halfDone||def||!!g.umpireMode||!!g.spectate||!!g.autoBatting;$('ibb').hidden=!g.canIntentionalWalk||onlineInputBlocked();$('bat-options').dataset.batterHand=g.battingHand;document.querySelector('.controls').classList.toggle('defending',def);
-   document.querySelectorAll('[data-pitch]').forEach(b=>{b.classList.toggle('active',def&&b.dataset.pitch===g.pitchType);if(def)b.setAttribute('aria-pressed',String(b.dataset.pitch===g.pitchType));else b.removeAttribute('aria-pressed');b.querySelector('small').textContent=Math.round(NightGame.pitchSpec(g.pitcher,b.dataset.pitch).speed)+'km/h';b.disabled=!def||g.phase!=='aim'||!g.pitcher.pitches.includes(b.dataset.pitch)||!!(g.variantRules&&g.variantRules.noBreaking&&b.dataset.pitch!=='fast');b.hidden=def&&!g.pitcher.pitches.includes(b.dataset.pitch);});
+   const readOnly=!def,showPitchDeck=!field&&!g.broadcastIntro&&!g.umpireMode&&!g.spectate&&!g.derby&&(def?g.phase==='aim'&&!g.autoDefense:['aim','windup','pitch','miss'].includes(g.phase)&&!g.autoBatting);$('pitch-deck').classList.toggle('opponent-repertoire',readOnly);$('pitch-deck').hidden=!showPitchDeck||halfDone;renderPitchDirections(g,!$('pitch-deck').hidden);$('pitch-deck-label').textContent=localize(readOnly?'相手の持ち球':'球種を選択');$('pitch-deck-status').textContent=localize(g.variety?.effects.straight||g.variantRules?.noBreaking?'直球限定 / LOCK':$('pitch-deck').dataset.multiple==='true'?'長押しで別球種':readOnly?'':'コースを狙って離す');$('bat-options').hidden=!!g.derby||halfDone||def||!!g.umpireMode||!!g.spectate||!!g.autoBatting;$('ibb').hidden=!g.canIntentionalWalk||onlineInputBlocked();$('bat-options').dataset.batterHand=g.battingHand;document.querySelector('.controls').classList.toggle('defending',def);
    if(g.derby){g.power=true;g.bunt=false;}
    const power=!!g.power,bunt=!!g.bunt,styleLocked=def||g.phase!=='aim';$('contact').hidden=styleLocked;$('power').hidden=styleLocked;$('bunt').hidden=styleLocked||g.mode==='derby'||g.realBoard;for(const id of ['contact','power','bunt'])$(id).disabled=styleLocked;const stealable=!def&&g.stealAvailable;$('steal').hidden=!stealable;$('steal').classList.toggle('selected',!!g.steal);$('steal').setAttribute('aria-pressed',String(!!g.steal));$('bunt').classList.toggle('selected',bunt);$('bunt').setAttribute('aria-pressed',String(bunt));$('contact').classList.toggle('selected',!power&&!bunt);$('power').classList.toggle('selected',power);$('power').classList.toggle('power-mode',power);$('contact').setAttribute('aria-pressed',String(!power&&!bunt));$('power').setAttribute('aria-pressed',String(power));$('swing').classList.toggle('power-active',power&&!def);updatePad();
    updateRunningUI(g);updateDefenseShifts(g);
@@ -4196,7 +4196,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=331,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=332,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -5537,145 +5537,25 @@ const boardSaveKey='nightball.realBoard';
   history.replaceState({nightball:'home'},'',location.href);
   renderMenuClubs();updateResume();restorePageScroll(y);
  }
- function swing(){if(game?.broadcastIntro||game?.phase==='cinematic'||game?.inMatch&&game.outs>=game.outsNeeded)return;if(!game||game.paused||onlineInputBlocked()||game.umpireMode||game.spectate)return;
+ function swing(){if(renderPitchDirections.controller?.isOpen()){renderPitchDirections.controller.dismiss();return;}if(game?.broadcastIntro||game?.phase==='cinematic'||game?.inMatch&&game.outs>=game.outsNeeded)return;if(!game||game.paused||onlineInputBlocked()||game.umpireMode||game.spectate)return;
    const g=game;
    // Both sides are judged on the swing timing at the actual button press.
    // Guest input still travels to the authoritative host; no artificial host delay.
    const done=g.defending?g.throwPitch():g.swing();if(done)$('swing').disabled=true;
  }
  const types=NightGame.TYPES;
- function renderPitchDirections(g){
-  const key=(g.realBoard?'board/':'')+(g.variety?.effects.straight?'straight/':'')+NightPlayers.ratingVersion+'/'+g.pitcher.id+'/'+g.pitcher.hand+'/'+g.pitcher.pitches.join(',');if($('pitch-types').dataset.key===key)return;$('pitch-types').dataset.key=key;
-  // v179: Power Pro style pitch picker, following the reference
-  // layout the user supplied. A ball sits at the centre; around it,
-  // one chunky blue arrow marker per pitch points in that pitch's
-  // true break direction (engine screen direction: +bx is
-  // screen-right for a right-handed pitcher, mirrored for
-  // left-handers, +by is down; the fastball points up) and carries
-  // the break level as a number inside the arrow; the pitch name
-  // rides on a blue pill beyond the arrow in the same direction.
-  // Every control is blue (the user waived the reference's gold).
-  // No panel behind any of it (v178). Arrows start on a ring at
-  // each pitch's exact break angle and relax apart when two breaks
-  // nearly coincide; pills start on a ring along the same
-  // direction and relax as rectangles, so the worst real
-  // repertoires (sinker + curve sit 20 degrees apart) still never
-  // overlap. If a repertoire cannot fit, the deck grows taller
-  // once and lays out again. Speeds stay off the pills — the
-  // selected pitch's speed / break still shows in the pitch-info
-  // display, as before (updateUI keeps filling the hidden <small>
-  // each pill carries for it).
-  // v181: proportions aligned to the user's own mockup (an edited
-  // real-device screenshot): the ball grows to 38px and sits lower
-  // and a touch more central on the stage (the deck itself shifts
-  // down in game-hud.css), the pills grow to 96x38px and ride on a
-  // circle of radius 80 around the ball instead of the wider,
-  // flatter ellipse — in the mockup the bottom pills hang lower
-  // (about +64px under the ball) and the whole cluster reads as a
-  // ring, not a row. Arrow markers grow to 28px on a ring of 41.
-  const orderIds=['slider','sweeper','cutter','shoot','twoseam','oneseam','curve','knucklecurve','powercurve','slurve','slowcurve','fork','split','vslider','sinker','screw','change','palm','knuckle','slowball'];
-  const flip=g.pitcher.hand==='L'?-1:1;
-  // v183: pitchSpec scales every break by 1.3, so the level divisor
-  // grows by the same factor (18 -> 23.4) and a level keeps meaning
-  // exactly what it meant before the break rebalance.
-  const items=(g.variety?.effects.straight?['fast']:g.pitcher.pitches).map(id=>{const p=NightGame.pitchSpec(g.pitcher,id),dx=p.bx*flip,dy=p.by;return{id,p,dx,dy,level:Math.max(1,Math.min(7,Math.round(Math.hypot(p.bx,p.by)*82/23.4)))};});
-  const fast=items.find(i=>i.id==='fast');
-  const breaking=items.filter(i=>i.id!=='fast').sort((a,b)=>orderIds.indexOf(a.id)-orderIds.indexOf(b.id));
-  const W=264,CX=W/2,PW=96,PH=38;
-  const angOf=b=>b.id==='fast'?-Math.PI/2:Math.atan2(b.dy,b.dx);
-  const layout=H=>{
-   const CY=H/2+8;
-   // v187: relaxation may spread markers/pills around the ball, but
-   // never rotate one far from its true break angle — with the
-   // changeup corrected to the arm side it sits ~5 degrees from the
-   // curve, and the unconstrained relaxation used to shove the curve
-   // pill to nearly pure-left (and, in the sinker repertoire, the
-   // sinker pill above the ball), i.e. the deck itself started lying
-   // about directions. Clamp every point's angular drift from its
-   // true angle to 35 degrees at its current radius. The pill
-   // Pill separation pushes along the line between the two centres
-   // (separating-axis style): for two pills stacked near the bottom
-   // that line is mostly horizontal, so a crowded pair escapes
-   // sideways instead of one pill being shoved up toward horizontal.
-   const trueAng=new Map(items.map(b=>[b.id,angOf(b)]));
-   const clampDrift=(p,maxDrift)=>{
-    const dx=p.x-CX,dy=p.y-CY,d=Math.hypot(dx,dy);if(!d)return;
-    let diff=Math.atan2(dy,dx)-trueAng.get(p.id);diff=((diff+Math.PI*3)%(Math.PI*2))-Math.PI;
-    if(Math.abs(diff)>maxDrift){const a=trueAng.get(p.id)+Math.sign(diff)*maxDrift;p.x=CX+Math.cos(a)*d;p.y=CY+Math.sin(a)*d;}
-   };
-   const arrows=new Map();
-   for(const b of items){const a=angOf(b);arrows.set(b.id,{x:CX+Math.cos(a)*41,y:CY+Math.sin(a)*41});}
-   const apts=items.map(b=>({id:b.id,...arrows.get(b.id)}));
-   for(let it=0;it<240;it++){
-    let moved=false;
-    for(let i=0;i<apts.length;i++)for(let j=i+1;j<apts.length;j++){
-     const a=apts[i],c=apts[j];let dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy);
-     if(d<29){if(d<.01){dx=0;dy=1;d=1;}const ux=dx/d,uy=dy/d,push=(29-d)/2;a.x-=ux*push;a.y-=uy*push;c.x+=ux*push;c.y+=uy*push;moved=true;}
-    }
-    for(const p of apts){const dx=p.x-CX,dy=p.y-CY,d=Math.hypot(dx,dy)||1,r=Math.max(35,Math.min(62,d));p.x=CX+dx/d*r;p.y=CY+dy/d*r;p.x=Math.max(14,Math.min(W-14,p.x));p.y=Math.max(14,Math.min(H-14,p.y));clampDrift(p,.61);}
-    if(!moved)break;
-   }
-   for(const p of apts)arrows.set(p.id,{x:p.x,y:p.y});
-   const pills=new Map();
-   for(const b of items){const a=arrows.get(b.id),dx=a.x-CX,dy=a.y-CY,d=Math.hypot(dx,dy)||1;pills.set(b.id,{x:CX+dx/d*80,y:CY+dy/d*80});}
-   const ppts=items.map(b=>({id:b.id,...pills.get(b.id)}));
-   for(let it=0;it<300;it++){
-    let moved=false;
-    for(let i=0;i<ppts.length;i++)for(let j=i+1;j<ppts.length;j++){
-     const a=ppts[i],c=ppts[j];let dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy);
-     if(d<.01){dx=0;dy=1;d=1;}
-     const ux=dx/d,uy=dy/d,need=(PW+18)*Math.abs(ux)+(PH+18)*Math.abs(uy);
-     if(d<need){const push=(need-d)/2;a.x-=ux*push;a.y-=uy*push;c.x+=ux*push;c.y+=uy*push;moved=true;}
-    }
-    for(const p of ppts){p.x=Math.max(PW/2,Math.min(W-PW/2,p.x));p.y=Math.max(PH/2,Math.min(H-PH/2,p.y));
-     const dx=p.x-CX,dy=p.y-CY,d=Math.hypot(dx,dy);if(d<76&&d>0){const r=76/d;p.x=CX+dx*r;p.y=CY+dy*r;}else if(d>100){const r=100/d;p.x=CX+dx*r;p.y=CY+dy*r;}clampDrift(p,.61);}
-    if(!moved)break;
-   }
-   // Repair pass: if the relaxation still leaves a pair overlapping
-   // (three arm-side pills can crowd one quadrant past what pushes
-   // can settle), scan a grid around the crowded pill's true
-   // direction for the nearest clearing spot — first with a gap
-   // wide enough to keep the v152 tap expansions from colliding,
-   // then with a minimal gap, and only as a last resort anywhere
-   // around the ball (the arrow beside the ball keeps pointing in
-   // the true direction regardless; the pill carries the name).
-   const clears=(x,y,self,mx,my)=>ppts.every(q=>q===self||Math.abs(q.x-x)>=PW+mx||Math.abs(q.y-y)>=PH+my);
-   for(const p of ppts){
-    if(clears(p.x,p.y,p,1,1))continue;
-    const ta=trueAng.get(p.id);let bx=0,by=0,bcost=Infinity;
-    const scan=(a0,a1,mx,my,flipPenalty)=>{
-     for(let da=a0;da<=a1;da+=.035)for(let r=70;r<=100;r+=4){
-      const x=CX+Math.cos(ta+da)*r,y=CY+Math.sin(ta+da)*r;
-      if(x<PW/2||x>W-PW/2||y<PH/2||y>H-PH/2||!clears(x,y,p,mx,my))continue;
-      const cost=Math.abs(((da+Math.PI*3)%(Math.PI*2))-Math.PI)*57.3+Math.abs(r-80)*.5+(Math.sign(Math.sin(ta+da))!==Math.sign(Math.sin(ta))?flipPenalty:0);
-      if(cost<bcost){bcost=cost;bx=x;by=y;}
-     }
-    };
-    scan(-.61,.611,7,7,0);
-    if(bcost===Infinity)scan(-.61,.611,1,1,0);
-    if(bcost===Infinity)scan(-Math.PI,Math.PI,1,1,25);
-    if(bcost<Infinity){p.x=bx;p.y=by;}
-   }
-   for(const p of ppts)pills.set(p.id,{x:p.x,y:p.y});
-   let worst=Infinity;
-   for(let i=0;i<ppts.length;i++)for(let j=i+1;j<ppts.length;j++){const a=ppts[i],c=ppts[j];worst=Math.min(worst,Math.max(Math.abs(c.x-a.x)-PW,Math.abs(c.y-a.y)-PH));}
-   return{CY,arrows,pills,worst};
-  };
-  let H=204,laid=layout(H);
-  if(laid.worst<2){H=232;laid=layout(H);}
-  const arrowMark=b=>{
-   const p=laid.arrows.get(b.id),deg=b.id==='fast'?-90:Math.round(Math.atan2(p.y-laid.CY,p.x-CX)*180/Math.PI);
-   return `<span class="pt-arrow-mark" style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px" aria-hidden="true"><span class="pt-arrow-shape" style="transform:rotate(${deg}deg)"></span>${b.id==='fast'?'':`<span class="pt-arrow-num">${b.level}</span>`}</span>`;
-  };
-  const pill=b=>{
-   const p=laid.pills.get(b.id);
-   return `<button class="pitch-type ${b.id==='fast'?'straight':'breaking'}" data-pitch="${b.id}" style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px" aria-label="${b.p.name}${b.id==='fast'?'':' 変化量'+b.level}"><span class="pt-name">${b.p.name}</span><small aria-hidden="true"></small></button>`;
-  };
-  $('pitch-types').style.height=H+'px';
-  $('pitch-types').innerHTML=`<div class="pitch-ball" style="left:${CX}px;top:${laid.CY}px" aria-hidden="true"></div>`+items.map(arrowMark).join('')+[...breaking,...(fast?[fast]:[])].map(pill).join('');
+ function renderPitchDirections(g,show){
+  // Lazy initialization: the controller owns its pointer gesture and menu,
+  // and the game remains the only source of the selected pitch.
+  const controller=renderPitchDirections.controller??=NightPitchPicker.create({
+   deck:$('pitch-deck'),types:$('pitch-types'),stage:$('stage'),spec:NightGame.pitchSpec,
+   isLive:(owner,readOnly)=>game===owner&&screen==='game'&&$('modal').hidden&&!owner.paused&&!owner.broadcastIntro&&!owner.startBlocked&&!owner.umpireMode&&!owner.spectate&&!onlineInputBlocked()&&(readOnly?!owner.defending&&['aim','windup','pitch','miss'].includes(owner.phase):owner.defending&&owner.phase==='aim'&&!owner.autoDefense),
+   onSelect:(owner,id)=>{if(game!==owner||onlineInputBlocked())return;owner.pitchType=id;sound('tap');updateUI();},
+   onLongPress:()=>vibrate(12),translate:localize
+  });
+  controller.update(g,{show,readOnly:!g.defending,enabled:g.defending&&g.phase==='aim'&&!onlineInputBlocked()});
  }
 
- $('pitch-types').addEventListener('click',e=>{const b=e.target.closest('[data-pitch]');if(b&&game?.defending&&!game.umpireMode&&!game.spectate&&game.phase==='aim'){game.pitchType=b.dataset.pitch;sound('tap');updateUI();}});
  function bindFieldAim(el){
   let gesture=null;
   const clear=()=>{if(gesture)gesture.game.touch=null;gesture=null;};

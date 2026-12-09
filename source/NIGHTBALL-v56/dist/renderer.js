@@ -210,14 +210,14 @@ window.NightRenderer=class NightRenderer{
      const amount=hr?window.NightGame.actionEnvelope(p.progress%1,1):action?window.NightGame.actionEnvelope(elapsed-(p.runner?p.slide?.time:p.action?.time),p.runner?.48:.43):0;
      this.person(c,q.x,q.y,.45,p.runner?g.side:(g.side==='home'?'away':'home'),p.running,t,p.runner?'':p.name,hr?'celebrate':action,pace,style,amount,g,p.runner,profile);
     });
-    for(let i=0;i<f.trail.length;i++){const p=f.trail[i],q=project(p.x,p.y,p.z);c.globalAlpha=(i/f.trail.length)*.3;this.ellipse(c,q.x,q.y,2.2,2.2,'#fff3bf');}c.globalAlpha=1;
+    // The fallback uses the same no-trace presentation as WebGL.
     const shadow=project(b.x,b.y),bp=project(b.x,b.y,b.z);
     if(!(g.phase==='result'&&f.outcome==='hr'&&!g.derby)){
      if(visual)visual.drawShadow(c,shadow,b.z);
      else this.ellipse(c,shadow.x,shadow.y,5+Math.min(4,b.z*.12),2.5,'#00150fcc');
     }
     if(!(g.phase==='result'&&f.outcome==='hr'&&!g.derby)){
-     this.drawBall(c,bp.x,bp.y,4*NightGame.ballVisualScale(b.z,Math.hypot(b.x,b.y)),t*.006,g.hit?.kind==='hr');
+     const radius=visual?.flatBallRadius(b.z,Math.hypot(b.x,b.y))??4*NightGame.ballVisualScale(b.z,Math.hypot(b.x,b.y));this.drawBall(c,bp.x,bp.y,radius,t*.006,false);if(!f.resolved&&(!f.manual?.secured||f.throw))visual?.drawBallLocator(c,bp,radius);
     }
     if(!g.replayView){
      const chaser=f.fielders[f.chaser];c.fillStyle='#d5e5c0';c.textAlign='left';c.font='bold 8px Arial';const label=f.throw?'THROW TO BASE':f.resolved?'PLAY COMPLETE':'LIVE BALL';c.fillText(window.NightI18n?.text(label)??label,20,70);c.font='8px Arial';c.fillStyle='#a9bd9f';c.fillText(f.throw?'捕球 → 送球':`${chaser?.player||''}${chaser?' / '+chaser.name:''}`,20,84);
@@ -274,7 +274,7 @@ window.NightRenderer=class NightRenderer{
       }
       if(g.pitch&&(g.phase==='pitch'||g.phase==='miss')){
         const p=g.pitch,u=Math.min(1.24,p.progress+(g.phase==='miss'?g.phaseTime/p.duration:0));
-        const pos=this.pitchPoint(g,u),radius=8/(1+3.4*(1-Math.min(1,u)));
+        const pos=this.pitchPoint(g,u),radius=6.4/(1+3.4*(1-Math.min(1,u)));
         const turns=(p.spinRpm??2000)*u*p.duration/60000;
         this.drawBall(c,pos.x,pos.y,radius,turns*Math.PI*.56);
       }

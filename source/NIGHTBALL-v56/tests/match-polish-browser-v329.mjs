@@ -10,7 +10,7 @@ const dir=resolve(fileURLToPath(new URL('../dist/',import.meta.url))),mime={'.ht
 const server=createServer(async(req,res)=>{
  const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  const f=resolve(dir,'.'+(name==='/'?'/index.html':name));if(!f.startsWith(dir+sep)){res.writeHead(403);res.end();return;}
- try{const data=await readFile(f);res.writeHead(200,{'Content-Type':mime[extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);}catch{res.writeHead(404);res.end();}
+ try{let data=await readFile(f);if(f===resolve(dir,'app.js'))data=data.toString().replace('globalThis.NightballAppVersion=ONLINE_SYNC_VERSION;', 'globalThis.NightballAppVersion=ONLINE_SYNC_VERSION;globalThis.__pickerLive={get game(){return game;},updateUI};');res.writeHead(200,{'Content-Type':mime[extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);}catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 const errors=[];
@@ -22,6 +22,43 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:30000});
  await page.waitForFunction(v=>!!document.querySelector('#game-canvas')?.dataset.graphics&&globalThis.NightMatchPolish&&globalThis.NightballAppVersion===v,version,{timeout:30000});
  assert.equal(await page.locator('#home').isVisible(),true);
+ // Use the shipped picker in the actual stage with every pitch type. The
+ // test mounts only the UI controller, leaving gameplay and input unchanged.
+ const pitcherCount=await page.evaluate(()=>{let count=0;const ids=new Set();const clubs=[...Object.values(NightPlayers.rosters||{}),...(NightTeams.matchTeams||[]).map(c=>NightTeams.get(c.id))];for(const club of clubs)for(const p of club?.pitchers||[]){if(ids.has(p.id))continue;ids.add(p.id);const groups=NightPitchPicker.groups(p,NightGame.pitchSpec);if(groups.length>6||groups.flatMap(g=>g.items).length!==new Set(p.pitches).size)throw Error('missing pitch '+p.id);count++;}return count;});assert(pitcherCount>=85);console.log('v332 registered pitchers checked: '+pitcherCount);
+ const picker=await page.evaluate(()=>{
+  const stage=document.querySelector('#stage'),deck=document.querySelector('#pitch-deck'),types=document.querySelector('#pitch-types'),gameScreen=document.querySelector('#game'),home=document.querySelector('#home');
+  home.hidden=true;gameScreen.hidden=false;deck.hidden=false;
+  const fake={pitcher:{id:'qa',hand:'R',movement:82,velocity:148,pitches:NightGame.TYPES.map(t=>t.id)},phase:'aim',pitchType:'fast',defending:true};
+  const calls=[];const controller=NightPitchPicker.create({deck,types,stage,spec:NightGame.pitchSpec,isLive:()=>true,onSelect:(g,id)=>{g.pitchType=id;calls.push(id);controller.update(g,{show:true,readOnly:false,enabled:true});}});
+  controller.update(fake,{show:true,readOnly:false,enabled:true});
+  window.__pickerQA={controller,fake,calls,stage,deck,home,gameScreen};
+  const count=NightPitchPicker.groups(fake.pitcher,NightGame.pitchSpec).length;
+  return {count,buttons:types.querySelectorAll('.pitch-slot').length};
+ });assert.equal(picker.count,6);assert.equal(picker.buttons,6);
+ const verifySlots=async()=>page.evaluate(()=>{
+  const stage=document.querySelector('#stage').getBoundingClientRect(),buttons=[...document.querySelectorAll('#pitch-types .pitch-slot')],rects=buttons.map(b=>b.getBoundingClientRect());
+  const overlaps=rects.some((a,i)=>rects.some((b,j)=>i!==j&&a.left<b.right-.5&&a.right>b.left+.5&&a.top<b.bottom-.5&&a.bottom>b.top+.5));
+  return {overlaps,inside:rects.every(r=>r.left>=stage.left-1&&r.right<=stage.right+1&&r.top>=stage.top-1&&r.bottom<=stage.bottom+1),height:Math.min(...rects.map(r=>r.height))};
+ });
+ for(const [width,height] of [[320,568],[390,844],[412,800],[760,420],[844,390]]){
+  await page.setViewportSize({width,height});const layout=await verifySlots();assert(!layout.overlaps&&layout.inside&&layout.height>=43,'pitch picker '+width+'x'+height+' '+JSON.stringify(layout));
+ }
+ await page.setViewportSize({width:412,height:800});
+ mkdirSync('tests/screenshots',{recursive:true});await page.screenshot({path:'tests/screenshots/v329-picker-portrait.png',timeout:30000});
+ const group=page.locator('#pitch-types [data-direction="down"]');const box=await group.boundingBox();
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.waitForTimeout(420);await page.mouse.up();
+ await page.locator('.pitch-choice-menu').waitFor({state:'visible'});
+ assert.equal(await page.evaluate(()=>__pickerQA.calls.length),0,'long press must not select first pitch');
+ const choice=page.locator('.pitch-choice-menu [data-pitch-choice]').nth(1),id=await choice.getAttribute('data-pitch-choice');await choice.click();
+ assert.equal(await group.getAttribute('data-pitch'),id);assert.equal(await page.evaluate(()=>__pickerQA.fake.pitchType),id);
+ await page.locator('#pitch-types [data-direction="up"]').click();assert.equal(await group.getAttribute('data-pitch'),id,'remember second pitch');
+ await group.click({button:'right'});await page.locator('.pitch-choice-menu').waitFor({state:'visible'});await page.keyboard.press('Escape');assert.equal(await page.locator('.pitch-choice-menu').count(),0);
+ // Real touch long-press on mobile (not merely a mouse click).
+ const cdp=await context.newCDPSession(page),rect=await group.boundingBox(),touch={x:rect.x+rect.width/2,y:rect.y+rect.height/2};await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});await page.waitForTimeout(430);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.locator('.pitch-choice-menu').waitFor({state:'visible'});
+ const before=await page.evaluate(()=>__pickerQA.calls.length);await page.locator('.pitch-choice-menu [data-pitch-choice]').first().tap();assert.equal(await page.evaluate(()=>__pickerQA.calls.length),before+1);
+ await page.evaluate(()=>{const q=__pickerQA;q.controller.update(q.fake,{show:true,readOnly:true,enabled:false});});assert.equal(await page.locator('#pitch-types .active').count(),0,'opponent selected pitch stays hidden');
+ await page.evaluate(()=>{const q=__pickerQA;q.controller.update(q.fake,{show:false,readOnly:false,enabled:false});q.deck.hidden=true;q.gameScreen.hidden=true;q.home.hidden=false;});
+ console.log('PASS v332 browser: six non-overlapping positions, portrait/landscape, long press, selection memory, right click and dismissal');
  // Exercise the exact module URL shipped by index.html, with real Three/WebGL,
  // actual engine objects and assets. No test-only application debug API.
  const status=await page.evaluate(async()=>{
@@ -66,4 +103,16 @@ try{
  });assert(wide.aspect>1.5);await page.screenshot({path:'tests/screenshots/v329-field-landscape.png',timeout:90000});
  assert.deepEqual(errors,[],'browser runtime and shader errors');
  console.log('PASS v329 real Chromium WebGL: clear/rain/clear, player identity, live ball, wear pool, staff, portrait/landscape');
+ // Independently exercise the actual app wiring and normal match rather than
+ // attaching a second controller to the isolated layout test above.
+ const actual=await context.newPage();await actual.setViewportSize({width:390,height:844});const appErrors=[];actual.on('pageerror',e=>appErrors.push(e.message));
+ await actual.addInitScript(()=>localStorage.setItem('nightball.settings',JSON.stringify({matchUserHome:true,stadiumDJ:false,tts:false,sound:false,controlsScale:100,hudScale:100})));
+ await actual.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});await actual.waitForFunction(()=>!!globalThis.__pickerLive);
+ await actual.locator('[data-mode="match"]').tap();await actual.locator('[data-action="ui-match-start"]').tap();await actual.locator('#game').waitFor({state:'visible',timeout:30000});
+ await actual.waitForFunction(()=>__pickerLive.game&&!__pickerLive.game.startBlocked,null,{timeout:30000});
+ if(await actual.locator('#match-intro button').isVisible())await actual.locator('#match-intro button').tap();
+ await actual.waitForFunction(()=>__pickerLive.game.defending&&__pickerLive.game.phase==='aim'&&!document.querySelector('#pitch-deck').hidden,null,{timeout:30000});
+ const actualButtons=actual.locator('#pitch-types .pitch-slot:not(.active)');assert(await actualButtons.count()>0,'actual pitcher has another pitch');const actualPitch=await actualButtons.first().getAttribute('data-pitch');await actualButtons.first().tap();
+ const actualState=await actual.evaluate(()=>({pitch:__pickerLive.game.pitchType,phase:__pickerLive.game.phase,selected:document.querySelector('#pitch-types .active')?.dataset.pitch}));assert.deepEqual(actualState,{pitch:actualPitch,phase:'aim',selected:actualPitch});
+ await actual.screenshot({path:'tests/screenshots/v329-picker-live.png',timeout:30000});assert.deepEqual(appErrors,[]);await actual.close();console.log('PASS v332 actual match selection updates engine without throwing');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
