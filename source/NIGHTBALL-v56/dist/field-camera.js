@@ -160,3 +160,35 @@ export function guardFieldCamera(renderer,g,roof){
  c.position.copy(best.p);renderer.cameraFocus.copy(best.t);c.lookAt(best.t);c.fov=clamp(best.required,40,84);c.updateProjectionMatrix();c.updateMatrixWorld(true);
  if(best.clear)renderer.fieldCameraSafe={field:f,key:renderer.parkKey,p:best.p.clone(),t:best.t.clone()};renderer.canvas.dataset.cameraClear=String(best.clear);return {clear:best.clear,corrected:true,fov:c.fov};
 }
+
+/* Commit one stable final pose per frame after the collision solver. A cut
+ * is reserved for frames where neither the interpolated nor previous safe
+ * view can see the ball. The obstacle index and simulation are read-only. */
+export function stabilizeFieldCamera(renderer,g,previous,dt,roof){
+ if(!previous||!(dt>0)||!g?.field||g.phase!=='field'||g.replayView||g.realBoard||g.variety||g.derby)return;
+ const c=renderer.camera,f=g.field,b=f.ball,park=g.park;
+ const desired={p:c.position.clone(),t:renderer.cameraFocus.clone(),fov:c.fov};
+ const obstacles=index(renderer),ball=new T.Vector3(b.x,b.z+.08,-b.y),ground=new T.Vector3(b.x,.12,-b.y);
+ const points=[ball];const showGround=b.z>1&&!f.overFence;if(showGround)points.push(ground);
+ const scratch=renderer.guardCameraScratch??=new T.PerspectiveCamera();
+ scratch.aspect=c.aspect;scratch.near=c.near;scratch.far=c.far;
+ const legal=(p,t,fov)=>{
+  const clamped=fieldward(p.clone(),park,roof);
+  if(clamped.distanceToSquared(p)>.0025||!obstacles.clearCamera(p,ball)||(showGround&&obstacles.blocked(p,ground)))return null;
+  scratch.position.copy(p);scratch.lookAt(t);scratch.fov=fov;scratch.updateProjectionMatrix();scratch.updateMatrixWorld(true);
+  const needed=fit(scratch,points,40);return needed>84?null:Math.max(fov,needed);
+ };
+ const blend=(a,b,rate)=>{const v=b.clone().sub(a),d=v.length();return a.clone().addScaledVector(v,d>0?Math.min(1,rate*dt/d):0);};
+ const p=fieldward(blend(previous.p,desired.p,58),park,roof);
+ const from=previous.t.clone().sub(previous.p).normalize(),to=desired.t.clone().sub(p).normalize();
+ const angle=from.angleTo(to),alpha=angle>1e-6?Math.min(1,dt*1.65/angle):1;
+ const rot=new T.Quaternion().setFromUnitVectors(from,to),dir=from.clone().applyQuaternion(new T.Quaternion().slerp(rot,alpha));
+ const t=p.clone().addScaledVector(dir,Math.max(1,p.distanceTo(desired.t)));
+ const fov=clamp(desired.fov,previous.fov-dt*22,previous.fov+dt*85);
+ const set=(p,t,fov)=>{c.position.copy(p);renderer.cameraFocus.copy(t);c.lookAt(t);c.fov=fov;c.updateProjectionMatrix();c.updateMatrixWorld(true);renderer.fieldCameraSafe={field:f,key:renderer.parkKey,p:p.clone(),t:t.clone()};renderer.canvas.dataset.cameraClear='true';};
+ const safe=legal(p,t,fov);if(safe!=null){set(p,t,safe);return;}
+ const hold=previous.p.clone(),holdTarget=hold.clone().addScaledVector(dir,Math.max(1,hold.distanceTo(desired.t))),held=legal(hold,holdTarget,fov);
+ if(held!=null){set(hold,holdTarget,held);return;}
+ const old=legal(hold,previous.t,fov);if(old!=null)set(hold,previous.t,old);
+ // Otherwise retain the already guarded target, rather than hide the ball.
+}
