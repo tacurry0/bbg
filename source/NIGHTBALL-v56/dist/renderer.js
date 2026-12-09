@@ -216,14 +216,14 @@ window.NightRenderer=class NightRenderer{
      if(visual)visual.drawShadow(c,shadow,b.z);
      else this.ellipse(c,shadow.x,shadow.y,5+Math.min(4,b.z*.12),2.5,'#00150fcc');
     }
-    if(!(g.phase==='result'&&f.outcome==='hr'&&!g.derby)){
-     const radius=visual?.flatBallRadius(b.z,Math.hypot(b.x,b.y))??4*NightGame.ballVisualScale(b.z,Math.hypot(b.x,b.y));this.drawBall(c,bp.x,bp.y,radius,t*.006,false);if(!f.resolved&&(!f.manual?.secured||f.throw))visual?.drawBallLocator(c,bp,radius);
+    if(!(g.phase==='result'&&f.outcome==='hr'&&!g.derby)&&!f.resolved&&(!f.manual?.secured||f.throw)){
+     const radius=visual?.flatBallRadius(b.z,Math.hypot(b.x,b.y))??4*NightGame.ballVisualScale(b.z,Math.hypot(b.x,b.y));this.drawBall(c,bp.x,bp.y,radius,t*.006,false);
     }
     if(!g.replayView){
      const chaser=f.fielders[f.chaser];c.fillStyle='#d5e5c0';c.textAlign='left';c.font='bold 8px Arial';const label=f.throw?'THROW TO BASE':f.resolved?'PLAY COMPLETE':'LIVE BALL';c.fillText(window.NightI18n?.text(label)??label,20,70);c.font='8px Arial';c.fillStyle='#a9bd9f';c.fillText(f.throw?'捕球 → 送球':`${chaser?.player||''}${chaser?' / '+chaser.name:''}`,20,84);
      c.textAlign='right';c.fillText(`${Math.round(f.maxTravel)} m`,460,70);
     }
-    if(g.hit?.kind==='hr')for(let i=0;i<40;i++){const age=g.phaseTime/2000,d=age*(40+i*3);c.globalAlpha=Math.max(0,1-age);c.fillStyle=i%2?'#d5f36a':'#ffc58c';c.fillRect(240+Math.cos(i*2.4)*d,210+Math.sin(i*2.4)*d*.6+age*50,3,2);}c.globalAlpha=1;
+    c.globalAlpha=1;
   }
   render(g,t){
     this.resize();if(!this.width)return;const c=this.ctx;c.setTransform(this.canvas.width/480,0,0,this.canvas.height/540,0,0);c.clearRect(0,0,480,540);c.save();
