@@ -87,3 +87,18 @@ export function applyParkLighting(renderer,park,mode){
  renderer.bulbMat.color.setHex(renderer.lightsLit?0xfff9e2:0xbfcbd2);
  scene.userData.staticRevision=(scene.userData.staticRevision||0)+1;
 }
+
+// Reapply the existing lighting profile on a weather change, then modify only illumination/sky/fog.
+export function applyMatchWeather(renderer,park,weather){
+ const P=globalThis.NightMatchPolish;if(!P||!park)return;
+ const w=P.weatherProfile(weather,park.theme==='dome'||!!park.roofProfile),key=[renderer.parkKey,renderer.parkSig,renderer.lightingMode,w.key].join('/');
+ if(renderer.weatherLightingKey===key)return;
+ renderer.weatherLightingKey=key;applyParkLighting(renderer,park,renderer.lightingMode||'auto');
+ renderer.gl.toneMappingExposure=1.10*w.exposure;
+ renderer.keyLight.intensity*=w.keyLight;renderer.skyLight.intensity*=w.skyLight;
+ renderer.scene.fog.density*=w.fog;
+ if(w.overcast){renderer.keyLight.color.lerp(new T.Color(0xdbe5ef),w.overcast*.44);renderer.scene.fog.color.lerp(new T.Color(0xa7afb6),w.overcast*.45);renderer.scene.background.lerp(new T.Color(0xa0adb8),w.overcast*.40);
+  if(renderer.scene.userData.outdoorSky)renderer.scene.userData.outdoorSky=w.key==='rain'?['#4c586b','#76828e','#a7afb7']:['#647991','#a0b0bf','#d0d5d7'];}
+ if(renderer.sky?.material.uniforms.uOvercast)renderer.sky.material.uniforms.uOvercast.value=w.overcast;
+ renderer.canvas.dataset.weatherLighting=w.key;
+}

@@ -96,6 +96,8 @@ export class BallparkLife{
   const d=this.dirt.get(actor.profileId)||0,key=actor.styleKey+'/'+actor.pantsKey;
   if(actor.wearKey!==key){actor.wearKey=key;actor.wearLeg=actor.legMat.color.clone();actor.wearPants=actor.pantsMat.color.clone();}
   if(!actor.wearLeg)return;
+  if(actor.wearApplied===d&&actor.wearAppliedKey===key)return;
+  actor.wearApplied=d;actor.wearAppliedKey=key;
   actor.legMat.color.copy(actor.wearLeg).lerp(new T.Color(0xb69a7d),d*.65);
   actor.pantsMat.color.copy(actor.wearPants).lerp(new T.Color(0x9a6d4d),d*.42);
  }
@@ -120,12 +122,12 @@ export class BallparkLife{
    if(cheer&&!reduced())this.r.posePlayReaction(a,'hit',g.phaseTime/1000,1.3);}
  }
  update(g,time){
+  if(g?.replayView){for(const s of this.staff)s.group.visible=false;for(const a of this.extra)if(a)a.root.visible=a.shadow.visible=false;return;}
   this.reset(g);this.allocated=false;
   for(const s of this.staff)s.group.visible=false;
   for(const a of this.extra)if(a)a.root.visible=a.shadow.visible=false;
   const normal=g?.inMatch&&!g.derby&&!g.realBoard&&!g.variety&&!g.umpireMode&&!g.spectate&&!g.fastForward;
   if(!normal){this.hide();return;}
-  if(g.replayView)return;
   if(g.phase==='field'&&g.field&&!g.field.foul){
    const f=g.field;
    for(const [i,r] of f.runners.entries()){
