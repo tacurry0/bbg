@@ -57,6 +57,10 @@ export function uniformTexture(kit,no){
  }
  ctx.fillStyle='rgba(0,0,0,.07)';for(const x of [124,380])ctx.fillRect(x,0,5,256);
  ctx.fillStyle='rgba(255,255,255,.05)';for(let x=3;x<512;x+=7)ctx.fillRect(x,0,1,256);
+ // Fine woven cloth and folds are baked into the existing cached uniform map.
+ ctx.fillStyle='rgba(12,19,24,.032)';for(let y=1;y<256;y+=4)ctx.fillRect(0,y,512,1);
+ ctx.fillStyle='rgba(255,255,255,.032)';for(let y=2;y<256;y+=4)ctx.fillRect(0,y,512,1);
+ for(const x of [72,178,334,440]){const fold=ctx.createLinearGradient(x-9,0,x+9,0);fold.addColorStop(0,'rgba(0,0,0,0)');fold.addColorStop(.47,'rgba(0,0,0,.055)');fold.addColorStop(.65,'rgba(255,255,255,.05)');fold.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=fold;ctx.fillRect(x-9,24,18,224);}
  const shade=ctx.createLinearGradient(0,0,0,256);shade.addColorStop(0,'rgba(0,0,0,.10)');shade.addColorStop(.22,'rgba(255,255,255,.07)');shade.addColorStop(1,'rgba(0,0,0,.08)');ctx.fillStyle=shade;ctx.fillRect(0,0,512,256);
  // Button placket and stitching under the chest wordmark.
  ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(252,0,8,256);
@@ -75,5 +79,7 @@ export function contrast(color){const n=parseInt(color.slice(1),16);return ((n>>
 export function pantsTexture(kit){
  const c=document.createElement('canvas');c.width=128;c.height=32;const ctx=c.getContext('2d');ctx.fillStyle=kit.pants;ctx.fillRect(0,0,128,32);
  ctx.fillStyle=kit.stripe;for(const x of [32,96])ctx.fillRect(x,0,3,32);
+ ctx.fillStyle='rgba(0,0,0,.045)';for(let y=1;y<32;y+=3)ctx.fillRect(0,y,128,1);
+ ctx.fillStyle='rgba(255,255,255,.07)';for(const x of [30,94])ctx.fillRect(x,0,1,32);
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
 }

@@ -153,6 +153,7 @@ export function createSkyMaterial() {
       horizon: { value: new T.Color(0x284b6b) },
       uNight: { value: 1.0 },
       uRural: { value: 0.0 },
+      uOvercast: { value: 0.0 },
       uTime: { value: 0.0 }
     },
     vertexShader: `
@@ -167,6 +168,7 @@ export function createSkyMaterial() {
       uniform vec3 horizon;
       uniform float uNight;
       uniform float uRural;
+      uniform float uOvercast;
       uniform float uTime;
       varying vec3 vDir;
 
@@ -251,6 +253,8 @@ export function createSkyMaterial() {
           }
         }
 
+        float grey = dot(sky,vec3(0.2126,0.7152,0.0722));
+        sky = mix(sky, mix(vec3(grey)*0.74, vec3(0.51,0.57,0.61), (1.0-uNight)*0.46), uOvercast);
         gl_FragColor = vec4(sky, 1.0);
         #include <colorspace_fragment>
       }
@@ -383,6 +387,11 @@ export function enhanceGrassMaterial(material, gl) {
         // Subtle turf wear & ambient lip near warning track
         float nearTrack = smoothstep(fDist - 7.5, fDist - 4.1, distHome) * (1.0 - smoothstep(fDist - 4.1, fDist - 3.6, distHome));
         turfCol *= 1.0 - nearTrack * 0.06;
+        float wearNoise = nbNoise(fp * 0.48);
+        float wear = (1.0 - smoothstep(1.6, 5.8, distance(fp,vec2(0.0,18.4)))) * 0.07;
+        wear += (1.0-smoothstep(2.0,5.4,min(distance(fp,vec2(19.4,19.4)),min(distance(fp,vec2(-19.4,19.4)),distance(fp,vec2(0.0,38.8)))))) * 0.08;
+        float lane = (nbNoise(vec2(fp.x * 12.0,fp.y * 2.2)) - 0.5) * 0.043 * detailFade;
+        turfCol *= vec3(1.0 + wear*0.25,1.0-wear*wearNoise,1.0-wear*0.48) * (1.0 + lane);
 
         // Concourse concrete expansion grid outside the fence
         float grid = (1.0 - smoothstep(0.0, 0.08, abs(fract(fp.x * 0.16) - 0.5))) * 0.06;
@@ -409,9 +418,11 @@ export function enhanceGrassMaterial(material, gl) {
 }
 
 export function enhanceDirtMaterial(material, gl) {
-  if (gl.isSoftwareRenderer) return;
-  material.customProgramCacheKey = () => 'nb-dirt-v56';
+  if (gl.isSoftwareRenderer) return null;
+  const uniforms={uDirtWet:{value:0}};
+  material.customProgramCacheKey = () => 'nb-dirt-v329';
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uDirtWet=uniforms.uDirtWet;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vNbDirtWorld;')
       .replace('#include <project_vertex>', 'vec4 nbDirtWp = modelMatrix * vec4(transformed, 1.0);\nvNbDirtWorld = nbDirtWp.xyz;\n#include <project_vertex>');
@@ -419,6 +430,7 @@ export function enhanceDirtMaterial(material, gl) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vNbDirtWorld;
+        uniform float uDirtWet;
         float nbDirtHash(vec2 p) {
           p = fract(p * vec2(234.13, 567.89));
           p += dot(p, p + 19.19);
@@ -448,12 +460,14 @@ export function enhanceDirtMaterial(material, gl) {
         float damp = smoothstep(2.9, 0.5, dMound) * 0.10 + smoothstep(2.8, 0.7, dHome) * 0.08;
         float grain = (nbDirtNoise(fp * 22.0) - 0.5) * 0.09 * detail + (nbDirtNoise(fp * 3.5) - 0.5) * 0.05;
 
-        diffuseColor.rgb *= (1.0 - damp + rake + grain);
+        float patches = nbDirtNoise(fp * 0.7) * 0.08;
+        diffuseColor.rgb *= (1.0 - damp + rake + grain - patches * uDirtWet) * (1.0 - uDirtWet * 0.13);
       `)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(0.92 - damp * 0.35 - rake * 1.5, 0.72, 0.98);
+        roughnessFactor = clamp(0.92 - damp * 0.35 - rake * 1.5 - uDirtWet * (0.17 + patches), 0.52, 0.98);
       `);
   };
+  return uniforms;
 }
 
 export function enhanceCrowdMaterial(material, gl, crowdUniforms) {

@@ -45,11 +45,12 @@ export function renderRunnerMap(el,g,allowDefense=true){
   const queued=preview?.field===g.field&&preview.until>performance.now()?preview.base:m?.defenseTarget;
   for(const b of controls.querySelectorAll('button')){
    const base=Number(b.dataset.defenseBase),active=base===queued||base===m?.defenseRun?.base||base===g.field.throw?.base||base===g.field.throw?.continueBase;
-   b.setAttribute('aria-pressed',String(active));b.classList.toggle('queued',base===queued);
+   const pressed=String(active);if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);b.classList.toggle('queued',base===queued);
   }
  }
- const markers=runnerMapState(g),markup=markers.map(m=>`<g transform="translate(${m.x.toFixed(2)} ${m.y.toFixed(2)})" data-runner-id="${m.id}" data-own="${m.own}" data-motion="${m.moving?'moving':'stopped'}" data-status="${m.tag?'tag':m.reading?'read':m.returning?'return':'normal'}"><circle r="22" fill="transparent"/>${m.selected?'<circle r="14" fill="none" stroke="white" stroke-width="2"/>':''}${m.moving?`<path transform="rotate(${m.angle.toFixed(1)})" d="M0-11 9 9 0 4-9 9Z" fill="${m.tag?'#f26c68':m.returning?'#d4b0ff':m.own?'#1dbffe':'#ff8a26'}" stroke="#fff5be" stroke-width="2.8" stroke-linejoin="round"/>`:`<circle r="9" fill="${g.variety?.effects.super?.id===m.id?'#ffe753':m.own?'#32c9ff':'#ffad29'}" stroke="#fff6c6" stroke-width="3"/>`}${m.tag||m.reading?`<circle r="15" fill="none" stroke="${m.tag?'#ff7777':'#b4f4ff'}" stroke-width="2.5" stroke-dasharray="4 3"/>`:''}</g>`).join('');
- if(el._markers!==markup){el.querySelector('.runner-map-markers').innerHTML=markup;el._markers=markup;}
+ const markers=runnerMapState(g),markup=markers.map(m=>`<g data-runner-id="${m.id}" data-own="${m.own}" data-motion="${m.moving?'moving':'stopped'}" data-status="${m.tag?'tag':m.reading?'read':m.returning?'return':'normal'}"><circle r="22" fill="transparent"/>${m.selected?'<circle r="14" fill="none" stroke="white" stroke-width="2"/>':''}${m.moving?`<path transform="rotate(${m.angle.toFixed(1)})" d="M0-11 9 9 0 4-9 9Z" fill="${m.tag?'#f26c68':m.returning?'#d4b0ff':m.own?'#1dbffe':'#ff8a26'}" stroke="#fff5be" stroke-width="2.8" stroke-linejoin="round"/>`:`<circle r="9" fill="${g.variety?.effects.super?.id===m.id?'#ffe753':m.own?'#32c9ff':'#ffad29'}" stroke="#fff6c6" stroke-width="3"/>`}${m.tag||m.reading?`<circle r="15" fill="none" stroke="${m.tag?'#ff7777':'#b4f4ff'}" stroke-width="2.5" stroke-dasharray="4 3"/>`:''}</g>`).join('');
+ const markerRoot=el.querySelector('.runner-map-markers');if(el._markers!==markup){markerRoot.innerHTML=markup;el._markers=markup;}
+ for(let i=0;i<markers.length;i++){const node=markerRoot.children?.[i],m=markers[i];node?.setAttribute('transform',`translate(${m.x.toFixed(2)} ${m.y.toFixed(2)})`);}
  const bases=g.variety?.effects.reverse?['本塁','三塁','二塁','一塁','本塁']:['本塁','一塁','二塁','三塁','本塁'];el.setAttribute('aria-label',(defense?'送球先のベースをタップ。':g.manualPlay?'走者をタップして選択・解除。':'走者の位置：')+(markers.map(m=>m.name+' '+(m.tag?'帰塁が必要':m.reading?'捕球を待機':m.moving?(bases[m.destination]+(m.returning?'へ帰塁中':'へ進塁中')):m.blocked?'前の走者を待機':'停止中')).join('、')||'走者なし'));
 }
 export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
@@ -62,7 +63,7 @@ export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
  let gesture=null;
  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)/b.width*224-12,y:(e.clientY-b.top)/b.height*224-12};};
  el.addEventListener('pointerdown',e=>{
-  const g=getGame();if(!g?.manualPlay||g.paused||gesture||e.button!==0)return;
+  const g=getGame();if(!g?.manualPlay||g.paused||gesture||e.button!==0||!canCommand())return;
   const p=point(e),hit=runnerMapState(g).filter(m=>m.controllable).map(m=>({m,d:Math.hypot(m.x-p.x,m.y-p.y)})).sort((a,b)=>a.d-b.d)[0];
   if(!hit||hit.d>27)return;e.preventDefault();e.stopPropagation();
   gesture={pointer:e.pointerId,game:g,field:g.field,id:hit.m.id,start:p,moved:false};el.setPointerCapture(e.pointerId);
@@ -71,7 +72,7 @@ export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
  const clear=()=>{gesture=null;const guide=el.querySelector('.runner-map-guide');if(guide)guide.innerHTML='';};
  el.addEventListener('pointerup',e=>{
   if(!gesture||e.pointerId!==gesture.pointer)return;e.preventDefault();e.stopPropagation();const saved=gesture,p=point(e);clear();
-  const g=getGame();if(g!==saved.game||g.field!==saved.field||g.paused||!g.manualPlay)return;
+  const g=getGame();if(g!==saved.game||g.field!==saved.field||g.paused||!g.manualPlay||!canCommand())return;
   const marker=runnerMapState(g).find(m=>m.id===saved.id&&m.controllable);if(!marker)return;
   const dx=p.x-saved.start.x,dy=p.y-saved.start.y;
   if(!saved.moved&&Math.hypot(dx,dy)<24){if(g.selectRunner(marker.id))onCommand();return;}

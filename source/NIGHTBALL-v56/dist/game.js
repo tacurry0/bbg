@@ -411,6 +411,7 @@ window.NightGame=class NightGame{
  static TYPES=TYPES;
  static POS=POS;
  static BASES=BASES;
+ static fieldSurface(park,x,y){return fieldSurface(park,x,y);}
  static positions(park){
   if(!park?.school&&!park?.custom)return POS;
   return POS.map(([name,x,y],i)=>{
