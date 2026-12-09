@@ -46,7 +46,7 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,translate=s=>
  function itemButton(p,group){
   const multiple=group.items.length>1,active=!readOnly&&p.id===selected;
   const label=translate(p.name)+(p.level?' '+translate('変化量')+p.level:'')+(multiple?' / '+translate('長押しで別球種'):'');
-  return '<button type="button" class="pitch-type pitch-slot '+(p.id==='fast'?'straight':'breaking')+(active?' active':'')+'" data-direction="'+group.slot+'" data-pitch="'+escape(p.id)+'" aria-label="'+escape(label)+'" title="'+escape(label)+'"'+(readOnly?'':(' aria-pressed="'+active+'"'))+(multiple?' aria-haspopup="true" aria-expanded="false" aria-keyshortcuts="Alt+ArrowDown"':'')+(!readOnly&&!enabled?' disabled':'')+(readOnly&&!multiple?' aria-disabled="true" tabindex="-1"':'')+'><span class="pt-pill"><span class="pt-name">'+tr(p.short)+'</span>'+(multiple?'<span class="pt-extra">+'+(group.items.length-1)+'</span>':'')+'</span>'+arrow(p)+'<small hidden>'+p.speed+'km/h</small></button>';
+  return '<button type="button" class="pitch-type pitch-slot '+(p.id==='fast'?'straight':'breaking')+(active?' active':'')+'" data-direction="'+group.slot+'" data-pitch="'+escape(p.id)+'" aria-label="'+escape(label)+'" title="'+escape(label)+'"'+(readOnly?'':(' aria-pressed="'+active+'"'))+(multiple?' aria-haspopup="true" aria-expanded="false" aria-keyshortcuts="Alt+ArrowDown"':'')+(!readOnly&&!enabled?' disabled':'')+(readOnly&&!multiple?' aria-disabled="true" tabindex="-1"':'')+'><span class="pt-pill"><span class="pt-name">'+tr(String(p.name).length<=9?p.name:p.short)+'</span>'+(multiple?'<span class="pt-extra">+'+(group.items.length-1)+'</span>':'')+'</span>'+arrow(p)+'<small hidden>'+p.speed+'km/h</small></button>';
  }
  function render(){
   const sig=JSON.stringify([context,readOnly,enabled,model.map(g=>{const p=primary(g,memory.get(keyFor(g.slot)),selected,readOnly);return [g.slot,p.id,p.name,p.short,p.speed,p.angle,p.level,g.items.length,!readOnly&&p.id===selected];})]);
@@ -134,14 +134,13 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,translate=s=>
  doc.addEventListener('keydown',e=>{
   if(!menu)return;
   if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close(true);}
-  else if(menu.contains(e.target)&&(e.key===' '||e.key==='Enter'))e.stopPropagation();
  },true);
  // Key activation inside the menu must still reach the native button; stop
  // bubbling at the menu's parent, before the game's global Space handler.
  deck.addEventListener('keydown',e=>{if(menu?.contains(e.target)&&(e.key===' '||e.key==='Enter'))e.stopPropagation();});
  win.addEventListener('resize',()=>{close();clearPress();});win.addEventListener('blur',()=>{close();clearPress();});
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){close();clearPress();}});
- return {update,close};
+ return {update,close,isOpen:()=>!!menu,dismiss(){clearPress();close();}};
 }
 globalThis.NightPitchPicker=Object.freeze({direction,groups,primary,create});
 })();

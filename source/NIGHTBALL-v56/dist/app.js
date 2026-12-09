@@ -360,6 +360,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=32
   }finally{navPop=false;}
  }
  function modal(html,kind){
+  renderPitchDirections.controller?.dismiss();
   if(utilityDestination(kind)){utilityPage(html,kind);return;}
   if(utilityTab)leaveUtilityPage();
   const backdrop=$('modal'),content=$('modal-content');
@@ -5536,7 +5537,7 @@ const boardSaveKey='nightball.realBoard';
   history.replaceState({nightball:'home'},'',location.href);
   renderMenuClubs();updateResume();restorePageScroll(y);
  }
- function swing(){if(game?.broadcastIntro||game?.phase==='cinematic'||game?.inMatch&&game.outs>=game.outsNeeded)return;if(!game||game.paused||onlineInputBlocked()||game.umpireMode||game.spectate)return;
+ function swing(){if(renderPitchDirections.controller?.isOpen()){renderPitchDirections.controller.dismiss();return;}if(game?.broadcastIntro||game?.phase==='cinematic'||game?.inMatch&&game.outs>=game.outsNeeded)return;if(!game||game.paused||onlineInputBlocked()||game.umpireMode||game.spectate)return;
    const g=game;
    // Both sides are judged on the swing timing at the actual button press.
    // Guest input still travels to the authoritative host; no artificial host delay.
