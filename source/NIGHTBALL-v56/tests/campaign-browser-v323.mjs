@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const dir=fileURLToPath(new URL('../dist',import.meta.url));
+const version=Number(await readFile(new URL('../VERSION',import.meta.url),'utf8'));
 const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg','.mp4':'video/mp4'};
 const server=createServer(async(req,res)=>{
  try{
@@ -32,9 +33,10 @@ try{
  const state=m=>page.evaluate(m=>JSON.parse(localStorage.getItem('nightball.'+m+'.v1')),m);
  const close=()=>tap('#modal-content [data-action="close"]');
  console.log('Browser ready');await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
- await page.waitForFunction(()=>globalThis.NightballAppVersion===323);
+ await page.waitForFunction(v=>globalThis.NightballAppVersion===v,version);
  const poses=await page.evaluate(async()=>{
-  const {StadiumRenderer}=await import('./stadium3d.js?v=323'),{Group}=await import('./vendor/three.module.min.js');
+  const source=await(await fetch('./app.js')).text(),modulePath=source.match(/from ['"](\.\/stadium3d\.js\?v=\d+)['"]/)?.[1];
+  const {StadiumRenderer}=await import(modulePath),{Group}=await import('./vendor/three.module.min.js');
   const hands=[new Group(),new Group()],player={hands,body:new Group(),root:new Group(),motionStyle:{}};
   const points=[],renderer={poseArm(_player,_index,_shoulder,point){points.push(point);}};
   for(const type of ['jump','dive','wall','robbery','stop','bobble']){

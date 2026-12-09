@@ -13,7 +13,7 @@ for(const kind of ['single','double','triple','hr']){const g=setup(7,2);g.homeSc
 const early=setup(7);early.inning=4;early.startField(20,10,0,false);early.finishBall('double');assert.equal(early.homeScore,2);
 // Probability boundaries and third-out scoring, including actual field animation.
 for(const [roll,result]of [[0,'sacrifice'],[.89999,'sacrifice'],[.9,'buntout'],[.94999,'buntout'],[.95,'buntsingle'],[.99999,'buntsingle']])for(const outs of [0,1,2]){
- const g=setup(7,outs);g.inning=1;const old=g.baseIds.slice(),id=g.batter.id;g.phase='pitch';g.pitch={swung:false,progress:1};g.bunt=true;const random=Math.random;Math.random=()=>roll;assert(g.swing());Math.random=random;assert.equal(g.field.buntResult,result);
+ const g=setup(7,outs);g.inning=1;const old=g.baseIds.slice(),id=g.batter.id;g.phase='pitch';g.pitch={swung:false,progress:1,targetX:0,targetY:0};g.bunt=true;const random=Math.random;Math.random=()=>roll;assert(g.swing());Math.random=random;assert.equal(g.field.buntResult,result);
  for(let i=0;i<1400&&!g.field.resolved;i++)g.updateField(.02);assert(g.field.resolved);assert.equal(g.field.outcome,result);settle(g);
  if(result==='buntsingle'){assert.equal(g.outs,outs);assert.equal(g.homeHits,1);assert.deepEqual(g.baseIds,[id,old[0],old[1]]);assert.equal(g.homeScore,1);assert.equal(g.batterStats().h,1);}
  else {assert.equal(g.outs,outs+1);assert.equal(g.homeHits,0);assert.equal(g.homeScore,result==='sacrifice'&&outs<2?1:0);assert.deepEqual(g.baseIds,result==='sacrifice'&&outs<2?[null,old[0],old[1]]:old);assert.equal(g.field.runners[0].out,true);assert.equal(g.batterStats().ab,result==='sacrifice'&&outs<2?0:1);}

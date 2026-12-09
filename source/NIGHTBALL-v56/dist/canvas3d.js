@@ -54,7 +54,7 @@ export class CanvasSceneRenderer {
    }
    const pos=geo.attributes.position,norm=geo.attributes.normal,uv=geo.attributes.uv,index=geo.index,verts=[];
    for(let i=0;i<pos.count;i++)verts.push(new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(mv));
-   const isGround=Math.abs(new T.Vector3(0,0,1).transformDirection(matrix).y)>.99&&Math.abs(new T.Vector3().setFromMatrixPosition(matrix).y)<.1&&['PlaneGeometry','ShapeGeometry','CircleGeometry','RingGeometry'].includes(geo.type);
+   const isGround=obj.userData.fieldGroundMarker||Math.abs(new T.Vector3(0,0,1).transformDirection(matrix).y)>.99&&Math.abs(new T.Vector3().setFromMatrixPosition(matrix).y)<.1&&['PlaneGeometry','ShapeGeometry','CircleGeometry','RingGeometry'].includes(geo.type);
    const total=index?index.count:pos.count;
    for(let k=0;k<total;k+=3){const ids=[0,1,2].map(j=>index?index.getX(k+j):k+j);let vs=ids.map(i=>({p:verts[i],u:uv?.getX(i)||0,v:uv?.getY(i)||0}));
     if(vs.every(v=>v.p.z>-.08))continue;

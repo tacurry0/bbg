@@ -46,19 +46,28 @@ try{
  await page.setViewportSize({width:412,height:800});
  mkdirSync('tests/screenshots',{recursive:true});await page.screenshot({path:'tests/screenshots/v329-picker-portrait.png',timeout:30000});
  const group=page.locator('#pitch-types [data-direction="down"]');const box=await group.boundingBox();
- await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.waitForTimeout(420);await page.mouse.up();
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.waitForTimeout(420);
  await page.locator('.pitch-choice-menu').waitFor({state:'visible'});
  assert.equal(await page.evaluate(()=>__pickerQA.calls.length),0,'long press must not select first pitch');
- const choice=page.locator('.pitch-choice-menu [data-pitch-choice]').nth(1),id=await choice.getAttribute('data-pitch-choice');await choice.click();
+ const choice=page.locator('.pitch-choice-menu [data-pitch-choice]').nth(1),id=await choice.getAttribute('data-pitch-choice'),cb=await choice.boundingBox();
+ await page.mouse.move(cb.x+cb.width/2,cb.y+cb.height/2,{steps:8});
+ assert.equal(await choice.evaluate(el=>el.classList.contains('drag-target')),true);
+ await page.mouse.up();assert.equal(await page.locator('.pitch-choice-menu').count(),0);
  assert.equal(await group.getAttribute('data-pitch'),id);assert.equal(await page.evaluate(()=>__pickerQA.fake.pitchType),id);
  await page.locator('#pitch-types [data-direction="up"]').click();assert.equal(await group.getAttribute('data-pitch'),id,'remember second pitch');
  await group.click({button:'right'});await page.locator('.pitch-choice-menu').waitFor({state:'visible'});await page.keyboard.press('Escape');assert.equal(await page.locator('.pitch-choice-menu').count(),0);
- // Real touch long-press on mobile (not merely a mouse click).
- const cdp=await context.newCDPSession(page),rect=await group.boundingBox(),touch={x:rect.x+rect.width/2,y:rect.y+rect.height/2};await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});await page.waitForTimeout(430);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.locator('.pitch-choice-menu').waitFor({state:'visible'});
- const before=await page.evaluate(()=>__pickerQA.calls.length);await page.locator('.pitch-choice-menu [data-pitch-choice]').first().tap();assert.equal(await page.evaluate(()=>__pickerQA.calls.length),before+1);
+ // Real single-gesture touch, including a release without moving (cancel).
+ const cdp=await context.newCDPSession(page),rect=await group.boundingBox(),touch={x:rect.x+rect.width/2,y:rect.y+rect.height/2};
+ const before=await page.evaluate(()=>__pickerQA.calls.length);
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});await page.waitForTimeout(430);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});assert.equal(await page.locator('.pitch-choice-menu').count(),0);
+ assert.equal(await page.evaluate(()=>__pickerQA.calls.length),before);
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});await page.waitForTimeout(430);
+ const tc=await page.locator('.pitch-choice-menu [data-pitch-choice]').first().boundingBox();
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:tc.x+tc.width/2,y:tc.y+tc.height/2}]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});assert.equal(await page.evaluate(()=>__pickerQA.calls.length),before+1);
  await page.evaluate(()=>{const q=__pickerQA;q.controller.update(q.fake,{show:true,readOnly:true,enabled:false});});assert.equal(await page.locator('#pitch-types .active').count(),0,'opponent selected pitch stays hidden');
  await page.evaluate(()=>{const q=__pickerQA;q.controller.update(q.fake,{show:false,readOnly:false,enabled:false});q.deck.hidden=true;q.gameScreen.hidden=true;q.home.hidden=false;});
- console.log('PASS v332 browser: six non-overlapping positions, portrait/landscape, long press, selection memory, right click and dismissal');
+ console.log('PASS v334 browser: six slots, portrait/landscape, hold-and-drag mouse and touch, cancel, memory, right click');
  // Exercise the exact module URL shipped by index.html, with real Three/WebGL,
  // actual engine objects and assets. No test-only application debug API.
  const status=await page.evaluate(async()=>{
@@ -105,7 +114,7 @@ try{
  console.log('PASS v329 real Chromium WebGL: clear/rain/clear, player identity, live ball, wear pool, staff, portrait/landscape');
  const parkQA=await page.evaluate(async()=>{
   const {r,g}=window.__polishHarness;
-  const {guardFieldCamera,prepareFieldCamera}=await import('./field-camera.js?v=333'),{domeCameraLimit}=await import('./tokyo-nightball.js?v=321');
+  const {guardFieldCamera,prepareFieldCamera}=await import('./field-camera.js?v=334'),{domeCameraLimit}=await import('./tokyo-nightball.js?v=321');
   const parks=[...NightPlayers.parks],failures=[],results=[];let count=0,checks=0,corrected=0;
   for(const park of parks){
    r.setPark(park);const ready=await r.parkReady;if(ready?.ok===false){failures.push({park:park.id,reason:'model failed'});continue;}

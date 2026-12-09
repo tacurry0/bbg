@@ -195,7 +195,17 @@ window.NightRenderer=class NightRenderer{
      visual.drawLanding(c,p,22,10,indicator);
     }
     const team=g.defending?'home':'away';
-    f.fielders.forEach((p,i)=>{if(!g.replayView&&i===f.chaser&&!f.resolved){const loc=project(p.x,p.y);this.ellipse(c,loc.x,loc.y+2,9,4,null,'#e2eea7');}});
+    if(!g.replayView&&!g.derby&&!g.realBoard&&!f.resolved){
+     const ring=(x,y,color,r=9)=>{const loc=project(x,y);this.ellipse(c,loc.x,loc.y,r,r*.45,null,color);};
+     if(!f.manual?.secured&&!f.throw){const p=f.fielders[f.chaser];if(p)ring(p.x,p.y,'#b4f4ff');}
+     if(!f.foul)for(const r of f.runners||[]){const selected=(Array.isArray(f.manual?.selection)?f.manual.selection:[f.manual?.selection]).includes(r.id);if(!r.out&&!r.scored&&r.progress<3.999&&(r.needsTag||selected||r.readingFly&&r.running))ring(r.x,r.y,r.needsTag?'#ff7777':r.readingFly?'#b4f4ff':'#ffc676',selected?8:6);}
+     if(f.throw?.receiver!=null)ring(f.throw.to.x,f.throw.to.y,'#9ae9ee');
+    }
+    const shadow=project(b.x,b.y),bp=project(b.x,b.y,b.z);
+    if(!(g.phase==='result'&&f.outcome==='hr'&&!g.derby)&&(!f.manual?.secured||f.throw)){
+     if(visual)visual.drawShadow(c,shadow,b.z);
+     else this.ellipse(c,shadow.x,shadow.y,5+Math.min(4,b.z*.12),2.5,'#00150fcc');
+    }
     const entities=f.fielders.map((p,i)=>({...p,i,runner:false}));
     if(!f.foul)entities.push(...f.runners.filter(p=>!p.out&&p.progress<3.999).map(p=>({...p,runner:true})));
     const elapsed=f.elapsed+(g.phase==='result'?g.phaseTime/1000:0);
@@ -210,12 +220,7 @@ window.NightRenderer=class NightRenderer{
      const amount=hr?window.NightGame.actionEnvelope(p.progress%1,1):action?window.NightGame.actionEnvelope(elapsed-(p.runner?p.slide?.time:p.action?.time),p.runner?.48:.43):0;
      this.person(c,q.x,q.y,.45,p.runner?g.side:(g.side==='home'?'away':'home'),p.running,t,p.runner?'':p.name,hr?'celebrate':action,pace,style,amount,g,p.runner,profile);
     });
-    // The fallback uses the same no-trace presentation as WebGL.
-    const shadow=project(b.x,b.y),bp=project(b.x,b.y,b.z);
-    if(!(g.phase==='result'&&f.outcome==='hr'&&!g.derby)){
-     if(visual)visual.drawShadow(c,shadow,b.z);
-     else this.ellipse(c,shadow.x,shadow.y,5+Math.min(4,b.z*.12),2.5,'#00150fcc');
-    }
+    // All ground paint precedes actors; the ball itself is above the field.
     if(!(g.phase==='result'&&f.outcome==='hr'&&!g.derby)&&!f.resolved&&(!f.manual?.secured||f.throw)){
      const radius=visual?.flatBallRadius(b.z,Math.hypot(b.x,b.y))??4*NightGame.ballVisualScale(b.z,Math.hypot(b.x,b.y));this.drawBall(c,bp.x,bp.y,radius,t*.006,false);
     }

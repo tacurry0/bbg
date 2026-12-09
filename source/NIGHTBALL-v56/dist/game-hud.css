@@ -427,3 +427,14 @@
 .in-play .pitch-info:not([hidden]){visibility:visible;opacity:.87}
 .game-stage .pitch-info .pitch-detail{font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.score-cube .score-changed{animation:none}}
+
+/* v334: keep six slots; the corner tab means hold for more pitches. */
+#stage .pitch-deck .pitch-slot{touch-action:none}
+#stage .pitch-slot:has(.pt-extra) .pt-pill{padding:4px 9px 4px 3px}
+#stage .pitch-slot .pt-extra{right:2px;top:2px;width:8px;height:8px;padding:0;border-radius:0;background:#ffe08a;clip-path:polygon(0 0,100% 0,100% 100%);pointer-events:none}
+#stage .pitch-slot.active .pt-extra{background:#124b79}
+#stage .pitch-choice-list{grid-template-columns:repeat(var(--pitch-columns,1),minmax(0,1fr))}
+#stage .pitch-choice-menu.drag-choosing,#stage .drag-choosing .pitch-choice-list{touch-action:none;overscroll-behavior:none}
+#stage .pitch-choice.drag-target{background:#d9efff;color:#123b62;border-color:#fff;box-shadow:inset 0 0 0 2px #eacb65}
+#stage .pitch-choice-menu[style*="--pitch-columns: 2"] .pitch-choice{grid-template-columns:18px minmax(0,1fr);gap:3px;min-height:44px}
+#stage .pitch-choice-menu[style*="--pitch-columns: 2"] .pitch-choice small{grid-column:2;font-size:9px}

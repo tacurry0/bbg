@@ -1335,7 +1335,14 @@ window.NightGame=class NightGame{
   this.phaseTime=Math.max(this.phaseTime,this.runningDemo?3301:621);
   return true;
  }
- setCursor(x,y){if(this.startBlocked||this.paused||this.umpireMode)return;this.cursor={x:clamp(x,-1.55,1.55),y:clamp(y,-1.55,1.55)};}
+ setCursor(x,y){if(this.startBlocked||this.paused||this.umpireMode)return;
+  x=clamp(x,-1.55,1.55);y=clamp(y,-1.55,1.55);
+  if(!this.defending&&this.usesBatReach()){
+   const reach=NightGame.batReach(x,y,this.power&&!this.bunt,this.matchup().contact);
+   if(!reach.reachable&&reach.gap>0){const sx=clamp(x,-1.06,1.06),sy=clamp(y,-1.06,1.06),scale=reach.limit/reach.gap;x=sx+(x-sx)*scale;y=sy+(y-sy)*scale;}
+  }
+  this.cursor={x,y};
+ }
  update(dt,holdResult=false){
   if(dt<=0||this.startBlocked||this.paused||['ended','change','derby-break','career-pregame','career-ready'].includes(this.phase))return;
   if(this.phase==='board-extension'){this.updateBoardExtension(dt);return;}
@@ -2244,27 +2251,42 @@ window.NightGame=class NightGame{
  swing(){if(this.startBlocked||this.umpireMode)return false;if(this.mirror){if(this.paused||this.defending||this.phase!=='pitch'||!this.pitch||this.pitch.swung||this._mirrorSwung||this.phaseTime>this.pitch.duration*1.24+30)return false;this._mirrorSwung=true;const prevSwingAge=this.swingAge;this.swingAge=0;if(this.mirrorSend?.({t:'swing',aim:{x:this.cursor.x,y:this.cursor.y},power:!!this.power,delta:Math.max(-1.2,Math.min(1.2,this.pitch.progress-1)),bunt:!!this.bunt})===false){this._mirrorSwung=false;this.swingAge=prevSwingAge;return false;}return true;}if(this.paused||this.defending||this.phase!=='pitch'||this.pitch.swung)return false;if(!this.realBoard&&this.bunt&&this.mode!=='derby')this.buntBall();else this.attempt(this.cursor,this.power,this.pitch.progress-1,false);return true;}
  buntBall(){
   if(this.realBoard)return this.attempt(this.cursor,this.power,this.pitch.progress-1,false);
-  this.pitch.swung=true;this.pitch.swingPower=false;this.swingAge=0;this.session.swings++;this.session.contacts++;
+  this.pitch.swung=true;this.pitch.swingPower=false;this.swingAge=0;this.session.swings++;
+  if(this.usesBatReach()&&!NightGame.batReach(this.pitch.targetX,this.pitch.targetY,false,this.matchup().contact).reachable){
+   this.emit('sound','swing');if(!this.defending)this.emit('timing',{text:'バットが届かない'});this.setPhase('miss');this.notify();return;
+  }
+  this.session.contacts++;
   // One roll per bunt: 90% sacrifice, 5% failed advance, 5% bunt hit.
   const roll=Math.random();this.startField(9,1,rnd(-.3,.3),false,false,null,{bunt:true});
   this.field.manual=null;this.field.buntResult=roll<.90?'sacrifice':roll<.95?'buntout':'buntsingle';
  }
  cpuBat(){if(this.pitch.cpuBunt){this.buntBall();return;}if(this.pitch.cpuSwing){const m=this.matchup(),edge=Math.max(Math.abs(this.pitch.targetX),Math.abs(this.pitch.targetY)),trailing=this[this.side+'Score']<this[(this.side==='home'?'away':'home')+'Score'];const power=clamp((m.power>80?.50:.27)*(this.managerForSide(this.side).powerMul??1)+(this.balls>=2&&this.strikes===0?.10:0)-(this.strikes===2?.16:0)-(edge>.85?.09:0)+(trailing&&this.inning>=Math.max(3,this.totalInnings-1)?.06:0),.04,.8);const protect=this.cpuAdvanced('bat')&&this.strikes===2,Q=globalThis.NightMatchQuality,t=Q?.regularCpu(this)?Q.situationalBat(this.managerContext()):null;this.attempt(this.pitch.cpuAim,!protect&&Math.random()<power*(t?.powerScale??1),this.pitch.cpuTime-1,true);}}
+ // Aim precision and physical bat reach are independent. Measure the latter
+ // using the same plate geometry as ABS, equally for CPU and human batters.
+ static batReach(x,y,power,contact=70){
+  const gap=NightGame.absLocation(x,y).gap,rating=clamp((Number.isFinite(contact)?contact:70)/100,0,1);
+  const limit=power ? .026+.014*rating : .041+.022*rating;
+  const fraction=clamp(Math.max(0,gap)/limit,0,1);
+  return {gap,limit,fraction,reachable:Number.isFinite(gap)&&gap<=limit};
+ }
+ usesBatReach(){return !this.derby&&!this.realBoard&&!this.variety;}
  attempt(aim,power,delta,cpu){
   if(this.paused)return false;if(this.derby){power=true;this.power=true;this.bunt=false;}const p=this.pitch;p.swung=true;p.swingPower=!!power;p.swingTiming=clamp(delta,-.5,.5);this.swingAge=0;this.emit('sound','swing');if(!cpu)this.session.swings++;
   const previousPower=this.power;this.power=power;const {rx,ry}=this.batSize;this.power=previousPower;
-  const contactError=Math.hypot((aim.x-p.targetX)/(rx+.07),(aim.y-p.targetY)/(ry+.07));
+  const reach=this.usesBatReach()?NightGame.batReach(p.targetX,p.targetY,power,this.matchup().contact):{gap:0,fraction:0,reachable:true};
+  const margin=1-.42*reach.fraction;
+  const contactError=Math.hypot((aim.x-p.targetX)/((rx+.07)*margin),(aim.y-p.targetY)/((ry+.07)*margin));
   const form=this.batter.careerForm;
   const tight=!cpu&&this.career?.difficulty!=='relaxed'&&(this.career?.difficulty?1:0);
   const penalty=(!cpu&&p.id!=='fast'&&this.batter.careerWeakness>=2?.018:0)+(form==='legkick'?.024:0);
   const opponentSkill=cpu?this.cpuSkill('bat'):null;
   const baseWindow=(opponentSkill!=null?.21*(1+opponentSkill*.32):(cpu?{casual:.24,standard:.21,pro:.18}:{casual:.22,standard:.185,pro:.16})[this.difficulty])-(tight?.027:0)-penalty
    +(!cpu&&this.career?.scouted?.012:0)+(form==='compact'?.009:0);
-  const timeWindow=cpu?baseWindow:baseWindow*.93;
-  if(Math.abs(delta)>timeWindow||contactError>1.07){if(!cpu)this.emit('timing',{text:contactError>1.07?'カーソルが合っていない':delta<0?'振り出しが早い':'振り遅れ'});this.setPhase('miss');this.notify();return;}
+  const timeWindow=(cpu?baseWindow:baseWindow*.93)*(1-.40*reach.fraction);
+  if(!reach.reachable||Math.abs(delta)>timeWindow||contactError>1.07){if(!cpu)this.emit('timing',{text:!reach.reachable?'バットが届かない':contactError>1.07?'カーソルが合っていない':delta<0?'振り出しが早い':'振り遅れ'});this.setPhase('miss');this.notify();return;}
   const timingOffset=delta/timeWindow;
-  const core=clamp(1-contactError,0,1),timing=1-Math.abs(timingOffset),quality=core*.82+timing*.18;
-  const perfect=core>.82&&(cpu||timing>.7);
+  const core=Math.min(clamp(1-contactError,0,1),1-.78*reach.fraction),timing=1-Math.abs(timingOffset),quality=core*.82+timing*.18;
+  const perfect=reach.gap<=0&&core>.82&&(cpu||timing>.7);
   if(!cpu){this.session.contacts++;if(perfect)this.session.perfect++;this.emit('timing',{text:perfect?'芯で捉えた！':core>.45?'ナイスミート':'バットの端に当たった'});}
   // Give small timing offsets more directional effect, tapering that
   // extra sensitivity near the edges of the contact window.
@@ -2289,7 +2311,7 @@ window.NightGame=class NightGame{
    const edge=offCenter*Math.max(.35,Math.abs(vertical));
    launch=clamp(launch+edge*(vertical*7+timingOffset*2),-8,65);
   }
-  this.startField(exitSpeed+(this.derby&&power?3:0)-mishitLoss,launch,spray,cpu,perfect,{quality,side:sideMiss,timing:timingOffset,core,offset:-sideMiss*handed,power:!!power});
+  this.startField(exitSpeed+(this.derby&&power?3:0)-mishitLoss-8*reach.fraction,launch,spray,cpu,perfect,{quality,side:sideMiss,timing:timingOffset,core,offset:-sideMiss*handed,power:!!power});
  }
  liveFielders(launch=0,spray=0){
   const fielders=this.derby||this.realBoard?[]:this.defensiveFieldPositions.map(([name,x,y],i)=>{const profile=this.fielder(name);

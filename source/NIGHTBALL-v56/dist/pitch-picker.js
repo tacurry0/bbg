@@ -1,4 +1,4 @@
-/* v332 fixed six-direction pitch picker.
+/* v334 fixed six-direction pitch picker with hold-and-drag.
  * Direction is read from the engine, never inferred from a pitch's name.
  * This module changes selection UI only; it never changes pitch physics.
  */
@@ -30,9 +30,9 @@ function primary(group,remember,selected,readOnly){
 }
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function arrow(p){return '<span class="pt-arrow-mark" aria-hidden="true"><span class="pt-arrow-shape" style="transform:rotate('+p.angle.toFixed(1)+'deg)"></span>'+(p.level?'<span class="pt-arrow-num">'+p.level+'</span>':'')+'</span>';}
-function create({deck,types,stage,spec,onSelect,isLive,onLongPress,translate=s=>s}){
+function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,translate=s=>s}){
  const doc=deck.ownerDocument,win=doc.defaultView;
- let game=null,context='',phase='',readOnly=false,enabled=false,visible=false,model=[],memory=new Map(),selected='',signature='',press=null,suppress=null,menu=null,anchor=null,eatClick=null;
+ let game=null,context='',phase='',readOnly=false,enabled=false,visible=false,model=[],memory=new Map(),selected='',signature='',press=null,suppress=null,menu=null,anchor=null,eatClick=null,suppressClick=false;
  const tr=s=>escape(translate(s)),find=slot=>model.find(g=>g.slot===slot);
  const keyFor=slot=>context+'/'+slot;
  function close(restore=false){
@@ -46,7 +46,7 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,translate=s=>
  function itemButton(p,group){
   const multiple=group.items.length>1,active=!readOnly&&p.id===selected;
   const label=translate(p.name)+(p.level?' '+translate('変化量')+p.level:'')+(multiple?' / '+translate('長押しで別球種'):'');
-  return '<button type="button" class="pitch-type pitch-slot '+(p.id==='fast'?'straight':'breaking')+(active?' active':'')+'" data-direction="'+group.slot+'" data-pitch="'+escape(p.id)+'" aria-label="'+escape(label)+'" title="'+escape(label)+'"'+(readOnly?'':(' aria-pressed="'+active+'"'))+(multiple?' aria-haspopup="true" aria-expanded="false" aria-keyshortcuts="Alt+ArrowDown"':'')+(!readOnly&&!enabled?' disabled':'')+(readOnly&&!multiple?' aria-disabled="true" tabindex="-1"':'')+'><span class="pt-pill"><span class="pt-name">'+tr(String(p.name).length<=9?p.name:p.short)+'</span>'+(multiple?'<span class="pt-extra">+'+(group.items.length-1)+'</span>':'')+'</span>'+arrow(p)+'<small hidden>'+p.speed+'km/h</small></button>';
+  return '<button type="button" class="pitch-type pitch-slot '+(p.id==='fast'?'straight':'breaking')+(active?' active':'')+'" data-direction="'+group.slot+'" data-pitch="'+escape(p.id)+'" aria-label="'+escape(label)+'" title="'+escape(label)+'"'+(readOnly?'':(' aria-pressed="'+active+'"'))+(multiple?' aria-haspopup="true" aria-expanded="false" aria-keyshortcuts="Alt+ArrowDown"':'')+(!readOnly&&!enabled?' disabled':'')+(readOnly&&!multiple?' aria-disabled="true" tabindex="-1"':'')+'><span class="pt-pill"><span class="pt-name">'+tr(String(p.name).length<=9?p.name:p.short)+'</span>'+(multiple?'<span class="pt-extra" aria-hidden="true"></span>':'')+'</span>'+arrow(p)+'<small hidden>'+p.speed+'km/h</small></button>';
  }
  function render(){
   const sig=JSON.stringify([context,readOnly,enabled,model.map(g=>{const p=primary(g,memory.get(keyFor(g.slot)),selected,readOnly);return [g.slot,p.id,p.name,p.short,p.speed,p.angle,p.level,g.items.length,!readOnly&&p.id===selected];})]);
@@ -93,17 +93,18 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,translate=s=>
   if(!canChoose())return;
   memory.set(keyFor(slot),p);close();selected=p;onSelect(game,p);render();
  }
- function open(b){
+ function open(b,drag=false){
   const group=find(b?.dataset.direction);
   if(!live()||!group||group.items.length<2||(!readOnly&&!enabled))return false;
   if(menu&&anchor===b)return true;
   close();anchor=b;deck.classList.add('pitch-menu-open');b.setAttribute('aria-expanded','true');
-  menu=doc.createElement('div');menu.className='pitch-choice-menu';menu.setAttribute('role','group');menu.setAttribute('aria-label',translate('同方向の球種'));
+  menu=doc.createElement('div');menu.className='pitch-choice-menu'+(drag?' drag-choosing':'');menu.setAttribute('role','group');menu.setAttribute('aria-label',translate('同方向の球種'));
   menu.innerHTML='<div class="pitch-choice-title"><span>'+tr('同方向の球種')+'</span><button type="button" data-pitch-close aria-label="'+tr('閉じる')+'">×</button></div><div class="pitch-choice-list">'+group.items.map(p=>'<button type="button" data-pitch-choice="'+escape(p.id)+'" class="pitch-choice'+(!readOnly&&p.id===selected?' current':'')+'">'+arrow(p)+'<span>'+tr(p.name)+'</span><small>'+p.speed+' km/h</small></button>').join('')+'</div>';
   deck.append(menu);
   const bounds=stage.getBoundingClientRect(),parent=deck.getBoundingClientRect(),rect=b.getBoundingClientRect();
   const left=Math.max(6,bounds.left+6),right=Math.min(win.innerWidth-6,bounds.right-6),top=Math.max(6,bounds.top+6),bottom=Math.min(win.innerHeight-6,bounds.bottom-6);
-  menu.style.width=Math.max(128,Math.min(226,right-left))+'px';
+  const columns=group.items.length>3&&bottom-top<group.items.length*47+52&&right-left>=300?2:1;
+  menu.style.setProperty('--pitch-columns',String(columns));menu.style.width=Math.max(128,Math.min(columns===2?368:226,right-left))+'px';
   menu.style.maxHeight=Math.max(64,bottom-top)+'px';
   const m=menu.getBoundingClientRect(),x=Math.min(Math.max(rect.left,left),Math.max(left,right-m.width));
   const below=rect.bottom+5,above=rect.top-m.height-5,y=below+m.height<=bottom?below:above>=top?above:Math.max(top,Math.min(below,bottom-m.height));
@@ -111,20 +112,43 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,translate=s=>
   onLongPress?.();return true;
  }
  function button(e){return e.target.closest?.('button[data-direction]');}
+ function choiceAt(x,y){
+  const el=doc.elementFromPoint(x,y)?.closest?.('[data-pitch-choice]');
+  return menu&&el&&menu.contains(el)?el:null;
+ }
+ function highlight(x,y){
+  const choice=choiceAt(x,y);menu?.querySelectorAll('[data-pitch-choice]').forEach(el=>el.classList.toggle('drag-target',el===choice));return choice;
+ }
  types.addEventListener('pointerdown',e=>{
   const b=button(e);if(!b||!live())return;
+  if(press&&press.id!==e.pointerId)return;
   suppress=null;clearPress();if(e.button!==0||find(b.dataset.direction)?.items.length<2||(!readOnly&&!enabled))return;
-  press={id:e.pointerId,b,x:e.clientX,y:e.clientY,game,timer:win.setTimeout(()=>{
+  press={id:e.pointerId,b,x:e.clientX,y:e.clientY,game,opened:false,moved:false,timer:win.setTimeout(()=>{
    if(press?.b!==b||press.game!==game||!b.isConnected||!live())return;
-   if(open(b))suppress=b.dataset.direction;
-  },350)};
+   if(open(b,true)){press.opened=true;suppress=b.dataset.direction;}
+  },250)};
   try{b.setPointerCapture(e.pointerId);}catch{}
  });
  types.addEventListener('pointermove',e=>{
-  if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){suppress=press.b.dataset.direction;clearPress();}
+  if(press?.id!==e.pointerId)return;
+  const moved=Math.hypot(e.clientX-press.x,e.clientY-press.y);
+  if(press.opened){e.preventDefault();e.stopPropagation();if(moved>8)press.moved=true;highlight(e.clientX,e.clientY);}
+  else if(moved>14){suppress=press.b.dataset.direction;clearPress();}
  });
- for(const event of ['pointerup','pointercancel','lostpointercapture'])types.addEventListener(event,e=>{if(press?.id===e.pointerId){if(event==='pointercancel')suppress=press.b.dataset.direction;clearPress();}});
- types.addEventListener('contextmenu',e=>{const b=button(e);if(!b)return;e.preventDefault();e.stopPropagation();if(open(b))suppress=b.dataset.direction;});
+ types.addEventListener('pointerup',e=>{
+  if(press?.id!==e.pointerId)return;
+  const state=press,slot=state.b.dataset.direction;
+  if(!state.opened){clearPress();return;}
+  const choice=state.moved?choiceAt(e.clientX,e.clientY):null;
+  e.preventDefault();e.stopPropagation();suppress=slot;suppressClick=true;clearPress();
+  if(choice){choose(choice.dataset.pitchChoice,slot,true);onConfirm?.();}
+  else close();
+ });
+ for(const event of ['pointercancel','lostpointercapture'])types.addEventListener(event,e=>{
+  if(press?.id!==e.pointerId)return;
+  suppress=press.b.dataset.direction;if(press.opened){close();suppressClick=true;}clearPress();
+ });
+ types.addEventListener('contextmenu',e=>{const b=button(e);if(!b)return;e.preventDefault();e.stopPropagation();if(press||suppressClick)return;if(open(b))suppress=b.dataset.direction;});
  types.addEventListener('keydown',e=>{
   const b=button(e);if(!b)return;
   if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'||e.altKey&&e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();if(open(b))menu.querySelector('[data-pitch-choice]')?.focus({preventScroll:true});}
@@ -142,15 +166,15 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,translate=s=>
  // An outside tap only dismisses the chooser; it is never a pitch, swing
  // or other game action. The following independent tap works normally.
  doc.addEventListener('pointerdown',e=>{
-  eatClick=null;
+  eatClick=null;suppressClick=false;
   if(!menu||menu.contains(e.target))return;
   if(anchor?.contains(e.target)){return;}
   eatClick={target:e.target,id:e.pointerId};close();clearPress();e.preventDefault();e.stopImmediatePropagation();
  },true);
- doc.addEventListener('click',e=>{if(eatClick){const a=eatClick;eatClick=null;if(a.target===e.target||a.target?.contains?.(e.target)){e.preventDefault();e.stopImmediatePropagation();}}},true);
+ doc.addEventListener('click',e=>{if(suppressClick){suppressClick=false;e.preventDefault();e.stopImmediatePropagation();return;}if(eatClick){const a=eatClick;eatClick=null;if(a.target===e.target||a.target?.contains?.(e.target)){e.preventDefault();e.stopImmediatePropagation();}}},true);
  doc.addEventListener('keydown',e=>{
   if(!menu)return;
-  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close(true);}
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();clearPress();close(true);}
  },true);
  // Key activation inside the menu must still reach the native button; stop
  // bubbling at the menu's parent, before the game's global Space handler.

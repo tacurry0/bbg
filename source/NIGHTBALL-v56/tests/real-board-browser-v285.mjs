@@ -108,7 +108,8 @@ try{
  await Promise.all([host,guest].map(p=>p.waitForFunction(()=>window.__boardGame&&!__boardGame.startBlocked,null,{timeout:30000})));
  assert(await host.locator('#bench-button').isHidden());assert(await guest.locator('#bunt').isHidden());
  await host.evaluate(()=>{const g=__boardGame;g.inning=g.totalInnings;g.half='bottom';g.homeScore=g.userSide==='home'?0:3;g.awayScore=g.userSide==='away'?0:3;g.finish();});
- await host.locator('[data-extra="request"][data-accept="true"]').click({timeout:20000});
+ // Current offer UI uses eight consecutive taps, not the retired request button.
+ await host.evaluate(async()=>{const panel=document.querySelector('#board-extension-overlay');for(let i=0;i<8;i++){panel.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerType:'touch',isPrimary:true}));await new Promise(r=>setTimeout(r,100));}});
  await guest.locator('[data-extra="respond"][data-accept="true"]:not([disabled])').waitFor({timeout:20000});
  await guest.screenshot({path:resolve(shots,'real-board-v285-dogeza.png')});
  console.log('PASS remote loser ceremony and winner response available');
@@ -119,7 +120,8 @@ try{
  // Force the rare roll at a second decisive result, with the guest now losing.
  const firstExtra=await host.evaluate(()=>__boardGame.inning);
  await host.evaluate(()=>{const g=__boardGame;g.inning=g.totalInnings;g.half='bottom';g.homeScore=g.userSide==='home'?4:3;g.awayScore=g.userSide==='away'?4:3;const random=Math.random;try{Math.random=()=>0;g.finish();}finally{Math.random=random;}});
- await guest.locator('[data-extra="request"][data-accept="true"]').click({timeout:30000});
+ await guest.waitForFunction(()=>__boardGame.phase==='board-extension'&&__boardGame.boardExtension?.stage==='offer');
+ await guest.evaluate(async()=>{const panel=document.querySelector('#board-extension-overlay');for(let i=0;i<8;i++){panel.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerType:'touch',isPrimary:true}));await new Promise(r=>setTimeout(r,120));}});
  await host.locator('[data-extra="respond"][data-accept="true"]:not([disabled])').waitFor({timeout:30000});
  assert.match(await host.locator('[data-extra="respond"][data-accept="true"]').innerText(),/再延長/);
  assert.equal(await guest.evaluate(()=>__boardGame.boardExtension.round),2);
