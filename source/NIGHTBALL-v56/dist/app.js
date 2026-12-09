@@ -5561,14 +5561,14 @@ const boardSaveKey='nightball.realBoard';
   const clear=()=>{if(gesture)gesture.game.touch=null;gesture=null;};
   const valid=()=>gesture&&gesture.game===game&&gesture.epoch===online?.sync?.epoch&&$('modal').hidden&&!onlineInputBlocked()&&gesture.plate===game.plateAppearanceKey&&gesture.balls===game.balls&&gesture.strikes===game.strikes&&(!gesture.pitch||game.mirror||gesture.pitch===game.pitch)&&!game.paused&&!game.umpireMode&&!game.spectate&&!(game.autoDefense&&game.defending)&&screen==='game'&&gesture.half===game.half&&gesture.inning===game.inning&&gesture.defending===game.defending;
   const move=e=>{if(!gesture||gesture.pointer!==e.pointerId||!valid()||!['aim','windup','pitch'].includes(game.phase)&&!game.derbyCountdownActive)return;const samples=e.type==='pointermove'?e.getCoalescedEvents?.():null;if(samples?.length)e=samples.at(-1);const r=el.getBoundingClientRect();if(!r.width||!r.height)return;
-   if(!gesture.pitch&&!game.mirror&&game.pitch)gesture.pitch=game.pitch;
+   if(!gesture.pitch&&!game.mirror&&game.pitch&&['windup','pitch'].includes(game.phase))gesture.pitch=game.pitch;
    const thumb=e.pointerType!=='mouse'&&e.pointerType!=='pen';
    const x=e.clientX-r.left+(thumb?(settings.leftHanded?settings.cursorShift:-settings.cursorShift):0),y=e.clientY-r.top-(thumb?settings.cursorLift:0);
    const aim=renderer.screenToAim?renderer.screenToAim(x,y):{x:(x/r.width*480-265)/75,y:(y/r.height*540-400)/64};game.setCursor(aim.x,aim.y);game.touch={x:(e.clientX-r.left)/r.width*480,y:(e.clientY-r.top)/r.height*540};
   };
   el.addEventListener('pointerdown',e=>{
-   if(gesture||!game||game.startBlocked||game.broadcastIntro||(game.derby&&game.phase==='intro'&&!game.derbyCountdownActive)||game.paused||game.umpireMode||game.spectate||game.autoDefense&&game.defending||screen!=='game'||e.button!==0||(game.defending?game.phase!=='aim':!['intro','windup','pitch'].includes(game.phase)&&!(game.phase==='aim'&&(game.remotePitching||game.mirror))))return;
-   e.preventDefault();unlockAudio();gesture={pointer:e.pointerId,epoch:online?.sync?.epoch,game,half:game.half,inning:game.inning,defending:game.defending,plate:game.plateAppearanceKey,balls:game.balls,strikes:game.strikes,pitch:game.pitch||null};try{el.setPointerCapture(e.pointerId);}catch{}move(e);
+   if(gesture||!game||game.startBlocked||game.broadcastIntro||(game.derby&&game.phase==='intro'&&!game.derbyCountdownActive)||game.paused||game.umpireMode||game.spectate||game.autoDefense&&game.defending||screen!=='game'||e.button!==0||(game.defending?game.phase!=='aim':!['aim','intro','windup','pitch'].includes(game.phase)))return;
+   e.preventDefault();unlockAudio();gesture={pointer:e.pointerId,epoch:online?.sync?.epoch,game,half:game.half,inning:game.inning,defending:game.defending,plate:game.plateAppearanceKey,balls:game.balls,strikes:game.strikes,pitch:['windup','pitch'].includes(game.phase)?game.pitch||null:null};try{el.setPointerCapture(e.pointerId);}catch{}move(e);
   });
   el.addEventListener('pointermove',move);
   el.addEventListener('pointerup',e=>{if(!gesture||gesture.pointer!==e.pointerId)return;e.preventDefault();move(e);const fire=valid()&&(game.defending?game.phase==='aim':game.phase==='pitch');clear();if(fire)swing();});

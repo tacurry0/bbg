@@ -2368,6 +2368,12 @@ window.NightGame=class NightGame{
   this.field={ball,landing,fielders,chaser:candidate,elapsed:0,foul,fairStatus:this.realBoard?undefined:'pending',cpu,perfect,trail:[],runners:this.derby||this.realBoard?[]:runners,characterSecondBefore:this.baseIds?.[1]??null,outsAtContact:this.outs,throw:null,resolved:false,outcome:null,maxTravel:0,landingTime:landing.time||1, batterName:this.batter.name,runnerSpeed:this.runnerSpeed};
   if(fs){this.field.festivalTargets=NightFestival.targets(fs);this.field.festivalContacts=[];}
   if(!this.realBoard&&(this.inMatch||this.mode==='practice')){this.field.manual={userControlled:(this.isFixture||!!this.challenge||this.mode==='career-bat')&&this.runnersCommanded(),selection:this.mode==='career-bat'?[this.career.playerId]:[],secured:false,holder:null,bag:null,initialBases:this.bases.slice(),initialIds:this.baseIds.slice(),outs:[],lastOut:null,fly:false,recovery:0};for(const r of runners)Object.assign(r,{base:r.start,furthest:r.start,autoTarget:r.batter?1:r.start,command:r.batter?1:r.start,waiting:!r.batter,out:false,scored:false,needsTag:false,chargedPitcherId:r.batter?this.pitcher.id:this.basePitcherIds[r.start-1]||this.pitcher.id,touchedAt:{[r.start]:0}});}
+  // Presentation only: predict the actual fence crossing with the same integrator.
+  // A margin above the fence and away from the pole excludes marginal shots.
+  if(this.resultCutsEnabled&&!foul&&launch>12&&!this.replayView){
+   const prediction=this.predictNoDoubt(ball);
+   if(prediction)this.field.noDoubt={...prediction,variant:((this.batter.no||0)+this.inning+this.outs+Math.round(speed))%3};
+  }
   this.field.trajectory=launch<8?'ground':launch<=22?'liner':launch>=36&&Math.hypot(landing.x,landing.y)<75?'blooper':'fly';this.field.wallHit=false;if(!this.realBoard)this.planIntercepts();
   if(this.field.manual)this.startForcedRunners();
   this.hit={distance:0,kind:'live',perfect,exitKmh:Math.round(speed*3.6),launchAngle:Math.round(launch),sprayAngle:Math.round(spray*180/Math.PI),spinBack,spinSide:spin.spinSide,contactQuality:quality,contactCore:contact?.core??quality,contactOffset:contact?.offset??0,powerContact:!!contact?.power,buntContact:!!presentation?.bunt};this.setPhase('field');this.emit('clear');this.emit('sound',perfect?'perfect':'hit');
@@ -2399,6 +2405,20 @@ window.NightGame=class NightGame{
   f.routineCatch=routine;
   f.chaser=best?.i??f.chaser;
   f.catchable=!!best?.air;
+ }
+ predictNoDoubt(initial){
+  const b={...initial},wind=this.windVector(),step=1/120;
+  for(let i=1;i<=1200;i++){
+   const prev={x:b.x,y:b.y,z:b.z,bounces:b.bounces};
+   moveBattedBall(b,step,wind,this.park);
+   if(b.bounces)return null;
+   const cross=fenceCross302(this.park,prev,b);
+   if(!cross)continue;
+   const angle=Math.atan2(cross.x,cross.y),height=NightPlayers.fenceHeight(this.park,angle);
+   if(Math.abs(angle)>Math.PI/4-.055||cross.z<height+4||!fairPosition(cross))return null;
+   return {x:cross.x,y:cross.y,z:cross.z,time:i*step};
+  }
+  return null;
  }
  predictLanding(initial){
   const b={...initial};
