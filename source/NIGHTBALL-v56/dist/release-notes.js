@@ -1947,3 +1947,6 @@ Object.assign(globalThis.NightballMessages||={}, {"v322 対戦設定・オンラ
 {const r=globalThis.NightballReleases.find(entry=>entry.version===328);const translations=globalThis.NightballMessages||={};translations['v328 '+r.title]=[r['zh-TW'],r.ko].map(lang=>'v328 '+lang.title);translations[r.detail]=[r['zh-TW'].detail,r.ko.detail];r.items.forEach((item,i)=>{translations[item]=[r['zh-TW'].items[i],r.ko.items[i]];});}
 
 {const r=globalThis.NightballReleases.find(entry=>entry.version===329);const translations=globalThis.NightballMessages||={};translations['v329 '+r.title]=[r['zh-TW'],r.ko].map(lang=>'v329 '+lang.title);translations[r.detail]=[r['zh-TW'].detail,r.ko.detail];r.items.forEach((item,i)=>{translations[item]=[r['zh-TW'].items[i],r.ko.items[i]];});}
+
+// Register the current release in the runtime localization catalogue.
+{const r=globalThis.NightballReleases.find(entry=>entry.version===330);const translations=globalThis.NightballMessages||={};translations['v330 '+r.title]=[r['zh-TW'],r.ko].map(lang=>'v330 '+lang.title);translations[r.detail]=[r['zh-TW'].detail,r.ko.detail];r.items.forEach((item,i)=>{translations[item]=[r['zh-TW'].items[i],r.ko.items[i]];});}
