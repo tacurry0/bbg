@@ -17,17 +17,8 @@ export function polishPlayer(r,actor,profile){
   const identity=P.personality(profile);actor.polishKey=key;actor.polishIdentity=identity;actor.profileId=String(profile.id??profile.no??'');
   actor.motionStyle=globalThis.NightGame?.movementStyle(profile);
   actor.polishHeadBase??=actor.head.scale.clone();
-  if(!actor.isMochi&&!actor.polishHair){
-   const geo=r.hairShell??=new T.BufferGeometry().copy(new T.SphereGeometry(1,16,8,0,Math.PI,1.18,.94));
-   const hair=mesh(actor.head,geo,r.mat('hair-'+identity.hair,identity.hair,.94),0,0,0);
-   hair.name='player-hair';hair.scale.set(.435,.404,.410);hair.castShadow=false;actor.polishHair=hair;
-  }
-  if(actor.polishHair){
-   actor.polishHair.visible=!actor.isMochi;
-   actor.polishHair.material=r.mat('hair-'+identity.hair,identity.hair,.88);
-   actor.polishHair.position.y=-.006*identity.hairStyle;
-   actor.polishHair.scale.set(.435,.404,.410);
-  }
+  // Ordinary players deliberately have no separate hair geometry.
+  if(actor.polishHair){actor.polishHair.removeFromParent();actor.polishHair=null;}
   actor.head.scale.copy(actor.polishHeadBase);
   if(!actor.isMochi){
    actor.head.scale.x*=identity.headWidth;actor.head.scale.y*=identity.headHeight;

@@ -460,3 +460,11 @@
 .game-stage .batting-actions .bat-style button:not([hidden]){pointer-events:auto}
 @media(max-height:590px){.game-stage .batting-actions[data-batter-hand]{bottom:calc(15px + 106 * var(--hud-u))}}
 @media(orientation:landscape) and (max-height:500px){.game-stage .batting-actions[data-batter-hand]{bottom:calc(10px + 85 * var(--hud-u))}}
+
+/* v336: vertical position only; keep a clear thumb area below batting buttons. */
+@media (orientation:portrait){
+ #stage .batting-actions[data-batter-hand]{top:43%;bottom:auto;pointer-events:none}
+}
+@media (orientation:landscape){
+ #stage .batting-actions[data-batter-hand]{top:clamp(76px,34%,150px);bottom:auto;pointer-events:none}
+}
