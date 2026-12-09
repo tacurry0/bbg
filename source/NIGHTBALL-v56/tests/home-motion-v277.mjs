@@ -22,7 +22,7 @@ try {
  const ready=()=>page.waitForFunction(()=>!!document.querySelector('#game-canvas')?.dataset.graphics&&[...document.querySelectorAll('video[data-home-clip]')].every(v=>v.parentElement.classList.contains('nb-home-motion-ready')),null,{timeout:40000});
  await page.goto(url,{waitUntil:'domcontentloaded'});await ready();
  const snapshot=()=>page.evaluate(()=>{
-  const order=s=>Array.from(document.querySelectorAll(s)).map(b=>b.dataset.mode||b.id);
+  const order=s=>Array.from(document.querySelectorAll(s)).map(b=>b.dataset.mode||b.dataset.campaignOpen||b.id);
   const rects=Array.from(document.querySelectorAll('#home .menu-card,#home .menu-mini,#home .menu-utilities button')).map(el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n));});
   const vids=[...document.querySelectorAll('video[data-home-clip]')].map(v=>{
    let hash=null;if(v.readyState>=2&&!v.paused&&v.videoWidth){const c=document.createElement('canvas');c.width=96;c.height=48;const x=c.getContext('2d');x.drawImage(v,0,0,96,48);const d=x.getImageData(0,0,96,48).data;let h=0;for(let i=0;i<d.length;i+=20)h=(h*31+d[i])|0;hash=h;}
@@ -36,7 +36,7 @@ try {
  assert(before.vids.every(v=>v.events==='none'&&(v.show||v.fallback?.endsWith('-animated.webp'))));
  assert.deepEqual(before.featured,['match','pennant-mode','online','career']);
  assert.deepEqual(before.training,['practice','derby','pitching','bullpen']);
- assert.deepEqual(before.other,['tournament','apbc','timeattack','survival','draft','conquest','variety','board','scrimmage','menu-team-edit']);
+ assert.deepEqual(before.other,['tournament','apbc','timeattack','survival','draft','conquest','variety','board','scrimmage','franchise','lab','expedition','menu-team-edit']);
  assert.deepEqual(before.nav,['menu-home','clubhouse','records','menu-trophies','menu-settings']);
  assert.equal(before.overflow,false);assert.equal(before.icon,'nb-mini-swing');
  await page.waitForTimeout(1150);
