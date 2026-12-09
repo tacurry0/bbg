@@ -4,11 +4,13 @@ on:
     paths:
       - 'source/NIGHTBALL-v56/dist/**'
       - 'source/NIGHTBALL-v56/tests/match-feel-v328.mjs'
+      - 'source/NIGHTBALL-v56/tests/fielding-v270.cjs'
       - '.github/workflows/match-feel-v328.yml'
   pull_request:
     paths:
       - 'source/NIGHTBALL-v56/dist/**'
       - 'source/NIGHTBALL-v56/tests/match-feel-v328.mjs'
+      - 'source/NIGHTBALL-v56/tests/fielding-v270.cjs'
       - '.github/workflows/match-feel-v328.yml'
   workflow_dispatch:
 permissions:
