@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 global.window=global;
 const read=f=>fs.readFileSync(path.join(__dirname,'../dist',f),'utf8');
-for(const name of ['ratings-data','players','pennant','apbc-data','apbc-candidates','apbc-tournament','derby','real-board','variety','game'])vm.runInThisContext(read(name+'.js'),{filename:name+'.js'});
+for(const name of ['ratings-data','players','pennant','apbc-data','apbc-candidates','apbc-tournament','derby','real-board','variety','game','match-polish','play-feel'])vm.runInThisContext(read(name+'.js'),{filename:name+'.js'});
 const make=(opts={})=>{const events=[],g=new NightGame('match','standard',(type,data)=>events.push({type,data}),{userHome:true,innings:3,manualRunning:false,conditionSeed:'v318',...opts});g.half='bottom';return {g,events};};
 const voice=events=>events.filter(e=>e.type==='sound'&&e.data==='strike').length;
 const calls=events=>events.filter(e=>e.type==='play-call'&&e.data.catchLabel);

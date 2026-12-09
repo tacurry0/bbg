@@ -16,7 +16,7 @@ function peer(role){
   homePitcherIndex:0,awayPitcherIndex:1,usedPitchers:[0],usedCpuPitchers:[1],
   attempt(){this.swings=(this.swings||0)+1;},
   remoteThrowPitch(){this.throws=(this.throws||0)+1;},
-  setCursor(x,y){this.cursor={x,y};},
+  setCursor(x,y){this.cursor={x,y};},resolveDefenseAlignment(value){return value||'normal';},
   substitute(id){this.subbed={id,guest:!this.userHome};return true;},
   emit(){},resolveAbsCall(){this.phase='result';this.passed=true;},
   resolvePlayCall(){this.phase='result';this.passed=true;},
@@ -25,7 +25,7 @@ function peer(role){
  };
  const o={role,started:true,pitchSeq:7,remotePitchSeq:7,session:{open:true,send:m=>{out.push(structuredClone(m));return true;}},delayQueue:{clear(){o.cleared=true;}}};
  const c=vm.createContext({
-  performance:{now:()=>time},document:{hidden:false},online:o,game:g,modalKind:'',
+  performance:{now:()=>time},document:{hidden:false,addEventListener(){}},online:o,game:g,modalKind:'',
   review:{playback:null,clip:null},playFeedback:{pendingReplay:false,scoreTime:0,callTime:0},
   $:id=>id==='modal'?modal:{querySelector:()=>({textContent:modal.label})},modalTitle:()=>'',toast:()=>{},updateUI:()=>{},
   onlinePeerGone:()=>{o.sync.disconnected=true;g.paused=true;},

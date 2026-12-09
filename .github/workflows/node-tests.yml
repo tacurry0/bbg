@@ -21,6 +21,13 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install animation verification tools
+        run: |
+          if ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+
       # Runs every current-spec .cjs test. The three legacy suites
       # (controls-v21, landing-v9, running-v17) predate a spec change and
       # are excluded until they are retired or rewritten; they are listed
