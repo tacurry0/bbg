@@ -13,7 +13,7 @@ function simulate(n,defend,fieldRating=null,weather='clear',trace=null){
  for(let i=0;i<n;i++){
   const draw=rng(i+277),speed=18+draw()*42,launch=-9+draw()*64,spray=(draw()-.5)*1.8;
   Math.random=rng(i+1030);
-  const g=new NightGame('match','standard',()=>{},{userHome:true,manualRunning:false,weather});g.weather=weather;g.wind=0;g.half=defend?'top':'bottom';g.outs=i%3;
+  const g=new NightGame('match','standard',()=>{},{userHome:true,manualRunning:false,weather,...(trace?{conditionSeed:'parity/'+i+'/'+defend+'/'+fieldRating+'/'+weather}:{})});g.weather=weather;g.wind=0;g.half=defend?'top':'bottom';g.outs=i%3;
   if(fieldRating!==null){const fielder=g.fielder.bind(g);g.fielder=(...args)=>({...fielder(...args),field:fieldRating,catch:fieldRating});}
   g.bases=[i%3===0,i%7===0,i%11===0];g.baseIds=g.bases.map((b,j)=>b?g.lineups[g.side][5+j].id:null);
   g.startField(speed,launch,spray,defend,false,{quality:draw(),side:draw()*2-1});
@@ -55,7 +55,15 @@ try{
   const before=results(baseline),after=results(path.join(root,'dist','game.js'));
   console.log('BASELINE aggregates',JSON.stringify(before.map(r=>r.aggregate)));
   console.log('CURRENT aggregates',JSON.stringify(after.map(r=>r.aggregate)));
-  assert.deepEqual(after,before,'presentation update must preserve seeded physics, scores, runners, field positions, events and RNG');
+  // Compare individual plays so a regression reports one concise trace,
+  // not megabytes of unrelated successful cases.
+  for(let j=0;j<scenarios.length;j++){
+   for(let i=0;i<before[j].trace.length;i++){
+    const expected=before[j].trace[i],actual=after[j].trace[i];
+    assert.equal(JSON.stringify(actual),JSON.stringify(expected),'scenario '+j+' play '+i+' differs from v326');
+   }
+   assert.deepEqual(after[j].aggregate,before[j].aggregate);
+  }
   console.log('PASS: all 2060 plays exactly match previous game.js');
  }else{
  if(baseline){loadGame(baseline);console.log('BASELINE batting',simulate(1000,false));console.log('BASELINE defending',simulate(500,true));}
