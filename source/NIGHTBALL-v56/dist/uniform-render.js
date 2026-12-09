@@ -16,15 +16,15 @@ export function torsoGeometry(){
  g.scale(1,1,.87);return jerseyUV(g);
 }
 export function capGeometry(){
- const g=new T.LatheGeometry([[.416,.12],[.427,.155],[.416,.23],[.382,.31],[.30,.385],[.16,.425],[0,.43]].map(p=>new T.Vector2(...p)),24);
+ const g=new T.LatheGeometry([[.409,.095],[.432,.105],[.435,.145],[.423,.225],[.392,.305],[.310,.382],[.16,.425],[0,.434]].map(p=>new T.Vector2(...p)),24);
  g.scale(1,1,.95);return g;
 }
 export function visorGeometry(helmet=false){
  const vertices=[],indices=[],steps=18;
  for(let i=0;i<=steps;i++){
   const a=-1.04+2.08*i/steps,ca=Math.cos(a),sa=Math.sin(a),outer=.43+(helmet?.15:.23)*Math.pow(ca,.7);
-  for(const r of [.355,outer])for(const dy of [0,-.014]){
-   vertices.push(r*sa,.137-.035*(r-.355)/.31-.04*sa*sa+dy,r*ca);
+  for(const r of [.350,outer])for(const dy of [0,-.014]){
+   vertices.push(r*sa,.116-.030*(r-.350)/.31-.035*sa*sa+dy,r*ca);
   }
   if(i<steps){const n=i*4;indices.push(n,n+4,n+2,n+2,n+4,n+6,n+1,n+3,n+5,n+3,n+7,n+5,n+2,n+6,n+3,n+3,n+6,n+7);}
  }

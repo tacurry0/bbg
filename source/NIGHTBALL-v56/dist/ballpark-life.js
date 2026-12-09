@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import './match-polish.js?v=333';
+import './match-polish.js?v=335';
 const P=globalThis.NightMatchPolish,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const reduced=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const visible=(r,x,y,z,pad=.16)=>{
@@ -18,14 +18,15 @@ export function polishPlayer(r,actor,profile){
   actor.motionStyle=globalThis.NightGame?.movementStyle(profile);
   actor.polishHeadBase??=actor.head.scale.clone();
   if(!actor.isMochi&&!actor.polishHair){
-   const geo=r.geometries.lowSphere,hair=mesh(actor.head,geo,r.mat('hair-'+identity.hair,identity.hair,.88),0,-.08,-.23);
-   hair.name='player-hair';hair.scale.set(.393,.29,.21);hair.castShadow=false;actor.polishHair=hair;
+   const geo=r.hairShell??=new T.BufferGeometry().copy(new T.SphereGeometry(1,16,8,0,Math.PI,1.18,.94));
+   const hair=mesh(actor.head,geo,r.mat('hair-'+identity.hair,identity.hair,.94),0,0,0);
+   hair.name='player-hair';hair.scale.set(.435,.404,.410);hair.castShadow=false;actor.polishHair=hair;
   }
   if(actor.polishHair){
    actor.polishHair.visible=!actor.isMochi;
    actor.polishHair.material=r.mat('hair-'+identity.hair,identity.hair,.88);
-   actor.polishHair.position.y=-.07-identity.hairStyle*.035;
-   actor.polishHair.scale.y=.26+identity.hairStyle*.027;
+   actor.polishHair.position.y=-.006*identity.hairStyle;
+   actor.polishHair.scale.set(.435,.404,.410);
   }
   actor.head.scale.copy(actor.polishHeadBase);
   if(!actor.isMochi){
@@ -51,7 +52,7 @@ function texture(kind){
 }
 function simpleStaff(r,role){
  const group=new T.Group();group.userData.dynamic=true;group.name='ballpark-'+role;
- const shirt=mat(role==='umpire'?0x303f4c:0x40566b),pants=mat(0x515a64),skin=mat(0xcda284),shoe=mat(0x23272b),geo=r.geometries;
+ const shirt=mat(role==='umpire'?0x182b40:0x40566b),pants=mat(role==='umpire'?0x343a43:0xe1e5e8),skin=mat(0xcda284),shoe=mat(0x23272b),geo=r.geometries;
  const body=mesh(group,geo.box,shirt,0,1.06,0);body.scale.set(.72,.94,.46);
  const head=mesh(group,geo.lowSphere,skin,0,1.79,0);head.scale.set(.30,.34,.29);
  const cap=mesh(group,geo.lowSphere,shirt,0,2.02,-.02);cap.scale.set(.34,.13,.32);
@@ -110,6 +111,7 @@ export class BallparkLife{
  }
  readyStaff(){
   if(this.staff.length)return;
+  for(const o of [...this.r.scene.children])if(o.name==='ballpark-umpire')this.r.scene.remove(o);
   this.staff=[simpleStaff(this.r,'coach'),simpleStaff(this.r,'coach'),simpleStaff(this.r,'umpire')];
  }
  supportActor(index,g,side,profile,x,z,angle,time,kind){
@@ -145,7 +147,7 @@ export class BallparkLife{
   }
   for(const a of this.r.players)this.uniformWear(a);
   // Existing batting/pitching and close-up camera paths are unobstructed.
-  if(this.r.gl.isSoftwareRenderer||!['field','result','intro','change','ended'].includes(g.phase)||this.r.onlineQuality?.level===2||this.r.frameAvg>36)return;
+  if(this.r.gl.isSoftwareRenderer||!['field','result','play-call','intro','change','ended'].includes(g.phase)||this.r.onlineQuality?.level===2||this.r.frameAvg>36)return;
   this.readyStaff();
   const atk=g.side,def=atk==='home'?'away':'home',order=g.lineups[atk]||[],idx=(g.battingIndex[atk]+1)%Math.max(1,order.length);
   const onDeckSign=atk==='home'?1:-1;
@@ -169,6 +171,8 @@ export class BallparkLife{
   }
   const call=P.currentCall(g),ump=this.staff[2];
   if(call){
+   for(const s of this.staff.slice(0,2))s.group.visible=false;
+   for(const a of this.extra)if(a)a.root.visible=a.shadow.visible=false;
    const bag=(g.baseCoords||NightGame.BASES)[call.base];
    if(bag){const sign=call.base===3?-1:1,x=bag.x+sign*2.6,z=bag.y+(call.base===4?-2.1:1.8);
     ump.group.visible=visible(this.r,x,1,z,.12);ump.group.position.set(x,0,z);ump.group.rotation.y=Math.atan2(bag.x-x,bag.y-z);

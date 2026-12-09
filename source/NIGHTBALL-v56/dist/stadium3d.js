@@ -2,14 +2,14 @@ import {guardFieldCamera,prepareFieldCamera,stabilizeFieldCamera} from './field-
 import './match-quality.js?v=331';
 import './field-visuals.js?v=333';
 import './play-feel.js?v=333';
-import {BallparkLife,polishPlayer} from './ballpark-life.js?v=333';
-import './match-polish.js?v=333';
+import {BallparkLife,polishPlayer} from './ballpark-life.js?v=335';
+import './match-polish.js?v=335';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=322';
 import {syncYosiPose} from './yosi-model.js?v=303';
 import {styleMochi,mochiExpression} from './mochi-model.js?v=308';
 import { renderFestivalStage } from './festival-stage.js?v=279';
-import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=331';
+import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=335';
 import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=300';
 import { rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=321';
 import * as T from './vendor/three.module.min.js';
@@ -800,10 +800,10 @@ export class StadiumRenderer {
   const crown=this.mesh(helmetRole?this.helmetGeometry:this.capGeometry,capMat,head);crown.name=helmetRole?'batting-helmet':'cloth-cap';if(helmetRole)crown.position.y=.045;crown.castShadow=true;
   const visor=this.mesh(helmetRole?this.helmetVisorGeometry:this.capVisorGeometry,visorMat,head);visor.name='visor';visor.castShadow=true;
   if(!helmetRole){
-   const button=this.ellipsoid(head,[.034,.017,.034],[0,.435,0],visorMat,true);button.name='cap-button';
+   const button=this.ellipsoid(head,[.034,.017,.034],[0,.438,0],visorMat,true);button.name='cap-button';
   }
   if(role==='batter'||role==='runner')for(const side of [-1,1]){
-   const ear=this.ellipsoid(head,[.070,.143,.103],[side*.412,-.077,.048],capMat,true);ear.name='helmet-ear-cover';
+   const ear=this.ellipsoid(head,[.058,.125,.098],[side*.419,-.075,.040],capMat,true);ear.name='helmet-ear-cover';
   }
   if(role==='catcher'){
    const cageMat=this.mat('catcherCage',0x2a353d,.32,.72);
@@ -811,7 +811,7 @@ export class StadiumRenderer {
    for(const side of [-.18,.18])this.box(head,[.02,.28,.025],[side,-.02,.415],cageMat);
   }
   const logoCanvas=document.createElement('canvas');logoCanvas.width=logoCanvas.height=64;const lc=logoCanvas.getContext('2d');lc.fillStyle='#edf6d6';lc.font='italic 900 43px Arial';lc.textAlign='center';lc.fillText(team==='home'?'N':'F',32,49);const logoTex=new T.CanvasTexture(logoCanvas);logoTex.colorSpace=T.SRGBColorSpace;
-  const logo=this.mesh(new T.PlaneGeometry(.17,.17),new T.MeshBasicMaterial({map:logoTex,transparent:true,depthWrite:false}),head);logo.renderOrder=10;logo.position.set(0,.242,helmetRole?.436:.408);logo.scale.x=-1;
+  const logo=this.mesh(new T.PlaneGeometry(.17,.17),new T.MeshBasicMaterial({map:logoTex,transparent:true,depthWrite:false}),head);logo.renderOrder=10;logo.position.set(0,.218,helmetRole?.425:.409);logo.scale.x=-1;
   const hands=[this.ellipsoid(body,[.095,.105,.102],[-.40,.68,.08],role==='batter'?pants:skin),this.ellipsoid(body,[.095,.105,.102],[.40,.68,.08],role==='batter'?pants:skin)];
   for(const h of hands){
    const wb=this.mesh(new T.CylinderGeometry(.76,.76,.42,10),accentMat,h);wb.position.set(0,.52,-.12);

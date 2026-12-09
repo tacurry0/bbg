@@ -72,8 +72,8 @@ function noteCall(game,data){
 }
 function currentCall(game){
  const c=calls.get(game);
- if(!c||game.replayView||!game.field||c.field!==game.field)return null;
- const age=Math.max(0,number(game.time)-c.at);
+ if(!c||game.replayView||!game.field||c.field!==game.field||!['field','result','play-call'].includes(game.phase))return null;
+ const age=number(game.time)-c.at;if(age<0)return null;
  return age<1050?{...c,age:age/1000}:null;
 }
 // Bounded local foley, sampled from real running/slide state. No sound
