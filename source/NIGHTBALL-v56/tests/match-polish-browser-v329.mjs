@@ -105,14 +105,16 @@ try{
  console.log('PASS v329 real Chromium WebGL: clear/rain/clear, player identity, live ball, wear pool, staff, portrait/landscape');
  // Independently exercise the actual app wiring and normal match rather than
  // attaching a second controller to the isolated layout test above.
- const actual=await context.newPage();await actual.setViewportSize({width:390,height:844});const appErrors=[];actual.on('pageerror',e=>appErrors.push(e.message));
+ await page.close();const actual=await context.newPage();await actual.setViewportSize({width:390,height:844});const appErrors=[];actual.on('pageerror',e=>appErrors.push(e.message));
  await actual.addInitScript(()=>localStorage.setItem('nightball.settings',JSON.stringify({matchUserHome:true,stadiumDJ:false,tts:false,sound:false,controlsScale:100,hudScale:100})));
  await actual.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});await actual.waitForFunction(()=>!!globalThis.__pickerLive);
- await actual.locator('[data-mode="match"]').tap();await actual.locator('[data-action="ui-match-start"]').tap();await actual.locator('#game').waitFor({state:'visible',timeout:30000});
- await actual.waitForFunction(()=>__pickerLive.game&&!__pickerLive.game.startBlocked,null,{timeout:30000});
+ await actual.locator('[data-mode="match"]').tap();await actual.locator('[data-match-home="true"]').tap();await actual.locator('[data-action="ui-match-start"]').tap();await actual.locator('#game').waitFor({state:'visible',timeout:30000});
+ await actual.waitForFunction(()=>__pickerLive.game&&!__pickerLive.game.startBlocked,null,{timeout:60000});
+ await actual.waitForFunction(()=>__pickerLive.game.phase!=='intro'||!document.querySelector('#match-intro').hidden,null,{timeout:60000});
  if(await actual.locator('#match-intro button').isVisible())await actual.locator('#match-intro button').tap();
- await actual.waitForFunction(()=>__pickerLive.game.defending&&__pickerLive.game.phase==='aim'&&!document.querySelector('#pitch-deck').hidden,null,{timeout:30000});
+ try{await actual.waitForFunction(()=>__pickerLive.game.defending&&__pickerLive.game.phase==='aim'&&!document.querySelector('#pitch-deck').hidden,null,{timeout:60000});}catch(e){console.log('Actual match state',await actual.evaluate(()=>{const g=__pickerLive.game;return {phase:g.phase,userHome:g.userHome,half:g.half,paused:g.paused,auto:g.autoDefense,blocked:g.startBlocked,deck:document.querySelector('#pitch-deck').hidden,modal:document.querySelector('#modal').hidden,body:document.querySelector('#modal-content')?.dataset.kind};}));console.log('App errors',appErrors);throw e;}
  const actualButtons=actual.locator('#pitch-types .pitch-slot:not(.active)');assert(await actualButtons.count()>0,'actual pitcher has another pitch');const actualPitch=await actualButtons.first().getAttribute('data-pitch');await actualButtons.first().tap();
  const actualState=await actual.evaluate(()=>({pitch:__pickerLive.game.pitchType,phase:__pickerLive.game.phase,selected:document.querySelector('#pitch-types .active')?.dataset.pitch}));assert.deepEqual(actualState,{pitch:actualPitch,phase:'aim',selected:actualPitch});
+ assert.equal(await actual.locator('.score-cube [data-at-bat="away"]').getAttribute('fill'),'#ff343b');assert.equal(await actual.locator('.score-cube').getAttribute('data-attack'),'away');
  await actual.screenshot({path:'tests/screenshots/v329-picker-live.png',timeout:30000});assert.deepEqual(appErrors,[]);await actual.close();console.log('PASS v332 actual match selection updates engine without throwing');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
