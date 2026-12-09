@@ -44,3 +44,5 @@ assert(read('app.js').includes("view:NightMatchPolish.replayView(clip)"));
 assert(read('index.html').includes('match-quality.js?v=331')&&read('sw.js').includes('match-quality.js?v=331'));
 assert(read('runner-map.js').includes("||!canCommand()"));
 console.log('PASS v329: deterministic personality, weather, surface foley, pose, adaptive resolution, synchronized replay selection, tempo, input and source identity');
+
+assert(read('index.html').includes('pitch-picker.js?v=332')&&read('sw.js').includes('pitch-picker.js?v=332'));

@@ -22,6 +22,37 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:30000});
  await page.waitForFunction(v=>!!document.querySelector('#game-canvas')?.dataset.graphics&&globalThis.NightMatchPolish&&globalThis.NightballAppVersion===v,version,{timeout:30000});
  assert.equal(await page.locator('#home').isVisible(),true);
+ // Use the shipped picker in the actual stage with every pitch type. The
+ // test mounts only the UI controller, leaving gameplay and input unchanged.
+ const picker=await page.evaluate(()=>{
+  const stage=document.querySelector('#stage'),deck=document.querySelector('#pitch-deck'),types=document.querySelector('#pitch-types'),gameScreen=document.querySelector('#game'),home=document.querySelector('#home');
+  home.hidden=true;gameScreen.hidden=false;deck.hidden=false;
+  const fake={pitcher:{id:'qa',hand:'R',movement:82,velocity:148,pitches:NightGame.TYPES.map(t=>t.id)},phase:'aim',pitchType:'fast',defending:true};
+  const calls=[];const controller=NightPitchPicker.create({deck,types,stage,spec:NightGame.pitchSpec,isLive:()=>true,onSelect:(g,id)=>{g.pitchType=id;calls.push(id);controller.update(g,{show:true,readOnly:false,enabled:true});}});
+  controller.update(fake,{show:true,readOnly:false,enabled:true});
+  window.__pickerQA={controller,fake,calls,stage,deck,home,gameScreen};
+  const count=NightPitchPicker.groups(fake.pitcher,NightGame.pitchSpec).length;
+  return {count,buttons:types.querySelectorAll('.pitch-slot').length};
+ });assert.equal(picker.count,6);assert.equal(picker.buttons,6);
+ const verifySlots=async()=>page.evaluate(()=>{
+  const stage=document.querySelector('#stage').getBoundingClientRect(),buttons=[...document.querySelectorAll('#pitch-types .pitch-slot')],rects=buttons.map(b=>b.getBoundingClientRect());
+  const overlaps=rects.some((a,i)=>rects.some((b,j)=>i!==j&&a.left<b.right-.5&&a.right>b.left+.5&&a.top<b.bottom-.5&&a.bottom>b.top+.5));
+  return {overlaps,inside:rects.every(r=>r.left>=stage.left-1&&r.right<=stage.right+1&&r.top>=stage.top-1&&r.bottom<=stage.bottom+1),height:Math.min(...rects.map(r=>r.height))};
+ });
+ for(const [width,height] of [[320,568],[390,844],[412,800],[760,420],[844,390]]){
+  await page.setViewportSize({width,height});const layout=await verifySlots();assert(!layout.overlaps&&layout.inside&&layout.height>=43,'pitch picker '+width+'x'+height+' '+JSON.stringify(layout));
+ }
+ await page.setViewportSize({width:412,height:800});
+ const group=page.locator('#pitch-types [data-direction="down"]');const box=await group.boundingBox();
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.waitForTimeout(420);await page.mouse.up();
+ await page.locator('.pitch-choice-menu').waitFor({state:'visible'});
+ assert.equal(await page.evaluate(()=>__pickerQA.calls.length),0,'long press must not select first pitch');
+ const choice=page.locator('.pitch-choice-menu [data-pitch-choice]').nth(1),id=await choice.getAttribute('data-pitch-choice');await choice.click();
+ assert.equal(await group.getAttribute('data-pitch'),id);assert.equal(await page.evaluate(()=>__pickerQA.fake.pitchType),id);
+ await page.locator('#pitch-types [data-direction="up"]').click();assert.equal(await group.getAttribute('data-pitch'),id,'remember second pitch');
+ await group.click({button:'right'});await page.locator('.pitch-choice-menu').waitFor({state:'visible'});await page.keyboard.press('Escape');assert.equal(await page.locator('.pitch-choice-menu').count(),0);
+ await page.evaluate(()=>{const q=__pickerQA;q.controller.update(q.fake,{show:false,readOnly:false,enabled:false});q.deck.hidden=true;q.gameScreen.hidden=true;q.home.hidden=false;});
+ console.log('PASS v332 browser: six non-overlapping positions, portrait/landscape, long press, selection memory, right click and dismissal');
  // Exercise the exact module URL shipped by index.html, with real Three/WebGL,
  // actual engine objects and assets. No test-only application debug API.
  const status=await page.evaluate(async()=>{

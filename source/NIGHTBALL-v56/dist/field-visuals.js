@@ -11,6 +11,21 @@ function shadowStyle(z){
  // Its center never moves away from the true ground projection.
  return {rx:4.8+4.4*u,ry:2.5+1.8*u,alpha:.88-.35*u,scale:1.15+2.3*u,worldAlpha:.82-.34*u};
 }
+// The mesh has a constant world radius; only the projection changes.
+const BALL_MESH_SCALE=.80;
+function projectedBallRadius(worldRadius,depth,focalPixels,near=.1){
+ if(!Number.isFinite(depth+worldRadius+focalPixels)||depth<=near||worldRadius<=0||focalPixels<=0)return 0;
+ return worldRadius*focalPixels/depth;
+}
+function locatorAlpha(radius){return radius>0?clamp((2.5-radius)/1.4,0,1):0;}
+function drawBallLocator(c,p,radius){
+ const alpha=locatorAlpha(radius);if(!alpha||!Number.isFinite(p?.x+p?.y))return;
+ // Open arcs are a location aid, not a false white ball of constant size.
+ c.save();c.globalAlpha=alpha*.85;c.beginPath();
+ for(const a of [-.68,Math.PI-.68]){c.moveTo(p.x+Math.cos(a)*4.1,p.y+Math.sin(a)*4.1);c.arc(p.x,p.y,4.1,a,a+1.36);}
+ c.lineCap='round';c.strokeStyle='#17252e';c.lineWidth=2.8;c.stroke();c.strokeStyle='#fff1bd';c.lineWidth=1.15;c.stroke();c.restore();
+}
+function flatBallRadius(z,distance){return 3.6/(1+Math.max(0,distance)/65+height(z)/30);}
 function landingStyle(indicator){
  if(!indicator||!['fly','liner'].includes(indicator.kind))return null;
  const progress=clamp(Number.isFinite(indicator.scale)?indicator.scale:0,0,1);
@@ -60,5 +75,5 @@ function cameraPlan(field,ball,span,portrait,returning){
  const direction=(landing?.x??ball.x)<0?1:-1;
  return {height:h,back:back*(portrait?1.10:1),focusHeight:lookY,side:direction*(ground?6:liner?10:12),fov:portrait?(aerial?58:54):(aerial?49:46),aerial,deep};
 }
-globalThis.NightFieldVisuals=Object.freeze({shadowStyle,landingStyle,liveBall,drawShadow,drawLanding,cameraPlan});
+globalThis.NightFieldVisuals=Object.freeze({BALL_MESH_SCALE,projectedBallRadius,locatorAlpha,drawBallLocator,flatBallRadius,shadowStyle,landingStyle,liveBall,drawShadow,drawLanding,cameraPlan});
 })();

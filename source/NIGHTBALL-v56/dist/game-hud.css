@@ -359,3 +359,50 @@
 
 /* Compact, sortable-by-default comparison in the existing bench panel. */
 .bench-reserve-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center;min-width:0}.bench-reserve-row>.squad-player{min-width:0;width:100%}.bench-compare{display:grid;grid-template-columns:auto auto;gap:0 4px;align-items:center;justify-content:center;min-width:46px;font-size:10px;font-variant-numeric:tabular-nums;color:#e0e9f1}.bench-compare small{grid-column:1/-1;font-size:9px;color:#9eafbc;white-space:nowrap}.bench-compare b{font-weight:900}.bench-compare em{font-style:normal;font-weight:800}.bench-compare.better em{color:#9be8a6}.bench-compare.worse em{color:#ffadac}.squad-column.reserves h3 small{font-size:10px;opacity:.75}
+
+/* v332: six fixed positions. The arrow and name are one touch target.
+   Extra pitches never enlarge or move the six-slot layout. */
+#stage .pitch-deck{left:var(--hud-edge);right:auto;top:max(108px,calc(19px + 115 * var(--hud-u)))!important;width:min(276px,calc(100% - 2 * var(--hud-edge)));padding:0;transform:none;pointer-events:none;z-index:7}
+#stage .pitch-deck[hidden]{display:none!important}
+#stage .pitch-deck .pitch-deck-label{display:flex;justify-content:space-between;gap:5px;margin:0 0 4px;padding:0 3px;font-size:10px;font-weight:750;color:#ecf5ff;text-shadow:0 1px 3px #001725,0 0 5px #001725;letter-spacing:0;white-space:nowrap}
+#stage .pitch-deck .pitch-deck-label>span:last-child{font-size:9px;color:#d4e7f9}
+#stage .pitch-deck .pitch-types{display:grid!important;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr)!important;grid-template-rows:repeat(4,44px);gap:3px 0;position:relative;height:auto!important;margin:0;align-items:stretch;justify-items:stretch}
+#stage .pitch-deck .pitch-ball{position:absolute;left:50%;top:50%;width:29px;height:29px;border-width:2px;z-index:0;pointer-events:none}
+#stage .pitch-deck .pitch-ball::before,#stage .pitch-deck .pitch-ball::after{height:22px;top:3px;width:9px}
+#stage .pitch-deck .pitch-slot{position:relative;transform:none;display:flex;flex-direction:row;gap:3px;align-items:center;justify-content:center;width:100%;height:44px;min-height:44px;min-width:0;padding:0;border:0;border-radius:0;background:none;color:#fff;box-shadow:none;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:visible}
+#stage .pitch-deck .pitch-slot::after{content:none}
+#stage .pitch-deck .pitch-slot[data-direction=up],#stage .pitch-deck .pitch-slot[data-direction=down]{grid-column:1/-1;justify-self:center;width:calc((100% - 30px)/2);max-width:123px}
+#stage .pitch-slot[data-direction=up]{grid-row:1}#stage .pitch-slot[data-direction=left]{grid-column:1;grid-row:2}#stage .pitch-slot[data-direction=right]{grid-column:3;grid-row:2}#stage .pitch-slot[data-direction=down-left]{grid-column:1;grid-row:3}#stage .pitch-slot[data-direction=down-right]{grid-column:3;grid-row:3}#stage .pitch-slot[data-direction=down]{grid-row:4}
+#stage .pitch-slot:is([data-direction=right],[data-direction=down-right]) .pt-arrow-mark{order:-1}
+#stage .pitch-slot .pt-pill{position:relative;display:flex;align-items:center;justify-content:center;flex:1 1 auto;min-width:0;height:42px;padding:3px 4px;border-radius:24px;border:1.5px solid #b2e0ffe6;background:linear-gradient(#3f9bf0,#1668c4 60%,#0d4f9e);box-shadow:0 2px 4px #00142a88,inset 0 1px 0 #fff5;pointer-events:none}
+#stage .pitch-slot .pt-name{display:block;width:100%;white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,3.15cqw,12px);font-weight:800;line-height:1.13;text-align:center;letter-spacing:0}
+#stage .pitch-slot:has(.pt-extra) .pt-pill{padding-top:10px}
+#stage .pitch-slot .pt-extra{position:absolute;right:7px;top:0;line-height:12px;font:800 9px/12px system-ui,sans-serif;color:#fff7d5;letter-spacing:0}
+#stage .pitch-slot .pt-arrow-mark,#stage .pitch-choice .pt-arrow-mark{position:relative;left:auto;top:auto;transform:none;flex:none;width:21px;height:21px;pointer-events:none}
+#stage .pitch-slot .pt-arrow-shape,#stage .pitch-choice .pt-arrow-shape{filter:drop-shadow(0 1px 1px #001b3d)}
+#stage .pitch-slot .pt-arrow-num,#stage .pitch-choice .pt-arrow-num{font-size:11px}
+#stage .pitch-slot.active .pt-pill{background:linear-gradient(#d6efff,#7cc0ff 55%,#3f96ec);border-color:#fff;box-shadow:0 0 0 1px #89d5ff,0 2px 6px #00142a88}
+#stage .pitch-slot.active .pt-name{color:#08305e;text-shadow:0 1px 0 #fff7}
+#stage .pitch-slot.active .pt-extra{color:#0b4878}
+#stage .pitch-slot.active .pt-arrow-shape{background:linear-gradient(#def3ff,#8ad2ff)}
+#stage .pitch-slot.active .pt-arrow-num{color:#123d65;text-shadow:none}
+#stage .pitch-slot:focus-visible{outline:2px solid #fff3ac;outline-offset:1px;border-radius:24px}
+#stage .pitch-slot:disabled{opacity:.45}
+#stage .pitch-deck.opponent-repertoire{width:min(218px,calc(100% - 2 * var(--hud-edge)));transform:none}
+#stage .pitch-deck.opponent-repertoire .pitch-types{grid-template-columns:minmax(0,1fr) 25px minmax(0,1fr)!important;grid-template-rows:repeat(4,36px);gap:2px 0}
+#stage .pitch-deck.opponent-repertoire .pitch-slot{height:36px;min-height:36px;max-width:none;opacity:1;filter:none;background:none;border:0;box-shadow:none;cursor:default;pointer-events:auto}
+#stage .pitch-deck.opponent-repertoire .pitch-slot[aria-haspopup]{cursor:pointer}
+#stage .pitch-deck.opponent-repertoire .pt-pill{height:34px}
+#stage .pitch-deck.opponent-repertoire .pt-name{font-size:10px}
+#stage .pitch-deck.opponent-repertoire .pt-arrow-mark{width:18px;height:18px}
+#stage .pitch-deck.opponent-repertoire .pitch-ball{width:24px;height:24px}
+#stage .pitch-deck.opponent-repertoire .pitch-ball::before,#stage .pitch-deck.opponent-repertoire .pitch-ball::after{height:17px}
+#stage .pitch-deck.pitch-menu-open{z-index:35}
+#stage .pitch-choice-menu{position:absolute;z-index:1;display:flex;flex-direction:column;box-sizing:border-box;padding:5px;border:1px solid #9edbff;border-radius:10px;background:#092440f5;box-shadow:0 5px 18px #000a;color:#fff;pointer-events:auto;overflow:hidden}
+#stage .pitch-choice-title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 5px 4px;font-size:12px;font-weight:800}
+#stage .pitch-choice-title button{width:35px;height:30px;border:0;background:none;color:#fff;font-size:20px;line-height:1}
+#stage .pitch-choice-list{display:grid;gap:3px;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#stage .pitch-choice{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:5px;min-height:44px;padding:4px 6px;border:1px solid #5da8e0;border-radius:7px;background:#164a83;color:#fff;text-align:left;font-size:12px;font-weight:750}
+#stage .pitch-choice.current{background:#c5e9ff;color:#123b62;border-color:#fff}
+#stage .pitch-choice span{overflow-wrap:anywhere}#stage .pitch-choice small{font-size:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(orientation:landscape) and (max-height:500px){#stage .pitch-deck{top:7px!important;left:calc(var(--hud-edge) + min(43%,149 * var(--hud-u)) + 8px);width:min(254px,calc(100% - 2 * var(--hud-edge)))}#stage .pitch-deck .pitch-deck-label{display:none}#stage .pitch-deck.opponent-repertoire{width:208px}}
