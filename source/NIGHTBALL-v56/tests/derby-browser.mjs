@@ -33,7 +33,7 @@ try{
  await page.locator('.dr-roster-player').first().tap();await page.locator('[data-action="derby-menu-back"].dr-start').tap();
  await page.locator('[data-derby-mode="record"]').tap();
  await page.evaluate(async()=>{
-  const {StadiumRenderer}=await import('./stadium3d.js?v=269');
+  const entry=document.querySelector('script[type="module"][src*="app.js"]').src;const source=await fetch(entry).then(r=>r.text());const live=source.match(/from ['"](\.\/stadium3d\.js\?v=\d+)['"]/)[1];const {StadiumRenderer}=await import(new URL(live,entry).href);
   const render=StadiumRenderer.prototype.render;
   StadiumRenderer.prototype.render=function(g,t){if(g?.derby)window.derbyTest={g,r:this};return render.apply(this,arguments);};
  });
@@ -112,7 +112,7 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>!!document.querySelector('#game-canvas')?.dataset.graphics,null,{timeout:30000});
  await page.locator('[data-mode="derby"]').tap();await page.locator('[data-derby-mode="tournament"]').tap();
- await page.evaluate(async()=>{const {StadiumRenderer}=await import('./stadium3d.js?v=269');const render=StadiumRenderer.prototype.render;StadiumRenderer.prototype.render=function(g,t){if(g?.derby)window.derbyTest={g,r:this};return render.apply(this,arguments);};});
+ await page.evaluate(async()=>{const entry=document.querySelector('script[type="module"][src*="app.js"]').src;const source=await fetch(entry).then(r=>r.text());const live=source.match(/from ['"](\.\/stadium3d\.js\?v=\d+)['"]/)[1];const {StadiumRenderer}=await import(new URL(live,entry).href);const render=StadiumRenderer.prototype.render;StadiumRenderer.prototype.render=function(g,t){if(g?.derby)window.derbyTest={g,r:this};return render.apply(this,arguments);};});
  await page.locator('[data-action="start-derby"]').tap();
  await page.locator('.dr-wheel').waitFor();
  await page.locator('.dr-wheel').evaluate(el=>{const a=el.getAnimations()[0];a.pause();a.currentTime=2000;});

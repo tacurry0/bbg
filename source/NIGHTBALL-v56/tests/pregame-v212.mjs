@@ -31,7 +31,7 @@ try{
   assert(fit.width&&fit.footer&&fit.scroll,JSON.stringify({width,height,fit}));
  }
  await tap('[data-ui-team-side="home"]');await kind('match-teams');
- await tap('[data-match-group="npb"]');assert.equal(await page.locator('[data-match-club]:not([data-match-club="dream"])').count(),14);
+ await tap('[data-match-group="npb"]');assert.equal(await page.locator('[data-match-club^="npb-"]').count(),14);assert.equal(await page.locator('[data-match-club="dream-npb"]').count(),1,'separate NPB dream team');
  await page.screenshot({path:'tests/screenshots/pregame-teams.png'});
  const club=await page.locator('[data-match-club^="npb-"]').first().getAttribute('data-match-club');
  await tap('[data-match-club="'+club+'"]');await kind('setup');assert.equal((await state()).matchTeam,club);

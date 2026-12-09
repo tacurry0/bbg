@@ -5,6 +5,7 @@ import {mkdirSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+const version=Number(await readFile(new URL('../VERSION',import.meta.url),'utf8'));
 const dir=resolve(fileURLToPath(new URL('../dist/',import.meta.url))),mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.glb':'model/gltf-binary','.mp3':'audio/mpeg','.webmanifest':'application/manifest+json'};
 const server=createServer(async(req,res)=>{
  const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -19,12 +20,12 @@ try{
  const page=await context.newPage();
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/THREE|shader|WebGL|GL_INVALID/i.test(m.text()))errors.push(m.text());});
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:30000});
- await page.waitForFunction(()=>!!document.querySelector('#game-canvas')?.dataset.graphics&&globalThis.NightMatchPolish&&globalThis.NightballAppVersion===329,{timeout:30000});
+ await page.waitForFunction(v=>!!document.querySelector('#game-canvas')?.dataset.graphics&&globalThis.NightMatchPolish&&globalThis.NightballAppVersion===v,version,{timeout:30000});
  assert.equal(await page.locator('#home').isVisible(),true);
  // Exercise the exact module URL shipped by index.html, with real Three/WebGL,
  // actual engine objects and assets. No test-only application debug API.
  const status=await page.evaluate(async()=>{
-  const {StadiumRenderer}=await import('./stadium3d.js?v=329');
+  const entry=document.querySelector('script[type="module"][src*="app.js"]').src;const source=await fetch(entry).then(r=>r.text());const live=source.match(/from ['"](\.\/stadium3d\.js\?v=\d+)['"]/)[1];const {StadiumRenderer}=await import(new URL(live,entry).href);
   const {PlayReview}=await import('./play-review.js?v=329');
   const host=document.createElement('div');host.style.cssText='position:fixed;inset:0;z-index:999999;background:#142133;display:flex;align-items:center;justify-content:center;';
   const canvas=document.createElement('canvas');canvas.style.cssText='width:390px;height:640px;display:block;';host.append(canvas);document.body.append(host);
@@ -49,6 +50,7 @@ try{
   if(!r.gl.isSoftwareRenderer){for(let i=0;i<45;i++)r.life.mark(actor,'foot',19.4,19.4,i,g);if(r.life.marks.length!==32)throw Error('wear pool not bounded');r.life.mark(actor,'slide',19.4,19.4,'slide',g);r.life.uniformWear(actor);if(!r.life.dirt.has(id))throw Error('uniform dirt missing');}
   NightMatchPolish.noteCall(g,{verdict:'safe',base:1});r.render(g,g.time);
   if(!r.gl.isSoftwareRenderer&&r.life.staff.length!==3)throw Error('staff not initialized');
+  const life=r.life,oldField=g.field;life.reset(g);life.stepKeys.set(id+'/slide',.55);g.field={...oldField};life.reset(g);if(life.stepKeys.size)throw Error('wear keys leaked across plays');g.field=oldField;life.reset(g);
   const f=g.field;window.__polishHarness={r,g,canvas,host};
   return {graphics:r.canvas.dataset.graphics,weather:r.canvas.dataset.weatherLighting,player:r.batter.profileId,marks:r.life.marks.length,staff:r.life.staff.length,phase:g.phase,field:!!f,programs:r.gl.info?.programs?.length??0};
  });

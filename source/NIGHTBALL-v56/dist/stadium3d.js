@@ -1,7 +1,7 @@
 import './field-visuals.js?v=327';
 import './play-feel.js?v=328';
-import {BallparkLife,polishPlayer} from './ballpark-life.js?v=329';
-import './match-polish.js?v=329';
+import {BallparkLife,polishPlayer} from './ballpark-life.js?v=330';
+import './match-polish.js?v=330';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=322';
 import {syncYosiPose} from './yosi-model.js?v=303';
@@ -1349,7 +1349,7 @@ export class StadiumRenderer {
  // weather, attendance rules, stadium choice or opponent presentation.
  adaptOnlineQuality(ms,active){
   if(!active){
-   if(this.onlineQuality){this.gl.shadowMap.enabled=this.onlineQuality.shadow;this.graphicsRatio=this.onlineQuality.ratio;this.gl.setPixelRatio(this.graphicsRatio);if(this.width&&this.height)this.gl.setSize(this.width,this.height,false);this.onlineQuality=null;this.crowdQuality=1;for(const b of this.supporterMeshes||[])b.mesh.count=b.visibleCount||0;}
+   if(this.onlineQuality){this.gl.shadowMap.enabled=this.onlineQuality.shadow;this.graphicsRatio=this.onlineQuality.ratio;this.gl.setPixelRatio(this.graphicsRatio);if(this.width&&this.height)this.gl.setSize(this.width,this.height,false);this.onlineQuality=null;this.resolutionState=null;this.canvas.dataset.renderRatio=this.graphicsRatio.toFixed(2);this.crowdQuality=1;for(const b of this.supporterMeshes||[])b.mesh.count=b.visibleCount||0;}
    return;
   }
   if(this.hero||this.gl.isSoftwareRenderer||!this.width||ms<=0||ms>240)return;

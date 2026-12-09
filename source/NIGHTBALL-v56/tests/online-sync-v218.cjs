@@ -3,10 +3,10 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const {resolve}=require('node:path');
 const src=readFileSync(resolve(__dirname,'../dist/app.js'),'utf8');
-const cut=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
+const cut=(a,b)=>{const start=src.indexOf(a),end=src.indexOf(b,start);assert(start>=0&&end>start,'protocol boundary: '+a);return src.slice(start,end);};
 // Execute the production protocol with independent clocks, deferred messages,
 // and mocked presentation only. No network, sleeps or device-clock alignment.
-const protocol=cut(' const ONLINE_SYNC_VERSION=219',' function onlineCleanup()')+
+const protocol=cut(' const ONLINE_SYNC_VERSION=',' function onlineCleanup()')+
  cut(' function onlineHostData(m)',' // v182: online matches');
 function peer(role){
  let time=0;
@@ -23,7 +23,7 @@ function peer(role){
   requestAbsChallenge(){if(this.phase==='abs-call'){this.phase='abs-review';this.challenged=true;}},
   requestPlayChallenge(){if(this.phase==='play-call')this.phase='play-review';}
  };
- const o={role,started:true,pitchSeq:7,remotePitchSeq:7,session:{open:true,send:m=>out.push(structuredClone(m))},delayQueue:{clear(){o.cleared=true;}}};
+ const o={role,started:true,pitchSeq:7,remotePitchSeq:7,session:{open:true,send:m=>{out.push(structuredClone(m));return true;}},delayQueue:{clear(){o.cleared=true;}}};
  const c=vm.createContext({
   performance:{now:()=>time},document:{hidden:false},online:o,game:g,modalKind:'',
   review:{playback:null,clip:null},playFeedback:{pendingReplay:false,scoreTime:0,callTime:0},
@@ -31,7 +31,7 @@ function peer(role){
   onlinePeerGone:()=>{o.sync.disconnected=true;g.paused=true;},
   modal:(html,kind)=>{modal.hidden=false;modal.label=html;c.modalKind=kind;},closeModal:()=>{modal.hidden=true;c.modalKind='';},
   pause:()=>{modal.hidden=false;c.modalKind='pause';},benchModal:()=>{modal.hidden=false;c.modalKind='bench';},
-  launchReplayLocal:()=>{c.review.playback={};return true;},
+  launchReplayLocal:()=>{c.review.playback={};return true;},stopReplay:()=>{c.review.playback=null;},
   onlineTick:()=>snap.push(structuredClone({epoch:o.sync.epoch,lock:o.sync.lock,decision:o.sync.decision&&{id:o.sync.decision.id,kind:o.sync.decision.kind,owner:o.sync.decision.owner}})),
  });
  vm.runInContext(protocol+'\nonlineInitSync(online);',c);

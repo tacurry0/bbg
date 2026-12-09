@@ -28,13 +28,18 @@ jobs:
       - name: Run current-spec Node tests
         working-directory: source/NIGHTBALL-v56
         run: |
-          set -e
+          set -u
+          failures=()
           for t in tests/*.cjs; do
             case "$t" in
               tests/controls-v21.cjs|tests/landing-v9.cjs|tests/running-v17.cjs)
                 echo "SKIP (legacy): $t" ;;
               *)
                 echo "== $t"
-                node "$t" ;;
+                node "$t" || failures+=("$t") ;;
             esac
           done
+          if (( ${#failures[@]} )); then
+            printf 'FAILED: %s\n' "${failures[@]}"
+            exit 1
+          fi

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import './match-polish.js?v=329';
+import './match-polish.js?v=330';
 const P=globalThis.NightMatchPolish,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const reduced=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const visible=(r,x,y,z,pad=.16)=>{
@@ -67,12 +67,14 @@ function simpleStaff(r,role){
 }
 export class BallparkLife{
  constructor(renderer){
-  this.r=renderer;this.owner=null;this.half='';this.marks=[];this.markCursor=0;this.stepKeys=new Map();this.dirt=new Map();this.staff=[];this.extra=[];this.markMats=null;
+  this.r=renderer;this.owner=null;this.half='';this.play=null;this.marks=[];this.markCursor=0;this.stepKeys=new Map();this.dirt=new Map();this.staff=[];this.extra=[];this.markMats=null;
  }
  reset(game){
-  if(this.owner!==game){this.owner=game;this.dirt.clear();this.half='';}
+  if(this.owner!==game){this.owner=game;this.dirt.clear();this.half='';this.play=null;this.stepKeys.clear();}
   const half=game?game.inning+'/'+game.half+'/'+game.park?.id:'';
   if(this.half!==half){this.half=half;this.stepKeys.clear();this.markCursor=0;for(const m of this.marks)m.visible=false;}
+  // Times repeat each play; retain the half-inning wear but reset event deduplication.
+  const play=game?.field||null;if(this.play!==play){this.play=play;this.stepKeys.clear();}
  }
  makeMark(kind,x,z,angle){
   if(this.r.gl.isSoftwareRenderer)return;
