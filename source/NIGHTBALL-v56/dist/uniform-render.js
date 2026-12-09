@@ -61,6 +61,8 @@ export function uniformTexture(kit,no){
  ctx.fillStyle='rgba(12,19,24,.032)';for(let y=1;y<256;y+=4)ctx.fillRect(0,y,512,1);
  ctx.fillStyle='rgba(255,255,255,.032)';for(let y=2;y<256;y+=4)ctx.fillRect(0,y,512,1);
  for(const x of [72,178,334,440]){const fold=ctx.createLinearGradient(x-9,0,x+9,0);fold.addColorStop(0,'rgba(0,0,0,0)');fold.addColorStop(.47,'rgba(0,0,0,.055)');fold.addColorStop(.65,'rgba(255,255,255,.05)');fold.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=fold;ctx.fillRect(x-9,24,18,224);}
+ // Subtle curved drape at waist and shoulders; cached once per uniform.
+ for(const y of [42,196,216]){const fold=ctx.createLinearGradient(0,y-6,0,y+8);fold.addColorStop(0,'rgba(0,0,0,0)');fold.addColorStop(.48,'rgba(0,0,0,.035)');fold.addColorStop(.70,'rgba(255,255,255,.035)');fold.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=fold;ctx.fillRect(38,y-6,436,14);}
  const shade=ctx.createLinearGradient(0,0,0,256);shade.addColorStop(0,'rgba(0,0,0,.10)');shade.addColorStop(.22,'rgba(255,255,255,.07)');shade.addColorStop(1,'rgba(0,0,0,.08)');ctx.fillStyle=shade;ctx.fillRect(0,0,512,256);
  // Button placket and stitching under the chest wordmark.
  ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(252,0,8,256);
