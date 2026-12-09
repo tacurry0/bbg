@@ -1,0 +1,46 @@
+name: Match feel and field framing
+on:
+  push:
+    paths:
+      - 'source/NIGHTBALL-v56/dist/**'
+      - 'source/NIGHTBALL-v56/tests/match-feel-v328.mjs'
+      - 'source/NIGHTBALL-v56/tests/fielding-v270.cjs'
+      - '.github/workflows/match-feel-v328.yml'
+  pull_request:
+    paths:
+      - 'source/NIGHTBALL-v56/dist/**'
+      - 'source/NIGHTBALL-v56/tests/match-feel-v328.mjs'
+      - 'source/NIGHTBALL-v56/tests/fielding-v270.cjs'
+      - '.github/workflows/match-feel-v328.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  match-feel:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: source/NIGHTBALL-v56
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and field framing
+        run: |
+          for f in game.js app.js audio.js stadium3d.js stadium-fx.js renderer.js sw.js release-notes.js play-feel.js field-visuals.js; do node --check dist/$f; done
+          node tests/match-feel-v328.mjs
+      - name: Existing ball physics and fielding
+        run: |
+          node tests/batted-ball-v302.cjs
+          node tests/batted-ball-curve-v303.cjs
+          # The historical v270 absolute HR threshold predates v302/v303.
+          # Preserve the original suite's assertions for normal invocations;
+          # compare the current release against its actual immediate baseline.
+          git fetch --depth=1 origin 9ecf618dff6faa8d8d325504ecb6fc341c98e36a
+          baseline="$(mktemp)"
+          git show 9ecf618dff6faa8d8d325504ecb6fc341c98e36a:source/NIGHTBALL-v56/dist/game.js > "$baseline"
+          BASELINE="$baseline" node tests/fielding-v270.cjs --compare-only
+          rm -f "$baseline"
+          node tests/multi-running-v271.cjs
+          node tests/release-notes.cjs
