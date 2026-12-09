@@ -30,7 +30,7 @@ import {
  enhanceDirtMaterial,
  enhanceCrowdMaterial,
  StadiumVFX
-} from './stadium-fx.js?v=329';
+} from './stadium-fx.js?v=333';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const Y=new T.Vector3(0,1,0);
 const BALL_RADIUS=.078;
@@ -1830,7 +1830,6 @@ export class StadiumRenderer {
    // Use elapsed flight time so pausing, replaying and seeking preserve seam phase.
    const rotation=f.elapsed*Math.PI*2/60;this.ball.rotation.set(rotation*(f.ball.spinSide||0),0,rotation*(f.ball.spinBack||600));
    this.ball.visible=showBall;this.ballHalo.visible=false;
-   this.ballHalo.scale.set(.40*ballSize,.40*ballSize,1);
    const shadowStyle=NightFieldVisuals.shadowStyle(f.ball.z);
    this.ballShadow.position.set(f.ball.x,.06,f.ball.y);this.ballShadow.visible=showBall&&!holder;this.ballShadow.scale.setScalar(shadowStyle.scale);this.ballShadow.material.opacity=shadowStyle.worldAlpha;
    this.trail.visible=false; // no flight path overlay in the live camera or replay
@@ -1880,7 +1879,7 @@ export class StadiumRenderer {
   if(this.dryDirtColor)this.dirt.color.copy(this.dryDirtColor).multiplyScalar(1-wet*.26);
   this.vfx?.update(g,time,field);
   if(this.lightGlows?.length&&this.lightsLit){
-   const hrShow=g&&(g.hit?.kind==='hr'||g.field?.outcome==='hr');
+   const hrShow=g&&g.phase==='result'&&g.field?.outcome==='hr'&&(g.derby||(g.field.homerCelebration?.level||1)>=3);
    const card=varietyVisionCard(g);const pulse=card?.id? .67+.20*Math.sin(time*.018):hrShow&&time>0?.50+.22*Math.sin(time*.018):.48;
    for(const lg of this.lightGlows)lg.material.opacity=pulse;
   }
