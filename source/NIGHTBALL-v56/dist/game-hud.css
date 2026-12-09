@@ -406,3 +406,24 @@
 #stage .pitch-choice.current{background:#c5e9ff;color:#123b62;border-color:#fff}
 #stage .pitch-choice span{overflow-wrap:anywhere}#stage .pitch-choice small{font-size:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(orientation:landscape) and (max-height:500px){#stage .pitch-deck{top:7px!important;left:calc(var(--hud-edge) + min(43%,149 * var(--hud-u)) + 8px);width:min(254px,calc(100% - 2 * var(--hud-edge)))}#stage .pitch-deck .pitch-deck-label{display:none}#stage .pitch-deck.opponent-repertoire{width:208px}}
+
+/* v333: replace the triangle with a red batting-side stripe. */
+.score-cube [data-at-bat]{opacity:0}
+.score-cube[data-attack=away] [data-at-bat=away],.score-cube[data-attack=home] [data-at-bat=home]{opacity:1;filter:drop-shadow(0 0 .8px #ff4658)}
+.score-cube .score-changed{animation:score-change-v333 .70s ease-out}
+@keyframes score-change-v333{0%,28%{fill:#fff19b;filter:drop-shadow(0 0 3px #ffc94a)}100%{fill:white;filter:none}}
+.cube-lamp.lit{stroke-width:.9}
+.cube-bag.lit{stroke:#fff1ed;stroke-width:1}
+#stage .pitch-deck{top:var(--pitch-top,max(108px,calc(19px + 115 * var(--hud-u))))!important;left:var(--pitch-left,var(--hud-edge));width:var(--pitch-width,min(276px,calc(100% - 2 * var(--hud-edge))))}
+#stage .pitch-deck.opponent-repertoire{width:var(--pitch-width,min(218px,calc(100% - 2 * var(--hud-edge))))}
+#stage .pitch-slot:has(.pt-extra) .pt-pill{padding:4px 16px 4px 3px}
+#stage .pitch-slot .pt-extra{right:3px;top:2px;padding:0 2px;border-radius:4px;font-size:9px;line-height:12px;background:#062a57bb;color:#fff}
+#stage .pitch-slot.active .pt-extra{background:#104b78;color:#fff}
+#stage .pitch-slot .pt-name{font-size:clamp(10px,3.3cqw,13px)}
+#stage .pitch-deck.opponent-repertoire .pt-name{font-size:10px}
+#stage .pitch-choice-menu{max-width:calc(100vw - 16px)}
+#stage .pitch-deck-label>span:last-child{font-size:10px;letter-spacing:0}
+.game-stage .pitch-info{pointer-events:none}
+.in-play .pitch-info:not([hidden]){visibility:visible;opacity:.87}
+.game-stage .pitch-info .pitch-detail{font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.score-cube .score-changed{animation:none}}

@@ -54,6 +54,23 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,translate=s=>
   close();clearPress();signature=sig;
   types.innerHTML='<div class="pitch-ball" aria-hidden="true"></div>'+model.map(g=>itemButton(primary(g,memory.get(keyFor(g.slot)),selected,readOnly),g)).join('');
  }
+ function layout(){
+  if(deck.hidden||!visible)return;
+  const r=stage.getBoundingClientRect();if(!r.width||!r.height)return;
+  const score=stage.querySelector('.scoreboard'),pitcher=stage.querySelector('.hud-pitcher'),batter=stage.querySelector('.hud-batter');
+  const sr=score?.getBoundingClientRect(),pr=pitcher?.getBoundingClientRect(),br=batter?.getBoundingClientRect();
+  const pad=Math.max(8,Math.min(16,r.width*.024)),max=readOnly?218:276;
+  let left=pad,top=Math.max(98,(sr?.height?sr.bottom-r.top:90)+7),width=Math.min(max,r.width-2*pad);
+  if(r.width>r.height&&r.height<480&&sr?.width){
+   const x=sr.right-r.left+8,available=(pr?.width?pr.left-r.left:r.width-pad)-x-6;
+   if(available>=180){left=x;top=8;width=Math.min(max,available);}
+  }
+  if(left===pad&&br?.height&&br.top>r.top){const h=deck.offsetHeight||(readOnly?165:202),limit=br.top-r.top-h-5;if(limit>=top-10)top=Math.min(top,limit);}
+  // The screen can be extremely short in landscape: keep all six slots
+  // on screen even when adjacent HUD cards do not leave a full-width lane.
+  top=Math.max(5,Math.min(top,r.height-(deck.offsetHeight||(readOnly?165:202))-5));
+  for(const [name,v] of [['--pitch-left',left],['--pitch-top',top],['--pitch-width',width]]){const value=Math.round(v)+'px';if(deck.style.getPropertyValue(name)!==value)deck.style.setProperty(name,value);}
+ }
  function update(g,{show,readOnly:ro,enabled:can}){
   if(game!==g){close();clearPress();memory.clear();game=g;context='';signature='';}
   visible=!!show;readOnly=!!ro;enabled=!!can;
@@ -66,7 +83,7 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,translate=s=>
   // A selected pitch from a saved game / external legal action is also the
   // remembered representative, but never consult the CPU's hidden choice.
   if(!readOnly){const chosen=model.find(gr=>gr.items.some(p=>p.id===selected));if(chosen)memory.set(keyFor(chosen.slot),selected);}
-  render();
+  render();layout();
   deck.dataset.multiple=String(model.some(g=>g.items.length>1));
   if(!live()){close();clearPress();}
  }
@@ -138,7 +155,8 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,translate=s=>
  // Key activation inside the menu must still reach the native button; stop
  // bubbling at the menu's parent, before the game's global Space handler.
  deck.addEventListener('keydown',e=>{if(menu?.contains(e.target)&&(e.key===' '||e.key==='Enter'))e.stopPropagation();});
- win.addEventListener('resize',()=>{close();clearPress();});win.addEventListener('blur',()=>{close();clearPress();});
+ win.addEventListener('resize',()=>{close();clearPress();layout();});
+ if(win.ResizeObserver){const observer=new win.ResizeObserver(layout);for(const el of [stage,stage.querySelector('.scoreboard'),stage.querySelector('.hud-pitcher'),stage.querySelector('.hud-batter')])if(el)observer.observe(el);}win.addEventListener('blur',()=>{close();clearPress();});
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){close();clearPress();}});
  return {update,close,isOpen:()=>!!menu,dismiss(){clearPress();close();}};
 }
