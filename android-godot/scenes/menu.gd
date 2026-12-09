@@ -2478,7 +2478,7 @@ func render_roster() -> void:
 	var actions := HBoxContainer.new()
 	roster_content.add_child(actions)
 	for idx in range(2):
-		var label_text := ["守備配置を確認","控え一覧を確認"][idx]
+		var label_text: String = ["守備配置を確認","控え一覧を確認"][idx]
 		var button := MenuUI.button(label_text,select_roster_tab.bind(idx+1),20,true)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		actions.add_child(button)

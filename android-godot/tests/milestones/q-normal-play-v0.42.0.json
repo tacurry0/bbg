@@ -25,7 +25,7 @@
     "manual defensive position assignments, condition seed parity and full in-game visual/operation parity; on-device acceptance follows APK delivery"
   ],
   "build_retry": {
-    "prior_sha": "1944cae812cd65fa985077779c58e7c2671d2c83",
-    "fix": "Integrate preflight roster batch; publish only after the existing same-SHA CI gates. The user tests the delivered APK."
+    "prior_sha": "f6c4b2b689448e841df8a4eae47416c4b5ea6590",
+    "fix": "Explicit String type for lineup action label: Godot 4.6 import failed in menu.gd:2481. Preserve all existing CI and APK publication gates."
   }
 }
