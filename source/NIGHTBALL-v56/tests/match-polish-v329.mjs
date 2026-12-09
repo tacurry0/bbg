@@ -41,5 +41,6 @@ for(const name of ['match-polish.js','app.js','release-notes.js']){const url=rea
 const lifeUrl=read('stadium3d.js').match(/ballpark-life\.js\?v=\d+/)?.[0];assert(lifeUrl&&read('sw.js').includes(lifeUrl));
 assert(read('app.js').includes("NightOnlineDraft.source(view,data.side,data.playerId)"));
 assert(read('app.js').includes("view:NightMatchPolish.replayView(clip)"));
+assert(read('index.html').includes('match-quality.js?v=331')&&read('sw.js').includes('match-quality.js?v=331'));
 assert(read('runner-map.js').includes("||!canCommand()"));
 console.log('PASS v329: deterministic personality, weather, surface foley, pose, adaptive resolution, synchronized replay selection, tempo, input and source identity');

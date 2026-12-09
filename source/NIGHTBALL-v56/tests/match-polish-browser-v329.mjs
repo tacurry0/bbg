@@ -36,6 +36,8 @@ try{
   g.setPhase('aim');g.phaseTime=200;g.time=200;
   r.render(g,g.time);
   if(!r.batter.polishIdentity||!r.pitcher.polishIdentity)throw Error('identity not applied');
+  if(!globalThis.NightMatchQuality)throw Error('quality module missing');if(!r.gl.isSoftwareRenderer&&!r.ball.getObjectByName('ball-seam-stitches'))throw Error('stitched ball missing');
+  if(typeof r.alignHand!=='function'||typeof r.alignBatContact!=='function')throw Error('contact alignment missing');
   const initial=r.keyLight.intensity;
   g.weather='rain';r.render(g,240);const rainy=r.keyLight.intensity;
   if(!(rainy<initial)||r.canvas.dataset.weatherLighting!=='rain')throw Error('rain lighting not applied');

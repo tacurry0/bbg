@@ -44,6 +44,6 @@ for(const aspect of [.60,.80,1.60,1.90])for(const [trajectory,dist,peak] of [['g
  assert(maxH<42,'camera stays ground referenced');
  checks.push({aspect,trajectory,peak,miss,maxH:+maxH.toFixed(2)});
 }
-for(const name of ['play-feel.js?v=328','field-visuals.js?v=327']){assert(read('index.html').includes(name));assert(read('sw.js').includes(name));}
+for(const name of ['play-feel.js','field-visuals.js']){const url=read('index.html').match(new RegExp(name.replace('.','\\.')+'\\?v=\\d+'))?.[0];assert(url);assert(read('sw.js').includes(url));assert(read('stadium3d.js').includes(url));}
 assert(read('app.js').includes("fx:NightPlayFeel.detail(game,data)"));assert(read('app.js').includes("onEvent('sound',m.d,m.fx)"));
 console.log(JSON.stringify(checks));console.log('PASS v328: contact, pose, crowd, 20 camera sequences and online wire');

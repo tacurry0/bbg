@@ -30,6 +30,8 @@ jobs:
       - name: Syntax, polish and seeded gameplay
         run: |
           for f in app.js game.js audio.js stadium3d.js stadium-fx.js game-lighting.js uniform-render.js play-review.js runner-map.js match-polish.js ballpark-life.js sw.js; do node --check dist/$f; done
+          node --check dist/match-quality.js
+          node tests/match-quality-v331.cjs
           node tests/match-polish-v329.mjs
           node tests/match-feel-v328.mjs
           node tests/multi-running-v271.cjs

@@ -144,5 +144,7 @@ export function playerBoxHTML(report,side){
   const decisions=`<div class="pitcher-decisions"><div><small>勝利投手</small><strong>${escape(d?.winner?.name||'—')}</strong></div><div><small>敗戦投手</small><strong>${escape(d?.loser?.name||'—')}</strong></div></div>`;
   const homerHTML=`<section class="ui-result-section"><h3>本塁打</h3>${homers.length?homers.map(h=>`<div class="ui-homer-row">${h.logo?`<img src="${escape(reportLogo(h.logo))}" alt="">`:''}<b>${escape(h.name)}</b><strong>${h.hr}本</strong></div>`).join(''):'<p class="modal-note">なし</p>'}</section>`;
   const heroHTML=heroes.length?`<section class="ui-result-section"><h3>活躍した選手</h3><div class="hero-players">${heroes.map(({player:p,bat:b,pitch:q},i)=>`<div><span class="hero-team"><img src="${escape(reportLogo(report.teams[p.side]?.logo))}" alt=""></span><div><strong>${escape(p.name)}</strong><small>${b?`${b.ab||0}打数 ${b.h||0}安打 ${b.rbi||0}打点`:q?`${ip(q.outs)}回 ${q.k||0}奪三振 ${q.runs||0}失点`:''}</small></div>${i===0?'<span class="ui-star">★</span>':''}</div>`).join('')}</div></section>`:'';
-  return lineScoreHTML(report)+decisions+homerHTML+heroHTML+heroInterviewHTML(report)+'<small class="record-basis">勝敗投手は短縮試合用のゲーム内記録。決勝のリードと走者の責任投手から算出。</small>';
+  const turn=globalThis.NightMatchQuality?.turningPoint({away:report.teams.away.line,home:report.teams.home.line});
+  const turning=turn?`<div class="match-turning-point"><small>試合の流れ</small><strong>${turn.inning}回${turn.side==='away'?'表':'裏'} ${escape(report.teams[turn.side].name)}が${turn.runs}得点</strong><span>${turn.away} - ${turn.home}</span></div>`:'';
+  return lineScoreHTML(report)+turning+decisions+homerHTML+heroHTML+heroInterviewHTML(report)+'<small class="record-basis">勝敗投手は短縮試合用のゲーム内記録。決勝のリードと走者の責任投手から算出。</small>';
  }

@@ -18,7 +18,7 @@ function cubeHTML(g){
    const badgeBackground=official?'#f7f8f7':club.color;
    return `<g transform="translate(5 ${28+i*35}) skewY(14)"><rect width="30" height="32" rx="1" fill="${badgeBackground}"/>
     ${useMark?`<text x="15" y="21" fill="#fff" font-size="${club.scoreMark.length>1?13:19}" font-weight="900" text-anchor="middle">${club.scoreMark}</text>`:`<image href="${club.logo}" x="2" y="3" width="26" height="26" preserveAspectRatio="xMidYMid meet"/>`}
-    <text data-score="${side}" x="57" y="26" text-anchor="middle" fill="white" font-size="24" font-weight="900"></text>
+    <path data-at-bat="${side}" d="M34 7 39 11 34 15Z" fill="#ffe46a"/><text data-score="${side}" x="57" y="26" text-anchor="middle" fill="white" font-size="24" font-weight="900"></text>
    </g>`;
   }).join('')}
   <path d="M88 46 153 25 153 96 88 117Z" fill="url(#cube-black)" stroke="url(#cube-edge)" stroke-width="2"/>
@@ -29,13 +29,16 @@ function cubeHTML(g){
   ).join('')}</g>`).join('')}</g>
  </svg></div>`;
 }
+const cubeKeys=new WeakMap();
 export function updateScoreCube(board,g){
- const key=(g.outsNeeded||3)+'/'+!!g.variety?.effects.reverse+'/'+JSON.stringify([g.teams.away,g.teams.home].map(({id,logo,scoreMark,color})=>[id,logo,scoreMark,color]));
- if(board.dataset.cube!==key||!board.firstElementChild?.classList.contains('score-cube')){
-  board.innerHTML=cubeHTML(g);board.dataset.cube=key;
+ const key=[g.outsNeeded||3,!!g.variety?.effects.reverse,...[g.teams.away,g.teams.home].flatMap(({id,logo,scoreMark,color})=>[id,logo,scoreMark,color])];
+ const previous=cubeKeys.get(board);
+ if(!previous||key.some((v,i)=>v!==previous[i])||!board.firstElementChild?.classList.contains('score-cube')){
+  board.innerHTML=cubeHTML(g);cubeKeys.set(board,key);board.dataset.cube='ready';
  }
  const cube=board.firstElementChild,{home,away}=g.displayScore();
  const half=g.half==='top'?'表':'裏',bases=g.bases.map((v,i)=>v?`${i+1}塁`:null).filter(Boolean).join('・')||'走者なし';
+ cube.dataset.attack=g.half==='top'?'away':'home';
  const label=`${g.inning}回${half} ${g.teams.away.name} ${away}対${home} ${g.teams.home.name}、${bases}、${g.balls}ボール ${g.strikes}ストライク ${g.outs}アウト`;
  if(cube.getAttribute('aria-label')===label)return;
  cube.setAttribute('aria-label',label);

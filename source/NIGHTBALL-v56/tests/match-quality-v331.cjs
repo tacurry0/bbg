@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const read=n=>fs.readFileSync(path.join(__dirname,'../dist',n),'utf8');global.window=global;
+vm.runInThisContext(read('match-quality.js'));const Q=NightMatchQuality;
+const actor={},play={};let s=Q.gait(actor,{x:0,z:0,time:0,running:true,angle:0,play,id:'a'});assert.equal(s.phase,0);
+s=Q.gait(actor,{x:.1,z:0,time:16,running:true,angle:0,play,id:'a'});assert(s.phase>0);const phase=s.phase;
+s=Q.gait(actor,{x:.1,z:0,time:16,running:true,angle:0,play,id:'a'});assert.equal(s.phase,phase);
+s=Q.gait(actor,{x:90,z:0,time:32,running:true,angle:0,play,id:'a'});assert.equal(s.phase,0);
+for(let i=0;i<100;i++){const f=Q.foot(i/100*Math.PI*2,1,1,1);assert(f.lift>=0&&f.lift<=.17&&Math.abs(f.z)<=.31);}
+assert.equal(Q.delivery(1,false,0).stride,1);assert.equal(Q.delivery(0,true,0).follow,0);
+assert(Q.swingShape(.2,true,.4).over>Q.swingShape(.2,true,-.4).over);
+assert(Q.subjects({trajectory:'ground',fielders:[{x:5,y:6}],chaser:0},{x:0,y:0},false).length===1);
+assert(Q.subjects({throw:{base:1,to:{x:9,y:5}},runners:[{id:'r',x:8,y:5}]},{x:0,y:0},false).length===2);
+assert.equal(Q.fieldStatus({field:{throw:{base:2}}}),'二塁へ送球');
+const rows=Array.from({length:6},()=>({id:'fast',x:.8,y:.5,result:'hr'}));assert(Q.pitchAdjustment(rows,'fast')<1);assert(Q.courseAdjustment(rows,'fast',.8,.5)<0);
+const lineup=[{id:'a',pos:'CF',run:55,field:55,contact:50,power:50}],bench=[{id:'b',pos:'CF',run:90,field:85,arm:80,contact:85,power:85},{id:'c',pos:'C',run:99,field:99,contact:99,power:99}];
+const ctx={slot:0,inning:9,total:9,lead:-1,outs:1,outsNeeded:3,bases:[false,true,false]};assert.equal(Q.benchChoice(lineup,bench,{...ctx,kind:'run'}).id,'b');assert.equal(Q.benchChoice(lineup,bench,{...ctx,kind:'hit'}).id,'b');assert.equal(Q.benchChoice(lineup,bench,{...ctx,kind:'defense',lead:1}).id,'b');assert.equal(Q.benchChoice(lineup,bench,{...ctx,inning:2,kind:'hit'}),null);
+let d;for(let i=0;i<200;i++)d=Q.crowdDetail(d,38,1,38);assert(d.level<1&&d.level>=.55);for(let i=0;i<5000;i++)d=Q.crowdDetail(d,16,1,16);assert.equal(d.level,1);
+assert.deepEqual(Q.turningPoint({away:[0,3,0],home:[1,0,0]}).side,'away');
+for(const n of ['ratings-data','players','pennant','game'])vm.runInThisContext(read(n+'.js'),{filename:n+'.js'});
+const g=new NightGame('match','standard',()=>{},{innings:9,userHome:true,cpuLevel:'ultimate'});assert(Q.regularCpu(g));g.onlineGame=true;assert(!Q.regularCpu(g));g.onlineGame=false;g.inning=9;g.half='top';g.homeScore=2;g.awayScore=1;g.bases=[false,true,false];const side=g.opponentSide,old=g.lineups[side][0];const reserve=g.bench(side)[0];g.bases=[false,false,false];g.baseIds=[null,null,null];assert.equal(g.cpuLateBench(),false);g.replaceBatter(0,reserve,'hit',null,side);assert.equal(g.lineups[side][0].id,reserve.id);assert(g.removedPlayers[side].includes(old.id));assert.equal(g.substitutions.at(-1).side,side);
+const events=[],h=new NightGame('match','standard',(type,data)=>events.push([type,data]),{innings:3});h.field={throw:{from:{x:0,y:0},to:{x:10,y:10},t:0,release:.2,duration:.6}};const th=h.field.throw,b={};events.length=0;h.queueThrowSound();assert.equal(events.length,0);h.stepReturn(th,b,.1);assert.equal(events.length,0);h.stepReturn(th,b,.1);assert.deepEqual(events,[['sound','throw']]);h.stepReturn(th,b,.1);assert.equal(events.length,1);
+console.log('PASS v331: distance gait, contact motions, camera subjects, render hysteresis, legal CPU roster choices, offline scope and game wiring');
