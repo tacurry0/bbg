@@ -8,7 +8,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=317';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=325';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=327';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=328';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=293';
 (()=>{
  'use strict';
@@ -134,7 +134,19 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=29
  function unlockAudio(){stadiumAudio.unlock();if((settings.stadiumDJ||settings.tts)&&settings.sound)djLoadAssets();syncAudio();}
  window.addEventListener('nightball-momonga-menu-voice',e=>{if(screen==='home'&&!$('home').hidden&&$('modal').hidden){unlockAudio();ballparkMusic.menuCharacterVoice(e.detail);}});
  window.addEventListener('nightball-momonga-menu-stop',()=>{if(ballparkMusic.menuActive)ballparkMusic.clearCharacterVoice();});
- function sound(name){syncAudio();const view=derbyWatch?.game||(game?.onlineDerby?online?.derbySpectator:null)||game;if(name==='strikeout-cancel'){stadiumAudio.stopStrikeoutMusic();return;}if(name==='strikeout-music'&&(!view||view.fastForward||view.spectate||view.replayView||review.playback))return;if(view)stadiumAudio.setAtmosphere(NightGame.stadiumAtmosphere(view));stadiumAudio.play(name,{umpireId:view?.umpireMode?'player':view?.umpireId,hand:view?.batter?.hand,contactKind:view?.field?.trajectory,contactKmh:view?.hit?.exitKmh,deepFlight:view?.field?.landing?Math.hypot(view.field.landing.x,view.field.landing.y)>95:false,ballPan:view?.field?.ball?Math.max(-.75,Math.min(.75,view.field.ball.x/75)):0});if(name==='homer')vibrate([30,30,60]);else if(name==='hit'||name==='perfect')vibrate(20);}
+ function sound(name,wire){
+   syncAudio();const view=derbyWatch?.game||(game?.onlineDerby?online?.derbySpectator:null)||game;
+   if(name==='strikeout-cancel'){stadiumAudio.stopStrikeoutMusic();return;}
+   if(name==='strikeout-music'&&(!view||view.fastForward||view.spectate||view.replayView||review.playback))return;
+   if(view)stadiumAudio.setAtmosphere(NightGame.stadiumAtmosphere(view));
+   const F=NightPlayFeel,detail=wire?F.sanitize(wire):F.detail(view,name);
+   stadiumAudio.play(name,detail);
+   if(!view||view.fastForward||view.spectate||view.replayView||review.playback)return;
+   const own=detail.side===view.userSide;
+   if(name==='homer'&&own)vibrate([30,30,60]);
+   else if((name==='hit'||name==='perfect')&&own)vibrate(F.contactSound(detail).vibration);
+   else if((name==='great'||name==='catch')&&!own)vibrate(name==='great'?[18,20,22]:11);
+ }
  function vibrate(v){if(settings.vibration&&navigator.vibrate)try{navigator.vibrate(v);}catch{}}
  function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').classList.remove('show');$('toast').textContent='';},2500);}
  // Loading progress (v169, checker item loading-progress-display): one shared
@@ -3835,12 +3847,12 @@ const boardSaveKey='nightball.realBoard';
    if(!['aim','windup','pitch','miss','field','intro'].includes(game.phase))return;
    hideStageBanner();stageResultKey='';playFeedback.resultTime=0;
  }
- function onEvent(type,data){
+ function onEvent(type,data,wire){
    if(type==='end'&&data?.onlineGame&&!data.onlineDerby&&online?.role==='host'){
     online.lastEnd=buildOnlineMatchEnd(data,online.conditionSeed);online.endSent=!!online.session?.send(online.lastEnd);
     refreshCommunityRoom();if(online.session?.spectators?.size)online.session.broadcastSpectators(globalThis.NightCommunity?.fieldFrame(game),true);
    }
-   if(!game?.onlineDerby&&online?.role==='host'&&online.session?.open){if(type==='message')online.session.send({t:'msg',d:data});else if(type==='play-call'||type==='challenge-result')online.session.send({t:type,d:data});else if(type==='clear')online.session.send({t:'clear'});else if(type==='sound')online.session.send({t:'snd',d:data});else if(type==='cue')online.session.send({t:'cue',d:data});else if(type==='music-result')online.session.send({t:'music',d:data});else if(type==='character-voice')online.session.send({t:'character-voice',d:data});else if(type==='scoring-walk')online.session.send({t:'walk-replay'});}
+   if(!game?.onlineDerby&&online?.role==='host'&&online.session?.open){if(type==='message')online.session.send({t:'msg',d:data});else if(type==='play-call'||type==='challenge-result')online.session.send({t:type,d:data});else if(type==='clear')online.session.send({t:'clear'});else if(type==='sound')online.session.send({t:'snd',d:data,fx:NightPlayFeel.detail(game,data)});else if(type==='cue')online.session.send({t:'cue',d:data});else if(type==='music-result')online.session.send({t:'music',d:data});else if(type==='character-voice')online.session.send({t:'character-voice',d:data});else if(type==='scoring-walk')online.session.send({t:'walk-replay'});}
    if(type==='message'){
      if(game?.derby?.enhanced&&data?.en==='HOME RUN')return;
      // The live catch panel already announced this out. Keep the final log
@@ -3918,7 +3930,7 @@ const boardSaveKey='nightball.realBoard';
       ],{duration:special?350:pitchCall?245:impact?230:170,easing:'cubic-bezier(.16,1,.3,1)'});
      }
    }else if(type==='clear'){hideLastCount();hideImpact();playFeedback.baseVerdicts=[];playFeedback.catchLabel=null;playFeedback.callTime=0;$('umpire-call').hidden=true;stageResultKey='';playFeedback.resultTime=0;hideStageBanner();$('distance').textContent='';$('timing-result').textContent='';$('play-tools').hidden=true;const hrEl=$('hr-celebration');if(hrEl)hrEl.hidden=true;}
-   else if(type==='sound')sound(data);
+   else if(type==='sound')sound(data,wire);
    else if(type==='cue'){syncAudio();stadiumAudio.cue(data);}
    else if(type==='music-result'){syncAudio();if(game)ballparkMusic.result(game,data.kind,data.player,data.side,data.thirdOut);}
    else if(type==='character-voice')playCharacterVoice(game,data);
@@ -4179,7 +4191,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=327,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=328,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -5127,7 +5139,7 @@ const boardSaveKey='nightball.realBoard';
      ps:g.pitchingStats,box:g.box,pitch:g.pitch||null,pitchSeq:o.pitchSeq,
      lastPitch:g.lastPitch?{name:g.lastPitch.name,speed:g.lastPitch.speed,id:g.lastPitch.id,breakCm:g.lastPitch.breakCm,spinRpm:g.lastPitch.spinRpm??null}:null,
     abp:(g.atBatPitches||[]).map(p=>({i:p.id,n:p.name,x:p.x,y:p.y,r:p.result})),
-     field,fs:g.fieldSpeed,fsq,hit:g.hit?{kind:g.hit.kind,distance:g.hit.distance}:null,swingAge:g.swingAge,
+     field,fs:g.fieldSpeed,fsq,hit:g.hit?{kind:g.hit.kind,distance:g.hit.distance,perfect:!!g.hit.perfect,exitKmh:g.hit.exitKmh,launchAngle:g.hit.launchAngle,contactQuality:g.hit.contactQuality,contactCore:g.hit.contactCore,contactOffset:g.hit.contactOffset,powerContact:!!g.hit.powerContact,buntContact:!!g.hit.buntContact}:null,swingAge:g.swingAge,
      absCall:g.absCall||null,absU:g.absRemaining,absCpu:g.absCpuRemaining,halfBreak:g.halfBreak||null,
      baseCall:g.baseCall?{base:g.baseCall.base,type:g.baseCall.type,batSide:g.baseCall.batSide,challenger:g.baseCall.challenger,called:g.baseCall.called,time:g.baseCall.time,runnerId:g.baseCall.runnerId}:null,playU:g.playChallenges,playCpu:g.playCpuChallenges,
      weather:g.weather,weatherLabel:g.weatherLabel,wind:g.wind,next:g.next,umpireId:g.umpireId,umpireLabel:g.umpireLabel,
@@ -5280,7 +5292,7 @@ const boardSaveKey='nightball.realBoard';
    else if(m.t==='msg')onEvent('message',m.d);
    else if(m.t==='play-call'||m.t==='challenge-result')onEvent(m.t,m.d);
    else if(m.t==='clear')onEvent('clear');
-   else if(m.t==='snd')onEvent('sound',m.d);
+   else if(m.t==='snd')onEvent('sound',m.d,m.fx);
    else if(m.t==='cue')onEvent('cue',m.d);
    else if(m.t==='music')onEvent('music-result',m.d);
    else if(m.t==='character-voice')onEvent('character-voice',m.d);

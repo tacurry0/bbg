@@ -476,13 +476,13 @@ export function enhanceCrowdMaterial(material, gl, crowdUniforms) {
           float excite=fanSide>0.5?uCrowdHome:fanSide< -0.5?uCrowdAway:(uCrowdHome+uCrowdAway)*0.22;
           float style=fanSide< -0.5?uCrowdAwayStyle:uCrowdHomeStyle;
           float phase=uCrowdTime*(style==1.0?5.8:style==2.0?7.0:style==3.0?6.4:4.7)+fanSeed*28.0;
-          float stand=smoothstep(fanSeed*0.62+0.14,fanSeed*0.62+0.30,excite);
+          float stand=smoothstep(fanSeed*0.72+0.12,fanSeed*0.72+0.26,excite);
           float wave=sin(phase),beat=abs(wave),fanActivity=smoothstep(0.20,0.82,excite);
-          transformed.y+=stand*(0.22+beat*0.12*fanActivity)-0.10;
+          transformed.y+=stand*(0.28+beat*0.19*fanActivity)-0.10;
           transformed.x+=wave*0.035*fanActivity;
           if(fanPart>1.5&&fanPart<3.5){
             float signArm=fanPart<2.5?-1.0:1.0;
-            float raise=stand*(0.9+0.48*beat)*fanActivity+0.12*beat;
+            float raise=stand*(1.04+0.62*beat)*fanActivity+0.10*beat;
             vec2 pivot=vec2(signArm*0.25,0.78),rel=transformed.xy-pivot;
             float a=signArm*raise;transformed.xy=pivot+mat2(cos(a),sin(a),-sin(a),cos(a))*rel;
           }
@@ -982,8 +982,8 @@ export class StadiumVFX {
     this.crowdUniforms.uCrowdAttendance.value=a.attendance;this.crowdUniforms.uCrowdTempo.value=a.tempo;
     const styleCode={npb:0,cpbl:1,kbo:2,international:3,school:4};
     this.crowdUniforms.uCrowdHomeStyle.value=styleCode[a.homeLeague]??0;this.crowdUniforms.uCrowdAwayStyle.value=styleCode[a.awayLeague]??0;
-    for(const [key,v] of [['uCrowdHome',a.homeExcite],['uCrowdAway',a.awayExcite]]){const u=this.crowdUniforms[key];u.value+=((v??.15)-u.value)*.085;}
-    const targetExcite=isHR?1:g?.pitch?.strikeCelebration&&(g.phase==='result'||g.phase==='cinematic')?(g.pitch.strikeCelebration.level>=2?.90:.60):Math.max(a.excitement*.72,(g?.phase==='result'&&['single','double','triple'].includes(g?.hit?.kind))?.82:isHit?.48:0);
+    for(const [key,v] of [['uCrowdHome',a.homeExcite],['uCrowdAway',a.awayExcite]]){const u=this.crowdUniforms[key];const target=v??.15;u.value+=(target-u.value)*(target>u.value?.16:.095);}
+    const targetExcite=a.reaction==='review'?.035:a.reaction==='close'?.20:a.reaction==='great'?1:isHR?1:g?.pitch?.strikeCelebration&&(g.phase==='result'||g.phase==='cinematic')?(g.pitch.strikeCelebration.level>=2?.90:.60):Math.max(a.excitement*.72,(g?.phase==='result'&&['single','double','triple'].includes(g?.hit?.kind))?.82:isHit?.48:0);
     this.crowdUniforms.uCrowdExcite.value += (targetExcite - this.crowdUniforms.uCrowdExcite.value) * 0.08;
 
     if (this.r.sky?.material?.uniforms?.uTime) {
