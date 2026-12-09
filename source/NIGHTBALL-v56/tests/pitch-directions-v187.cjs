@@ -22,9 +22,9 @@ const near = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol;
 
 // Direction families for a RIGHT-handed pitcher, batter's view:
 // glove = screen-right (bx > 0), arm = screen-left (bx < 0).
-const GLOVE = ['slider', 'cutter', 'vslider'];
-const ARM = ['curve', 'slowcurve', 'sinker', 'shoot', 'change'];
-const STRAIGHT_DOWN = ['fork', 'split']; // |bx| a small fraction of by
+const GLOVE = ['slider', 'cutter', 'vslider', 'sweeper', 'curve', 'slowcurve', 'powercurve', 'knucklecurve', 'slurve'];
+const ARM = ['sinker', 'shoot', 'change'];
+const STRAIGHT_DOWN = ['fork', 'split', 'knuckle']; // |bx| a small fraction of by
 
 for (const hand of ['R', 'L']) {
   const restore = Math.random; Math.random = mulberry32(1870);
