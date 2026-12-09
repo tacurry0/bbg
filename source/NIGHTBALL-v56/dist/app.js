@@ -8,7 +8,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=329';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=329';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=329';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=330';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=329';
 (()=>{
  'use strict';
@@ -4192,7 +4192,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const ONLINE_SYNC_VERSION=329,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=330,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -6362,7 +6362,7 @@ window.addEventListener('popstate',()=>{if(screen==='game'&&game?.phase!=='ended
    }
    if(derbyWatch){const cpu=derbyWatchFrame(document.hidden?0:dt);if(cpu){renderDerbyIntro(cpu);renderer.render(cpu,cpu.time);}return;}
    if(game.onlineDerby)updateNetMeter(now,dt);
-    if(game.onlineDerby&&!onlineDerbyMyTurn()&&online?.derbySpectator&&!online.ended){const view=online.derbySpectator;renderer.adaptOnlineQuality?.(dt,true);renderDerbyIntro(view);renderer.render(view,view.time);updateDerbyClock(game);return;}
+    if(game.onlineDerby&&!onlineDerbyMyTurn()&&online?.derbySpectator&&!online.ended){const view=online.derbySpectator;if(!document.hidden)renderer.adaptOnlineQuality?.(dt,true);renderDerbyIntro(view);renderer.render(view,view.time);updateDerbyClock(game);return;}
    updatePlaySkip();
    if(onlineMatchActive()){onlineHeartbeat();if(online.role==='host')onlineSyncTick();if(online.sync.lock||online.sync.disconnected||online.sync.recovering)game.paused=true;onlineReplayTick(now);}
    updateNetMeter(now,dt);
@@ -6402,7 +6402,8 @@ window.addEventListener('popstate',()=>{if(screen==='game'&&game?.phase!=='ended
     if(game.timeAttack)updateTimeAttackClock(game);
     if(!review.playback&&!playFeedback.pendingReplay&&!playFeedback.scoreTime&&!playFeedback.callTime&&!playFeedback.resultTime&&queuedBench&&game.substitutionWindow&&!(game.defending&&game.phase==='windup')){queuedBench=false;benchModal();updateUI();}
     if(game.phase==='ended')queuedBench=false;
-    if(game.onlineGame){renderer.adaptOnlineQuality?.(dt,true);if(!renderer.adaptOnlineQuality)renderer.adaptResolution?.(dt);}else{renderer.adaptOnlineQuality?.(dt,false);if(!game.paused&&['aim','windup','pitch','miss','field','result'].includes(game.phase))renderer.adaptResolution?.(dt);}
+    const sampleRender=!document.hidden&&!game.paused&&$('modal').hidden&&['aim','windup','pitch','miss','field','result'].includes(game.phase);
+    if(game.onlineGame){if(sampleRender){renderer.adaptOnlineQuality?.(dt,true);if(!renderer.adaptOnlineQuality)renderer.adaptResolution?.(dt);}}else{renderer.adaptOnlineQuality?.(dt,false);if(sampleRender)renderer.adaptResolution?.(dt);}
     if(!['abs-review','change','ended'].includes(game.phase)&&(game.phase!=='abs-call'||absFrozenCall!==game.absCall||game.absCalledStrikeout)){
      absFrozenCall=game.absCall;
      renderer.render(game,game.time);

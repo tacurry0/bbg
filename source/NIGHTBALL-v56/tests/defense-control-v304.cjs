@@ -54,7 +54,7 @@ try{
 // base; an input lock prevents the click, and attack mode keeps runner gestures.
 (async()=>{
  const {renderRunnerMap,bindRunnerMap}=await import('../dist/runner-map.js');
- const g=game();contact(g);const controls={buttons:[],hidden:false,classList:{},querySelectorAll(){return this.buttons;},set innerHTML(v){this.buttons=[...v.matchAll(/data-defense-base="(\d)"/g)].map(m=>({dataset:{defenseBase:m[1]},attrs:{},classList:{toggle(){}},setAttribute(k,v){this.attrs[k]=v;}}));}};
+ const g=game();contact(g);const controls={buttons:[],hidden:false,classList:{},querySelectorAll(){return this.buttons;},set innerHTML(v){this.buttons=[...v.matchAll(/data-defense-base="(\d)"/g)].map(m=>({dataset:{defenseBase:m[1]},attrs:{},classList:{toggle(){}},setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k]??null;}}));}};
  global.document={createElement:()=>controls};let exists=false;
  const markers={innerHTML:''},guide={innerHTML:''},handlers={},el={dataset:{},hidden:false,classList:{toggle(){}},setAttribute(){},addEventListener(k,fn){handlers[k]=fn;},append(){exists=true;},querySelector(q){return q==='svg'?{}:q==='.runner-map-markers'?markers:q==='.runner-map-guide'?guide:q==='.defense-bases'&&exists?controls:null;}};
  let allowed=true,sounds=0;bindRunnerMap(el,()=>g,()=>sounds++,()=>allowed);

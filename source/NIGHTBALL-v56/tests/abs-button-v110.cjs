@@ -123,7 +123,9 @@ function calledPitch({defending=false,x=1.08,roll=0,userRemaining=2,cpuRemaining
  const online=fs.readFileSync(__dirname+'/../dist/online.js','utf8');
 
  // A: substitution button lives in the top bar and shares the bench flow.
- const topbar=html.slice(html.indexOf('class="topbar"'),html.indexOf('</header>'));
+ const start=html.indexOf('<header class="topbar">'),end=html.indexOf('<div class="react-panel"',start);
+ assert(start>=0&&end>start,'top bar and reaction panel exist');
+ const topbar=html.slice(start,end); // network detail has a nested header
  assert(topbar.includes('id="sub"'),'substitution button sits in the top bar');
  assert(app.includes("$('sub').onclick=requestBench"),'top-bar button opens the bench via requestBench');
  assert(app.includes("subBtn.hidden=$('bench-button').hidden"),'top-bar button mirrors the bench button visibility (fixture only, no umpire mode, online guest included)');

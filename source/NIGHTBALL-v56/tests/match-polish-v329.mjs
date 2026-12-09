@@ -26,13 +26,19 @@ for(let i=0;i<400;i++)q=P.qualityStep(q,34,1.65);
 assert(q.ratio>=.85&&q.ratio<=1.05,'resolution drops under sustained load');
 for(let i=0;i<9000;i++)q=P.qualityStep(q,12,1.65);
 assert(q.ratio>1.5,'resolution recovers under sustained good frames');
+let low={ratio:1.65,avg:34};for(let i=0;i<500;i++)low=P.qualityStep(low,34,.75);assert.equal(low.ratio,.75,'low-DPR device cap respected');
+let change=P.qualityStep({ratio:1.65,avg:16},16,1);assert.equal(change.ratio,1,'DPR change is clamped immediately');
+assert.equal(P.qualityStep(change,3000,1),change,'tab suspension not counted');
 const runner={id:'r1',x:19.4,y:19.4,running:true,progress:1},g={phase:'field',time:1000,park:{theme:'dome'},field:{elapsed:.1,runners:[runner],fielders:[]}};
 assert.equal(P.foley(g).surface,'dirt');assert.equal(P.foley(g),null);
 g.field.elapsed=.6;runner.slide={time:.55};assert.equal(P.foley(g).kind,'slide');assert.equal(P.foley(g),null);
 P.noteCall(g,{base:1,verdict:'safe'});assert.equal(P.currentCall(g).verdict,'safe');g.time+=1100;assert.equal(P.currentCall(g),null);
+P.noteCall(g,{base:2,verdict:'out'});g.field={...g.field,elapsed:.5};assert.equal(P.currentCall(g),null,'old play verdict cannot leak');
+const sample=speed=>({phase:'field',park:{theme:'dome'},field:{elapsed:0,runners:[{id:'r',x:20,y:20,running:true,speed}],fielders:[]}});
+const fast=sample(9),slow=sample(2);P.foley(fast);P.foley(slow);fast.field.elapsed=slow.field.elapsed=.25;assert(P.foley(fast));assert.equal(P.foley(slow),null,'slower cadence');
 assert(!/Math\.random\(\)/.test(read('audio.js')),'audio randomness is isolated from simulation');
-for(const f of ['match-polish.js?v=329','app.js?v=329','release-notes.js?v=329']){assert(read('index.html').includes(f));assert(read('sw.js').includes(f));}
-assert(read('sw.js').includes('ballpark-life.js?v=329'));
+for(const name of ['match-polish.js','app.js','release-notes.js']){const url=read('index.html').match(new RegExp(name.replace('.','\\.')+'\\?v=\\d+'))?.[0];assert(url);assert(read('sw.js').includes(url));}
+const lifeUrl=read('stadium3d.js').match(/ballpark-life\.js\?v=\d+/)?.[0];assert(lifeUrl&&read('sw.js').includes(lifeUrl));
 assert(read('app.js').includes("NightOnlineDraft.source(view,data.side,data.playerId)"));
 assert(read('app.js').includes("view:NightMatchPolish.replayView(clip)"));
 assert(read('runner-map.js').includes("||!canCommand()"));

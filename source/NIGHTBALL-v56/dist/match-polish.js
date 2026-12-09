@@ -1,4 +1,4 @@
-/* Match polish v329: presentation helpers. No ball, runner or official clock
+/* Match polish v330: presentation helpers. No ball, runner or official clock
    is mutated; IDs, committed events and render-time state drive the detail. */
 (()=>{
 'use strict';
@@ -58,20 +58,21 @@ function resultHold(data,g){
 }
 function qualityStep(state,ms,maxRatio){
  if(!Number.isFinite(ms)||ms<=0||ms>240)return state;
- const q={avg:number(state?.avg,ms)*.94+ms*.06,slow:number(state?.slow),good:number(state?.good),ratio:number(state?.ratio,maxRatio)};
+ const cap=Math.max(.1,number(maxRatio,1)),floor=Math.min(.85,cap);
+ const q={avg:number(state?.avg,ms)*.94+ms*.06,slow:number(state?.slow),good:number(state?.good),ratio:clamp(number(state?.ratio,cap),floor,cap)};
  if(q.avg>25){q.slow+=ms;q.good=0;}else if(q.avg<18.3){q.good+=ms;q.slow=0;}else{q.slow=Math.max(0,q.slow-ms*.5);q.good=0;}
- if(q.slow>=1400&&q.ratio>.86){q.ratio=Math.max(.85,q.ratio-.15);q.slow=0;}
- else if(q.good>=10000&&q.ratio<maxRatio-.03){q.ratio=Math.min(maxRatio,q.ratio+.10);q.good=0;}
+ if(q.slow>=1400&&q.ratio>floor+.01){q.ratio=Math.max(floor,q.ratio-.15);q.slow=0;}
+ else if(q.good>=10000&&q.ratio<cap-.01){q.ratio=Math.min(cap,q.ratio+.10);q.good=0;}
  return q;
 }
 const calls=new WeakMap();
 function noteCall(game,data){
- if(!game||!['safe','out'].includes(data?.verdict)||!Number.isInteger(data.base)||data.base<1||data.base>4)return;
+ if(!game?.field||!['safe','out'].includes(data?.verdict)||!Number.isInteger(data.base)||data.base<1||data.base>4)return;
  calls.set(game,{field:game.field,base:data.base,verdict:data.verdict,at:number(game.time),fieldAt:number(game.field?.elapsed)});
 }
 function currentCall(game){
  const c=calls.get(game);
- if(!c||game.replayView||!game.field||c.field!==game.field&&Math.abs(number(game.field.elapsed)-c.fieldAt)>.8)return null;
+ if(!c||game.replayView||!game.field||c.field!==game.field)return null;
  const age=Math.max(0,number(game.time)-c.at);
  return age<1050?{...c,age:age/1000}:null;
 }
@@ -89,12 +90,15 @@ function foley(game){
   const id=r.id+'/'+slide.time;if(s.slides.has(id))continue;s.slides.add(id);s.last=elapsed;
   return {kind:'slide',surface:visualSurface(game.park,r.x,r.y),pan:clamp(r.x/75,-.65,.65),gain:.20};
  }
- if(elapsed-s.last<.27)return null;
  const runner=(f.runners||[]).find(r=>r.running&&!r.out&&!r.scored);
  const player=f.fielders?.[f.chaser],actor=game.defending?(player?.running?player:runner):(runner|| (player?.running?player:null));
  if(!actor)return null;
+ // Vary cadence and volume with the actual visible athlete's speed.
+ const speed=clamp(number(actor===player?actor.moveSpeed:actor.speed,6),0,10);
+ if(elapsed-s.last<clamp(.42-.023*speed,.19,.42))return null;
  s.last=elapsed;
- return {kind:'step',surface:visualSurface(game.park,actor.x,actor.y),pan:clamp(actor.x/75,-.65,.65),gain:game.defending?.075:.095};
+ const gain=(game.defending?.075:.095)*clamp(.65+speed*.055,.65,1.15);
+ return {kind:'step',surface:visualSurface(game.park,actor.x,actor.y),pan:clamp(actor.x/75,-.65,.65),gain};
 }
 globalThis.NightMatchPolish=Object.freeze({hash,personality,surfaceAt,visualSurface,weatherProfile,idlePose,replayView,resultHold,qualityStep,noteCall,currentCall,foley});
 })();
