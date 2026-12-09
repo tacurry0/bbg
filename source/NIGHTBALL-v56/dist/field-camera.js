@@ -144,14 +144,15 @@ export function guardFieldCamera(renderer,g,roof){
  }
  const center=ball.clone();center.y=base?1:runner?1.1:Math.max(.8,ball.y*.46);
  const desired=original.clone().sub(center),az=Math.atan2(desired.x,desired.z),dist=clamp(Math.hypot(desired.x,desired.z),12,52);
+ const prior=renderer.fieldCameraSafe,continuing=prior?.field===f&&prior.key===renderer.parkKey&&g.phase==='field'&&!g.replayView;
  let best=null;
  const evaluate=(p,t)=>{
   fieldward(p,park,roof);set(p,t,baseFov);const required=fit(scratch,points,Math.min(baseFov,58)),clear=obstacles.clearCamera(p,ball);
-  const value=(clear?0:10000)+Math.max(0,required-84)*24+p.distanceTo(original)*.65+Math.abs(p.y-original.y)*.20+(showGround&&obstacles.blocked(p,ground)?18:0);
+  const value=(clear?0:10000)+Math.max(0,required-84)*24+p.distanceTo(original)*.65+Math.abs(p.y-original.y)*.20+(showGround&&obstacles.blocked(p,ground)?18:0)+(continuing?p.distanceTo(prior.p)*1.1:0);
   if(!best||value<best.value)best={p:p.clone(),t:t.clone(),required,clear,value};
  };
  evaluate(requested,focus);
- const prior=renderer.fieldCameraSafe;if(prior?.field===f&&prior.key===renderer.parkKey){evaluate(prior.p.clone(),center);}
+ if(prior?.field===f&&prior.key===renderer.parkKey){evaluate(prior.p.clone(),center);}
  for(const [a,scale,dy] of [[0,1,0],[.44,.85,0],[-.44,.85,0],[.90,.72,0],[-.90,.72,0],[0,.67,5],[1.45,.65,5],[-1.45,.65,5],[Math.PI,.54,6]]){
   if(best?.clear&&best.required<=82&&best.value<8)break;
   const angle=az+a,d=dist*scale;
@@ -174,17 +175,17 @@ export function stabilizeFieldCamera(renderer,g,previous,dt,roof){
  scratch.aspect=c.aspect;scratch.near=c.near;scratch.far=c.far;
  const legal=(p,t,fov)=>{
   const clamped=fieldward(p.clone(),park,roof);
-  if(clamped.distanceToSquared(p)>.0025||!obstacles.clearCamera(p,ball)||(showGround&&obstacles.blocked(p,ground)))return null;
+  if(clamped.distanceToSquared(p)>.0025||!obstacles.clearCamera(p,ball) )return null;
   scratch.position.copy(p);scratch.lookAt(t);scratch.fov=fov;scratch.updateProjectionMatrix();scratch.updateMatrixWorld(true);
   const needed=fit(scratch,points,40);return needed>84?null:Math.max(fov,needed);
  };
  const blend=(a,b,rate)=>{const v=b.clone().sub(a),d=v.length();return a.clone().addScaledVector(v,d>0?Math.min(1,rate*dt/d):0);};
- const p=fieldward(blend(previous.p,desired.p,58),park,roof);
+ const p=fieldward(blend(previous.p,desired.p,42),park,roof);
  const from=previous.t.clone().sub(previous.p).normalize(),to=desired.t.clone().sub(p).normalize();
- const angle=from.angleTo(to),alpha=angle>1e-6?Math.min(1,dt*1.65/angle):1;
+ const angle=from.angleTo(to),alpha=angle>1e-6?Math.min(1,dt*1.25/angle):1;
  const rot=new T.Quaternion().setFromUnitVectors(from,to),dir=from.clone().applyQuaternion(new T.Quaternion().slerp(rot,alpha));
  const t=p.clone().addScaledVector(dir,Math.max(1,p.distanceTo(desired.t)));
- const fov=clamp(desired.fov,previous.fov-dt*22,previous.fov+dt*85);
+ const fov=clamp(desired.fov,previous.fov-dt*16,previous.fov+dt*52);
  const set=(p,t,fov)=>{c.position.copy(p);renderer.cameraFocus.copy(t);c.lookAt(t);c.fov=fov;c.updateProjectionMatrix();c.updateMatrixWorld(true);renderer.fieldCameraSafe={field:f,key:renderer.parkKey,p:p.clone(),t:t.clone()};renderer.canvas.dataset.cameraClear='true';};
  const safe=legal(p,t,fov);if(safe!=null){set(p,t,safe);return;}
  const hold=previous.p.clone(),holdTarget=hold.clone().addScaledVector(dir,Math.max(1,hold.distanceTo(desired.t))),held=legal(hold,holdTarget,fov);
