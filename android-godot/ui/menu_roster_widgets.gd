@@ -80,6 +80,7 @@ static func face(profile: Dictionary) -> TextureRect:
 
 static func metrics(profile: Dictionary,pitching: bool,large: bool=false) -> HBoxContainer:
 	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation",5)
 	var fields: Array = [["制球","control"],["スタミナ","stamina"],["変化量","movement"]] if pitching else [["ミート","contact"],["パワー","power"],["走力","run"],["守備","field"],["肩","arm"]]
 	if pitching and large:

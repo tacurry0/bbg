@@ -32,4 +32,5 @@ func _can_drop_data(_at_position: Vector2,data: Variant) -> bool:
 
 func _drop_data(_at_position: Vector2,data: Variant) -> void:
 	if _can_drop_data(_at_position,data):
-		swap_action.call(int(data["lineup_player"]),player_id)
+		# Defer the rebuild so the viewport can finish drag-end notification.
+		swap_action.call_deferred(int(data["lineup_player"]),player_id)

@@ -2518,6 +2518,9 @@ func update_roster_preview() -> void:
 	pos.add_child(RosterUI.caption("本職",18,Color("#45677e"),true))
 	pos.add_child(RosterUI.position_badge(str(profile.get("pos","DH"))))
 	stack.add_child(RosterUI.metrics(profile,false,true))
+	var detail := MenuUI.button("選手詳細",open_roster_detail.bind(profile,false),18,true)
+	detail.custom_minimum_size.y = 42
+	stack.add_child(detail)
 
 func roster_can_drop(first: int,second: int) -> bool:
 	var order: Array = draft_batting[roster_side]
@@ -2679,6 +2682,7 @@ func open_roster_detail(profile: Dictionary,pitching: bool) -> void:
 func select_roster_tab(index: int) -> void:
 	roster_tab = clampi(index,0,2)
 	roster_swap_slot = -1
+	roster_pending_id = -1
 	render_roster()
 	roster_dialog.scroll.set_deferred("scroll_vertical",0)
 

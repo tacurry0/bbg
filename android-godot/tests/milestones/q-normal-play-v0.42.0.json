@@ -8,21 +8,24 @@
     "remove obsolete normal preflight gameplay tier, umpire profile, slot selector and duplicate graphics preferences",
     "inline four CPU adjustments, Web skill formula and snapshot persistence",
     "touch drag over cards, direct venue selection and indoor weather",
-    "normal match full pitch speed and team-driven appearance"
+    "normal match full pitch speed and team-driven appearance",
+    "Web starter cards with actual metrics and fixed selection summary; two-column roster board and direct tap/drag exchanges"
   ],
   "required": [
     "same SHA six CI",
     "signed APK",
     "normal 3/9 innings",
-    "drag and CPU adjustment tests"
+    "drag and CPU adjustment tests",
+    "preserve all previous engine and UI regressions; verify starter/bench exchange reaches persisted lineup"
   ],
   "device_acceptance": false,
   "remaining": [
     "Web advanced variant rules, presets, spectator and crowd options",
-    "legacy internal IDs and training-only settings remain"
+    "legacy internal IDs and training-only settings remain",
+    "manual defensive position assignments, condition seed parity and full in-game visual/operation parity; on-device acceptance follows APK delivery"
   ],
   "build_retry": {
-    "prior_sha": "54a4062e3c711c89409978ab8da8812cd834fc6a",
-    "fix": "Replace remaining scene-smoke assertions for removed controls; assert actual Web-format 360x220 stadium thumbnail."
+    "prior_sha": "1944cae812cd65fa985077779c58e7c2671d2c83",
+    "fix": "Integrate preflight roster batch; publish only after the existing same-SHA CI gates. The user tests the delivered APK."
   }
 }
