@@ -9,7 +9,7 @@ function shadowStyle(z){
  const h=height(z),u=clamp(h/35,0,1);
  // Keep the contact shadow recognizable even at the apex of a high fly.
  // Its center never moves away from the true ground projection.
- return {rx:4.8+4.4*u,ry:2.5+1.8*u,alpha:.88-.35*u,scale:1.25+2.6*u,worldAlpha:.72-.38*u};
+ return {rx:4.8+4.4*u,ry:2.5+1.8*u,alpha:.88-.40*u,scale:1.18+2.9*u,worldAlpha:.76-.46*u};
 }
 // The mesh has a constant world radius; only the projection changes.
 const BALL_MESH_SCALE=.80;

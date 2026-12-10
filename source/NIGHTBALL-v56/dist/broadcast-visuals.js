@@ -9,7 +9,7 @@
  function celebration(player,g,tag=''){
   if(g?.walkoffWin||/WALK-OFF/.test(tag))return 'walkoff';
   if(/GO-AHEAD|GAME-TYING|GRAND SLAM/.test(tag))return 'team';
-  const choices=['watch','flip','sprint','quiet','fist'];
+  const choices=['watch','flip','sprint','quiet','fist','watch','team'];
   return choices[hash(player?.id??player?.no??'player')%choices.length];
  }
  function idle(player,role,phaseTime=0,time=0){

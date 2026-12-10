@@ -484,7 +484,7 @@ export function enhanceCrowdMaterial(material, gl, crowdUniforms) {
     material.onBeforeCompile=(shader)=>{
       for(const [name,uniform] of Object.entries(crowdUniforms))shader.uniforms[name]=uniform;
       shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
-        uniform float uCrowdTime,uCrowdHome,uCrowdAway,uCrowdHomeStyle,uCrowdAwayStyle,uCrowdReaction,uCrowdMotion;
+        uniform float uCrowdTime,uCrowdHome,uCrowdAway,uCrowdHomeStyle,uCrowdAwayStyle,uCrowdReaction,uCrowdMotion,uCrowdBallX;
         attribute float fanPart,fanSide,fanSeed;
       `).replace('#include <color_vertex>',`#include <color_vertex>
         #if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
@@ -499,7 +499,9 @@ export function enhanceCrowdMaterial(material, gl, crowdUniforms) {
           float stand=smoothstep(fanSeed*0.72+0.12,fanSeed*0.72+0.26,excite);
           float wave=sin(phase),beat=abs(wave),fanActivity=smoothstep(0.20,0.82,excite)*uCrowdMotion;
           float type=fract(fanSeed*91.37),jump=type>.72?max(0.0,sin(phase*1.4)):0.0;
-          float flinch=uCrowdReaction*max(0.0,1.0-abs(sin(phase*.42)))*step(.65,type)*uCrowdMotion;
+          float nearby=1.0-smoothstep(12.0,65.0,abs(instanceMatrix[3].x-uCrowdBallX));
+          float flinch=uCrowdReaction*nearby*max(0.0,1.0-abs(sin(phase*.42)))*step(.40,type)*uCrowdMotion;
+          transformed.x+=nearby*uCrowdReaction*sign(uCrowdBallX-instanceMatrix[3].x)*.045*uCrowdMotion;
           transformed.y+=stand*(0.28+(beat*.10+jump*.16)*fanActivity)-0.10-flinch*.13;
           transformed.x+=wave*(type<.35?.055:.022)*fanActivity;
           if(fanPart>1.5&&fanPart<3.5){
@@ -728,7 +730,7 @@ export class StadiumVFX {
       uCrowdTempo: { value: 1 },
       uCrowdAttendance: { value: 1 },
       uCrowdHome: { value: .15 }, uCrowdAway: { value: .15 },
-      uCrowdHomeStyle: { value: 1 }, uCrowdAwayStyle: { value: 1 },uCrowdReaction:{value:0},uCrowdMotion:{value:1}
+      uCrowdHomeStyle: { value: 1 }, uCrowdAwayStyle: { value: 1 },uCrowdReaction:{value:0},uCrowdMotion:{value:1},uCrowdBallX:{value:0}
     };
     if (this.software) return;
 
@@ -1004,6 +1006,7 @@ export class StadiumVFX {
     this.crowdUniforms.uCrowdTime.value = reduced?0:tSec;
     this.crowdUniforms.uCrowdMotion.value=reduced?0:1;
     const foul=g?.field?.foul&&g.field.elapsed<3?1:0;
+    this.crowdUniforms.uCrowdBallX.value+=(clamp(g?.field?.ball?.x||0,-110,110)-this.crowdUniforms.uCrowdBallX.value)*.14;
     this.crowdUniforms.uCrowdReaction.value+=(foul-this.crowdUniforms.uCrowdReaction.value)*.12;
     const isHR = g?.hit?.kind === 'hr' || g?.field?.outcome === 'hr';
     const isHit = fieldMode && g?.field && !g.field.foul;
@@ -1039,6 +1042,11 @@ export class StadiumVFX {
     if(waterKey&&waterKey!==this.waterKey&&!reduced){
       this.waterKey=waterKey;const count=globalThis.NightBroadcastVisuals?.detail(this.r).particles||0;
       for(let i=0;i<count;i++){const a=i*2.39996323,force=1.4+(i%7)*.36;this.spawnSpark(Math.cos(a)*1.2,2.2,3+Math.sin(a)*1.2,Math.cos(a)*force,2.9+(i%4)*.48,Math.sin(a)*force,0xbde9ff,.10,.75,9.8);}
+    }
+    const pitch=g?.pitch;if(this.bouncePitch!==pitch){this.bouncePitch=pitch;this.bounceDust=false;}
+    if(!reduced&&!g?.replayView&&!this.bounceDust&&pitch?.bounceAt&&pitch.bounceSound&&['pitch','miss','result'].includes(g.phase)){
+     this.bounceDust=true;const q=g.pitchAt(pitch.bounceAt),z=17.2*(1-pitch.bounceAt)+.6;
+     for(let i=0;i<6;i++){const a=i*2.39996;this.spawnDust(q.x*.68,.08,z,Math.cos(a)*.62,.55+(i%3)*.12,Math.sin(a)*.62,0xd9ae82,.25,g.weather==='rain'?.24:.44);}
     }
     // Update 3D Ball Ribbon Trail
     if (fieldMode && g?.field) {
@@ -1084,7 +1092,7 @@ export class StadiumVFX {
         }
         for (const fd of f.fielders) {
           const aAge = elapsed - (fd.action?.time ?? -9);
-          if (['dive','stop'].includes(fd.action?.type) && aAge >= 0 && aAge < 0.32) {
+          if (['dive','stop','wall'].includes(fd.action?.type) && aAge >= 0 && aAge < 0.32) {
             this.spawnDust(fd.x, 0.20, fd.y, (this.cosmeticRandom() - 0.5) * 1.3, 0.8, (this.cosmeticRandom() - 0.5) * 1.3, fd.y < 42 ? 0xd9ad82 : 0x8ab882, 0.55, 0.46);
           }
         }

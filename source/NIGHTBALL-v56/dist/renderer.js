@@ -118,6 +118,7 @@ window.NightRenderer=class NightRenderer{
   }
   pitchPoint(g,u,center=false){
     const ball=g.pitchAt(u),depth=Math.min(1,u),approach=u**1.65;
+    if(g.pitch?.foulTip&&u>=1){const q=Math.max(0,Math.min(1,(u-1)/.14));ball.x*=1-q;ball.y-=.16*q;}
     const correction=g.pitch?.bounceAt?((2.10-.85*u-ball.y*.62)-(g.pitchVisualHeight?.(u)??(2.10-.85*u-ball.y*.62))):0;
     if(center)return{x:132+(300-132)*depth-ball.x*(82-22*depth),y:354+(259-354)*depth+ball.y*(70-14*depth)+correction*85};
     return {x:240+25*approach+ball.x*(22.4+52.6*depth),y:294+106*approach+ball.y*(22+42*depth)+correction*90};

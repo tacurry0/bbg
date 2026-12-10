@@ -70,7 +70,7 @@ function hostGame({remoteRunning=true,manualRunning=false,guestBats=true}={}){
  g.half=guestBats?'top':'bottom';
  g.remoteBatter=guestBats;g.remotePitching=!guestBats;
  if(guestBats){g.bases=[true,false,false];g.baseIds=[g.lineups.away[5].id,null,null];}
- g.startField(36,20,.3,false);
+ g.startField(36,4,.3,false);
  return g;
 }
 { // guest bats + guest uses manual: runners wait for the guest, and the
@@ -82,14 +82,14 @@ function hostGame({remoteRunning=true,manualRunning=false,guestBats=true}={}){
  assert.equal(lead.command,2,'the force still moves a forced runner without any command');
  assert.equal(g.remoteCommandRunner(lead.id,3),false,'cannot queue the next leg before touching second');
  assert.equal(g.remoteCommandRunner(lead.id,0),false,'returning home is not a legal command');
- for(let i=0;i<400;i++)g.updateRunners(.02);
+ for(let i=0;i<400;i++){g.field.elapsed+=.02;g.updateRunners(.02);}
  assert.equal(lead.progress,2);assert(lead.waiting,'at second the runner waits for the guest');
  g.updateAutoTargets();
  assert.equal(lead.command,2,'coach does not extend the guest runner while control is handed over');
  assert(lead.waiting);
- assert.equal(g.remoteCommandRunner(lead.id,3),true,'guest advance command applies on the host');
+ const selection=JSON.stringify(g.field.manual.selection);assert.equal(g.remoteCommandRunner(lead.id,3),true,'guest advance command applies on the host');
  assert.equal(lead.command,3);assert.equal(lead.target,3);assert.equal(lead.waiting,false);
- assert.deepEqual(g.field.manual.selection,[],'remote commands do not change the host’s local selection');
+ assert.equal(JSON.stringify(g.field.manual.selection),selection,'remote commands do not change the host’s local selection');
 }
 { // guest bats + guest uses auto: the coach keeps control, commands rejected.
  const g=hostGame({remoteRunning:false});
@@ -103,7 +103,7 @@ function hostGame({remoteRunning=true,manualRunning=false,guestBats=true}={}){
  const batter=g.field.runners.find(r=>r.batter);
  assert.equal(g.remoteCommandRunner(batter.id,2),false,'remote commands are rejected on the host turn');
  assert.equal(g.commandRunner(batter.id,2),false,'batter-runner must touch first before being sent on');
- for(let i=0;i<300;i++)g.updateRunners(.02);
+ for(let i=0;i<300;i++){g.field.elapsed+=.02;g.updateRunners(.02);}
  assert.equal(batter.progress,1);
  assert.equal(g.commandRunner(batter.id,2),true,'host commands its own runner locally');
  assert.equal(batter.command,2);

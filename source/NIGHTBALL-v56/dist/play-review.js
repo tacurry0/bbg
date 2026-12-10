@@ -4,7 +4,7 @@ const copyField=f=>({
  throw:f.throw?{...f.throw,to:{...f.throw.to}}:null,
  manual:f.manual?{secured:f.manual.secured,holder:f.manual.holder,selection:null,userControlled:false}:null,
  trail:f.trail.slice(-14),foul:f.foul,resolved:f.resolved,wallHit:f.wallHit,trajectory:f.trajectory,
- pitchLoose:f.pitchLoose,looseBall:f.looseBall,maxTravel:f.maxTravel,landing:f.landing,landingTime:f.landingTime,elapsed:f.elapsed,impact:f.impact,outcome:f.outcome,overFence:!!f.overFence,greatPlay:f.greatPlay?{...f.greatPlay}:null,reviewMoment:f.reviewMoment?{...f.reviewMoment}:null
+ brokenBat:!!f.brokenBat,batFragmentSide:f.batFragmentSide,pitchLoose:f.pitchLoose,looseBall:f.looseBall,maxTravel:f.maxTravel,landing:f.landing,landingTime:f.landingTime,elapsed:f.elapsed,impact:f.impact,outcome:f.outcome,overFence:!!f.overFence,greatPlay:f.greatPlay?{...f.greatPlay}:null,reviewMoment:f.reviewMoment?{...f.reviewMoment}:null
 });
 const mix=(a,b,u)=>a+(b-a)*u;
 // Map wall time to recording time with the same slow-motion segment on
@@ -42,7 +42,7 @@ export class PlayReview {
   if(frames.length>385)frames.shift();
   const highlight=final&&game.resultCutsEnabled&&f.greatPlay?.confirmed&&['robbery','laser','jump','dive','wall','stop'].includes(f.greatPlay.type)?f.greatPlay:null;
   const close=final&&game.resultCutsEnabled&&!game.variety&&!game.umpireMode&&f.reviewMoment&&!f.manual?.closeCall?.reviewed&&Math.abs(f.reviewMoment.gap??1)<.12;
-  if(final&&frames.length>1&&(game.homeScore+game.awayScore>this.record.score||highlight||close)){
+  if(final&&frames.length>1&&(game.homeScore+game.awayScore>this.record.score||highlight||close||game.resultCutsEnabled&&f.outcome==='hr')){
    this.save(game,{frames,hit:{...game.hit},highlight:highlight?{fielder:highlight.fielder,time:highlight.time,type:highlight.type}:null});
   }
   return this.clip;
@@ -105,7 +105,7 @@ export class PlayReview {
   const frames=clip.frames,last=frames.at(-1);
   const time=frames[0].elapsed+replay.clock;
   // Choose a second shot by recorded time, identically on both peers.
-  projected.replayAngle=clip.challenge||!moment?0:time>=moment.time+.58&&last.elapsed>=moment.time+.63?2:time>=moment.time+.08?1:0;
+  projected.replayAngle=clip.challenge?0:moment?time>=moment.time+.58&&last.elapsed>=moment.time+.63?2:time>=moment.time+.08?1:0:clip.hit?.kind==='hr'&&time>frames[0].elapsed+(last.elapsed-frames[0].elapsed)*.48?1:0;
   if(time>last.elapsed+.45*replay.rate)return null;
   while(replay.index<frames.length-1&&frames[replay.index+1].elapsed<=time)replay.index++;
   const a=frames[replay.index],b=frames[replay.index+1]||a;

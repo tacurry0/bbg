@@ -1,14 +1,14 @@
 import { campaignHub } from './campaign-view.js?v=323';
 import { CustomParkPreview } from './custom-park3d.js?v=300';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
-import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=341';
+import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=348';
 import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,halfBreakScoreHTML} from './results.js?v=331';
 import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=338';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=333';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=347';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=348';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=341';
 (()=>{
  'use strict';
@@ -4200,8 +4200,8 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=347;
- const ONLINE_SYNC_VERSION=347,ONLINE_CHALLENGE_MS=3000;
+ const APP_BUILD_VERSION=348;
+ const ONLINE_SYNC_VERSION=348,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -5155,7 +5155,7 @@ const boardSaveKey='nightball.realBoard';
      ps:g.pitchingStats,box:g.box,pitch:g.pitch||null,pitchSeq:o.pitchSeq,
      lastPitch:g.lastPitch?{name:g.lastPitch.name,speed:g.lastPitch.speed,id:g.lastPitch.id,breakCm:g.lastPitch.breakCm,spinRpm:g.lastPitch.spinRpm??null}:null,
     abp:(g.atBatPitches||[]).map(p=>({i:p.id,n:p.name,x:p.x,y:p.y,r:p.result})),
-     field,fs:g.fieldSpeed,fsq,hit:g.hit?{kind:g.hit.kind,distance:g.hit.distance,perfect:!!g.hit.perfect,exitKmh:g.hit.exitKmh,launchAngle:g.hit.launchAngle,contactQuality:g.hit.contactQuality,contactCore:g.hit.contactCore,contactOffset:g.hit.contactOffset,powerContact:!!g.hit.powerContact,buntContact:!!g.hit.buntContact}:null,swingAge:g.swingAge,
+     field,fs:g.fieldSpeed,fsq,hit:g.hit?{kind:g.hit.kind,distance:g.hit.distance,perfect:!!g.hit.perfect,exitKmh:g.hit.exitKmh,launchAngle:g.hit.launchAngle,contactQuality:g.hit.contactQuality,contactCore:g.hit.contactCore,contactOffset:g.hit.contactOffset,powerContact:!!g.hit.powerContact,buntContact:!!g.hit.buntContact,jammed:g.hit.jammed||0,brokenBat:!!g.hit.brokenBat}:null,swingAge:g.swingAge,
      absCall:g.absCall||null,absU:g.absRemaining,absCpu:g.absCpuRemaining,halfBreak:g.halfBreak||null,
      baseCall:g.baseCall?{base:g.baseCall.base,type:g.baseCall.type,batSide:g.baseCall.batSide,challenger:g.baseCall.challenger,called:g.baseCall.called,time:g.baseCall.time,runnerId:g.baseCall.runnerId}:null,playU:g.playChallenges,playCpu:g.playCpuChallenges,
      weather:g.weather,weatherLabel:g.weatherLabel,wind:g.wind,next:g.next,umpireId:g.umpireId,umpireLabel:g.umpireLabel,

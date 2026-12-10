@@ -84,7 +84,7 @@ export class BallparkLife{
   if(!id||this.stepKeys.get(id+'/'+kind)===key||P.visualSurface(g.park,x,z)!=='dirt')return;
   this.stepKeys.set(id+'/'+kind,key);
   this.makeMark(kind,x,z,actor.root.rotation.y);
-  if(kind==='slide')this.dirt.set(id,clamp((this.dirt.get(id)||0)+.18,0,.58));
+  if(kind==='slide')this.dirt.set(id,clamp((this.dirt.get(id)||0)+(g.weather==='rain'?.24:.19),0,.72));
  }
  uniformWear(actor){
   if(!actor?.torsoMat||!actor.legMat||actor.isMochi)return;
@@ -117,8 +117,9 @@ export class BallparkLife{
   this.r.animatePlayer(a,x,z,angle,time,false,0);a.root.scale.setScalar(1.72);a.shadow.visible=false;
   if(kind==='warmup-pitcher'){a.throwHand=profile.hand||'R';a.pitchForm=globalThis.NightGame?.pitchingForm(profile);a.fromSet=true;const u=reduced()?0:(time%2100)/2100;a.releaseProgress=u>.52&&u<.82?(u-.52)/.30*.26:null;this.r.animatePlayer(a,x,z,angle,time,false,u<.52?u/.52:0);a.root.scale.setScalar(1.72);a.shadow.visible=false;return;}
   if(kind==='warmup-catcher'){a.body.position.y=-.24;a.body.rotation.x=.22;return;}
-  if(kind==='ondeck'&&!reduced()&&!a.isMochi){const u=(time+V.hash(profile.id)%1700)%4500;a.swingActive=u>3100&&u<3550;this.r.animatePlayer(a,x,z,angle,time,false,a.swingActive?(u-3100)/900:0);}
+  if(kind==='ondeck'&&!reduced()){const u=(time+V.hash(profile.id)%1700)%4500;a.swingActive=u>3100&&u<3550;this.r.animatePlayer(a,x,z,angle,time,false,a.swingActive?(u-3100)/900:0);}
   if(kind!=='ondeck'){a.body.rotation.x=.035;a.body.position.y=-.025;
+   if(kind==='bench'&&index%2===1&&g.phase!=='result'&&g.phase!=='cinematic'){a.body.position.y=-.27;a.body.rotation.x=.12;for(let i=0;i<2;i++){const s=i?1:-1;a.feet[i].position.set(s*.18,.11,.31);this.r.poseLeg(a,i,[s*.15,.46,0],a.feet[i].position.toArray());}}
    const live=g.phase==='result'||g.phase==='cinematic',win=side===g.side&&['single','double','triple','hr','buntsingle'].includes(g.field?.outcome),goodDefense=side!==g.side&&['doubleplay','flyout','forceout'].includes(g.field?.outcome);
    if(live&&!reduced()&&(win||goodDefense))this.r.posePlayReaction(a,'hit',(g.phaseTime/1000+(index%2)*.07)%1.3,1.3);
    else if(live&&!reduced()&&side===g.side&&['groundout','doubleplay'].includes(g.field?.outcome))this.r.posePlayReaction(a,'error',g.phaseTime/1000,.9);
@@ -146,7 +147,7 @@ export class BallparkLife{
   }
   for(const a of this.r.players)this.uniformWear(a);
   // Existing batting/pitching and close-up camera paths are unobstructed.
-  const budget=V.detail(this.r);if(budget.low||!['field','result','play-call','intro','change','ended'].includes(g.phase))return;
+  const budget=V.detail(this.r);if(budget.low||!['aim','windup','pitch','field','result','play-call','intro','change','ended','cinematic'].includes(g.phase))return;
   this.readyStaff();
   const atk=g.side,def=atk==='home'?'away':'home',order=g.lineups[atk]||[],idx=(g.battingIndex[atk]+1)%Math.max(1,order.length);
   const onDeckSign=atk==='home'?1:-1;

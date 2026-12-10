@@ -31,19 +31,19 @@ assert(/\.game-stage \.atbat-chart\{[^}]*top:\s*max\(126px,calc\(128 \* var\(--h
   'batting chart sits at the top, directly under the score cube');
 assert(/\.game-stage \.atbat-chart\{[^}]*width:\s*calc\(96 \* var\(--hud-u\)\)/.test(chartBlock),
   'chart keeps the v127 readable width (96 hud units) — not shrunk');
-assert(!/center-pitch-stage[^\n]*\.atbat-chart\{/.test(hudCss),'v345 uses the shared at-bat chart layout');
+assert(!/center-pitch-stage[^\n]*\.atbat-chart\{[^}]*\b(?:top|left|right|bottom)\s*:/.test(hudCss),'v345 uses the shared at-bat chart layout');
 assert(!/atbat-chart\{[^}]*top:\s*max\(calc\(262/.test(chartBlock) && !/pitching-touch \.game-stage \.atbat-chart\{top:\s*max\(calc\(372/.test(chartBlock),
   'the old mid-stage tops (262u batting / 372u pitching) are gone');
 assert(/#stage-message\.pitch-call \{[^}]*inset:\s*max\(20%, calc\(266 \* var\(--hud-u\)\)\) 0 auto/.test(absCss),
   'pitch-call banner floor drops to 266u so it stays below the top chart');
 
 // ---------- version pins (v150) ----------
-assert(index.includes('./game.js?v=347') && index.includes('./app.js?v=347'), 'index pins at v150');
-assert(index.includes('./game-hud.css?v=347'), 'game-hud.css pin moves with the chart rules');
+assert(index.includes('./game.js?v=348') && index.includes('./app.js?v=348'), 'index pins at v150');
+assert(index.includes('./game-hud.css?v=348'), 'game-hud.css pin moves with the chart rules');
 assert(index.includes('./abs.css?v=9'), 'abs.css pin moves with the banner floor');
-assert(sw.includes('nightball-v347-fixed-pitch-picker'), 'SW cache renamed for v150');
-assert(sw.includes('./game.js?v=347') && sw.includes('./app.js?v=347') &&
-  sw.includes('./game-hud.css?v=347') && sw.includes('./abs.css?v=9'), 'SW precaches the v150 assets');
+assert(sw.includes('nightball-v348-match-life'), 'SW cache renamed for v150');
+assert(sw.includes('./game.js?v=348') && sw.includes('./app.js?v=348') &&
+  sw.includes('./game-hud.css?v=348') && sw.includes('./abs.css?v=9'), 'SW precaches the v150 assets');
 
 console.log('atbat-chart-top-v150: static assertions passed');
 

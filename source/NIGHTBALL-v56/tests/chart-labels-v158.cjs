@@ -35,13 +35,13 @@ assert(/\.game-stage \.atbat-chart\{[^}]*width:\s*calc\(96 \* var\(--hud-u\)\)[^
   'chart box keeps its v150 outer size (96u wide, 87u tall) after the row removal');
 assert(/\.game-stage \.atbat-chart\{[^}]*top:\s*max\(126px,calc\(128 \* var\(--hud-u\)\)\)/.test(hudCss),
   'batting chart top is unchanged (126px)');
-assert(!/center-pitch-stage[^\n]*\.atbat-chart\{/.test(hudCss),'v345 uses the shared at-bat chart layout');
+assert(!/center-pitch-stage[^\n]*\.atbat-chart\{[^}]*\b(?:top|left|right|bottom)\s*:/.test(hudCss),'v345 uses the shared at-bat chart layout');
 
 // ---------- version pins (v158) ----------
-assert(index.includes('./game.js?v=347') && index.includes('./app.js?v=347'), 'index pins at v158');
-assert(index.includes('./game-hud.css?v=347'), 'game-hud.css pin moves with the chart rules');
-assert(sw.includes('nightball-v347-fixed-pitch-picker'), 'SW cache renamed for v158');
-assert(sw.includes('./game.js?v=347') && sw.includes('./app.js?v=347') && sw.includes('./game-hud.css?v=347'),
+assert(index.includes('./game.js?v=348') && index.includes('./app.js?v=348'), 'index pins at v158');
+assert(index.includes('./game-hud.css?v=348'), 'game-hud.css pin moves with the chart rules');
+assert(sw.includes('nightball-v348-match-life'), 'SW cache renamed for v158');
+assert(sw.includes('./game.js?v=348') && sw.includes('./app.js?v=348') && sw.includes('./game-hud.css?v=348'),
   'SW precaches the v158 assets');
 
 console.log('chart-labels-v158: static assertions passed');

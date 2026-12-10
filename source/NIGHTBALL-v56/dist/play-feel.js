@@ -6,7 +6,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),n=(x,d=0)=>Number.isFinite(x)?x:d
 const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const TYPES=['sweet','solid','jammed','tip','weak','bunt'];
 function contactKind(h){
- if(h?.buntContact)return 'bunt';if(h?.perfect)return 'sweet';
+ if(h?.buntContact)return 'bunt';if(h?.brokenBat||h?.jammed>.32)return 'jammed';if(h?.perfect)return 'sweet';
  const q=n(h?.contactQuality,.58),core=n(h?.contactCore,q),offset=n(h?.contactOffset);
  if(core>.64&&q>.60)return 'solid';
  if(Math.abs(offset)>.36)return offset>0?'tip':'jammed';
@@ -30,7 +30,7 @@ function detail(g,event){
  const park=g?.park,side=g?.side==='away'?'away':'home';
  return sanitize({umpireId:g?.umpireMode?'player':g?.umpireId,hand:g?.batter?.hand,side,contactKind:f?.trajectory,contactType:contactKind(h),contactKmh:h?.exitKmh,
   power:event==='swing'?!!(p?.swingPower??g?.power):!!h?.powerContact,pitchKmh:p?.speed,throwKmh:throwSpeed,catchKmh:f?(th?throwSpeed:n(action?.speedKmh,speed)):p?.speed,
-  deepFlight:!!f?.landing&&Math.hypot(f.landing.x,f.landing.y)>Math.min(90,(park?.center||122)*.78),ballPan:b?clamp(n(b.x)/75,-.75,.75):p?clamp(n(p.targetX)*.42,-.75,.75):0,pan:side==='home'?.36:-.36,
+  deepFlight:!!f?.landing&&Math.hypot(f.landing.x,f.landing.y)>Math.min(90,(park?.center||122)*.78),ballPan:b?clamp(n(event==='hit'||event==='perfect'||event==='field-call'?f?.landing?.x??b.x:b.x)/75,-.75,.75):p?clamp(n(p.targetX)*.42,-.75,.75):0,pan:side==='home'?.36:-.36,
   result:f?.outcome||h?.kind,action:action?.type,great:!!f?.greatPlay?.confirmed,pressure:g?.crowdExcitement?.(),wall:park?.customSpec?.wallMaterial,hardGround:b?globalThis.NightGame?.fieldSurface?.(park,b.x,b.y)==='dirt':park?.customSpec?.surface==='dirt'||!!park?.school,surface:b?globalThis.NightGame?.fieldSurface?.(park,b.x,b.y):undefined,impactKmh:speed});
 }
 function contactSound(d){

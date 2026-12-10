@@ -165,6 +165,9 @@
      case'strikeout-music':this.stopStrikeoutMusic();this.kMusic=this.sample('strikeout-music',{gain:.55,rate:1});break;
     case'strikeout-cancel':this.stopStrikeoutMusic();break;
     case'strikeout':if(this.cheerVoice){this.stopVoice(this.cheerVoice);this.lastCheer=-100;}this.cheer(.70,2.1,-this.atmosphere.pan,1.06);break;
+    case'foul-tip':this.sample(this.variant('bat'),{gain:.33,rate:1.27*jitter(),lowpass:10500,duration:.075,pan});break;
+    case'bat-break':this.sample(this.variant('bat'),{gain:.51,rate:.72*jitter(),lowpass:2300,duration:.13,pan});this.noise('wall',.12,pan);break;
+    case'field-call':this.cheer(.17,.65,detail.ballPan||0,1.12);break;
     case'pitch-bounce':this.noise('dirt',.22+.11*Math.min(1,(detail.pitchKmh||100)/150),detail.ballPan||0);break;
     case'hbp':this.noise('wall',.28,detail.ballPan||0);this.cheer(.18,1.1,detail.ballPan||0);break;
     case'ball':break;
