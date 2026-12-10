@@ -9,7 +9,7 @@ const root=resolve(fileURLToPath(new URL('../dist/',import.meta.url)));const ver
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.glb':'model/gltf-binary','.woff':'font/woff','.mp3':'audio/mpeg'};
 const server=createServer(async(req,res)=>{
  const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname),f=resolve(root,'.'+(name==='/'?'/index.html':name));if(!f.startsWith(root+sep)){res.writeHead(403);res.end();return;}
- try{let body=await readFile(f);if(f===resolve(root,'app.js'))body=body.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__v341QA={renderer,qaHUD(g){updateCenterPitchHUD(g);updateScoreCube($("scoreboard"),g);updatePlayerHUD($("player-card"),$("pitcher-card"),g);$("game").classList.toggle("pitching-touch",g.defending);$("game").classList.toggle("batting-touch",!g.defending);$("defense-shifts").hidden=!g.defending;$("auto-defense").hidden=!g.defending;$("atbat-chart").hidden=false;$("ibb").hidden=true;}};');
+ try{let body=await readFile(f);if(f===resolve(root,'app.js'))body=body.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__v341QA={renderer,qaIntro(g){renderMatchIntro(g);},qaHUD(g){updateCenterPitchHUD(g);updateScoreCube($("scoreboard"),g);updatePlayerHUD($("player-card"),$("pitcher-card"),g);$("game").classList.toggle("pitching-touch",g.defending);$("game").classList.toggle("batting-touch",!g.defending);$("defense-shifts").hidden=!g.defending;$("auto-defense").hidden=!g.defending;$("atbat-chart").hidden=false;$("ibb").hidden=true;}};');
  res.writeHead(200,{'Content-Type':mime[extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(body);}catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;const errors=[];
@@ -66,7 +66,25 @@ try{
   await page.screenshot({path:'tests/screenshots/v341-center-field-'+w+'.png',timeout:45000});
   await page.evaluate(()=>{const {renderer:r,game:g,picker}=__v341QA;picker.update(g,{show:false,readOnly:false,enabled:false});document.querySelector('#pitch-deck').hidden=true;g.half='bottom';__v341QA.qaHUD(g);r.render(g,1070);});
  }
+ // One actual key shot per opening, across portrait/short/landscape stages.
+ for(let program=0;program<10;program++){
+  const dims=[[320,568],[375,519],[375,667],[412,800],[800,412]][program%5];
+  await page.setViewportSize({width:dims[0],height:dims[1]});
+  const result=await page.evaluate(program=>{
+   const {renderer:r,game:g}=__v341QA;g.phase='intro';g.field=null;g.pitch=null;g.broadcastCut=null;g.apbcFinal=false;g.npbPostseason=false;
+   let i=0;do{g.conditionSeed='intro350-'+program+'-'+i++;}while(NightIntro.plan(g).index!==program&&i<500);
+   const plan=NightIntro.plan(g),scene=plan.scenes.find(s=>['entrance','batter','battery','detail','faceoff','huddle','practice','home-pitcher','away-pitcher'].includes(s.kind))||plan.scenes[1];g.phaseTime=(scene.start+scene.end)/2;
+   __v341QA.qaIntro(g);r.render(g,6000+program*20);
+   const layer=document.querySelector('#match-intro'),content=layer.querySelector('.mi-content'),rect=layer.getBoundingClientRect(),caption=content.firstElementChild?.getBoundingClientRect(),a=r.players.filter(p=>p.root.visible);
+   return {program:plan.index,kind:scene.kind,shot:r.canvas.dataset.introShot,ui:layer.dataset.program,expected:plan.id,visible:a.length,finite:r.camera.position.toArray().every(Number.isFinite)&&a.every(p=>p.root.position.toArray().every(Number.isFinite)),contained:!!caption&&caption.left>=rect.left-24&&caption.right<=rect.right+24,button:!layer.querySelector('button').disabled};
+  },program);
+  assert.equal(result.program,program);assert(result.ui===result.expected&&result.visible>0&&result.finite&&result.contained&&result.button,JSON.stringify(result));
+  console.log('PASS v350 opening',JSON.stringify(result));
+  if([0,1,3,5,6,7,9].includes(program))await page.screenshot({path:'tests/screenshots/v341-v350-opening-'+program+'.png',timeout:45000});
+ }
  await page.setViewportSize({width:412,height:800});
+ await page.evaluate(()=>{const {renderer:r,game:g}=__v341QA;g.phase='aim';g.half='top';g.userHome=true;__v341QA.qaIntro(null);__v341QA.qaHUD(g);r.render(g,6300);});
+ assert.equal(await page.locator('#match-intro').getAttribute('hidden'),'');assert.equal(await page.locator('#game-canvas').getAttribute('data-intro-program'),null);
  for(const [kind,side,base] of [['batter-intro','home',null],['doubleplay','away',null],['steal','home',2],['steal-out','home',3],['big-hit','home',3],['inning-end','away',null],['walkoff-party','home',null],['homer','home',null]]){
   const state=await page.evaluate(({kind,side,base})=>{
    const {renderer:r,game:g}=__v341QA;g.phase='cinematic';g.phaseTime=600;g.broadcastCut={kind,side,base,playerId:g.batter.id,name:g.batter.name,duration:1500,id:kind,level:2,resume:'result'};

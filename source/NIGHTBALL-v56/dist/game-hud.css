@@ -553,3 +553,44 @@
  #stage .hud-player-ratings>span{font-size:max(9px,calc(10 * var(--hud-u)))}
  #stage .pitch-meta-hud{gap:3px}
 }
+
+/* v350 opening programs. Only the intro layer owns these transitions. */
+.match-intro[data-program]{--mi-accent:#69c7ff;isolation:isolate}
+.match-intro[data-league=NPB]{--mi-accent:#ff6863}.match-intro[data-league=CPBL]{--mi-accent:#ffb56b}.match-intro[data-league=KBO]{--mi-accent:#a6e0ff}.match-intro[data-league=APBC],.match-intro[data-special=true]{--mi-accent:#ffd780}
+.match-intro[data-environment=night],.match-intro[data-environment=dome]{background:linear-gradient(180deg,#041023aa,transparent 32%,transparent 58%,#040b16e8)}
+.match-intro[data-environment=rain]{background:linear-gradient(180deg,#142333c7,transparent 30%,transparent 62%,#102132e6)}
+.match-intro[data-program] .mi-top{position:relative;z-index:2}
+.match-intro[data-program] .mi-content{position:relative;z-index:1;min-width:0;overflow:hidden}
+.match-intro[data-program] .mi-content>div{min-width:0;max-width:100%;box-sizing:border-box}
+.match-intro[data-kind=versus] .mi-content,.match-intro[data-kind=faceoff] .mi-content,.match-intro[data-kind=playball] .mi-content,.match-intro[data-kind=lineup] .mi-content{align-items:center}
+.match-intro[data-card="1"] .mi-club{border-radius:0;border-top:4px solid var(--club);border-bottom:1px solid #fff5}
+.match-intro[data-card="2"] .mi-club{background:linear-gradient(0deg,#061321e8,var(--club));border-radius:16px}
+.match-intro[data-card="3"] .mi-versus{gap:3px}.match-intro[data-card="3"] .mi-club{border-left:4px solid var(--club);border-bottom:0}
+.match-intro[data-card="4"] .mi-club{background:#081729ee;border:2px solid var(--club);border-radius:6px}
+.match-intro[data-program] .mi-club:first-child{animation:mi350-left .42s cubic-bezier(.18,.8,.25,1) both}
+.match-intro[data-program] .mi-club:last-child{animation:mi350-right .42s cubic-bezier(.18,.8,.25,1) both}
+.match-intro[data-program] .mi-pitcher{box-sizing:border-box;max-width:100%;padding:10px 12px}
+.match-intro[data-program] .mi-pitcher strong,.match-intro[data-program] .mi-venue strong{overflow-wrap:anywhere;word-break:normal}
+.match-intro[data-program] .mi-lineup>div{animation:mi350-row .22s both;animation-delay:calc(var(--mi-order,0)*30ms)}
+.match-intro[data-program] .mi-lineup>div:nth-child(2){--mi-order:0}.match-intro[data-program] .mi-lineup>div:nth-child(3){--mi-order:1}.match-intro[data-program] .mi-lineup>div:nth-child(4){--mi-order:2}.match-intro[data-program] .mi-lineup>div:nth-child(5){--mi-order:3}.match-intro[data-program] .mi-lineup>div:nth-child(6){--mi-order:4}.match-intro[data-program] .mi-lineup>div:nth-child(7){--mi-order:5}.match-intro[data-program] .mi-lineup>div:nth-child(8){--mi-order:6}.match-intro[data-program] .mi-lineup>div:nth-child(9){--mi-order:7}.match-intro[data-program] .mi-lineup>div:nth-child(10){--mi-order:8}
+.match-intro[data-wipe="0"] .mi-content>div{animation:mi350-row .28s both}
+.match-intro[data-wipe="1"] .mi-content>div{animation:mi350-left .34s both}
+.match-intro[data-wipe="2"] .mi-content>div{animation:mi350-right .34s both}
+.match-intro[data-wipe="3"] .mi-content>div{animation:mi350-mask .35s both}
+.match-intro[data-wipe="4"] .mi-content>div{animation:mi350-rise .32s both}
+.match-intro[data-wipe="5"] .mi-content>div{animation:mi350-zoom .30s both}
+.match-intro[data-program] .mi-playball{font-size:clamp(31px,9cqw,74px);letter-spacing:-.035em;white-space:nowrap}
+.match-intro[data-playball="0"] .mi-playball strong{display:inline-block;animation:mi350-zoom .44s both}
+.match-intro[data-playball="1"] .mi-playball strong{display:inline-block;animation:mi350-mask .42s both}
+.match-intro[data-playball="2"] .mi-playball strong{display:inline-block;animation:mi350-rise .44s both}
+.match-intro[data-playball="3"] .mi-playball strong{display:inline-block;animation:mi350-left .40s both}
+.match-intro[data-playball="4"] .mi-playball strong{display:inline-block;animation:mi350-punch .44s both}
+@keyframes mi350-left{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+@keyframes mi350-right{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+@keyframes mi350-row{from{opacity:0}to{opacity:1}}
+@keyframes mi350-mask{from{clip-path:inset(0 100% 0 0);opacity:.6}to{clip-path:inset(0);opacity:1}}
+@keyframes mi350-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes mi350-zoom{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:none}}
+@keyframes mi350-punch{0%{opacity:0;transform:scale(.88)}55%{opacity:1;transform:scale(1.025)}100%{opacity:1;transform:none}}
+@media(max-height:500px){.match-intro[data-program] .mi-club img,.match-intro[data-program] .mi-mark{width:44px;height:44px}.match-intro[data-program] .mi-lineup>div{font-size:10px;padding:1px 2px;gap:2px}.match-intro[data-program] .mi-pitcher img{width:37px;height:37px}.match-intro[data-program] .mi-content{padding-block:2px}}
+@media(prefers-reduced-motion:reduce){.match-intro[data-program] .mi-content *, .match-intro[data-program] .mi-content>div{animation:none!important;transform:none!important;clip-path:none!important}}

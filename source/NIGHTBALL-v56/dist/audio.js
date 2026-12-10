@@ -135,6 +135,22 @@
    }
    return true;
   }
+  stopIntro(){if(this.introVoice)this.stopVoice(this.introVoice);this.introVoice=null;}
+  introBeat(kind,variant=0){
+   const c=this.context;if(!c||!this.scene.enabled||this.scene.volume<=0)return;
+   this.stopIntro();
+   if(kind==='battery'||kind==='practice'){this.introVoice=this.sample(this.variant('mitt'),{gain:.17,duration:.12,rate:1.04});return;}
+   if(kind==='batter'){this.introVoice=this.sample('swish',{gain:.10,duration:.12,rate:1.2});return;}
+   if(kind==='entrance'){this.footstep({surface:'dirt',gain:.14});return;}
+   if(!['versus','faceoff','playball'].includes(kind))return;
+   const key='intro-sting-'+kind+'-'+variant;
+   if(!this.buffers[key]){
+    const d=kind==='playball'?.52:.32,buf=c.createBuffer(1,Math.ceil(c.sampleRate*d),c.sampleRate),a=buf.getChannelData(0),root=[196,220,247,262,294][variant%5]||220;
+    for(let i=0;i<a.length;i++){const t=i/c.sampleRate,step=Math.min(2,Math.floor(t/(d/3))),local=t-step*d/3,f=root*[1,1.25,1.5][step],env=Math.min(1,local/.012)*Math.exp(-local*13)*Math.min(1,(d-t)/.05);a[i]=(Math.sin(2*Math.PI*f*t)+.25*Math.sin(2*Math.PI*f*2*t))*env*.20;}
+    this.buffers[key]=buf;
+   }
+   this.introVoice=this.sample(key,{gain:.38,duration:kind==='playball'?.52:.32,lowpass:3300});
+  }
   play(name,detail={}){
    if(!this.context||!this.scene.enabled)return;
    const jitter=()=>.975+this.rand()*.05,pan=detail.hand==='L'?.16:-.16;
