@@ -4,7 +4,7 @@ import { AbsReview, absActorBounds } from './abs-review.js?v=3';
 import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=329';
 import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,halfBreakScoreHTML} from './results.js?v=331';
-import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=329';
+import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=337';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=333';
@@ -4111,7 +4111,8 @@ const boardSaveKey='nightball.realBoard';
   const mode=$('running-mode'),label=`走塁：${g.manualRunning?'手動':'自動'}`;mode.hidden=!available;if(mode.textContent!==label)mode.textContent=label;
   const pressed=String(!!g.manualRunning);if(mode.getAttribute('aria-pressed')!==pressed)mode.setAttribute('aria-pressed',pressed);mode.disabled=playing||g.paused;
   const active=g.manualPlay&&!review.playback;
-  $('run-actions').hidden=!active||!g.selectedRunnerIds().length;
+  const selected=new Set(g.selectedRunnerIds());$('run-actions').hidden=!active||!selected.size;
+  for(const [id,dir] of [['run-advance',1],['run-return',-1]])$(id).classList.toggle('run-boost',active&&g.field.runners.some(r=>selected.has(r.id)&&r.runBoost>0&&Math.sign((r.command??r.progress)-r.progress)===dir));
   renderRunnerMap($('runner-map'),g,!review.playback&&!onlineInputBlocked());$('game').classList.toggle('manual-running',active);
  }
  function chooseRunningMode(manual){
@@ -4128,8 +4129,9 @@ const boardSaveKey='nightball.realBoard';
  }
  $('running-mode').onclick=()=>{if(game)chooseRunningMode(!game.manualRunning);};
  bindRunnerMap($('runner-map'),()=>game,()=>{sound('tap');if(onlineMatchActive()&&online.role==='host')onlineTick(game,true);},()=>!review.playback&&!onlineInputBlocked());
- $('run-advance').onclick=()=>{if(game?.commandRunners('advance'))sound('tap');};
- $('run-return').onclick=()=>{if(game?.commandRunners('return'))sound('tap');};
+ const runButton=action=>{if(!game||review.playback||onlineInputBlocked())return;if(game.tapRunningButton(action))sound('tap');};
+ $('run-advance').onclick=()=>runButton('advance');
+ $('run-return').onclick=()=>runButton('return');
  function updatePad(){if(!game)return;$('pad-label').textContent=game.defending?'スライドでコースを指定':'スライドで微調整';}
  function updateStyle(){if(game)updateUI();}
  function commit(g,abandoned=false){if(saved||g.challenge)return;if(g.variety){saved=true;if(!g.onlineGame&&!g.ctFixture)try{localStorage.removeItem(varietySaveKey);}catch{}return;}if(g.realBoard){saved=true;if(!g.onlineGame&&!g.ctFixture)try{localStorage.removeItem(boardSaveKey);}catch{}return;}if(g.derby?.festival){saved=true;return;}saved=true;if(g.mode==='match'&&!g.apbcFixtureId)clearCheckpoint();const s=g.session;records.hits+=s.hits;records.hr+=s.hr;records.perfect+=s.perfect;records.maxDistance=Math.max(records.maxDistance,s.maxDistance);records.grandSlam ||= !!s.grandSlam;records.ks+=s.ks;records.thrown+=s.thrown;if(g.mode==='practice'){records.practicePitches+=s.pitches;records.practiceHits+=s.hits;records.practiceHr+=s.hr;records.practiceMaxDistance=Math.max(records.practiceMaxDistance,s.maxDistance);}if(g.mode==='pitching'){records.practiceThrown+=s.thrown;records.practiceKs+=s.ks;}
@@ -5024,6 +5026,12 @@ const boardSaveKey='nightball.realBoard';
    if(m.pitchSeq!==o.pitchSeq)return;
    if(m.t==='defense-alignment'){
     if(m.atBat===g.plateAppearanceKey&&g.setDefenseAlignment(m.alignment,true)){onlineTick(g,true);updateUI();}return;
+   }
+   if(m.t==='defense-relay'){
+    if(m.atBat===g.plateAppearanceKey&&g.commandDefenseRelay(true)){onlineTick(g,true);updateUI();}return;
+   }
+   if(m.t==='runner-button'){
+    if(m.atBat===g.plateAppearanceKey&&g.remoteRunningButton(m.action,m.ids)){onlineTick(g,true);updateUI();}return;
    }
    if(m.t==='defense-base'){
     if(m.atBat===g.plateAppearanceKey&&g.commandDefenseBase(m.base,true)){onlineTick(g,true);updateUI();}return;

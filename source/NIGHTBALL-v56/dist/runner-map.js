@@ -37,28 +37,28 @@ export function renderRunnerMap(el,g,allowDefense=true){
   controls=document.createElement('div');controls.className='defense-bases';
   controls.innerHTML=[1,2,3,4].map(base=>{
    const [x,y]=coords[base];return `<button type="button" data-defense-base="${base}" aria-label="${['','一塁','二塁','三塁','本塁'][base]}" aria-pressed="false" style="left:${(x+12)/224*100}%;top:${(y+12)/224*100}%"><span>${base===4?'H':base}</span></button>`;
-  }).join('');el.append(controls);
+  }).join('')+`<button type="button" class="relay-button" data-defense-base="relay" aria-label="中継" aria-pressed="false" style="left:${((g.variety?.effects?.far?172:184)+12)/224*100}%;top:${((g.variety?.effects?.far?-1:5)+12)/224*100}%"><span>中継</span></button>`;el.append(controls);
  }
  if(controls){
   controls.hidden=!defense;
   const m=g.field.manual,preview=g._defensePreview;
   const queued=preview?.field===g.field&&preview.until>performance.now()?preview.base:m?.defenseTarget;
   for(const b of controls.querySelectorAll('button')){
-   const base=Number(b.dataset.defenseBase),active=base===queued||base===m?.defenseRun?.base||base===g.field.throw?.base||base===g.field.throw?.continueBase;
+   const base=b.dataset.defenseBase==='relay'?'relay':Number(b.dataset.defenseBase),th=g.field.throw,active=queued!=null?base===queued:base===m?.defenseRun?.base||base===(th?.directedChoice??th?.continueBase??th?.base);
    const pressed=String(active);if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);b.classList.toggle('queued',base===queued);
   }
  }
  const markers=runnerMapState(g),markup=markers.map(m=>`<g data-runner-id="${m.id}" data-own="${m.own}" data-motion="${m.moving?'moving':'stopped'}" data-status="${m.tag?'tag':m.reading?'read':m.returning?'return':'normal'}"><circle r="22" fill="transparent"/>${m.selected?'<circle r="14" fill="none" stroke="white" stroke-width="2"/>':''}${m.moving?`<path transform="rotate(${m.angle.toFixed(1)})" d="M0-11 9 9 0 4-9 9Z" fill="${m.tag?'#f26c68':m.returning?'#d4b0ff':m.own?'#1dbffe':'#ff8a26'}" stroke="#fff5be" stroke-width="2.8" stroke-linejoin="round"/>`:`<circle r="9" fill="${g.variety?.effects.super?.id===m.id?'#ffe753':m.own?'#32c9ff':'#ffad29'}" stroke="#fff6c6" stroke-width="3"/>`}${m.tag||m.reading?`<circle r="15" fill="none" stroke="${m.tag?'#ff7777':'#b4f4ff'}" stroke-width="2.5" stroke-dasharray="4 3"/>`:''}</g>`).join('');
  const markerRoot=el.querySelector('.runner-map-markers');if(el._markers!==markup){markerRoot.innerHTML=markup;el._markers=markup;}
  for(let i=0;i<markers.length;i++){const node=markerRoot.children?.[i],m=markers[i];node?.setAttribute('transform',`translate(${m.x.toFixed(2)} ${m.y.toFixed(2)})`);}
- const bases=g.variety?.effects.reverse?['本塁','三塁','二塁','一塁','本塁']:['本塁','一塁','二塁','三塁','本塁'];el.setAttribute('aria-label',(defense?'送球先のベースをタップ。':g.manualPlay?'走者をタップして選択・解除。':'走者の位置：')+(markers.map(m=>m.name+' '+(m.tag?'帰塁が必要':m.reading?'捕球を待機':m.moving?(bases[m.destination]+(m.returning?'へ帰塁中':'へ進塁中')):m.blocked?'前の走者を待機':'停止中')).join('、')||'走者なし'));
+ const bases=g.variety?.effects.reverse?['本塁','三塁','二塁','一塁','本塁']:['本塁','一塁','二塁','三塁','本塁'];el.setAttribute('aria-label',(defense?'送球先のベースまたは中継をタップ。':g.manualPlay?'走者をタップして選択・解除。':'走者の位置：')+(markers.map(m=>m.name+' '+(m.tag?'帰塁が必要':m.reading?'捕球を待機':m.moving?(bases[m.destination]+(m.returning?'へ帰塁中':'へ進塁中')):m.blocked?'前の走者を待機':'停止中')).join('、')||'走者なし'));
 }
 export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
  el.addEventListener('click',e=>{
   const button=e.target.closest?.('[data-defense-base]'),g=getGame();
   if(!button||!canCommand()||!g?.canDirectDefense)return;
   e.preventDefault();e.stopPropagation();
-  if(g.commandDefenseBase(Number(button.dataset.defenseBase)))onCommand();
+  if(button.dataset.defenseBase==='relay'?g.commandDefenseRelay():g.commandDefenseBase(Number(button.dataset.defenseBase)))onCommand();
  });
  let gesture=null;
  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)/b.width*224-12,y:(e.clientY-b.top)/b.height*224-12};};
