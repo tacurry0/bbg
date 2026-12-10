@@ -18,7 +18,7 @@ function match(def=true,opts={}){const g=new NightGame('match','standard',()=>{}
 try{
  const g=match(),lead=g.runnerLeadMeters(1);assert(lead>0&&g.bases[0]&&g.outs===0);assert.equal(typeof g.requestPickoff,'undefined');
  const guest=match();guest.mirror=true;assert.equal(typeof guest.requestPickoff,'undefined');
- const hit=match(false);hit.startField(28,0,0,false);const batter=hit.field.runners[0];assert(batter.startDelay>0&&hit.selectedRunnerIds().includes(batter.id));
+ const hit=match(false);hit.startField(28,0,0,false);const batter=hit.field.runners[0];assert(batter.startDelay>0&&hit.selectedRunnerIds().length===0);
  hit.field.elapsed=.01;hit.updateManualRunners(.01);assert.equal(batter.progress,0);hit.field.elapsed=.5;hit.updateManualRunners(.1);assert(batter.progress>0);
  const pitcher=match(),id=pitcher.pitcher.pitches.find(id=>id!=='fast')||'slider';pitcher.createPitch({id},{x:0,y:0});const fresh={speed:pitcher.pitch.speed,break:Math.hypot(pitcher.pitch.bx,pitcher.pitch.by)};
  pitcher.pitchingStats[pitcher.pitcher.id]={workload:100,pitches:70,outs:0,batters:0};pitcher.createPitch({id},{x:0,y:0});assert(pitcher.pitchFatigue()>.4&&pitcher.pitch.speed<fresh.speed&&Math.hypot(pitcher.pitch.bx,pitcher.pitch.by)<fresh.break);

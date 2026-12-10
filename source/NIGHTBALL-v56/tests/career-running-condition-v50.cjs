@@ -48,7 +48,7 @@ for(const manual of [true,false]){
  assert.equal(g.canControlRunner(teammate),false);
  assert.equal(g.commandRunner(teammate,2),false);
  assert.equal(g.commandRunner(NightCareer.id,1),manual);
- assert.equal(g.commandRunners('advance'),manual);
+ assert.deepEqual(g.selectedRunnerIds(),[]);assert.equal(g.selectRunner(NightCareer.id),manual);assert.equal(g.commandRunners('advance'),manual);
  const recovered=NightGame.restore(copy(g.snapshot()),()=>{},options);
  assert.equal(recovered.manualPlay,manual);
  // The walk is followed by unseen match simulation, not by the next batter's rendered play.

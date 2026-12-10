@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const root=path.resolve(__dirname,'..');global.window=global;
 for(const f of ['ratings-data','players','pennant','game','online-codec'])vm.runInThisContext(fs.readFileSync(path.join(root,'dist',f+'.js'),'utf8'),{filename:f+'.js'});
 function game(defense=false,opts={}){const g=new NightGame('match','standard',()=>{},{userHome:true,manualRunning:true,controlDefenders:true,weather:'clear',...opts});g.half=defense?'top':'bottom';g.broadcastIntro=null;g.bases=[false,false,false];g.baseIds=[null,null,null];g.startField(28,0,0,defense);g.field.foul=false;g.field.fairStatus='fair';g.field.ball.bounces=1;return g;}
-function run(g,action,seconds=6){const r=g.field.runners[0];let i=0;for(;i<seconds*100&&Math.abs(r.command-r.progress)>.00001;i++){if(action&&i%10===0)g.tapRunningButton(action);g.field.elapsed+=.01;g.updateManualRunners(.01);}return i*.01;}
+function run(g,action,seconds=6){const r=g.field.runners[0];let i=0;for(;i<seconds*100&&Math.abs(r.command-r.progress)>0;i++){if(action&&i%10===0)g.tapRunningButton(action);g.field.elapsed+=.01;g.updateManualRunners(.01);}return i*.01;}
 const a=game(),b=game();assert.deepEqual(a.selectedRunnerIds(),[]);assert.deepEqual(b.selectedRunnerIds(),[]);assert(b.selectRunner(b.field.runners[0].id));assert.deepEqual(game(false,{manualRunning:false}).selectedRunnerIds(),[]);
 const plain=run(a,null),boosted=run(b,'advance');assert(boosted<plain&&boosted>=plain*.93,[plain,boosted]);assert.equal(b.field.runners[0].progress,1);
 b.field.elapsed+=.01;assert(b.tapRunningButton('advance'));assert.equal(b.field.runners[0].command,2,'rapid tap after touching first immediately sends runner to second');

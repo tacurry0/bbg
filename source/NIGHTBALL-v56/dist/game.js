@@ -1176,7 +1176,7 @@ window.NightGame=class NightGame{
    const extra=globalThis.NightBroadcastVisuals?.resultCut(this);this._visualSteal.seen=true;
    if(extra&&this.startBroadcastCut(extra.kind,extra,extra.duration))return true;
   }
-  if(this.phase==='result'&&this.regularPlay&&this.walkoffWin&&!this._walkoffVisualShown&&this.resultCutsEnabled){
+  if(this.phase==='result'&&this.regularPlay&&this.walkoffWin&&this.field?.outcome!=='hr'&&!this._walkoffVisualShown&&this.resultCutsEnabled){
    this._walkoffVisualShown=true;if(this.startBroadcastCut('walkoff-party',{side:'home',playerId:this.batter.id,name:this.batter.name},1850))return true;
   }
   if(this.phase==='result'&&this._momongaRunCut){

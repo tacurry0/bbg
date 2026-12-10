@@ -12,16 +12,37 @@
   const choices=['watch','flip','sprint','quiet','fist','watch','team'];
   return choices[hash([player?.id??player?.no??'player',g?.conditionSeed??'',g?.inning??'',g?.homeScore??'',g?.awayScore??'',g?.log?.length??''].join('/'))%choices.length];
  }
+ const mix=n=>{n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b);return (n^(n>>>16))>>>0;};
  const homerStyles=['watch','flip','fist','quiet','sprint','deep','tower','liner','team','walkoff','grand-slam','edge'];
  const trotShots=['side','front','rear','base','broadcast','wide'];
  function homerPlan(g,h={}){
-  const seed=hash([g?.conditionSeed,g?.side,g?.batter?.id,g?.inning,g?.half,g?.homeScore,g?.awayScore,g?.log?.length,h.distance].join('/'));
+  const seed=mix(hash([g?.conditionSeed,g?.side,g?.batter?.id,g?.inning,g?.half,g?.homeScore,g?.awayScore,g?.log?.length,h.distance].join('/')));
   const ordinary=['watch','flip','fist','quiet','sprint','edge'];
   const style=h.walkoff?'walkoff':h.runs===4?'grand-slam':h.tag?'team':h.variant==='deep'?'deep':h.variant==='tower'?'tower':h.variant==='liner'?'liner':h.distance<103?'edge':ordinary[seed%ordinary.length];
-  const first=seed%trotShots.length,step=1+((seed>>>8)%4);
+  const first=seed%trotShots.length,step=(seed&16)?1:5;
   const shots=Array.from({length:4},(_,n)=>trotShots[(first+n*step)%trotShots.length]);
   const gestures=['fist','wave','clap','point','quiet','salute'];
   return {seed,style,shots,gestures:Array.from({length:4},(_,n)=>gestures[((seed>>>(n*5))>>>0)%gestures.length]),cutMs:h.level===3?2700:h.level===2?2200:1650,holdMs:h.walkoff?2100:h.level===3?1600:950};
+ }
+ // Deliberately different silhouettes, pace and staging for each confirmed HR.
+ const cutProfiles={
+  watch:[.60,2.0,.08,.10,0,.70,2.2,2.8,7.5,40],
+  flip:[.34,4.0,.38,.52,0,.50,3.8,2.3,6.0,42],
+  fist:[.16,4.3,.25,.64,.16,.24,2.9,1.8,6.6,40],
+  quiet:[.18,3.6,.04,.04,0,.10,4.8,3.2,9.2,46],
+  sprint:[0,6.2,.55,.10,0,.08,5.2,2.2,8.5,43],
+  deep:[.46,3.1,.18,.50,.10,.50,5.5,4.8,12,48],
+  tower:[.51,2.5,.06,.30,0,.62,2.0,1.8,7.8,46],
+  liner:[0,5.8,.48,.22,0,.16,-4.1,2.1,8.5,43],
+  team:[.20,3.1,.20,.48,.18,.20,5.0,4.2,11.5,49],
+  walkoff:[.26,3.2,.12,.58,.32,.32,-5.2,3.7,11.5,50],
+  'grand-slam':[.20,3.7,.30,.62,.22,.32,5.8,4.8,13.8,52],
+  edge:[.65,2.4,.04,.38,0,.70,-4.2,3.1,7.7,43]
+ };
+ function homerCutPose(plan,u){
+  const style=plan?.style||'watch',p=clamp(u),[start,travel,lean,raise,jump,look,x,y,z,fov]=cutProfiles[style]||cutProfiles.watch;
+  const motion=smooth((p-start)/Math.max(.01,1-start)),w=beat(p,.06,.92);
+  return {style,motion,running:p>start,travel,lean:lean*motion,raise:raise*w,jump:jump*w,look:look*(1-motion),camera:[x,y,z,fov],celebrateBoth:['grand-slam','walkoff','team'].includes(style)};
  }
  function trotPlan(g,r){
   const h=g?.field?.homerCelebration;if(!h||!r)return null;
@@ -70,5 +91,5 @@
   if(g._visualBatterIntro?.[key])return null;
   return {key,kind:'batter-intro',side:g.side,playerId:g.batter.id,name:g.batter.name,no:g.batter.no,duration:950};
  }
- root.NightBroadcastVisuals=Object.freeze({clamp,smooth,hash,beat,celebration,homerStyles,trotShots,homerPlan,trotPlan,idle,motion,detail,shot,resultCut,batterIntro,regular});
+ root.NightBroadcastVisuals=Object.freeze({clamp,smooth,hash,beat,celebration,homerStyles,trotShots,homerPlan,homerCutPose,trotPlan,idle,motion,detail,shot,resultCut,batterIntro,regular});
 })(globalThis);

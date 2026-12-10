@@ -21,4 +21,4 @@ for(const p of ['LF','CF','RF','SS','2B','3B','1B','P','C','DH'])assert(S.fieldP
 for(const f of ['index.html','sw.js'])for(const asset of ['starting-lineup.js','starting-lineup.css','match-intro.js'])assert(read(f).includes(asset+'?v=353'));
 assert(read('app.js').includes('NightStartingLineup.render(content,g,frame,lang)'));
 assert(read('starting-lineup.js').includes('NightMomongaFace.drawBody')&&read('starting-lineup.js').includes('NightMochiFace.drawBody')&&read('starting-lineup.js').includes('NightYosiFace.drawBody')&&read('starting-lineup.js').includes('NightMieFace.drawBody'));
-console.log('PASS v352: all ten programs, three seeded lineup variants, both sides, actual DH/starter, mascot contain fit and cache wiring');
+console.log('PASS v352: all ten programs, ten seeded lineup variants, both sides, actual DH/starter, mascot contain fit and cache wiring');

@@ -142,8 +142,8 @@ function render(root,g,frame,lang){
   boards.set(root,s);root.replaceChildren(s.board);
  }
  if(s.names){
-  const index=Math.min(s.rows.length-1,Math.floor(sel.elapsed*s.rows.length));
-  if(index!==s.active){s.active=index;Array.from(s.names.children).forEach((node,i)=>node.classList.toggle('nbsl-current',sel.style==='3d-hero'&&i===index));}
+  const index=Math.min(2,Math.floor(sel.elapsed*3));
+  if(index!==s.active){s.active=index;Array.from(s.names.children).forEach((node,i)=>node.classList.toggle('nbsl-current',sel.style==='3d-hero'&&Math.floor(i*3/s.rows.length)===index));}
  }
  if(s.hero&&s.rows.length){
   const index=Math.min(s.rows.length-1,Math.floor(sel.elapsed*s.rows.length)),r=s.rows[index];
