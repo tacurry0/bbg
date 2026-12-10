@@ -30,7 +30,7 @@ import {
  enhanceDirtMaterial,
  enhanceCrowdMaterial,
  StadiumVFX
-} from './stadium-fx.js?v=333';
+} from './stadium-fx.js?v=340';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const Y=new T.Vector3(0,1,0);
 const BALL_RADIUS=.078;
@@ -1879,7 +1879,7 @@ export class StadiumRenderer {
    if(g?.inMatch&&!g.replayView&&!g.derby&&!g.realBoard&&!g.variety&&g.phase==='aim')this.poseIdleMatch(g,time);if(!this.hero&&!(activeCard&&g.variety?.effects.all)){this.catcher.root.visible=false;this.catcher.shadow.visible=false;}const k=g?.phase==='result'&&g.pitch?.strikeCelebration;if(k){const p=clamp(g.phaseTime/800,0,1),beat=Math.sin(Math.PI*p);this.batter.head.rotation.y=(k.swung?-.22:.48)*beat;this.batter.body.rotation.x=(k.swung?.18:.06)*beat;const i=this.pitcher.throwHand==='L'?0:1,sign=i?1:-1,hand=[sign*.30,.86+.26*beat,.18];this.pitcher.hands[i].position.set(...hand);this.poseArm(this.pitcher,i,[sign*.245,.94,0],hand);}
    if(g?.phase==='miss'&&!g.replayView&&g.swingAge<380&&!this.batter.simpleVariety){this.batter.head.rotation.x=.12*Math.sin(Math.PI*clamp(g.swingAge/380,0,1));}
    const positions=g?.derby||g?.realBoard?[]:(g?.defensiveFieldPositions||g?.varietyFieldPositions||window.NightGame?.positions(g?.park)||[]);positions.forEach(([name,x,z],i)=>{if(i<2)return;const actor=this.fielders[i];this.animatePlayer(actor,x,z,Math.PI,time);if(g?.phase==='aim'&&!g.derby&&!g.realBoard&&!g.variety&&!actor.simpleVariety&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){const p=NightMatchPolish.idlePose(actor.polishIdentity,'fielder',time,g.phaseTime,0,0);actor.head.rotation.y=p.look;actor.body.rotation.x+=.022*p.breath;}});
-   if(g&&g.inMatch)g.bases.forEach((occupied,i)=>{if(!occupied)return;const p=this.runners[i],base=(g.baseCoords||NightGame.BASES)[i+1],profile=g.lineups[g.side].find(b=>b.id===g.baseIds[i]);this.styleGamePlayer(p,g,g.side,profile);if(!p.motionStyle)p.motionStyle=window.NightGame.movementStyle(profile||{no:p.no});this.animatePlayer(p,base.x,base.y,Math.PI,time,false);p.lastX=base.x;p.lastZ=base.y;});
+   if(g&&g.inMatch)g.bases.forEach((occupied,i)=>{if(!occupied)return;const p=this.runners[i],base=(g.baseCoords||NightGame.BASES)[i+1],profile=g.lineups[g.side].find(b=>b.id===g.baseIds[i]);this.styleGamePlayer(p,g,g.side,profile);if(!p.motionStyle)p.motionStyle=window.NightGame.movementStyle(profile||{no:p.no});const next=(g.baseCoords||NightGame.BASES)[i+2],length=Math.hypot(next.x-base.x,next.y-base.y)||1,lead=['aim','windup','pitch'].includes(g.phase)?Math.min(.15,(g.runnerLeadMeters?.(i+1)||0)/length):0,x=base.x+(next.x-base.x)*lead,y=base.y+(next.y-base.y)*lead;this.animatePlayer(p,x,y,Math.atan2(next.x-base.x,next.y-base.y),time,false);p.lastX=x;p.lastZ=y;});
    this.ball.visible=false;this.ballHalo.visible=false;this.ballShadow.visible=false;this.trail.visible=false;this.landing.visible=false;this.landingInner.visible=false;
    if(g&&['pitch','miss'].includes(g.phase)&&g.pitch){
     const pitch=g.pitch;

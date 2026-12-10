@@ -1789,7 +1789,7 @@ window.NightGame=class NightGame{
  changeHalf(){
   this.characterHalfEnd();
   if(this.variety){this.settleVarietyBet(true);this.checkEnd();if(this.next==='finish'){this.finish();return;}}
-  this.steal=false;
+  this.steal=false;this.stealTiming=0;
   const endedHalf={inning:this.inning,half:this.half};
   if(this.batFinished){this.advanceBattingIndex();this.batFinished=false;this.bunt=false;this.steal=false;}
   if(this.mode==='career-pitch'){
@@ -2157,7 +2157,7 @@ window.NightGame=class NightGame{
   // and keep the catcher-arm and pitch-speed terms working against the
   // runner: the same matchup now measures roughly 50 -> 60%, 65 -> 66%,
   // 80 -> 73%, 95 -> 80% (real-baseball success sits near 70%).
-  const chance=this.regularPlay?stealReadProfile(runner.run??65,this.conditionFor(runner),this.pickoffCount,this.stealTiming??0,catcher?.arm??70,catcher?.field??70,this.pitch?.speed??140,this.pitch?.duration??900,this.pitcher.hand==='L').chance:clamp(.77-(this.variety?.effects.far&&from===1?.20:0)+((runner?.run??60)-70)*.0045-((catcher?.arm??70)-70)*.007-((this.pitch?.speed??140)-140)*.0008,.30,.92);
+  const chance=this.regularPlay?stealReadProfile(runner.run??65,this.conditionFor(runner),from===this.pickoffBase?this.pickoffCount:0,this.stealTiming??0,catcher?.arm??70,catcher?.field??70,this.pitch?.speed??140,this.pitch?.duration??900,this.pitcher.hand==='L').chance:clamp(.77-(this.variety?.effects.far&&from===1?.20:0)+((runner?.run??60)-70)*.0045-((catcher?.arm??70)-70)*.007-((this.pitch?.speed??140)-140)*.0008,.30,.92);
   const id=this.baseIds[from-1],pid=this.basePitcherIds[from-1];
   this.bases[from-1]=false;this.baseIds[from-1]=null;this.basePitcherIds[from-1]=null;
   if(Math.random()<chance){

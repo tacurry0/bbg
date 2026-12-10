@@ -1045,8 +1045,8 @@ export class StadiumVFX {
           if (wall) {
             this.spawnSpark(f.impact.x, Math.max(0.8, f.ball.z), f.impact.y, Math.cos(a) * spd, 1.5 + (i % 3), -Math.abs(Math.sin(a)) * spd, 0xffe394, 0.24, 0.34, 7.5);
           } else {
-            const onDirt = Math.hypot(f.impact.x, f.impact.y - 18.4) < 28 && f.impact.y < 43;
-            this.spawnDust(f.impact.x, 0.16, f.impact.y, Math.cos(a) * spd * 0.7, 1.2 + (i % 3) * 0.6, Math.sin(a) * spd * 0.7, onDirt ? 0xd8aa7e : 0x8fc088, 0.36, 0.42);
+            const surface=globalThis.NightGame?.fieldSurface?.(g.park,f.impact.x,f.impact.y),onDirt=surface?surface==='dirt':Math.hypot(f.impact.x,f.impact.y-18.4)<28&&f.impact.y<43;
+            const wet=g.weather==='rain',grain=onDirt?1:surface==='artificial'?.32:.56;this.spawnDust(f.impact.x,.12,f.impact.y,Math.cos(a)*spd*.7*grain,(.85+(i%3)*.45)*grain,Math.sin(a)*spd*.7*grain,onDirt?wet?0x98785c:0xd8aa7e:surface==='artificial'?0x839b84:0x8fc088,(.27+grain*.16)*(wet?.7:1),onDirt?.44:.30);
           }
         }
       }
@@ -1057,13 +1057,14 @@ export class StadiumVFX {
         const elapsed = f.elapsed + (g.phase === 'result' ? g.phaseTime / 1000 : 0);
         for (const r of f.runners) {
           const sAge = elapsed - (r.slide?.time ?? -9);
-          if (sAge >= 0 && sAge < 0.42 && !r.out) {
-            this.spawnDust(r.x + (this.cosmeticRandom() - 0.5) * 0.4, 0.18, r.y + (this.cosmeticRandom() - 0.5) * 0.4, (this.cosmeticRandom() - 0.5) * 1.1, 0.7 + this.cosmeticRandom() * 0.6, (this.cosmeticRandom() - 0.5) * 1.1, 0xe2ba91, 0.62, 0.52);
+          const turnAge=elapsed-(r.runTurn?.time??-9),turn=turnAge>=0&&turnAge<.18;
+          if ((sAge>=0&&sAge<.42||turn) && (!r.out||sAge<.22)) {
+            this.spawnDust(r.x + (this.cosmeticRandom() - 0.5) * 0.4, 0.18, r.y + (this.cosmeticRandom() - 0.5) * 0.4, (this.cosmeticRandom() - 0.5) * 1.1, 0.7 + this.cosmeticRandom() * 0.6, (this.cosmeticRandom() - 0.5) * 1.1, globalThis.NightGame?.fieldSurface?.(g.park,r.x,r.y)==='dirt'?0xe2ba91:0x8ab882,turn?.40:.68,g.weather==='rain'?.30:.52);
           }
         }
         for (const fd of f.fielders) {
           const aAge = elapsed - (fd.action?.time ?? -9);
-          if (fd.action?.type === 'dive' && aAge >= 0 && aAge < 0.32) {
+          if (['dive','stop'].includes(fd.action?.type) && aAge >= 0 && aAge < 0.32) {
             this.spawnDust(fd.x, 0.20, fd.y, (this.cosmeticRandom() - 0.5) * 1.3, 0.8, (this.cosmeticRandom() - 0.5) * 1.3, fd.y < 42 ? 0xd9ad82 : 0x8ab882, 0.55, 0.46);
           }
         }

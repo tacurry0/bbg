@@ -120,7 +120,7 @@
       if (!from || !target || !url.searchParams.has('nb-update-reload')) return;
       for (const key of ['nb-update-from','nb-update-target','nb-update-reload']) url.searchParams.delete(key);
       try {history.replaceState(history.state, '', url.href);} catch (_) {}
-      result = current > from
+      result = current >= target && current > from
         ? tr('v{0} → v{1} に更新しました', from, current)
         : current ? tr('更新できませんでした。現在は v{0} です。再度お試しください。', current)
         : tr('更新後のバージョンを確認できませんでした。再度お試しください。');
@@ -245,8 +245,8 @@
     banner.innerHTML = '<div class="nightball-update-copy"><strong>新しいNIGHTBALLが利用できます</strong><span>セーブデータはそのまま。試合中は更新を保留します。</span></div><div class="nightball-update-actions"><button type="button" data-pwa-apply>更新する</button><button type="button" data-pwa-later aria-label="更新をあとで行う">あとで</button></div>';
     banner.querySelector('[data-pwa-apply]').addEventListener('click', () => {
       if (inGame() || busy()) return;
-      if (published > current && !registration?.waiting) manualCheck();
-      else {prepared = true;applyPrepared();}
+      if(published>current&&!registration?.waiting)manualCheck();
+      else{if(published>current)manualTarget=published;prepared=true;applyPrepared();}
     });
     banner.querySelector('[data-pwa-later]').addEventListener('click', () => {dismissed = true;showNotice();});
     document.body.appendChild(banner);

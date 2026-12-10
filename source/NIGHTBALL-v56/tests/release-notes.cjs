@@ -5,4 +5,12 @@ const rows=ctx.NightballReleases;assert(Array.isArray(rows)&&rows.length,'Releas
 assert.equal(rows[0].version,version,'Add newest release note matching VERSION before deployment');
 for(let i=0;i<rows.length;i++){const r=rows[i];assert(r.title&&r.detail&&Array.isArray(r.items));if(i)assert(rows[i-1].version>r.version);for(const s of ['v'+r.version+' '+r.title,r.detail,...r.items])assert(ctx.NightballMessages[s]?.every(Boolean),'Missing translations: '+s);}
 for(const file of ['index.html','sw.js'])assert(fs.readFileSync(path.join(root,'dist',file),'utf8').includes('release-notes.js?v='+version),'Bump release notes URL in '+file);
-console.log('Release notes v'+version+' verified');
+// Do not publish a release whose actual initialized app identifies itself as stale.
+const app=fs.readFileSync(path.join(root,'dist/app.js'),'utf8');
+assert.equal(Number(app.match(/\bAPP_BUILD_VERSION\s*=\s*(\d+)/)?.[1]),version,'Actual initialized app version must equal VERSION');
+assert(app.includes('globalThis.NightballAppVersion=APP_BUILD_VERSION;'),'Report the initialized app build, not protocol or notes');
+for(const file of ['index.html','sw.js']){
+ const html=fs.readFileSync(path.join(root,'dist',file),'utf8');
+ for(const asset of ['app.js','game.js','pwa-update.js','pwa-update.css','release-notes.js'])assert(html.includes(asset+'?v='+version),'Update pin for '+asset+' in '+file);
+}
+console.log('Release notes and actual app build v'+version+' verified');
