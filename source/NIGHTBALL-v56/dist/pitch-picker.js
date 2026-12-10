@@ -36,7 +36,7 @@ function defenseDeckLayout(w,h,zone,blocks,preferred,pad=8,subjects=[]){
  const overlap=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
  let best=null;
  const portrait=w<h,maxWidth=portrait?Math.min(218,Math.max(144,w*.53)):276;
- for(const row of [44,40,36])for(const width of [276,250,226,218,204,184,166,152,144,136].filter(v=>v<=w-2*pad&&v<=maxWidth)){
+ for(const row of (h<480?[44,40,36,32,28]:[44,40,36]))for(const width of (h<480?[276,250,226,218,204,184,166,152,144,136,124,112]:[276,250,226,218,204,184,166,152,144,136]).filter(v=>v<=w-2*pad&&v<=maxWidth)){
   const height=4*row+9,topLimit=Math.max(pad,h-height-pad);
   const centerLeft=(w-width)/2;
   const xs=[centerLeft,preferred.left,pad,w-pad-width,zone.left-width-10,zone.right+10];
@@ -46,7 +46,8 @@ function defenseDeckLayout(w,h,zone,blocks,preferred,pad=8,subjects=[]){
    const left=Math.round(Math.max(pad,Math.min(x,w-pad-width))),top=Math.round(Math.max(pad,Math.min(y,topLimit)));
    const a={left,top,right:left+width,bottom:top+height};
    const z=overlap(a,zone),hit=blocks.reduce((n,b)=>n+overlap(a,b),0),actors=subjects.reduce((n,b)=>n+overlap(a,b),0);
-   const score=z*1000000+hit*120+actors*30+Math.max(0,a.bottom-h+pad)*1000000+(maxWidth-width)*2+(44-row)*22+Math.abs(left-centerLeft)*12+Math.abs(top-preferred.top)*1.2;
+   const mound=subjects.length?overlap(a,subjects[0]):0;
+   const score=z*1e9+mound*1e6+hit*1e5+actors*50+Math.max(0,a.bottom-h+pad)*1e9+(maxWidth-width)*4+(44-row)*42+Math.abs(left-centerLeft)*12+Math.abs(top-preferred.top)*1.2;
    if(!best||score<best.score)best={left,top,width,row,score,clear:z===0};
   }
  }

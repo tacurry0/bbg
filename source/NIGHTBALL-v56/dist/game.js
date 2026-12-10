@@ -1537,6 +1537,8 @@ window.NightGame=class NightGame{
   else if(this.phase==='windup'&&this.phaseTime>(this.pitch?.windupMs??(derby?380:700))){if(!this.pitch.delivered){this.pitch.delivered=true;const record=this.pitcherRecord();record.workload=(record.workload??record.pitches*1.65)+(this.pitch.cost??1.65);record.pitches++;if(this.defending)this.session.thrown++;}this.setPhase('pitch');this.emit('sound','pitch');this.notify();}
   else if(this.phase==='pitch'){
    this.pitch.progress=this.phaseTime/this.pitch.duration;
+   this.pitchBounceSound(this.pitch.progress);
+   if(this.pitch.progress>=1&&!this.pitch.swung&&this.rollHbp())return;
    if((this.defending||this.autoBatting||this.umpireMode)&&!this.pitch.cpuActed&&this.pitch.progress>=this.pitch.cpuTime){this.pitch.cpuActed=true;this.cpuBat();}
    // v160: the mitt sound belongs to the ball's arrival (progress 1.0),
    // not to the call resolution in take()/commitCalledPitch()/strike(),
@@ -1551,7 +1553,7 @@ window.NightGame=class NightGame{
    // swing missed, and the renderers extend it by phaseTime/duration
    // (capped at 1.24). The mitt sound fires when that extended travel
    // reaches the catcher (u>=1), not when strike() resolves 330 ms later.
-   if(this.pitch&&this.pitch.progress+this.phaseTime/(this.pitch.duration||1)>=1)this.catchPitchSound();
+   if(this.pitch){const u=this.pitch.progress+this.phaseTime/(this.pitch.duration||1);this.pitchBounceSound(u);if(u>=1)this.catchPitchSound();}
    if(this.phaseTime>330)this.strike(true);
   }
   else if(this.phase==='field'){let remaining=dt/1000;while(remaining>1e-6&&this.phase==='field'){const untilCatch=this.field?.throw?Math.max(.000001,this.field.throw.duration-this.field.throw.t):Infinity;const step=Math.min(remaining,1/120,untilCatch);this.updateField(step);remaining-=step;}}
@@ -2013,6 +2015,11 @@ window.NightGame=class NightGame{
    const from=this.bases[1]&&!this.bases[2]?2:this.bases[0]&&!this.bases[1]?1:0;
    if(from){const runner=this.lineups[this.side].find(p=>p.id===this.baseIds[from-1]);if(runner){const tactics=NightGame.managerTactics(this.managerForSide(this.side),{...this.managerContext(),run:runner.run});if(Math.random()<clamp(tactics.steal*(1+this.customAdj('run')*.035+(this.cpuSkill('run')??0)*.38),0,.28)){this.steal=true;this.stealTiming=0;}}}
   }
+  if(!this.realBoard&&!this.derby&&!this.variety&&this.inMatch){
+   this.pitch.bounceAt=NightGame.pitchBounceAt(this.pitch);
+   // CPU batters react to genuinely dangerous inside pitches instead of chasing them.
+   if(this.pitchBodyRisk()>.08){this.pitch.cpuSwing=false;this.pitch.cpuBunt=false;}
+  }
   this.setPhase('windup');this.emit('clear');this.notify();
  }
  cpuWantsIBB(){
@@ -2070,22 +2077,67 @@ window.NightGame=class NightGame{
   this.message('INTENTIONAL WALK','申告敬遠','勝負を避けて一塁を埋めた');this.checkEnd();this.setPhase('result');this.notify();
   return true;
  }
+ // Position-dependent HBP. Coordinates are catcher-facing, positive X for a left-handed batter.
+ static hbpRisk(x,y,hand,control=70,fatigue=0){
+  if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(y)>1.24)return 0;
+  const inside=x*(hand==='L'?1:-1);
+  if(inside<1.27)return 0;
+  const depth=clamp((inside-1.27)/.53,0,1),height=clamp(1-Math.max(0,Math.abs(y)-.72)*1.15,.25,1);
+  return clamp((.045+.43*depth*depth)*height*(1+(70-control)*.004+clamp(fatigue,0,1)*.24),0,.52);
+ }
+ pitchBodyRisk(){
+  const p=this.pitch;if(!p||p.isStrike||p.bounceAt||!this.inMatch||this.realBoard||this.derby||this.umpireMode||this.variety||!Number.isFinite(p.targetX)||!Number.isFinite(p.targetY))return 0;
+  const end=this.pitchAt(1);
+  return NightGame.hbpRisk(end.x,end.y,this.battingHand,this.pitcher.control??70,this.pitchFatigue());
+ }
  rollHbp(){
-  if(this.realBoard)return false;
-  if(!this.inMatch||this.batFinished||!this.pitch)return false;
-  const chance=clamp((74-(this.pitcher.control||70))*.00045,0,.008);
+  const p=this.pitch;
+  if(!p||this.mirror||this.batFinished||p.swung||p.hbpChecked)return false;
+  p.hbpChecked=true;
+  const chance=this.pitchBodyRisk();if(chance<=0)return false;
+  p.avoidBatter=true;
   if(Math.random()>=chance)return false;
+  p.hitBatter=true;p.loosePitch=null;
   this.completePitch('hbp');
-  this.characterVoice('gue');
+  this.emit('sound','hbp');this.characterVoice('gue');
   const before=this.battingScore;
   this.walk();this.endAtBat('hbp',this.battingScore-before);this.resetCount();
-  this.message('HIT BY PITCH','死球','打者は一塁へ');this.checkEnd();this.emit('sound','ball');this.setPhase('result');this.notify();
+  this.message('HIT BY PITCH','死球','打者は一塁へ');this.checkEnd();this.setPhase('result');this.notify();
   return true;
+ }
+ // Dirt contact occurs before the plate only for exceptionally low pitches.
+ static pitchBounceAt(p){
+  if(!p||p.isStrike||!Number.isFinite(p.targetY)||p.targetY<(p.by>.45?1.43:1.65))return null;
+  return clamp(.94-Math.max(0,p.targetY-1.43)*.10,.82,.94);
+ }
+ pitchVisualHeight(u){
+  const p=this.pitch,q=this.pitchAt(u),raw=2.10-.85*u-q.y*.62,b=p?.bounceAt;
+  if(!b)return raw;
+  if(u<=b){const t=clamp((u-b+.20)/.20,0,1);return Math.max(.037,raw*(1-t*t)+.037*t*t);}
+  const t=clamp((u-b)/Math.max(.06,1-b),0,1),end=Math.max(.13,1.25-p.targetY*.62);
+  return Math.max(.037,.037+(end-.037)*t+Math.sin(Math.PI*t)*.11-(u>1?(u-1)*.18:0));
+ }
+ pitchBounceSound(u){
+  const p=this.pitch;if(!p?.bounceAt||p.bounceSound||u<p.bounceAt)return false;
+  p.bounceSound=true;this.emit('sound','pitch-bounce');return true;
+ }
+ pitchReaction(){
+  const p=this.pitch;if(!p||this.realBoard||this.derby||this.variety||this.replayView||p.swung&&this.phase!=='result')return null;
+  const inside=this.battingHand==='L'?1:-1;
+  if(this.phase==='pitch'&&!p.swung&&this.pitchBodyRisk()>0){
+   const t=clamp((p.progress-.77)/.23,0,1);return {kind:'avoid',weight:t*t*(3-2*t),inside};
+  }
+  if(this.phase!=='result')return null;
+  const kind=p.hitBatter?'hbp':p.avoidBatter?'avoid':p.resultKind==='miss'?(p.swung?'miss':'called'):p.resultKind==='ball'&&Math.max(Math.abs(p.targetX||0),Math.abs(p.targetY||0))<=1.22?'close':null;
+  if(!kind)return null;
+  const t=clamp(this.phaseTime/(kind==='hbp'?1050:680),0,1),weight=kind==='hbp'||kind==='avoid'?Math.max(0,1-t*t):Math.sin(Math.PI*t);
+  return {kind,weight,inside};
  }
  loosePitchRoll(){
   if(this.realBoard||!this.inMatch||this.challenge||this.variety?.effects.solo||this.batFinished||this.outs>=this.outsNeeded||this.next==='half'||!this.bases.some(Boolean))return null;
   const catcher=this.fielder('C'),rainMul=this.weather==='rain'?1.6:1;
-  const wp=clamp((70-(this.pitcher.control||70))*.002*rainMul,0,.05),pb=clamp((70-(catcher.field||70))*.0020*rainMul,0,.045);
+  const bounced=!!this.pitch?.bounceAt;
+  const wp=clamp((70-(this.pitcher.control||70))*.002*rainMul,0,.05)+(bounced?clamp((.065+(85-(catcher.field||70))*.0015+(80-(this.pitcher.control||70))*.0009)*rainMul,.035,.18):0),pb=clamp((70-(catcher.field||70))*.0020*rainMul,0,.045);
   if(wp+pb<=0)return null;
   const roll=Math.random();return roll<wp+pb?(roll<wp?'wild-pitch':'passed-ball'):null;
  }
@@ -3769,6 +3821,7 @@ window.NightGame=class NightGame{
   if(!catchPresented){this.emit('cue',hit||reachedOnError?'hit':'out');this.emit('sound',hit||reachedOnError?'safe':'out');}this.setPhase('result');this.emit('hit',this.hit);this.notify();
  }
  completePitch(kind){
+  if(this.pitch)this.pitch.resultKind=kind;
   if(this.pitch)this.lastPitch={name:this.pitch.name,speed:this.pitch.speed,id:this.pitch.id,breakCm:Math.round(Math.hypot(this.pitch.bx||0,this.pitch.by||0)*20.4),spinRpm:this.pitch.spinRpm??null};
   if(this.inMatch&&this.pitch){const book=this.pitchMemory||(this.pitchMemory={});const mem=book[this.batter.id]||(book[this.batter.id]={recent:[]});mem.recent.push(this.pitch.id);if(mem.recent.length>6)mem.recent.shift();}
   if(this.pitch&&!this.pitch.logged){
@@ -4065,12 +4118,14 @@ window.NightGame=class NightGame{
  // below call it as a fallback so direct take()/strike()/
  // commitCalledPitch() calls (tests, restores) still sound exactly once.
  catchPitchSound(force=false){
-  const p=this.pitch;if(!p||p.catchSound)return false;
+  const p=this.pitch;if(!p||p.catchSound||p.hitBatter)return false;
+  this.pitchBounceSound(1);
   if(!Object.hasOwn(p,'loosePitch'))p.loosePitch=this.balls>=3&&this.strikes>=2||p.swung&&this.strikes>=2?null:this.loosePitchRoll();
   if(p.loosePitch&&!force)return false;
   p.catchSound=true;this.emit('sound','catch');return true;
  }
  take(){
+  if(this.rollHbp())return;
   if(!this.inMatch)this.catchPitchSound();
   if(this.derby){this.completePitch('take');this.setPhase('result');this.notify();return;}
   if(!this.inMatch){this.completePitch('take');this.message('TAKE','見送り','カーソルをコースへ動かそう');this.setPhase('result');this.notify();return;}

@@ -37,7 +37,7 @@ for(const roll of [.49,.5])for(const bat of ['home','away']){
  const out=make({defense:false,bat,roll});out.g.startField(26,6,0,false);out.g.finishBall('groundout');assert.deepEqual(out.clips(),['out']);
 }
 for(const bat of ['home','away']){
- const {g,clips}=make({defense:false,bat,roll:.95});g.pitch={id:'test',name:'test'};g.pitcher.control=30;g.bases=[true,true,true];g.baseIds=g.lineups[bat].slice(1,4).map(p=>p.id);
+ const {g,clips}=make({defense:false,bat,roll:.95});g.pitch={id:'test',name:'test',targetX:g.battingHand==='L'?1.7:-1.7,targetY:0,bx:0,by:0,isStrike:false};g.pitcher.control=30;g.bases=[true,true,true];g.baseIds=g.lineups[bat].slice(1,4).map(p=>p.id);
  const old=Math.random;try{Math.random=()=>0;assert.equal(g.rollHbp(),true);}finally{Math.random=old;}
  assert.deepEqual(clips(),['gue','score']);
 }

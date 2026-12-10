@@ -149,6 +149,6 @@ export function buildMomonga(r,p,m){
 export function momongaExpression(r,p,expression){
  const a=momongaAssets(r),parts=p.mochiParts.momonga;
  parts.face.material=a.face[expression]||a.face.neutral;
- for(let i=0;i<2;i++){parts.peace[i].visible=expression==='peace';parts.paws[i].visible=expression!=='peace';p.hands[i].visible=expression!=='peace';}
+ for(let i=0;i<2;i++){parts.peace[i].visible=expression==='peace';parts.paws[i].visible=expression!=='peace'&&p.role!=='batter';p.hands[i].visible=expression!=='peace';}
  for(const ear of parts.earRoots){ear.root.rotation.z=expression==='cry'?ear.sign*-.36:0;ear.root.position.y=ear.ey-(expression==='cry'?.065:0);}
 }

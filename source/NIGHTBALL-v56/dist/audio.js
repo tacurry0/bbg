@@ -146,8 +146,8 @@
     }
     case'flight':this.cheer(detail.deepFlight?.75:.30,detail.deepFlight?3.4:1.8,detail.pan??this.atmosphere.pan,1.04);break;
     case'catch':{
-     const hard=Math.min(1,(detail.catchKmh||95)/155),special=['dive','jump','wall','robbery'].includes(detail.action);
-     this.sample(this.variant('mitt'),{gain:.50+.35*hard,rate:(.90+.16*hard)*jitter(),lowpass:3600+4000*hard,pan:detail.ballPan||0,duration:.12});
+     const edge=Math.min(1,Math.abs(detail.ballPan||0)*1.4),hard=Math.min(1,(detail.catchKmh||95)/155),special=['dive','jump','wall','robbery'].includes(detail.action);
+     this.sample(this.variant('mitt'),{gain:(.50+.35*hard)*(1-.20*edge),rate:(.90+.16*hard-.08*edge)*jitter(),lowpass:3600+4000*hard-950*edge,pan:detail.ballPan||0,duration:.12});
      if(special)this.noise('dirt',.13);break;
     }
     case'pickup':this.sample(this.variant('mitt'),{gain:.31+.16*Math.min(1,(detail.catchKmh||60)/125),rate:.89*jitter(),lowpass:3500,pan:detail.ballPan||0,duration:.10});if(detail.hardGround)this.noise('dirt',.09);break;
@@ -165,6 +165,8 @@
      case'strikeout-music':this.stopStrikeoutMusic();this.kMusic=this.sample('strikeout-music',{gain:.55,rate:1});break;
     case'strikeout-cancel':this.stopStrikeoutMusic();break;
     case'strikeout':if(this.cheerVoice){this.stopVoice(this.cheerVoice);this.lastCheer=-100;}this.cheer(.70,2.1,-this.atmosphere.pan,1.06);break;
+    case'pitch-bounce':this.noise('dirt',.22+.11*Math.min(1,(detail.pitchKmh||100)/150),detail.ballPan||0);break;
+    case'hbp':this.noise('wall',.28,detail.ballPan||0);this.cheer(.18,1.1,detail.ballPan||0);break;
     case'ball':break;
     case'homer':this.cheer(1.15,6.5,this.atmosphere.pan,.98);break;
     case'win':this.cheer(1.15,8);break;

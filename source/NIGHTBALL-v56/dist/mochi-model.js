@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {buildYosi,yosiAssets,yosiExpression,yosiRig,syncYosiPose} from './yosi-model.js?v=303';
-import {buildMomonga,momongaAssets,momongaExpression} from './momonga-model.js?v=308';
+import {buildMomonga,momongaAssets,momongaExpression} from './momonga-model.js?v=346';
 
 // A single closed, convex-in-depth sculpt from the ear tips to the rounded
 // belly. There is no separate neck, flat facial plate or black side band.
@@ -153,12 +153,12 @@ export function styleMochi(r,p,model){
    p.arms[i].visible=true;p.feet[i].visible=true;
    p.arms[i].geometry=(mie||momo||yosi)?r.geometries.sphere:m.armGeometries[i];
    p.arms[i].material=momo||yosi?fur:p.jerseyMat||p.arms[i].material;
-   p.hands[i].material=on?fur:m.handMats[i];p.hands[i].scale.set(...(on?(yosi?rig.hand:momo?[.089,.096,.086]:mie?[.143,.113,.135]:[.115,.13,.12]):[.095,.105,.102]));
+   p.hands[i].material=on?fur:m.handMats[i];p.hands[i].scale.set(...(on?(yosi?rig.hand:momo?[.105,.107,.100]:mie?[.143,.113,.135]:[.115,.13,.12]):[.095,.105,.102]));
    p.forearms[i].material=on?fur:m.forearmMats[i];p.forearms[i].visible=!on;p.cuffs[i].visible=!on;
    p.feet[i].scale.set(...(on?(yosi?[rig.foot[2],rig.foot[3],rig.foot[4]]:momo?[.09,.084,.093]:mie?[.15,.115,.14]:[.112,.096,.125]):[.125,.086,.227]));
    p.legs[i].visible=p.socks[i].visible=p.shins[i].visible=!on;
    if(yosi){const side=i?1:-1;p.hands[i].position.set(side*rig.arm[3],rig.arm[4],.04);p.feet[i].position.set(side*rig.foot[0],rig.foot[1],.03);r.moveLimb(p.arms[i],[side*rig.arm[0],rig.arm[1],.025],p.hands[i].position.toArray(),rig.arm[2]);p.arms[i].scale.y*=.60;if(type==='chick')p.arms[i].scale.z*=.55;}
-   else if(on){const side=i?1:-1;p.hands[i].position.set(side*(momo?.54:mie?.44:.54),momo?.48:mie?.61:.58,.07);p.feet[i].position.set(side*(momo?.135:mie?.16:.20),momo?.12:.145,.03);r.moveLimb(p.arms[i],[side*(momo?.45:mie?.30:.42),momo?.59:mie?.61:.66,.04],p.hands[i].position.toArray(),momo?.079:mie?.133:.112);if(mie||momo||yosi)p.arms[i].scale.y*=.65;}
+   else if(on){const side=i?1:-1;p.hands[i].position.set(side*(momo?.54:mie?.44:.54),momo?.48:mie?.61:.58,.07);p.feet[i].position.set(side*(momo?.135:mie?.16:.20),momo?.12:.145,.03);r.moveLimb(p.arms[i],[side*(momo?.45:mie?.30:.42),momo?.59:mie?.61:.66,.04],p.hands[i].position.toArray(),momo?.105:mie?.133:.112);if(mie||momo||yosi)p.arms[i].scale.y*=.65;}
    else {const side=i?1:-1;p.hands[i].position.set(side*.40,.68,.08);p.feet[i].position.set(side*.17,.12,.10);r.moveLimb(p.arms[i],[side*.23,.88,0],[side*.40,.68,.08],.08);}
   }
  }
