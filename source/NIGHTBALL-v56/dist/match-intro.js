@@ -1,21 +1,21 @@
 /* v350: Opening direction is deterministic and independent of match RNG. */
 (()=>{
 'use strict';
-const DURATION=10500,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+const LINEUP_DURATION=8000,DURATION=16400,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
 const programs=[
  ['broadcast',['venue','versus','away-pitcher','home-pitcher','lineup','playball']],
  ['entrance',['venue','entrance','versus','home-pitcher','lineup','playball']],
  ['pitchers',['away-pitcher','home-pitcher','versus','battery','lineup','playball']],
- ['slugger',['batter','versus','away-pitcher','home-pitcher','practice','playball']],
+ ['slugger',['batter','versus','away-pitcher','practice','lineup','playball']],
  ['field',['field','entrance','versus','battery','lineup','playball']],
- ['crowd',['crowd','versus','away-pitcher','home-pitcher','huddle','playball']],
+ ['crowd',['crowd','versus','away-pitcher','huddle','lineup','playball']],
  ['cinema',['detail','batter','versus','battery','lineup','playball']],
- ['faceoff',['versus','faceoff','away-pitcher','home-pitcher','huddle','playball']],
+ ['faceoff',['versus','faceoff','away-pitcher','home-pitcher','lineup','playball']],
  ['night',['venue','crowd','versus','battery','lineup','playball']],
  ['final',['venue','faceoff','versus','huddle','lineup','playball']]
 ];
-const lengths=[1800,1800,1650,1650,2100,1500];
+const lengths=[1800,1800,1650,1650,LINEUP_DURATION,1500];
 const shotGroups={
  venue:[['aerial',0,32,40,55,8],['stadium-sweep',22,20,32,51,-10]],
  versus:[['first-base-wide',19,9,23,51,-4],['third-base-wide',-19,9,23,51,4]],
@@ -59,11 +59,11 @@ function plan(g,index=programIndex(g)){
  index=((Number(index)||0)%programs.length+programs.length)%programs.length;
  const [id,kinds]=programs[index],seed=hash([g?.conditionSeed,g?.park?.id,g?.teams?.away?.id,g?.teams?.home?.id,id].join('/'));
  let at=0;const scenes=kinds.map((kind,i)=>{const start=at,end=at+=lengths[i],h=hash(seed+'/'+i),side=kind==='away-pitcher'||kind==='batter'?'away':'home';return {kind,index:i,start,end,side,shot:shotGroups[kind][h%2],wipe:(h>>>5)%6};});
- return {id,index,seed,duration:DURATION,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes};
+ return {id,index,seed,duration:DURATION,lineupStyle:hash(seed+'/starting-lineup')%3,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes};
 }
 function frame(g,index){
  const p=plan(g,index),t=clamp(Number(g?.phaseTime)||0,0,DURATION),scene=p.scenes.find(s=>t<s.end)||p.scenes.at(-1);
- return {...scene,program:p.id,programIndex:p.index,seed:p.seed,card:p.card,playball:p.playball,progress:clamp((t-scene.start)/(scene.end-scene.start)),elapsed:t-scene.start,duration:scene.end-scene.start};
+ return {...scene,program:p.id,programIndex:p.index,seed:p.seed,lineupStyle:p.lineupStyle,card:p.card,playball:p.playball,progress:clamp((t-scene.start)/(scene.end-scene.start)),elapsed:t-scene.start,duration:scene.end-scene.start};
 }
 function motion(frame,identity,index=0){
  const pool=motionGroups[frame.kind],h=hash(frame.seed+'/'+frame.index+'/'+identity+'/'+index);
@@ -96,5 +96,5 @@ function camera(frame,aspect=1,progress=frame.progress,still=false){
  const depth=portrait?(group?Math.max(1.22,.85/aspect):1.22):1;
  return {name,position:[target[0]+(x+(u-.5)*drift)*depth,y+(portrait?.18:0),-target[2]+z*depth],target:[target[0],target[1],-target[2]],fov:clamp(fov+(portrait?8:0),38,67)};
 }
-globalThis.NightIntro=Object.freeze({DURATION,programs,shotGroups,motions,enabled,plan,frame,motion,camera,focus,smooth});
+globalThis.NightIntro=Object.freeze({DURATION,LINEUP_DURATION,programs,shotGroups,motions,enabled,plan,frame,motion,camera,focus,smooth});
 })();
