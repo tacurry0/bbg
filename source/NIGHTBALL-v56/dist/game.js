@@ -1367,6 +1367,8 @@ window.NightGame=class NightGame{
  }
 
  get defending(){return (this.half==='top')===this.userHome;}
+ // Presentation only: each guest derives the view from its own local side.
+ get centerFieldView(){return this.defending&&!this.replayView&&!this.spectate&&!this.broadcastIntro&&!this.umpireMode&&!this.realBoard&&!this.variety&&!this.derby&&(this.regularPlay||this.mode==='pennant'||this.mode==='pitching');}
  get inMatch(){return this.isFixture||this.mode==='pitching'||!!this.career||!!this.challenge;}
  message(en,ja,sub='',kind='',speech='',homeRunRuns=0,celebration=null,presentation=null){const data={en,ja,sub,kind,speech,...(presentation||{})};if(this.outs>0&&(kind==='out'&&/^(STRIKEOUT|OUT|FLY OUT|LINE OUT|OUT AT FIRST|DOUBLE PLAY|FORCE OUT|BUNT OUT|SACRIFICE FLY|SACRIFICE BUNT|STEAL OUT)$/.test(en)||this.field?.resolved&&this.outs>this.field.outsAtContact&&/^(SINGLE|DOUBLE|TRIPLE|ERROR|BUNT HIT)$/.test(en))){const last=this.lastOutState();if(last)data.lastCount=last;}if(celebration)data.celebration={...celebration};if(en==='HOME RUN'&&homeRunRuns>=1&&homeRunRuns<=4)data.homeRunRuns=homeRunRuns;if(this.log){this.log.push({inning:this.inning,half:this.half,...data,batter:this.batter?.name||''});if(this.log.length>80)this.log.shift();}this.emit('message',data);}
  notify(){this.emit('update',this);}

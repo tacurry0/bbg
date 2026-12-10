@@ -15,11 +15,11 @@ function direction(id,dx,dy){
  const a=Math.atan2(dy,dx)*180/Math.PI;
  return directions.reduce((best,d)=>angleDistance(a,d[1])<angleDistance(a,best[1])?d:best)[0];
 }
-function groups(pitcher,spec,straight=false){
+function groups(pitcher,spec,straight=false,viewSign=1){
  const map=new Map(slots.map(k=>[k,[]]));
  const ids=straight?['fast']:[...new Set(pitcher.pitches||[])];
  for(const id of ids){
-  const p=spec(pitcher,id),dx=(Number(p.bx)||0)*(pitcher.hand==='L'?-1:1),dy=Number(p.by)||0;
+  const p=spec(pitcher,id),dx=(Number(p.bx)||0)*(pitcher.hand==='L'?-1:1)*(viewSign===-1?-1:1),dy=Number(p.by)||0;
   const slot=direction(id,dx,dy),angle=id==='fast'||Math.hypot(dx,dy)<.00001?-90:Math.atan2(dy,dx)*180/Math.PI;
   map.get(slot).push({id,name:p.name,short:p.short||p.name,speed:Math.round(p.speed),angle,level:id==='fast'?0:Math.max(1,Math.min(7,Math.round(Math.hypot(dx,dy)*82/23.4))),slot});
  }
@@ -83,9 +83,10 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,tra
   visible=!!show;readOnly=!!ro;enabled=!!can;
   if(!visible){close();clearPress();return;}
   const p=g.pitcher,straight=!!(g.variety?.effects.straight||g.variantRules?.noBreaking);
-  const next=JSON.stringify([readOnly,p.id,p.hand,p.pitches,p.velocity,p.movement,p.pitchDetails,straight]);
+  const viewSign=!readOnly&&g.centerFieldView?-1:1;
+  const next=JSON.stringify([readOnly,p.id,p.hand,p.pitches,p.velocity,p.movement,p.pitchDetails,straight,viewSign]);
   if(context!==next||phase!==g.phase||!live()){close();clearPress();}
-  if(context!==next){context=next;model=groups(p,spec,straight);}
+  if(context!==next){context=next;model=groups(p,spec,straight,viewSign);}
   phase=g.phase;selected=readOnly?'':g.pitchType;
   // A selected pitch from a saved game / external legal action is also the
   // remembered representative, but never consult the CPU's hidden choice.
