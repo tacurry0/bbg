@@ -141,6 +141,14 @@ async function scenario({controlled = true, playing = false, hasWorker = true,
   assert.match(notUpdated.result.querySelector('[data-pwa-result-text]').textContent,/更新できませんでした/);
   assert(!notUpdated.result.hidden);
 
+  // v336-v339 shipped release notes newer than the initialized app.
+  // A reload only counts as success when the intended build really boots.
+  const obsolete = await scenario({loaded:version-1,actual:336,remote:version});
+  await obsolete.check();assert.equal(new URL(obsolete.replacement).searchParams.get('nb-update-target'),String(version));
+  const repaired = await scenario({loaded:version,actual:version,href:obsolete.replacement});
+  assert.match(repaired.result.querySelector('[data-pwa-result-text]').textContent,/更新しました/);
+  const partial = await scenario({loaded:version,actual:version-1,href:obsolete.replacement});
+  assert.match(partial.result.querySelector('[data-pwa-result-text]').textContent,/更新できませんでした/);
   const uninitialized = await scenario({loaded:version+1,actual:0,href:manual.replacement});
   assert.match(uninitialized.result.querySelector('[data-pwa-result-text]').textContent,/確認できませんでした/);
   const fallback = await scenario({hasWorker:false});
@@ -174,6 +182,8 @@ async function scenario({controlled = true, playing = false, hasWorker = true,
   const match = await scenario({playing:true,remote:version+1});
   await match.check();assert.equal(match.reloads,0);assert(match.manual.disabled);
 
+  assert.equal(Number(app.match(/\bAPP_BUILD_VERSION\s*=\s*(\d+)/)?.[1]),version,'executed build matches deployed version');
+  assert(app.includes('globalThis.NightballAppVersion=APP_BUILD_VERSION;'));
   for (const file of ['pwa-update.js','pwa-update.css','app.js','release-notes.js']) {
     assert(index.includes('./'+file+'?v='+version));assert(swSource.includes('./'+file+'?v='+version));
   }

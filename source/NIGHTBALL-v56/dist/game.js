@@ -1926,7 +1926,7 @@ window.NightGame=class NightGame{
   if(two&&['fork','split','change','vslider','curve'].includes(type.id))y=rnd(.5,.93);
   // Reuse previous difficult courses probabilistically, while retaining a
   // pitcher's repertoire, count tactics, and fatigue-dependent scatter.
-  if((advanced||this.regularPlay&&scout.length>=4)&&strike&&Math.random()<(advanced?.54:.32)){
+  if((advanced||this.regularPlay&&scout.length>=4)&&strike&&Math.random()<(this.regularPlay?(advanced?.54:.32):.42)){
    const weak=scout.filter(r=>r.id===type.id&&['miss','foul','strike'].includes(r.result)&&Math.max(Math.abs(r.x),Math.abs(r.y))<=1.06);
    if(weak.length>=2){const candidates=weak.slice(-8).sort((a,b)=>weak.filter(q=>Math.hypot(q.x-b.x,q.y-b.y)<.42).length-weak.filter(q=>Math.hypot(q.x-a.x,q.y-a.y)<.42).length);const r=candidates[Math.floor(Math.random()*Math.min(3,candidates.length))];x=clamp(r.x+rnd(-.16,.16),-.99,.99);y=clamp(r.y+rnd(-.16,.16),-.99,.99);}
   }
@@ -2033,7 +2033,7 @@ window.NightGame=class NightGame{
  }
  get pickoffCount(){return this.pickoffState?.key===this.plateAppearanceKey?this.pickoffState.count:0;}
  get pickoffBase(){return [3,2,1].find(base=>this.bases[base-1]&&this.baseIds[base-1])||0;}
- get canPickoff(){return this.regularPlay&&this.defending&&!this.paused&&!this.startBlocked&&!this.autoDefense&&!this.spectate&&!this.fastForward&&this.phase==='aim'&&this.outs<this.outsNeeded&&!!this.pickoffBase&&this.pickoffCount<2;}
+ get canPickoff(){return this.regularPlay&&this.defending&&!this.batFinished&&!this.paused&&!this.startBlocked&&!this.autoDefense&&!this.spectate&&!this.fastForward&&this.phase==='aim'&&this.outs<this.outsNeeded&&!!this.pickoffBase&&this.pickoffCount<2;}
  runnerLeadMeters(base){
   if(!this.regularPlay||!this.bases[base-1]||!this.baseIds[base-1])return 0;
   const p=this.lineups[this.side].find(p=>p.id===this.baseIds[base-1]);
@@ -2965,7 +2965,7 @@ window.NightGame=class NightGame{
      if(!grounded&&f.elapsed<p.reaction+(p.readWindow??.20)&&p.fieldRating<78){
       const window=p.readWindow??.20,read=(p.readError??clamp((78-p.fieldRating)/75,0,.25))*(1-clamp((f.elapsed-p.reaction)/window,0,1));
       const dx=dest.x-p.startX,dy=dest.y-p.startY,d=Math.hypot(dx,dy)||1,side=f.ball.vx>=0?1:-1;
-      dest={x:dest.x+(f.ball.x-dest.x)*read-dy/d*read*side*5,y:dest.y+(f.ball.y-dest.y)*read+dx/d*read*side*5};
+      dest={x:dest.x+(f.ball.x-dest.x)*read-dy/d*read*side*(this.regularPlay?5:0),y:dest.y+(f.ball.y-dest.y)*read+dx/d*read*side*(this.regularPlay?5:0)};
      }
     }
     else if(i===relay?.receiver)dest=relay.to;
@@ -3510,7 +3510,7 @@ window.NightGame=class NightGame{
    
    const reached=Math.abs(r.progress-target)<.00001&&Math.abs(delta)>.00001;
    if(reached){
-    const touched=target;r.base=touched;r.furthest=Math.max(r.furthest,touched);r.touchedAt ||= {};r.touchedAt[touched]=f.elapsed-dt+runTime(r,touched,previous);clearRunBoost(r);
+    const touched=target;r.base=touched;r.furthest=Math.max(r.furthest,touched);r.touchedAt ||= {};r.touchedAt[touched]=f.elapsed-activeDt+runTime(r,touched,previous);clearRunBoost(r);
     r.command=touched;r.target=touched;r.running=false;r.waiting=true;r.blocked=false;
     this.playEvents.push({type:'base',runnerId:r.id,base:touched,time:r.touchedAt[touched]});
     if(r.needsTag&&touched===r.start){r.needsTag=false;r.furthest=r.start;}
