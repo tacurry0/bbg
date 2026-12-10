@@ -26,24 +26,29 @@ try{
   return {graphics:r.canvas.dataset.graphics,size:[r.width,r.height],dof:r.canvas.dataset.cinematicDof};
  });assert(['webgl-3d','canvas-3d'].includes(setup.graphics),JSON.stringify(setup));assert(setup.size.every(x=>x>0));assert.equal(setup.dof,'off');
  mkdirSync('tests/screenshots',{recursive:true});
- for(const [w,h] of [[412,800],[800,412]]) {
+ for(const [w,h] of [[320,568],[375,667],[412,800],[800,412]]) {
   await page.setViewportSize({width:w,height:h});
   const checks=await page.evaluate(()=>{
    const {renderer:r,game:g}=__v341QA;g.phase='aim';g.broadcastIntro=false;g.field=null;g.pitch=null;g.half='top';g.userHome=true;g.mirror=false;
    r.render(g,1010);const p=r.camera.position.toArray(),view=r.canvas.dataset.cameraView,catcher=r.catcher.root.visible,clear=r.canvas.dataset.cameraClear;
+   const zone=r.pitchLayoutBounds(g),pc=r.project(0,3,18.4),zoneBottom=r.aimPoint(0,1).y;
+   const stage=document.querySelector('#stage'),deck=document.querySelector('#pitch-deck'),types=document.querySelector('#pitch-types');deck.hidden=false;
+   const picker=__v341QA.picker??=NightPitchPicker.create({deck,types,stage,spec:NightGame.pitchSpec,isLive:()=>true,onSelect:()=>{},getAimBounds:g=>r.pitchLayoutBounds(g)});
+   picker.update(g,{show:true,readOnly:false,enabled:true});const d=deck.getBoundingClientRect(),cv=r.canvas.getBoundingClientRect();
+   const overlap=Math.max(0,Math.min(d.right,cv.left+zone.right)-Math.max(d.left,cv.left+zone.left))*Math.max(0,Math.min(d.bottom,cv.top+zone.bottom)-Math.max(d.top,cv.top+zone.top));const deckClear=deck.dataset.zoneClear;picker.update(g,{show:false,readOnly:false,enabled:false});deck.hidden=true;
    const a=r.aimPoint(-.7,.45),b=r.aimPoint(.7,.45),back=r.screenToAim(a.x,a.y,g),back2=r.screenToAim(b.x,b.y,g);
    g.phase='windup';r.render(g,1020);const stable=r.camera.position.toArray();
    g.phase='aim';g.userHome=false;g.mirror=true;r.render(g,1030);const attack={view:r.canvas.dataset.cameraView,p:r.camera.position.toArray(),catcher:r.catcher.root.visible};
    g.half='bottom';r.render(g,1040);const guest={view:r.canvas.dataset.cameraView,p:r.camera.position.toArray(),catcher:r.catcher.root.visible};
    g.mirror=false;g.userHome=true;g.half='bottom';r.render(g,1050);
-   return {p,view,catcher,clear,a,b,back,back2,stable,attack,guest,width:r.width,height:r.height};
+   return {p,view,catcher,clear,a,b,back,back2,stable,attack,guest,width:r.width,height:r.height,overlap,deckClear,zoneBottom,pitcherTop:pc.y};
   });
-  assert.equal(checks.view,'center-field');assert(checks.p[2]<-18.4&&checks.catcher);assert.equal(checks.clear,'true');
+  assert.equal(checks.view,'center-field');assert(checks.p[2]<-18.4&&checks.p[1]>=6.5&&checks.catcher);assert.equal(checks.clear,'true');assert(checks.pitcherTop>checks.zoneBottom,JSON.stringify(checks));assert.equal(checks.overlap,0,JSON.stringify(checks));assert.equal(checks.deckClear,'true');console.log('PASS raised center-field and clear picker',w,h,JSON.stringify({camera:checks.p,overlap:checks.overlap,pitcherTop:checks.pitcherTop,zoneBottom:checks.zoneBottom}));
   assert(checks.a.x>checks.b.x);assert(Math.abs(checks.back.x+.7)<1e-6&&Math.abs(checks.back.y-.45)<1e-6);assert(Math.abs(checks.back2.x-.7)<1e-6);
   assert.deepEqual(checks.p,checks.stable);assert.equal(checks.attack.view,'play');assert(checks.attack.p[2]>0&&!checks.attack.catcher);assert.equal(checks.guest.view,'center-field');assert(checks.guest.p[2]<-18.4&&checks.guest.catcher);
-  await page.evaluate(()=>{const {renderer:r,game:g}=__v341QA;g.half='top';r.render(g,1060);});
+  await page.evaluate(()=>{const {renderer:r,game:g,picker}=__v341QA;g.half='top';r.render(g,1060);document.querySelector('#pitch-deck').hidden=false;picker.update(g,{show:true,readOnly:false,enabled:true});});
   await page.screenshot({path:'tests/screenshots/v341-center-field-'+w+'.png',timeout:45000});
-  await page.evaluate(()=>{const {renderer:r,game:g}=__v341QA;g.half='bottom';r.render(g,1070);});
+  await page.evaluate(()=>{const {renderer:r,game:g,picker}=__v341QA;picker.update(g,{show:false,readOnly:false,enabled:false});document.querySelector('#pitch-deck').hidden=true;g.half='bottom';r.render(g,1070);});
  }
  await page.setViewportSize({width:412,height:800});
  for(const [kind,side,base] of [['batter-intro','home',null],['doubleplay','away',null],['steal','home',2],['steal-out','home',3],['big-hit','home',3],['inning-end','away',null],['walkoff-party','home',null],['homer','home',null]]){

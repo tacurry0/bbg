@@ -494,3 +494,10 @@
 .live-cut[data-kind=walkoff-party],.live-cut[data-kind=big-hit]{--lc-accent:#ffd05c}
 .live-cut[data-kind=doubleplay],.live-cut[data-kind=inning-end],.live-cut[data-kind=steal-out]{--lc-accent:#92d7ff}
 .live-cut[data-kind=batter-intro],.live-cut[data-kind=steal]{--lc-accent:#b5efbb}
+
+/* v343: preserve the directional picker while reserving the projected aim lane. */
+#stage .pitch-deck.center-field-deck .pitch-types{grid-template-rows:repeat(4,var(--pitch-row,44px));gap:3px 0;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr)!important}
+#stage .pitch-deck.center-field-deck .pitch-slot{height:var(--pitch-row,44px);min-height:var(--pitch-row,44px);gap:2px}
+#stage .pitch-deck.center-field-deck .pt-pill{height:calc(var(--pitch-row,44px) - 5px);padding:2px 3px}
+#stage .pitch-deck.center-field-deck .pt-name{font-size:clamp(9px,2.9cqw,12px)}
+#stage .pitch-deck.center-field-deck .pt-arrow-mark{width:18px;height:18px}
