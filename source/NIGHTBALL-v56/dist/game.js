@@ -1119,7 +1119,7 @@ window.NightGame=class NightGame{
  get resultCutsEnabled(){return !this.variety&&!this.realBoard&&(this.isFixture||!!this.career)&&!this.derby&&!this.timeAttack&&!this.challenge&&!this.umpireMode&&!this.spectate&&!this.fastForward&&!this.autoDefense&&!this.autoBatting&&!this.replayView;}
  get liveCutsEnabled(){return !this.variety&&!this.realBoard&&this.isFixture&&!this.career&&!this.derby&&!this.timeAttack&&!this.challenge&&!this.umpireMode&&!this.spectate&&!this.fastForward&&!this.autoDefense&&!this.autoBatting&&!this.replayView;}
  startBroadcastCut(kind,data={},duration=1400){
-  if(!(kind==='last'?this.lastOutState()&&!this.fastForward&&!this.spectate&&!this.replayView:(['homer','strikeout','catch','momonga-conceded'].includes(kind)?this.resultCutsEnabled:this.liveCutsEnabled))||this.mirror||this.phase==='cinematic'||this.phase==='ended')return false;
+  if(!(kind==='last'?this.lastOutState()&&!this.fastForward&&!this.spectate&&!this.replayView:(['homer','strikeout','catch','momonga-conceded','doubleplay','inning-end','big-hit','steal','steal-out'].includes(kind)?this.resultCutsEnabled:this.liveCutsEnabled))||this.mirror||this.phase==='cinematic'||this.phase==='ended')return false;
   this.broadcastCut={...data,kind,duration,resume:this.phase,at:this.phaseTime,id:(this._cutSerial=(this._cutSerial||0)+1)};
   this.phase='cinematic';this.phaseTime=0;this.touch=null;this.notify();return true;
  }
@@ -1147,6 +1147,13 @@ window.NightGame=class NightGame{
    if(play?.confirmed&&this.resultCutsEnabled){const actor=field.fielders[play.fielder];const profile=actor&&this.fielder(actor.name,fieldSide);
     if(profile)return this.startBroadcastCut('catch',{...play,side:fieldSide,playerId:profile.id,name:profile.name,no:profile.no,pos:actor.name,x:actor.x,z:actor.y},play.type==='robbery'?2400:1850);
    }
+   const extra=globalThis.NightBroadcastVisuals?.resultCut(this);
+   if(extra&&this.startBroadcastCut(extra.kind,extra,extra.duration))return true;
+  }
+  // Steals are a pitch-result event, not a second simulated field play.
+  if(this.phase==='result'&&!this.field&&this._visualSteal&&!this._visualSteal.seen){
+   const extra=globalThis.NightBroadcastVisuals?.resultCut(this);this._visualSteal.seen=true;
+   if(extra&&this.startBroadcastCut(extra.kind,extra,extra.duration))return true;
   }
   if(this.phase==='result'&&this._momongaRunCut){
    const reaction=this._momongaRunCut;this._momongaRunCut=null;
@@ -1159,6 +1166,8 @@ window.NightGame=class NightGame{
    const row=subs.slice(seen).reverse().find(s=>s.inning===this.inning&&s.half===this.half&&['pitch','hit'].includes(s.type));
    if(row)return this.startBroadcastCut(row.type==='pitch'?'relief':'pinch-hit',{side:row.side,playerId:row.inId,name:row.inName,previous:row.outName},1600);
   }
+  const intro=globalThis.NightBroadcastVisuals?.batterIntro(this);
+  if(intro){this._visualBatterIntro??={};this._visualBatterIntro[intro.key]=true;if(this.startBroadcastCut(intro.kind,intro,intro.duration))return true;}
   if(this.balls||this.strikes||this._cutPressureHalf===half)return false;
   const close=Math.abs(this.homeScore-this.awayScore)<=2,late=this.inning>=Math.max(2,this.totalInnings-1);
   if(this.inning>=this.totalInnings&&close){this._cutPressureHalf=half;return this.startBroadcastCut('final-inning',{side:fieldSide},1350);}
@@ -1789,7 +1798,7 @@ window.NightGame=class NightGame{
  changeHalf(){
   this.characterHalfEnd();
   if(this.variety){this.settleVarietyBet(true);this.checkEnd();if(this.next==='finish'){this.finish();return;}}
-  this.steal=false;this.stealTiming=0;
+  this.steal=false;this.stealTiming=0;this._visualSteal=null;
   const endedHalf={inning:this.inning,half:this.half};
   if(this.batFinished){this.advanceBattingIndex();this.batFinished=false;this.bunt=false;this.steal=false;}
   if(this.mode==='career-pitch'){
@@ -2163,9 +2172,11 @@ window.NightGame=class NightGame{
   if(Math.random()<chance){
    this.bases[from]=true;this.baseIds[from]=id;this.basePitcherIds[from]=pid;
    if(from===1)this.characterSecondBase(null);
+   if(this.regularPlay)this._visualSteal={safe:true,side:this.side,playerId:id,name:runner.name,base:from+1,inning:this.inning,half:this.half,seen:false};
    this.message('STEAL','盗塁成功',`${runner?.name||'走者'}が${from+1}塁へ`);
   }else{
    this.addOut('caughtstealing',catcher?.id);
+   if(this.regularPlay)this._visualSteal={safe:false,side:this.side,playerId:id,name:runner.name,base:from+1,inning:this.inning,half:this.half,seen:false};
    this.message('STEAL OUT','盗塁失敗',`${runner?.name||'走者'}はタッチアウト · ${this.outs}アウト`,'out');
   }
   if(notify)this.notify();
@@ -2528,7 +2539,7 @@ window.NightGame=class NightGame{
   // A margin above the fence and away from the pole excludes marginal shots.
   if(this.resultCutsEnabled&&!foul&&launch>12&&!this.replayView){
    const prediction=this.predictNoDoubt(ball);
-   if(prediction)this.field.noDoubt={...prediction,variant:((this.batter.no||0)+this.inning+this.outs+Math.round(speed))%3};
+   if(prediction)this.field.noDoubt={...prediction,variant:((this.batter.no||0)+this.inning+this.outs+Math.round(speed))%3,style:globalThis.NightBroadcastVisuals?.celebration(this.batter,this)||null};
   }
   this.field.trajectory=launch<8?'ground':launch<=22?'liner':launch>=36&&Math.hypot(landing.x,landing.y)<75?'blooper':'fly';this.field.wallHit=false;if(!this.realBoard)this.planIntercepts();
   if(this.field.manual){this.startForcedRunners();if(this.regularPlay&&!presentation?.bunt&&!foul)this.initializeRunnerReads();this.field.manual.selection=this.initialBatterSelection(this.field);}

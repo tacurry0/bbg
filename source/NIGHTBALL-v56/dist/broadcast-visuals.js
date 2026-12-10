@@ -1,0 +1,58 @@
+// v341: deterministic cosmetic directing. No simulation RNG, no physics,
+// no new input or control path. The host owns actual broadcast-cut timing.
+(function(root){
+ 'use strict';
+ const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
+ const hash=value=>{let h=2166136261;for(const c of String(value??''))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
+ const beat=(u,a=0,b=1)=>Math.sin(Math.PI*smooth((u-a)/Math.max(.001,b-a)));
+ const regular=g=>!!g?.regularPlay&&!g.replayView&&!g.fastForward&&!g.spectate&&!g.autoDefense&&!g.autoBatting;
+ function celebration(player,g,tag=''){
+  if(g?.walkoffWin||/WALK-OFF/.test(tag))return 'walkoff';
+  if(/GO-AHEAD|GAME-TYING|GRAND SLAM/.test(tag))return 'team';
+  const choices=['watch','flip','sprint','quiet','fist'];
+  return choices[hash(player?.id??player?.no??'player')%choices.length];
+ }
+ function idle(player,role,phaseTime=0,time=0){
+  const id=hash(player?.id??player?.no??role),cycle=(Math.max(0,phaseTime)+id%1300)%4300,u=cycle/4300;
+  const variant=(id+Math.floor(Math.max(0,phaseTime)/4300))%4;
+  return {variant,gesture:beat(u,.08,.48),breath:Math.sin(time*.0031+id%19)*.015,step:beat(u,.50,.77),look:Math.sin(u*Math.PI*2)*.22};
+ }
+ function motion(role,age,duration=.7){
+  const u=clamp(age/Math.max(.001,duration));
+  return {u,weight:beat(u),settle:1-smooth((u-.55)/.45),recover:smooth((u-.40)/.60),lift:beat(u,.18,.72),brace:beat(u,0,.48)};
+ }
+ function detail(r={}){
+  const software=!!r.gl?.isSoftwareRenderer,avg=r.frameAvg||16.7,ratio=r.graphicsRatio||1,low=software||r.onlineQuality?.level===2||avg>33||ratio<.85;
+  return {low,extras:low?0:avg>25?2:6,particles:low?0:avg>25?18:42,dof:!low&&avg<25&&ratio>=1&&!r.hero};
+ }
+ function shot(kind,seed,progress,aspect=1){
+  const n=hash(seed)%4,p=smooth(progress),portrait=aspect<.85;
+  const family=kind==='doubleplay'||kind==='inning-end'?'group':kind==='steal'||kind==='steal-out'?'base':kind==='batter-intro'?'batter':kind==='walkoff'?'group':'portrait';
+  const sign=n%2?1:-1;
+  // Set framing once per shot; no random camera motion on a live ball.
+  return {family,variant:n,sign,x:sign*(family==='group'?4.6:n===0?2.3:n===1?3.8:1.7),height:family==='group'?5.3:family==='base'?2.5:n===2?1.9:2.8,back:family==='group'?12.5:family==='base'?6.6:5.9,drift:(p-.5)*.45,fov:family==='group'?(portrait?62:51):portrait?48:39};
+ }
+ function resultCut(g){
+  if(!regular(g)||g.phase!=='result'||!g.resultCutsEnabled)return null;
+  const f=g.field,bat=g.batter,def=g.side==='home'?'away':'home',row=g.log?.at(-1);
+  if(f?.resolved&&!f.foul){
+   if(f.outcome==='doubleplay')return {kind:'doubleplay',side:def,name:'DOUBLE PLAY',duration:1100};
+   if(g.outs>=g.outsNeeded&&f.outcome!=='hr')return {kind:'inning-end',side:def,name:g.teams?.[def]?.name,duration:1050};
+   if(['double','triple'].includes(f.outcome)&&Math.abs(g.homeScore-g.awayScore)<=2&&g.inning>=Math.max(2,g.totalInnings-2)){
+    const r=f.runners?.find(r=>r.batter);return {kind:'big-hit',side:g.side,playerId:r?.id||bat.id,name:f.batterName||bat.name,base:f.outcome==='double'?2:3,duration:1250};
+   }
+  }
+  const steal=g._visualSteal;
+  if(steal&&steal.inning===g.inning&&steal.half===g.half&&!steal.seen&&!g.pitch?.strikeCelebration)return {...steal,kind:steal.safe?'steal':'steal-out',duration:1050};
+  if(!f&&row?.en==='STRIKEOUT'&&g.pitch?.strikeCelebration&&g.outs>=g.outsNeeded)return {kind:'inning-end',side:def,name:g.teams?.[def]?.name,duration:1000};
+  return null;
+ }
+ function batterIntro(g){
+  if(!regular(g)||!g.liveCutsEnabled||g.phase!=='aim'||g.inning!==1||g.balls||g.strikes||g.pitch||g.batFinished||!g.batter)return null;
+  if((g.box?.[g.batter.id]?.pa||0)>0)return null;
+  const key=g.side+'/'+g.batter.id;
+  if(g._visualBatterIntro?.[key])return null;
+  return {key,kind:'batter-intro',side:g.side,playerId:g.batter.id,name:g.batter.name,no:g.batter.no,duration:950};
+ }
+ root.NightBroadcastVisuals=Object.freeze({clamp,smooth,hash,beat,celebration,idle,motion,detail,shot,resultCut,batterIntro,regular});
+})(globalThis);

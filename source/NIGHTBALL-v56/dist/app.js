@@ -905,12 +905,13 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=32
   if(['homer','strikeout'].includes(cut.kind))showImpact({en:cut.kind==='homer'?'HOME RUN':'STRIKEOUT',celebration:cut},{cut:true,duration:Math.max(120,cut.duration-g.phaseTime)});
   const team=g.teams[cut.side],tr=s=>window.NightI18n?.text(s)??s;
   if(cut.kind==='catch'){showGreatPlay(cut);stadiumAudio.cheer(.85,1.7);}
-  const labels={relief:'PITCHING CHANGE','pinch-hit':'PINCH HITTER',homer:'HOME RUN',strikeout:'STRIKEOUT','momonga-conceded':tr('失点'),catch:'GREAT PLAY',pressure:'BIG MOMENT','final-inning':g.inning>g.totalInnings?'EXTRA INNING':'FINAL INNING',walkoff:'WALK-OFF WIN'};
+  const labels={relief:'PITCHING CHANGE','pinch-hit':'PINCH HITTER',homer:'HOME RUN',strikeout:'STRIKEOUT','momonga-conceded':tr('失点'),catch:'GREAT PLAY',pressure:'BIG MOMENT','final-inning':g.inning>g.totalInnings?'EXTRA INNING':'FINAL INNING',walkoff:'WALK-OFF WIN','batter-intro':'AT BAT','doubleplay':'DOUBLE PLAY','inning-end':'SIDE RETIRED','big-hit':'EXTRA BASE HIT',steal:'STOLEN BASE','steal-out':'CAUGHT STEALING'};
   root.querySelector('.lc-tag').textContent=['homer','strikeout','catch'].includes(cut.kind)?'':labels[cut.kind]||'NIGHTBALL';
   root.querySelector('.lc-name').textContent=cut.kind==='walkoff'?team.name:cut.name||g.pitcher.name;
-  root.querySelector('.lc-detail').textContent=cut.kind==='homer'?[(cut.distance?cut.distance+' m':''),cut.runs?('+'+cut.runs):''].filter(Boolean).join(' · '):cut.kind==='strikeout'?`${cut.ks||1} K${cut.speed?' · '+cut.speed+' km/h':''}`:cut.kind==='momonga-conceded'?cut.runs+tr('失点'):cut.kind==='relief'||cut.kind==='pinch-hit'?(cut.previous?cut.previous+' → '+cut.name:''):cut.kind==='catch'?['#'+(cut.no??''),cut.pos].filter(Boolean).join(' · '):cut.kind==='walkoff'?g.awayScore+' – '+g.homeScore:cut.kind==='pressure'||cut.kind==='final-inning'?g.inning+tr('回')+' · '+g.awayScore+' – '+g.homeScore:team.name;
+  root.querySelector('.lc-detail').textContent=cut.kind==='homer'?[(cut.distance?cut.distance+' m':''),cut.runs?('+'+cut.runs):''].filter(Boolean).join(' · '):cut.kind==='strikeout'?`${cut.ks||1} K${cut.speed?' · '+cut.speed+' km/h':''}`:cut.kind==='momonga-conceded'?cut.runs+tr('失点'):cut.kind==='relief'||cut.kind==='pinch-hit'?(cut.previous?cut.previous+' → '+cut.name:''):cut.kind==='catch'?['#'+(cut.no??''),cut.pos].filter(Boolean).join(' · '):cut.kind==='walkoff'?g.awayScore+' – '+g.homeScore:cut.kind==='batter-intro'?'#'+(cut.no??'')+' · '+team.name:['steal','steal-out','big-hit'].includes(cut.kind)?cut.base+tr('塁')+' · '+team.name:cut.kind==='pressure'||cut.kind==='final-inning'?g.inning+tr('回')+' · '+g.awayScore+' – '+g.homeScore:team.name;
   root.querySelector('button').textContent=tr('スキップ')+' ›';
   if(cut.kind==='walkoff')stadiumAudio.cheer(1.25,2.4);
+  else if(['doubleplay','big-hit','steal'].includes(cut.kind))stadiumAudio.cheer(.62,1.0);
  }
  function skipLiveCut(){
   const g=game,c=g?.broadcastCut;if(!c||g.phase!=='cinematic'||g.paused)return;
@@ -4198,7 +4199,8 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=340,ONLINE_SYNC_VERSION=340,ONLINE_CHALLENGE_MS=3000;
+ const APP_BUILD_VERSION=341;
+ const ONLINE_SYNC_VERSION=341,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
