@@ -5,7 +5,7 @@ import {mkdirSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
-const root=resolve(fileURLToPath(new URL('../dist/',import.meta.url)));
+const root=resolve(fileURLToPath(new URL('../dist/',import.meta.url)));const version=Number(await readFile(resolve(root,'../VERSION'),'utf8'));
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.glb':'model/gltf-binary','.woff':'font/woff','.mp3':'audio/mpeg'};
 const server=createServer(async(req,res)=>{
  const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname),f=resolve(root,'.'+(name==='/'?'/index.html':name));if(!f.startsWith(root+sep)){res.writeHead(403);res.end();return;}
@@ -17,7 +17,7 @@ try{
  browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--no-sandbox']});
  const page=await browser.newPage({viewport:{width:412,height:800},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/THREE|shader|WebGL|GL_INVALID/i.test(m.text()))errors.push(m.text());});
- await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:30000});await page.waitForFunction(()=>globalThis.NightballAppVersion===341&&globalThis.__v341QA,{timeout:30000});
+ await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:30000});await page.waitForFunction(v=>globalThis.NightballAppVersion===v&&globalThis.__v341QA,version,{timeout:30000});
  const setup=await page.evaluate(async()=>{
   const {renderer:r}=__v341QA;document.querySelector('#home').hidden=true;document.querySelector('#game').hidden=false;
   const g=new NightGame('match','standard',()=>{},{userHome:true,controlDefenders:true,weather:'clear',conditionSeed:'v341-browser',parkId:'night'});
@@ -26,6 +26,26 @@ try{
   return {graphics:r.canvas.dataset.graphics,size:[r.width,r.height],dof:r.canvas.dataset.cinematicDof};
  });assert(['webgl-3d','canvas-3d'].includes(setup.graphics),JSON.stringify(setup));assert(setup.size.every(x=>x>0));assert.equal(setup.dof,'off');
  mkdirSync('tests/screenshots',{recursive:true});
+ for(const [w,h] of [[412,800],[800,412]]) {
+  await page.setViewportSize({width:w,height:h});
+  const checks=await page.evaluate(()=>{
+   const {renderer:r,game:g}=__v341QA;g.phase='aim';g.broadcastIntro=false;g.field=null;g.pitch=null;g.half='top';g.userHome=true;g.mirror=false;
+   r.render(g,1010);const p=r.camera.position.toArray(),view=r.canvas.dataset.cameraView,catcher=r.catcher.root.visible,clear=r.canvas.dataset.cameraClear;
+   const a=r.aimPoint(-.7,.45),b=r.aimPoint(.7,.45),back=r.screenToAim(a.x,a.y,g),back2=r.screenToAim(b.x,b.y,g);
+   g.phase='windup';r.render(g,1020);const stable=r.camera.position.toArray();
+   g.phase='aim';g.userHome=false;g.mirror=true;r.render(g,1030);const attack={view:r.canvas.dataset.cameraView,p:r.camera.position.toArray(),catcher:r.catcher.root.visible};
+   g.half='bottom';r.render(g,1040);const guest={view:r.canvas.dataset.cameraView,p:r.camera.position.toArray(),catcher:r.catcher.root.visible};
+   g.mirror=false;g.userHome=true;g.half='bottom';r.render(g,1050);
+   return {p,view,catcher,clear,a,b,back,back2,stable,attack,guest,width:r.width,height:r.height};
+  });
+  assert.equal(checks.view,'center-field');assert(checks.p[2]<-18.4&&checks.catcher);assert.equal(checks.clear,'true');
+  assert(checks.a.x>checks.b.x);assert(Math.abs(checks.back.x+.7)<1e-6&&Math.abs(checks.back.y-.45)<1e-6);assert(Math.abs(checks.back2.x-.7)<1e-6);
+  assert.deepEqual(checks.p,checks.stable);assert.equal(checks.attack.view,'play');assert(checks.attack.p[2]>0&&!checks.attack.catcher);assert.equal(checks.guest.view,'center-field');assert(checks.guest.p[2]<-18.4&&checks.guest.catcher);
+  await page.evaluate(()=>{const {renderer:r,game:g}=__v341QA;g.half='top';r.render(g,1060);});
+  await page.screenshot({path:'tests/screenshots/v341-center-field-'+w+'.png',timeout:45000});
+  await page.evaluate(()=>{const {renderer:r,game:g}=__v341QA;g.half='bottom';r.render(g,1070);});
+ }
+ await page.setViewportSize({width:412,height:800});
  for(const [kind,side,base] of [['batter-intro','home',null],['doubleplay','away',null],['steal','home',2],['steal-out','home',3],['big-hit','home',3],['inning-end','away',null],['walkoff-party','home',null],['homer','home',null]]){
   const state=await page.evaluate(({kind,side,base})=>{
    const {renderer:r,game:g}=__v341QA;g.phase='cinematic';g.phaseTime=600;g.broadcastCut={kind,side,base,playerId:g.batter.id,name:g.batter.name,duration:1500,id:kind,level:2,resume:'result'};

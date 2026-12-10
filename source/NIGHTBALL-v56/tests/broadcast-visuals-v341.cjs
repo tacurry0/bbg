@@ -23,8 +23,9 @@ try{
  for(const kind of ['doubleplay','inning-end','big-hit','steal','steal-out','batter-intro','walkoff'])for(const aspect of [.5,1.6]){const s=V.shot(kind,'p1',.8,aspect);assert(Number.isFinite(s.x+s.height+s.back+s.fov));assert(s.fov>=39&&s.fov<=62);}
  assert(!V.detail({gl:{isSoftwareRenderer:true}}).dof);assert(!V.detail({frameAvg:40,graphicsRatio:1.5}).dof);assert(V.detail({frameAvg:16,graphicsRatio:1.5}).dof);
  const html=read('index.html'),sw=read('sw.js'),app=read('app.js'),stadium=read('stadium3d.js');
- for(const name of ['broadcast-visuals.js','cinematic-render.js','stadium3d.js','ballpark-life.js','game-lighting.js','stadium-fx.js','play-review.js','real-board-stage.js','venue-vision.js'])assert(sw.includes(name+'?v=341'),name);
- assert(html.includes('broadcast-visuals.js?v=341'));assert(stadium.includes('cinematic-render.js?v=341'));assert(app.includes('APP_BUILD_VERSION=341')&&app.includes('NightballAppVersion=APP_BUILD_VERSION'));
+ assert(sw.includes(app.match(/stadium3d\.js\?v=\d+/)[0]));
+ for(const name of ['broadcast-visuals.js','cinematic-render.js','ballpark-life.js','game-lighting.js','stadium-fx.js','play-review.js','real-board-stage.js','venue-vision.js'])assert(sw.includes(name+'?v=341'),name);
+ assert(html.includes('broadcast-visuals.js?v=341'));assert(stadium.includes('cinematic-render.js?v=341'));assert(app.includes('APP_BUILD_VERSION='+Number(fs.readFileSync(path.join(root,'VERSION'),'utf8').trim()))&&app.includes('NightballAppVersion=APP_BUILD_VERSION'));
  assert(!/Math\.random\(\)/.test(app.slice(app.indexOf(' function rainFrame('),app.indexOf(" $('derby-watch-exit')"))),'rain visual RNG independent');
  assert(read('cinematic-render.js').includes("g.phase==='cinematic'")&&read('cinematic-render.js').includes('DepthTexture'));
  console.log('PASS v341: new cuts, skippable phase restoration, RNG isolation, character styles, framing plans, adaptive budget, update pins and rain RNG');

@@ -45,4 +45,4 @@ assert(read('index.html').includes('match-quality.js?v=331')&&read('sw.js').incl
 assert(read('runner-map.js').includes("||!canCommand()"));
 console.log('PASS v329: deterministic personality, weather, surface foley, pose, adaptive resolution, synchronized replay selection, tempo, input and source identity');
 
-assert(read('index.html').includes('pitch-picker.js?v=335')&&read('sw.js').includes('pitch-picker.js?v=335'));
+const pickerUrl=read('index.html').match(/pitch-picker\.js\?v=\d+/)?.[0];assert(pickerUrl&&read('sw.js').includes(pickerUrl),'live pitch picker must be in offline cache');
