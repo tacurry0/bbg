@@ -7,10 +7,9 @@
 // together, so a release can never ship with the core files at mixed
 // versions again.
 //
-// Every OTHER file keeps its own per-file `?v=` on purpose and is NOT
-// touched here:
-//   - pwa-update.js / pwa-update.css: the update checker must stay
-//     reachable under a stable URL (pinned by tests/pwa-update.cjs).
+// Update the actual app build identity, release-note and updater pins as
+// part of the same release. Other per-file asset versions remain independent.
+// The online protocol is deliberately NOT changed automatically.
 //   - kbo-data.js, kbo-rosters.js, npb-data.js, npb-rosters.js: versioned
 //     by the data build workflows (pinned by their tests).
 //   - stadium-premium.js, menu-polish.css, stadium-fx.js, venue-vision.js,
@@ -38,9 +37,13 @@ for (const rel of ['dist/index.html', 'dist/sw.js']) {
   const after = before
     .replace(/app\.js\?v=\d+/g, `app.js?v=${target}`)
     .replace(/game\.js\?v=\d+/g, `game.js?v=${target}`)
+    .replace(/(release-notes\.js|pwa-update\.(?:js|css))\?v=\d+/g, (_,name)=>`${name}?v=${target}`)
     .replace(/nightball-v\d+/g, `nightball-v${target}`);
   if (after !== before) writeFileSync(path, after);
   console.log(`${rel}: core files at ?v=${target}`);
 }
+const appPath=join(root,'dist/app.js'),app=readFileSync(appPath,'utf8');
+if(!/\bAPP_BUILD_VERSION\s*=\s*\d+/.test(app))throw Error('Missing APP_BUILD_VERSION in dist/app.js');
+writeFileSync(appPath,app.replace(/\bAPP_BUILD_VERSION\s*=\s*\d+/,`APP_BUILD_VERSION=${target}`));
 writeFileSync(versionFile, `${target}\n`);
 console.log(`VERSION -> ${target}`);
