@@ -10,7 +10,23 @@
   if(g?.walkoffWin||/WALK-OFF/.test(tag))return 'walkoff';
   if(/GO-AHEAD|GAME-TYING|GRAND SLAM/.test(tag))return 'team';
   const choices=['watch','flip','sprint','quiet','fist','watch','team'];
-  return choices[hash(player?.id??player?.no??'player')%choices.length];
+  return choices[hash([player?.id??player?.no??'player',g?.conditionSeed??'',g?.inning??'',g?.homeScore??'',g?.awayScore??'',g?.log?.length??''].join('/'))%choices.length];
+ }
+ const homerStyles=['watch','flip','fist','quiet','sprint','deep','tower','liner','team','walkoff','grand-slam','edge'];
+ const trotShots=['side','front','rear','base','broadcast','wide'];
+ function homerPlan(g,h={}){
+  const seed=hash([g?.conditionSeed,g?.side,g?.batter?.id,g?.inning,g?.half,g?.homeScore,g?.awayScore,g?.log?.length,h.distance].join('/'));
+  const ordinary=['watch','flip','fist','quiet','sprint','edge'];
+  const style=h.walkoff?'walkoff':h.runs===4?'grand-slam':h.tag?'team':h.variant==='deep'?'deep':h.variant==='tower'?'tower':h.variant==='liner'?'liner':h.distance<103?'edge':ordinary[seed%ordinary.length];
+  const first=seed%trotShots.length,step=1+((seed>>>8)%4);
+  const shots=Array.from({length:4},(_,n)=>trotShots[(first+n*step)%trotShots.length]);
+  const gestures=['fist','wave','clap','point','quiet','salute'];
+  return {seed,style,shots,gestures:Array.from({length:4},(_,n)=>gestures[((seed>>>(n*5))>>>0)%gestures.length]),cutMs:h.level===3?2700:h.level===2?2200:1650,holdMs:h.walkoff?2100:h.level===3?1600:950};
+ }
+ function trotPlan(g,r){
+  const h=g?.field?.homerCelebration;if(!h||!r)return null;
+  const p=h.director||homerPlan(g,h),leg=Math.min(3,Math.max(0,Math.floor(r.progress)));
+  return {leg,shot:p.shots[leg],gesture:p.gestures[leg],style:p.style,home:r.progress>=3.999,seed:p.seed};
  }
  function idle(player,role,phaseTime=0,time=0){
   const id=hash(player?.id??player?.no??role),cycle=(Math.max(0,phaseTime)+id%1300)%4300,u=cycle/4300;
@@ -54,5 +70,5 @@
   if(g._visualBatterIntro?.[key])return null;
   return {key,kind:'batter-intro',side:g.side,playerId:g.batter.id,name:g.batter.name,no:g.batter.no,duration:950};
  }
- root.NightBroadcastVisuals=Object.freeze({clamp,smooth,hash,beat,celebration,idle,motion,detail,shot,resultCut,batterIntro,regular});
+ root.NightBroadcastVisuals=Object.freeze({clamp,smooth,hash,beat,celebration,homerStyles,trotShots,homerPlan,trotPlan,idle,motion,detail,shot,resultCut,batterIntro,regular});
 })(globalThis);

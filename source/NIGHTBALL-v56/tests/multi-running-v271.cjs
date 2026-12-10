@@ -17,7 +17,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 (async()=>{
  const {runnerMapState,bindRunnerMap,renderRunnerMap}=await import('../dist/runner-map.js');
  const g=match(),[b,r1,r2,r3]=g.field.runners;
- assert.deepEqual(g.selectedRunnerIds(),[b.id]);assert(g.selectRunner(b.id));
+ assert.deepEqual(g.selectedRunnerIds(),[]);assert(g.selectRunner(b.id));assert(g.selectRunner(b.id));
  assert(g.selectRunner(r1.id));assert(g.selectRunner(r3.id));
  assert.deepEqual(g.selectedRunnerIds(),[r1.id,r3.id]);
  assert(g.commandRunners('advance'));assert.equal(r1.command,2);assert.equal(r3.command,4);assert.equal(r2.command,2);assert.equal(b.command,0);
@@ -31,7 +31,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
  assert(r3.scored);assert(!g.selectedRunnerIds().includes(r3.id));assert.deepEqual(g.selectedRunnerIds(),[b.id,r1.id,r2.id]);
  g.manualOut(r2,'tag');assert(!g.selectedRunnerIds().includes(r2.id));
  // Only selected runners return; an illegal move to home is ignored.
- const h=match(),[hb,h1,h2,h3]=h.field.runners;h.selectRunner(hb.id);
+ const h=match(),[hb,h1,h2,h3]=h.field.runners;
  put(h,h1,1.4);put(h,h2,2.3);h.selectRunner(h1.id);h.selectRunner(h2.id);h.selectRunner(hb.id);
  assert(h.commandRunners('return'));assert.deepEqual([h1.command,h2.command,h3.command,hb.command],[1,2,3,0]);
  assert(!h.selectRunner('no-runner'));h.paused=true;assert(!h.selectRunner(h3.id));assert(!h.commandRunners('advance'));h.paused=false;
@@ -39,7 +39,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
  h.field.manual.selection=h1.id;assert.deepEqual(h.selectedRunnerIds(),[h1.id]);
  const restored=NightGame.restore(clone(h.snapshot()),()=>{});assert.deepEqual(restored.selectedRunnerIds(),[h1.id]);
  // Existing tap targets, circles, positions, and individual swipe are unchanged.
- const u=match(),[ub,u1,u2,u3]=u.field.runners;u.selectRunner(ub.id);
+ const u=match(),[ub,u1,u2,u3]=u.field.runners;
  const handlers={},attrs={},markers={innerHTML:''},guide={innerHTML:''};let svg=false,html='',sounds=0;
  const el={hidden:true,classList:{toggle(){}},setAttribute(k,v){attrs[k]=v;},querySelector(q){return q==='svg'?(svg?{}:null):q==='.runner-map-guide'?guide:q==='.runner-map-markers'?markers:null;},
  getBoundingClientRect(){return {left:0,top:0,width:224,height:224};},addEventListener(k,fn){handlers[k]=fn;},setPointerCapture(){},set innerHTML(v){html=v;svg=true;},get innerHTML(){return html;}};
@@ -61,7 +61,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
  guest.half='top';guest.phase='field';guest.mirror=true;const packets=[];guest.mirrorSend=m=>packets.push(m);
  const frame=(seq=1)=>{guest._fieldFrames=[{fsq:seq,t:performance.now(),f:clone(host.field)}];guest.mirrorTick(0);};
  frame();
- const [ab,a1,a2,a3]=host.field.runners;assert.deepEqual(guest.selectedRunnerIds(),[ab.id]);guest.selectRunner(ab.id);
+ const [ab,a1,a2,a3]=host.field.runners;assert.deepEqual(guest.selectedRunnerIds(),[]);
  assert(guest.manualPlay);guest.selectRunner(a1.id);guest.selectRunner(a3.id);
  assert(guest.commandRunners('advance'));assert.equal(packets.length,1);
  assert.deepEqual(packets[0],{t:'runner-commands',commands:[{id:a3.id,base:4},{id:a1.id,base:2}]});
@@ -72,7 +72,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
  assert.deepEqual(runnerMapState(guest).filter(m=>m.selected).map(m=>m.id),[a1.id,a3.id]);
  host.field.runners.find(r=>r.id===a3.id).scored=true;frame();assert.deepEqual(guest.selectedRunnerIds(),[a1.id]);
  guest.selectRunner(a1.id);host.field.manual.selection=[a2.id];frame();assert.deepEqual(guest.selectedRunnerIds(),[]);
- guest.selectRunner(a1.id);frame(2);assert.deepEqual(guest.selectedRunnerIds(),[ab.id],'new play selects batter only');
+ guest.selectRunner(a1.id);frame(2);assert.deepEqual(guest.selectedRunnerIds(),[],'new play clears selection');
  assert(!host.remoteCommandRunners([{id:a3.id,base:4},{id:'bogus',base:1},{id:a1.id,base:4}]));
  host.paused=true;assert(!host.remoteCommandRunners([{id:a1.id,base:2}]));
  // No extra controls or layout changes: same ids and relative order.

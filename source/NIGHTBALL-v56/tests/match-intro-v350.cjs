@@ -19,7 +19,7 @@ try{
  const chosen=new Set(Array.from({length:300},(_,i)=>I.plan({...game,conditionSeed:'seed'+i}).id));assert.equal(chosen.size,10);
  const f=I.frame({...game,phaseTime:16399});assert.equal(f.kind,'playball');assert.equal(I.frame({...game,phaseTime:16400}).kind,'playball');
 }finally{Math.random=original;}
-for(const file of ['index.html','sw.js'])assert(read(file).includes('match-intro.js?v=352'));
+for(const file of ['index.html','sw.js'])assert(read(file).includes('match-intro.js?v=353'));
 const stadium=read('stadium3d.js');assert(stadium.includes('renderIntroActors(g,time)')&&stadium.includes('obstacles.clearCamera(pos,target)'));
 assert(read('app.js').includes('NightIntro.frame(g)')&&read('app.js').includes("t:'intro-skip'"));
 console.log('PASS v350: ten programs, thirty named shots, gesture library, deterministic host/guest plans, scene timing and cache wiring');

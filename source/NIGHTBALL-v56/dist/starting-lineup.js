@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const G=globalThis, clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const styles=['cards','spotlight','field'];
+const styles=['cards','spotlight','field','scoreboard','catalog','slide','3d-team','3d-hero','3d-entrance','3d-defense'];
 const fieldPoints={LF:[16,27],CF:[50,12],RF:[84,27],SS:[31,45],'2B':[69,45],'3B':[13,65],'1B':[87,65],P:[50,65],C:[50,89],DH:[85,89]};
 const positions={P:['投','投','투'],C:['捕','捕','포'],'1B':['一','一','1루'],'2B':['二','二','2루'],'3B':['三','三','3루'],SS:['遊','游','유'],LF:['左','左','좌'],CF:['中','中','중'],RF:['右','右','우'],DH:['指','指定','DH']};
 const boards=new WeakMap(), portraits=new WeakMap();
@@ -14,7 +14,7 @@ const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCod
 function selection(frame){
  const progress=clamp(Number(frame?.progress)||0,0,1),side=progress<.5?'away':'home';
  const elapsed=clamp(progress*2-(side==='home'?1:0),0,1);
- return {style:styles[Number.isInteger(frame?.lineupStyle)?((frame.lineupStyle%3)+3)%3:hash(frame?.seed)%3],side,elapsed};
+ return {style:styles[Number.isInteger(frame?.lineupStyle)?((frame.lineupStyle%styles.length)+styles.length)%styles.length:hash(frame?.seed)%styles.length],side,elapsed};
 }
 function roster(g,side){
  const order=(g?.lineups?.[side]||[]).slice(0,9).filter(Boolean).map((player,i)=>({player,order:i+1,pos:player.fieldPos||player.pos||''}));
@@ -105,15 +105,22 @@ function makeBoard(g,sel,lang,rows){
  const main=el('div','nbsl-main');board.append(main);
  const starter=rows.find(r=>!r.order&&r.pos==='P'),batters=rows.filter(r=>r.order);
  const result={board,main,rows,hero:null,active:-1,expression:''};
- if(style==='cards'){
+ if(['cards','scoreboard','catalog'].includes(style)){
+  if(style!=='cards')board.classList.add('nbsl-cards');
   const grid=el('div','nbsl-grid');
-  batters.forEach((r,i)=>{const card=rowCard(g,side,r,lang,'nbsl-grid-card');card.style.setProperty('--nbsl-order',String(i));grid.append(card);});
+  batters.forEach((r,i)=>{const card=rowCard(g,side,r,lang,'nbsl-grid-card');card.style.setProperty('--nbsl-order',String(i));if(style==='catalog'){const p=r.player,values=[['CON',p.contact],['PWR',p.power],['SPD',p.speed]].filter(x=>Number.isFinite(x[1]));if(values.length)card.querySelector('.nbsl-info').append(el('small','nbsl-stat',values.map(x=>x[0]+' '+Math.round(x[1])).join(' · ')));}grid.append(card);});
   main.append(grid);
   if(starter)main.append(rowCard(g,side,starter,lang,'nbsl-starter'));
- }else if(style==='spotlight'){
+ }else if(style==='spotlight'||style==='slide'){
+  if(style==='slide')board.classList.add('nbsl-spotlight');
   const hero=el('div','nbsl-hero'),list=el('div','nbsl-list');
   rows.forEach(r=>list.append(rowCard(g,side,r,lang,'nbsl-list-card')));
   append(main,hero,list);result.hero=hero;result.list=list;
+ }else if(style.startsWith('3d-')){
+  board.classList.add('nbsl-3d');
+  const names=el('div','nbsl-3d-names');
+  rows.forEach(r=>{const n=el('div','nbsl-3d-name');append(n,el('small','',r.order?r.order+' '+posLabel(r.pos,lang):posLabel('P',lang)),el('strong','',r.player.name??'—'));names.append(n);});
+  main.append(names);result.names=names;
  }else{
   const diamond=el('div','nbsl-diamond');
   const field=document.createElementNS('http://www.w3.org/2000/svg','svg');field.setAttribute('viewBox','0 0 300 230');field.setAttribute('preserveAspectRatio','none');field.setAttribute('aria-hidden','true');
@@ -133,6 +140,10 @@ function render(root,g,frame,lang){
   const rows=roster(g,sel.side);
   s={...makeBoard(g,sel,lang,rows),game:g,style:sel.style,side:sel.side,lang};
   boards.set(root,s);root.replaceChildren(s.board);
+ }
+ if(s.names){
+  const index=Math.min(s.rows.length-1,Math.floor(sel.elapsed*s.rows.length));
+  if(index!==s.active){s.active=index;Array.from(s.names.children).forEach((node,i)=>node.classList.toggle('nbsl-current',sel.style==='3d-hero'&&i===index));}
  }
  if(s.hero&&s.rows.length){
   const index=Math.min(s.rows.length-1,Math.floor(sel.elapsed*s.rows.length)),r=s.rows[index];

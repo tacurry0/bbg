@@ -59,7 +59,7 @@ function plan(g,index=programIndex(g)){
  index=((Number(index)||0)%programs.length+programs.length)%programs.length;
  const [id,kinds]=programs[index],seed=hash([g?.conditionSeed,g?.park?.id,g?.teams?.away?.id,g?.teams?.home?.id,id].join('/'));
  let at=0;const scenes=kinds.map((kind,i)=>{const start=at,end=at+=lengths[i],h=hash(seed+'/'+i),side=kind==='away-pitcher'||kind==='batter'?'away':'home';return {kind,index:i,start,end,side,shot:shotGroups[kind][h%2],wipe:(h>>>5)%6};});
- return {id,index,seed,duration:DURATION,lineupStyle:hash(seed+'/starting-lineup')%3,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes};
+ return {id,index,seed,duration:DURATION,lineupStyle:hash(seed+'/starting-lineup')%10,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes};
 }
 function frame(g,index){
  const p=plan(g,index),t=clamp(Number(g?.phaseTime)||0,0,DURATION),scene=p.scenes.find(s=>t<s.end)||p.scenes.at(-1);

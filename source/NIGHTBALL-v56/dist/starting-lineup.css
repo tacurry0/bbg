@@ -70,3 +70,24 @@
 @keyframes nbsl-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @keyframes nbsl-focus{from{opacity:.7;transform:scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.nbsl *{animation:none!important}}
+
+/* v353: new portrait cards and a transparent overlay on the actual stadium canvas. */
+.nbsl-scoreboard .nbsl-grid-card{background:#091a1c;border:1px solid #77ce9c66;border-left:3px solid var(--nbsl-club);font-family:monospace}
+.nbsl-scoreboard .nbsl-name{color:#b8ffb9;text-shadow:0 0 5px #77fda855}
+.nbsl-catalog .nbsl-grid-card{background:linear-gradient(140deg,#edf3f9,#b6c9da);color:#122942;border:1px solid #e0eaff;border-bottom:3px solid var(--nbsl-club)}
+.nbsl-catalog .nbsl-meta,.nbsl-catalog .nbsl-num,.nbsl-stat{color:#244a6b}
+.nbsl-stat{font-size:clamp(7px,2.2cqh,11px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nbsl-slide .nbsl-hero{overflow:hidden;background:linear-gradient(120deg,var(--nbsl-club),#0b1a2b)}
+.nbsl-slide .nbsl-hero>.nbsl-face{animation:nbsl-slide-in .2s ease-out both}
+@keyframes nbsl-slide-in{from{transform:translateX(-35%);opacity:0}to{transform:translateX(0);opacity:1}}
+.match-intro[data-kind=lineup] .mi-content>.nbsl-3d{background:transparent;border:0;max-width:1100px;box-shadow:none;padding:0}
+.nbsl-3d .nbsl-header{background:linear-gradient(90deg,#071524ed,#07152455);border-top:2px solid var(--nbsl-club);padding:3px 6px}
+.nbsl-3d .nbsl-main{display:flex;flex-direction:column;justify-content:flex-end;overflow:visible}
+.nbsl-3d-names{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+.nbsl-3d-name{display:flex;gap:3px;align-items:center;padding:3px 4px;background:#071424e8;border-left:2px solid var(--nbsl-club);min-width:0;overflow:hidden}
+.nbsl-3d-name small{font-size:clamp(7px,2.5cqh,12px);color:#9dd9ff;white-space:nowrap}
+.nbsl-3d-name strong{font-size:clamp(8px,3cqh,14px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nbsl-3d-name.nbsl-current{background:var(--nbsl-club);outline:1px solid white}
+.nbsl-3d .nbsl-footer{background:#071424b5;padding:2px 4px}
+@media(max-aspect-ratio:1/1){.nbsl-3d-names{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.nbsl-slide .nbsl-hero>.nbsl-face{animation:none}}
