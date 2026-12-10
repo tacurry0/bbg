@@ -31,20 +31,19 @@ assert(/\.game-stage \.atbat-chart\{[^}]*top:\s*max\(126px,calc\(128 \* var\(--h
   'batting chart sits at the top, directly under the score cube');
 assert(/\.game-stage \.atbat-chart\{[^}]*width:\s*calc\(96 \* var\(--hud-u\)\)/.test(chartBlock),
   'chart keeps the v127 readable width (96 hud units) — not shrunk');
-assert(/\.game-screen\.pitching-touch \.game-stage \.atbat-chart\{[^}]*left:\s*auto[^}]*right:\s*var\(--hud-edge\)[^}]*top:\s*max\(168px,calc\(171 \* var\(--hud-u\)\)\)/.test(chartBlock),
-  'pitching chart mirrors to the upper right, below the auto-defense chip');
+assert(!/center-pitch-stage[^\n]*\.atbat-chart\{/.test(hudCss),'v345 uses the shared at-bat chart layout');
 assert(!/atbat-chart\{[^}]*top:\s*max\(calc\(262/.test(chartBlock) && !/pitching-touch \.game-stage \.atbat-chart\{top:\s*max\(calc\(372/.test(chartBlock),
   'the old mid-stage tops (262u batting / 372u pitching) are gone');
 assert(/#stage-message\.pitch-call \{[^}]*inset:\s*max\(20%, calc\(266 \* var\(--hud-u\)\)\) 0 auto/.test(absCss),
   'pitch-call banner floor drops to 266u so it stays below the top chart');
 
 // ---------- version pins (v150) ----------
-assert(index.includes('./game.js?v=193') && index.includes('./app.js?v=193'), 'index pins at v150');
-assert(index.includes('./game-hud.css?v=86'), 'game-hud.css pin moves with the chart rules');
+assert(index.includes('./game.js?v=345') && index.includes('./app.js?v=345'), 'index pins at v150');
+assert(index.includes('./game-hud.css?v=345'), 'game-hud.css pin moves with the chart rules');
 assert(index.includes('./abs.css?v=9'), 'abs.css pin moves with the banner floor');
-assert(sw.includes('nightball-v193-derby-bracket'), 'SW cache renamed for v150');
-assert(sw.includes('./game.js?v=193') && sw.includes('./app.js?v=193') &&
-  sw.includes('./game-hud.css?v=86') && sw.includes('./abs.css?v=9'), 'SW precaches the v150 assets');
+assert(sw.includes('nightball-v345-pitch-and-running'), 'SW cache renamed for v150');
+assert(sw.includes('./game.js?v=345') && sw.includes('./app.js?v=345') &&
+  sw.includes('./game-hud.css?v=345') && sw.includes('./abs.css?v=9'), 'SW precaches the v150 assets');
 
 console.log('atbat-chart-top-v150: static assertions passed');
 
@@ -182,8 +181,8 @@ const { resolve, extname, sep } = require('node:path');
     m = await measure();
     assert(m.deck, 'pitch deck is visible in the pitching aim phase');
     console.log(`atbat-chart-top-v150: pitching chart at (${m.chart.left.toFixed(1)},${m.chart.top.toFixed(1)}), deck right=${m.deck.right.toFixed(1)}, autoDef bottom=${m.autoDef && m.autoDef.bottom.toFixed(1)}`);
-    assert(m.chart.left >= 280, 'pitching chart is on the right side: left=' + m.chart.left);
-    assert(m.chart.top >= 160 && m.chart.top <= 180, 'pitching chart is in the upper area, below the auto-defense chip: top=' + m.chart.top);
+    assert(m.chart.left <= 30, 'pitching chart is on the left side: left=' + m.chart.left);
+    assert(m.chart.top >= 120 && m.chart.top <= 140, 'pitching chart is beneath the score cube: top=' + m.chart.top);
     assert(m.chart.width >= 90 && m.chart.width <= 99, 'pitching chart width preserved: ' + m.chart.width);
     audit(m, 'pitching-aim', ['scoreboard', 'pitcherCard', 'batterCard', 'pitchMeta', 'wind', 'deck', 'autoDef', 'speed', 'scoring']);
     for (const [i, b] of m.deckButtons.entries()) {

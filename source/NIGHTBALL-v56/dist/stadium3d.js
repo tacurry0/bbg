@@ -1446,19 +1446,19 @@ export class StadiumRenderer {
    const batters=box([-2.85,2.85],[.05,3.1],[-1.0,1.2]);
    const catcher=box([-.9,.9],[.05,2.0],[.8,2.1]);
    const points=[...mound,...batters,...catcher],scratch=new T.PerspectiveCamera(30,w/h,.8,750);
-   const ax=portrait?.635:.585,ay=portrait?(h/w>1.55?.51:.48):.375;
+   const ax=portrait?.585:.57,ay=portrait?(h/w>1.55?.51:.48):.375;
    const anchorX=w*ax,anchorY=h*ay,offsetX=w*(.5-ax),offsetY=h*(.5-ay);
-   const d=clamp((park.center||122)*.61,60,79);
-   const candidates=[[d,-.115*d,14.5],[d,-.125*d,16],[d-5,-.115*(d-5),14],[60,-6.8,13.5],[d,-.10*d,12.5],[52,-5.8,11.5]];
+   const d=clamp((park.center||122)*.71,68,91);
+   const candidates=[[d,-.115*d,17.5],[d,-.125*d,19],[d-5,-.115*(d-5),17],[d-10,-.115*(d-10),16],[60,-6.8,13.5],[52,-5.8,11.5]];
    let best=null;
    for(const [distance,x,height] of candidates){
     const p=new T.Vector3(x,height,-distance),roof=domeCameraLimit(this,p,NightPlayers.roofSurface(park,p.x,-p.z)-3.5);
     p.y=Math.min(height,Number.isFinite(roof)?roof:height);if(p.y<8)continue;
     scratch.position.copy(p);scratch.lookAt(plate);scratch.updateMatrixWorld(true);
     const depth=plate.clone().applyMatrix4(scratch.matrixWorldInverse).z*-1;
-    // A readable plate (roughly 15-17% of a portrait screen), not a fixed
+    // Aim for a larger plate (roughly 20% of a portrait screen), not a fixed
     // FOV. Fit both handednesses and the full windup without cropping.
-    let focal=Math.min(clamp(w*.165,48,90),h*.12)*depth/1.36;
+    let focal=Math.min(clamp(w*.205,60,116),h*.15)*depth/1.36;
     for(const q of points){
      const v=q.clone().applyMatrix4(scratch.matrixWorldInverse),z=-v.z;
      if(z<=scratch.near)continue;

@@ -177,11 +177,6 @@
  min-height:calc(25 * var(--btn-u));padding:.35em .75em;font-size:calc(12 * var(--btn-u));font-weight:850;
  color:#fff;border-color:#a2dcff;border-radius:999px;background:linear-gradient(#176ab1,#072044);box-shadow:0 2px 4px #001b3d80;
 }
-.game-stage #pickoff:not([hidden]){
- display:flex;align-items:center;justify-content:center;position:absolute;top:calc(41px + 70 * var(--hud-u));right:calc(var(--hud-edge) + 90 * var(--btn-u));z-index:18;
- min-height:calc(25 * var(--btn-u));padding:.35em .65em;font-size:calc(12 * var(--btn-u));font-weight:850;
- color:#fff;border-color:#a2dcff;border-radius:999px;background:linear-gradient(#176ab1,#072044);box-shadow:0 2px 4px #001b3d80;
-}
 .game-stage .speed-chip{right:var(--hud-edge);top:calc(41px + 70 * var(--hud-u));min-height:calc(23 * var(--btn-u));padding:.26em .56em;font-size:calc(10 * var(--btn-u))}
 .game-screen:not(.in-play):not(.auto-defense) .speed-chip{display:none}
 .game-stage .auto-defense-chip{right:var(--hud-edge);top:calc(68px + 70 * var(--hud-u));font-size:calc(10 * var(--btn-u));min-height:calc(27 * var(--btn-u));padding:.36em .55em}
@@ -225,16 +220,7 @@
  border:1px solid #8ac8f659;border-radius:calc(8 * var(--hud-u));
  background:linear-gradient(#202a35c4,#0b1421c4);color:#dfeadb;pointer-events:none;
 }
-/* v150 (checker atbat-chart-move-top): the chart lives at the TOP of the
-   stage, directly under the score cube, at the same readable 96u size —
-   the old mid-stage left spot overlapped the left-handed batter's bat/body
-   on real devices. The v145-compacted pitch-call banner moved down in
-   abs.css (floor 266u) so it never covers the chart. While pitching, the
-   pitch deck occupies the upper-left and the auto-defense chip sits at the
-   upper-right (bottom edge ~163px at 393px wide): mirror the chart to the
-   right, below that chip, where its right edge also clears the deck's
-   right edge (284px) — again at full size, never shrunk. */
-.game-screen.pitching-touch .game-stage .atbat-chart{left:auto;right:var(--hud-edge);top:max(168px,calc(171 * var(--hud-u)))}
+/* v345: both local roles use the same chart position directly beneath the score cube. */
 /* v158: the one-character pitch-type label row under the chart is gone
    (real-device feedback: not needed). The box keeps its v150 outer height
    (87u) so the chart's position and size do not move; only the label row
@@ -512,12 +498,11 @@
 #stage.center-pitch-stage .hud-player-ratings b{font-size:calc(16 * var(--hud-u))}
 #stage.center-pitch-stage .hud-order{font-size:calc(18 * var(--hud-u));min-width:calc(15 * var(--hud-u))}
 #stage.center-pitch-stage .hud-face{width:calc(20 * var(--hud-u))}
-#stage.center-pitch-stage .atbat-chart{top:8px;left:calc(var(--hud-edge) + min(32%,130 * var(--hud-u)) + 5px);right:auto;width:min(17%,calc(78 * var(--hud-u)));height:auto;padding:3px}
 #stage.center-pitch-stage .defense-shifts{top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 80 * var(--hud-u));width:clamp(64px,19cqw,100px)}
 #stage.center-pitch-stage .defense-shifts button{font-size:clamp(10px,2.8cqw,13px);min-height:32px}
 #stage.center-pitch-stage .pitch-info{inset:auto var(--hud-edge) calc(max(12px,env(safe-area-inset-bottom)) + 73 * var(--hud-u)) auto!important}
 #stage.center-pitch-stage[data-center-pitch-phase=aim] .pitch-info{visibility:hidden}
-#stage.center-pitch-stage[data-center-pitch-phase=flight] :is(.atbat-chart,.thumb-hint,.defense-shifts,.auto-defense-chip,.pitch-deck){visibility:hidden;pointer-events:none}
+#stage.center-pitch-stage[data-center-pitch-phase=flight] :is(.thumb-hint,.defense-shifts,.auto-defense-chip,.pitch-deck){visibility:hidden;pointer-events:none}
 #stage.center-pitch-stage .pitch-slot .pt-name{font-size:clamp(9px,2.9cqw,12px)}
 #stage.center-pitch-stage .thumb-hint{left:var(--hud-edge);right:auto;bottom:5px;transform:none;font-size:10px}
-@media(orientation:landscape){#stage.center-pitch-stage .atbat-chart{left:auto;right:var(--hud-edge);top:calc(90 * var(--hud-u));width:calc(69 * var(--hud-u))}#stage.center-pitch-stage .defense-shifts{bottom:calc(77 * var(--hud-u));width:clamp(76px,12cqw,100px)}}
+@media(orientation:landscape){#stage.center-pitch-stage .defense-shifts{bottom:calc(77 * var(--hud-u));width:clamp(76px,12cqw,100px)}}

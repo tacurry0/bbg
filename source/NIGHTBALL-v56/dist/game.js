@@ -158,8 +158,8 @@ function runnerReadProfile(run=65,condition=0,trajectory='ground',twoOuts=false,
  const lead=clamp(2.5+(speed-70)*.022+c*.10,1.35,3.40);
  return {delay,lead,flyLead:clamp(.036+(speed-70)*.00035+c*.003,.025,.060)};
 }
-function stealReadProfile(run=65,condition=0,attempts=0,timing=0,catcherArm=70,catcherField=70,pitchSpeed=140,pitchDuration=900,leftPitcher=false){
- const lead=clamp(runnerReadProfile(run,condition).lead-Math.min(2,attempts)*.30,1.15,3.40);
+function stealReadProfile(run=65,condition=0,_legacyAttempts=0,timing=0,catcherArm=70,catcherField=70,pitchSpeed=140,pitchDuration=900,leftPitcher=false){
+ const lead=clamp(runnerReadProfile(run,condition).lead,1.15,3.40);
  const jump=clamp(.17+(70-run)*.0015-condition*.014+clamp(timing,0,1.2)*.38,.07,.74);
  const chance=clamp(.77+(run-70)*.0045-(catcherArm-70)*.007-(pitchSpeed-140)*.0008+(lead-2.5)*.055-(jump-.17)*.42+(clamp(pitchDuration,600,1400)-900)*.00012-(catcherField-70)*.0012-(leftPitcher?.035:0),.20,.94);
  return {lead,jump,chance};
@@ -2011,7 +2011,7 @@ window.NightGame=class NightGame{
   }
   if(!this.realBoard&&this.inMatch&&this.defending&&!this.steal&&!this.remoteBatter){
    const from=this.bases[1]&&!this.bases[2]?2:this.bases[0]&&!this.bases[1]?1:0;
-   if(from){const runner=this.lineups[this.side].find(p=>p.id===this.baseIds[from-1]);if(runner){const tactics=NightGame.managerTactics(this.managerForSide(this.side),{...this.managerContext(),run:runner.run});if(Math.random()<clamp(tactics.steal*(1+this.customAdj('run')*.035+(this.cpuSkill('run')??0)*.38)*(this.regularPlay?1-this.pickoffCount*.14:1),0,.28)){this.steal=true;this.stealTiming=0;}}}
+   if(from){const runner=this.lineups[this.side].find(p=>p.id===this.baseIds[from-1]);if(runner){const tactics=NightGame.managerTactics(this.managerForSide(this.side),{...this.managerContext(),run:runner.run});if(Math.random()<clamp(tactics.steal*(1+this.customAdj('run')*.035+(this.cpuSkill('run')??0)*.38),0,.28)){this.steal=true;this.stealTiming=0;}}}
   }
   this.setPhase('windup');this.emit('clear');this.notify();
  }
@@ -2045,30 +2045,11 @@ window.NightGame=class NightGame{
   this.steal=!!on;this.stealTiming=on&&this.phase==='pitch'?clamp(this.pitch?.progress??0,0,1.2):0;
   return true;
  }
- get pickoffCount(){return this.pickoffState?.key===this.plateAppearanceKey?this.pickoffState.count:0;}
- get pickoffBase(){return [3,2,1].find(base=>this.bases[base-1]&&this.baseIds[base-1])||0;}
- get canPickoff(){return this.regularPlay&&this.defending&&!this.batFinished&&!this.paused&&!this.startBlocked&&!this.autoDefense&&!this.spectate&&!this.fastForward&&this.phase==='aim'&&this.outs<this.outsNeeded&&!!this.pickoffBase&&this.pickoffCount<2;}
  runnerLeadMeters(base){
   if(!this.regularPlay||!this.bases[base-1]||!this.baseIds[base-1])return 0;
   const p=this.lineups[this.side].find(p=>p.id===this.baseIds[base-1]);
   if(!p)return 0;
-  return clamp(runnerReadProfile(p.run,this.conditionFor(p)).lead-(base===this.pickoffBase?this.pickoffCount*.30:0),1.15,3.4);
- }
- requestPickoff(base=this.pickoffBase,remote=false){
-  if(!this.regularPlay||this.phase!=='aim'||this.paused||this.startBlocked||this.outs>=this.outsNeeded||this.batFinished||this.autoDefense||this.spectate||this.fastForward||base!==this.pickoffBase||!base||this.pickoffCount>=2)return false;
-  if(remote?this.mirror||!this.remotePitching:!this.defending)return false;
-  if(this.mirror)return this.mirrorSend?.({t:'pickoff',base,atBat:this.plateAppearanceKey})===true;
-  const id=this.baseIds[base-1],runner=this.lineups[this.side].find(p=>p.id===id);
-  if(!runner)return false;
-  const lead=this.runnerLeadMeters(base),attempts=this.pickoffCount;
-  this.pickoffState={key:this.plateAppearanceKey,count:attempts+1};
-  const chance=clamp(.025+(lead-2.2)*.045+(this.pitcher.hand==='L'?.018:0)+(this.pitcher.control-70)*.0005+(this.steal?.05:0),.008,.13);
-  if(Math.random()<chance){
-   this.steal=false;this.bases[base-1]=false;this.baseIds[base-1]=null;this.basePitcherIds[base-1]=null;
-   this.field=null;this.hit=null;this.pitch=null;this.next='pitch';
-   this.addOut('caughtstealing',this.pitcher.id);this.message('PICKOFF OUT','牽制アウト',runner.name+'は帰塁できず');this.emit('sound','out');this.setPhase('result');
-  }else{this.message('PICKOFF','牽制',runner.name+'は帰塁 · リード縮小');this.emit('sound','throw');}
-  this.notify();return true;
+  return clamp(runnerReadProfile(p.run,this.conditionFor(p)).lead,1.15,3.4);
  }
  get canIntentionalWalk(){
   return !this.realBoard&&this.inMatch&&!this.batFinished&&!this.paused&&!this.broadcastIntro&&this.defending&&this.phase==='aim'&&this.outs<this.outsNeeded&&
@@ -2171,7 +2152,7 @@ window.NightGame=class NightGame{
   // and keep the catcher-arm and pitch-speed terms working against the
   // runner: the same matchup now measures roughly 50 -> 60%, 65 -> 66%,
   // 80 -> 73%, 95 -> 80% (real-baseball success sits near 70%).
-  const chance=this.regularPlay?stealReadProfile(runner.run??65,this.conditionFor(runner),from===this.pickoffBase?this.pickoffCount:0,this.stealTiming??0,catcher?.arm??70,catcher?.field??70,this.pitch?.speed??140,this.pitch?.duration??900,this.pitcher.hand==='L').chance:clamp(.77-(this.variety?.effects.far&&from===1?.20:0)+((runner?.run??60)-70)*.0045-((catcher?.arm??70)-70)*.007-((this.pitch?.speed??140)-140)*.0008,.30,.92);
+  const chance=this.regularPlay?stealReadProfile(runner.run??65,this.conditionFor(runner),0,this.stealTiming??0,catcher?.arm??70,catcher?.field??70,this.pitch?.speed??140,this.pitch?.duration??900,this.pitcher.hand==='L').chance:clamp(.77-(this.variety?.effects.far&&from===1?.20:0)+((runner?.run??60)-70)*.0045-((catcher?.arm??70)-70)*.007-((this.pitch?.speed??140)-140)*.0008,.30,.92);
   const id=this.baseIds[from-1],pid=this.basePitcherIds[from-1];
   this.bases[from-1]=false;this.baseIds[from-1]=null;this.basePitcherIds[from-1]=null;
   if(Math.random()<chance){
@@ -2261,7 +2242,7 @@ window.NightGame=class NightGame{
   this.homeHits=s.hh;this.awayHits=s.ah;this.homeErrors=s.he;this.awayErrors=s.ae;
   this.bases=[!!s.bases[0],!!s.bases[1],!!s.bases[2]];this.baseIds=s.baseIds.slice();this.normalizeDefenseAlignments();
   this.battingIndex={home:s.bi.home,away:s.bi.away};this.batFinished=!!s.batFin;
-  this.steal=!this.defending&&!!s.steal;this.pickoffState=s.pickoffState||null;
+  this.steal=!this.defending&&!!s.steal;;
   // Delta decoding keeps unchanged lineups by reference.
   if(this._mirrorLineupWire!==s.lu){
    this._mirrorLineupWire=s.lu;
@@ -3261,13 +3242,13 @@ window.NightGame=class NightGame{
   for(const command of commands){const r=this.field.runners.find(x=>x.id===command.id);changed=this.applyRunnerCommand(r,command.base,false)||changed;}
   if(changed)this.notify();return changed;
  }
- // Button taps boost the current leg; a burst cannot cross a base.
+ // Advance taps can continue into the next leg after touching a base. Return retains its rapid-tap guard.
  applyRunningButton(r,action){
   const dir=action==='advance'?1:-1,t=this.field.elapsed,rate=Math.max(1,this.fieldSpeed||1);
   const moving=Math.abs((r.command??r.progress)-r.progress)>.00001;
   const at=Math.abs(r.progress-Math.round(r.progress))<.00001;
   const same=r.runButtonAction===action,rapid=same&&t-(r.runButtonAt??-Infinity)<.32*rate;
-  if(!moving&&at&&rapid){r.runButtonAt=t;return true;}
+  if(action==='return'&&!moving&&at&&rapid){r.runButtonAt=t;return true;}
   const base=dir>0?(at?Math.round(r.progress)+1:Math.ceil(r.progress)):(at?Math.round(r.progress)-1:Math.floor(r.progress));
   if(!this.runnerCommandValid(r,base))return false;
   if(r.command!==base&&!this.applyRunnerCommand(r,base,false))return false;

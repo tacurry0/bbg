@@ -35,14 +35,13 @@ assert(/\.game-stage \.atbat-chart\{[^}]*width:\s*calc\(96 \* var\(--hud-u\)\)[^
   'chart box keeps its v150 outer size (96u wide, 87u tall) after the row removal');
 assert(/\.game-stage \.atbat-chart\{[^}]*top:\s*max\(126px,calc\(128 \* var\(--hud-u\)\)\)/.test(hudCss),
   'batting chart top is unchanged (126px)');
-assert(/\.game-screen\.pitching-touch \.game-stage \.atbat-chart\{[^}]*top:\s*max\(168px,calc\(171 \* var\(--hud-u\)\)\)/.test(hudCss),
-  'pitching chart top is unchanged (168px, mirrored right)');
+assert(!/center-pitch-stage[^\n]*\.atbat-chart\{/.test(hudCss),'v345 uses the shared at-bat chart layout');
 
 // ---------- version pins (v158) ----------
-assert(index.includes('./game.js?v=193') && index.includes('./app.js?v=193'), 'index pins at v158');
-assert(index.includes('./game-hud.css?v=86'), 'game-hud.css pin moves with the chart rules');
-assert(sw.includes('nightball-v193-derby-bracket'), 'SW cache renamed for v158');
-assert(sw.includes('./game.js?v=193') && sw.includes('./app.js?v=193') && sw.includes('./game-hud.css?v=86'),
+assert(index.includes('./game.js?v=345') && index.includes('./app.js?v=345'), 'index pins at v158');
+assert(index.includes('./game-hud.css?v=345'), 'game-hud.css pin moves with the chart rules');
+assert(sw.includes('nightball-v345-pitch-and-running'), 'SW cache renamed for v158');
+assert(sw.includes('./game.js?v=345') && sw.includes('./app.js?v=345') && sw.includes('./game-hud.css?v=345'),
   'SW precaches the v158 assets');
 
 console.log('chart-labels-v158: static assertions passed');
@@ -173,8 +172,8 @@ const { resolve, extname, sep } = require('node:path');
     await page.waitForTimeout(500);
     m = await measure();
     audit(m, 'pitching');
-    assert(m.chart.left >= 280, 'pitching chart is on the right side: left=' + m.chart.left);
-    assert(m.chart.top >= 160 && m.chart.top <= 180, 'pitching chart top matches v150 (~168px): ' + m.chart.top);
+    assert(m.chart.left <= 30, 'pitching chart is on the left side: left=' + m.chart.left);
+    assert(m.chart.top >= 120 && m.chart.top <= 140, 'pitching chart top matches batting (~126px): ' + m.chart.top);
     await shot('chart-labels-v158-pitching.png');
 
     assert(!errors.length, 'no page errors: ' + errors.join(' | '));

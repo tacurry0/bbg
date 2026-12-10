@@ -38,14 +38,15 @@ function defenseDeckLayout(w,h,zone,blocks,preferred,pad=8,subjects=[]){
  const portrait=w<h,maxWidth=portrait?Math.min(218,Math.max(144,w*.53)):276;
  for(const row of [44,40,36])for(const width of [276,250,226,218,204,184,166,152,144,136].filter(v=>v<=w-2*pad&&v<=maxWidth)){
   const height=4*row+9,topLimit=Math.max(pad,h-height-pad);
-  const xs=[preferred.left,pad,w-pad-width,zone.left-width-10,zone.right+10];
+  const centerLeft=(w-width)/2;
+  const xs=[centerLeft,preferred.left,pad,w-pad-width,zone.left-width-10,zone.right+10];
   const ys=[preferred.top,pad,topLimit,zone.top-height-10,zone.bottom+10];
   for(const b of [...blocks,...subjects]){xs.push(b.left-width-5,b.right+5);ys.push(b.top-height-5,b.bottom+5);}
   for(const x of xs)for(const y of ys){
    const left=Math.round(Math.max(pad,Math.min(x,w-pad-width))),top=Math.round(Math.max(pad,Math.min(y,topLimit)));
    const a={left,top,right:left+width,bottom:top+height};
    const z=overlap(a,zone),hit=blocks.reduce((n,b)=>n+overlap(a,b),0),actors=subjects.reduce((n,b)=>n+overlap(a,b),0);
-   const score=z*10000+hit*18+actors*5+Math.max(0,a.bottom-h+pad)*10000+(maxWidth-width)*2+(44-row)*22+Math.abs(left-preferred.left)*1.8+Math.abs(top-preferred.top)*1.2;
+   const score=z*1000000+hit*120+actors*30+Math.max(0,a.bottom-h+pad)*1000000+(maxWidth-width)*2+(44-row)*22+Math.abs(left-centerLeft)*12+Math.abs(top-preferred.top)*1.2;
    if(!best||score<best.score)best={left,top,width,row,score,clear:z===0};
   }
  }
@@ -87,7 +88,7 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
    if(available>=180){left=x;top=8;width=Math.min(max,available);}
   }
   // Keep opponent repertoire separate from the pitch history, even before pitch one.
-  if(readOnly&&left===pad&&r.width<=r.height){
+  if((readOnly||!game?.centerFieldView)&&left===pad&&r.width<=r.height&&(readOnly||!stage.querySelector('.atbat-chart')?.hidden)){
    const cr=stage.querySelector('.atbat-chart')?.getBoundingClientRect();
    const chartWidth=cr?.width||Math.min(115,Math.max(70,r.width*.24));
    left=Math.min(Math.max(pad+chartWidth+12,cr?.width?cr.right-r.left+12:0),Math.max(pad,r.width-pad-172));
@@ -101,11 +102,12 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
   lastAimBounds=bounds;lastCenterZone=null;
   deck.classList.toggle('center-field-deck',center);
   let row=44;
+  if(center){left=Math.round((r.width-width)/2);}
   if(center&&bounds){
    const cv=stage.querySelector('#game-canvas')?.getBoundingClientRect()||r;
    const margin=12,zone={left:bounds.left+cv.left-r.left-margin,right:bounds.right+cv.left-r.left+margin,top:bounds.top+cv.top-r.top-margin,bottom:bounds.bottom+cv.top-r.top+margin+12};
    lastCenterZone=zone;
-   const blocks=[sr,pr,br,...Array.from(stage.querySelectorAll('.defense-shifts:not([hidden]),.auto-defense-chip:not([hidden]),.speed-chip:not([hidden]),#pickoff:not([hidden]),#ibb:not([hidden]),.bench-chip:not([hidden]),.stage-bottom:not([hidden]),.pitch-meta-hud,.atbat-chart:not([hidden]),.pitch-info:not([hidden])')).filter(el=>win.getComputedStyle(el).display!=='none'&&win.getComputedStyle(el).visibility!=='hidden').map(el=>el.getBoundingClientRect())].filter(b=>b?.width&&b?.height).map(b=>({left:b.left-r.left-3,right:b.right-r.left+3,top:b.top-r.top-3,bottom:b.bottom-r.top+3}));
+   const blocks=[sr,pr,br,...Array.from(stage.querySelectorAll('.defense-shifts:not([hidden]),.auto-defense-chip:not([hidden]),.speed-chip:not([hidden]),#ibb:not([hidden]),.bench-chip:not([hidden]),.stage-bottom:not([hidden]),.pitch-meta-hud,.atbat-chart:not([hidden]),.pitch-info:not([hidden])')).filter(el=>win.getComputedStyle(el).display!=='none'&&win.getComputedStyle(el).visibility!=='hidden').map(el=>el.getBoundingClientRect())].filter(b=>b?.width&&b?.height).map(b=>({left:b.left-r.left-3,right:b.right-r.left+3,top:b.top-r.top-3,bottom:b.bottom-r.top+3}));
    const subjects=(bounds.subjects||[]).map(b=>({left:b.left+cv.left-r.left-4,right:b.right+cv.left-r.left+4,top:b.top+cv.top-r.top-4,bottom:b.bottom+cv.top-r.top+4}));
    const pick=defenseDeckLayout(r.width,r.height,zone,blocks,{left,top},pad,subjects);
    if(pick){({left,top,width,row}=pick);deck.dataset.zoneClear=String(pick.clear);}

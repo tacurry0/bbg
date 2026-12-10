@@ -15,7 +15,7 @@ for(const hand of ['R','L']){
 vm.runInThisContext(read('renderer.js'),{filename:'renderer.js'});
 const r=Object.create(NightRenderer.prototype);r.width=480;r.height=540;
 const g={centerFieldView:true,phase:'aim'};
-assert.deepEqual(r.screenToAim(252,304,g),{x:1,y:1});assert.deepEqual(r.screenToAim(348,214,g),{x:-1,y:-1});
+assert.deepEqual(r.screenToAim(240,315,g),{x:1,y:1});assert.deepEqual(r.screenToAim(360,203,g),{x:-1,y:-1});
 assert.deepEqual(r.screenToAim(340,464,{...g,centerFieldView:false}),{x:1,y:1});
 assert(read('app.js').includes('renderer.screenToAim(x,y,game)'));assert(read('stadium3d.js').includes('this.followPlay(g,time);guardFieldCamera'));
 console.log('PASS v342 local/guest camera roles, special-view exclusions, mirrored pitch slots, flat input mapping and field camera preservation');
@@ -33,3 +33,5 @@ console.log('PASS v343 clear pitch deck placement on narrow, tall and landscape 
 const wide=P.defenseDeckLayout(412,720,{left:210,right:300,top:340,bottom:440},[{left:8,right:140,top:8,bottom:110}],{left:8,top:116},8,[{left:28,right:195,top:465,bottom:690}]);
 assert(wide.clear&&wide.top+4*wide.row+9<=465);assert(wide.left<210);
 console.log('PASS v344 reserved camera subjects and fixed directional control layout');
+
+const centered=P.defenseDeckLayout(412,720,{left:190,right:315,top:350,bottom:450},[{left:8,right:105,top:122,bottom:210},{left:301,right:404,top:8,bottom:150}],{left:95,top:115},8);assert(centered.clear);assert(Math.abs(centered.left+centered.width/2-206)<=2,JSON.stringify(centered));console.log('PASS v345 centered deck in a clear central lane');
