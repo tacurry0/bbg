@@ -1,14 +1,14 @@
 import { campaignHub } from './campaign-view.js?v=323';
 import { CustomParkPreview } from './custom-park3d.js?v=300';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
-import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=329';
+import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=338';
 import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,halfBreakScoreHTML} from './results.js?v=331';
-import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=337';
+import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=338';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=333';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=336';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=338';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=329';
 (()=>{
  'use strict';
@@ -5028,13 +5028,13 @@ const boardSaveKey='nightball.realBoard';
     if(m.atBat===g.plateAppearanceKey&&g.setDefenseAlignment(m.alignment,true)){onlineTick(g,true);updateUI();}return;
    }
    if(m.t==='defense-relay'){
-    if(m.atBat===g.plateAppearanceKey&&g.commandDefenseRelay(true)){onlineTick(g,true);updateUI();}return;
+    if(m.atBat===g.plateAppearanceKey&&g.commandDefenseRelay(true,m.power===true)){onlineTick(g,true);updateUI();}return;
    }
    if(m.t==='runner-button'){
     if(m.atBat===g.plateAppearanceKey&&g.remoteRunningButton(m.action,m.ids)){onlineTick(g,true);updateUI();}return;
    }
    if(m.t==='defense-base'){
-    if(m.atBat===g.plateAppearanceKey&&g.commandDefenseBase(m.base,true)){onlineTick(g,true);updateUI();}return;
+    if(m.atBat===g.plateAppearanceKey&&g.commandDefenseBase(m.base,true,m.power===true)){onlineTick(g,true);updateUI();}return;
    }
    if(m.t==='pitch-decision'&&g.phase==='aim'&&g.remotePitching){
      if(m.ibb){if(m.atBat===g.plateAppearanceKey&&g.intentionalWalk(false,true))onlineTick(g,true);return;}

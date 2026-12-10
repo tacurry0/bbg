@@ -1,7 +1,7 @@
 import {guardFieldCamera,prepareFieldCamera,stabilizeFieldCamera} from './field-camera.js?v=336';
 import './match-quality.js?v=331';
 import './field-visuals.js?v=333';
-import './play-feel.js?v=333';
+import './play-feel.js?v=338';
 import {BallparkLife,polishPlayer} from './ballpark-life.js?v=336';
 import './match-polish.js?v=335';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
@@ -48,7 +48,7 @@ export function runnerRenderPose(r,bases,elapsed){
    const center={x:bases.slice(0,4).reduce((v,p)=>v+p.x,0)/4,y:bases.slice(0,4).reduce((v,p)=>v+p.y,0)/4},mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
    if(length>0){
     const nx=-dy/length,ny=dx/length,sign=(center.x-mx)*nx+(center.y-my)*ny>0?-1:1;
-    const curve=Math.sin(Math.PI*u)*.76*sign;
+    const curve=Math.sin(Math.PI*u)*(next>leg+1?1.22:.76)*sign;
     pos.x+=nx*curve;pos.y+=ny*curve;
    }
   }
@@ -57,10 +57,14 @@ export function runnerRenderPose(r,bases,elapsed){
   const age=elapsed-r.touchedAt[1];
   if(age>=0&&age<.80){
    const a=bases[0],b=bases[1],length=Math.hypot(b.x-a.x,b.y-a.y)||1;
-   const stride=age<.40?1.65*Math.sin(age/.40*Math.PI/2):1.65*(1-NightMatchQuality.ease((age-.40)/.40));
+   const overrun=clamp(r.speed/7.45,.80,1.22)*1.85;
+   const stride=age<.40?overrun*Math.sin(age/.40*Math.PI/2):overrun*(1-NightMatchQuality.ease((age-.40)/.40));
    pos.x+=(b.x-a.x)/length*stride;pos.y+=(b.y-a.y)/length*stride;pos.running=age<.65;
   }
  }
+ // Keep the official bag touch fixed; brake and settle visually on arrival.
+ const touched=Math.round(n),age=elapsed-(r.touchedAt?.[touched]??-10);
+ if(!r.running&&touched>=2&&touched<4&&Math.abs(n-touched)<.001&&age>=0&&age<.21)pos.running=age<.10;
  return pos;
 }
 const FENCE_SEGMENTS=96;
@@ -1057,7 +1061,7 @@ export class StadiumRenderer {
   const m=player.motionStyle||window.NightGame.movementStyle({no:player.no});
   const slideAge=runner.slide?elapsed-runner.slide.time:-1;
   if(slideAge>=0&&slideAge<.48){
-   const slide=window.NightGame.actionEnvelope(slideAge,.48),head=m.slide==='head';
+   const slide=window.NightGame.actionEnvelope(slideAge,.48),head=runner.slide.returning||m.slide==='head';
    player.body.rotation.x=(head?1.23:-1.02)*slide;
    player.body.position.y=-.37*slide;
    for(let i=0;i<2;i++){
@@ -1077,6 +1081,10 @@ export class StadiumRenderer {
     const hand=kind==='mochi-wave'?[side*.56,.78+wave*.55,.18]:kind==='clap'?[side*(.12+.09*Math.abs(Math.sin(elapsed*9))),1.01,.35]:[side*.31,.85+wave*(kind==='point'?.57:.36),.20+wave*.15];
     player.hands[i].position.set(...hand);this.poseArm(player,i,[side*.245,.94,0],hand);
    }
+  }else if(runner.runTurn&&elapsed-runner.runTurn.time>=0&&elapsed-runner.runTurn.time<.24){
+   const brake=window.NightGame.actionEnvelope(elapsed-runner.runTurn.time,.24);
+   player.body.rotation.x-=.28*brake;player.body.position.y-=.10*brake;
+   for(let i=0;i<2;i++){const sign=i?1:-1;player.feet[i].position.x=sign*(.15+.14*brake);this.poseLeg(player,i,[sign*.15,.46,0],player.feet[i].position.toArray());}
   }else if(runner.readingFly||runner.needsTag){
    const facing=Math.atan2(ball.x-runner.x,ball.y-runner.y)-player.root.rotation.y;
    player.head.rotation.y=clamp(Math.atan2(Math.sin(facing),Math.cos(facing)),-.75,.75);
@@ -1170,11 +1178,13 @@ export class StadiumRenderer {
   const ready=receiving?clamp(1-(th.duration-th.t)*3.1,0,1):0;
   if(holding&&th&&release<1){
    const hand=player.hands[1],plant=player.feet[0],weight=Math.sin(release*Math.PI),style=th.throwStyle||'overhand',sidearm=style==='sidearm',running=style==='running',crow=style==='crow-hop'||style==='bounce';
-   hand.position.set(.27+.10*weight*motion.arm+(sidearm?.34*weight:0),.81+weight*(sidearm?.12:.41),.05+release*.48);
+   const charge=th.power?1.28:1,transfer=1-clamp(release/.30,0,1),stride=motion.stride||1;
+   glove.position.set(-.27+.18*transfer,.85+.11*transfer,.33);this.poseArm(player,0,[-.245,.94,0],glove.position.toArray());
+   hand.position.set(.27+.10*weight*motion.arm*charge+(sidearm?.34*weight:0)-.33*transfer,.81+weight*(sidearm?.12:.41)*charge,.05+release*.48+.20*transfer);
    if(crow)player.root.position.y+=.13*weight;
    if(running)player.body.rotation.x=.22*weight;
-   player.body.rotation.y=release*.72-.38;
-   plant.position.z+=weight*.34;player.feet[1].position.z-=weight*.14;player.body.position.y-=weight*.10;
+   player.body.rotation.y=(release*.72-.38)*charge;
+   plant.position.z+=weight*.34*stride*charge;player.feet[1].position.z-=weight*.14;player.body.position.y-=weight*.10;
    this.poseLeg(player,1,[.15,.46,0],player.feet[1].position.toArray());
    this.poseLeg(player,0,[-.15,.46,0],plant.position.toArray());
    this.poseArm(player,1,[.245,.94,0],hand.position.toArray());
@@ -1184,7 +1194,7 @@ export class StadiumRenderer {
    player.body.rotation.y=.40*finish;player.body.rotation.x=.25*finish;
    hand.position.set(.16-.23*finish,.66,.37+.18*finish);this.poseArm(player,1,[.245,.94,0],hand.position.toArray());
   }else if(holding&&!th&&m?.secured){
-   const transfer=clamp((elapsed-(m.pickupAt??elapsed))/Math.max(.12,m.recovery||.28),0,1),hand=player.hands[1];
+   const transfer=clamp((elapsed-(m.pickupAt??elapsed))/.28,0,1),hand=player.hands[1];
    const near=Math.sin(transfer*Math.PI);hand.position.set(.29-.32*near,.73+.14*near,.18+.17*near);
    this.poseArm(player,1,[.245,.94,0],hand.position.toArray());
   }
@@ -1200,6 +1210,13 @@ export class StadiumRenderer {
    const catchBeat=action?.type==='catch'?window.NightGame.actionEnvelope(age,.30):0;
    glove.position.set(-.27,.79+ready*.26+catchBeat*.22,.34+catchBeat*.10);
   }
+  const tag=model.tagPose,tagAge=tag?elapsed-tag.time:-1;
+  if(tagAge>=0&&tagAge<.38){
+   const beat=window.NightGame.actionEnvelope(tagAge,.38);
+   player.root.rotation.y=Math.atan2(tag.x-model.x,tag.y-model.y);
+   player.body.rotation.x=.42*beat;player.body.position.y=-.24*beat;
+   glove.position.set(-.27,.78-.32*beat,.33+.43*beat);
+  }
   this.poseArm(player,0,[-.245,.94,0],glove.position.toArray());
  }
  followPlay(g,time){
@@ -1208,16 +1225,16 @@ export class StadiumRenderer {
   // distinct planned stadium shot; wider views fit actual emitter positions.
   if(g.derby?.enhanced&&g.phase==='result'&&f.outcome==='hr'&&!g.replayView){this.derbyCamera(g);this.cameraPlay=f;return;}
   const h=g.replayView&&g.replayHighlight,a=h&&f.fielders[h.fielder];
-  if(a&&Math.abs(f.elapsed-h.time)<1.2){const side=a.x>0?-1:1;this.camera.position.set(a.x+side*5,5.8,-a.y+8);this.camera.lookAt(a.x,1.55,-a.y);this.camera.fov=this.camera.aspect<.85?48:40;this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld(true);this.cameraPlay=null;return;}
+  if(a&&Math.abs(f.elapsed-h.time)<1.2){const alternate=!g.replayChallenge&&g.replayAngle===1,side=(a.x>0?-1:1)*(alternate?-1:1);this.camera.position.set(a.x+side*(alternate?7:5),alternate?3.7:5.8,-a.y+(alternate?5:8));this.camera.lookAt(a.x,1.55,-a.y);this.camera.fov=this.camera.aspect<.85?48:40;this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld(true);this.cameraPlay=null;return;}
   const moment=g.replayView?g.replayCloseMoment:g.phase==='play-call'?f.reviewMoment:null;
   const close=moment&&(g.baseCoords||NightGame.BASES)[moment.base]&&(g.replayChallenge||Math.abs(f.elapsed-moment.time)<1.1);
   if(close){
    const base=(g.baseCoords||NightGame.BASES)[moment.base],r=f.runners.find(p=>p.id===moment.runnerId);
-   const sign=moment.base===3?1:-1,portrait=this.camera.aspect<.95;
+   const alternate=!!g.replayView&&!g.replayChallenge&&g.replayAngle===1,sign=(moment.base===3?1:-1)*(alternate?-1:1),portrait=this.camera.aspect<.95;
    const rx=r?clamp(r.x-base.x,-3,3):0,ry=r?clamp(r.y-base.y,-3,3):0;
    const target=this.fieldFocus.set(base.x+rx*.25,.8,-base.y-ry*.25);
-   const camera=this.fieldPosition.set(base.x+sign*(portrait?7:6),portrait?6.8:5.8,-base.y+7.6);
-   const fresh=this.cameraPlay!==f||!this.closeReplay;
+   const camera=this.fieldPosition.set(base.x+sign*(portrait?7:6),alternate?3.4:portrait?6.8:5.8,-base.y+(alternate?5.5:7.6));
+   const fresh=this.cameraPlay!==f||!this.closeReplay||this.closeAngle!==alternate;this.closeAngle=alternate;
    const dt=clamp((time-this.lastTime)/1000,0,.07);
    this.cameraPlay=f;this.closeReplay=true;
    // Cut to the base for the review; subsequent frames ease with the runner.
@@ -1812,13 +1829,15 @@ export class StadiumRenderer {
      const dx=drawn.x-actor.lastX,dz=drawn.y-actor.lastZ,facing=Math.hypot(dx,dz)>.002?Math.atan2(dx,dz):actor.root.rotation.y;
     const target=r.target??r.progress,distance=Math.abs(target-r.progress)*27.44;
     const brake=target===1&&r.batter?1:clamp(.42+distance/4, .42,1);
-    const pace=brake*clamp(r.speed/7.45,.62,1.18);
+    const turnAge=elapsed-(r.runTurn?.time??-10),turn=turnAge>=0&&turnAge<.24?1-.35*Math.sin(Math.PI*turnAge/.24):1;
+    const pace=brake*clamp(r.speed/7.45,.62,1.18)*turn*(1+(r.runBoost||0)*1.6);
     actor.liveGait=!g.replayView&&!g.realBoard&&!g.variety?f:null;this.animatePlayer(actor,drawn.x,drawn.y,facing,time,drawn.running,0,pace);actor.liveGait=null;
     this.poseRunner(actor,r,elapsed,f.ball,g.phase==='result'&&f.outcome==='hr'&&!g.derby);
     if(!actor.isMochi&&!actor.simpleVariety&&!r.slide){const base=Math.round(r.progress),age=elapsed-(r.touchedAt?.[base]??-10);if(base>=1&&base<=3&&age>=0&&age<.18&&Math.abs(r.progress-base)<.05){const w=1-NightMatchQuality.ease(age/.18);actor.feet[0].position.y*=1-w*.5;this.poseLeg(actor,0,[-.15,.46,0],actor.feet[0].position.toArray());}}
     if(!g.replayView&&g.phase==='result'&&f.resolved&&r.batter&&!r.out&&!r.scored&&!drawn.running&&['single','double','triple','buntsingle'].includes(f.outcome))this.posePlayReaction(actor,'hit',g.phaseTime/1000,.65);
     const sliding=r.slide&&elapsed-r.slide.time>=0&&elapsed-r.slide.time<.48;
-    if((r.out||r.progress>=3.999)&&!sliding){actor.root.visible=false;actor.shadow.visible=false;}
+    const tagged=r.taggedAt!=null&&elapsed-r.taggedAt>=0&&elapsed-r.taggedAt<.32;
+    if((r.out||r.progress>=3.999)&&!sliding&&!tagged){actor.root.visible=false;actor.shadow.visible=false;}
     actor.lastX=drawn.x;actor.lastZ=drawn.y;
    });
    const held=f.manual?.secured&&!f.throw?f.manual.holder:f.throw&&f.throw.t<(f.throw.release||0)?f.throw.fromIndex:null;

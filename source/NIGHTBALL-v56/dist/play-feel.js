@@ -34,12 +34,12 @@ function detail(g,event){
   result:f?.outcome||h?.kind,action:action?.type,great:!!f?.greatPlay?.confirmed,pressure:g?.crowdExcitement?.(),wall:park?.customSpec?.wallMaterial,hardGround:b?globalThis.NightGame?.fieldSurface?.(park,b.x,b.y)==='dirt':park?.customSpec?.surface==='dirt'||!!park?.school,surface:b?globalThis.NightGame?.fieldSurface?.(park,b.x,b.y):undefined,impactKmh:speed});
 }
 function contactSound(d){
- const f={sweet:[1.02,1.08,11500,.13],solid:[.82,1,7900,.14],jammed:[.59,.84,2500,.13],tip:[.58,1.18,9200,.11],weak:[.45,.92,3300,.12],bunt:[.32,1.12,4700,.08]}[d.contactType]||[.78,1,7000,.13];
- return {gain:f[0]*(d.power?1.04:1),rate:f[1],lowpass:f[2],duration:f[3],cheer:d.contactType==='sweet'?.48:d.contactType==='solid'?.23:.075,vibration:d.contactType==='sweet'?36:d.contactType==='solid'?20:d.contactType==='bunt'?8:10};
+ const f={sweet:[1.08,1.11,13500,.15],solid:[.82,1,7900,.14],jammed:[.48,.79,1900,.14],tip:[.53,1.23,10500,.10],weak:[.37,.87,2700,.11],bunt:[.30,1.12,4700,.08]}[d.contactType]||[.78,1,7000,.13];
+ return {gain:f[0]*(d.power?1.04:1),rate:f[1],lowpass:f[2],duration:f[3],cheer:d.contactType==='sweet'?.48:d.contactType==='solid'?.23:.075,vibration:d.contactType==='sweet'?44:d.contactType==='solid'?20:d.contactType==='bunt'?6:8};
 }
 function swingVisual(h,age){
- const kind=contactKind(h),u=clamp(n(age)/.34,0,1),finish=kind==='jammed'?.69:kind==='bunt'?.12:kind==='weak'?.79:kind==='tip'?.91:1;
- return {turn:finish*(h?.powerContact?1.14:1),follow:finish*smooth(u),brace:kind==='jammed'?Math.sin(Math.PI*u)*.16:0};
+ const kind=contactKind(h),u=clamp(n(age)/.34,0,1),finish=kind==='sweet'?1.08:kind==='jammed'?.57:kind==='bunt'?.12:kind==='weak'?.72:kind==='tip'?.90:1;
+ return {turn:finish*(h?.powerContact?1.14:1),follow:finish*smooth(u),brace:kind==='jammed'?Math.sin(Math.PI*u)*.25:kind==='weak'?Math.sin(Math.PI*u)*.10:0};
 }
 function movePose(speed,running,turn=0){
  const u=clamp(n(speed)/7.5,0,1.4);
@@ -53,16 +53,20 @@ function crowdLevels(g,base){
  if(!g||base.reaction==='review'||g.derby||g.realBoard)return base;
  const f=g.field,b=f?.ball,side=g.side==='away'?'away':'home';
  let atk=side==='home'?base.homeExcite:base.awayExcite,def=side==='home'?base.awayExcite:base.homeExcite,reaction=base.reaction;
+ const scoreGap=Math.abs(n(g.homeScore)-n(g.awayScore)),late=n(g.inning,1)>=Math.max(2,n(g.totalInnings,9)-2),risp=!!g.bases?.[1]||!!g.bases?.[2],leverage=late&&scoreGap<=2;
+ if(['aim','windup','pitch'].includes(g.phase)&&risp){atk=Math.max(n(atk),leverage?.72:.48);def=Math.max(n(def),leverage?.48:.26);}
  if(g.phase==='field'&&f){
   const deep=!f.foul&&!f.wallHit&&!b?.bounces&&!f.manual?.secured&&!f.throw&&['fly','liner','blooper'].includes(f.trajectory)&&Math.hypot(f.landing?.x||0,f.landing?.y||0)>Math.min(88,(g.park?.center||122)*.76);
   if(f.foul){atk=.24;def=.18;reaction='foul';}
-  else if(f.throw?.base&&f.runners?.some(r=>!r.out&&!r.scored&&Math.abs(r.progress-f.throw.base)<.14)){atk=.30;def=.32;reaction='close';}
+  else if(f.throw?.base&&f.runners?.some(r=>!r.out&&!r.scored&&Math.abs(r.progress-f.throw.base)<.14)){atk=leverage?.43:.30;def=leverage?.45:.32;reaction='close';}
   else if(f.greatPlay?.confirmed){atk=.08;def=.94;reaction='great';}
   else if(deep){const p=smooth(clamp(f.elapsed/Math.max(.2,n(f.landingTime,1)),0,1));atk=.48+.48*p;def=.22+.18*p;reaction='flight';}
   else if(f.manual?.fly&&f.manual?.secured){atk=.10;def=.73;reaction='out';}
   else if(f.misplay){atk=.68;def=.17;reaction='hit';}
  }
  if(g.phase==='result'&&(f?.greatPlay?.confirmed||f?.outcome==='doubleplay')){atk=.08;def=.98;reaction='great';}
+ else if(g.phase==='result'&&g.walkoffWin){atk=1;def=.05;reaction='hit';}
+ else if(g.phase==='result'&&leverage&&['single','double','triple','hr','buntsingle'].includes(f?.outcome)){atk=Math.max(n(atk),.86);def=Math.min(n(def),.30);reaction='hit';}
  return {...base,reaction,homeExcite:side==='home'?atk:def,awayExcite:side==='away'?atk:def};
 }
 globalThis.NightPlayFeel=Object.freeze({contactKind,detail,sanitize,contactSound,swingVisual,movePose,reactionPose,crowdLevels});

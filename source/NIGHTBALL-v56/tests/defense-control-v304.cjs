@@ -47,7 +47,7 @@ try{
  mirror.paused=true;assert(!mirror.commandDefenseBase(3));
  // The field codec carries the pending and active base across pose deltas.
  const wire=NightOnlineCodec.fieldWire(host.field);assert.equal(wire.manual.defenseTarget,2);
- const source=fs.readFileSync(path.join(root,'dist/app.js'),'utf8');assert(source.includes("m.t==='defense-base'")&&source.includes('g.commandDefenseBase(m.base,true)'));
+ const source=fs.readFileSync(path.join(root,'dist/app.js'),'utf8');assert(source.includes("m.t==='defense-base'")&&source.includes('g.commandDefenseBase(m.base,true,m.power===true)'));
  console.log('PASS v304: alignment preview, base selection, self-run vs throw, queued relay, legality, auto fallback and online authority');
 }finally{Math.random=random;}
 // Browser-independent DOM input check: all four base buttons route the correct

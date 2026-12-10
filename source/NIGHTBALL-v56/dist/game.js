@@ -869,32 +869,34 @@ window.NightGame=class NightGame{
   const f=this.field;
   return !!(this.directedDefense&&this.defending&&this.phase==='field'&&!this.paused&&!this.startBlocked&&f?.manual&&!f.resolved&&!f.foul&&this.outs<this.outsNeeded);
  }
- commandDefenseBase(base,remote=false){
+ commandDefenseBase(base,remote=false,power=false){
   if(!Number.isInteger(base)||base<1||base>4)return false;
-  return this.commandDefenseTarget(base,remote);
+  return this.commandDefenseTarget(base,remote,power);
  }
- commandDefenseRelay(remote=false){return this.commandDefenseTarget('relay',remote);}
- commandDefenseTarget(base,remote=false){
+ commandDefenseRelay(remote=false,power=false){return this.commandDefenseTarget('relay',remote,power);}
+ commandDefenseTarget(base,remote=false,power=false){
+  power=power===true;
   if(base!=='relay'&&(!Number.isInteger(base)||base<1||base>4))return false;
   const f=this.field,m=f?.manual;
   if(!m||!this.directedDefense||this.phase!=='field'||f.resolved||f.foul||this.paused||this.startBlocked||this.outs>=this.outsNeeded)return false;
   if(remote?this.mirror||!this.remotePitching:!this.defending)return false;
   if(this.mirror){
-   if(this.mirrorSend?.(base==='relay'?{t:'defense-relay',atBat:this.plateAppearanceKey}:{t:'defense-base',base,atBat:this.plateAppearanceKey})!==true)return false;
+   const input=base==='relay'?{t:'defense-relay',atBat:this.plateAppearanceKey}:{t:'defense-base',base,atBat:this.plateAppearanceKey};if(power)input.power=true;
+   if(this.mirrorSend?.(input)!==true)return false;
    // Local feedback until the authoritative pose comes back.
-   this._defensePreview={base,field:f,until:performance.now()+600};
+   this._defensePreview={base,power,field:f,until:performance.now()+600};
    return true;
   }
   // Until physical release the last destination replaces the windup.
   const th=f.throw;
   if(th?.pendingPrepare&&th.t<(th.release||0)){
-   if(th.directedChoice===base){m.defenseTarget=null;this.notify();return true;}
-   f.throw=null;m.defenseRun=null;m.defenseTarget=base;this.notify();return true;
+   if(th.directedChoice===base&&!!th.power===power){m.defenseTarget=null;this.notify();return true;}
+   f.throw=null;m.defenseRun=null;m.defenseTarget=base;m.defensePower=power;this.notify();return true;
   }
   if(m.defenseRun&&m.defenseRun.base!==base)m.defenseRun=null;
   if(m.defenseRun?.base===base||th&&(th.directedChoice??th.continueBase??th.base)===base){m.defenseTarget=null;this.notify();return true;}
   // An airborne ball cannot turn; queue the next throw.
-  m.defenseTarget=base;this.notify();return true;
+  m.defenseTarget=base;m.defensePower=power;this.notify();return true;
  }
  relayCoverPlan(holderIndex,point){
   const f=this.field;if(!point||!f?.fielders[holderIndex]||f.fielders.length<2)return null;
@@ -913,8 +915,17 @@ window.NightGame=class NightGame{
   const extra=Math.max(0,eta+.03-first.duration);
   return {...first,release:first.release+extra,duration:first.duration+extra,from:{x:holder.x,y:holder.y},t:0,manual:true,manualRelay:true};
  }
- stageDirectedThrow(plan,choice){
-  // Roll errors and play the sound only when the ball leaves the hand.
+ stageDirectedThrow(plan,choice,power=false){
+  // A charged throw has a longer gather and faster flight. Ensure the
+  // receiver can still cover; the existing error roll occurs at release.
+  if(power&&plan.receiver!=null){
+   const f=this.field,holder=f.fielders[plan.fromIndex],receiver=f.fielders[plan.receiver];
+   const factor=1.12+clamp(holder.armRating??70,20,99)*.0008;
+   const flight=Math.max(.05,plan.duration-plan.release)/factor;
+   const eta=fielderETA(receiver,plan.to,receiver.speed)+Math.max(0,Math.max(receiver.reaction||0,receiver.recoverAt||0)-f.elapsed);
+   const release=Math.max(plan.release+.10,eta+.03-flight);
+   plan={...plan,release,duration:release+flight,power:true};
+  }
   this.field.throw={...plan,directedChoice:choice,pendingPrepare:true,soundAtRelease:true};
  }
  defenseCoverIndex(base,holder){
@@ -973,23 +984,23 @@ window.NightGame=class NightGame{
    }
    return true;
   }
-  const base=m.defenseTarget;
+  const base=m.defenseTarget,power=m.defensePower===true;
   if(!base)return false;
   if(base==='relay'){
    const route=this.relayCoverPlan(m.holder,holder);
    if(!route){m.defenseTarget=null;return false;}
    const p=f.fielders[route.receiver];p.target=route.to;if(f.elapsed>=Math.max(p.reaction||0,p.recoverAt||0))move(p,p.target,p.speed);
    if(m.recovery>0)return true;
-   const plan=this.directedRelayPlan();m.defenseTarget=null;
+   const plan=this.directedRelayPlan();m.defenseTarget=null;m.defensePower=false;
    if(!plan)return false;
-   m.bag=null;this.stageDirectedThrow(plan,'relay');this.notify();return true;
+   m.bag=null;this.stageDirectedThrow(plan,'relay',power);this.notify();return true;
   }
   const cover=this.defenseCoverIndex(base,m.holder);
   if(cover!==null){const p=f.fielders[cover];p.target=this.baseCoords[base];if(f.elapsed>=Math.max(p.reaction||0,p.recoverAt||0))move(p,p.target,p.speed);}
   if(m.recovery>0)return true;
-  const plan=this.directedThrowPlan(base);m.defenseTarget=null;m.bag=null;
+  const plan=this.directedThrowPlan(base);m.defenseTarget=null;m.defensePower=false;m.bag=null;
   if(plan.run){m.defenseRun={base,runnerId:plan.runnerId,appeal:plan.appeal};}
-  else{this.stageDirectedThrow(plan.plan,base);}
+  else{this.stageDirectedThrow(plan.plan,base,power);}
   this.notify();return true;
  }
  resolveDefenseArrival(runner,th,receiver,onBag){
@@ -2604,10 +2615,10 @@ window.NightGame=class NightGame{
   if(!p)return plan;
   const low=length>43&&p.armRating<65,skip=low&&length>54;
   plan={...plan,throwStyle:skip?'bounce':length>40?'crow-hop':(p.pickupStyle==='backhand'?'sidearm':p.pickupStyle==='charge'?'running':'overhand')};
-  if(f.misplay||this.runningDemo||length<14||p.fieldRating==null)return plan;
-  const error=fieldErrorChance({...p,catchRating:Math.round(p.fieldRating*.7+(p.armRating??70)*.3)},length>42?1.3:length>=31?.55:.24,this.weather==='rain');
+  if(f.misplay||this.runningDemo||length<(plan.power?8:14)||p.fieldRating==null)return plan;
+  const error=fieldErrorChance({...p,catchRating:Math.round(p.fieldRating*.7+(p.armRating??70)*.3)},(length>42?1.3:length>=31?.55:.24)*(plan.power?1.85+(99-(p.armRating??70))*.012:1),this.weather==='rain');
   if(Math.random()>=error)return plan;
-  const offset=rnd(2.5,4.3)*(Math.random()<.5?-1:1);
+  const offset=rnd(2.5,4.3)*(plan.power?1.16:1)*(Math.random()<.5?-1:1);
   const wanted=plan.to;
   const to={x:wanted.x+(wanted.y-plan.from.y)/length*offset,y:wanted.y-(wanted.x-plan.from.x)/length*offset};
   const errors=(this.side==='home'?'away':'home')+'Errors';
@@ -2826,6 +2837,7 @@ window.NightGame=class NightGame{
    const target=grounded?this.readGroundBall():f.landing;
    if(grounded)f.chaser=target.index;
    const second=this.secondBaseCover(f.chaser,target);
+   const backup=f.wallHit&&f.chaser>=6?f.fielders.map((p,i)=>({i,d:i>=6&&i!==f.chaser?dist(p,target):Infinity})).sort((a,b)=>a.d-b.d)[0]?.i:null;
    const requested=this.directedDefense&&f.manual?.defenseTarget,relay=requested==='relay'?this.relayCoverPlan(f.chaser,target):null,requestedCover=requested&&requested!=='relay'?this.defenseCoverIndex(requested,f.chaser):null;
    f.fielders.forEach((p,i)=>{
     let dest={x:p.startX,y:p.startY};
@@ -2843,9 +2855,9 @@ window.NightGame=class NightGame{
      const drift=grounded&&target.y>45?.5:.18;dest={x:p.startX+(target.x-p.startX)*drift,y:p.startY+(target.y-p.startY)*drift};
      // Nearest available adjacent outfielder backs up behind the projected
      // pickup, rather than converging on the exact same spot as the chaser.
-     if(f.chaser>=6&&Math.abs(i-f.chaser)===1&&target.y>55){
+     if(f.chaser>=6&&(f.wallHit?i===backup:Math.abs(i-f.chaser)===1)&&target.y>55){
       const side=p.startX>target.x?1:-1;
-      dest={x:target.x*.72+p.startX*.28+side*(f.wallHit?4:2),y:Math.max(p.startY,target.y+(f.wallHit?3:7))};
+      dest=f.wallHit?{x:target.x+side*5,y:Math.max(25,target.y-4)}:{x:target.x*.72+p.startX*.28+side*2,y:Math.max(p.startY,target.y+7)};
      }
     }
     if(!f.foul&&dest.y>0&&Math.abs(dest.x)<=dest.y){const a=Math.atan2(dest.x,dest.y),limit=NightPlayers.wallDistance(this.park,a)-.75,range=Math.hypot(dest.x,dest.y);if(range>limit&&limit>0)dest={x:dest.x*limit/range,y:dest.y*limit/range};}
@@ -3059,7 +3071,7 @@ window.NightGame=class NightGame{
  }
  applyRunnerCommand(r,base,notify=true){
   if(!this.runnerCommandValid(r,base))return false;
-  if(r.command!==base)clearRunBoost(r);
+  if(r.command!==base){if(Math.abs(r.progress-Math.round(r.progress))>.015&&Math.sign((r.command??r.progress)-r.progress)!==Math.sign(base-r.progress))r.runTurn={time:this.field.elapsed,from:r.command,to:base};clearRunBoost(r);}
   r.command=base;r.target=base;r.waiting=false;r.running=Math.abs(base-r.progress)>.001;
   if(notify)this.notify();return true;
  }
@@ -3171,6 +3183,7 @@ window.NightGame=class NightGame{
   // A close throw is adjudicated before committing an out (see reviewBaseArrival).
   r.out=true;r.running=false;r.waiting=false;r.target=r.progress;r.scored=false;clearRunBoost(r);this.selectedRunnerIds();
   const m=this.field.manual;const great=this.field.greatPlay,th=m.lastThrow;
+  if(type==='tag'&&m.holder!=null){const p=this.field.fielders[m.holder];if(p&&dist(p,r)<1.6){r.taggedAt=this.field.elapsed;p.tagPose={time:this.field.elapsed,x:r.x,y:r.y};}}
   if(type!=='catch'&&type!=='appeal'&&th&&th.runnerId===r.id&&th.base===base&&this.field.elapsed-th.time<2.5){if(great?.type==='stop'&&great.fielder===th.fromIndex)great.confirmed=true;else if(th.fromIndex>=6&&th.distance>=42&&th.armRating>=76&&r.start>0)this.markGreat(th.fromIndex,'laser',true);}
   m.outs.push({id:r.id,type,time:this.field.elapsed});m.lastOut=m.outs.at(-1);
   this.playEvents.push({type:'out',runnerId:r.id,method:type,time:this.field.elapsed});if(this.inMatch)this.addOut();this.emit('sound','out');
@@ -3345,9 +3358,11 @@ window.NightGame=class NightGame{
    const limit=r.readingFly&&delta>0?Math.max(previous,Math.min(target,r.start+FLY_LEAD)):target;
    r.target=target;
    const leg=legLength(r,delta>=0?Math.floor(previous):Math.ceil(previous)-1),remaining=(target-previous)*leg,th=f.throw;
-   if(target>1&&remaining>0&&remaining<2.5&&th?.base===target&&th.runnerId===r.id&&
-    Math.abs(th.duration-th.t-runTime(r,target))<.42&&r.slide?.base!==target){
-    r.slide={base:target,time:f.elapsed};
+   const held=m.secured&&!th?f.fielders[m.holder]:null,bag=this.baseCoords[target];
+   const throwClose=th?.base===target&&th.runnerId===r.id&&Math.abs(th.duration-th.t-runTime(r,target))<.48;
+   const tagClose=held&&bag&&dist(held,bag)<2.6&&!this.manualForceBase(r);
+   if((target>1||delta<0)&&Math.abs(remaining)>.05&&Math.abs(remaining)<2.8&&(throwClose||tagClose)&&(!r.slide||r.slide.base!==target||f.elapsed-r.slide.time>.75)){
+    r.slide={base:target,time:f.elapsed,returning:delta<0};
    }
    let next=previous+Math.sign(delta)*Math.min(Math.abs(limit-previous),dt*legSpeed(r,target)/leg);
    for(const other of f.runners){
@@ -3357,6 +3372,7 @@ window.NightGame=class NightGame{
    }
    const force=this.manualForceBase(r),holder=m.secured?f.fielders[m.holder]:null;
    if(holder&&!f.throw&&m.bag===target&&force===target&&dist(holder,this.baseCoords[target])<=BAG_REACH&&delta>0&&next>=target-.005){r.progress=Math.min(next,target-.005);this.projectRunner(r);this.manualOut(r,r.batter?'batter':'force');continue;}
+   const direction=Math.sign(next-previous);if(direction&&r.lastRunDirection&&r.lastRunDirection!==direction)r.runTurn={time:f.elapsed,from:r.lastRunDirection,to:direction};if(direction)r.lastRunDirection=direction;
    r.progress=clamp(next,0,4);r.running=Math.abs(r.progress-previous)>.000001;r.blocked=!r.readingFly&&Math.abs(delta)>.001&&!r.running;
    if(r.progress>previous)r.furthest=Math.max(r.furthest,Math.min(3,Math.floor(r.progress)));
    
@@ -3482,6 +3498,10 @@ window.NightGame=class NightGame{
   if(!choice)return null;
   return {...choice,from:{x:f.ball.x,y:f.ball.y},to:{...this.baseCoords[choice.base]},t:0,manual:true};
  }
+ rundownRunner(holder){
+  const f=this.field;if(!holder||!f)return null;
+  return f.runners.filter(r=>!r.out&&!r.scored&&!this.manualForceBase(r)&&r.progress>1.025&&r.progress<3.975&&Math.abs(r.progress-Math.round(r.progress))>.025&&dist(holder,r)<9&&r.runTurn&&f.elapsed-r.runTurn.time<2.2).sort((a,b)=>dist(holder,a)-dist(holder,b))[0]||null;
+ }
  updateManualDefense(dt,move){
   const f=this.field,m=f.manual,b=f.ball;
   if(this.outs>=this.outsNeeded||this.manualWalkoffReady()){this.finishManualPlay();return;}
@@ -3497,7 +3517,7 @@ window.NightGame=class NightGame{
     if(!canReceiveThrow(receiver,th.to)){
      this.releaseMissedThrow(th,runner);return;
     }
-    this.fieldingAction(th.receiver,'catch');this.emit('sound','catch');m.holder=th.receiver;m.bag=Number.isInteger(th.base)&&dist(receiver,this.baseCoords[th.base])<=BAG_REACH?th.base:null;m.recovery=(th.continueBase||th.manualRelay)?.22:th.base==null?.85:.22;m.outfield=false;if(th.continueBase&&!m.defenseTarget)m.defenseTarget=th.continueBase;
+    this.fieldingAction(th.receiver,'catch');this.emit('sound','catch');m.holder=th.receiver;m.pickupAt=f.elapsed;m.bag=Number.isInteger(th.base)&&dist(receiver,this.baseCoords[th.base])<=BAG_REACH?th.base:null;m.recovery=(th.continueBase||th.manualRelay)?.22:th.base==null?.85:.22;m.outfield=false;if(th.continueBase&&!m.defenseTarget){m.defenseTarget=th.continueBase;m.defensePower=false;}
          m.defenseWaitUntil=f.elapsed+m.recovery+(this.remotePitching?1.05:.65)*this.fieldSpeed;
      if(runner&&!runner.out&&!runner.scored&&Number.isInteger(th.base)){
       const onBag=dist(receiver,this.baseCoords[th.base])<=BAG_REACH;
@@ -3511,7 +3531,7 @@ window.NightGame=class NightGame{
   for(const p of f.fielders)p.running=false;
    if(this.directedDefense){
     if(this.performDirectedDefense(dt,move))return;
-   }else{m.defenseTarget=null;m.defenseRun=null;}
+   }else{m.defenseTarget=null;m.defensePower=false;m.defenseRun=null;}
    if(this.variety?.effects.solo){
    m.outfield=false;
    const live=f.runners.filter(r=>!r.out&&!r.scored);
@@ -3524,11 +3544,13 @@ window.NightGame=class NightGame{
   }
   const cover=m.outfield?this.secondBaseCover(m.holder,holder):null;
   if(cover!==null)f.fielders[cover].target=this.baseCoords[2];
+  const trap=this.directedDefense&&!this.variety&&!m.outfield?this.rundownRunner(holder):null;
   // Cover bases while the ball-holder gathers, rather than waiting for the
   // arm animation to finish. Assign only one available player to each base.
   const used=new Set([m.holder]);if(cover!==null)used.add(cover);
   const required=new Set();
   for(const r of f.runners){if(r.out||r.scored)continue;const base=this.manualForceBase(r)||(r.needsTag?r.start:0);if(base)required.add(base);}
+  if(trap){required.add(Math.floor(trap.progress));required.add(Math.ceil(trap.progress));}
   for(const base of required){
    if(base===2&&cover!==null)continue;
    const candidate=COVER[base].filter(i=>!used.has(i)&&f.fielders[i]).sort((a,b)=>fielderETA(f.fielders[a],this.baseCoords[base],f.fielders[a].speed)-fielderETA(f.fielders[b],this.baseCoords[base],f.fielders[b].speed))[0];
@@ -3541,6 +3563,13 @@ window.NightGame=class NightGame{
   const tagDrill=this.challenge==='tag'&&m.fly&&f.elapsed-m.pickupAt<1.8;
   const waitingInOutfield=m.outfield&&(!m.fly||f.runners.some(r=>!r.out&&!r.scored));
   if(settled&&!waitingInOutfield&&!tagDrill){this.finishManualPlay();return;}
+  if(trap&&m.recovery<=0&&f.elapsed>=(m.defenseWaitUntil??0)){
+   // Both end bags are covered. Pursue the actual runner until a new throw
+   // is chosen; touching a bag is not a tag in a non-force situation.
+   m.bag=null;move(holder,trap,holder.speed);b.x=holder.x;b.y=holder.y;
+   if(dist(holder,trap)<1.18&&Math.abs(trap.progress-Math.round(trap.progress))>.001)this.manualOut(trap,'tag');
+   return;
+  }
   if(m.bag&&dist(holder,this.baseCoords[m.bag])<=BAG_REACH){
     const approaching=f.runners.find(r=>!r.out&&!r.scored&&r.running&&r.command===m.bag&&!this.manualForceBase(r));
    if(approaching){
@@ -3838,7 +3867,7 @@ window.NightGame=class NightGame{
  resolvePlayCall(reviewed){
   const call=this.baseCall;if(!call)return;this.baseCall=null;
   if(reviewed&&!this.umpireMode&&call.truth===call.called)this.characterVoiceFor(call.challenger||call.batSide,'enboo');
-  const m=this.field?.manual;if(m?.closeCall)m.closeCall.done=true;
+  const m=this.field?.manual;if(m?.closeCall){m.closeCall.done=true;m.closeCall.reviewed=!!reviewed;}
   if(call.pending){
    const verdict=reviewed?call.truth:call.called,overturn=verdict!==call.called;
    if(reviewed&&!overturn&&!this.umpireMode){

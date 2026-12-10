@@ -24,12 +24,26 @@ export function swipeDestination(marker,dx,dy){
  const scored=candidates.map(base=>{const [x,y]=(marker.coords||MAP_BASES)[base],vx=x-marker.x,vy=y-marker.y,n=Math.hypot(vx,vy);return {base,alignment:n?(dx*vx+dy*vy)/(length*n):-1};}).sort((a,b)=>b.alignment-a.alignment);
  return scored[0]?.alignment>.55?scored[0].base:null;
 }
+// Project the real ball onto the same base geometry. A deep ball is
+// pinned to the edge along its bearing rather than hidden off the map.
+export function fieldMapPoint(point,bases,coords=MAP_BASES){
+ if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return null;
+ bases=bases||[{x:0,y:0},{x:19.4,y:19.4},{x:0,y:38.8},{x:-19.4,y:19.4}];
+ const o=bases[0],a=bases[1],b=bases[3],dx=point.x-o.x,dy=point.y-o.y;
+ const ax=a.x-o.x,ay=a.y-o.y,bx=b.x-o.x,by=b.y-o.y,det=ax*by-ay*bx;
+ if(Math.abs(det)<.001)return null;
+ const u=(dx*by-dy*bx)/det,v=(ax*dy-ay*dx)/det;
+ const x=coords[0][0]+u*(coords[1][0]-coords[0][0])+v*(coords[3][0]-coords[0][0]);
+ const y=coords[0][1]+u*(coords[1][1]-coords[0][1])+v*(coords[3][1]-coords[0][1]);
+ const sx=x-100,sy=y-100,q=Math.min(1,94/Math.max(1,Math.abs(sx)),94/Math.max(1,Math.abs(sy)));
+ return {x:100+sx*q,y:100+sy*q,edge:q<1};
+}
 export function renderRunnerMap(el,g,allowDefense=true){
  const visible=!!g.field&&['field','result'].includes(g.phase)&&!g.field.foul&&!g.derby;
  el.hidden=!visible;if(!visible)return;
  const defense=!!(allowDefense&&g.canDirectDefense),interactive=defense||g.manualPlay&&!g.paused;
  el.classList.toggle('interactive',interactive);el.classList.toggle('defense-map',defense);el.setAttribute('role',interactive?'group':'img');
- const coords=mapBases(g),geometry=JSON.stringify(coords);if((el.dataset?.geometry??el._geometry)!==geometry||!el.querySelector('svg')){if(el.dataset)el.dataset.geometry=geometry;el._geometry=geometry;el._markers=null;el.innerHTML=`<svg viewBox="-12 -12 224 224"><defs><linearGradient id="run-turf" x2="0" y2="1"><stop stop-color="#294738"/><stop offset="1" stop-color="#1c342d"/></linearGradient><linearGradient id="run-frame" x2="1" y2="1"><stop stop-color="#57756b"/><stop offset=".5" stop-color="#243c3b"/><stop offset="1" stop-color="#465f59"/></linearGradient></defs><path d="M100 3 197 100 100 197 3 100Z" fill="url(#run-frame)" stroke="#182b2b" stroke-width="3" stroke-linejoin="round"/><path d="M100 14 186 100 100 186 14 100Z" fill="url(#run-turf)" stroke="#8ba39a" stroke-width="2"/><path d="${'M'+coords.slice(0,4).map(p=>p.join(' ')).join(' L')+'Z'}" fill="none" stroke="#334e46" stroke-width="8"/><path d="${'M'+coords.slice(0,4).map(p=>p.join(' ')).join(' L')+'Z'}" fill="none" stroke="#b4c9b6" stroke-width="2.3"/>${coords.slice(0,4).map(([x,y],i)=>i===0?`<path d="M${x-8} ${y-7}h16v9l-8 6-8-6Z" fill="#efffff" stroke="#617870" stroke-width="2"/>`:`<path d="M${x} ${y-11}l11 11-11 11-11-11Z" fill="#efffff" stroke="#617870" stroke-width="2"/>`).join('')}<g class="runner-map-guide"></g><g class="runner-map-markers"></g></svg>`;}
+ const coords=mapBases(g),geometry=JSON.stringify(coords);if((el.dataset?.geometry??el._geometry)!==geometry||!el.querySelector('svg')){if(el.dataset)el.dataset.geometry=geometry;el._geometry=geometry;el._markers=null;el.innerHTML=`<svg viewBox="-12 -12 224 224"><defs><linearGradient id="run-turf" x2="0" y2="1"><stop stop-color="#294738"/><stop offset="1" stop-color="#1c342d"/></linearGradient><linearGradient id="run-frame" x2="1" y2="1"><stop stop-color="#57756b"/><stop offset=".5" stop-color="#243c3b"/><stop offset="1" stop-color="#465f59"/></linearGradient></defs><path d="M100 3 197 100 100 197 3 100Z" fill="url(#run-frame)" stroke="#182b2b" stroke-width="3" stroke-linejoin="round"/><path d="M100 14 186 100 100 186 14 100Z" fill="url(#run-turf)" stroke="#8ba39a" stroke-width="2"/><path d="${'M'+coords.slice(0,4).map(p=>p.join(' ')).join(' L')+'Z'}" fill="none" stroke="#334e46" stroke-width="8"/><path d="${'M'+coords.slice(0,4).map(p=>p.join(' ')).join(' L')+'Z'}" fill="none" stroke="#b4c9b6" stroke-width="2.3"/>${coords.slice(0,4).map(([x,y],i)=>i===0?`<path d="M${x-8} ${y-7}h16v9l-8 6-8-6Z" fill="#efffff" stroke="#617870" stroke-width="2"/>`:`<path d="M${x} ${y-11}l11 11-11 11-11-11Z" fill="#efffff" stroke="#617870" stroke-width="2"/>`).join('')}<g class="runner-map-guide"></g><g class="runner-map-flight" pointer-events="none"><path stroke="#a5eaff" stroke-width="2" stroke-dasharray="4 4" opacity=".70" fill="none"/><circle r="6" fill="#fff" stroke="#2e9cc8" stroke-width="2.5"/></g><g class="runner-map-markers"></g></svg>`;}
  // Actual base buttons provide large, independent touch targets while the
  // original SVG keeps the moving runners visible.
  let controls=el.querySelector('.defense-bases');
@@ -45,8 +59,17 @@ export function renderRunnerMap(el,g,allowDefense=true){
   const queued=preview?.field===g.field&&preview.until>performance.now()?preview.base:m?.defenseTarget;
   for(const b of controls.querySelectorAll('button')){
    const base=b.dataset.defenseBase==='relay'?'relay':Number(b.dataset.defenseBase),th=g.field.throw,active=queued!=null?base===queued:base===m?.defenseRun?.base||base===(th?.directedChoice??th?.continueBase??th?.base);
-   const pressed=String(active);if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);b.classList.toggle('queued',base===queued);
+   const pressed=String(active);if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);b.classList.toggle('queued',base===queued);b.classList.toggle('power-throw',active&&((queued!=null?(preview?.field===g.field&&preview.until>performance.now()?preview.power:m?.defensePower):th?.power)===true));
   }
+ }
+ const flight=el.querySelector('.runner-map-flight');
+ if(flight){
+  const f=g.field,point=fieldMapPoint(f.ball,g.baseCoords,coords),th=f.throw;
+  const target=th?fieldMapPoint(th.to,g.baseCoords,coords):Number.isInteger(f.manual?.defenseTarget)?{x:coords[f.manual.defenseTarget][0],y:coords[f.manual.defenseTarget][1]}:null;
+  const path=flight.querySelector('path'),dot=flight.querySelector('circle');
+  flight.setAttribute('visibility',point&&!f.resolved?'visible':'hidden');
+  if(point){dot.setAttribute('cx',point.x.toFixed(1));dot.setAttribute('cy',point.y.toFixed(1));dot.setAttribute('r',point.edge?'4.5':'6');}
+  path.setAttribute('d',point&&target?`M${point.x.toFixed(1)} ${point.y.toFixed(1)}L${target.x.toFixed(1)} ${target.y.toFixed(1)}`:'');
  }
  const markers=runnerMapState(g),markup=markers.map(m=>`<g data-runner-id="${m.id}" data-own="${m.own}" data-motion="${m.moving?'moving':'stopped'}" data-status="${m.tag?'tag':m.reading?'read':m.returning?'return':'normal'}"><circle r="22" fill="transparent"/>${m.selected?'<circle r="14" fill="none" stroke="white" stroke-width="2"/>':''}${m.moving?`<path transform="rotate(${m.angle.toFixed(1)})" d="M0-11 9 9 0 4-9 9Z" fill="${m.tag?'#f26c68':m.returning?'#d4b0ff':m.own?'#1dbffe':'#ff8a26'}" stroke="#fff5be" stroke-width="2.8" stroke-linejoin="round"/>`:`<circle r="9" fill="${g.variety?.effects.super?.id===m.id?'#ffe753':m.own?'#32c9ff':'#ffad29'}" stroke="#fff6c6" stroke-width="3"/>`}${m.tag||m.reading?`<circle r="15" fill="none" stroke="${m.tag?'#ff7777':'#b4f4ff'}" stroke-width="2.5" stroke-dasharray="4 3"/>`:''}</g>`).join('');
  const markerRoot=el.querySelector('.runner-map-markers');if(el._markers!==markup){markerRoot.innerHTML=markup;el._markers=markup;}
@@ -54,16 +77,24 @@ export function renderRunnerMap(el,g,allowDefense=true){
  const bases=g.variety?.effects.reverse?['本塁','三塁','二塁','一塁','本塁']:['本塁','一塁','二塁','三塁','本塁'];el.setAttribute('aria-label',(defense?'送球先のベースまたは中継をタップ。':g.manualPlay?'走者をタップして選択・解除。':'走者の位置：')+(markers.map(m=>m.name+' '+(m.tag?'帰塁が必要':m.reading?'捕球を待機':m.moving?(bases[m.destination]+(m.returning?'へ帰塁中':'へ進塁中')):m.blocked?'前の走者を待機':'停止中')).join('、')||'走者なし'));
 }
 export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
+ let defensePress=null,suppressClick=null;
+ const sendDefense=(button,g,power)=>{if(!button||!canCommand()||!g?.canDirectDefense)return false;
+  const ok=button.dataset.defenseBase==='relay'?g.commandDefenseRelay(false,power):g.commandDefenseBase(Number(button.dataset.defenseBase),false,power);
+  if(ok)onCommand();return ok;};
  el.addEventListener('click',e=>{
   const button=e.target.closest?.('[data-defense-base]'),g=getGame();
   if(!button||!canCommand()||!g?.canDirectDefense)return;
   e.preventDefault();e.stopPropagation();
-  if(button.dataset.defenseBase==='relay'?g.commandDefenseRelay():g.commandDefenseBase(Number(button.dataset.defenseBase)))onCommand();
+  if(suppressClick?.button===button&&performance.now()<suppressClick.until){suppressClick=null;return;}
+  sendDefense(button,g,false);
  });
+ el.addEventListener('contextmenu',e=>{if(e.target.closest?.('[data-defense-base]'))e.preventDefault();});
  let gesture=null;
  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)/b.width*224-12,y:(e.clientY-b.top)/b.height*224-12};};
  el.addEventListener('pointerdown',e=>{
-  const g=getGame();if(!g?.manualPlay||g.paused||gesture||e.button!==0||!canCommand())return;
+  const g=getGame(),button=e.target?.closest?.('[data-defense-base]');
+  if(button&&g?.canDirectDefense&&canCommand()&&e.button===0){defensePress={button,pointer:e.pointerId,game:g,field:g.field,at:performance.now(),x:e.clientX,y:e.clientY};button.classList.add('charging');return;}
+  if(!g?.manualPlay||g.paused||gesture||e.button!==0||!canCommand())return;
   const p=point(e),hit=runnerMapState(g).filter(m=>m.controllable).map(m=>({m,d:Math.hypot(m.x-p.x,m.y-p.y)})).sort((a,b)=>a.d-b.d)[0];
   if(!hit||hit.d>27)return;e.preventDefault();e.stopPropagation();
   gesture={pointer:e.pointerId,game:g,field:g.field,id:hit.m.id,start:p,moved:false};el.setPointerCapture(e.pointerId);
@@ -71,6 +102,12 @@ export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
  el.addEventListener('pointermove',e=>{if(!gesture||e.pointerId!==gesture.pointer)return;e.preventDefault();e.stopPropagation();const p=point(e),guide=el.querySelector('.runner-map-guide');gesture.moved||=Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>=24;if(guide&&gesture.moved)guide.innerHTML=`<path d="M${gesture.start.x} ${gesture.start.y}L${p.x} ${p.y}" stroke="#fff6ac" stroke-width="4" stroke-linecap="round" opacity=".85"/>`;});
  const clear=()=>{gesture=null;const guide=el.querySelector('.runner-map-guide');if(guide)guide.innerHTML='';};
  el.addEventListener('pointerup',e=>{
+  if(defensePress&&e.pointerId===defensePress.pointer){
+   const saved=defensePress;defensePress=null;saved.button.classList.remove('charging');
+   const g=getGame(),button=e.target?.closest?.('[data-defense-base]');
+   if(button===saved.button&&g===saved.game&&g.field===saved.field&&Math.hypot(e.clientX-saved.x,e.clientY-saved.y)<28){sendDefense(button,g,performance.now()-saved.at>=320);suppressClick={button,until:performance.now()+700};e.preventDefault();e.stopPropagation();}
+   return;
+  }
   if(!gesture||e.pointerId!==gesture.pointer)return;e.preventDefault();e.stopPropagation();const saved=gesture,p=point(e);clear();
   const g=getGame();if(g!==saved.game||g.field!==saved.field||g.paused||!g.manualPlay||!canCommand())return;
   const marker=runnerMapState(g).find(m=>m.id===saved.id&&m.controllable);if(!marker)return;
@@ -79,5 +116,6 @@ export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
   // Swiping still commands just this runner; it does not toggle selections.
   const base=swipeDestination(marker,dx,dy);if(base!==null&&g.commandRunner(marker.id,base))onCommand();
  });
- el.addEventListener('pointercancel',clear);el.addEventListener('lostpointercapture',clear);
+ const cancel=()=>{if(defensePress)defensePress.button.classList.remove('charging');defensePress=null;clear();};
+ el.addEventListener('pointercancel',cancel);el.addEventListener('lostpointercapture',cancel);
 }
