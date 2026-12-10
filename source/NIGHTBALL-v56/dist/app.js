@@ -1,15 +1,15 @@
 import { campaignHub } from './campaign-view.js?v=323';
 import { CustomParkPreview } from './custom-park3d.js?v=300';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
-import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=338';
+import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=341';
 import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,halfBreakScoreHTML} from './results.js?v=331';
 import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=338';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=333';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=340';
-import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=329';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=341';
+import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=341';
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id);
@@ -6222,26 +6222,27 @@ window.addEventListener('popstate',()=>{if(screen==='game'&&game?.phase!=='ended
   toast('試合の処理でエラーが発生しました');
  }
  // Lightweight independent rain depths, wind and ground splashes.
- var rainState,rainAudio;
+ var rainState,rainAudio,rainSeed=0x3411beef;
+ const rainRandom=()=>{rainSeed=(Math.imul(rainSeed,1664525)+1013904223)>>>0;return rainSeed/4294967296;};
  function rainFrame(g,now){
   const el=$('rain-overlay'),level=NightGame.rainLevel(g);
   if(!level||screen!=='game'||document.hidden){if(el)el.hidden=true;rainState=null;return;}
   el.hidden=false;const ctx=el.getContext('2d'),w=el.clientWidth,h=el.clientHeight;if(!ctx||!w||!h)return;
   const dpr=Math.min(1.5,devicePixelRatio||1),rw=Math.round(w*dpr),rh=Math.round(h*dpr);
-  if(!rainState||rainState.w!==w||rainState.h!==h){el.width=rw;el.height=rh;rainState={w,h,last:now,drops:Array.from({length:130},()=>({x:Math.random()*w,y:Math.random()*h,z:.2+Math.random()*.8,phase:Math.random()}))};}
+  if(!rainState||rainState.w!==w||rainState.h!==h){el.width=rw;el.height=rh;rainState={w,h,last:now,drops:Array.from({length:130},()=>({x:rainRandom()*w,y:rainRandom()*h,z:.2+rainRandom()*.8,phase:rainRandom()}))};}
   const rs=rainState,dt=Math.min(.055,Math.max(0,(now-rs.last)/1000));rs.last=now;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-  ctx.fillStyle='rgba(22,33,48,'+(.035+level*.025)+')';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='rgba(22,33,48,'+(.018+level*.018)+')';ctx.fillRect(0,0,w,h);
   const wind=g.windVector?.()??0,dx=typeof wind==='number'?wind:wind.x;
-  const slant=.08+Math.max(-.4,Math.min(.4,(dx||0)*.045)),count=Math.min(rs.drops.length,Math.round((22+level*35)*(g.onlineGame&&netFrameMs>31?.58:1)));
-  for(let i=0;i<count;i++){const p=rs.drops[i],speed=(350+570*p.z)*(1+level*.14);p.y+=speed*dt;p.x+=speed*slant*dt;if(p.y>h+30||p.x<-35||p.x>w+35){p.y=-Math.random()*h*.5;p.x=Math.random()*w;}
-   const len=5+21*p.z;ctx.strokeStyle='rgba(200,225,245,'+(.10+p.z*.27)+')';ctx.lineWidth=.45+p.z*.8;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-len*slant,p.y-len);ctx.stroke();
+  const slant=.08+Math.max(-.4,Math.min(.4,(dx||0)*.045)),count=Math.min(rs.drops.length,Math.round((22+level*35)*((renderer.frameAvg||netFrameMs||0)>31?.58:1)));
+  for(let i=0;i<count;i++){const p=rs.drops[i],speed=(350+570*p.z)*(1+level*.14);p.y+=speed*dt;p.x+=speed*slant*dt;if(p.y>h+30||p.x<-35||p.x>w+35){p.y=-rainRandom()*h*.5;p.x=rainRandom()*w;}
+   const len=5+21*p.z;ctx.strokeStyle='rgba(200,225,245,'+(.07+p.z*.22)+')';ctx.lineWidth=.45+p.z*.8;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-len*slant,p.y-len);ctx.stroke();
    const t=(now*.0012+p.phase)%1;if(i<level*8&&t<.23){const x=((i*91.7)%w),y=h*(.66+((i*.137)% .30));ctx.strokeStyle='rgba(205,230,246,'+(.19*(1-t/.23))+')';ctx.lineWidth=.7;ctx.beginPath();ctx.ellipse(x,y,1+t*10,.55+t*3,0,0,Math.PI*2);ctx.stroke();}
   }
  }
  function syncRainAudio(g,enabled){
   const level=enabled?NightGame.rainLevel(g):0,c=stadiumAudio.context;
   if(!level||!c||c.state!=='running'){if(rainAudio){try{rainAudio.source.stop();rainAudio.source.disconnect();rainAudio.filter.disconnect();rainAudio.gain.disconnect();}catch{}rainAudio=null;}return;}
-  if(!rainAudio){try{const buffer=c.createBuffer(1,c.sampleRate*2,c.sampleRate),data=buffer.getChannelData(0);let n=0;for(let i=0;i<data.length;i++){n=.65*n+.35*(Math.random()*2-1);data[i]=n;}const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();source.buffer=buffer;source.loop=true;filter.type='highpass';filter.frequency.value=750;source.connect(filter);filter.connect(gain);gain.connect(stadiumAudio.master);gain.gain.value=0;source.start();rainAudio={source,filter,gain,level:0};}catch{return;}}
+  if(!rainAudio){try{const buffer=c.createBuffer(1,c.sampleRate*2,c.sampleRate),data=buffer.getChannelData(0);let n=0;for(let i=0;i<data.length;i++){n=.65*n+.35*(rainRandom()*2-1);data[i]=n;}const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();source.buffer=buffer;source.loop=true;filter.type='highpass';filter.frequency.value=750;source.connect(filter);filter.connect(gain);gain.connect(stadiumAudio.master);gain.gain.value=0;source.start();rainAudio={source,filter,gain,level:0};}catch{return;}}
   if(rainAudio.level!==level){rainAudio.level=level;rainAudio.gain.gain.setTargetAtTime(.09+level*.055,c.currentTime,.18);}
  }
  $('derby-watch-exit').onclick=()=>{if(derbyWatch)endDerbyWatch();};

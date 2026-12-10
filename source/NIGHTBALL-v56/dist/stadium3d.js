@@ -3,10 +3,10 @@ import {CinematicRender,applyPlayerFinish} from './cinematic-render.js?v=341';
 import './match-quality.js?v=331';
 import './field-visuals.js?v=333';
 import './play-feel.js?v=338';
-import {BallparkLife,polishPlayer} from './ballpark-life.js?v=336';
+import {BallparkLife,polishPlayer} from './ballpark-life.js?v=341';
 import './match-polish.js?v=335';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
-import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=322';
+import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=341';
 import {syncYosiPose} from './yosi-model.js?v=303';
 import {styleMochi,mochiExpression} from './mochi-model.js?v=308';
 import { renderFestivalStage } from './festival-stage.js?v=279';
@@ -18,8 +18,8 @@ import { CanvasSceneRenderer } from './canvas3d.js?v=334';
 import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=321';
 import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=321';
 import { decorateProStadium, proOverview } from './pro-stadiums.js?v=321';
-import { applyParkLighting, applyMatchWeather, applyBroadcastDusk, gameLightingMode, usesDayLight } from './game-lighting.js?v=329';
-import { drawVenueVision } from './venue-vision.js?v=325';
+import { applyParkLighting, applyMatchWeather, applyBroadcastDusk, gameLightingMode, usesDayLight } from './game-lighting.js?v=341';
+import { drawVenueVision } from './venue-vision.js?v=341';
 import { loadMatchModel } from './match-models.js?v=56';
 import { buildPremiumPark, decorateChibiPlayer } from './stadium-premium.js?v=261';
 import {
@@ -31,7 +31,7 @@ import {
  enhanceDirtMaterial,
  enhanceCrowdMaterial,
  StadiumVFX
-} from './stadium-fx.js?v=340';
+} from './stadium-fx.js?v=341';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const V=globalThis.NightBroadcastVisuals;
 const Y=new T.Vector3(0,1,0);
