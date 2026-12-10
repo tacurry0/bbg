@@ -9,7 +9,7 @@ const root=resolve(fileURLToPath(new URL('../dist/',import.meta.url)));const ver
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.glb':'model/gltf-binary','.woff':'font/woff','.mp3':'audio/mpeg'};
 const server=createServer(async(req,res)=>{
  const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname),f=resolve(root,'.'+(name==='/'?'/index.html':name));if(!f.startsWith(root+sep)){res.writeHead(403);res.end();return;}
- try{let body=await readFile(f);if(f===resolve(root,'app.js'))body=body.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__v341QA={renderer};');
+ try{let body=await readFile(f);if(f===resolve(root,'app.js'))body=body.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__v341QA={renderer,qaHUD(g){updateCenterPitchHUD(g);updateScoreCube($("scoreboard"),g);updatePlayerHUD($("player-card"),$("pitcher-card"),g);$("game").classList.toggle("pitching-touch",g.defending);$("game").classList.toggle("batting-touch",!g.defending);$("defense-shifts").hidden=!g.defending;$("auto-defense").hidden=!g.defending;$("atbat-chart").hidden=false;$("pickoff").hidden=true;$("ibb").hidden=true;}};');
  res.writeHead(200,{'Content-Type':mime[extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(body);}catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;const errors=[];
@@ -26,29 +26,29 @@ try{
   return {graphics:r.canvas.dataset.graphics,size:[r.width,r.height],dof:r.canvas.dataset.cinematicDof};
  });assert(['webgl-3d','canvas-3d'].includes(setup.graphics),JSON.stringify(setup));assert(setup.size.every(x=>x>0));assert.equal(setup.dof,'off');
  mkdirSync('tests/screenshots',{recursive:true});
- for(const [w,h] of [[320,568],[375,667],[412,800],[800,412]]) {
+ for(const [w,h] of [[320,568],[375,667],[412,800],[800,412],[1280,720]]) {
   await page.setViewportSize({width:w,height:h});
   const checks=await page.evaluate(()=>{
    const {renderer:r,game:g}=__v341QA;g.phase='aim';g.broadcastIntro=false;g.field=null;g.pitch=null;g.half='top';g.userHome=true;g.mirror=false;
-   r.render(g,1010);const p=r.camera.position.toArray(),view=r.canvas.dataset.cameraView,catcher=r.catcher.root.visible,clear=r.canvas.dataset.cameraClear;
-   const zone=r.pitchLayoutBounds(g),pc=r.project(0,3,18.4),zoneBottom=r.aimPoint(0,1).y;
+   __v341QA.qaHUD(g);r.render(g,1010);const p=r.camera.position.toArray(),view=r.canvas.dataset.cameraView,catcher=r.catcher.root.visible,clear=r.canvas.dataset.cameraClear,fov=r.camera.fov;
+   const zone=r.pitchLayoutBounds(g),pc=r.project(0,3,18.4),zoneBottom=r.aimPoint(0,1).y,plate=r.aimPoint(0,0),mound=r.project(0,1.4,18.4),zoneWidth=Math.abs(r.aimPoint(1,0).x-r.aimPoint(-1,0).x);
    const stage=document.querySelector('#stage'),deck=document.querySelector('#pitch-deck'),types=document.querySelector('#pitch-types');deck.hidden=false;
    const picker=__v341QA.picker??=NightPitchPicker.create({deck,types,stage,spec:NightGame.pitchSpec,isLive:()=>true,onSelect:()=>{},getAimBounds:g=>r.pitchLayoutBounds(g)});
    picker.update(g,{show:true,readOnly:false,enabled:true});const d=deck.getBoundingClientRect(),cv=r.canvas.getBoundingClientRect();
-   const overlap=Math.max(0,Math.min(d.right,cv.left+zone.right)-Math.max(d.left,cv.left+zone.left))*Math.max(0,Math.min(d.bottom,cv.top+zone.bottom)-Math.max(d.top,cv.top+zone.top));const deckClear=deck.dataset.zoneClear;picker.update(g,{show:false,readOnly:false,enabled:false});deck.hidden=true;
+   const overlap=Math.max(0,Math.min(d.right,cv.left+zone.right)-Math.max(d.left,cv.left+zone.left))*Math.max(0,Math.min(d.bottom,cv.top+zone.bottom)-Math.max(d.top,cv.top+zone.top));const deckClear=deck.dataset.zoneClear,pitcherBox=zone.subjects[0],moundOverlap=Math.max(0,Math.min(d.right,cv.left+pitcherBox.right)-Math.max(d.left,cv.left+pitcherBox.left))*Math.max(0,Math.min(d.bottom,cv.top+pitcherBox.bottom)-Math.max(d.top,cv.top+pitcherBox.top));picker.update(g,{show:false,readOnly:false,enabled:false});deck.hidden=true;
    const a=r.aimPoint(-.7,.45),b=r.aimPoint(.7,.45),back=r.screenToAim(a.x,a.y,g),back2=r.screenToAim(b.x,b.y,g);
-   g.phase='windup';r.render(g,1020);const stable=r.camera.position.toArray();
-   g.phase='aim';g.userHome=false;g.mirror=true;r.render(g,1030);const attack={view:r.canvas.dataset.cameraView,p:r.camera.position.toArray(),catcher:r.catcher.root.visible};
+   g.phase='windup';__v341QA.qaHUD(g);r.render(g,1020);const stable=r.camera.position.toArray(),flightPhase=stage.dataset.centerPitchPhase;
+   g.phase='aim';g.userHome=false;g.mirror=true;__v341QA.qaHUD(g);r.render(g,1030);const attack={view:r.canvas.dataset.cameraView,p:r.camera.position.toArray(),catcher:r.catcher.root.visible,offset:!!r.camera.view?.enabled,hud:stage.classList.contains('center-pitch-stage')};
    g.half='bottom';r.render(g,1040);const guest={view:r.canvas.dataset.cameraView,p:r.camera.position.toArray(),catcher:r.catcher.root.visible};
    g.mirror=false;g.userHome=true;g.half='bottom';r.render(g,1050);
-   return {p,view,catcher,clear,a,b,back,back2,stable,attack,guest,width:r.width,height:r.height,overlap,deckClear,zoneBottom,pitcherTop:pc.y};
+   return {p,view,catcher,clear,fov,a,b,back,back2,stable,attack,guest,width:r.width,height:r.height,overlap,deckClear,zoneBottom,pitcherTop:pc.y,plate,mound,zoneWidth,moundOverlap,pitcherBox,flightPhase};
   });
-  assert.equal(checks.view,'center-field');assert(checks.p[2]<-18.4&&checks.p[1]>=6.5&&checks.catcher);assert.equal(checks.clear,'true');assert(checks.pitcherTop>checks.zoneBottom,JSON.stringify(checks));assert.equal(checks.overlap,0,JSON.stringify(checks));assert.equal(checks.deckClear,'true');console.log('PASS raised center-field and clear picker',w,h,JSON.stringify({camera:checks.p,overlap:checks.overlap,pitcherTop:checks.pitcherTop,zoneBottom:checks.zoneBottom}));
+  assert.equal(checks.view,'center-field');assert(checks.p[2]<=-52&&checks.p[1]>=8&&checks.p[0]<0&&checks.catcher);assert.equal(checks.clear,'true');assert(checks.pitcherTop>checks.zoneBottom,JSON.stringify(checks));assert.equal(checks.overlap,0,JSON.stringify(checks));assert.equal(checks.deckClear,'true');assert(checks.fov<24&&checks.zoneWidth>=Math.min(40,checks.width*.10,checks.height*.09),JSON.stringify(checks));assert(checks.plate.x>checks.width*.55&&checks.mound.x<checks.plate.x-checks.width*.07,JSON.stringify(checks));assert(checks.mound.y>checks.plate.y&&checks.pitcherBox.bottom<=checks.height,JSON.stringify(checks));assert.equal(checks.moundOverlap,0,JSON.stringify(checks));assert.equal(checks.flightPhase,'flight');console.log('PASS telephoto center-field + live HUD',w,h,JSON.stringify({camera:checks.p,fov:checks.fov,zoneWidth:checks.zoneWidth,overlap:checks.overlap,moundOverlap:checks.moundOverlap,pitcherTop:checks.pitcherTop,zoneBottom:checks.zoneBottom,plate:checks.plate,mound:checks.mound}));
   assert(checks.a.x>checks.b.x);assert(Math.abs(checks.back.x+.7)<1e-6&&Math.abs(checks.back.y-.45)<1e-6);assert(Math.abs(checks.back2.x-.7)<1e-6);
-  assert.deepEqual(checks.p,checks.stable);assert.equal(checks.attack.view,'play');assert(checks.attack.p[2]>0&&!checks.attack.catcher);assert.equal(checks.guest.view,'center-field');assert(checks.guest.p[2]<-18.4&&checks.guest.catcher);
-  await page.evaluate(()=>{const {renderer:r,game:g,picker}=__v341QA;g.half='top';r.render(g,1060);document.querySelector('#pitch-deck').hidden=false;picker.update(g,{show:true,readOnly:false,enabled:true});});
+  assert.deepEqual(checks.p,checks.stable);assert.equal(checks.attack.view,'play');assert(checks.attack.p[2]>0&&!checks.attack.catcher&&!checks.attack.offset&&!checks.attack.hud);assert.equal(checks.guest.view,'center-field');assert(checks.guest.p[2]<-18.4&&checks.guest.catcher);
+  await page.evaluate(()=>{const {renderer:r,game:g,picker}=__v341QA;g.half='top';__v341QA.qaHUD(g);r.render(g,1060);document.querySelector('#pitch-deck').hidden=false;picker.update(g,{show:true,readOnly:false,enabled:true});});
   await page.screenshot({path:'tests/screenshots/v341-center-field-'+w+'.png',timeout:45000});
-  await page.evaluate(()=>{const {renderer:r,game:g,picker}=__v341QA;picker.update(g,{show:false,readOnly:false,enabled:false});document.querySelector('#pitch-deck').hidden=true;g.half='bottom';r.render(g,1070);});
+  await page.evaluate(()=>{const {renderer:r,game:g,picker}=__v341QA;picker.update(g,{show:false,readOnly:false,enabled:false});document.querySelector('#pitch-deck').hidden=true;g.half='bottom';__v341QA.qaHUD(g);r.render(g,1070);});
  }
  await page.setViewportSize({width:412,height:800});
  for(const [kind,side,base] of [['batter-intro','home',null],['doubleplay','away',null],['steal','home',2],['steal-out','home',3],['big-hit','home',3],['inning-end','away',null],['walkoff-party','home',null],['homer','home',null]]){

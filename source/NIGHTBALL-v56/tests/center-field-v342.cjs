@@ -15,7 +15,7 @@ for(const hand of ['R','L']){
 vm.runInThisContext(read('renderer.js'),{filename:'renderer.js'});
 const r=Object.create(NightRenderer.prototype);r.width=480;r.height=540;
 const g={centerFieldView:true,phase:'aim'};
-assert.deepEqual(r.screenToAim(147,337,g),{x:1,y:1});assert.deepEqual(r.screenToAim(267,231,g),{x:-1,y:-1});
+assert.deepEqual(r.screenToAim(252,304,g),{x:1,y:1});assert.deepEqual(r.screenToAim(348,214,g),{x:-1,y:-1});
 assert.deepEqual(r.screenToAim(340,464,{...g,centerFieldView:false}),{x:1,y:1});
 assert(read('app.js').includes('renderer.screenToAim(x,y,game)'));assert(read('stadium3d.js').includes('this.followPlay(g,time);guardFieldCamera'));
 console.log('PASS v342 local/guest camera roles, special-view exclusions, mirrored pitch slots, flat input mapping and field camera preservation');
@@ -28,3 +28,8 @@ for(const [w,h,z] of [[320,480,{left:145,right:240,top:205,bottom:300}],[375,600
  assert(right<=z.left||p.left>=z.right||bottom<=z.top||p.top>=z.bottom);
 }
 console.log('PASS v343 clear pitch deck placement on narrow, tall and landscape screens');
+
+// The selected deck stays out of both the plate and pitcher lanes.
+const wide=P.defenseDeckLayout(412,720,{left:210,right:300,top:340,bottom:440},[{left:8,right:140,top:8,bottom:110}],{left:8,top:116},8,[{left:28,right:195,top:465,bottom:690}]);
+assert(wide.clear&&wide.top+4*wide.row+9<=465);assert(wide.left<210);
+console.log('PASS v344 reserved camera subjects and fixed directional control layout');
