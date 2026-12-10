@@ -128,11 +128,13 @@ function closeCallGame(seed,{userBatting=true}={}){
  const batter=g.field.runners.find(r=>r.batter);
  Object.assign(batter,{progress:1,base:1,furthest:1,command:1,waiting:true,running:false});
  const lead=g.field.runners.find(r=>!r.batter);
- lead.progress=1.84; // tag margin .16 <= .22 -> close call
- g.manualOut(lead,'tag',2);
+ g.field.elapsed=3;lead.progress=2-.01;lead.command=2;lead.target=2;lead.running=true;g.projectRunner(lead);
+ const receiver={x:lead.x,y:lead.y};
+ // Half the fixtures are physically safe with a recent base touch.
+ if(seed%2===0){lead.progress=2;lead.base=2;lead.furthest=2;g.projectRunner(lead);lead.touchedAt[2]=g.field.elapsed-.015;receiver.x=lead.x;receiver.y=lead.y;}
+ const oldRandom=Math.random;try{Math.random=()=>seed%2===0?0:.99;assert(g.reviewBaseArrival(lead,{base:2,t:0,duration:0},receiver,true));}finally{Math.random=oldRandom;}
  assert(m.closeCall,'close call registered');
  assert.equal(m.closeCall.base,2);
- g.finishManualPlay();
  assert.equal(g.phase,'play-call','challenge window opened');
  restore();
  return g;
@@ -149,7 +151,7 @@ for(let seed=41000;seed<41040&&!(sawOverturn&&sawUpheld);seed++){
  if(truth==='safe'){
   sawOverturn=true;
   assert.equal(g.outs,0,'overturn restored the out count');
-  assert(g.bases[1],'overturned runner is on 2nd');
+  assert.equal(g.field.runners.find(r=>!r.batter).base,2,'overturned runner is on 2nd');
   assert.equal(g.playChallenges,2,'overturn keeps the challenge');
  }else{
   sawUpheld=true;

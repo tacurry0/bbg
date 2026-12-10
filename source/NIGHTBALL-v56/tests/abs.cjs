@@ -50,7 +50,7 @@ assert.equal(pitcher.outs,3);assert.equal(pitcher.awayScore,0);
 assert.equal(pitcher.batterStats().k,1);assert.equal(pitcher.next,'half');
 assert.equal(pitcher.pitcherRecord().k,1);assert.equal(pitcher.absRemaining,2);
 
-const stands=calledPitch({x:.1,roll:.99});
+const stands=calledPitch({x:1.04,roll:0});
 stands.phaseTime=NightGame.ABS_TIMING.reviewEnd-10;stands.update(20);
 assert.equal(stands.outs,3);assert.equal(stands.absRemaining,1);
 
@@ -60,7 +60,7 @@ pass.phaseTime=NightGame.ABS_TIMING.call-10;pass.update(20);
 assert.equal(pass.outs,2);assert.equal(pass.awayScore,1);assert.equal(pass.absRemaining,2);
 assert(!pass.requestAbsChallenge());
 
-const swing=calledPitch({x:0,roll:.99,review:false});
+const swing=calledPitch({x:1.04,roll:0,review:false});
 delete swing.absCall;
 swing.setPhase('miss');swing.phaseTime=325;swing.update(20);
 assert.equal(swing.phase,'result');assert.equal(swing.outs,3);
@@ -120,4 +120,5 @@ assert.equal(ordinary.phase,'result');
 ordinary.phaseTime=NightGame.ABS_TIMING.pitchResult;ordinary.update(20);
 assert.equal(ordinary.phase,'aim');
 
+const clear=calledPitch({x:.1,roll:.99,review:false});assert.equal(clear.absCall,undefined);assert.equal(clear.phase,'result');assert.equal(clear.absRemaining,2);
 console.log('PASS: Statcast distance bins, strike/ball reversals, full counts, walk-off, third out, challenge budgets, CPU leverage and replay save.');
