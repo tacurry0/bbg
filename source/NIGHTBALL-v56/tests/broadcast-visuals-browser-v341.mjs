@@ -80,7 +80,7 @@ try{
   },program);
   assert.equal(result.program,program);assert(result.ui===result.expected&&result.visible>0&&result.finite&&result.contained&&result.button,JSON.stringify(result));
   console.log('PASS v350 opening',JSON.stringify(result));
-  if([0,1,3,5,6,7,9].includes(program))await page.screenshot({path:'tests/screenshots/v341-v350-opening-'+program+'.png',timeout:45000});
+  if([0,1,3,5,6,7,9].includes(program)){await page.waitForFunction(()=>[...document.querySelector('#match-intro .mi-content').getAnimations({subtree:true})].every(a=>a.playState==='finished'||a.playState==='idle'),{},{timeout:5000});await page.screenshot({path:'tests/screenshots/v341-v350-opening-'+program+'.png',timeout:45000});}
  }
  await page.setViewportSize({width:412,height:800});
  await page.evaluate(()=>{const {renderer:r,game:g}=__v341QA;g.phase='aim';g.half='top';g.userHome=true;__v341QA.qaIntro(null);__v341QA.qaHUD(g);r.render(g,6300);});

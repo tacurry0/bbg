@@ -87,7 +87,13 @@ function camera(frame,aspect=1,progress=frame.progress,still=false){
   const p=still?1:smooth(progress),a=name==='plate-wide'?1-p:0;
   return {name,position:[.18+2.3*a,3.6+.8*a,8.8+2.2*a],target:[0,1.05,-18.4],fov:49+2*a};
  }
- const depth=portrait?1.22:1;
+ // Track the actual group centroid, not a stationary point after the entrance.
+ if(frame.kind==='entrance'){
+  const k=smooth(clamp(((still?.5:progress)-.09)/.88));target[0]=-14*(1-k);target[2]=5.2+(12.75-5.2)*k;
+ }
+ if(frame.kind==='detail')target[1]=name==='cleats-detail'?.55:1.15;
+ const group=['entrance','lineup','huddle','faceoff','practice'].includes(frame.kind);
+ const depth=portrait?(group?Math.max(1.22,.85/aspect):1.22):1;
  return {name,position:[target[0]+(x+(u-.5)*drift)*depth,y+(portrait?.18:0),-target[2]+z*depth],target:[target[0],target[1],-target[2]],fov:clamp(fov+(portrait?8:0),38,67)};
 }
 globalThis.NightIntro=Object.freeze({DURATION,programs,shotGroups,motions,enabled,plan,frame,motion,camera,focus,smooth});

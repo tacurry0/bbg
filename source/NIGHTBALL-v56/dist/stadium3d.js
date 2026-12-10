@@ -1863,21 +1863,21 @@ export class StadiumRenderer {
    const a=place(this.pitcher,s,profile,0,18.4,Math.PI,false,still?0:.68*Math.sin(Math.PI*u));decorate(a,0);
   }else if(f.kind==='batter'){
    const profile=roster('away').slice(0,9).reduce((a,b)=>!a||(b.power||0)>(a.power||0)?b:a,null);
-   const a=place(this.batter,'away',profile,0,1.6,.35,false,still?0:Math.max(0,Math.sin((u-.22)*Math.PI*2))*.75);decorate(a,0);
+   const a=place(this.batter,'away',profile,0,1.6,Math.PI+(f.shot[1]>0?-.42:.42),false,still?0:Math.max(0,Math.sin((u-.22)*Math.PI*2))*.75);decorate(a,0);
   }else if(f.kind==='battery'||f.kind==='playball'){
    const throwCycle=still?0:clamp((u-.13)/.72,0,1),warm=f.kind==='battery',a=place(this.pitcher,'home',starter('home'),0,18.4,Math.PI,false,warm?.72*Math.sin(Math.PI*throwCycle):0);
    const c=place(this.catcher,'home',g.fielder('C','home'),0,-1.45,0);if(c){c.body.position.y-=c.isMochi?.10:.20;gesture(c,{id:'mitt',side:-1,phase:0});}
    if(warm&&throwCycle>.46&&throwCycle<.92){const q=(throwCycle-.46)/.46;this.ball.visible=true;this.ball.position.set(.16*(1-q),2.0-.9*q+Math.sin(Math.PI*q)*.26,17.4-18.7*q);this.ballShadow.position.set(this.ball.position.x,.04,this.ball.position.z);this.ballShadow.visible=true;}
    if(!warm){const profile=roster('away')[0],left=profile?.hand==='L';place(this.batter,'away',profile,left?1.65:-1.65,-.25,left?-.65:.65);decorate(a,0);}
   }else if(f.kind==='faceoff'){
-   decorate(place(this.pitcher,'home',starter('home'),-2,20,.25),0);
-   decorate(place(this.batter,'away',roster('away')[0],2,20,-.25),1);
+   decorate(place(this.pitcher,'home',starter('home'),-2,20,Math.PI-.18),0);
+   decorate(place(this.batter,'away',roster('away')[0],2,20,Math.PI+.18),1);
   }else if(['entrance','huddle','lineup','practice'].includes(f.kind)){
    const groupSide=f.kind==='lineup'?'away':'home',list=roster(groupSide).slice(0,6);
    list.forEach((profile,i)=>{
     const angle=i*2*Math.PI/Math.max(1,list.length),circle=f.kind==='huddle',entrance=f.kind==='entrance';
     let x=circle?Math.sin(angle)*3.45:(i%3-1)*3.8,z=circle?24+Math.cos(angle)*3.45:focus[2]+Math.floor(i/3)*3.5-1.5;
-    let facing=circle?Math.atan2(-x,24-z):0;
+    let facing=circle?Math.atan2(-x,24-z):Math.PI;
     if(entrance){const startX=(i%3-1)*2.2-14,startZ=4+Math.floor(i/3)*2.4,k=NightIntro.smooth(clamp((u-i*.035)/.88,0,1)),dx=x-startX,dz=z-startZ;x=startX+dx*k;z=startZ+dz*k;facing=Math.atan2(dx,dz);}
     const a=place(this.fielders[i],groupSide,profile,x,z,facing,entrance&&u<.93);decorate(a,i);
    });
