@@ -4335,7 +4335,7 @@ window.NightGame=class NightGame{
   if(this.batFinished){this.advanceBattingIndex();this.batFinished=false;}
     const endedHalf={inning:this.inning,half:this.half};
     this.boardScheduledInnings??=this.totalInnings;this.totalInnings=this.inning+1;this.inning=this.totalInnings;this.half='top';this.home.length=this.away.length=this.inning;this.home[this.inning-1]=this.away[this.inning-1]=null;
-    this.outs=0;this.outsNeeded=3;this.bases=[false,false,false];this.baseIds=[null,null,null];this.basePitcherIds=[null,null,null];this.resetCount();this.cursor={x:0,y:0};this.field=this.hit=this.pitch=null;this.next=null;this.touch=null;this.steal=this.bunt=this.walkoffWin=false;this._walkoffCutDone=false;this._finalCeremonyDone=false;
+    this.outs=0;this.outsNeeded=3;this.bases=[false,false,false];this.baseIds=[null,null,null];this.basePitcherIds=[null,null,null];this.resetCount();this.cursor={x:0,y:0};this.field=this.hit=this.pitch=null;this.next=null;this.touch=null;this.steal=this.bunt=this.walkoffWin=false;this._walkoffCutDone=false;this._walkoffVisualShown=false;this._finalCeremonyDone=false;
     if(this.boardLocal)this.userHome=false;
     this.boardExtension=null;this.halfBreak={...endedHalf,nextInning:this.inning,nextHalf:'top'};this.seedHalf();this.setPhase('change');
     this.message('EXTENSION',this.inning+'回 表','延長1イニング開始');this.notify();
