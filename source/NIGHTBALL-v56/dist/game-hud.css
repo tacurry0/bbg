@@ -493,7 +493,8 @@
 #stage .pitch-deck.center-field-deck .pitch-slot:is([data-direction=up],[data-direction=down]) .pt-arrow-mark{right:-17px;width:16px;height:16px}
 #stage .pitch-deck.center-field-deck .pitch-ball{width:24px;height:24px;z-index:0}
 #stage .pitch-deck.center-field-deck .pitch-ball::before,#stage .pitch-deck.center-field-deck .pitch-ball::after{height:17px;width:7px}
-#stage.center-pitch-stage:has(.fixed-pitch-portrait) .atbat-chart{box-sizing:border-box;width:min(calc(96 * var(--hud-u)),20cqw)}
+/* Both batting and pitching reserve the same chart footprint, even before the first pitch. */
+#stage .atbat-chart{box-sizing:border-box;width:min(calc(96 * var(--hud-u)),20cqw);height:auto;aspect-ratio:96/87;max-width:calc(100% - 2 * var(--hud-edge));overflow:hidden}
 
 /* v344: compact broadcast HUD only while pitching from center field. */
 #stage.center-pitch-stage{--hud-card-width:min(43cqw,calc(172 * var(--hud-u)))}
@@ -513,3 +514,42 @@
 #stage.center-pitch-stage .pitch-slot .pt-name{font-size:clamp(9px,2.9cqw,12px)}
 #stage.center-pitch-stage .thumb-hint{left:var(--hud-edge);right:auto;bottom:5px;transform:none;font-size:10px}
 @media(orientation:landscape){#stage.center-pitch-stage .defense-shifts{bottom:calc(77 * var(--hud-u));width:clamp(76px,12cqw,100px)}}
+
+/* v349: shared containment and stable control lanes. Nothing here changes the
+   score data, control mapping or the six directional pitch slots. */
+#stage :is(.hud-player-card,.pitch-meta-hud,.pitch-info,.defense-shifts,.run-actions,.lc-caption){box-sizing:border-box;min-width:0}
+#stage .hud-player-ratings{grid-auto-columns:minmax(0,1fr);min-width:0}
+#stage .hud-player-ratings>span{min-width:0;overflow:hidden;gap:2px;padding-inline:2px}
+#stage .hud-rating-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:inherit;font-weight:inherit}
+#stage .hud-player-ratings b{flex:none}
+#stage .hud-name-text{font-size:clamp(10px,calc(100cqw / var(--hud-name-units,1)),1em)}
+#stage .pitch-info{max-width:min(48%,230px);min-width:0;overflow-wrap:anywhere}
+#stage .pitch-info .pitch-detail{white-space:normal;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+#stage .pitch-meta-hud{max-width:calc(100% - 2 * var(--hud-edge));flex-wrap:wrap;justify-content:flex-end}
+#stage .pitch-deck .pitch-slot .pt-name{writing-mode:horizontal-tb;word-break:normal;overflow-wrap:normal;line-break:strict;min-width:0;max-width:100%;text-align:center}
+#stage .pitch-deck.center-field-deck .pt-name{font-size:clamp(10px,2.9cqw,12px);max-height:2.2em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#stage .pitch-choice-menu{min-width:0}
+#stage .pitch-choice-list{min-width:0;overflow-y:auto;overflow-x:hidden}
+#stage .pitch-choice>span{min-width:0;overflow-wrap:anywhere}
+#stage .batting-actions .bat-style span{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.13}
+#stage .batting-actions .bat-style button{min-width:0}
+#stage .run-actions{right:var(--hud-edge);bottom:max(8px,env(safe-area-inset-bottom));max-width:calc(100% - 2 * var(--hud-edge));gap:5px}
+#stage .run-actions>button{min-width:58px;min-height:40px;white-space:nowrap}
+#stage:has(.run-actions:not([hidden])) .runner-map.interactive{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 56px);right:var(--hud-edge)}
+#stage .runner-map{max-width:calc(100% - 2 * var(--hud-edge))}
+#stage .lc-caption{max-width:100%;width:min(100%,440px)}
+#stage .lc-caption :is(.lc-tag,.lc-name,.lc-detail){min-width:0;max-width:100%;overflow-wrap:anywhere}
+#stage.center-pitch-stage[data-center-pitch-phase=result] :is(.thumb-hint,.defense-shifts,.auto-defense-chip,.pitch-deck,#ibb){visibility:hidden;pointer-events:none}
+#stage.center-pitch-stage[data-center-pitch-phase=result] .pitch-info:not([hidden]){visibility:visible}
+@media(orientation:landscape) and (max-height:500px){
+ #stage .runner-map.interactive{width:clamp(142px,32cqw,172px)}
+ #stage .run-actions>button{min-height:38px}
+ #stage:has(.run-actions:not([hidden])) .runner-map.interactive{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 54px)}
+ #stage .lc-caption{padding:7px 10px;margin-bottom:3px}
+}
+@media(orientation:portrait) and (max-width:360px){
+ #stage .hud-player-card{padding:2px;gap:2px}
+ #stage .hud-player-main{gap:2px}
+ #stage .hud-player-ratings>span{font-size:max(9px,calc(10 * var(--hud-u)))}
+ #stage .pitch-meta-hud{gap:3px}
+}

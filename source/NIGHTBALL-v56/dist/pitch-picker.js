@@ -51,6 +51,8 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
  const doc=deck.ownerDocument,win=doc.defaultView;
  let lastAimBounds=null,lastCenterZone=null;let game=null,context='',phase='',readOnly=false,enabled=false,visible=false,model=[],memory=new Map(),selected='',signature='',press=null,suppress=null,menu=null,anchor=null,eatClick=null,suppressClick=false;
  const tr=s=>escape(translate(s)),find=slot=>model.find(g=>g.slot===slot);
+ const units=s=>Array.from(String(s)).reduce((n,c)=>n+(/[\u0000-\u007f]/.test(c)?.57:1),0);
+ function displayName(p){const full=translate(p.name),short=translate(p.short||p.name);return units(full)>11&&units(short)<units(full)?short:full;}
  const keyFor=slot=>context+'/'+slot;
  function close(restore=false){
   if(!menu)return;
@@ -63,10 +65,10 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
  function itemButton(p,group){
   const multiple=group.items.length>1,active=!readOnly&&p.id===selected;
   const label=translate(p.name)+(p.level?' '+translate('変化量')+p.level:'')+(multiple?' / '+group.items.map(q=>translate(q.name)).join('・'):'');
-  return '<button type="button" class="pitch-type pitch-slot '+(p.id==='fast'?'straight':'breaking')+(active?' active':'')+'" data-direction="'+group.slot+'" data-count="'+group.items.length+'" data-pitch="'+escape(p.id)+'" aria-label="'+escape(label)+'"'+(readOnly?'':(' aria-pressed="'+active+'"'))+(multiple?' aria-haspopup="true" aria-expanded="false" aria-keyshortcuts="Alt+ArrowDown"':'')+(!readOnly&&!enabled?' disabled':'')+(readOnly&&!multiple?' aria-disabled="true" tabindex="-1"':'')+'><span class="pt-pill"><span class="pt-name">'+tr(String(p.name).length<=9?p.name:p.short)+'</span>'+'</span>'+arrow(p)+'<small hidden>'+p.speed+'km/h</small></button>';
+  return '<button type="button" class="pitch-type pitch-slot '+(p.id==='fast'?'straight':'breaking')+(active?' active':'')+'" data-direction="'+group.slot+'" data-count="'+group.items.length+'" data-pitch="'+escape(p.id)+'" aria-label="'+escape(label)+'"'+(readOnly?'':(' aria-pressed="'+active+'"'))+(multiple?' aria-haspopup="true" aria-expanded="false" aria-keyshortcuts="Alt+ArrowDown"':'')+(!readOnly&&!enabled?' disabled':'')+(readOnly&&!multiple?' aria-disabled="true" tabindex="-1"':'')+'><span class="pt-pill"><span class="pt-name">'+escape(displayName(p))+'</span>'+'</span>'+arrow(p)+'<small hidden>'+p.speed+'km/h</small></button>';
  }
  function render(){
-  const sig=JSON.stringify([context,readOnly,enabled,model.map(g=>{const p=primary(g,memory.get(keyFor(g.slot)),selected,readOnly);return [g.slot,p.id,p.name,p.short,p.speed,p.angle,p.level,g.items.length,!readOnly&&p.id===selected];})]);
+  const sig=JSON.stringify([context,readOnly,enabled,model.map(g=>{const p=primary(g,memory.get(keyFor(g.slot)),selected,readOnly);return [g.slot,p.id,displayName(p),translate(p.name),p.speed,p.angle,p.level,g.items.length,!readOnly&&p.id===selected];})]);
   if(sig===signature)return;
   close();clearPress();signature=sig;
   types.innerHTML='<div class="pitch-ball" aria-hidden="true"></div>'+model.map(g=>itemButton(primary(g,memory.get(keyFor(g.slot)),selected,readOnly),g)).join('');
@@ -83,10 +85,10 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
    if(available>=180){left=x;top=8;width=Math.min(max,available);}
   }
   // Keep opponent repertoire separate from the pitch history, even before pitch one.
-  if((readOnly||!game?.centerFieldView)&&left===pad&&r.width<=r.height&&(readOnly||!stage.querySelector('.atbat-chart')?.hidden)){
-   const cr=stage.querySelector('.atbat-chart')?.getBoundingClientRect();
-   const chartWidth=cr?.width||Math.min(115,Math.max(70,r.width*.24));
-   left=Math.min(Math.max(pad+chartWidth+12,cr?.width?cr.right-r.left+12:0),Math.max(pad,r.width-pad-172));
+  if((readOnly||!game?.centerFieldView)&&left===pad&&r.width<=r.height){
+   // Reserve the identical chart lane whether or not a pitch has been logged.
+   const chartWidth=Math.min(96*1.44,r.width*.20);
+   left=Math.min(pad+chartWidth+10,Math.max(pad,r.width-pad-172));
    width=Math.min(max,r.width-left-pad);
   }
   if((left===pad||readOnly)&&br?.height&&br.top>r.top){const h=deck.offsetHeight||(readOnly?165:202),limit=br.top-r.top-h-5;if(limit>=top-10)top=Math.min(top,limit);}
@@ -143,10 +145,12 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
   menu.innerHTML='<div class="pitch-choice-list">'+group.items.map(p=>'<button type="button" data-pitch-choice="'+escape(p.id)+'" class="pitch-choice'+(!readOnly&&p.id===selected?' current':'')+'">'+arrow(p)+'<span>'+tr(p.name)+'</span><small>'+p.speed+' km/h</small></button>').join('')+'</div>';
   deck.append(menu);
   const bounds=stage.getBoundingClientRect(),parent=deck.getBoundingClientRect(),rect=b.getBoundingClientRect();
-  const left=Math.max(6,bounds.left+6),right=Math.min(win.innerWidth-6,bounds.right-6),top=Math.max(6,bounds.top+6),bottom=Math.min(win.innerHeight-6,bounds.bottom-6);
+  const vp=win.visualViewport,vx=vp?.offsetLeft||0,vy=vp?.offsetTop||0,vw=vp?.width||win.innerWidth,vh=vp?.height||win.innerHeight;
+  const left=Math.max(vx+6,bounds.left+6),right=Math.min(vx+vw-6,bounds.right-6),top=Math.max(vy+6,bounds.top+6),bottom=Math.min(vy+vh-6,bounds.bottom-6);
+  if(right-left<96||bottom-top<48){close();return false;}
   const columns=group.items.length>3&&bottom-top<group.items.length*47+52&&right-left>=300?2:1;
-  menu.style.setProperty('--pitch-columns',String(columns));menu.style.width=Math.max(128,Math.min(columns===2?368:226,right-left))+'px';
-  menu.style.maxHeight=Math.max(64,bottom-top)+'px';
+  menu.style.setProperty('--pitch-columns',String(columns));menu.style.width=Math.min(columns===2?368:226,right-left)+'px';
+  menu.style.maxHeight=(bottom-top)+'px';
   const m=menu.getBoundingClientRect();let x=Math.min(Math.max(rect.left,left),Math.max(left,right-m.width));
   const below=rect.bottom+5,above=rect.top-m.height-5;let y=below+m.height<=bottom?below:above>=top?above:Math.max(top,Math.min(below,bottom-m.height));
   if(lastCenterZone){const z={left:lastCenterZone.left+bounds.left,right:lastCenterZone.right+bounds.left,top:lastCenterZone.top+bounds.top,bottom:lastCenterZone.bottom+bounds.top};const candidates=[[x,y],[z.left-m.width-6,y],[z.right+6,y],[x,z.top-m.height-6],[x,z.bottom+6],[left,top],[right-m.width,top],[left,bottom-m.height],[right-m.width,bottom-m.height]].map(([a,b])=>[Math.max(left,Math.min(a,right-m.width)),Math.max(top,Math.min(b,bottom-m.height))]);const cost=([a,b])=>Math.max(0,Math.min(a+m.width,z.right)-Math.max(a,z.left))*Math.max(0,Math.min(b+m.height,z.bottom)-Math.max(b,z.top))*1000+Math.hypot(a-x,b-y);candidates.sort((a,b)=>cost(a)-cost(b));[x,y]=candidates[0];}

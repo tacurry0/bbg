@@ -268,3 +268,13 @@ body>.ui-editor-ghost .lineup-condition-face {width:18px;height:18px;flex:none;}
  .preflight .pf-pitch-metric small,.preflight .pf-pitch-metric>span {font-size:9px;}
 }
 @media(prefers-reduced-motion:reduce){.modal[data-kind="lineup"] :is(.squad-starter-row,.ui-bench-row){transition:none;}}
+
+/* v349: content scrolls within the panel; header/footer remain available. */
+.app #modal-content.preflight{box-sizing:border-box;min-width:0;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.preflight .pf-body{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
+.preflight .pf-footer{flex:none;min-width:0}
+.preflight .pf-footer button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.preflight :is(.squad-column,.squad-list,.squad-player,.pf-pitcher-name,.pf-pitch-card){min-width:0}
+.preflight .squad-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preflight .pf-pitch-metric small{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(max-height:500px) and (orientation:landscape){.preflight .pf-body{padding-block:6px}.preflight .pf-footer{padding-block:5px}.preflight .squad-list{max-height:46dvh}}

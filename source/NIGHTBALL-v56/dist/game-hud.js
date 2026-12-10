@@ -74,7 +74,7 @@ function card(el,p,pos,order,condition,ratings,club){
  el.dataset.positionStyle=style;if(club?.name)el.title=club.name+' · '+shownName;
  el.setAttribute('aria-label',`${shownName}、調子 ${condition.label}、${grades.map(([l,g])=>l+' '+g).join('、')}。選手の能力を見る`);
  el.innerHTML=`<span class="hud-player-main"><b class="hud-order">${order}</b><strong class="hud-name"><span class="hud-name-text"></span></strong>${face(condition,el.id)}<b class="hud-position">${posLabels[pos]||'野'}</b></span>
-  <span class="hud-player-ratings">${grades.map(([l,k])=>`<span>${l}<b data-hud-grade="${k}">${k}</b></span>`).join('')}</span>`;
+  <span class="hud-player-ratings">${grades.map(([l,k])=>`<span><small class="hud-rating-label">${l}</small><b data-hud-grade="${k}">${k}</b></span>`).join('')}</span>`;
  const name=el.querySelector('.hud-name-text');
  const units=Array.from(shownName).reduce((width,char)=>width+(/[\u0000-\u007f]/u.test(char) ? .85 : 1),.2);
  name.style.setProperty('--hud-name-units',units);

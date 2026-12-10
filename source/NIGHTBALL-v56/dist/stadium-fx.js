@@ -1043,7 +1043,8 @@ export class StadiumVFX {
       this.waterKey=waterKey;const count=globalThis.NightBroadcastVisuals?.detail(this.r).particles||0;
       for(let i=0;i<count;i++){const a=i*2.39996323,force=1.4+(i%7)*.36;this.spawnSpark(Math.cos(a)*1.2,2.2,3+Math.sin(a)*1.2,Math.cos(a)*force,2.9+(i%4)*.48,Math.sin(a)*force,0xbde9ff,.10,.75,9.8);}
     }
-    const pitch=g?.pitch;if(this.bouncePitch!==pitch){this.bouncePitch=pitch;this.bounceDust=false;}
+    const pitch=g?.pitch,pitchKey=pitch?[g.inning,g.half,g.battingIndex?.[g.side],g.pitchingStats?.[g.pitcher?.id]?.pitches,g._mirrorPitchSeq??'',pitch.id,pitch.targetX,pitch.targetY].join('/'):null;
+    if(this.bouncePitchKey!==pitchKey){this.bouncePitchKey=pitchKey;this.bounceDust=false;}
     if(!reduced&&!g?.replayView&&!this.bounceDust&&pitch?.bounceAt&&pitch.bounceSound&&['pitch','miss','result'].includes(g.phase)){
      this.bounceDust=true;const q=g.pitchAt(pitch.bounceAt),z=17.2*(1-pitch.bounceAt)+.6;
      for(let i=0;i<6;i++){const a=i*2.39996;this.spawnDust(q.x*.68,.08,z,Math.cos(a)*.62,.55+(i%3)*.12,Math.sin(a)*.62,0xd9ae82,.25,g.weather==='rain'?.24:.44);}

@@ -215,3 +215,14 @@
 .pf-cpu-detail{margin-top:10px;border-top:1px solid #b6deed;padding-top:9px}
 .pf-cpu-detail summary{cursor:pointer;font-size:12px;font-weight:800;color:#164d79;min-height:25px}
 .pf-cpu-detail .setting-slider label,.pf-cpu-detail .modal-note{color:#164d79}
+
+/* v349: keep results and team names inside the modal, scroll stats locally. */
+.app #modal-content:is([data-kind="result"],[data-kind="bench"],[data-kind="lineup"]){box-sizing:border-box;min-width:0;max-width:min(100%,650px);overscroll-behavior:contain}
+.modal :is(.ui-result-body,.ui-result-section,.scoreline-scroll,.box-scroll,.squad-board,.squad-column,.squad-player){min-width:0;max-width:100%;box-sizing:border-box}
+.modal :is(.scoreline-scroll,.box-scroll){overflow-x:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+.modal :is(.scoreline-table,.detailed-box){min-width:max-content}
+.modal .ui-final-team strong{overflow-wrap:anywhere;word-break:normal}
+.modal .ui-action-dock button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.modal .bench-reserve-row{grid-template-columns:minmax(0,1fr) auto;min-width:0}
+.modal .squad-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:350px){.modal .ui-final-score b{font-size:clamp(23px,8vw,29px)}.modal .ui-final-hits{font-size:11px}}

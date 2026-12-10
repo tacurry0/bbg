@@ -7,8 +7,8 @@ import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportH
 import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=338';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
-import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=333';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=348';
+import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=349';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=349';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=341';
 (()=>{
  'use strict';
@@ -3989,14 +3989,15 @@ const boardSaveKey='nightball.realBoard';
  $('half-break').addEventListener('pointerup',e=>{const t=halfTap;halfTap=null;if(t&&t.id===e.pointerId&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<12)continueHalf();});
  $('half-break').addEventListener('pointercancel',()=>{halfTap=null;});
  $('half-continue').addEventListener('click',e=>{if(e.detail===0)continueHalf();});
- const ATBAT_RESULT_FILL={ball:'#6ab0ff',miss:'#ffd34d',foul:'#aebba4'};
+ const ATBAT_RESULT_FILL={ball:'#6ab0ff',miss:'#ffd34d',foul:'#aebba4',hbp:'#edac84'};
  function updateAtBatChart(g,field){
    const box=$('atbat-chart');if(!box)return;
    const pitches=g&&g.inMatch&&!g.umpireMode&&!g.hardcore&&!field?(g.atBatPitches||[]):[];
    box.hidden=!pitches.length;
    if(!pitches.length)return;
    const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-   $('atbat-chart-svg').innerHTML=`<rect x="24" y="8" width="36" height="48" rx="2" fill="#304a2b" stroke="#b8cc9a66"/><path d="M36 8v48m12-48v48M24 24h36M24 40h36" stroke="#b8cc9a22"/>${pitches.map((p,i)=>{const cx=clamp(42+p.x*18,7,77),cy=clamp(32+p.y*24,7,57),fill=ATBAT_RESULT_FILL[p.result]||'#d5f36a',last=i===pitches.length-1;return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6.2" fill="${fill}"${last?' stroke="#fff" stroke-width="1.5"':''}/><text x="${cx.toFixed(1)}" y="${(cy+2.4).toFixed(1)}" fill="#182b15" text-anchor="middle" font-size="7" font-weight="bold">${i+1}</text>`;}).join('')}`;
+   const svg=$('atbat-chart-svg'),key=JSON.stringify(pitches.map(p=>[p.id,p.x,p.y,p.result]));if(svg.dataset.renderKey===key)return;svg.dataset.renderKey=key;
+   svg.innerHTML=`<rect x="24" y="8" width="36" height="48" rx="2" fill="#304a2b" stroke="#b8cc9a66"/><path d="M36 8v48m12-48v48M24 24h36M24 40h36" stroke="#b8cc9a22"/>${pitches.map((p,i)=>{const cx=clamp(42+(Number.isFinite(p.x)?p.x:0)*18,7,77),cy=clamp(32+(Number.isFinite(p.y)?p.y:0)*24,7,57),fill=ATBAT_RESULT_FILL[p.result]||'#d5f36a',last=i===pitches.length-1;return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6.2" fill="${fill}"${last?' stroke="#fff" stroke-width="1.5"':''}/><text x="${cx.toFixed(1)}" y="${(cy+2.4).toFixed(1)}" fill="#182b15" text-anchor="middle" font-size="7" font-weight="bold">${i+1}</text>`;}).join('')}`;
  }
  function updateBoardExtension(g){
   const panel=$('board-extension-overlay'),e=g?.phase==='board-extension'?g.boardExtension:null;
@@ -4200,8 +4201,8 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=348;
- const ONLINE_SYNC_VERSION=348,ONLINE_CHALLENGE_MS=3000;
+ const APP_BUILD_VERSION=349;
+ const ONLINE_SYNC_VERSION=349,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -5555,7 +5556,7 @@ const boardSaveKey='nightball.realBoard';
    const done=g.defending?g.throwPitch():g.swing();if(done)$('swing').disabled=true;
  }
  const types=NightGame.TYPES;
- function updateCenterPitchHUD(g){const stage=$('stage'),active=!!g?.centerFieldView&&!g.field&&['aim','windup','pitch','miss'].includes(g.phase)&&!review.playback;stage.classList.toggle('center-pitch-stage',active);if(active)stage.dataset.centerPitchPhase=g.phase==='aim'?'aim':'flight';else delete stage.dataset.centerPitchPhase;}
+ function updateCenterPitchHUD(g){const stage=$('stage'),active=!!g?.centerFieldView&&!g.field&&['aim','windup','pitch','miss','result','abs-call'].includes(g.phase)&&!g.broadcastIntro&&!g.pitch?.strikeCelebration&&!g.absCalledStrikeout&&!review.playback;stage.classList.toggle('center-pitch-stage',active);if(active)stage.dataset.centerPitchPhase=g.phase==='aim'?'aim':g.phase==='result'||g.phase==='abs-call'?'result':'flight';else delete stage.dataset.centerPitchPhase;}
  function renderPitchDirections(g,show){
   // Lazy initialization: the controller owns its pointer gesture and menu,
   // and the game remains the only source of the selected pitch.
