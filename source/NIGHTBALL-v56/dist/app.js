@@ -854,14 +854,14 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
  var introOwner,introScene,introSkipSent,introLanguage;
  function renderMatchIntro(g){
   const root=$('match-intro');if(!root)return;
-  if(!g?.broadcastIntro){if(introOwner)stadiumAudio.stopIntro?.();root.hidden=true;$('stage').classList.remove('match-intro-active');for(const k of ['program','shot','card','wipe','playball','kind','environment'])delete root.dataset[k];introOwner=null;introScene=-1;introSkipSent=false;introLanguage=null;return;}
+  if(!g?.broadcastIntro){if(introOwner){stadiumAudio.stopIntro?.();globalThis.NightStartingLineup?.clear(root.querySelector('.mi-content'));}root.hidden=true;$('stage').classList.remove('match-intro-active');for(const k of ['program','shot','card','wipe','playball','kind','environment'])delete root.dataset[k];introOwner=null;introScene=-1;introSkipSent=false;introLanguage=null;return;}
   if(introOwner!==g){introOwner=g;introScene=-1;introSkipSent=false;root.querySelector('button').disabled=false;}
   root.hidden=false;$('stage').classList.add('match-intro-active');
   const t=Math.max(0,g.phaseTime),frame=globalThis.NightIntro?.enabled(g)?NightIntro.frame(g):null,legacy=t<2000?0:t<4000?1:t<5500?2:t<7000?3:t<9000?4:5;
   const scene=frame?frame.seed+'/'+frame.index:legacy,kind=frame?.kind??['venue','versus','away-pitcher','home-pitcher','lineup','playball'][legacy],lang=globalThis.NightI18n?.language;
-  root.style.setProperty('--intro-progress',Math.min(100,t/105)+'%');
+  root.style.setProperty('--intro-progress',Math.min(100,100*t/g.introDuration)+'%');
   if(frame){root.dataset.program=frame.program;root.dataset.shot=frame.shot[0];root.dataset.card=String(frame.card);root.dataset.wipe=String(frame.wipe);root.dataset.playball=String(frame.playball);root.dataset.kind=kind;root.dataset.environment=g.weather==='rain'?'rain':g.park.theme==='dome'?'dome':/night/.test(g.park.id)?'night':'day';}
-  if(scene===introScene&&lang===introLanguage)return;
+  if(scene===introScene&&lang===introLanguage){if(kind==='lineup'&&frame)globalThis.NightStartingLineup?.render(root.querySelector('.mi-content'),g,frame,lang);return;}
   const first=introScene===-1,changed=scene!==introScene;introScene=scene;introLanguage=lang;
   const zh=/^zh/i.test(lang||''),ko=/^ko/i.test(lang||'');
   const word=(ja,tw,kr)=>zh?tw:ko?kr:ja;
@@ -880,7 +880,8 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   else if(kind==='away-pitcher'||kind==='home-pitcher'||kind==='detail'){const side=kind==='away-pitcher'?'away':'home',c=g.teams[side],p=g.introStarter(side),s=p?.stats||{},era=Number(s.era),w=Number(s.w??s.wins),l=Number(s.l??s.losses);
    const record=[s.era!=null&&Number.isFinite(era)?'ERA '+era.toFixed(2):'',(s.w!=null||s.wins!=null)&&(s.l!=null||s.losses!=null)&&Number.isFinite(w)&&Number.isFinite(l)?w+' W / '+l+' L':''].filter(Boolean).join('　');
    content.innerHTML='<div class="mi-pitcher" style="--club:'+color(c.color)+'">'+mark(c)+'<div><small>'+safe(c.name)+' · '+word('先発投手','先發投手','선발 투수')+'</small><strong><i>#'+safe(p?.no??'—')+'</i> '+safe(p?.name??'—')+'</strong><span>'+safe([p?.hand==='L'?'LHP':'RHP',Number.isFinite(p?.speed)?p.speed+' km/h':'',record].filter(Boolean).join(' · '))+'</span></div></div>';
-  }else if(kind==='lineup'){const lineup=side=>{const c=g.teams[side];return '<div class="mi-lineup" style="--club:'+color(c.color)+'"><header>'+mark(c)+'<b>'+safe(c.name)+'</b></header>'+g.lineups[side].slice(0,9).map((p,i)=>'<div><i>'+(i+1)+'</i><b>'+safe(p.name)+'</b><span>'+safe(p.fieldPos||p.pos||'')+'</span></div>').join('')+'</div>';};content.innerHTML='<div class="mi-lineups">'+lineup('away')+lineup('home')+'</div>';}
+  }else if(kind==='lineup'&&frame&&globalThis.NightStartingLineup){NightStartingLineup.render(content,g,frame,lang);}
+  else if(kind==='lineup'){const lineup=side=>{const c=g.teams[side];return '<div class="mi-lineup" style="--club:'+color(c.color)+'"><header>'+mark(c)+'<b>'+safe(c.name)+'</b></header>'+g.lineups[side].slice(0,9).map((p,i)=>'<div><i>'+(i+1)+'</i><b>'+safe(p.name)+'</b><span>'+safe(p.fieldPos||p.pos||'')+'</span></div>').join('')+'</div>';};content.innerHTML='<div class="mi-lineups">'+lineup('away')+lineup('home')+'</div>';}
   else if(kind==='batter'){const c=g.teams.away,p=g.lineups.away.slice(0,9).reduce((a,b)=>!a||(b.power||0)>(a.power||0)?b:a,null);content.innerHTML='<div class="mi-pitcher" style="--club:'+color(c.color)+'">'+mark(c)+'<div><small>'+word('注目打者','焦點打者','주목 타자')+'</small><strong><i>#'+safe(p?.no??'—')+'</i> '+safe(p?.name??'—')+'</strong><span>'+safe((p?.hand==='L'?word('左打','左打','좌타'):word('右打','右打','우타'))+' · '+c.name)+'</span></div></div>';}
   else if(kind==='entrance'||kind==='huddle'||kind==='practice'||kind==='battery'){const c=g.teams.home,caption={entrance:word('選手入場','球員進場','선수 입장'),huddle:word('チーム一丸','團隊一心','팀 한마음'),practice:word('守備練習','守備練習','수비 연습'),battery:word('投球練習','投球練習','투구 연습')}[kind];content.innerHTML='<div class="mi-venue"><small>'+safe(caption)+'</small><strong>'+safe(c.name)+'</strong><span>'+safe(g.park.name||g.park.id)+'</span></div>';}
   else{content.innerHTML='<div class="mi-playball"><strong>PLAY BALL</strong></div>';if(changed)stadiumAudio.cheer(1.15,2);}
@@ -4206,8 +4207,8 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=351;
- const ONLINE_SYNC_VERSION=351,ONLINE_CHALLENGE_MS=3000;
+ const APP_BUILD_VERSION=352;
+ const ONLINE_SYNC_VERSION=352,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
