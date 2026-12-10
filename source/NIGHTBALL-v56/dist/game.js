@@ -3500,7 +3500,7 @@ window.NightGame=class NightGame{
  }
  rundownRunner(holder){
   const f=this.field;if(!holder||!f)return null;
-  return f.runners.filter(r=>!r.out&&!r.scored&&r.start>0&&!this.manualForceBase(r)&&r.progress>1.025&&r.progress<3.975&&Math.abs(r.progress-Math.round(r.progress))>.025&&dist(holder,r)<9&&r.runTurn&&f.elapsed-r.runTurn.time<2.2).sort((a,b)=>dist(holder,a)-dist(holder,b))[0]||null;
+  return f.runners.filter(r=>!r.out&&!r.scored&&!this.manualForceBase(r)&&r.progress>1.025&&r.progress<3.975&&Math.abs(r.progress-Math.round(r.progress))>.025&&dist(holder,r)<9&&r.runTurn&&f.elapsed-r.runTurn.time<2.2).sort((a,b)=>dist(holder,a)-dist(holder,b))[0]||null;
  }
  updateManualDefense(dt,move){
   const f=this.field,m=f.manual,b=f.ball;

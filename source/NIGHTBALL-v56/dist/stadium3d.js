@@ -1,7 +1,7 @@
 import {guardFieldCamera,prepareFieldCamera,stabilizeFieldCamera} from './field-camera.js?v=336';
 import './match-quality.js?v=331';
 import './field-visuals.js?v=333';
-import './play-feel.js?v=333';
+import './play-feel.js?v=338';
 import {BallparkLife,polishPlayer} from './ballpark-life.js?v=336';
 import './match-polish.js?v=335';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
