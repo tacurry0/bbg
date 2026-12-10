@@ -234,8 +234,18 @@ window.NightRenderer=class NightRenderer{
     c.globalAlpha=1;
   }
   centerPitchView(g){return !!g?.centerFieldView&&['aim','windup','pitch','miss','result','abs-call'].includes(g.phase)&&!(g.field&&g.phase==='result');}
-  pitchLayoutBounds(g){if(!this.centerPitchView(g))return null;const key=this.width+'/'+this.height;if(this._pitchBounds?.key!==key)this._pitchBounds={key,left:(300-60*1.55)*this.width/480,right:(300+60*1.55)*this.width/480,top:(259-56*1.55)*this.height/540,bottom:(259+56*1.55)*this.height/540};return this._pitchBounds;}
-  screenToAim(x,y,g){const center=this.centerPitchView(g);return{x:(x/this.width*480-(center?300:265))/(center?-60:75),y:(y/this.height*540-(center?259:400))/(center?56:64)};}
+  centerFrame(){
+    const w=this.width,h=this.height,d=globalThis.NightPitchPicker?.fixedDefenseDeck(w,h);
+    if(!d)return {s:1,x:0,y:0};
+    if(d.portrait){
+      const s=Math.max(.30,Math.min(1,(1-(d.bottom+14)/h)/(1-(259-56*1.55)/540)));
+      return {s,x:300*(1-s),y:540*(1-s)};
+    }
+    const s=Math.max(.25,Math.min(1,(1-(d.left+d.width+14)/w)/(1-(300-60*1.55)/480)));
+    return {s,x:480*(1-s),y:270*(1-s)};
+  }
+  pitchLayoutBounds(g){if(!this.centerPitchView(g))return null;const key=this.width+'/'+this.height;if(this._pitchBounds?.key!==key){const {s,x,y}=this.centerFrame();this._pitchBounds={key,left:(x+s*(300-60*1.55))*this.width/480,right:(x+s*(300+60*1.55))*this.width/480,top:(y+s*(259-56*1.55))*this.height/540,bottom:(y+s*(259+56*1.55))*this.height/540};}return this._pitchBounds;}
+  screenToAim(x,y,g){const center=this.centerPitchView(g),f=center?this.centerFrame():{s:1,x:0,y:0};return{x:((x/this.width*480-f.x)/f.s-(center?300:265))/(center?-60:75),y:((y/this.height*540-f.y)/f.s-(center?259:400))/(center?56:64)};}
   drawCenterPark(c,g){
     c.fillStyle='#203549';c.fillRect(0,0,480,540);
     for(let j=0;j<6;j++){const y=32+j*22;c.fillStyle=j%2?'#384b56':'#293c4b';c.fillRect(0,y,480,21);for(let i=0;i<48;i++){c.fillStyle=['#72878d','#c1ab88','#60786d','#4a5c70'][(i*7+j*3)%4];c.fillRect(i*10+(j%2)*4,y+5,5,5);}}
@@ -261,7 +271,7 @@ window.NightRenderer=class NightRenderer{
     if(g?.phase==='board-extension'){this.boardCeremony(c,g);c.restore();return;}
     if(g?.field&&['field','result'].includes(g.phase)){this.canvas.dataset.cameraView='field';this.fieldView(c,g,t);c.restore();return;}
     const center=this.centerPitchView(g);this.canvas.dataset.cameraView=center?'center-field':'play';
-    if(center){this.drawCenterPark(c,g);this.drawCenterCatcher(c,g);this.batter(c,g,t,true);this.pitcher(c,g,true);}else{
+    if(center){this.drawCenterPark(c,g);const f=this.centerFrame();c.translate(f.x,f.y);c.scale(f.s,f.s);this.drawCenterPark(c,g);this.drawCenterCatcher(c,g);this.batter(c,g,t,true);this.pitcher(c,g,true);}else{
     c.drawImage(this.art,0,0,480,540);
     if(!g?.realBoard)for(const [x,y,pos]of [[104,288,'LF'],[375,288,'RF'],[240,245,'CF'],[148,326,'3B'],[329,326,'1B'],[186,290,'SS'],[292,290,'2B']]){const side=g?.side==='away'?'home':'away';this.person(c,x,y,.30,side,false,t,'','',1,null,1,g,false,g?.teams?.[side]?.onlineDraft?g.fielder(pos,side):null);}
     if(g?.realBoard){this.boardField(c,g,(x,y,z=0)=>({x:240+x*(2.8-y*.014),y:345-(y-18.4)*1.24-z*1.8}));this.boardPitchMachine(c,g);}else this.pitcher(c,g);this.batter(c,g,t);}

@@ -1461,7 +1461,11 @@ export class StadiumRenderer {
    const batters=box([-2.85,2.85],[.05,3.1],[-1.0,1.2]);
    const catcher=box([-.9,.9],[.05,2.0],[.8,2.1]);
    const points=[...mound,...batters,...catcher],scratch=new T.PerspectiveCamera(30,w/h,.8,750);
-   const ax=portrait?.585:.57,ay=portrait?(h/w>1.55?.51:.48):.375;
+   const deck=globalThis.NightPitchPicker?.fixedDefenseDeck(w,h);
+   // Reserve the picker lane once per viewport, independent of player/chart.
+   const ax=portrait?.585:deck?.portrait===false?.77:.57;
+   const defaultY=portrait?(h/w>1.55?.51:.48):.375;
+   const ay=portrait&&deck?Math.min(.70,Math.max(defaultY,(deck.bottom+14+Math.min(w*.14,h*.10))/h)):defaultY;
    const anchorX=w*ax,anchorY=h*ay,offsetX=w*(.5-ax),offsetY=h*(.5-ay);
    const d=clamp((park.center||122)*.71,68,91);
    const candidates=[[d,-.115*d,17.5],[d,-.125*d,19],[d-5,-.115*(d-5),17],[d-10,-.115*(d-10),16],[60,-6.8,13.5],[52,-5.8,11.5]];
@@ -1480,6 +1484,17 @@ export class StadiumRenderer {
      const u=v.x/z,dy=-v.y/z;
      if(Math.abs(u)>.00001)focal=Math.min(focal,(u>0?w*.975-anchorX:anchorX-w*.035)/Math.abs(u));
      if(Math.abs(dy)>.00001)focal=Math.min(focal,(dy>0?h*.94-anchorY:anchorY-h*.12)/Math.abs(dy));
+    }
+    // The entire legal aim rectangle, not only the painted strike zone,
+    // must stay clear of the fixed controls. Adjust only camera magnification.
+    if(deck){
+     for(const q of box([-1.55*.68,1.55*.68],[1.25-1.55*.62,1.25+1.55*.62],[-.6])){
+      const v=q.clone().applyMatrix4(scratch.matrixWorldInverse),z=-v.z;
+      if(z<=scratch.near)continue;
+      const u=v.x/z,dy=-v.y/z;
+      if(portrait&&dy<-.00001)focal=Math.min(focal,(anchorY-deck.bottom-14)/-dy);
+      if(!portrait&&u<-.00001)focal=Math.min(focal,(anchorX-deck.left-deck.width-14)/-u);
+     }
     }
     const fov=clamp(2*Math.atan(h/(2*Math.max(1,focal)))*180/Math.PI,6,38);
     scratch.fov=fov;scratch.setViewOffset(w,h,offsetX,offsetY,w,h);

@@ -481,12 +481,19 @@
 .live-cut[data-kind=doubleplay],.live-cut[data-kind=inning-end],.live-cut[data-kind=steal-out]{--lc-accent:#92d7ff}
 .live-cut[data-kind=batter-intro],.live-cut[data-kind=steal]{--lc-accent:#b5efbb}
 
-/* v343: preserve the directional picker while reserving the projected aim lane. */
-#stage .pitch-deck.center-field-deck .pitch-types{grid-template-rows:repeat(4,var(--pitch-row,44px));gap:3px 0;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr)!important}
-#stage .pitch-deck.center-field-deck .pitch-slot{height:var(--pitch-row,44px);min-height:var(--pitch-row,44px);gap:2px}
-#stage .pitch-deck.center-field-deck .pt-pill{height:calc(var(--pitch-row,44px) - 5px);padding:2px 3px}
-#stage .pitch-deck.center-field-deck .pt-name{font-size:clamp(9px,2.9cqw,12px)}
-#stage .pitch-deck.center-field-deck .pt-arrow-mark{width:18px;height:18px}
+/* v347: fixed six-slot defensive deck. The central corridor holds arrows,
+   not text, so narrow screens cannot collapse labels into vertical strings. */
+#stage .pitch-deck.center-field-deck .pitch-types{grid-template-rows:repeat(4,var(--pitch-row,38px));gap:3px 0;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr)!important}
+#stage .pitch-deck.center-field-deck .pitch-slot{box-sizing:border-box;height:var(--pitch-row,38px);min-height:var(--pitch-row,38px);gap:0;overflow:visible}
+#stage .pitch-deck.center-field-deck .pitch-slot:is([data-direction=up],[data-direction=down]){width:calc((100% - 28px)/2);max-width:none}
+#stage .pitch-deck.center-field-deck .pt-pill{box-sizing:border-box;width:100%;flex:0 0 100%;height:calc(var(--pitch-row,38px) - 3px);padding:2px 4px;overflow:hidden}
+#stage .pitch-deck.center-field-deck .pt-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;box-sizing:border-box;width:100%;min-width:0;max-height:2.2em;overflow:hidden;writing-mode:horizontal-tb;white-space:normal;word-break:normal;overflow-wrap:anywhere;font-size:clamp(10px,3cqw,12px);line-height:1.1;letter-spacing:0}
+#stage .pitch-deck.center-field-deck .pt-arrow-mark{position:absolute;width:14px;height:14px;top:50%;transform:translateY(-50%);left:auto;right:-15px;z-index:2}
+#stage .pitch-deck.center-field-deck .pitch-slot:is([data-direction=right],[data-direction=down-right]) .pt-arrow-mark{right:auto;left:-15px}
+#stage .pitch-deck.center-field-deck .pitch-slot:is([data-direction=up],[data-direction=down]) .pt-arrow-mark{right:-17px;width:16px;height:16px}
+#stage .pitch-deck.center-field-deck .pitch-ball{width:24px;height:24px;z-index:0}
+#stage .pitch-deck.center-field-deck .pitch-ball::before,#stage .pitch-deck.center-field-deck .pitch-ball::after{height:17px;width:7px}
+#stage.center-pitch-stage:has(.fixed-pitch-portrait) .atbat-chart{box-sizing:border-box;width:min(calc(96 * var(--hud-u)),20cqw)}
 
 /* v344: compact broadcast HUD only while pitching from center field. */
 #stage.center-pitch-stage{--hud-card-width:min(43cqw,calc(172 * var(--hud-u)))}

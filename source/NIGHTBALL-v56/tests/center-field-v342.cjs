@@ -15,23 +15,18 @@ for(const hand of ['R','L']){
 vm.runInThisContext(read('renderer.js'),{filename:'renderer.js'});
 const r=Object.create(NightRenderer.prototype);r.width=480;r.height=540;
 const g={centerFieldView:true,phase:'aim'};
-assert.deepEqual(r.screenToAim(240,315,g),{x:1,y:1});assert.deepEqual(r.screenToAim(360,203,g),{x:-1,y:-1});
+const flat=r.centerFrame();for(const [x,y] of [[1,1],[-1,-1],[0,0]]){const point=r.screenToAim(flat.x+flat.s*(300-60*x),flat.y+flat.s*(259+56*y),g);assert(Math.abs(point.x-x)<1e-9&&Math.abs(point.y-y)<1e-9);}
 assert.deepEqual(r.screenToAim(340,464,{...g,centerFieldView:false}),{x:1,y:1});
 assert(read('app.js').includes('renderer.screenToAim(x,y,game)'));assert(read('stadium3d.js').includes('this.followPlay(g,time);guardFieldCamera'));
 console.log('PASS v342 local/guest camera roles, special-view exclusions, mirrored pitch slots, flat input mapping and field camera preservation');
 
-// A deck must stay outside the projected legal aim area even on small phones.
-for(const [w,h,z] of [[320,480,{left:145,right:240,top:205,bottom:300}],[375,600,{left:175,right:275,top:290,bottom:400}],[412,720,{left:190,right:300,top:340,bottom:465}],[800,360,{left:340,right:460,top:145,bottom:245}]]){
- const p=P.defenseDeckLayout(w,h,z,[{left:8,top:8,right:145,bottom:105},{left:w-105,top:8,right:w-8,bottom:100}],{left:8,top:110});
- const right=p.left+p.width,bottom=p.top+4*p.row+9;
- assert(p.clear&&p.left>=0&&p.top>=0&&right<=w&&bottom<=h,JSON.stringify(p));
- assert(right<=z.left||p.left>=z.right||bottom<=z.top||p.top>=z.bottom);
+// Every viewport reserves a deterministic lane, independent of chart or players.
+for(const [w,h] of [[320,432],[375,471],[320,522],[375,619],[412,754],[538,364],[800,360],[538,672]]){
+ const d=P.fixedDefenseDeck(w,h),z={left:d.left+d.width+20,right:w,top:d.bottom+20,bottom:h};
+ const a=P.defenseDeckLayout(w,h,z,[],{left:0,top:0},8),b=P.defenseDeckLayout(w,h,z,[{left:0,right:w,top:0,bottom:h}],{left:w,top:h},8);
+ assert.deepEqual(a,b);assert(d.row>=32&&d.width>=Math.min(172,Math.floor(w*.42)));
+ assert(d.left>=0&&d.left+d.width<=w&&d.top>=0&&d.bottom<=h);
+ assert(Math.abs(d.left+d.width/2-w*(w<h?.5:.45))<=1);
+ assert(a.clear);
 }
-console.log('PASS v343 clear pitch deck placement on narrow, tall and landscape screens');
-
-// The selected deck stays out of both the plate and pitcher lanes.
-const wide=P.defenseDeckLayout(412,720,{left:210,right:300,top:340,bottom:440},[{left:8,right:140,top:8,bottom:110}],{left:8,top:116},8,[{left:28,right:195,top:465,bottom:690}]);
-assert(wide.clear&&wide.top+4*wide.row+9<=465);assert(wide.left<210);
-console.log('PASS v344 reserved camera subjects and fixed directional control layout');
-
-const centered=P.defenseDeckLayout(412,720,{left:190,right:315,top:350,bottom:450},[{left:8,right:105,top:122,bottom:210},{left:301,right:404,top:8,bottom:150}],{left:95,top:115},8);assert(centered.clear);assert(Math.abs(centered.left+centered.width/2-206)<=2,JSON.stringify(centered));console.log('PASS v345 centered deck in a clear central lane');
+console.log('PASS v347: fixed phone and landscape picker lanes; no chart/player-dependent movement or shrinking');

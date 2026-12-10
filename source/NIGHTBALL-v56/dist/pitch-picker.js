@@ -30,28 +30,22 @@ function primary(group,remember,selected,readOnly){
 }
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function arrow(p){if(p.id==='knuckle')return '<span class="pt-arrow-mark pt-wobble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L7 7l10 5-10 5 5 5m-4-3 4 3 4-3"/></svg></span>';return '<span class="pt-arrow-mark" aria-hidden="true"><span class="pt-arrow-shape" style="transform:rotate('+p.angle.toFixed(1)+'deg)"></span>'+(p.level?'<span class="pt-arrow-num">'+p.level+'</span>':'')+'</span>';}
-// Search for the largest comfortable six-direction deck outside the live
-// aim rectangle. Preserve the same button arrangement and minimum hit height.
-function defenseDeckLayout(w,h,zone,blocks,preferred,pad=8,subjects=[]){
- const overlap=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
- let best=null;
- const portrait=w<h,maxWidth=portrait?Math.min(218,Math.max(144,w*.53)):276;
- for(const row of (h<480?[44,40,36,32,28]:[44,40,36]))for(const width of (h<480?[276,250,226,218,204,184,166,152,144,136,124,112]:[276,250,226,218,204,184,166,152,144,136]).filter(v=>v<=w-2*pad&&v<=maxWidth)){
-  const height=4*row+9,topLimit=Math.max(pad,h-height-pad);
-  const centerLeft=(w-width)/2;
-  const xs=[centerLeft,preferred.left,pad,w-pad-width,zone.left-width-10,zone.right+10];
-  const ys=[preferred.top,pad,topLimit,zone.top-height-10,zone.bottom+10];
-  for(const b of [...blocks,...subjects]){xs.push(b.left-width-5,b.right+5);ys.push(b.top-height-5,b.bottom+5);}
-  for(const x of xs)for(const y of ys){
-   const left=Math.round(Math.max(pad,Math.min(x,w-pad-width))),top=Math.round(Math.max(pad,Math.min(y,topLimit)));
-   const a={left,top,right:left+width,bottom:top+height};
-   const z=overlap(a,zone),hit=blocks.reduce((n,b)=>n+overlap(a,b),0),actors=subjects.reduce((n,b)=>n+overlap(a,b),0);
-   const mound=subjects.length?overlap(a,subjects[0]):0;
-   const score=z*1e9+mound*1e6+hit*1e5+actors*50+Math.max(0,a.bottom-h+pad)*1e9+(maxWidth-width)*4+(44-row)*42+Math.abs(left-centerLeft)*12+Math.abs(top-preferred.top)*1.2;
-   if(!best||score<best.score)best={left,top,width,row,score,clear:z===0};
-  }
- }
- return best;
+// Reserve one size-dependent lane, not a per-pitch collision search. In a
+// short wide viewport the deck sits slightly left of center, with the plate
+// framed on its right. On portrait phones the deck is always exactly centered.
+function fixedDefenseDeck(w,h){
+ const portrait=w<h;
+ const width=Math.round(Math.min(232,w*(portrait?.54:.42)));
+ const row=portrait?(h<540?34:h<680?38:42):32;
+ const top=portrait?Math.round(Math.max(60,Math.min(112,h*.15))):8;
+ const left=Math.round(w*(portrait?.5:.45)-width/2);
+ return {left,top,width,row,bottom:top+4*row+9,portrait};
+}
+// Kept as a diagnostic for the existing camera tests; it never changes position.
+function defenseDeckLayout(w,h,zone){
+ const p=fixedDefenseDeck(w,h);
+ const clear=!zone||p.left+p.width<=zone.left||p.left>=zone.right||p.bottom<=zone.top||p.top>=zone.bottom;
+ return {...p,clear};
 }
 function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,getAimBounds,translate=s=>s}){
  const doc=deck.ownerDocument,win=doc.defaultView;
@@ -103,15 +97,17 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
   lastAimBounds=bounds;lastCenterZone=null;
   deck.classList.toggle('center-field-deck',center);
   let row=44;
-  if(center){left=Math.round((r.width-width)/2);}
-  if(center&&bounds){
-   const cv=stage.querySelector('#game-canvas')?.getBoundingClientRect()||r;
-   const margin=12,zone={left:bounds.left+cv.left-r.left-margin,right:bounds.right+cv.left-r.left+margin,top:bounds.top+cv.top-r.top-margin,bottom:bounds.bottom+cv.top-r.top+margin+12};
-   lastCenterZone=zone;
-   const blocks=[sr,pr,br,...Array.from(stage.querySelectorAll('.defense-shifts:not([hidden]),.auto-defense-chip:not([hidden]),.speed-chip:not([hidden]),#ibb:not([hidden]),.bench-chip:not([hidden]),.stage-bottom:not([hidden]),.pitch-meta-hud,.atbat-chart:not([hidden]),.pitch-info:not([hidden])')).filter(el=>win.getComputedStyle(el).display!=='none'&&win.getComputedStyle(el).visibility!=='hidden').map(el=>el.getBoundingClientRect())].filter(b=>b?.width&&b?.height).map(b=>({left:b.left-r.left-3,right:b.right-r.left+3,top:b.top-r.top-3,bottom:b.bottom-r.top+3}));
-   const subjects=(bounds.subjects||[]).map(b=>({left:b.left+cv.left-r.left-4,right:b.right+cv.left-r.left+4,top:b.top+cv.top-r.top-4,bottom:b.bottom+cv.top-r.top+4}));
-   const pick=defenseDeckLayout(r.width,r.height,zone,blocks,{left,top},pad,subjects);
-   if(pick){({left,top,width,row}=pick);deck.dataset.zoneClear=String(pick.clear);}
+  const fixed=center?fixedDefenseDeck(r.width,r.height):null;
+  deck.classList.toggle('fixed-pitch-portrait',!!fixed?.portrait);
+  deck.classList.toggle('fixed-pitch-wide',!!fixed&&!fixed.portrait);
+  if(fixed){
+   ({left,top,width,row}=fixed);
+   if(bounds){
+    const cv=stage.querySelector('#game-canvas')?.getBoundingClientRect()||r,margin=10;
+    const zone={left:bounds.left+cv.left-r.left-margin,right:bounds.right+cv.left-r.left+margin,top:bounds.top+cv.top-r.top-margin,bottom:bounds.bottom+cv.top-r.top+margin};
+    lastCenterZone=zone;
+    deck.dataset.zoneClear=String(defenseDeckLayout(r.width,r.height,zone).clear);
+   }else delete deck.dataset.zoneClear;
   }else delete deck.dataset.zoneClear;
   for(const [name,v] of [['--pitch-left',left],['--pitch-top',top],['--pitch-width',width],['--pitch-row',row]]){const value=Math.round(v)+'px';if(deck.style.getPropertyValue(name)!==value)deck.style.setProperty(name,value);}
  }
@@ -230,5 +226,5 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){close();clearPress();}});
  return {update,close,refreshLayout(){if(visible&&!readOnly&&game?.centerFieldView&&getAimBounds?.(game)!==lastAimBounds&&!menu)layout();},isOpen:()=>!!menu,dismiss(){clearPress();close();}};
 }
-globalThis.NightPitchPicker=Object.freeze({direction,groups,primary,create,defenseDeckLayout});
+globalThis.NightPitchPicker=Object.freeze({direction,groups,primary,create,fixedDefenseDeck,defenseDeckLayout});
 })();
