@@ -154,6 +154,7 @@ export function createSkyMaterial() {
       uNight: { value: 1.0 },
       uRural: { value: 0.0 },
       uOvercast: { value: 0.0 },
+      uDusk: {value:0.0},
       uTime: { value: 0.0 }
     },
     vertexShader: `
@@ -169,6 +170,7 @@ export function createSkyMaterial() {
       uniform float uNight;
       uniform float uRural;
       uniform float uOvercast;
+      uniform float uDusk;
       uniform float uTime;
       varying vec3 vDir;
 
@@ -198,12 +200,14 @@ export function createSkyMaterial() {
           ? mix(horizon, mid, smoothstep(-0.04, 0.16, h))
           : mix(mid, zenith, smoothstep(0.16, 0.68, h));
 
+        // Outdoor twilight evolves smoothly between innings, not during a pitch.
+        sky=mix(sky,mix(vec3(0.35,0.24,0.31),vec3(0.04,0.10,0.23),smoothstep(0.0,0.55,h)),uDusk*0.78);
         // Stadium horizon light dome glow at night
         float stadiumGlow = exp(-max(0.0, h + 0.02) * 9.5) * (0.55 + 0.45 * cos(az * 2.0));
-        sky += uNight * vec3(0.10, 0.19, 0.30) * stadiumGlow;
+        sky += max(uNight,uDusk*.7) * vec3(0.10, 0.19, 0.30) * stadiumGlow;
 
         // Crisp twinkling stars at night (seamless periodic azimuth cells)
-        if (uNight > 0.5 && h > 0.08) {
+        if (max(uNight,uDusk) > 0.5 && h > 0.08) {
           vec2 starUV = vec2((az / 6.2831853 + 0.5) * 180.0, h * 52.0);
           vec2 cell = vec2(mod(floor(starUV.x), 180.0), floor(starUV.y));
           vec2 gv = fract(starUV) - 0.5;
@@ -214,7 +218,7 @@ export function createSkyMaterial() {
             float twinkle = 0.72 + 0.28 * sin(uTime * 2.3 + rnd * 40.0);
             float star = smoothstep(0.09, 0.012, dist) * smoothstep(0.08, 0.28, h) * twinkle;
             vec3 starCol = mix(vec3(0.82, 0.90, 1.0), vec3(1.0, 0.95, 0.82), fract(rnd * 17.0));
-            sky += starCol * star * 0.85;
+            sky += starCol * star * 0.85 * max(uNight,smoothstep(.55,1.0,uDusk));
           }
         }
 
@@ -223,7 +227,7 @@ export function createSkyMaterial() {
           vec2 cuv = d.xz / max(0.22, h + 0.16) * 1.45 + vec2(uTime * 0.010, uTime * 0.004);
           float c = noise2(cuv) * 0.62 + noise2(cuv * 2.3 + 4.1) * 0.38;
           float cloud = smoothstep(0.53, 0.82, c) * smoothstep(0.03, 0.16, h) * smoothstep(0.62, 0.24, h);
-          sky = mix(sky, vec3(0.97, 0.99, 1.0), cloud * 0.60);
+          sky = mix(sky, vec3(0.97, 0.99, 1.0), cloud * 0.60*(1.0-uDusk*.72));
         }
 
         // Distant horizon silhouette: city skyline + lit windows (urban) or seamless mountain ridge (rural/Toyama)
@@ -277,7 +281,7 @@ export function enhanceGrassMaterial(material, gl) {
     uConcourseColor: { value: new T.Color(0x16212c) }
   };
   material.userData.fxUniforms = uniforms;
-  material.customProgramCacheKey = () => 'nb-photo-turf-v71';
+  material.customProgramCacheKey = () => 'nb-photo-turf-v341';
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -370,7 +374,8 @@ export function enhanceGrassMaterial(material, gl) {
         // Fine grass blade micro-grain (gracefully filtered at distance)
         float fwBlade = fwidth(fp.x) + fwidth(fp.y);
         float detailFade = 1.0 - smoothstep(0.06, 0.45, fwBlade);
-        float micro = (nbNoise(fp * 14.0) - 0.5) * 0.11 * detailFade + (nbNoise(fp * 2.3) - 0.5) * 0.06;
+        float blade=(nbNoise(vec2(fp.x*39.0,fp.y*13.0))-.5)*.075*detailFade;
+        float micro = (nbNoise(fp * 14.0) - 0.5) * 0.11 * detailFade + (nbNoise(fp * 2.3) - 0.5) * 0.06+blade;
 
         // Keep photographed turf shades separate from the older school-field palette.
         vec3 baseGrass = diffuseColor.rgb;
@@ -398,7 +403,7 @@ export function enhanceGrassMaterial(material, gl) {
         vec3 apronCol = uConcourseColor * (0.94 + grid + (nbNoise(fp * 0.8) - 0.5) * 0.05);
 
         diffuseColor.rgb = mix(turfCol, apronCol, apronMask) * (1.0 - uWet * 0.18);
-        float nbMowRough = mix(0.90, 0.74, mow);
+        float nbMowRough = mix(0.90, 0.74, mow)+blade*.30;
       `)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(nbMowRough, 0.92, apronMask) * (1.0 - uWet * 0.42);
@@ -420,7 +425,7 @@ export function enhanceGrassMaterial(material, gl) {
 export function enhanceDirtMaterial(material, gl) {
   if (gl.isSoftwareRenderer) return null;
   const uniforms={uDirtWet:{value:0}};
-  material.customProgramCacheKey = () => 'nb-dirt-v329';
+  material.customProgramCacheKey = () => 'nb-dirt-v341';
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDirtWet=uniforms.uDirtWet;
     shader.vertexShader = shader.vertexShader
@@ -458,7 +463,8 @@ export function enhanceDirtMaterial(material, gl) {
 
         // Damp clay richness near mound rubber & batter's boxes
         float damp = smoothstep(2.9, 0.5, dMound) * 0.10 + smoothstep(2.8, 0.7, dHome) * 0.08;
-        float grain = (nbDirtNoise(fp * 22.0) - 0.5) * 0.09 * detail + (nbDirtNoise(fp * 3.5) - 0.5) * 0.05;
+        float grain = (nbDirtNoise(fp * 22.0) - 0.5) * 0.13 * detail + (nbDirtNoise(fp * 3.5) - 0.5) * 0.05;
+        grain+=(nbDirtNoise(fp*47.0)-.5)*.045*detail;
 
         float patches = nbDirtNoise(fp * 0.7) * 0.08;
         diffuseColor.rgb *= (1.0 - damp + rake + grain - patches * uDirtWet) * (1.0 - uDirtWet * 0.13);
@@ -474,11 +480,11 @@ export function enhanceCrowdMaterial(material, gl, crowdUniforms) {
   if (gl.isSoftwareRenderer || material.userData.crowdEnhanced) return;
   material.userData.crowdEnhanced = true;
   if(material.userData.fanModel){
-    material.customProgramCacheKey=()=> 'nb-fan-model-v244';
+    material.customProgramCacheKey=()=> 'nb-fan-model-v341';
     material.onBeforeCompile=(shader)=>{
       for(const [name,uniform] of Object.entries(crowdUniforms))shader.uniforms[name]=uniform;
       shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
-        uniform float uCrowdTime,uCrowdHome,uCrowdAway,uCrowdHomeStyle,uCrowdAwayStyle;
+        uniform float uCrowdTime,uCrowdHome,uCrowdAway,uCrowdHomeStyle,uCrowdAwayStyle,uCrowdReaction,uCrowdMotion;
         attribute float fanPart,fanSide,fanSeed;
       `).replace('#include <color_vertex>',`#include <color_vertex>
         #if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
@@ -491,12 +497,15 @@ export function enhanceCrowdMaterial(material, gl, crowdUniforms) {
           float style=fanSide< -0.5?uCrowdAwayStyle:uCrowdHomeStyle;
           float phase=uCrowdTime*(style==1.0?5.8:style==2.0?7.0:style==3.0?6.4:4.7)+fanSeed*28.0;
           float stand=smoothstep(fanSeed*0.72+0.12,fanSeed*0.72+0.26,excite);
-          float wave=sin(phase),beat=abs(wave),fanActivity=smoothstep(0.20,0.82,excite);
-          transformed.y+=stand*(0.28+beat*0.19*fanActivity)-0.10;
-          transformed.x+=wave*0.035*fanActivity;
+          float wave=sin(phase),beat=abs(wave),fanActivity=smoothstep(0.20,0.82,excite)*uCrowdMotion;
+          float type=fract(fanSeed*91.37),jump=type>.72?max(0.0,sin(phase*1.4)):0.0;
+          float flinch=uCrowdReaction*max(0.0,1.0-abs(sin(phase*.42)))*step(.65,type)*uCrowdMotion;
+          transformed.y+=stand*(0.28+(beat*.10+jump*.16)*fanActivity)-0.10-flinch*.13;
+          transformed.x+=wave*(type<.35?.055:.022)*fanActivity;
           if(fanPart>1.5&&fanPart<3.5){
             float signArm=fanPart<2.5?-1.0:1.0;
-            float raise=stand*(1.04+0.62*beat)*fanActivity+0.10*beat;
+            float clap=type<.36?abs(sin(phase*1.65))*.55:0.0;
+            float raise=stand*(.85+.56*beat+clap)*fanActivity+.10*beat*uCrowdMotion+flinch*.8;
             vec2 pivot=vec2(signArm*0.25,0.78),rel=transformed.xy-pivot;
             float a=signArm*raise;transformed.xy=pivot+mat2(cos(a),sin(a),-sin(a),cos(a))*rel;
           }
@@ -507,7 +516,7 @@ export function enhanceCrowdMaterial(material, gl, crowdUniforms) {
             bool towel=fanPart>5.5&&fanPart<6.5&&style>0.5&&prop>=0.21&&prop<0.36;
             bool flag=fanPart>6.5&&prop>=0.36&&prop<0.43;
             if(!(stick||towel||flag)||abs(fanSide)<0.5)transformed=vec3(0.0,-0.12,0.0);
-            else{transformed.y+=stand*0.52+beat*fanActivity*0.18;transformed.x+=wave*fanActivity*0.15;}
+            else{transformed.y+=stand*0.52+beat*fanActivity*0.18;transformed.x+=wave*fanActivity*0.15;if(flag||towel)transformed.z+=sin(phase+transformed.x*14.0)*.055*uCrowdMotion;}
           }
         #endif
       `);
@@ -719,7 +728,7 @@ export class StadiumVFX {
       uCrowdTempo: { value: 1 },
       uCrowdAttendance: { value: 1 },
       uCrowdHome: { value: .15 }, uCrowdAway: { value: .15 },
-      uCrowdHomeStyle: { value: 1 }, uCrowdAwayStyle: { value: 1 }
+      uCrowdHomeStyle: { value: 1 }, uCrowdAwayStyle: { value: 1 },uCrowdReaction:{value:0},uCrowdMotion:{value:1}
     };
     if (this.software) return;
 
@@ -991,7 +1000,11 @@ export class StadiumVFX {
 
   update(g, timeMs, fieldMode) {
     const tSec = timeMs * 0.001;
-    this.crowdUniforms.uCrowdTime.value = tSec;
+    const reduced=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.crowdUniforms.uCrowdTime.value = reduced?0:tSec;
+    this.crowdUniforms.uCrowdMotion.value=reduced?0:1;
+    const foul=g?.field?.foul&&g.field.elapsed<3?1:0;
+    this.crowdUniforms.uCrowdReaction.value+=(foul-this.crowdUniforms.uCrowdReaction.value)*.12;
     const isHR = g?.hit?.kind === 'hr' || g?.field?.outcome === 'hr';
     const isHit = fieldMode && g?.field && !g.field.foul;
     const a=window.NightGame?.stadiumAtmosphere(g)||{attendance:1,excitement:0,tempo:1};
@@ -1019,7 +1032,14 @@ export class StadiumVFX {
 
     const dt = this.lastTimeSec == null ? 0.016 : clamp(tSec - this.lastTimeSec, 0, 0.05);
     this.lastTimeSec = tSec;
-
+    // Short localised water spray for an already-confirmed walk-off; the
+    // cosmetic clock and pool never consume match RNG or obscure live play.
+    const walk=g?.phase==='cinematic'&&g.broadcastCut?.kind==='walkoff'||g?.phase==='board-extension'&&g.walkoffWin&&g.boardExtension?.stage==='final';
+    const waterKey=walk?[g.inning,g.homeScore,g.awayScore,g.broadcastCut?.id||'final'].join('/'):null;
+    if(waterKey&&waterKey!==this.waterKey&&!reduced){
+      this.waterKey=waterKey;const count=globalThis.NightBroadcastVisuals?.detail(this.r).particles||0;
+      for(let i=0;i<count;i++){const a=i*2.39996323,force=1.4+(i%7)*.36;this.spawnSpark(Math.cos(a)*1.2,2.2,3+Math.sin(a)*1.2,Math.cos(a)*force,2.9+(i%4)*.48,Math.sin(a)*force,0xbde9ff,.10,.75,9.8);}
+    }
     // Update 3D Ball Ribbon Trail
     if (fieldMode && g?.field) {
       const f = g.field;

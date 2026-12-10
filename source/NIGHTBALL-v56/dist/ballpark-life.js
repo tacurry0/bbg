@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import './match-polish.js?v=335';
-const P=globalThis.NightMatchPolish,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+import './broadcast-visuals.js?v=341';
+const P=globalThis.NightMatchPolish,V=globalThis.NightBroadcastVisuals,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const reduced=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const visible=(r,x,y,z,pad=.16)=>{
  const p=new T.Vector3(x,y,-z).project(r.camera);return p.z>=-1&&p.z<=1&&Math.abs(p.x)<1+pad&&Math.abs(p.y)<1+pad;
@@ -113,8 +114,12 @@ export class BallparkLife{
   if(!a){if(this.allocated)return;this.allocated=true;a=this.r.makePlayer(kind==='ondeck'?'batter':'fielder',side,profile.no||1);if(this.r.uniformModel)this.r.attachUniformModel(a,this.r.uniformModel);this.extra[index]=a;}
   this.r.styleGamePlayer(a,g,side,profile);a.batHand=profile.hand==='L'?'L':'R';a.batForm=globalThis.NightGame?.battingForm(profile);a.swingActive=false;a.pitchProgress=0;a.bunting=false;
   this.r.animatePlayer(a,x,z,angle,time,false,0);a.root.scale.setScalar(1.72);a.shadow.visible=false;
-  if(kind!=='ondeck'){a.body.rotation.x=.035;a.body.position.y=-.025;const cheer=g.phase==='result'&&g.field?.outcome==='hr'&&side===g.side;
-   if(cheer&&!reduced())this.r.posePlayReaction(a,'hit',g.phaseTime/1000,1.3);}
+  if(kind==='ondeck'&&!reduced()&&!a.isMochi){const u=(time+V.hash(profile.id)%1700)%4500;a.swingActive=u>3100&&u<3550;this.r.animatePlayer(a,x,z,angle,time,false,a.swingActive?(u-3100)/900:0);}
+  if(kind!=='ondeck'){a.body.rotation.x=.035;a.body.position.y=-.025;
+   const live=g.phase==='result'||g.phase==='cinematic',win=side===g.side&&['single','double','triple','hr','buntsingle'].includes(g.field?.outcome),goodDefense=side!==g.side&&['doubleplay','flyout','forceout'].includes(g.field?.outcome);
+   if(live&&!reduced()&&(win||goodDefense))this.r.posePlayReaction(a,'hit',(g.phaseTime/1000+(index%2)*.07)%1.3,1.3);
+   else if(live&&!reduced()&&side===g.side&&['groundout','doubleplay'].includes(g.field?.outcome))this.r.posePlayReaction(a,'error',g.phaseTime/1000,.9);
+  }
  }
  update(g,time){
   if(g?.replayView){for(const s of this.staff)s.group.visible=false;for(const a of this.extra)if(a)a.root.visible=a.shadow.visible=false;return;}
@@ -138,7 +143,7 @@ export class BallparkLife{
   }
   for(const a of this.r.players)this.uniformWear(a);
   // Existing batting/pitching and close-up camera paths are unobstructed.
-  if(this.r.gl.isSoftwareRenderer||!['field','result','play-call','intro','change','ended'].includes(g.phase)||this.r.onlineQuality?.level===2||this.r.frameAvg>36)return;
+  const budget=V.detail(this.r);if(budget.low||!['field','result','play-call','intro','change','ended'].includes(g.phase))return;
   this.readyStaff();
   const atk=g.side,def=atk==='home'?'away':'home',order=g.lineups[atk]||[],idx=(g.battingIndex[atk]+1)%Math.max(1,order.length);
   const onDeckSign=atk==='home'?1:-1;
@@ -148,7 +153,8 @@ export class BallparkLife{
    const s=this.staff[i],x=sign*22.2,z=15.8;
    if(!visible(this.r,x,1,z,.05))continue;
    s.group.visible=true;s.group.position.set(x,0,z);s.group.rotation.y=-sign*.65;s.shirt.color.copy(staffColor);
-   const runner=g.field?.runners?.find(r=>!r.out&&!r.scored&&r.running&&Math.sign(r.x)===sign),wave=runner&&!reduced()?.48+.32*Math.sin(time*.012):0;
+   const runner=g.field?.runners?.find(r=>!r.out&&!r.scored&&r.running&&Math.sign(r.x)===sign),hr=g.field?.outcome==='hr',near=runner&&Math.hypot(runner.x-x,runner.y-z)<7;
+   const wave=runner&&!reduced()?(hr&&near?1.38:.48+.32*Math.sin(time*.012)):0;
    s.arms[0].rotation.z=-wave;s.arms[1].rotation.z=wave;
   }
   // Dugout facade positions differ across pro parks. Stage reserve players
@@ -158,6 +164,7 @@ export class BallparkLife{
     const used=new Set(g.lineups[side].map(p=>p.id)),reserve=g.teams[side].batters.find(p=>!used.has(p.id));
     const sign=side==='home'?1:-1;
     this.supportActor(i+1,g,side,reserve,sign*12,-5.4,sign*-.55,time,'bench');
+    if(budget.extras>=6){const second=g.teams[side].batters.filter(p=>!used.has(p.id))[1];this.supportActor(i+3,g,side,second,sign*15.1,-5.4,sign*-.55,time,'bench');}
    }
   }
   const call=P.currentCall(g),ump=this.staff[2];

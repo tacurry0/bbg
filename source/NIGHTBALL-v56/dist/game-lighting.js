@@ -61,7 +61,7 @@ export function applyParkLighting(renderer,park,mode){
   const uniforms=sky.material.uniforms;
   uniforms.zenith.value.setHex(outdoor?.zenith??(day?0x2d6da6:0x050e22));
   uniforms.horizon.value.setHex(outdoor?.horizon??(day?0xbbe0f2:0x1c3a59));
-  uniforms.uNight.value=day||named?0:1;
+  uniforms.uNight.value=day||named?0:1;if(uniforms.uDusk)uniforms.uDusk.value=0;
   uniforms.uRural.value=(park.school||['brick','toyama','river'].includes(park.theme))?1:0;
  }
 
@@ -101,4 +101,14 @@ export function applyMatchWeather(renderer,park,weather){
   if(renderer.scene.userData.outdoorSky)renderer.scene.userData.outdoorSky=w.key==='rain'?['#4c586b','#76828e','#a7afb7']:['#647991','#a0b0bf','#d0d5d7'];}
  if(renderer.sky?.material.uniforms.uOvercast)renderer.sky.material.uniforms.uOvercast.value=w.overcast;
  renderer.canvas.dataset.weatherLighting=w.key;
+}
+
+// Only the auto evening profiles transition over innings; fixed day/night,
+// domes and custom stadiums retain the user's lighting selection.
+export function applyBroadcastDusk(renderer,g){
+ const u=renderer.sky?.material?.uniforms?.uDusk;if(!u)return;
+ const evening=g?.regularPlay&&renderer.lightingMode==='auto'&&!g.park?.custom&&!renderer.scene.userData.indoors&&['night','harbor'].includes(g.park?.id)&&g.weather!=='rain';
+ const target=evening?Math.max(0,Math.min(1,(g.inning-2)/Math.max(2,g.totalInnings-2))):0;
+ if(!evening){u.value=0;return;}u.value+=(target-u.value)*.008;
+ renderer.canvas.dataset.dusk=String(Math.round(u.value*100));
 }

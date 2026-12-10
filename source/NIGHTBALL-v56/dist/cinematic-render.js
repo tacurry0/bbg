@@ -39,10 +39,10 @@ export class CinematicRender{
  constructor(renderer){this.r=renderer;this.failed=false;}
  init(w,h){
   const depth=new T.DepthTexture(w,h,T.UnsignedIntType);depth.format=T.DepthFormat;
-  this.target=new T.WebGLRenderTarget(w,h,{depthBuffer:true,depthTexture:depth,minFilter:T.LinearFilter,magFilter:T.LinearFilter,stencilBuffer:false});
-  this.target.texture.colorSpace=T.SRGBColorSpace;
+  this.target=new T.WebGLRenderTarget(w,h,{depthBuffer:true,depthTexture:depth,type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,stencilBuffer:false});
+  this.target.texture.colorSpace=T.LinearSRGBColorSpace;
   const uniforms={colorTex:{value:this.target.texture},depthTex:{value:depth},pixel:{value:new T.Vector2(1/w,1/h)},near:{value:.8},far:{value:750},focus:{value:7},amount:{value:1}};
-  const mat=this.material=new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,toneMapped:false,vertexShader:`
+  const mat=this.material=new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,toneMapped:true,vertexShader:`
  varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}
  `,fragmentShader:`
  uniform sampler2D colorTex,depthTex;uniform vec2 pixel;uniform float near,far,focus,amount;varying vec2 vUv;
@@ -56,6 +56,7 @@ export class CinematicRender{
    c+=texture2D(colorTex,q)*w;weight+=w;
   }
   gl_FragColor=c/weight;
+  #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});
   this.scene=new T.Scene();this.camera=new T.Camera();this.quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);this.quad.frustumCulled=false;this.scene.add(this.quad);
@@ -63,7 +64,7 @@ export class CinematicRender{
  render(g){
   const r=this.r,gl=r.gl,cut=g?.broadcastCut,budget=V.detail(r);
   // Exclude the original special mascot/board/variety views and active play.
-  const enabled=!this.failed&&!reduced()&&budget.dof&&g?.regularPlay&&!g.replayView&&g.phase==='cinematic'&&!!cut&&!!r._cutFocus&&!r.players.some(a=>a.root.visible&&a.isMochi)&&!['last','walkoff','doubleplay','inning-end'].includes(cut.kind)&&gl.capabilities?.isWebGL2!==false&&typeof gl.setRenderTarget==='function';
+  const enabled=!this.failed&&!reduced()&&budget.dof&&g?.regularPlay&&!g.replayView&&g.phase==='cinematic'&&!!cut&&!!r._cutFocus&&!r.players.some(a=>a.root.visible&&a.isMochi)&&!['last','walkoff','doubleplay','inning-end'].includes(cut.kind)&&gl.capabilities?.isWebGL2!==false&&gl.extensions?.has?.('EXT_color_buffer_float')&&typeof gl.setRenderTarget==='function';
   if(!enabled){r.canvas.dataset.cinematicDof='off';return false;}
   const w=Math.max(1,Math.round(r.width*r.graphicsRatio*.8)),h=Math.max(1,Math.round(r.height*r.graphicsRatio*.8));
   try{

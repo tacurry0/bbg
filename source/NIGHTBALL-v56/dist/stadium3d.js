@@ -18,7 +18,7 @@ import { CanvasSceneRenderer } from './canvas3d.js?v=334';
 import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=321';
 import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=321';
 import { decorateProStadium, proOverview } from './pro-stadiums.js?v=321';
-import { applyParkLighting, applyMatchWeather, gameLightingMode, usesDayLight } from './game-lighting.js?v=329';
+import { applyParkLighting, applyMatchWeather, applyBroadcastDusk, gameLightingMode, usesDayLight } from './game-lighting.js?v=329';
 import { drawVenueVision } from './venue-vision.js?v=325';
 import { loadMatchModel } from './match-models.js?v=56';
 import { buildPremiumPark, decorateChibiPlayer } from './stadium-premium.js?v=261';
@@ -439,7 +439,7 @@ export class StadiumRenderer {
   if(!sample.length)return;
   for(const o of old)o.visible=false;
   sample.sort((a,b)=>a.detail-b.detail);
-  const detailed=software||this.hero?0:Math.min(derbyFull?(small?500:900):small?700:1400,Math.floor(sample.length*.22));
+  const detailed=software||this.hero?0:Math.min(derbyFull?(small?500:900):small?850:1700,Math.floor(sample.length*.25));
   for(const [list,rich] of [[sample.slice(0,detailed),true],[sample.slice(detailed),false]]){
    if(!list.length)continue;list.sort((a,b)=>a.seed-b.seed);
    const geometry=this.supporterGeometry(rich),material=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.9,side:T.DoubleSide});
@@ -1494,7 +1494,7 @@ export class StadiumRenderer {
    const shot=V.shot(cut.kind,[cut.playerId,g.inning,g.half,cut.id].join('/'),p,this.camera.aspect);
    if(cut.kind==='doubleplay'||cut.kind==='inning-end'){
     x=tx=0;z=tz=24;wide=true;
-    const roster=g.lineups[cut.side].filter(a=>a).slice(0,cut.kind==='doubleplay'?2:4);
+    const roster=cut.kind==='doubleplay'?[g.fielder('SS',cut.side),g.fielder('2B',cut.side)]:g.lineups[cut.side].filter(a=>a).slice(0,4);
     roster.forEach((profile,i)=>{
      const a=this.fielders[i],offset=i-(roster.length-1)/2,move=V.smooth(p);
      place(a,profile,offset*(cut.kind==='doubleplay'?4.5-1.0*move:4.2),24+(cut.kind==='inning-end'?7*move:0),cut.kind==='inning-end'?Math.PI:(i?-.55:.55),cut.kind==='inning-end'&&!still);
@@ -1794,7 +1794,7 @@ export class StadiumRenderer {
   c.restore();
  }
  render(g,time){
-  this.resize();if(!this.width||this.hero&&this.heroRendered)return;if(this.rosinBag)this.rosinBag.visible=!!g?.inMatch&&!g.realBoard&&!g.derby&&!g.variety;const field=!!g?.field&&['field','result','play-call','play-review'].includes(g.phase);if(g){this.derbyCrowdWanted=!!g.derby||!!g.realBoard;this.setPark(g.park,window.nightSettings?.gameLighting);applyMatchWeather(this,g.park,g.weather);if(this.supporterDerby!==this.derbyCrowdWanted)this.prepareSupporters(this.derbyCrowdWanted);this.updateSupporters(g);const atk=g.side,def=atk==='home'?'away':'home';this.styleGamePlayer(this.batter,g,atk,g.batter);const introSide=g.broadcastIntro&&g.phaseTime>=4000&&g.phaseTime<7000?(g.phaseTime<5500?'away':'home'):null;const shownSide=introSide||def,shownPitcher=introSide?g.introStarter(introSide)||g.pitcher:g.pitcher;this.styleGamePlayer(this.pitcher,g,shownSide,shownPitcher);this.styleGamePlayer(this.catcher,g,def,g.fielder('C',def));const far=!!g.variety?.effects.far;for(const pad of this.basePads?.[0]||[]){pad.position.x=far?38.8:19.4;pad.position.z=far?38.8:19.4;}if(this.varietyDirt)this.varietyDirt.visible=far;if(this.varietyPath)this.varietyPath.visible=far;
+  this.resize();if(!this.width||this.hero&&this.heroRendered)return;if(this.rosinBag)this.rosinBag.visible=!!g?.inMatch&&!g.realBoard&&!g.derby&&!g.variety;const field=!!g?.field&&['field','result','play-call','play-review'].includes(g.phase);if(g){this.derbyCrowdWanted=!!g.derby||!!g.realBoard;this.setPark(g.park,window.nightSettings?.gameLighting);applyMatchWeather(this,g.park,g.weather);applyBroadcastDusk(this,g);if(this.supporterDerby!==this.derbyCrowdWanted)this.prepareSupporters(this.derbyCrowdWanted);this.updateSupporters(g);const atk=g.side,def=atk==='home'?'away':'home';this.styleGamePlayer(this.batter,g,atk,g.batter);const introSide=g.broadcastIntro&&g.phaseTime>=4000&&g.phaseTime<7000?(g.phaseTime<5500?'away':'home'):null;const shownSide=introSide||def,shownPitcher=introSide?g.introStarter(introSide)||g.pitcher:g.pitcher;this.styleGamePlayer(this.pitcher,g,shownSide,shownPitcher);this.styleGamePlayer(this.catcher,g,def,g.fielder('C',def));const far=!!g.variety?.effects.far;for(const pad of this.basePads?.[0]||[]){pad.position.x=far?38.8:19.4;pad.position.z=far?38.8:19.4;}if(this.varietyDirt)this.varietyDirt.visible=far;if(this.varietyPath)this.varietyPath.visible=far;
    const positions=field?g.field.fielders.map(p=>[p.name]):g.defensiveFieldPositions||g.varietyFieldPositions||NightGame.positions(g.park);
    while(this.fielders.length<positions.length){const actor=this.makeVarietyFielder(this.fielders.length+1);this.fielders.push(actor);this.players.push(actor);}
    for(let i=0;i<positions.length;i++){const profile=g.fielder(positions[i][0],def);this.styleGamePlayer(this.fielders[i],g,def,profile);if(!this.fielders[i].motionStyle)this.fielders[i].motionStyle=window.NightGame.movementStyle(profile);}}
@@ -1970,7 +1970,8 @@ export class StadiumRenderer {
   this.vfx?.update(g,time,field);
   if(this.lightGlows?.length&&this.lightsLit){
    const hrShow=g&&g.phase==='result'&&g.field?.outcome==='hr'&&(g.derby||(g.field.homerCelebration?.level||1)>=3);
-   const card=varietyVisionCard(g);const pulse=card?.id? .67+.20*Math.sin(time*.018):hrShow&&time>0?.50+.22*Math.sin(time*.018):.48;
+   const card=varietyVisionCard(g);const reduced=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+   const pulse=card?.id? .67+(reduced?0:.20*Math.sin(time*.018)):hrShow&&time>0?.50+(reduced?0:.16*Math.sin(time*.018)):.48;
    for(const lg of this.lightGlows)lg.material.opacity=pulse;
   }
   if(g?.phase==='result'&&g.pitch?.strikeCelebration)mochiExpression(this,this.batter,'sad');

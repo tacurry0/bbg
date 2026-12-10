@@ -1843,7 +1843,7 @@ window.NightGame=class NightGame{
   if(this.derby?.enhanced&&!this.derby.festival&&this.derby.mode!=='simulation'&&!this.derby.remaining){this.finishDerbyTurn();return;}
   if(this.inMatch&&this.outs>=this.outsNeeded){if(this.challenge)return;if(this.career?.continuous){this.advanceCareer();return;}this.changeHalf();return;}
   if(this.batFinished){this.advanceBattingIndex();this.batFinished=false;this.bunt=false;}
-  this.field=null;this.hit=null;this.pitch=null;this._momongaRunCut=null;this.normalizeDefenseAlignments();this.runningDemo=false;this.next='pitch';this.emit('clear');if(this.variety){NightVariety.beforePitch(this);this._varietyResultSeen=false;this._varietyUndo=null;this._varietyReplay=null;}
+  this.field=null;this.hit=null;this.pitch=null;this._momongaRunCut=null;this._visualSteal=null;this.normalizeDefenseAlignments();this.runningDemo=false;this.next='pitch';this.emit('clear');if(this.variety){NightVariety.beforePitch(this);this._varietyResultSeen=false;this._varietyUndo=null;this._varietyReplay=null;}
   const fieldSide=this.side==='home'?'away':'home';this.remotePitching=!!this.remoteSide&&fieldSide===this.remoteSide;this.remoteBatter=!!this.remoteSide&&this.side===this.remoteSide;
   if(this.variety){
    this._varietyCpuReady=!this.defending&&!this.remotePitching;this.cpuShiftNow=false;

@@ -48,7 +48,7 @@
   return null;
  }
  function batterIntro(g){
-  if(!regular(g)||!g.liveCutsEnabled||g.phase!=='aim'||g.inning!==1||g.balls||g.strikes||g.pitch||g.batFinished||!g.batter)return null;
+  if(!regular(g)||!g.liveCutsEnabled||g.phase!=='aim'||g.inning!==1||g.balls||g.strikes||g.pitch||g.touch||g.batFinished||!g.batter)return null;
   if((g.box?.[g.batter.id]?.pa||0)>0)return null;
   const key=g.side+'/'+g.batter.id;
   if(g._visualBatterIntro?.[key])return null;
