@@ -30,9 +30,29 @@ function primary(group,remember,selected,readOnly){
 }
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function arrow(p){if(p.id==='knuckle')return '<span class="pt-arrow-mark pt-wobble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L7 7l10 5-10 5 5 5m-4-3 4 3 4-3"/></svg></span>';return '<span class="pt-arrow-mark" aria-hidden="true"><span class="pt-arrow-shape" style="transform:rotate('+p.angle.toFixed(1)+'deg)"></span>'+(p.level?'<span class="pt-arrow-num">'+p.level+'</span>':'')+'</span>';}
-function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,translate=s=>s}){
+// Search for the largest comfortable six-direction deck outside the live
+// aim rectangle. Preserve the same button arrangement and minimum hit height.
+function defenseDeckLayout(w,h,zone,blocks,preferred,pad=8){
+ const overlap=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+ let best=null;
+ for(const row of [44,40,36])for(const width of [276,250,226,204,184,166,152].filter(v=>v<=w-2*pad)){
+  const height=4*row+9,topLimit=Math.max(pad,h-height-pad);
+  const xs=[preferred.left,pad,w-pad-width,zone.left-width-10,zone.right+10];
+  const ys=[preferred.top,pad,topLimit,zone.top-height-10,zone.bottom+10];
+  for(const b of blocks){xs.push(b.left-width-5,b.right+5);ys.push(b.top-height-5,b.bottom+5);}
+  for(const x of xs)for(const y of ys){
+   const left=Math.round(Math.max(pad,Math.min(x,w-pad-width))),top=Math.round(Math.max(pad,Math.min(y,topLimit)));
+   const a={left,top,right:left+width,bottom:top+height};
+   const z=overlap(a,zone),hit=blocks.reduce((n,b)=>n+overlap(a,b),0);
+   const score=z*10000+hit*10+Math.max(0,a.bottom-h+pad)*10000+(276-width)*1.5+(44-row)*9+Math.abs(left-preferred.left)*.11+Math.abs(top-preferred.top)*.13;
+   if(!best||score<best.score)best={left,top,width,row,score,clear:z===0};
+  }
+ }
+ return best;
+}
+function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,getAimBounds,translate=s=>s}){
  const doc=deck.ownerDocument,win=doc.defaultView;
- let game=null,context='',phase='',readOnly=false,enabled=false,visible=false,model=[],memory=new Map(),selected='',signature='',press=null,suppress=null,menu=null,anchor=null,eatClick=null,suppressClick=false;
+ let lastAimBounds=null,lastCenterZone=null;let game=null,context='',phase='',readOnly=false,enabled=false,visible=false,model=[],memory=new Map(),selected='',signature='',press=null,suppress=null,menu=null,anchor=null,eatClick=null,suppressClick=false;
  const tr=s=>escape(translate(s)),find=slot=>model.find(g=>g.slot===slot);
  const keyFor=slot=>context+'/'+slot;
  function close(restore=false){
@@ -76,12 +96,24 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,tra
   // The screen can be extremely short in landscape: keep all six slots
   // on screen even when adjacent HUD cards do not leave a full-width lane.
   top=Math.max(5,Math.min(top,r.height-(deck.offsetHeight||(readOnly?165:202))-5));
-  for(const [name,v] of [['--pitch-left',left],['--pitch-top',top],['--pitch-width',width]]){const value=Math.round(v)+'px';if(deck.style.getPropertyValue(name)!==value)deck.style.setProperty(name,value);}
+  const center=!!(!readOnly&&game?.centerFieldView),bounds=center?getAimBounds?.(game):null;
+  lastAimBounds=bounds;lastCenterZone=null;
+  deck.classList.toggle('center-field-deck',center);
+  let row=44;
+  if(center&&bounds){
+   const cv=stage.querySelector('#game-canvas')?.getBoundingClientRect()||r;
+   const margin=16,zone={left:bounds.left+cv.left-r.left-margin,right:bounds.right+cv.left-r.left+margin,top:bounds.top+cv.top-r.top-margin,bottom:bounds.bottom+cv.top-r.top+margin+12};
+   lastCenterZone=zone;
+   const blocks=[sr,pr,br,...Array.from(stage.querySelectorAll('.defense-shifts:not([hidden]),.auto-defense-chip:not([hidden]),.speed-chip:not([hidden]),#pickoff:not([hidden]),#ibb:not([hidden]),.bench-chip:not([hidden]),.stage-bottom:not([hidden])')).map(el=>el.getBoundingClientRect())].filter(b=>b?.width&&b?.height).map(b=>({left:b.left-r.left-3,right:b.right-r.left+3,top:b.top-r.top-3,bottom:b.bottom-r.top+3}));
+   const pick=defenseDeckLayout(r.width,r.height,zone,blocks,{left,top},pad);
+   if(pick){({left,top,width,row}=pick);deck.dataset.zoneClear=String(pick.clear);}
+  }else delete deck.dataset.zoneClear;
+  for(const [name,v] of [['--pitch-left',left],['--pitch-top',top],['--pitch-width',width],['--pitch-row',row]]){const value=Math.round(v)+'px';if(deck.style.getPropertyValue(name)!==value)deck.style.setProperty(name,value);}
  }
  function update(g,{show,readOnly:ro,enabled:can}){
   if(game!==g){close();clearPress();memory.clear();game=g;context='';signature='';}
   visible=!!show;readOnly=!!ro;enabled=!!can;
-  if(!visible){close();clearPress();return;}
+  if(!visible){close();clearPress();lastAimBounds=null;lastCenterZone=null;return;}
   const p=g.pitcher,straight=!!(g.variety?.effects.straight||g.variantRules?.noBreaking);
   const viewSign=!readOnly&&g.centerFieldView?-1:1;
   const next=JSON.stringify([readOnly,p.id,p.hand,p.pitches,p.velocity,p.movement,p.pitchDetails,straight,viewSign]);
@@ -114,8 +146,9 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,tra
   const columns=group.items.length>3&&bottom-top<group.items.length*47+52&&right-left>=300?2:1;
   menu.style.setProperty('--pitch-columns',String(columns));menu.style.width=Math.max(128,Math.min(columns===2?368:226,right-left))+'px';
   menu.style.maxHeight=Math.max(64,bottom-top)+'px';
-  const m=menu.getBoundingClientRect(),x=Math.min(Math.max(rect.left,left),Math.max(left,right-m.width));
-  const below=rect.bottom+5,above=rect.top-m.height-5,y=below+m.height<=bottom?below:above>=top?above:Math.max(top,Math.min(below,bottom-m.height));
+  const m=menu.getBoundingClientRect();let x=Math.min(Math.max(rect.left,left),Math.max(left,right-m.width));
+  const below=rect.bottom+5,above=rect.top-m.height-5;let y=below+m.height<=bottom?below:above>=top?above:Math.max(top,Math.min(below,bottom-m.height));
+  if(lastCenterZone){const z={left:lastCenterZone.left+bounds.left,right:lastCenterZone.right+bounds.left,top:lastCenterZone.top+bounds.top,bottom:lastCenterZone.bottom+bounds.top};const candidates=[[x,y],[z.left-m.width-6,y],[z.right+6,y],[x,z.top-m.height-6],[x,z.bottom+6],[left,top],[right-m.width,top],[left,bottom-m.height],[right-m.width,bottom-m.height]].map(([a,b])=>[Math.max(left,Math.min(a,right-m.width)),Math.max(top,Math.min(b,bottom-m.height))]);const cost=([a,b])=>Math.max(0,Math.min(a+m.width,z.right)-Math.max(a,z.left))*Math.max(0,Math.min(b+m.height,z.bottom)-Math.max(b,z.top))*1000+Math.hypot(a-x,b-y);candidates.sort((a,b)=>cost(a)-cost(b));[x,y]=candidates[0];}
   menu.style.left=(x-parent.left)+'px';menu.style.top=(y-parent.top)+'px';
   onLongPress?.();return true;
  }
@@ -190,7 +223,7 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,tra
  win.addEventListener('resize',()=>{close();clearPress();layout();});
  if(win.ResizeObserver){const observer=new win.ResizeObserver(layout);for(const el of [stage,stage.querySelector('.scoreboard'),stage.querySelector('.hud-pitcher'),stage.querySelector('.hud-batter')])if(el)observer.observe(el);}win.addEventListener('blur',()=>{close();clearPress();});
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){close();clearPress();}});
- return {update,close,isOpen:()=>!!menu,dismiss(){clearPress();close();}};
+ return {update,close,refreshLayout(){if(visible&&!readOnly&&game?.centerFieldView&&getAimBounds?.(game)!==lastAimBounds&&!menu)layout();},isOpen:()=>!!menu,dismiss(){clearPress();close();}};
 }
-globalThis.NightPitchPicker=Object.freeze({direction,groups,primary,create});
+globalThis.NightPitchPicker=Object.freeze({direction,groups,primary,create,defenseDeckLayout});
 })();

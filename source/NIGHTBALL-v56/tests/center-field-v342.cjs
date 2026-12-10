@@ -19,3 +19,12 @@ assert.deepEqual(r.screenToAim(147,337,g),{x:1,y:1});assert.deepEqual(r.screenTo
 assert.deepEqual(r.screenToAim(340,464,{...g,centerFieldView:false}),{x:1,y:1});
 assert(read('app.js').includes('renderer.screenToAim(x,y,game)'));assert(read('stadium3d.js').includes('this.followPlay(g,time);guardFieldCamera'));
 console.log('PASS v342 local/guest camera roles, special-view exclusions, mirrored pitch slots, flat input mapping and field camera preservation');
+
+// A deck must stay outside the projected legal aim area even on small phones.
+for(const [w,h,z] of [[320,480,{left:145,right:240,top:205,bottom:300}],[375,600,{left:175,right:275,top:290,bottom:400}],[412,720,{left:190,right:300,top:340,bottom:465}],[800,360,{left:340,right:460,top:145,bottom:245}]]){
+ const p=P.defenseDeckLayout(w,h,z,[{left:8,top:8,right:145,bottom:105},{left:w-105,top:8,right:w-8,bottom:100}],{left:8,top:110});
+ const right=p.left+p.width,bottom=p.top+4*p.row+9;
+ assert(p.clear&&p.left>=0&&p.top>=0&&right<=w&&bottom<=h,JSON.stringify(p));
+ assert(right<=z.left||p.left>=z.right||bottom<=z.top||p.top>=z.bottom);
+}
+console.log('PASS v343 clear pitch deck placement on narrow, tall and landscape screens');

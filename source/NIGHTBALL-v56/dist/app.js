@@ -8,7 +8,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=338';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=333';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=342';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=343';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=341';
 (()=>{
  'use strict';
@@ -4199,7 +4199,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=342;
+ const APP_BUILD_VERSION=343;
  const ONLINE_SYNC_VERSION=342,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
@@ -5561,7 +5561,7 @@ const boardSaveKey='nightball.realBoard';
   // Lazy initialization: the controller owns its pointer gesture and menu,
   // and the game remains the only source of the selected pitch.
   const controller=renderPitchDirections.controller??=NightPitchPicker.create({
-   deck:$('pitch-deck'),types:$('pitch-types'),stage:$('stage'),spec:NightGame.pitchSpec,
+   deck:$('pitch-deck'),types:$('pitch-types'),stage:$('stage'),spec:NightGame.pitchSpec,getAimBounds:g=>renderer.pitchLayoutBounds?.(g),
    isLive:(owner,readOnly)=>game===owner&&screen==='game'&&$('modal').hidden&&!owner.paused&&!owner.broadcastIntro&&!owner.startBlocked&&!owner.umpireMode&&!owner.spectate&&!onlineInputBlocked()&&(readOnly?!owner.defending&&['aim','windup','pitch','miss'].includes(owner.phase):owner.defending&&owner.phase==='aim'&&!owner.autoDefense),
    onSelect:(owner,id)=>{if(game!==owner||onlineInputBlocked())return;owner.pitchType=id;sound('tap');updateUI();},
    onLongPress:()=>vibrate(12),onConfirm:()=>vibrate(8),translate:localize
@@ -6307,6 +6307,7 @@ window.addEventListener('popstate',()=>{if(screen==='game'&&game?.phase!=='ended
     if(!['abs-review','change','ended'].includes(game.phase)&&(game.phase!=='abs-call'||absFrozenCall!==game.absCall||game.absCalledStrikeout)){
      absFrozenCall=game.absCall;
      renderer.render(game,game.time);
+     if(game.centerFieldView&&game.phase==='aim')renderPitchDirections.controller?.refreshLayout();
     }
     if(settings.sound&&!document.hidden&&!review.playback&&$('modal').hidden){const step=NightMatchPolish.foley(game);if(step)stadiumAudio.footstep(step);}
     updateAbsUI(game,true);updateRunningUI(game);updateCoach(game);updateBoardExtension(game);

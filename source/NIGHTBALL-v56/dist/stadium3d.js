@@ -1436,19 +1436,19 @@ export class StadiumRenderer {
  }
  // Fixed center-field broadcast camera; compute once per park/aspect, not per pitch.
  centerPitchCamera(g){
-  const c=this.camera,park=g.park,key=[this.parkKey,this.parkSig,c.aspect,park.center].join('/');
+  const c=this.camera,park=g.park,key=[this.parkKey,this.parkSig,c.aspect,this.width,this.height,park.center].join('/');
   if(this.centerPitchPose?.key!==key){
    const obstacles=prepareFieldCamera(this),plate=new T.Vector3(0,1.25,-.6),points=[];
    for(const x of [-1.1,1.1])for(const y of [.05,3.0])points.push(new T.Vector3(x,y,-18.4));
    for(const x of [-2.55,2.55])for(const y of [.05,2.8])points.push(new T.Vector3(x,y,.4));
    points.push(new T.Vector3(0,1.8,1.45));
-   const distance=clamp((park.center||122)*.36,34,44),choices=[[3.6,4.3,distance],[-3.6,4.3,distance],[3.2,5.5,distance-4],[-3.2,5.5,distance-4],[2.5,4.0,30],[-2.5,4.0,30]];
+   const distance=clamp((park.center||122)*.36,34,44),choices=[[3.8,10.2,distance],[-3.8,10.2,distance],[3.5,9.6,distance-4],[-3.5,9.6,distance-4],[3.0,8.8,30],[-3.0,8.8,30]];
    let best=null;
    for(const [x,height,d] of choices){
-    const p=new T.Vector3(x,height,-d),t=new T.Vector3(-Math.sign(x)*1.05,1.05,-.6);
+    const p=new T.Vector3(x,height,-d),t=new T.Vector3(Math.sign(x)*2.1,3.0,-.6);
     const roof=domeCameraLimit(this,p,NightPlayers.roofSurface(park,p.x,-p.z)-3.5);
     p.y=Math.min(height,Number.isFinite(roof)?roof:height);
-    if(p.y<2.7)continue;
+    if(p.y<6.5)continue;
     c.position.copy(p);c.lookAt(t);c.updateMatrixWorld(true);
     let fit=0;
     for(const q of points){const v=q.clone().applyMatrix4(c.matrixWorldInverse),depth=-v.z;if(depth>c.near)fit=Math.max(fit,Math.abs(v.x)/(depth*c.aspect*.84),Math.abs(v.y)/(depth*.84));}
@@ -1457,13 +1457,16 @@ export class StadiumRenderer {
     if(!best||clear&&!best.clear)best={key,p,t,fov,clear};
     if(clear)break;
    }
-   this.centerPitchPose=best||{key,p:new T.Vector3(2.6,3.8,-33),t:new T.Vector3(-.85,1.05,-.6),fov:26,clear:false};
+   this.centerPitchPose=best||{key,p:new T.Vector3(3.2,9.0,-34),t:new T.Vector3(1.8,3.0,-.6),fov:42,clear:false};
   }
   const pose=this.centerPitchPose;c.position.copy(pose.p);this.cameraFocus.copy(pose.t);c.lookAt(pose.t);c.fov=pose.fov;c.updateProjectionMatrix();c.updateMatrixWorld(true);
   this.canvas.dataset.cameraClear=String(pose.clear);
+  if(!pose.bounds){const points=[];for(const x of [-1.55,1.55])for(const y of [-1.55,1.55])points.push(this.aimPoint(x,y));pose.bounds={left:Math.min(...points.map(p=>p.x)),right:Math.max(...points.map(p=>p.x)),top:Math.min(...points.map(p=>p.y)),bottom:Math.max(...points.map(p=>p.y))};}
  }
+ // The whole legal aiming area, not just the strike zone, is a HUD exclusion.
+ pitchLayoutBounds(g){return g?.centerFieldView&&this.canvas.dataset.cameraView==='center-field'?this.centerPitchPose?.bounds:null;}
  poseCenterCatcher(g){
-  const a=this.catcher;a.body.scale.y=.83;a.body.position.y-=a.isMochi?.11:.19;a.body.rotation.x=.16;
+  const a=this.catcher;a.body.scale.y=.83;a.body.position.y-=a.isMochi?.16:.27;a.body.rotation.x=.16;
   const u=g.pitch?.progress??0,live=['pitch','miss','result','abs-call'].includes(g.phase)&&!!g.pitch;
   const aim=live&&u>=.78?g.pitchAt(Math.min(1,u)):g.cursor;
   const x=clamp((aim?.x||0)*.25,-.43,.43),y=clamp(.58-(aim?.y||0)*.20,.28,.90);
