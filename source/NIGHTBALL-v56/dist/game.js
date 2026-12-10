@@ -92,6 +92,38 @@ function fieldErrorChance(p,difficulty,wet=false){
  return clamp((.002+Math.max(0,85-skill)*.00125+Math.max(0,70-field)*.00070)*difficulty*(wet?1.35:1),0,.15);
 }
 
+// v339: all return throw planners use the same arm, distance and balance model.
+const throwRating=p=>clamp(Number.isFinite(p?.armRating)?p.armRating:70,20,100);
+const armSpeed=rating=>(51+.6*clamp(Number.isFinite(rating)?rating:70,20,100))/3.6;
+const armRange=rating=>{const r=clamp(Number.isFinite(rating)?rating:70,20,100);return r<40?20+(r-20)*.5:30+(r-40);};
+function armVelocity(p){
+ const r=throwRating(p),base=armSpeed(r),prior=p?.armModel===339?base:22+r*.12;
+ // Old checkpoints keep their team modifier, not their obsolete speed.
+ return base*clamp(Number.isFinite(p?.arm)&&p.arm>0?p.arm/prior:1,.70,1.30);
+}
+function captureThrowBalance(p,elapsed,kind){
+ p.throwBalance={x:p.x,y:p.y,time:elapsed,vx:p.moveX||0,vy:p.moveY||0,pace:clamp((p.moveSpeed||0)/Math.max(.1,p.speed||7),0,1.2),kind:kind||p.action?.type||'pickup',style:p.pickupStyle||'routine'};
+}
+function throwBalanceFactor(p,from,to,elapsed){
+ const b=p.throwBalance;
+ if(!b||dist(b,from)>2.4||elapsed-b.time>2.1||elapsed<b.time)return 1;
+ const dx=to.x-from.x,dy=to.y-from.y,length=Math.hypot(dx,dy)||1;
+ const dot=clamp((b.vx*dx+b.vy*dy)/length,-1,1);
+ const factor=['dive','stop'].includes(b.kind)?.65:b.style==='backhand'?.80:['jump','wall','robbery'].includes(b.kind)?.85:b.pace<.28?1:dot>.48?.95:dot<-.48?.75:.85;
+ const recovery=clamp((elapsed-b.time-1.15)/.95,0,1);
+ return factor+(1-factor)*recovery;
+}
+function throwProfile(rating,distance,balance=1,power=false,velocity=armSpeed(rating)){
+ const r=clamp(Number.isFinite(rating)?rating:70,20,100),length=Math.max(0,Number.isFinite(distance)?distance:0),stance=clamp(balance,.65,1);
+ const factor=power?1.05+.05*(r-20)/80:1,speed=velocity*stance*factor;
+ const range=armRange(r)*(.85+.15*stance),excess=Math.max(0,length-range),over=excess/Math.max(1,range);
+ const bounce=excess>=Math.max(6,range*.15);
+ const slow=1+Math.min(.75,.30+over*.28),bounceFraction=bounce?clamp(range/Math.max(1,length),.50,.88):1;
+ const before=bounce?length*bounceFraction/speed:0,after=bounce?length*(1-bounceFraction)/speed*slow:0;
+ const flight=bounce?before+after:Math.min(length,range)/speed+excess/speed*(1+Math.min(.30,over*.8));
+ const gather=clamp(excess*.006,0,.28)+(1-stance)*.12,arc=clamp(length*.045+excess*.065,.35,7.2);
+ return {distance:length,flightTime:Math.max(.025,flight),throwSpeed:speed,stableRange:range,throwBalance:stance,throwExcess:excess,throwArc:arc,bounceFraction,bounceTime:bounce?clamp(before/Math.max(.025,flight),.25,.92):1,throwStyle:bounce?'bounce':null,gather};
+}
 const legSpeed=(runner,target)=>runner.speed*(runner.batter&&target===2?1.10:1)*(1+(runner.runBoostTarget===target?clamp(runner.runBoost||0,0,.06):0));
 const clearRunBoost=r=>{r.runBoost=0;delete r.runBoostTarget;delete r.runBoostAt;};
 const legLength=(runner,p)=>runner.legLengths?.[Math.max(0,Math.min(3,p))]??BASE_PATH;
@@ -415,6 +447,8 @@ window.NightGame=class NightGame{
  static POS=POS;
  static BASES=BASES;
  static fieldSurface(park,x,y){return fieldSurface(park,x,y);}
+ static throwProfile(rating,distance,balance=1,power=false){return throwProfile(rating,distance,balance,power);}
+ static throwBalanceFactor(player,from,to,elapsed){return throwBalanceFactor(player,from,to,elapsed);}
  static positions(park){
   if(!park?.school&&!park?.custom)return POS;
   return POS.map(([name,x,y],i)=>{
@@ -920,11 +954,11 @@ window.NightGame=class NightGame{
   // receiver can still cover; the existing error roll occurs at release.
   if(power&&plan.receiver!=null){
    const f=this.field,holder=f.fielders[plan.fromIndex],receiver=f.fielders[plan.receiver];
-   const factor=1.12+clamp(holder.armRating??70,20,99)*.0008;
-   const flight=Math.max(.05,plan.duration-plan.release)/factor;
+   const rating=throwRating(holder),profile=throwProfile(rating,dist(plan.from,plan.to),plan.throwBalance??throwBalanceFactor(holder,plan.from,plan.to,f.elapsed),true,armVelocity(holder));
+   const flight=profile.flightTime;
    const eta=fielderETA(receiver,plan.to,receiver.speed)+Math.max(0,Math.max(receiver.reaction||0,receiver.recoverAt||0)-f.elapsed);
-   const release=Math.max(plan.release+.10,eta+.03-flight);
-   plan={...plan,release,duration:release+flight,power:true};
+   const release=Math.max(plan.release+.10+.04*(100-rating)/80,eta+.03-flight);
+   plan={...plan,...profile,throwStyle:profile.throwStyle||plan.throwStyle,release,duration:release+flight,power:true};
   }
   this.field.throw={...plan,directedChoice:choice,pendingPrepare:true,soundAtRelease:true};
  }
@@ -953,7 +987,7 @@ window.NightGame=class NightGame{
    const extra=Math.max(0,coverETA+.03-plan.duration);plan={...plan,release:plan.release+extra,duration:plan.duration+extra};
   }
   const direct=plan;
-  if(plan&&m.outfield&&dist(holder,to)>65&&(base===4||holder.armRating<70)&&!this.variety?.effects.all&&!this.variety?.effects.reverse){
+  if(plan&&m.outfield&&dist(holder,to)>Math.max(40,armRange(throwRating(holder))*.90)&&(base===4||plan.throwExcess>0)&&!this.variety?.effects.all&&!this.variety?.effects.reverse){
    const relay={x:holder.x*.45+to.x*.55,y:holder.y*.45+to.y*.55};
    const candidates=[0,2,3,4,5].filter(i=>i!==plan.receiver&&i!==m.holder&&f.fielders[i]);
    if(candidates.length){
@@ -2382,7 +2416,7 @@ window.NightGame=class NightGame{
    }
    const baseSpeed=(6.62+(run-70)*.036+(fieldRating-70)*.025)*(outfielder?1.09:1.07);
    return {name,player:profile.name,x,y,startX:x,startY:y,fieldRating,catchRating,runRating:run,armRating:profile.arm,condition,
-    speed:baseSpeed*speedMul,pickSpeed:baseSpeed,arm:22+profile.arm*.12,
+    speed:baseSpeed*speedMul,pickSpeed:baseSpeed,arm:armSpeed(profile.arm),armModel:339,
     reach:.79+fieldRating*.008,catchReach:.58+fieldRating*.006,
     reaction,target:{x,y},running:false,moveSpeed:0};});
   if(this.side===this.userSide&&!this.mirror){const fa=1+this.customAdj('field')*.012;if(fa!==1)for(const p of fielders){p.speed*=fa;p.pickSpeed*=fa;p.arm*=fa;}}
@@ -2613,10 +2647,12 @@ window.NightGame=class NightGame{
  prepareFieldThrow(plan){
   const f=this.field,p=f.fielders[plan.fromIndex],length=dist(plan.from,plan.to);
   if(!p)return plan;
-  const low=length>43&&p.armRating<65,skip=low&&length>54;
-  plan={...plan,throwStyle:skip?'bounce':length>40?'crow-hop':(p.pickupStyle==='backhand'?'sidearm':p.pickupStyle==='charge'?'running':'overhand')};
+  const style=plan.throwStyle||(length>40?'crow-hop':p.pickupStyle==='backhand'?'sidearm':p.pickupStyle==='charge'?'running':'overhand');
+  plan={...plan,throwStyle:style};
   if(f.misplay||this.runningDemo||length<(plan.power?8:14)||p.fieldRating==null)return plan;
-  const error=fieldErrorChance({...p,catchRating:Math.round(p.fieldRating*.7+(p.armRating??70)*.3)},(length>42?1.3:length>=31?.55:.24)*(plan.power?1.85+(99-(p.armRating??70))*.012:1),this.weather==='rain');
+  const rating=throwRating(p),rangeRisk=1+clamp((plan.throwExcess||0)/45,0,.65),balanceRisk=1+(1-(plan.throwBalance??1))*.65;
+  const powerRisk=plan.power?1.25+(100-rating)*.008:1;
+  const error=fieldErrorChance({...p,catchRating:Math.round(p.fieldRating*.65+rating*.35)},(length>42?1.3:length>=31?.55:.24)*rangeRisk*balanceRisk*powerRisk,this.weather==='rain');
   if(Math.random()>=error)return plan;
   const offset=rnd(2.5,4.3)*(plan.power?1.16:1)*(Math.random()<.5?-1:1);
   const wanted=plan.to;
@@ -2624,7 +2660,7 @@ window.NightGame=class NightGame{
   const errors=(this.side==='home'?'away':'home')+'Errors';
   this[errors]=(this[errors]||0)+1;
   f.misplay='wild';const runner=f.runners.find(r=>r.id===plan.runnerId);f.errorWouldOut=!!runner?.batter&&plan.duration+.15<runTime(runner,1);this.fieldingAction(plan.fromIndex,'wild');
-  return {...plan,to,coverAt:wanted,wild:true,duration:plan.duration+(dist(plan.from,to)-length)/p.arm};
+  return {...plan,to,coverAt:wanted,wild:true,duration:plan.duration+(dist(plan.from,to)-length)/Math.max(.1,plan.throwSpeed||armVelocity(p))};
  }
  // Missed throws retain flight momentum. Loose balls are live even in foul
  // ground, and can bank off the playable boundary without becoming a foul hit.
@@ -2890,10 +2926,12 @@ window.NightGame=class NightGame{
       return;
      }
      if(f.buntResult){
+      captureThrowBalance(p,f.elapsed,'pickup');
       const info=this.baseThrow(i,1,.18);
       this.emit('sound','pickup');f.throw=this.prepareFieldThrow({...info,t:0,from:{x:b.x,y:b.y},runnerId:f.runners.find(r=>r.batter)?.id,result:f.buntResult});
       this.queueThrowSound();this.notify();return;
      }
+     captureThrowBalance(p,f.elapsed,diveStop?'stop':'pickup');
      const doublePlay=this.planDoublePlay(p);
      if(doublePlay){this.emit('sound','pickup');f.throw=doublePlay;this.queueThrowSound();this.notify();return;}
      const deep=outfieldPickup(i,b),first=this.baseThrow(i,1,deep?.82:.23);
@@ -2936,12 +2974,14 @@ window.NightGame=class NightGame{
    if(eta<coverTime){receiver=i;coverTime=eta;}
   }
   if(f.fielders.length===1)return {to:{...to},base,receiver:null,duration:dist(from,to)/f.fielders[holder].speed+release,release,fromIndex:holder};
-  const flight=dist(from,to)/(f.fielders[holder].arm*(outfieldPickup(holder,from)?(base==null?.95:1.02):1));
+  const player=f.fielders[holder],balance=throwBalanceFactor(player,from,to,f.elapsed),profile=throwProfile(throwRating(player),dist(from,to),balance,false,armVelocity(player));
+  const flight=profile.flightTime;
+  release+=profile.gather;
   // Give the covering player time to arrive by holding the release briefly.
   // The actual arrival still requires the ball to meet the receiving glove.
   const extraHold=base==null?.8:outfieldPickup(holder,from)?.48:1.2;
   const windup=release+clamp(coverTime+.09-release-flight,0,extraHold);
-  return {to:{...to},base,receiver,duration:Math.max(.05,windup+flight),release:windup,fromIndex:holder};
+  return {to:{...to},base,receiver,...profile,throwStyle:profile.throwStyle||(profile.distance>40?'crow-hop':player.pickupStyle==='backhand'?'sidearm':player.pickupStyle==='charge'?'running':'overhand'),duration:Math.max(.05,windup+flight),release:windup,fromIndex:holder};
  }
  queueThrowSound(){
   const th=this.field?.throw;
@@ -2951,12 +2991,13 @@ window.NightGame=class NightGame{
  stepReturn(th,b,dt){
   th.t+=dt;
   const release=th.release||0;if(th.soundAtRelease&&th.t>=release){delete th.soundAtRelease;this.emit('sound','throw');}
-  const u=clamp((th.t-release)/Math.max(.001,th.duration-release),0,1);
-  b.x=th.from.x+(th.to.x-th.from.x)*u;b.y=th.from.y+(th.to.y-th.from.y)*u;
-  const arc=clamp(dist(th.from,th.to)*.07,.35,5.2);
-  if(th.throwStyle==='bounce'){
-   const q=u<=.82?u/.82:(u-.82)/.18;
-   b.z=u<=.82?1.65*(1-q)+.08*q+Math.sin(q*Math.PI)*arc*.66:.08+(1.65-.08)*q+Math.sin(q*Math.PI)*.28;
+  const u=clamp((th.t-release)/Math.max(.001,th.duration-release),0,1),bounce=th.throwStyle==='bounce',time=clamp(th.bounceTime??.82,.25,.92),fraction=clamp(th.bounceFraction??.82,.35,.92);
+  const q=u<=time?u/time:(u-time)/(1-time),position=bounce?(u<=time?q*fraction:fraction+q*(1-fraction)):u;
+  b.x=th.from.x+(th.to.x-th.from.x)*position;b.y=th.from.y+(th.to.y-th.from.y)*position;
+  const arc=th.throwArc??clamp(dist(th.from,th.to)*.07,.35,5.2);
+  if(bounce){
+   b.z=u<=time?1.65*(1-q)+.08*q+Math.sin(q*Math.PI)*arc*.66:.08+(1.65-.08)*q+Math.sin(q*Math.PI)*.28;
+   if(!th.bouncePlayed&&u>=time){th.bouncePlayed=true;this.emit('sound','bounce');}
   }else b.z=1.65+Math.sin(u*Math.PI)*arc;
   return th.t>=th.duration-1e-8;
  }
@@ -3400,7 +3441,8 @@ window.NightGame=class NightGame{
   const cover=this.secondBaseCover(index,f.ball);
   if(cover!==null)f.fielders[cover].target=this.baseCoords[2];
   const player=f.fielders[index],acrobatics=['dive','jump','wall','robbery','stop'].includes(player.action?.type);
-  if(!fly){const cross=(player.moveX||0)*(f.ball.y-player.startY)-(player.moveY||0)*(f.ball.x-player.startX);player.pickupStyle=Math.abs(cross)>4?'backhand':player.moveY<-.5&&(player.moveSpeed||0)>player.speed*.65?'charge':'routine';}
+  if(!fly){const cross=(player.moveX||0)*(f.ball.y-player.startY)-(player.moveY||0)*(f.ball.x-player.startX);player.pickupStyle=Math.abs(cross)>4?'backhand':player.moveY<-.5&&(player.moveSpeed||0)>player.speed*.65?'charge':'routine';}else player.pickupStyle='routine';
+  captureThrowBalance(player,f.elapsed,player.action?.type||(fly?'catch':'pickup'));
   m.recovery=(fly?.28:m.outfield?(Math.hypot(f.landing.x,f.landing.y)>=57&&f.trajectory!=='ground'?1.1:.24):.24)+(70-(player.fieldRating??70))*.004+(acrobatics?.46:0)+(player.pickupStyle==='backhand'?.09:player.pickupStyle==='charge'?-.045:0)-clamp(player.condition||0,-2,2)*.012;m.recovery=Math.max(.12,m.recovery);m.fly=fly||m.fly;m.pickupAt=f.elapsed;m.defenseWaitUntil=f.elapsed+m.recovery+(this.remotePitching?1.05:.65)*this.fieldSpeed;
   f.ball.vx=f.ball.vy=f.ball.vz=0;f.trail=[];this.playEvents.push({type:fly?'catch':'pickup',fielder:index,time:f.elapsed});
   if(fly){
@@ -3517,7 +3559,7 @@ window.NightGame=class NightGame{
     if(!canReceiveThrow(receiver,th.to)){
      this.releaseMissedThrow(th,runner);return;
     }
-    this.fieldingAction(th.receiver,'catch');this.emit('sound','catch');m.holder=th.receiver;m.pickupAt=f.elapsed;m.bag=Number.isInteger(th.base)&&dist(receiver,this.baseCoords[th.base])<=BAG_REACH?th.base:null;m.recovery=(th.continueBase||th.manualRelay)?.22:th.base==null?.85:.22;m.outfield=false;if(th.continueBase&&!m.defenseTarget){m.defenseTarget=th.continueBase;m.defensePower=false;}
+    this.fieldingAction(th.receiver,'catch');receiver.pickupStyle='routine';captureThrowBalance(receiver,f.elapsed,'catch');this.emit('sound','catch');m.holder=th.receiver;m.pickupAt=f.elapsed;m.bag=Number.isInteger(th.base)&&dist(receiver,this.baseCoords[th.base])<=BAG_REACH?th.base:null;m.recovery=(th.continueBase||th.manualRelay)?.22:th.base==null?.85:.22;m.outfield=false;if(th.continueBase&&!m.defenseTarget){m.defenseTarget=th.continueBase;m.defensePower=false;}
          m.defenseWaitUntil=f.elapsed+m.recovery+(this.remotePitching?1.05:.65)*this.fieldSpeed;
      if(runner&&!runner.out&&!runner.scored&&Number.isInteger(th.base)){
       const onBag=dist(receiver,this.baseCoords[th.base])<=BAG_REACH;
