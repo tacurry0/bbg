@@ -92,7 +92,8 @@ function fieldErrorChance(p,difficulty,wet=false){
  return clamp((.002+Math.max(0,85-skill)*.00125+Math.max(0,70-field)*.00070)*difficulty*(wet?1.35:1),0,.15);
 }
 
-const legSpeed=(runner,target)=>runner.speed*(runner.batter&&target===2?1.10:1);
+const legSpeed=(runner,target)=>runner.speed*(runner.batter&&target===2?1.10:1)*(1+(runner.runBoostTarget===target?clamp(runner.runBoost||0,0,.06):0));
+const clearRunBoost=r=>{r.runBoost=0;delete r.runBoostTarget;delete r.runBoostAt;};
 const legLength=(runner,p)=>runner.legLengths?.[Math.max(0,Math.min(3,p))]??BASE_PATH;
 const pathDistance=(runner,a,b)=>{let lo=Math.min(a,b),hi=Math.max(a,b),d=0;for(let i=0;i<4;i++)d+=Math.max(0,Math.min(hi,i+1)-Math.max(lo,i))*legLength(runner,i);return d;};
 const runTime=(runner,base,progress=runner.progress)=>pathDistance(runner,base,progress)/legSpeed(runner,base);
@@ -870,20 +871,51 @@ window.NightGame=class NightGame{
  }
  commandDefenseBase(base,remote=false){
   if(!Number.isInteger(base)||base<1||base>4)return false;
+  return this.commandDefenseTarget(base,remote);
+ }
+ commandDefenseRelay(remote=false){return this.commandDefenseTarget('relay',remote);}
+ commandDefenseTarget(base,remote=false){
+  if(base!=='relay'&&(!Number.isInteger(base)||base<1||base>4))return false;
   const f=this.field,m=f?.manual;
   if(!m||!this.directedDefense||this.phase!=='field'||f.resolved||f.foul||this.paused||this.startBlocked||this.outs>=this.outsNeeded)return false;
   if(remote?this.mirror||!this.remotePitching:!this.defending)return false;
   if(this.mirror){
-   if(this.mirrorSend?.({t:'defense-base',base,atBat:this.plateAppearanceKey})!==true)return false;
+   if(this.mirrorSend?.(base==='relay'?{t:'defense-relay',atBat:this.plateAppearanceKey}:{t:'defense-base',base,atBat:this.plateAppearanceKey})!==true)return false;
    // Local feedback until the authoritative pose comes back.
    this._defensePreview={base,field:f,until:performance.now()+600};
    return true;
   }
-  // Change an uncommitted running route, or queue the next destination while
-  // the current throw is airborne. Never teleport a fielder or the ball.
+  // Until physical release the last destination replaces the windup.
+  const th=f.throw;
+  if(th?.pendingPrepare&&th.t<(th.release||0)){
+   if(th.directedChoice===base){m.defenseTarget=null;this.notify();return true;}
+   f.throw=null;m.defenseRun=null;m.defenseTarget=base;this.notify();return true;
+  }
   if(m.defenseRun&&m.defenseRun.base!==base)m.defenseRun=null;
-  if(m.defenseRun?.base===base||f.throw?.base===base){m.defenseTarget=null;return true;}
+  if(m.defenseRun?.base===base||th&&(th.directedChoice??th.continueBase??th.base)===base){m.defenseTarget=null;this.notify();return true;}
+  // An airborne ball cannot turn; queue the next throw.
   m.defenseTarget=base;this.notify();return true;
+ }
+ relayCoverPlan(holderIndex,point){
+  const f=this.field;if(!point||!f?.fielders[holderIndex]||f.fielders.length<2)return null;
+  const cover=this.secondBaseCover(holderIndex,point),preferred=point.x<0?4:3;
+  const candidates=[preferred,preferred===3?4:3,0,2,5,1,6,7,8].filter(i=>i!==holderIndex&&i!==cover&&f.fielders[i]);
+  if(!candidates.length)return null;
+  const to={x:clamp(point.x*.39,-23,23),y:clamp(point.y*.60,29,47)};
+  return {to,receiver:candidates[0],candidates:[candidates[0]]};
+ }
+ directedRelayPlan(){
+  const f=this.field,m=f.manual,holder=f.fielders[m.holder],route=this.relayCoverPlan(m.holder,holder);
+  if(!route)return null;
+  const first=this.coverThrow(m.holder,route.to,route.candidates,.24,holder);
+  if(first.receiver==null)return null;
+  const p=f.fielders[first.receiver],eta=fielderETA(p,route.to,p.speed)+Math.max(0,Math.max(p.reaction||0,p.recoverAt||0)-f.elapsed);
+  const extra=Math.max(0,eta+.03-first.duration);
+  return {...first,release:first.release+extra,duration:first.duration+extra,from:{x:holder.x,y:holder.y},t:0,manual:true,manualRelay:true};
+ }
+ stageDirectedThrow(plan,choice){
+  // Roll errors and play the sound only when the ball leaves the hand.
+  this.field.throw={...plan,directedChoice:choice,pendingPrepare:true,soundAtRelease:true};
  }
  defenseCoverIndex(base,holder){
   const f=this.field,to=this.baseCoords[base];
@@ -943,12 +975,21 @@ window.NightGame=class NightGame{
   }
   const base=m.defenseTarget;
   if(!base)return false;
+  if(base==='relay'){
+   const route=this.relayCoverPlan(m.holder,holder);
+   if(!route){m.defenseTarget=null;return false;}
+   const p=f.fielders[route.receiver];p.target=route.to;if(f.elapsed>=Math.max(p.reaction||0,p.recoverAt||0))move(p,p.target,p.speed);
+   if(m.recovery>0)return true;
+   const plan=this.directedRelayPlan();m.defenseTarget=null;
+   if(!plan)return false;
+   m.bag=null;this.stageDirectedThrow(plan,'relay');this.notify();return true;
+  }
   const cover=this.defenseCoverIndex(base,m.holder);
   if(cover!==null){const p=f.fielders[cover];p.target=this.baseCoords[base];if(f.elapsed>=Math.max(p.reaction||0,p.recoverAt||0))move(p,p.target,p.speed);}
   if(m.recovery>0)return true;
   const plan=this.directedThrowPlan(base);m.defenseTarget=null;m.bag=null;
   if(plan.run){m.defenseRun={base,runnerId:plan.runnerId,appeal:plan.appeal};}
-  else{f.throw=this.prepareFieldThrow(plan.plan);this.queueThrowSound();}
+  else{this.stageDirectedThrow(plan.plan,base);}
   this.notify();return true;
  }
  resolveDefenseArrival(runner,th,receiver,onBag){
@@ -2178,7 +2219,7 @@ window.NightGame=class NightGame{
    // stay stable for the whole play or the camera jitters and never
    // follows the ball.
    this._mirrorFseq=cur.fsq;
-   this.field={...cf,manual:cf.manual?{...cf.manual,selection:[]}:cf.manual,ball:{...cf.ball,wetField:!NightGame.isIndoorPark(this.park)&&!!cf.ball.wetField},fielders:cf.fielders.map(p=>({...p})),runners:cf.runners.map(r=>({...r})),trail:[]};
+   this.field={...cf,manual:cf.manual?{...cf.manual,selection:this.initialBatterSelection(cf)}:cf.manual,ball:{...cf.ball,wetField:!NightGame.isIndoorPark(this.park)&&!!cf.ball.wetField},fielders:cf.fielders.map(p=>({...p})),runners:cf.runners.map(r=>({...r})),trail:[]};
    this._mirrorRunners=new Map(this.field.runners.map(r=>[r.id,r]));this._mirrorMetaFrame=cur;this._pendingRunnerCommands=new Map();
   }else{
     const F=this.field,pf=prev?prev.f:null,refresh=this._mirrorMetaFrame!==cur;
@@ -2367,7 +2408,7 @@ window.NightGame=class NightGame{
   if(this.variety){const legs=this.baseCoords.slice(0,4).map((p,i)=>Math.hypot(p.x-this.baseCoords[i+1].x,p.y-this.baseCoords[i+1].y));for(const r of runners)r.legLengths=legs;}
   this.field={ball,landing,fielders,chaser:candidate,elapsed:0,foul,fairStatus:this.realBoard?undefined:'pending',cpu,perfect,trail:[],runners:this.derby||this.realBoard?[]:runners,characterSecondBefore:this.baseIds?.[1]??null,outsAtContact:this.outs,throw:null,resolved:false,outcome:null,maxTravel:0,landingTime:landing.time||1, batterName:this.batter.name,runnerSpeed:this.runnerSpeed};
   if(fs){this.field.festivalTargets=NightFestival.targets(fs);this.field.festivalContacts=[];}
-  if(!this.realBoard&&(this.inMatch||this.mode==='practice')){this.field.manual={userControlled:(this.isFixture||!!this.challenge||this.mode==='career-bat')&&this.runnersCommanded(),selection:this.mode==='career-bat'?[this.career.playerId]:[],secured:false,holder:null,bag:null,initialBases:this.bases.slice(),initialIds:this.baseIds.slice(),outs:[],lastOut:null,fly:false,recovery:0};for(const r of runners)Object.assign(r,{base:r.start,furthest:r.start,autoTarget:r.batter?1:r.start,command:r.batter?1:r.start,waiting:!r.batter,out:false,scored:false,needsTag:false,chargedPitcherId:r.batter?this.pitcher.id:this.basePitcherIds[r.start-1]||this.pitcher.id,touchedAt:{[r.start]:0}});}
+  if(!this.realBoard&&(this.inMatch||this.mode==='practice')){this.field.manual={userControlled:(this.isFixture||!!this.challenge||this.mode==='career-bat')&&this.runnersCommanded(),selection:[],secured:false,holder:null,bag:null,initialBases:this.bases.slice(),initialIds:this.baseIds.slice(),outs:[],lastOut:null,fly:false,recovery:0};for(const r of runners)Object.assign(r,{base:r.start,furthest:r.start,autoTarget:r.batter?1:r.start,command:r.batter?1:r.start,waiting:!r.batter,out:false,scored:false,needsTag:false,chargedPitcherId:r.batter?this.pitcher.id:this.basePitcherIds[r.start-1]||this.pitcher.id,touchedAt:{[r.start]:0}});}
   // Presentation only: predict the actual fence crossing with the same integrator.
   // A margin above the fence and away from the pole excludes marginal shots.
   if(this.resultCutsEnabled&&!foul&&launch>12&&!this.replayView){
@@ -2375,7 +2416,7 @@ window.NightGame=class NightGame{
    if(prediction)this.field.noDoubt={...prediction,variant:((this.batter.no||0)+this.inning+this.outs+Math.round(speed))%3};
   }
   this.field.trajectory=launch<8?'ground':launch<=22?'liner':launch>=36&&Math.hypot(landing.x,landing.y)<75?'blooper':'fly';this.field.wallHit=false;if(!this.realBoard)this.planIntercepts();
-  if(this.field.manual)this.startForcedRunners();
+  if(this.field.manual){this.startForcedRunners();this.field.manual.selection=this.initialBatterSelection(this.field);}
   this.hit={distance:0,kind:'live',perfect,exitKmh:Math.round(speed*3.6),launchAngle:Math.round(launch),sprayAngle:Math.round(spray*180/Math.PI),spinBack,spinSide:spin.spinSide,contactQuality:quality,contactCore:contact?.core??quality,contactOffset:contact?.offset??0,powerContact:!!contact?.power,buntContact:!!presentation?.bunt};this.setPhase('field');this.emit('clear');this.emit('sound',perfect?'perfect':'hit');
   if(!foul){if(this.field.trajectory==='ground')this.characterDefenseVoice('ground');else if(['fly','blooper'].includes(this.field.trajectory))this.characterDefenseVoice('fly');}
   this.emit('field',this.field);this.notify();
@@ -2785,12 +2826,13 @@ window.NightGame=class NightGame{
    const target=grounded?this.readGroundBall():f.landing;
    if(grounded)f.chaser=target.index;
    const second=this.secondBaseCover(f.chaser,target);
-   const requested=this.directedDefense&&f.manual?.defenseTarget,requestedCover=requested?this.defenseCoverIndex(requested,f.chaser):null;
+   const requested=this.directedDefense&&f.manual?.defenseTarget,relay=requested==='relay'?this.relayCoverPlan(f.chaser,target):null,requestedCover=requested&&requested!=='relay'?this.defenseCoverIndex(requested,f.chaser):null;
    f.fielders.forEach((p,i)=>{
     let dest={x:p.startX,y:p.startY};
     if(i===f.chaser){dest=grounded?target:p.intercept||target;
      if(!grounded&&f.elapsed<p.reaction+.20&&p.fieldRating<78){const read=clamp((78-p.fieldRating)/75,0,.25)*(1-clamp((f.elapsed-p.reaction)/.20,0,1));dest={x:dest.x+(f.ball.x-dest.x)*read,y:dest.y+(f.ball.y-dest.y)*read};}
     }
+    else if(i===relay?.receiver)dest=relay.to;
     else if(i===requestedCover)dest=this.baseCoords[requested];
     else if(i===2)dest=this.baseCoords[1];
     else if(i===second)dest=this.baseCoords[2];
@@ -2975,6 +3017,12 @@ window.NightGame=class NightGame{
   if(this.paused||this.field&&['field','result'].includes(this.phase))return false;
   this.manualRunning=!!manual;this.notify();return true;
  }
+ // Initialize selection exactly once per batted ball, including on the guest.
+ initialBatterSelection(f){
+  if(this.defending||!f?.manual?.userControlled||f.foul||f.resolved||f.pitchLoose||this.umpireMode)return [];
+  const batter=f.runners.find(r=>r.batter&&!r.out&&!r.scored&&(this.mode!=='career-bat'||r.id===this.career?.playerId));
+  return batter?[batter.id]:[];
+ }
  // Selection is local input state, independent of a runner's current command.
  // Accept a scalar selection in v270 and earlier saved games.
  selectedRunnerIds(){
@@ -3011,6 +3059,7 @@ window.NightGame=class NightGame{
  }
  applyRunnerCommand(r,base,notify=true){
   if(!this.runnerCommandValid(r,base))return false;
+  if(r.command!==base)clearRunBoost(r);
   r.command=base;r.target=base;r.waiting=false;r.running=Math.abs(base-r.progress)>.001;
   if(notify)this.notify();return true;
  }
@@ -3055,6 +3104,39 @@ window.NightGame=class NightGame{
   for(const command of commands){const r=this.field.runners.find(x=>x.id===command.id);changed=this.applyRunnerCommand(r,command.base,false)||changed;}
   if(changed)this.notify();return changed;
  }
+ // Button taps boost the current leg; a burst cannot cross a base.
+ applyRunningButton(r,action){
+  const dir=action==='advance'?1:-1,t=this.field.elapsed,rate=Math.max(1,this.fieldSpeed||1);
+  const moving=Math.abs((r.command??r.progress)-r.progress)>.00001;
+  const at=Math.abs(r.progress-Math.round(r.progress))<.00001;
+  const same=r.runButtonAction===action,rapid=same&&t-(r.runButtonAt??-Infinity)<.32*rate;
+  if(!moving&&at&&rapid){r.runButtonAt=t;return true;}
+  const base=dir>0?(at?Math.round(r.progress)+1:Math.ceil(r.progress)):(at?Math.round(r.progress)-1:Math.floor(r.progress));
+  if(!this.runnerCommandValid(r,base))return false;
+  if(r.command!==base&&!this.applyRunnerCommand(r,base,false))return false;
+  if(r.runBoostTarget!==base){clearRunBoost(r);r.runBoostTarget=base;}
+  r.runButtonAt=t;r.runButtonAction=action;
+  if(t-(r.runBoostAt??-Infinity)>=.075*rate){
+   r.runBoost=Math.min(.06,(r.runBoost||0)+.02);r.runBoostAt=t;
+  }
+  return true;
+ }
+ tapRunningButton(action){
+  if(!this.manualPlay||this.paused||!['advance','return'].includes(action))return false;
+  const selected=new Set(this.selectedRunnerIds());
+  const runners=this.field.runners.filter(r=>selected.has(r.id)).sort((a,b)=>action==='advance'?b.progress-a.progress:a.progress-b.progress);
+  if(!runners.length)return false;
+  if(this.mirror)return !!this.mirrorSend&&this.mirrorSend({t:'runner-button',action,ids:runners.map(r=>r.id),atBat:this.plateAppearanceKey})!==false;
+  let changed=false;for(const r of runners)changed=this.applyRunningButton(r,action)||changed;
+  if(changed)this.notify();return changed;
+ }
+ remoteRunningButton(action,ids){
+  if(this.paused||this.startBlocked||!this.remoteSide||!this.remoteBatter||this.umpireMode||this.phase!=='field'||!this.field?.manual?.userControlled||this.field.resolved||this.field.foul)return false;
+  if(!['advance','return'].includes(action)||!Array.isArray(ids)||!ids.length||ids.length>4)return false;
+  const selected=new Set(ids);let changed=false;
+  for(const r of this.field.runners.filter(r=>selected.has(r.id)&&!r.out&&!r.scored&&this.canControlRunner(r.id)).sort((a,b)=>action==='advance'?b.progress-a.progress:a.progress-b.progress))changed=this.applyRunningButton(r,action)||changed;
+  if(changed)this.notify();return changed;
+ }
  noteMirrorRunnerCommands(commands){
   const until=performance.now()+Math.max(250,Math.min(800,(this.networkRtt||160)+180));
   this._pendingRunnerCommands??=new Map();
@@ -3087,7 +3169,7 @@ window.NightGame=class NightGame{
   if(!r||r.out||this.outs>=this.outsNeeded)return;
   if(r.batter&&r.furthest<1&&type!=='catch')type='batter';
   // A close throw is adjudicated before committing an out (see reviewBaseArrival).
-  r.out=true;r.running=false;r.waiting=false;r.target=r.progress;r.scored=false;this.selectedRunnerIds();
+  r.out=true;r.running=false;r.waiting=false;r.target=r.progress;r.scored=false;clearRunBoost(r);this.selectedRunnerIds();
   const m=this.field.manual;const great=this.field.greatPlay,th=m.lastThrow;
   if(type!=='catch'&&type!=='appeal'&&th&&th.runnerId===r.id&&th.base===base&&this.field.elapsed-th.time<2.5){if(great?.type==='stop'&&great.fielder===th.fromIndex)great.confirmed=true;else if(th.fromIndex>=6&&th.distance>=42&&th.armRating>=76&&r.start>0)this.markGreat(th.fromIndex,'laser',true);}
   m.outs.push({id:r.id,type,time:this.field.elapsed});m.lastOut=m.outs.at(-1);
@@ -3253,7 +3335,11 @@ window.NightGame=class NightGame{
   // Move in direction order; collisions stop the moving runner, never push another runner backwards.
   const ordered=[...f.runners].sort((a,b)=>((a.command??a.base)<a.progress?0:1)-((b.command??b.base)<b.progress?0:1)||((a.command??a.base)<a.progress?a.progress-b.progress:b.progress-a.progress));
   for(const r of ordered){
-   if(r.out||r.scored)continue;
+   if(r.out||r.scored){clearRunBoost(r);continue;}
+   if(r.runBoost){
+    if(r.runBoostTarget!==r.command)clearRunBoost(r);
+    else if(f.elapsed-(r.runBoostAt??-Infinity)>.36*Math.max(1,this.fieldSpeed||1))r.runBoost=Math.max(0,r.runBoost-dt*.15);
+   }
    if(r.readingFly&&!this.holdForCatch())r.readingFly=false;
    const target=r.command??r.base??r.start,previous=r.progress,delta=target-previous;
    const limit=r.readingFly&&delta>0?Math.max(previous,Math.min(target,r.start+FLY_LEAD)):target;
@@ -3276,7 +3362,7 @@ window.NightGame=class NightGame{
    
    const reached=Math.abs(r.progress-target)<.00001&&Math.abs(delta)>.00001;
    if(reached){
-    const touched=target;r.base=touched;r.furthest=Math.max(r.furthest,touched);r.touchedAt ||= {};r.touchedAt[touched]=f.elapsed-dt+runTime(r,touched,previous);
+    const touched=target;r.base=touched;r.furthest=Math.max(r.furthest,touched);r.touchedAt ||= {};r.touchedAt[touched]=f.elapsed-dt+runTime(r,touched,previous);clearRunBoost(r);
     r.command=touched;r.target=touched;r.running=false;r.waiting=true;r.blocked=false;
     this.playEvents.push({type:'base',runnerId:r.id,base:touched,time:r.touchedAt[touched]});
     if(r.needsTag&&touched===r.start){r.needsTag=false;r.furthest=r.start;}
@@ -3400,6 +3486,9 @@ window.NightGame=class NightGame{
   const f=this.field,m=f.manual,b=f.ball;
   if(this.outs>=this.outsNeeded||this.manualWalkoffReady()){this.finishManualPlay();return;}
   if(f.throw){
+   if(f.throw.pendingPrepare&&f.throw.t+dt>=(f.throw.release||0)){
+    const staged=f.throw;delete staged.pendingPrepare;f.throw=this.prepareFieldThrow(staged);
+   }
    const th=f.throw,arrived=this.stepReturn(th,b,dt);
    f.fielders.forEach((p,i)=>{if(i!==(th.fromIndex??m.holder))move(p,i===th.receiver?(th.coverAt||th.to):p.target,p.speed);else p.running=false;});
    if(arrived){
@@ -3408,7 +3497,7 @@ window.NightGame=class NightGame{
     if(!canReceiveThrow(receiver,th.to)){
      this.releaseMissedThrow(th,runner);return;
     }
-    this.fieldingAction(th.receiver,'catch');this.emit('sound','catch');m.holder=th.receiver;m.bag=Number.isInteger(th.base)&&dist(receiver,this.baseCoords[th.base])<=BAG_REACH?th.base:null;m.recovery=th.continueBase?.22:th.base==null?.85:.22;m.outfield=false;if(th.continueBase&&!m.defenseTarget)m.defenseTarget=th.continueBase;
+    this.fieldingAction(th.receiver,'catch');this.emit('sound','catch');m.holder=th.receiver;m.bag=Number.isInteger(th.base)&&dist(receiver,this.baseCoords[th.base])<=BAG_REACH?th.base:null;m.recovery=(th.continueBase||th.manualRelay)?.22:th.base==null?.85:.22;m.outfield=false;if(th.continueBase&&!m.defenseTarget)m.defenseTarget=th.continueBase;
          m.defenseWaitUntil=f.elapsed+m.recovery+(this.remotePitching?1.05:.65)*this.fieldSpeed;
      if(runner&&!runner.out&&!runner.scored&&Number.isInteger(th.base)){
       const onBag=dist(receiver,this.baseCoords[th.base])<=BAG_REACH;
@@ -3475,12 +3564,13 @@ window.NightGame=class NightGame{
     return;
    }
    const plan=this.manualThrowPlan();
-   if(plan){f.throw=this.prepareFieldThrow(plan);m.bag=null;this.queueThrowSound();this.notify();return;}
+   if(plan){if(this.directedDefense)this.stageDirectedThrow(plan,plan.continueBase??plan.base??'relay');else{f.throw=this.prepareFieldThrow(plan);this.queueThrowSound();}m.bag=null;this.notify();return;}
    if(waitingInOutfield){
     const relay={x:holder.x*.39,y:clamp(holder.y*.60,36,47)};
     const cutoff=this.coverThrow(m.holder,relay,[3,4,0].filter(i=>i!==cover),.38,holder);
-    f.throw=this.prepareFieldThrow({...cutoff,from:{x:b.x,y:b.y},t:0,manual:true});
-    m.bag=null;this.queueThrowSound();this.notify();return;
+    const plan={...cutoff,from:{x:b.x,y:b.y},t:0,manual:true};
+    if(this.directedDefense)this.stageDirectedThrow(plan,'relay');else{f.throw=this.prepareFieldThrow(plan);this.queueThrowSound();}
+    m.bag=null;this.notify();return;
    }
    if(stranded){
     // A runner who stops between bases can be chased and tagged.

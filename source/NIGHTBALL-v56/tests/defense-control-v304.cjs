@@ -32,7 +32,7 @@ try{
  tick(direct);assert.equal(direct.field.throw.base,1);
  // Queued second throw remains pending until the current ball reaches its receiver.
  const rel=game();contact(rel,true);secure(rel,5,-22,24);assert(rel.commandDefenseBase(2));tick(rel);
- assert.equal(rel.field.throw.base,2);assert(rel.commandDefenseBase(1));assert.equal(rel.field.manual.defenseTarget,1);
+ assert.equal(rel.field.throw.base,2);for(let i=0;i<300&&rel.field.throw?.pendingPrepare;i++)tick(rel);assert(rel.field.throw&&!rel.field.throw.pendingPrepare);assert(rel.commandDefenseBase(1));assert.equal(rel.field.manual.defenseTarget,1);
  tick(rel,500);assert(rel.field.resolved);const arrivals=rel.playEvents.filter(e=>e.type==='throw-arrival'&&e.caught).map(e=>e.base);assert.deepEqual(arrivals.slice(0,2),[2,1]);assert.equal(rel.outs,2);
  // Do not invent a force out at an empty base, or allow a command after the play.
  const safe=game();contact(safe);secure(safe,4,-13,36);assert(safe.commandDefenseBase(3));tick(safe,240);assert(!safe.field.manual.outs.some(o=>o.type==='force'));
@@ -54,17 +54,17 @@ try{
 // base; an input lock prevents the click, and attack mode keeps runner gestures.
 (async()=>{
  const {renderRunnerMap,bindRunnerMap}=await import('../dist/runner-map.js');
- const g=game();contact(g);const controls={buttons:[],hidden:false,classList:{},querySelectorAll(){return this.buttons;},set innerHTML(v){this.buttons=[...v.matchAll(/data-defense-base="(\d)"/g)].map(m=>({dataset:{defenseBase:m[1]},attrs:{},classList:{toggle(){}},setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k]??null;}}));}};
+ const g=game();contact(g);const controls={buttons:[],hidden:false,classList:{},querySelectorAll(){return this.buttons;},set innerHTML(v){this.buttons=[...v.matchAll(/data-defense-base="(\d|relay)"/g)].map(m=>({dataset:{defenseBase:m[1]},attrs:{},classList:{toggle(){}},setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k]??null;}}));}};
  global.document={createElement:()=>controls};let exists=false;
  const markers={innerHTML:''},guide={innerHTML:''},handlers={},el={dataset:{},hidden:false,classList:{toggle(){}},setAttribute(){},addEventListener(k,fn){handlers[k]=fn;},append(){exists=true;},querySelector(q){return q==='svg'?{}:q==='.runner-map-markers'?markers:q==='.runner-map-guide'?guide:q==='.defense-bases'&&exists?controls:null;}};
  let allowed=true,sounds=0;bindRunnerMap(el,()=>g,()=>sounds++,()=>allowed);
- renderRunnerMap(el,g);assert.equal(controls.buttons.length,4);
+ renderRunnerMap(el,g);assert.equal(controls.buttons.length,5);
  for(const button of controls.buttons){
   handlers.click({target:{closest:()=>button},preventDefault(){},stopPropagation(){}});renderRunnerMap(el,g);
-  assert.equal(g.field.manual.defenseTarget,Number(button.dataset.defenseBase));assert.equal(button.attrs['aria-pressed'],'true');
+  assert.equal(g.field.manual.defenseTarget,button.dataset.defenseBase==='relay'?'relay':Number(button.dataset.defenseBase));assert.equal(button.attrs['aria-pressed'],'true');
  }
- allowed=false;handlers.click({target:{closest:()=>controls.buttons[0]},preventDefault(){},stopPropagation(){}});assert.equal(g.field.manual.defenseTarget,4);
- assert.equal(sounds,4);g.phase='result';renderRunnerMap(el,g);assert(controls.hidden);
+ allowed=false;handlers.click({target:{closest:()=>controls.buttons[0]},preventDefault(){},stopPropagation(){}});assert.equal(g.field.manual.defenseTarget,'relay');
+ assert.equal(sounds,5);g.phase='result';renderRunnerMap(el,g);assert(controls.hidden);
  delete global.document;console.log('PASS v304: diamond touch targets, active selection, replay/network lock and phase cleanup');
 })().catch(e=>{console.error(e);process.exitCode=1;});
 

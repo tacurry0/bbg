@@ -468,3 +468,10 @@
 @media (orientation:landscape){
  #stage .batting-actions[data-batter-hand]{top:clamp(76px,34%,150px);bottom:auto;pointer-events:none}
 }
+
+/* v337: separate relay touch target from second base; boost feedback only. */
+.defense-bases .relay-button{background:#183c45e8;border:1px solid #a1cbd3;box-shadow:0 2px 6px #00191b80}
+.defense-bases .relay-button span{position:static;transform:none;background:none;border:0;min-width:0;padding:0;font-size:12px;white-space:nowrap}
+.defense-bases .relay-button[aria-pressed=true]{background:#f5d048;border-color:#fff9b0}
+.defense-bases .relay-button[aria-pressed=true] span{background:none;color:#183447}
+.game-stage .run-actions>button.run-boost{box-shadow:inset 0 0 12px #b6ffbc55,0 0 9px #a1f4b455}
