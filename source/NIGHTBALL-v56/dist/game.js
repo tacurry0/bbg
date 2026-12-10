@@ -3867,7 +3867,7 @@ window.NightGame=class NightGame{
  resolvePlayCall(reviewed){
   const call=this.baseCall;if(!call)return;this.baseCall=null;
   if(reviewed&&!this.umpireMode&&call.truth===call.called)this.characterVoiceFor(call.challenger||call.batSide,'enboo');
-  const m=this.field?.manual;if(m?.closeCall)m.closeCall.done=true;
+  const m=this.field?.manual;if(m?.closeCall){m.closeCall.done=true;m.closeCall.reviewed=!!reviewed;}
   if(call.pending){
    const verdict=reviewed?call.truth:call.called,overturn=verdict!==call.called;
    if(reviewed&&!overturn&&!this.umpireMode){

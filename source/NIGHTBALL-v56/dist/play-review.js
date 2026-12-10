@@ -1,6 +1,6 @@
 // Only field poses are recorded. A replay never invokes the game simulation.
 const copyField=f=>({
- ball:{...f.ball},fielders:f.fielders.map(p=>({...p})),runners:f.runners.map(r=>({...r})),
+ ball:{...f.ball},fielders:f.fielders.map(p=>({...p,tagPose:p.tagPose?{...p.tagPose}:undefined})),runners:f.runners.map(r=>({...r,touchedAt:r.touchedAt?{...r.touchedAt}:undefined,runTurn:r.runTurn?{...r.runTurn}:undefined,slide:r.slide?{...r.slide}:undefined})),
  throw:f.throw?{...f.throw,to:{...f.throw.to}}:null,
  manual:f.manual?{secured:f.manual.secured,holder:f.manual.holder,selection:null,userControlled:false}:null,
  trail:f.trail.slice(-14),foul:f.foul,resolved:f.resolved,wallHit:f.wallHit,trajectory:f.trajectory,
@@ -41,7 +41,8 @@ export class PlayReview {
   else frames.push(frame);
   if(frames.length>385)frames.shift();
   const highlight=final&&game.resultCutsEnabled&&f.greatPlay?.confirmed&&['robbery','laser','jump','dive','wall','stop'].includes(f.greatPlay.type)?f.greatPlay:null;
-  if(final&&frames.length>1&&(game.homeScore+game.awayScore>this.record.score||highlight)){
+  const close=final&&game.resultCutsEnabled&&!game.variety&&!game.umpireMode&&f.reviewMoment&&!f.manual?.closeCall?.reviewed&&Math.abs(f.reviewMoment.gap??1)<.12;
+  if(final&&frames.length>1&&(game.homeScore+game.awayScore>this.record.score||highlight||close)){
    this.save(game,{frames,hit:{...game.hit},highlight:highlight?{fielder:highlight.fielder,time:highlight.time,type:highlight.type}:null});
   }
   return this.clip;
@@ -103,6 +104,8 @@ export class PlayReview {
   }
   const frames=clip.frames,last=frames.at(-1);
   const time=frames[0].elapsed+replay.clock;
+  // Choose a second shot by recorded time, identically on both peers.
+  projected.replayAngle=!clip.challenge&&moment&&time>=moment.time+.08?1:0;
   if(time>last.elapsed+.45*replay.rate)return null;
   while(replay.index<frames.length-1&&frames[replay.index+1].elapsed<=time)replay.index++;
   const a=frames[replay.index],b=frames[replay.index+1]||a;
