@@ -1034,7 +1034,7 @@ export class StadiumVFX {
     this.lastTimeSec = tSec;
     // Short localised water spray for an already-confirmed walk-off; the
     // cosmetic clock and pool never consume match RNG or obscure live play.
-    const walk=g?.phase==='cinematic'&&g.broadcastCut?.kind==='walkoff'||g?.phase==='board-extension'&&g.walkoffWin&&g.boardExtension?.stage==='final';
+    const walk=g?.phase==='cinematic'&&['walkoff','walkoff-party'].includes(g.broadcastCut?.kind)||g?.phase==='board-extension'&&g.walkoffWin&&g.boardExtension?.stage==='final';
     const waterKey=walk?[g.inning,g.homeScore,g.awayScore,g.broadcastCut?.id||'final'].join('/'):null;
     if(waterKey&&waterKey!==this.waterKey&&!reduced){
       this.waterKey=waterKey;const count=globalThis.NightBroadcastVisuals?.detail(this.r).particles||0;

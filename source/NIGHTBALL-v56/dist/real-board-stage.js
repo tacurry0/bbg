@@ -171,7 +171,7 @@ export function renderBoardCeremony(renderer,g,expression){
    }
   }
   if(accept||final&&!e.draw){expression(renderer,p,'happy');p.root.position.y+=Math.max(0,Math.sin((t-offset-650)*.011))*.14*(1-kneel);
-   if(final&&g.regularPlay&&!mascot&&t>700){const beat=Math.sin(Math.PI*clamp((t-700-i*90)/650,0,1));const j=i%2,sign=j?1:-1,hand=[sign*(.37+.20*beat),1.15+.25*beat,.20];p.hands[j].position.set(...hand);renderer.poseArm(p,j,[sign*.245,.94,0],hand);}
+   if(final&&g.regularPlay&&!mascot&&t>700){const beat=Math.sin(Math.PI*smooth((t-700-i*90)/650));const j=i%2,sign=j?1:-1,hand=[sign*(.37+.20*beat),1.15+.25*beat,.20];p.hands[j].position.set(...hand);renderer.poseArm(p,j,[sign*.245,.94,0],hand);}
   }
   else expression(renderer,p,e.draw?'neutral':'sad');
  }

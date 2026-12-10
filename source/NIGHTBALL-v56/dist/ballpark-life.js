@@ -104,7 +104,8 @@ export class BallparkLife{
  readyStaff(){
   if(this.staff.length)return;
   for(const o of [...this.r.scene.children])if(o.name==='ballpark-umpire')this.r.scene.remove(o);
-  this.staff=[simpleStaff(this.r,'coach'),simpleStaff(this.r,'coach'),simpleStaff(this.r,'umpire')];
+  this.staff=[simpleStaff(this.r,'coach'),simpleStaff(this.r,'coach'),simpleStaff(this.r,'umpire'),simpleStaff(this.r,'camera')];
+  const op=this.staff[3],camMat=mat(0x27333d,.65),camera=mesh(op.group,this.r.geometries.box,camMat,.18,1.52,.38);camera.scale.set(.36,.29,.50);const lens=mesh(op.group,this.r.geometries.cylinder,camMat,.18,1.52,.71);lens.rotation.x=Math.PI/2;lens.scale.set(.12,.22,.12);
  }
  supportActor(index,g,side,profile,x,z,angle,time,kind){
   if(!profile||!visible(this.r,x,1.5,z,.08))return;
@@ -148,6 +149,10 @@ export class BallparkLife{
   const atk=g.side,def=atk==='home'?'away':'home',order=g.lineups[atk]||[],idx=(g.battingIndex[atk]+1)%Math.max(1,order.length);
   const onDeckSign=atk==='home'?1:-1;
   this.supportActor(0,g,atk,order[idx],onDeckSign*7.4,-3.6,-onDeckSign*.6,time,'ondeck');
+  if(budget.extras>=6&&!g.park?.custom&&!globalThis.NightStadium?.mochi(g.park)){
+   const operator=this.staff[3],x=-onDeckSign*10.1,z=-3.7;
+   if(visible(this.r,x,1.5,z,.04)){operator.group.visible=true;operator.group.position.set(x,0,z);const focus=g.field?.ball||{x:0,y:18.4};operator.group.rotation.y=Math.atan2(focus.x-x,focus.y-z);operator.arms[0].rotation.x=operator.arms[1].rotation.x=-.85;}
+  }
   const staffColor=new T.Color(g.teams[atk].color||'#40566b');
   for(const [i,sign] of [-1,1].entries()){
    const s=this.staff[i],x=sign*22.2,z=15.8;
@@ -167,7 +172,10 @@ export class BallparkLife{
     if(budget.extras>=6){const second=g.teams[side].batters.filter(p=>!used.has(p.id))[1];this.supportActor(i+3,g,side,second,sign*15.1,-5.4,sign*-.55,time,'bench');}
    }
   }
-  const call=P.currentCall(g),ump=this.staff[2];
+  const call=P.currentCall(g),ump=this.staff[2],last=g.phase==='result'?g.log?.at(-1):null;
+  if(!call&&last&&['STRIKEOUT','FOUL'].includes(last.en)&&visible(this.r,2.5,1.5,-1.7,.08)){
+   ump.group.visible=true;ump.group.position.set(2.5,0,-1.7);ump.group.rotation.y=.35;const e=reduced()?1:V.smooth(g.phaseTime/180);ump.arms[0].rotation.z=last.en==='FOUL'?-1.65*e:0;ump.arms[1].rotation.z=(last.en==='FOUL'?1.65:2.35)*e;
+  }
   if(call){
    for(const s of this.staff.slice(0,2))s.group.visible=false;
    for(const a of this.extra)if(a)a.root.visible=a.shadow.visible=false;

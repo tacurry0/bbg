@@ -64,7 +64,7 @@ export class CinematicRender{
  render(g){
   const r=this.r,gl=r.gl,cut=g?.broadcastCut,budget=V.detail(r);
   // Exclude the original special mascot/board/variety views and active play.
-  const enabled=!this.failed&&!reduced()&&budget.dof&&g?.regularPlay&&!g.replayView&&g.phase==='cinematic'&&!!cut&&!!r._cutFocus&&!r.players.some(a=>a.root.visible&&a.isMochi)&&!['last','walkoff','doubleplay','inning-end'].includes(cut.kind)&&gl.capabilities?.isWebGL2!==false&&gl.extensions?.has?.('EXT_color_buffer_float')&&typeof gl.setRenderTarget==='function';
+  const enabled=!this.failed&&!reduced()&&budget.dof&&g?.regularPlay&&!g.replayView&&g.phase==='cinematic'&&!!cut&&!!r._cutFocus&&!r.players.some(a=>a.root.visible&&a.isMochi)&&!['last','walkoff','walkoff-party','doubleplay','inning-end'].includes(cut.kind)&&gl.capabilities?.isWebGL2!==false&&gl.extensions?.has?.('EXT_color_buffer_float')&&typeof gl.setRenderTarget==='function';
   if(!enabled){r.canvas.dataset.cinematicDof='off';return false;}
   const w=Math.max(1,Math.round(r.width*r.graphicsRatio*.8)),h=Math.max(1,Math.round(r.height*r.graphicsRatio*.8));
   try{

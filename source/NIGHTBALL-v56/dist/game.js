@@ -1119,7 +1119,7 @@ window.NightGame=class NightGame{
  get resultCutsEnabled(){return !this.variety&&!this.realBoard&&(this.isFixture||!!this.career)&&!this.derby&&!this.timeAttack&&!this.challenge&&!this.umpireMode&&!this.spectate&&!this.fastForward&&!this.autoDefense&&!this.autoBatting&&!this.replayView;}
  get liveCutsEnabled(){return !this.variety&&!this.realBoard&&this.isFixture&&!this.career&&!this.derby&&!this.timeAttack&&!this.challenge&&!this.umpireMode&&!this.spectate&&!this.fastForward&&!this.autoDefense&&!this.autoBatting&&!this.replayView;}
  startBroadcastCut(kind,data={},duration=1400){
-  if(!(kind==='last'?this.lastOutState()&&!this.fastForward&&!this.spectate&&!this.replayView:(['homer','strikeout','catch','momonga-conceded','doubleplay','inning-end','big-hit','steal','steal-out'].includes(kind)?this.resultCutsEnabled:this.liveCutsEnabled))||this.mirror||this.phase==='cinematic'||this.phase==='ended')return false;
+  if(!(kind==='last'?this.lastOutState()&&!this.fastForward&&!this.spectate&&!this.replayView:(['homer','strikeout','catch','momonga-conceded','doubleplay','inning-end','big-hit','steal','steal-out','walkoff-party'].includes(kind)?this.resultCutsEnabled:this.liveCutsEnabled))||this.mirror||this.phase==='cinematic'||this.phase==='ended')return false;
   this.broadcastCut={...data,kind,duration,resume:this.phase,at:this.phaseTime,id:(this._cutSerial=(this._cutSerial||0)+1)};
   this.phase='cinematic';this.phaseTime=0;this.touch=null;this.notify();return true;
  }
@@ -1154,6 +1154,9 @@ window.NightGame=class NightGame{
   if(this.phase==='result'&&!this.field&&this._visualSteal&&!this._visualSteal.seen){
    const extra=globalThis.NightBroadcastVisuals?.resultCut(this);this._visualSteal.seen=true;
    if(extra&&this.startBroadcastCut(extra.kind,extra,extra.duration))return true;
+  }
+  if(this.phase==='result'&&this.regularPlay&&this.walkoffWin&&!this._walkoffVisualShown&&this.resultCutsEnabled){
+   this._walkoffVisualShown=true;if(this.startBroadcastCut('walkoff-party',{side:'home',playerId:this.batter.id,name:this.batter.name},1850))return true;
   }
   if(this.phase==='result'&&this._momongaRunCut){
    const reaction=this._momongaRunCut;this._momongaRunCut=null;

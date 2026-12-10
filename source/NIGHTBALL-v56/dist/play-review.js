@@ -105,7 +105,7 @@ export class PlayReview {
   const frames=clip.frames,last=frames.at(-1);
   const time=frames[0].elapsed+replay.clock;
   // Choose a second shot by recorded time, identically on both peers.
-  projected.replayAngle=!clip.challenge&&moment&&time>=moment.time+.08?1:0;
+  projected.replayAngle=clip.challenge||!moment?0:time>=moment.time+.58&&last.elapsed>=moment.time+.63?2:time>=moment.time+.08?1:0;
   if(time>last.elapsed+.45*replay.rate)return null;
   while(replay.index<frames.length-1&&frames[replay.index+1].elapsed<=time)replay.index++;
   const a=frames[replay.index],b=frames[replay.index+1]||a;
