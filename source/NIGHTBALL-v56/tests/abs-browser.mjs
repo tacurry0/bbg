@@ -74,7 +74,7 @@ try{
    const {game:g}=window.absTest;
    g.half=defending===g.userHome?'top':'bottom';
    g.balls=0;g.strikes=0;g.field=null;g.hit=null;
-   g.createPitch(NightGame.TYPES[0],{x:defending?1.04:corrected?1.08:0,y:.65});
+   g.createPitch(NightGame.TYPES[0],{x:defending?1.04:corrected?1.08:1.04,y:.65});
    g.pitch.delivered=true;g.setPhase('pitch');
    const random=Math.random;
    try{Math.random=()=>defending?.99:0;g.take();}

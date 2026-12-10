@@ -44,7 +44,7 @@ function calledPitch({defending=false,x=1.08,roll=0,userRemaining=2,cpuRemaining
 
 // ---------- a lost challenge is consumed exactly once ----------
 {
- const g=calledPitch({x:.1,roll:.99}); // clear strike, umpire agrees
+ const g=calledPitch({x:1.04,roll:0}); // borderline strike, umpire agrees
  assert(g.absCanChallenge);
  assert(g.requestAbsChallenge());
  g.resolveAbsCall(true);
