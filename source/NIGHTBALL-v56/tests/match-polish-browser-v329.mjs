@@ -10,7 +10,7 @@ const dir=resolve(fileURLToPath(new URL('../dist/',import.meta.url))),mime={'.ht
 const server=createServer(async(req,res)=>{
  const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  const f=resolve(dir,'.'+(name==='/'?'/index.html':name));if(!f.startsWith(dir+sep)){res.writeHead(403);res.end();return;}
- try{let data=await readFile(f);if(f===resolve(dir,'app.js'))data=data.toString().replace('globalThis.NightballAppVersion=ONLINE_SYNC_VERSION;', 'globalThis.NightballAppVersion=ONLINE_SYNC_VERSION;globalThis.__pickerLive={get game(){return game;},updateUI};');res.writeHead(200,{'Content-Type':mime[extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);}catch{res.writeHead(404);res.end();}
+ try{let data=await readFile(f);if(f===resolve(dir,'app.js'))data=data.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;', 'globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__pickerLive={get game(){return game;},updateUI};');res.writeHead(200,{'Content-Type':mime[extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);}catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 const errors=[];

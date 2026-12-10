@@ -489,3 +489,8 @@
 .defense-bases .relay-button.power-throw[aria-pressed=true] span{background:none}
 @keyframes nb-charge-throw{from{box-shadow:inset 0 0 0 1px #91dcff}to{box-shadow:inset 0 0 0 4px #ffb36c,0 0 7px #ffb36c}}
 @media(prefers-reduced-motion:reduce){.defense-bases button.charging{animation:none;border-color:#ffb36c}}
+
+/* New situational cuts share the existing skip control; no extra live HUD. */
+.live-cut[data-kind=walkoff-party],.live-cut[data-kind=big-hit]{--lc-accent:#ffd05c}
+.live-cut[data-kind=doubleplay],.live-cut[data-kind=inning-end],.live-cut[data-kind=steal-out]{--lc-accent:#92d7ff}
+.live-cut[data-kind=batter-intro],.live-cut[data-kind=steal]{--lc-accent:#b5efbb}

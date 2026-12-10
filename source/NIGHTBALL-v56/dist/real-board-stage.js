@@ -170,8 +170,24 @@ export function renderBoardCeremony(renderer,g,expression){
     p.hands[j].position.set(...hand);renderer.poseArm(p,j,[sign*.245,.94,0],hand);
    }
   }
-  if(accept||final&&!e.draw){expression(renderer,p,'happy');p.root.position.y+=Math.max(0,Math.sin((t-offset-650)*.011))*.14*(1-kneel);}
+  if(accept||final&&!e.draw){expression(renderer,p,'happy');p.root.position.y+=Math.max(0,Math.sin((t-offset-650)*.011))*.14*(1-kneel);
+   if(final&&g.regularPlay&&!mascot&&t>700){const beat=Math.sin(Math.PI*smooth((t-700-i*90)/650));const j=i%2,sign=j?1:-1,hand=[sign*(.37+.20*beat),1.15+.25*beat,.20];p.hands[j].position.set(...hand);renderer.poseArm(p,j,[sign*.245,.94,0],hand);}
+  }
   else expression(renderer,p,e.draw?'neutral':'sad');
+ }
+ // Use the same performance formula as the existing hero interview.
+ // This is a visual shot within the existing 4.5-second ceremony; no
+ // extra result screen, decision timeout or match-state mutation.
+ if(final&&!e.draw&&g.regularPlay&&!mascot&&t>=2850&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+  const candidates=[...club.batters.map(p=>({p,score:(g.box[p.id]?.rbi||0)*2+(g.box[p.id]?.h||0)+(g.box[p.id]?.hr||0)*2+(g.box[p.id]?.r||0)*.5})),...club.pitchers.map(p=>({p,score:(g.pitchingStats[p.id]?.outs||0)*.35+(g.pitchingStats[p.id]?.k||0)*.8-(g.pitchingStats[p.id]?.runs||0)*1.7}))].sort((a,b)=>b.score-a.score);
+  const hero=candidates[0];if(hero?.score>0){
+   for(const a of renderer.players)a.root.visible=a.shadow.visible=false;
+   const a=renderer.runners[0];renderer.styleGamePlayer(a,g,side,hero.p);renderer.animatePlayer(a,0,8,Math.PI,g.time,false);
+   const gesture=Math.sin(Math.PI*smooth((t-2850)/1000)),hand=[.24,.96+.15*gesture,.36];a.hands[1].position.set(...hand);renderer.poseArm(a,1,[.245,.94,0],hand);expression(renderer,a,'happy');
+   if(!renderer.interviewMic){const m=new T.Group(),handle=new T.Mesh(new T.CylinderGeometry(.04,.04,.28,8),new T.MeshStandardMaterial({color:0x263039,roughness:.65})),head=new T.Mesh(new T.SphereGeometry(.075,10,8),new T.MeshStandardMaterial({color:0x4d5b63,roughness:.75}));head.position.y=.18;m.add(handle,head);m.userData.dynamic=true;renderer.scene.add(m);renderer.interviewMic=m;}
+   const mic=renderer.interviewMic;mic.position.copy(renderer.scene.worldToLocal(a.hands[1].getWorldPosition(new T.Vector3())));mic.rotation.z=.18;mic.visible=true;
+   const cam=renderer.camera;cam.position.set(2.5,2.6,-2.6);cam.lookAt(0,1.7,-8);cam.fov=cam.aspect<.85?49:39;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);renderer.canvas.dataset.cameraView='hero-interview';return;
+  }
  }
  const cam=renderer.camera;cam.fov=42;
  if(mascot){

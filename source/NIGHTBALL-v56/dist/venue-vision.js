@@ -332,6 +332,10 @@ export function drawVenueVision(renderer,id,game){
   text(c,(hr.distance||game.hit?.distance||0)+' m   ·   '+(game.hit?.exitKmh||0)+' km/h',w*.5,h*.86,h*.12,'#ffdc85',w*.86);
 
  }else if(k||hr){const w=canvas.width,h=canvas.height,side=k?k.side:game.side,club=game.teams[side],accent=typeof club?.color==='string'?club.color:k?'#57cfff':'#ffdc77',left=w*.24,top=h*.14,width=w*.52,height=h*.62;gradient(c,left,top,width,height,'#061321','#182b48');rect(c,accent,left,top,width,Math.max(3,h*.025));text(c,k?'STRIKEOUT':hr.tag||'HOME RUN',w*.5,top+height*.49,Math.min(height*.30,width*.10),'#fff',width*.93);text(c,k?`${k.ks||1} K`:(hr.distance||game.hit?.distance||0)+' m'+(game.derby?' · '+game.derby.turnHR+' HR':''),w*.5,top+height*.84,height*.20,k?'#85ddff':'#ffdf79',width*.9);}
+ if(cut&&['doubleplay','inning-end','big-hit','steal','steal-out','batter-intro'].includes(cut.kind)){
+  const w=canvas.width,h=canvas.height,title=({'doubleplay':'DOUBLE PLAY','inning-end':'SIDE RETIRED','big-hit':'EXTRA BASE HIT',steal:'STOLEN BASE','steal-out':'CAUGHT STEALING','batter-intro':'AT BAT'})[cut.kind];
+  const left=w*.24,top=h*.14,width=w*.52,height=h*.62,club=game.teams[cut.side];gradient(c,left,top,width,height,'#071629','#21436a');rect(c,typeof club?.color==='string'?club.color:'#86c9ff',left,top,width,Math.max(3,h*.025));text(c,title,w*.5,top+height*.40,Math.min(height*.23,width*.085),'#fff',width*.92);text(c,cut.name||club?.name||'',w*.5,top+height*.72,height*.20,'#ffe09a',width*.90);
+ }
  material.map.needsUpdate=true;
  if(id==='harbor'){
   const secondary=venueVision(renderer,id,'auxiliary');
