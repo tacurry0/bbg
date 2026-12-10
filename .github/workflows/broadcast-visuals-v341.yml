@@ -26,6 +26,7 @@ jobs:
           node-version: '22'
       - name: Version and broadcast cut checks
         run: |
+          node tests/match-intro-v350.cjs
           node tests/broadcast-visuals-v341.cjs
           node tests/release-notes.cjs
           node tests/pwa-update.cjs

@@ -16,7 +16,7 @@ try{
  g.walkoffWin=true;check('walkoff-party','result',410);
  g.walkoffWin=false;g.phase='field';assert(!g.maybeBroadcastCut());g.phase='aim';g.autoBatting=true;assert(!V.batterIntro(g));
  assert.equal(randoms,0,'new broadcast plans do not consume match RNG');
- const styles=new Set(Array.from({length:100},(_,i)=>V.celebration({id:'p'+i},{})));assert.equal(styles.size,5);
+ const styles=new Set(Array.from({length:100},(_,i)=>V.celebration({id:'p'+i},{})));assert.equal(styles.size,6);assert(['watch','flip','sprint','quiet','fist','team'].every(x=>styles.has(x)));
  assert.equal(V.celebration(g.batter,{walkoffWin:true}),'walkoff');
  assert.equal(V.celebration(g.batter,{},'GO-AHEAD HOME RUN'),'team');
  assert.deepEqual(V.idle(g.batter,'batter',800,400),V.idle(g.batter,'batter',800,400));
@@ -24,8 +24,8 @@ try{
  assert(!V.detail({gl:{isSoftwareRenderer:true}}).dof);assert(!V.detail({frameAvg:40,graphicsRatio:1.5}).dof);assert(V.detail({frameAvg:16,graphicsRatio:1.5}).dof);
  const html=read('index.html'),sw=read('sw.js'),app=read('app.js'),stadium=read('stadium3d.js');
  assert(sw.includes(app.match(/stadium3d\.js\?v=\d+/)[0]));
- for(const name of ['broadcast-visuals.js','cinematic-render.js','ballpark-life.js','game-lighting.js','stadium-fx.js','play-review.js','real-board-stage.js','venue-vision.js'])assert(sw.includes(name+'?v=341'),name);
- assert(html.includes('broadcast-visuals.js?v=341'));assert(stadium.includes('cinematic-render.js?v=341'));assert(app.includes('APP_BUILD_VERSION='+Number(fs.readFileSync(path.join(root,'VERSION'),'utf8').trim()))&&app.includes('NightballAppVersion=APP_BUILD_VERSION'));
+ for(const name of ['broadcast-visuals.js','cinematic-render.js','ballpark-life.js','game-lighting.js','stadium-fx.js','play-review.js','real-board-stage.js','venue-vision.js']){const pin=(html+'\n'+stadium+'\n'+app).match(new RegExp(name.replace('.','\\.')+'\\?v=\\d+'))?.[0];assert(pin&&sw.includes(pin),name);}
+ assert(/broadcast-visuals\.js\?v=\d+/.test(html));assert(stadium.includes('cinematic-render.js?v=341'));assert(app.includes('APP_BUILD_VERSION='+Number(fs.readFileSync(path.join(root,'VERSION'),'utf8').trim()))&&app.includes('NightballAppVersion=APP_BUILD_VERSION'));
  assert(!/Math\.random\(\)/.test(app.slice(app.indexOf(' function rainFrame('),app.indexOf(" $('derby-watch-exit')"))),'rain visual RNG independent');
  assert(read('cinematic-render.js').includes("g.phase==='cinematic'")&&read('cinematic-render.js').includes('DepthTexture'));
  console.log('PASS v341: new cuts, skippable phase restoration, RNG isolation, character styles, framing plans, adaptive budget, update pins and rain RNG');

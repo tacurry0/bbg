@@ -26,7 +26,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
  // All four runner targets are updated in the same tick, and runners stop on arrival.
  for(const r of g.field.runners){put(g,r,r.start);assert(g.selectRunner(r.id));}
  assert(g.commandRunners('advance'));assert.deepEqual(g.field.runners.map(r=>r.command),[1,2,3,4]);
- for(let i=0;i<650;i++)g.updateRunners(.01);
+ for(let i=0;i<650;i++){g.field.elapsed+=.01;g.updateRunners(.01);}
  assert.deepEqual(g.field.runners.map(r=>r.progress),[1,2,3,4]);
  assert(r3.scored);assert(!g.selectedRunnerIds().includes(r3.id));assert.deepEqual(g.selectedRunnerIds(),[b.id,r1.id,r2.id]);
  g.manualOut(r2,'tag');assert(!g.selectedRunnerIds().includes(r2.id));

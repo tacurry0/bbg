@@ -1,0 +1,100 @@
+/* v350: Opening direction is deterministic and independent of match RNG. */
+(()=>{
+'use strict';
+const DURATION=10500,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
+const programs=[
+ ['broadcast',['venue','versus','away-pitcher','home-pitcher','lineup','playball']],
+ ['entrance',['venue','entrance','versus','home-pitcher','lineup','playball']],
+ ['pitchers',['away-pitcher','home-pitcher','versus','battery','lineup','playball']],
+ ['slugger',['batter','versus','away-pitcher','home-pitcher','practice','playball']],
+ ['field',['field','entrance','versus','battery','lineup','playball']],
+ ['crowd',['crowd','versus','away-pitcher','home-pitcher','huddle','playball']],
+ ['cinema',['detail','batter','versus','battery','lineup','playball']],
+ ['faceoff',['versus','faceoff','away-pitcher','home-pitcher','huddle','playball']],
+ ['night',['venue','crowd','versus','battery','lineup','playball']],
+ ['final',['venue','faceoff','versus','huddle','lineup','playball']]
+];
+const lengths=[1800,1800,1650,1650,2100,1500];
+const shotGroups={
+ venue:[['aerial',0,32,40,55,8],['stadium-sweep',22,20,32,51,-10]],
+ versus:[['first-base-wide',19,9,23,51,-4],['third-base-wide',-19,9,23,51,4]],
+ 'away-pitcher':[['mound-low',-3.1,1.95,6,43,1],['mound-threequarter',4.1,2.8,5.7,46,-.9]],
+ 'home-pitcher':[['mound-front',1.5,2.4,6.6,40,-.7],['mound-profile',-5,2.2,4.5,44,.9]],
+ lineup:[['infield-lineup',9,7.5,16,50,-2.5],['lineup-overlook',-10,8.6,17.5,54,2]],
+ entrance:[['dugout-track',10,4.5,14,49,-1.5],['foul-line-track',-8.5,3.8,16,46,2.8]],
+ battery:[['battery-side',10,5.8,11.2,51,-1.2],['battery-behind',-5.5,4,16,50,1.4]],
+ batter:[['batting-close',3.9,2.5,5.6,43,-.7],['on-deck-profile',-4.3,2.8,5.1,44,.8]],
+ field:[['diamond-orbit',16,14,23,53,-5],['diamond-low',-15,7.6,22,48,4]],
+ crowd:[['stands-pan',29,13,30,52,-8],['outfield-wide',-26,17,35,56,7]],
+ huddle:[['team-circle',8,6.5,13,49,-2],['team-overhead',-5.5,10,12.8,53,1.6]],
+ practice:[['infield-practice',10,5.8,14,48,-1.7],['warmup-side',-12,6.1,15,49,2]],
+ detail:[['glove-detail',3.1,1.35,4.4,40,-.45],['cleats-detail',-3.2,1.05,4.8,41,.45]],
+ faceoff:[['captains-front',0,2.9,10,45,.8],['captains-side',6.4,3.3,10,49,-1.2]],
+ playball:[['plate-ready',.18,3.6,8.8,49,0],['plate-wide',2.5,4.4,11,51,-1]]
+};
+const motionGroups={
+ 'away-pitcher':['cap','glove-set','stretch','nod','warm-throw','breath'],
+ 'home-pitcher':['rosin','cap','glove-set','warm-throw','shoulder','nod'],
+ battery:['warm-throw','mitt','crouch','signal','return-ready'],
+ batter:['practice-swing','grip','bat-tap','shoulder','look','stretch'],
+ entrance:['jog','wave','cap','point','bounce','look'],
+ huddle:['cheer','clap','fist','high-five','nod','bounce'],
+ lineup:['stretch','clap','wave','cap','look','glove-set'],
+ practice:['grounder','side-throw','stretch','mitt','jog','look'],
+ faceoff:['fold','nod','glove-set','grip','look','breath'],
+ detail:['glove-set','grip','cleats','rosin'],
+ crowd:['wave','clap','point'],field:['jog','grounder','stretch'],
+ venue:['breath'],versus:['look'],playball:['ready','signal']
+};
+const motions=[...new Set(Object.values(motionGroups).flat())];
+function enabled(g){return !!(g?.broadcastIntro&&!g.variety&&!g.realBoard&&!g.derby&&!g.career&&!g.timeAttack);}
+function programIndex(g){
+ const seed=hash([g?.conditionSeed,g?.park?.id,g?.teams?.away?.id,g?.teams?.home?.id].join('/'));
+ if(g?.apbcFinal||g?.npbPostseason)return seed%3===0?7:9;
+ if((String(g?.park?.id||'').includes('night')||g?.park?.theme==='dome')&&seed%4===0)return 8;
+ return seed%10;
+}
+function plan(g,index=programIndex(g)){
+ index=((Number(index)||0)%programs.length+programs.length)%programs.length;
+ const [id,kinds]=programs[index],seed=hash([g?.conditionSeed,g?.park?.id,g?.teams?.away?.id,g?.teams?.home?.id,id].join('/'));
+ let at=0;const scenes=kinds.map((kind,i)=>{const start=at,end=at+=lengths[i],h=hash(seed+'/'+i),side=kind==='away-pitcher'||kind==='batter'?'away':'home';return {kind,index:i,start,end,side,shot:shotGroups[kind][h%2],wipe:(h>>>5)%6};});
+ return {id,index,seed,duration:DURATION,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes};
+}
+function frame(g,index){
+ const p=plan(g,index),t=clamp(Number(g?.phaseTime)||0,0,DURATION),scene=p.scenes.find(s=>t<s.end)||p.scenes.at(-1);
+ return {...scene,program:p.id,programIndex:p.index,seed:p.seed,card:p.card,playball:p.playball,progress:clamp((t-scene.start)/(scene.end-scene.start)),elapsed:t-scene.start,duration:scene.end-scene.start};
+}
+function motion(frame,identity,index=0){
+ const pool=motionGroups[frame.kind],h=hash(frame.seed+'/'+frame.index+'/'+identity+'/'+index);
+ return {id:pool[h%pool.length],phase:(h%1700)/1700,side:h&1?1:-1};
+}
+function focus(kind){
+ if(kind.endsWith('-pitcher')||kind==='detail')return [0,1.72,18.4];
+ if(kind==='batter')return [0,1.56,1.6];
+ if(kind==='faceoff')return [0,1.6,20];
+ if(kind==='battery')return [0,1.25,9];
+ if(kind==='entrance')return [0,1.55,12.5];
+ if(kind==='huddle'||kind==='lineup')return [0,1.6,24];
+ if(kind==='practice')return [0,1.25,25];
+ if(kind==='playball')return [0,1.05,18.4];
+ if(kind==='field')return [0,1,27];
+ return [0,1.1,34];
+}
+function camera(frame,aspect=1,progress=frame.progress,still=false){
+ const [name,x,y,z,fov,drift]=frame.shot,target=focus(frame.kind),u=still?.5:smooth(progress),portrait=aspect<.85;
+ if(frame.kind==='playball'){
+  const p=still?1:smooth(progress),a=name==='plate-wide'?1-p:0;
+  return {name,position:[.18+2.3*a,3.6+.8*a,8.8+2.2*a],target:[0,1.05,-18.4],fov:49+2*a};
+ }
+ // Track the actual group centroid, not a stationary point after the entrance.
+ if(frame.kind==='entrance'){
+  const k=smooth(clamp(((still?.5:progress)-.09)/.88));target[0]=-14*(1-k);target[2]=5.2+(12.75-5.2)*k;
+ }
+ if(frame.kind==='detail')target[1]=name==='cleats-detail'?.55:1.15;
+ const group=['entrance','lineup','huddle','faceoff','practice'].includes(frame.kind);
+ const depth=portrait?(group?Math.max(1.22,.85/aspect):1.22):1;
+ return {name,position:[target[0]+(x+(u-.5)*drift)*depth,y+(portrait?.18:0),-target[2]+z*depth],target:[target[0],target[1],-target[2]],fov:clamp(fov+(portrait?8:0),38,67)};
+}
+globalThis.NightIntro=Object.freeze({DURATION,programs,shotGroups,motions,enabled,plan,frame,motion,camera,focus,smooth});
+})();
