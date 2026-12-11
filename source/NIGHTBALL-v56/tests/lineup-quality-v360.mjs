@@ -25,7 +25,7 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('BROWSER',m.text());});
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:45000});
- await page.waitForFunction(()=>window.__lineupQA&&window.NightballAppVersion>=370,{}, {timeout:45000});
+ await page.waitForFunction(()=>window.__lineupQA&&window.NightballAppVersion>=371,{}, {timeout:45000});
  const saveKeys=['nightball.settings','nightball.records','nightball.match'];
  const before=await page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),saveKeys);
  await page.locator('#menu-team-edit').click();await page.locator('[data-editor="lineup-preview"]').click();
@@ -106,7 +106,7 @@ try{
    const steps=await page.evaluate(()=>{
     const p=__lineupQA.preview(),scenes=NightIntro.plan(p.game).scenes.filter(s=>s.kind==='lineup'),d=scenes[0],a=scenes[1],S=NightStartingLineup,sel=S.selection(NightIntro.frame({...p.game,phaseTime:d.start+1})),rows=S.roster(p.game,sel.side,sel.role),b=S.groupBounds(sel,rows);
     const at=(i,u)=>Math.floor((d.start-p.scene.start+(d.end-d.start)*(b[i][0]+(b[i][1]-b[i][0])*u))/20)*20;
-    return [...Array.from({length:b.length},(_,i)=>[{time:at(i,.10),role:'defense',shot:'approach',cut:i},{time:at(i,.50),role:'defense',shot:i===0?'first':i===b.length-1?'last':'single',cut:i},{time:at(i,.81),role:'defense',shot:'pose',cut:i}]).flat(),{time:d.end-p.scene.start-20,role:'defense',shot:'end'},{time:a.start-p.scene.start+100,role:'attack',shot:'reveal'},{time:a.end-p.scene.start-100,role:'attack',shot:'complete'}];
+    return [...Array.from({length:b.length},(_,i)=>[{time:at(i,.10),role:'defense',shot:'approach',cut:i},{time:at(i,.50),role:'defense',shot:i===0?'first':i===b.length-1?'last':'single',cut:i},{time:at(i,S.arrivalProfiles[S.arrivalMotion(sel,i,rows)].stop+(1-S.arrivalProfiles[S.arrivalMotion(sel,i,rows)].stop)*.50),role:'defense',shot:'pose',cut:i}]).flat(),{time:d.end-p.scene.start-20,role:'defense',shot:'end'},{time:a.start-p.scene.start+100,role:'attack',shot:'reveal'},{time:a.end-p.scene.start-100,role:'attack',shot:'complete'}];
    });
    const motions=new Set();
    for(const q of steps){
@@ -116,15 +116,15 @@ try{
      const p=__lineupQA.preview(),f=NightIntro.frame(p.game),sel=NightStartingLineup.selection(f),rows=NightStartingLineup.roster(p.game,sel.side,sel.role),b=p.content.querySelector('.nbsl');
      const liveActors=__lineupQA.renderer.players.filter(a=>a.root.visible),solo=liveActors[0],target=solo&&NightGame.positions(p.game.park).find(v=>v[0]===rows[solo._lineupIndex]?.pos);
      const entry=solo?._lineupEntry,routeCorrect=!!target&&entry?.segment==='arrival'&&entry.to.every((v,i)=>Math.abs(v-target[i+1])<.001)&&Math.hypot(solo.root.position.x-target[1],solo.root.position.z-target[2])<=4.001;
-     const pose=entry?.motion,poseProgress=entry?.poseProgress;
-     return {role:b.dataset.lineupRole,side:sel.side,style:sel.style,rows:rows.length,dh:rows.some(r=>r.pos==='DH'),mode:p.layer.dataset.lineupMode,overview:b.dataset.overview||'',revealed:b.querySelectorAll('.nbsl-led-revealed').length,highlight:b.querySelector('.nbsl-led-highlight .nbsl-meta')?.textContent,actors:liveActors.length,routeCorrect,pose,poseProgress};
+     const pose=entry?.motion,poseProgress=entry?.poseProgress,validPose=!!NightStartingLineup.arrivalProfiles[pose],gait=entry?.gait;
+     return {role:b.dataset.lineupRole,side:sel.side,style:sel.style,rows:rows.length,dh:rows.some(r=>r.pos==='DH'),mode:p.layer.dataset.lineupMode,overview:b.dataset.overview||'',revealed:b.querySelectorAll('.nbsl-led-revealed').length,highlight:b.querySelector('.nbsl-led-highlight .nbsl-meta')?.textContent,actors:liveActors.length,routeCorrect,pose,poseProgress,validPose,gait};
     });
     assert.equal(r.role,q.role);assert.equal(r.rows,9);assert.equal(r.side,q.role==='defense'?(half==='top'?'home':'away'):(half==='top'?'away':'home'));
-    if(q.role==='defense'){assert.equal(r.style,'3d-entrance');assert(!r.dh);assert.equal(r.overview,'');assert.equal(r.mode,'live');assert.equal(r.actors,1);assert(r.routeCorrect,'continuous arrival must stay close to actual field position');if(q.shot==='pose'){assert(r.poseProgress>.25);assert(['wave','cap','glove-set','nod','stretch','bounce'].includes(r.pose));motions.add(r.pose);}}
+    if(q.role==='defense'){assert.equal(r.style,'3d-entrance');assert(!r.dh);assert.equal(r.overview,'');assert.equal(r.mode,'live');assert.equal(r.actors,1);assert(r.routeCorrect,'continuous arrival must stay close to actual field position');if(q.shot==='pose'){assert(r.poseProgress>.25);assert(r.validPose);motions.add(r.pose);}}
     else{assert.equal(r.style,'scoreboard');assert.equal(r.mode,'cards');if(q.shot==='complete'){assert.equal(r.revealed,9);assert.equal(r.highlight,undefined,'no highlighted batter after the full order is shown');}else assert(r.revealed>0&&r.revealed<9);}
     if(['first','last','complete'].includes(q.shot)||q.shot==='pose'&&q.cut<6)await page.locator('#lineup-preview-stage').screenshot({path:'tests/screenshots/lineup-quality/'+family+'-'+layout+'-integrated-'+half+'-'+q.shot+(q.shot==='pose'?'-'+q.cut:'')+'.png',timeout:45000});
    }
-   assert.equal(motions.size,6,'all six finishing motions rendered');
+   assert(motions.size>=8,'distinct finishing motions rendered');for(const id of ['pitch-windup','catcher-set','ground-ball','fly-catch'])assert(motions.has(id));
   }
  }
  await page.locator('#modal-content .close-button').click();assert.equal(await page.locator('#stage > #game-canvas').count(),1);

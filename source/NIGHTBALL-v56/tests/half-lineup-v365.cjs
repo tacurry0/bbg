@@ -8,7 +8,7 @@ const g=newGame(),positions=NightGame.positions(g.park);
 for(const half of ['top','bottom']){
  g.half=half;
  const before=JSON.stringify(g.snapshot()),plan=I.plan(g),field=half==='top'?'home':'away',bat=field==='home'?'away':'home',scenes=plan.scenes.filter(s=>s.kind==='lineup');
- assert.equal(plan.duration,half==='top'?39600:32000);
+ assert.equal(plan.duration,half==='top'?36600:29000);
  assert.deepEqual(scenes.map(s=>[s.lineupSide,s.lineupStyle,s.lineupRole]),[[field,8,'defense'],[bat,3,'attack']]);
  assert(!plan.scenes.some(s=>s.kind==='entrance'),'no duplicate generic dugout shot');
  const mirror={conditionSeed:g.conditionSeed,park:g.park,teams:g.teams,inning:g.inning,half,mirror:true,userSide:'away'};
@@ -40,11 +40,13 @@ for(const half of ['top','bottom']){
  }
  const endpoints=bounds.map(([a,b])=>{const r=S.formation(rows,{...sel,elapsed:a+(b-a)*.97},false,true,false,positions,g.park)[0];return r.x+'/'+r.z;});
  assert.equal(new Set(endpoints).size,9,'every player must finish at a distinct position');
- assert.equal(motions.size,6,'all six arrival motions per team');
+ assert(motions.size>=8,'at least eight different arrival patterns per team');
+ for(const motion of ['pitch-windup','catcher-set','ground-ball','fly-catch'])assert(motions.has(motion),'missing position-specific motion: '+motion);
+ assert.equal(scenes[1].end-scenes[1].start,7000);
  assert.equal(new Set(singles).size,9);assert.equal(bounds.length,9);assert.equal(S.membersFor(rows,{...sel,elapsed:0}).length,1);assert.equal(S.entryOverview({...sel,elapsed:0},rows),'');
  const attack=S.selection(I.frame({...g,phaseTime:scenes[1].start+1})),batters=S.roster(g,attack.side,attack.role);
  assert.equal(attack.style,'scoreboard');assert.equal(attack.side,bat);assert.deepEqual(batters.map(r=>r.player.id),g.lineups[bat].slice(0,9).map(p=>p.id));
- assert.deepEqual(batters.map(r=>r.order),[1,2,3,4,5,6,7,8,9]);assert.deepEqual(S.scoreboardReveal(0,9),{visible:1,highlight:0});assert.deepEqual(S.scoreboardReveal(.3,9),{visible:5,highlight:4});assert.deepEqual(S.scoreboardReveal(.65,9),{visible:9,highlight:-1});assert.deepEqual(S.scoreboardReveal(1,9),{visible:9,highlight:-1});
+ assert.deepEqual(batters.map(r=>r.order),[1,2,3,4,5,6,7,8,9]);assert.deepEqual(S.scoreboardReveal(0,9),{visible:1,highlight:0});assert.deepEqual(S.scoreboardReveal(.3,9),{visible:4,highlight:3});assert.deepEqual(S.scoreboardReveal(.799,9),{visible:8,highlight:7});assert.deepEqual(S.scoreboardReveal(.8,9),{visible:9,highlight:-1});assert.deepEqual(S.scoreboardReveal(1,9),{visible:9,highlight:-1});
  assert.equal(S.entryOverview({...sel,elapsed:.999999},rows),'');assert.equal(S.membersFor(rows,{...sel,elapsed:.999999}).length,1);assert.equal(I.frame({...g,phaseTime:scenes[0].end}).lineupRole,'attack');
  assert.equal(JSON.stringify(g.snapshot()),before,'presentation may not mutate match');
 }
@@ -53,7 +55,7 @@ assert.equal(S.selection({lineupStyle:8,progress:.6}).style,'3d-entrance');
 const a=newGame();a.phase='intro';a.phaseTime=0;assert(a.broadcastIntro);assert(a.skipIntro());assert.equal(a.phase,'aim');
 a.awayScore=2;a.away[0]=2;a.outs=3;a.changeHalf();assert.equal(a.phase,'change');assert.equal(a.inning,1);assert.equal(a.half,'bottom');assert(I.canHalfIntro(a));
 let seeds=0;a.seedHalf=()=>{seeds++;};
-assert(a.acknowledgeHalf());assert.equal(a.phase,'intro');assert(a.broadcastIntro);assert.equal(a.introDuration,32000);assert.equal(a.awayScore,2);assert(!a.acknowledgeHalf());
+assert(a.acknowledgeHalf());assert.equal(a.phase,'intro');assert(a.broadcastIntro);assert.equal(a.introDuration,29000);assert.equal(a.awayScore,2);assert(!a.acknowledgeHalf());
 assert(!a.skipIntro.call({...a,mirror:true,broadcastIntro:true}));a.phaseTime=1000;
 assert(a.skipIntro());assert.equal(a.phase,'aim');assert.equal(a.halfBreak,null);assert.equal(seeds,0);assert.equal(a.awayScore,2);
 a.outs=3;a.changeHalf();assert.equal(a.inning,2);assert(!I.canHalfIntro(a));assert(a.acknowledgeHalf());assert.equal(a.phase,'aim');
