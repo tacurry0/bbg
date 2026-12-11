@@ -20,10 +20,22 @@ for(const half of ['top','bottom']){
  for(let i=0;i<bounds.length;i++){
   const q={...sel,elapsed:(bounds[i][0]+bounds[i][1])/2},members=S.membersFor(rows,q),overview=S.entryOverview(q,rows),actors=S.formation(rows,q,false,true,false,positions,g.park);
   assert.equal(S.groupFor(q,rows),i);
-  if(!overview){assert.equal(members.length,1);singles.push(members[0]);assert(actors[0].run);assert.equal(Math.sign(actors[0].entry.from[0]),field==='home'?1:-1);assert(Math.abs(actors[0].entry.to[0])<Math.abs(actors[0].entry.from[0]));}
+  if(!overview){
+   assert.equal(members.length,1);singles.push(members[0]);assert(actors[0].run);
+   const at=u=>S.formation(rows,{...sel,elapsed:bounds[i][0]+(bounds[i][1]-bounds[i][0])*u},false,true,false,positions,g.park)[0];
+   const first=at(.05),middle=at(.55),last=at(.97),target=positions.find(p=>p[0]===last.row.pos);
+   assert.equal(Math.sign(first.entry.from[0]),field==='home'?1:-1);
+   assert.deepEqual(middle.entry.to,target.slice(1),'individual route must end at its actual defensive position');
+   assert.deepEqual([last.x,last.z],target.slice(1),'individual cut must reach the real position');
+   assert(!last.run);assert(Math.hypot(...first.entry.to.map((v,j)=>v-first.entry.from[j]))<=8.000001);
+   assert(Math.hypot(...middle.entry.to.map((v,j)=>v-middle.entry.from[j]))<=8.000001);
+   assert(Math.sin(middle.angle)*(target[1]-middle.entry.from[0])+Math.cos(middle.angle)*(target[2]-middle.entry.from[1])>0);
+  }
   else {assert.equal(overview,'arrival');assert.equal(members.length,9);const end=S.formation(rows,{...q,elapsed:.999999},false,true,false,positions,g.park);for(const a of end){const pos=positions.find(p=>p[0]===a.row.pos);assert(Math.hypot(a.x-pos[1],a.z-pos[2])<.001,'team overview must use actual field positions');}}
   assert.notEqual(overview,'departure');
  }
+ const endpoints=bounds.slice(0,-1).map(([a,b])=>{const r=S.formation(rows,{...sel,elapsed:a+(b-a)*.97},false,true,false,positions,g.park)[0];return r.x+'/'+r.z;});
+ assert.equal(new Set(endpoints).size,9,'every player must finish at a distinct position');
  assert.equal(new Set(singles).size,9);assert.equal(bounds.length,10);assert.equal(S.membersFor(rows,{...sel,elapsed:0}).length,1);assert.equal(S.entryOverview({...sel,elapsed:0},rows),'');
  const attack=S.selection(I.frame({...g,phaseTime:scenes[1].start+1})),batters=S.roster(g,attack.side,attack.role);
  assert.equal(attack.style,'scoreboard');assert.equal(attack.side,bat);assert.deepEqual(batters.map(r=>r.player.id),g.lineups[bat].slice(0,9).map(p=>p.id));

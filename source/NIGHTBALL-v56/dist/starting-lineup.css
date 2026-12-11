@@ -418,3 +418,18 @@
  .nbsl-3d-defense .nbsl-shot-caption{grid-row:1}
  .nbsl-3d-defense .nbsl-shot-meta{display:none}
 }
+
+
+/* v368: reserve an intrinsic, full-width team-name row. The team name takes
+   all space left by the logo and side badge, and wraps rather than clipping. */
+:is(#match-intro,#lineup-preview-overlay)[data-kind=lineup] .mi-content>.nbsl{grid-template-rows:max-content minmax(0,1fr)}
+.nbsl .nbsl-header{display:flex;align-items:center;justify-content:flex-start;box-sizing:border-box;width:100%;min-width:0;min-height:clamp(34px,9cqh,56px);height:auto;padding:5px 8px;gap:clamp(4px,1.5cqw,10px);overflow:visible}
+.nbsl .nbsl-logo{flex:0 0 auto;width:clamp(25px,8cqh,46px);height:clamp(25px,8cqh,46px)}
+.nbsl .nbsl-title{display:block;flex:1 1 0%;min-width:0;max-width:none}
+.nbsl .nbsl-team{display:block;width:100%;max-width:none;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:clamp(13px,4.5cqw,26px);line-height:1.18}
+.nbsl .nbsl-side{flex:0 0 auto;white-space:nowrap;font-size:clamp(10px,2.8cqw,14px);padding:3px 5px}
+@container(max-height:260px){
+ .nbsl .nbsl-header{min-height:30px;padding:3px 5px;gap:4px}
+ .nbsl .nbsl-logo{width:24px;height:24px}
+ .nbsl .nbsl-team{font-size:clamp(12px,5.5cqh,20px)}
+}
