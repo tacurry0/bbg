@@ -25,7 +25,7 @@ function selection(frame){
  const progress=clamp(Number(frame?.progress)||0,0,1),explicit=frame?.lineupSide==='home'||frame?.lineupSide==='away',side=explicit?frame.lineupSide:progress<.5?'away':'home';
  const elapsed=explicit?progress:clamp(progress*2-(side==='home'?1:0),0,1);
  const style=styles[Number.isInteger(frame?.lineupStyle)?((frame.lineupStyle%styles.length)+styles.length)%styles.length:hash(frame?.seed)%styles.length];
- return {style,side,elapsed,role:frame?.lineupRole||''};
+ return {style,side,elapsed,role:frame?.lineupRole||'',seed:frame?.seed??0};
 }
 // Distinct shot grammars: pair portrait, solo hero, continuous bench entry and solo defense.
 const shotTypes=Object.freeze({'3d-team':'pair-portrait','3d-hero':'solo-hero','3d-entrance':'tracking-entry','3d-defense':'position-feature'});
@@ -91,33 +91,27 @@ function entryRoute(park={},side='home',large=false){
  const from=[sign*lateral+dx*clearance,depth+dz*clearance],distance=6.8;
  return {sign,dx,dz,from,to:[from[0]+dx*distance,from[1]+dz*distance]};
 }
+// One continuous arrival shot per player. Seeded rotation gives each team
+// six finishing motions, without changing the official position or duration.
+const arrivalMotions=Object.freeze(['wave','cap','glove-set','nod','stretch','bounce']);
+const ARRIVAL_STOP=.62,ARRIVAL_DISTANCE=4;
+function arrivalMotion(sel,i){
+ const offset=hash(String(sel.seed??0)+'/'+sel.side+'/arrival')%arrivalMotions.length;
+ return arrivalMotions[(offset+i)%arrivalMotions.length];
+}
 function entryFormation(rows,sel,large,still,positions,park){
- const visible=membersFor(rows,sel),overview='',progress=still?.55:groupProgress(sel,rows),route=entryRoute(park,sel.side,large);
- const lerp=(a,b,k)=>a+(b-a)*k;
- return visible.map((i,j)=>{
+ const visible=membersFor(rows,sel),progress=still?1:groupProgress(sel,rows),route=entryRoute(park,sel.side,large);
+ return visible.map(i=>{
   const row=rows[i],target=positions.find(p=>p[0]===row.pos);
-  let from=route.from,to=route.to,k=Math.min(1,progress/.82),run=!still&&progress<.82,segment='entry';
-  if(target){
-   // Each introduction is headed to its own defensive position, not a common
-   // point outside the dugout. For a long trip use an editorial cut from the
-   // departure to the last few metres of the same route, rather than sprinting
-   // across the entire outfield in two seconds.
-   const scale=sel.role==='defense'?1:target[2]>40?.78:1;
-   const destination=[target[1]*scale,target[2]*scale],dx=destination[0]-route.from[0],dz=destination[1]-route.from[1];
-   const distance=Math.max(.001,Math.hypot(dx,dz)),point=d=>[route.from[0]+dx*d/distance,route.from[1]+dz*d/distance];
-   if(distance>8){
-    if(!still&&progress<.34){
-     segment='departure';to=point(3);k=progress/.34;
-    }else{
-     segment='arrival';from=point(distance-5);to=destination;
-     k=still?1:clamp((progress-.34)/.48,0,1);k=k*(2-k);
-    }
-   }else{
-    to=destination;k=still?1:k*(2-k);
-   }
-  }else{k=k*(2-k);}
-  const x=lerp(from[0],to[0],k),z=lerp(from[1],to[1],k),angle=Math.atan2(to[0]-from[0],to[1]-from[1]);
-  return {row,i,x,z,run,angle,progress,anchorX:route.from[0],entry:{overview,segment,from,to,dx:Math.sin(angle),dz:Math.cos(angle)}};
+  // Generic preview can include a DH, unlike the nine real fielders.
+  const to=target?target.slice(1):route.to;
+  const dx=to[0]-route.from[0],dz=to[1]-route.from[1],length=Math.hypot(dx,dz);
+  const ux=length>.001?dx/length:route.dx,uz=length>.001?dz/length:route.dz;
+  const from=[to[0]-ux*ARRIVAL_DISTANCE,to[1]-uz*ARRIVAL_DISTANCE];
+  const t=clamp(progress/ARRIVAL_STOP,0,1),k=t*(2-t);
+  const x=from[0]+(to[0]-from[0])*k,z=from[1]+(to[1]-from[1])*k,angle=Math.atan2(ux,uz);
+  const run=!still&&progress<ARRIVAL_STOP,poseProgress=still?0:clamp((progress-ARRIVAL_STOP)/(1-ARRIVAL_STOP),0,1);
+  return {row,i,x,z,run,angle,progress,anchorX:to[0],entry:{overview:'',segment:'arrival',from,to,dx:ux,dz:uz,motion:arrivalMotion(sel,i),poseProgress}};
  });
 }
 function formation(rows,sel,portrait,large,still=false,positions=[],park={}){
@@ -387,5 +381,5 @@ function render(root,g,frame,lang){
  }
 }
 function clear(root){const s=boards.get(root);if(s)portraits.delete(s.game);boards.delete(root);if(root.firstElementChild?.classList.contains('nbsl'))root.replaceChildren();const layer=root.closest?.('.match-intro');if(layer)delete layer.dataset.lineupMode;}
-G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupCount,groupFor,groupProgress,membersFor,packWidths,rectGap,shotTypes,labelLayout,previewSeed,roster,fitRect,appearance,fieldPoints,mapPoints,fullPos,entryRoute,entryOverview,groupBounds,scoreboardReveal,render,syncModels,clear});
+G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupCount,groupFor,groupProgress,membersFor,packWidths,rectGap,shotTypes,labelLayout,previewSeed,roster,fitRect,appearance,fieldPoints,mapPoints,fullPos,entryRoute,entryOverview,arrivalMotions,arrivalMotion,groupBounds,scoreboardReveal,render,syncModels,clear});
 })();

@@ -1884,6 +1884,42 @@ export class StadiumRenderer {
     case'ready':a.head.rotation.y=.10*s*w;break;
    }
   };
+  const arrivalPose=(a,id,phase,sign)=>{
+   if(still||phase<=0)return;
+   const w=Math.sin(Math.PI*clamp(phase,0,1)),wave=Math.sin(phase*Math.PI*4),j=sign>0?1:0;
+   if(a.simpleVariety){
+    switch(id){
+     case'wave':a.arms[j].rotation.x=-w*(.95+.20*wave);a.head.rotation.y=sign*.16*w;break;
+     case'cap':a.arms[j].rotation.x=-1.05*w;a.body.rotation.x-=.15*w;break;
+     case'glove-set':a.arms[0].rotation.x=a.arms[1].rotation.x=-.48*w;a.body.rotation.x+=.16*w;break;
+     case'nod':a.body.rotation.x+=.20*w;break;
+     case'stretch':a.head.rotation.y=sign*.35*w;a.body.rotation.x-=.18*w;break;
+     case'bounce':a.root.position.y+=.17*w*w;break;
+    }
+    return;
+   }
+   const small=a.isMochi,short=small?.55:1;
+   const hand=(i,dx,dy,dz)=>{
+    const p=a.hands[i].position;
+    p.x+=dx*short*w;p.y+=dy*short*w;p.z+=dz*short*w;
+    this.poseArm(a,i,[i?.245:-.245,.94,0],p.toArray());
+   };
+   switch(id){
+    case'wave':
+     hand(j,sign*(.12+.035*wave),.33,.05);a.head.rotation.y+=sign*.21*w;a.body.rotation.z-=sign*.06*w;break;
+    case'cap':
+     hand(j,-sign*.04,.38,.06);a.head.rotation.x-=.20*w;a.body.rotation.x-=.09*w;break;
+    case'glove-set':
+     hand(0,.09,.15,.10);hand(1,-.09,.15,.10);a.body.rotation.x+=.20*w;a.body.position.y-=(small?.045:.09)*w;break;
+    case'nod':
+     a.head.rotation.x+=.27*w;a.body.rotation.x+=.12*w;break;
+    case'stretch':
+     a.body.rotation.z+=sign*.16*w;a.body.rotation.y+=sign*.19*w;a.head.rotation.y-=sign*.19*w;hand(j,sign*.12,.12,.02);break;
+    case'bounce':
+     a.root.position.y+=(small?.18:.13)*w*w;a.body.rotation.x-=.12*w;hand(0,-.07,.17,.03);hand(1,.07,.17,.03);break;
+   }
+   if(small&&(id==='wave'||id==='bounce')&&phase>.12&&phase<.88)mochiExpression(this,a,'happy');
+  };
   const decorate=(a,i)=>{if(a)gesture(a,NightIntro.motion(f,a.profileId||a.no,i));};
   if(f.kind.endsWith('-pitcher')||f.kind==='detail'){
    const s=f.kind==='away-pitcher'?'away':'home',profile=starter(s);
@@ -1911,19 +1947,20 @@ export class StadiumRenderer {
      if(actor){
       actor._lineupIndex=i;actor._lineupAnchorX=anchorX;actor._lineupEntry=entry||null;
       const sign=i%2?1:-1,w=still?0:Math.sin(Math.PI*progress),wave=still?0:Math.sin(progress*Math.PI*2+i*.5);
-      if(actor.isMochi){
+      if(sel.style==='3d-entrance'){
+       if(!run)arrivalPose(actor,entry.motion,entry.poseProgress,sign);
+      }else if(actor.isMochi){
        // Native chibi rigs: no human shoulder/arm offsets. Keep paws attached.
        if(!still){
         actor.head.rotation.y+=sign*.16*w;
         actor.head.rotation.x+=sel.style==='3d-defense'?.15*w:-.07*w;
         actor.body.rotation.z+=sign*(actor.isMomonga?.055:.08)*w;
         if(sel.style==='3d-hero'){actor.root.position.y+=.12*Math.max(0,wave);actor.head.rotation.y+=sign*.18*w;actor.body.rotation.y+=sign*.13*w;}
-        if(sel.style==='3d-entrance'&&!run)actor.body.rotation.y+=sign*.13*w;
         if(sel.style==='3d-defense'){actor.body.rotation.x+=.23*w;actor.body.position.y-=.075*w;actor.head.rotation.x-=.08*w;}
         if(actor.isYosi||actor.isMie||actor.isMomonga||sel.style==='3d-hero')mochiExpression(this,actor,progress>.18&&progress<.84?'happy':'neutral');
        }
       }else{
-       const poses=sel.style==='3d-team'?['cap','nod','fold']:sel.style==='3d-hero'?['fist','wave','shoulder']:sel.style==='3d-entrance'?['wave','cap','nod']:['glove-set','grounder','warm-throw'];
+       const poses=sel.style==='3d-team'?['cap','nod','fold']:sel.style==='3d-hero'?['fist','wave','shoulder']:['glove-set','grounder','warm-throw'];
        if(!run)gesture(actor,{id:poses[i%poses.length],side:sign,phase:i*.13},progress);
       }
       shown.push(actor);

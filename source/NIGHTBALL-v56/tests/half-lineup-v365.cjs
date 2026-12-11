@@ -16,7 +16,8 @@ for(const half of ['top','bottom']){
  const defenseFrame=I.frame({...g,phaseTime:scenes[0].start+1}),sel=S.selection(defenseFrame),rows=S.roster(g,sel.side,sel.role);
  assert.equal(sel.side,field);assert.equal(sel.style,'3d-entrance');assert.equal(scenes[0].end-scenes[0].start,20000);assert.equal(rows.length,9);assert(!rows.some(r=>r.pos==='DH'));
  assert.equal(rows.find(r=>r.pos==='P').player.id,g.introStarter(field).id);
- const bounds=S.groupBounds(sel,rows),singles=[];
+ const bounds=S.groupBounds(sel,rows),singles=[],motions=new Set();
+ assert(bounds.every(([a,b])=>Math.abs(b-a-1/9)<1e-9),'equal infield/outfield durations');
  for(let i=0;i<bounds.length;i++){
   const q={...sel,elapsed:(bounds[i][0]+bounds[i][1])/2},members=S.membersFor(rows,q),overview=S.entryOverview(q,rows),actors=S.formation(rows,q,false,true,false,positions,g.park);
   assert.equal(S.groupFor(q,rows),i);
@@ -24,7 +25,12 @@ for(const half of ['top','bottom']){
    assert.equal(members.length,1);singles.push(members[0]);assert(actors[0].run);
    const at=u=>S.formation(rows,{...sel,elapsed:bounds[i][0]+(bounds[i][1]-bounds[i][0])*u},false,true,false,positions,g.park)[0];
    const first=at(.05),middle=at(.55),last=at(.97),target=positions.find(p=>p[0]===last.row.pos);
-   assert.equal(Math.sign(first.entry.from[0]),field==='home'?1:-1);
+   assert.equal(first.entry.segment,'arrival');assert.equal(middle.entry.segment,'arrival');assert.equal(last.entry.segment,'arrival');
+   assert.deepEqual(first.entry.from,middle.entry.from);assert.deepEqual(first.entry.from,last.entry.from);
+   assert.deepEqual(first.entry.to,last.entry.to);
+   assert.equal(first.entry.motion,last.entry.motion);motions.add(last.entry.motion);
+   assert.equal(first.entry.poseProgress,0);assert(last.entry.poseProgress>.8);
+   assert(Math.hypot(first.x-target[1],first.z-target[2])<=4.000001,'begin near the actual position');
    assert.deepEqual(middle.entry.to,target.slice(1),'individual route must end at its actual defensive position');
    assert.deepEqual([last.x,last.z],target.slice(1),'individual cut must reach the real position');
    assert(!last.run);assert(Math.hypot(...first.entry.to.map((v,j)=>v-first.entry.from[j]))<=8.000001);
@@ -34,6 +40,7 @@ for(const half of ['top','bottom']){
  }
  const endpoints=bounds.map(([a,b])=>{const r=S.formation(rows,{...sel,elapsed:a+(b-a)*.97},false,true,false,positions,g.park)[0];return r.x+'/'+r.z;});
  assert.equal(new Set(endpoints).size,9,'every player must finish at a distinct position');
+ assert.equal(motions.size,6,'all six arrival motions per team');
  assert.equal(new Set(singles).size,9);assert.equal(bounds.length,9);assert.equal(S.membersFor(rows,{...sel,elapsed:0}).length,1);assert.equal(S.entryOverview({...sel,elapsed:0},rows),'');
  const attack=S.selection(I.frame({...g,phaseTime:scenes[1].start+1})),batters=S.roster(g,attack.side,attack.role);
  assert.equal(attack.style,'scoreboard');assert.equal(attack.side,bat);assert.deepEqual(batters.map(r=>r.player.id),g.lineups[bat].slice(0,9).map(p=>p.id));
