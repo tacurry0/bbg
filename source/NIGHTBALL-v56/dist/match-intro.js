@@ -1,7 +1,7 @@
 /* v350: Opening direction is deterministic and independent of match RNG. */
 (()=>{
 'use strict';
-const LINEUP_DURATION=14000,DURATION=36600,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+const LINEUP_DURATION=14000,DURATION=34200,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
 const programs=[
  ['broadcast',['venue','versus','away-pitcher','home-pitcher','lineup','playball']],
@@ -77,7 +77,8 @@ function plan(g,index=programIndex(g)){
  const specs=[];
  if(half==='top'){
   const scenic=kinds.find(k=>['venue','field','crowd'].includes(k))||'venue';
-  specs.push({kind:scenic,ms:2600,side:field},{kind:'versus',ms:2600,side:field},{kind:'home-pitcher',ms:2400,side:field});
+  // The pitcher is introduced once, in the nine-player defensive lineup.
+  specs.push({kind:scenic,ms:2600,side:field},{kind:'versus',ms:2600,side:field});
  }
  // Both teams use the same entrance when they first take the field.
  specs.push({kind:'lineup',ms:DEFENSE_ENTRY_MS,side:field,lineupSide:field,lineupStyle:8,lineupRole:'defense'});
