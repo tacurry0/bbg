@@ -1200,7 +1200,7 @@ window.NightGame=class NightGame{
  }
  get broadcastIntro(){return this.phase==='intro'&&!this.realBoard&&this.isFixture&&!this.career&&!this.derby&&!this.timeAttack&&!this.fastForward;}
  get derbyCountdownActive(){return !!this.derby?.enhanced&&this.phase==='intro'&&this.phaseTime>=2000;}
- get introDuration(){return this.realBoard?2600:this.derby?.enhanced?5000:this.broadcastIntro?(globalThis.NightIntro?.enabled(this)?NightIntro.DURATION:10500):this.career?(this.career.shortIntro?160:1100):1400;}
+ get introDuration(){return this.realBoard?2600:this.derby?.enhanced?5000:this.broadcastIntro?(globalThis.NightIntro?.enabled(this)?NightIntro.plan(this).duration:10500):this.career?(this.career.shortIntro?160:1100):1400;}
  introStarter(side){const index=side===this.userSide?this.homePitcherIndex:this.awayPitcherIndex;return this.pitchingStaff[side]?.[index]||this.pitchingStaff[side]?.[0];}
  skipIntro(){if(this.startBlocked||!this.broadcastIntro||this.mirror||this.paused)return false;this.beginHalf();return true;}
  get batter(){if(this._varietyRepeat&&this.variety){const p=this.lineups[this.side].find(x=>x.id===this._varietyRepeat.id);if(p)return p;}return (['practice','derby'].includes(this.mode)||this.mode==='career-bat'&&!this.career?.continuous)?this.teams.home.batters.find(p=>p.id===this.practiceBatter)||this.lineups.home[0]:this.lineups[this.side][this.battingIndex[this.side]%9];}

@@ -16,6 +16,8 @@ const programs=[
  ['final',['venue','faceoff','versus','huddle','lineup','playball']]
 ];
 const lengths=[1800,1800,1650,1650,LINEUP_DURATION,1500];
+const lineupTimes=Object.freeze([8000,16000,8000,8000,12000,12000,12000,16000,14000,14000]);
+function lineupDuration(style){return lineupTimes[style]??LINEUP_DURATION;}
 const shotGroups={
  venue:[['aerial',0,32,40,55,8],['stadium-sweep',22,20,32,51,-10]],
  versus:[['first-base-wide',19,9,23,51,-4],['third-base-wide',-19,9,23,51,4]],
@@ -58,11 +60,12 @@ function programIndex(g){
 function plan(g,index=programIndex(g)){
  index=((Number(index)||0)%programs.length+programs.length)%programs.length;
  const [id,kinds]=programs[index],seed=hash([g?.conditionSeed,g?.park?.id,g?.teams?.away?.id,g?.teams?.home?.id,id].join('/'));
- let at=0;const scenes=kinds.map((kind,i)=>{const start=at,end=at+=lengths[i],h=hash(seed+'/'+i),side=kind==='away-pitcher'||kind==='batter'?'away':'home';return {kind,index:i,start,end,side,shot:shotGroups[kind][h%2],wipe:(h>>>5)%6};});
- return {id,index,seed,duration:DURATION,lineupStyle:hash(seed+'/starting-lineup')%10,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes};
+ const lineupStyle=hash(seed+'/starting-lineup')%10;
+ let at=0;const scenes=kinds.map((kind,i)=>{const start=at,end=at+=(kind==='lineup'?lineupDuration(lineupStyle):lengths[i]),h=hash(seed+'/'+i),side=kind==='away-pitcher'||kind==='batter'?'away':'home';return {kind,index:i,start,end,side,shot:shotGroups[kind][h%2],wipe:(h>>>5)%6};});
+ return {id,index,seed,duration:at,lineupStyle,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes};
 }
 function frame(g,index){
- const p=plan(g,index),t=clamp(Number(g?.phaseTime)||0,0,DURATION),scene=p.scenes.find(s=>t<s.end)||p.scenes.at(-1);
+ const p=plan(g,index),t=clamp(Number(g?.phaseTime)||0,0,p.duration),scene=p.scenes.find(s=>t<s.end)||p.scenes.at(-1);
  return {...scene,program:p.id,programIndex:p.index,seed:p.seed,lineupStyle:p.lineupStyle,card:p.card,playball:p.playball,progress:clamp((t-scene.start)/(scene.end-scene.start)),elapsed:t-scene.start,duration:scene.end-scene.start};
 }
 function motion(frame,identity,index=0){
@@ -96,5 +99,5 @@ function camera(frame,aspect=1,progress=frame.progress,still=false){
  const depth=portrait?(group?Math.max(1.22,.85/aspect):1.22):1;
  return {name,position:[target[0]+(x+(u-.5)*drift)*depth,y+(portrait?.18:0),-target[2]+z*depth],target:[target[0],target[1],-target[2]],fov:clamp(fov+(portrait?8:0),38,67)};
 }
-globalThis.NightIntro=Object.freeze({DURATION,LINEUP_DURATION,programs,shotGroups,motions,enabled,plan,frame,motion,camera,focus,smooth});
+globalThis.NightIntro=Object.freeze({DURATION,LINEUP_DURATION,lineupDuration,programs,shotGroups,motions,enabled,plan,frame,motion,camera,focus,smooth});
 })();
