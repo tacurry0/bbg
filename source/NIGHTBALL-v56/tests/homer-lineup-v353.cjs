@@ -85,7 +85,7 @@ assert.equal(S.rectGap([{left:0,right:10,top:0,bottom:20},{left:16,right:26,top:
 assert.equal(S.rectGap([{left:0,right:10,top:0,bottom:20},{left:8,right:18,top:0,bottom:20}]),-2);
 assert.equal(new Set(Object.values(S.shotTypes)).size,4);
 assert(stadium.includes('this.packLineupActors(shown,key,sel.style)')&&stadium.includes('!separated(rs,wide?0:gap-1)'));
-assert(source.includes('nbsl-position-map')&&source.includes('nbsl-shot-jersey')&&source.includes('nbsl-entry-rail'));
+assert(source.includes('nbsl-position-map')&&source.includes('nbsl-shot-jersey')&&!source.includes('nbsl-entry-rail'));
 console.log('PASS v361: all solo and pair rosters, asymmetric measured width packing, hard screen gap and distinct direction metadata');
 
 for(const [pos,x,z] of [['P',0,18.4],['C',0,-2],['LF',-45,74],['RF',45,74]]){

@@ -1,7 +1,7 @@
 /* Full-height broadcast panel; rectangular portraits preserve oversized heads. */
 .match-intro[data-kind=lineup]{background:linear-gradient(120deg,#081426f2,#07101de8 65%,#153352ed)}
 .match-intro[data-kind=lineup] .mi-content{align-items:stretch;padding:3px 0;min-height:0;overflow:hidden}
-.match-intro[data-kind=lineup] .mi-content>.nbsl{width:100%;height:100%;max-width:900px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:4px;min-height:0;overflow:hidden;padding:5px;box-sizing:border-box;container-type:size;background:linear-gradient(135deg,#21364fe8,#091523ee 65%);border:1px solid #b9dbff36;border-top:3px solid var(--nbsl-club);border-radius:4px;color:#f5f8ff}
+.match-intro[data-kind=lineup] .mi-content>.nbsl{width:100%;height:100%;max-width:900px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:4px;min-height:0;overflow:hidden;padding:5px;box-sizing:border-box;container-type:size;background:linear-gradient(135deg,#21364fe8,#091523ee 65%);border:1px solid #b9dbff36;border-top:3px solid var(--nbsl-club);border-radius:4px;color:#f5f8ff}
 .nbsl-header{display:flex;align-items:center;gap:7px;min-width:0;padding:0 3px 3px;border-bottom:1px solid #b9dbff28}
 .nbsl-logo{width:clamp(22px,7cqh,45px);height:clamp(22px,7cqh,45px);object-fit:contain;flex:none}
 .nbsl-title{display:grid;gap:1px;min-width:0;flex:1}
@@ -9,7 +9,6 @@
 .nbsl-team{font-size:clamp(12px,5cqh,24px);font-weight:950;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nbsl-side{font-size:clamp(10px,3.8cqh,16px);font-weight:900;flex:none;padding:3px 7px;background:#071320aa;border-left:3px solid var(--nbsl-club)}
 .nbsl-main{min-width:0;min-height:0;overflow:hidden}
-.nbsl-footer{display:flex;justify-content:space-between;gap:6px;align-items:center;white-space:nowrap;font-size:clamp(8px,2.6cqh,11px);font-weight:700;color:#bfd2e8;padding:1px 3px}
 .nbsl-card{min-width:0;min-height:0;display:flex;align-items:center;gap:4px;overflow:hidden;background:linear-gradient(100deg,#c0dfff16,#10243b);border:1px solid #8cb8dd33;border-left:2px solid var(--nbsl-club);box-sizing:border-box}
 .nbsl-face{display:block;flex:none;min-width:0;min-height:0;width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:1;object-fit:contain;object-position:center;filter:drop-shadow(0 2px 2px #0005)}
 .nbsl-info{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center;gap:1px;line-height:1.08;overflow:hidden}
@@ -59,7 +58,7 @@
  .nbsl-hero-label{max-width:100%}
 }
 @container (max-height: 200px){
- .nbsl-header{padding-bottom:1px}.nbsl-footer{font-size:8px}
+ .nbsl-header{padding-bottom:1px}
  .nbsl-grid,.nbsl-cards .nbsl-main{gap:2px}
  .nbsl-grid-card .nbsl-num{display:none}
  .nbsl-starter{height:20px}
@@ -88,7 +87,6 @@
 .nbsl-3d-name small{font-size:clamp(7px,2.5cqh,12px);color:#9dd9ff;white-space:nowrap}
 .nbsl-3d-name strong{font-size:clamp(8px,3cqh,14px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nbsl-3d-name.nbsl-current{background:var(--nbsl-club);outline:1px solid white}
-.nbsl-3d .nbsl-footer{background:#071424b5;padding:2px 4px}
 @media(max-aspect-ratio:1/1){.nbsl-3d-names{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.nbsl-slide .nbsl-hero>.nbsl-face{animation:none}}
 
@@ -122,7 +120,7 @@
 }
 @container (max-height:260px){
  .nbsl-header{gap:3px;padding-bottom:1px}.nbsl-logo{width:24px;height:24px}
- .nbsl-team{font-size:clamp(10px,4.5cqh,15px)}.nbsl-title small,.nbsl-footer{font-size:8px}
+ .nbsl-team{font-size:clamp(10px,4.5cqh,15px)}.nbsl-title small,
  .nbsl-grid,.nbsl-cards .nbsl-main{gap:2px}
  .nbsl-grid-card .nbsl-num,.nbsl-grid-card .nbsl-stat,.nbsl-list-card .nbsl-num{display:none}
  .nbsl-grid-card .nbsl-meta{font-size:8px}.nbsl-grid-card .nbsl-name{font-size:clamp(9px,3.8cqh,12px)}
@@ -144,13 +142,9 @@
 #lineup-preview-overlay{pointer-events:none;cursor:default;touch-action:auto;padding:clamp(8px,2.4cqw,20px);box-sizing:border-box}
 #lineup-preview-overlay .mi-top{position:relative;z-index:2}
 #lineup-preview-overlay .mi-kicker{font-size:clamp(9px,2.5cqw,14px);padding:4px 6px}
-#lineup-preview-overlay .mi-progress{flex:none}
 .nbsl-preview-transport{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px}
 .nbsl-preview-transport button{min-width:0;min-height:36px;border:1px solid #81b9de;border-radius:5px;background:#fff;color:#12436b;font-weight:850;font-size:11px}
 .nbsl-preview-transport [data-preview-action=play]{background:#1269b8;color:#fff;border-color:#1269b8}
-.nbsl-preview-seek{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:11px;font-weight:750}
-.nbsl-preview-seek input{min-width:0;flex:1}
-.nbsl-preview-seek output{font-variant-numeric:tabular-nums;white-space:nowrap}
 .nbsl-preview-status,.nbsl-preview-hint{margin:5px 0 0;font-size:11px;color:#41698d;line-height:1.4}
 @media(max-width:460px){.nbsl-preview-config{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
@@ -162,8 +156,6 @@
 .nbsl-title small{font-size:clamp(8px,2.6cqh,12px);letter-spacing:.13em;color:#d5eaff}
 .nbsl-team{font-size:clamp(12px,5.1cqh,25px);line-height:1.1;text-shadow:0 1px 2px #0005}
 .nbsl-side{background:#06101dbd;border:1px solid #c4dfff55;border-left:3px solid var(--nbsl-accent);font-size:clamp(10px,3.4cqh,15px)}
-.nbsl-footer{background:#071522da;padding:2px 5px;gap:3px;line-height:1.15;border-top:1px solid #bad5f22b}
-.nbsl-shot-progress{color:#f5e9c0;letter-spacing:.06em;font-weight:900}
 .nbsl-card{position:relative;box-shadow:inset 0 1px #ffffff14}
 .nbsl-cards .nbsl-grid{gap:clamp(3px,1cqw,7px)}
 .nbsl-grid-card{border:1px solid #9abbd94d;border-bottom:2px solid var(--nbsl-club);background:radial-gradient(ellipse at 34% 34%,#52729185,transparent 68%),linear-gradient(155deg,#213c57,#101e32);padding:3px}
@@ -258,7 +250,6 @@
  .nbsl-feature-stat{font-size:8px}
  .nbsl-3d-name{padding:2px 3px}
  .nbsl-3d-name strong{font-size:clamp(9px,4.2cqh,15px)}
- .nbsl-footer-title{display:none}
 }
 @media(prefers-reduced-motion:reduce){.nbsl-feature-card,.nbsl-slide .nbsl-feature-card{animation:none!important}}
 
@@ -307,12 +298,6 @@
 .nbsl-position-marker{position:absolute;transform:translate(-50%,-50%);width:clamp(8px,3cqh,15px);height:clamp(8px,3cqh,15px);background:#f2f5d8;border:2px solid #122f28;border-radius:50%;box-shadow:0 0 0 2px #a0d6b270}
 .nbsl-3d-defense .nbsl-3d-name{background:#12372aed;border-left:3px solid #b8e3c1}
 .nbsl-3d-entrance .nbsl-header{background:linear-gradient(110deg,var(--nbsl-club),#08182b 70%);border-top:3px solid #e6eff9}
-.nbsl-3d-entrance .nbsl-model-window{--nbsl-entry-h:clamp(18px,5cqh,27px)}
-.nbsl-entry-rail{position:absolute;left:0;right:0;top:0;height:var(--nbsl-entry-h);display:flex;align-items:center;gap:6px;padding:0 6px;box-sizing:border-box;color:#fff;background:#071526d9;border-bottom:1px solid #c9e0f255;z-index:3;pointer-events:none}
-.nbsl-entry-rail span{font-size:clamp(8px,2.5cqh,13px);font-weight:900;white-space:nowrap;letter-spacing:.06em}
-.nbsl-entry-rail i{height:3px;flex:1;background:linear-gradient(90deg,#e2edf8 var(--entry-progress,0%),#9cbad440 var(--entry-progress,0%))}
-.nbsl-entry-rail b{font-size:17px;line-height:1;letter-spacing:-.12em}
-.nbsl-3d-entrance .nbsl-model-fallback{top:var(--nbsl-entry-h)}
 .nbsl-3d-entrance .nbsl-3d-name{background:linear-gradient(120deg,#10243cee,#204e76ee);border-left:3px solid #edf5ff}
 @container(max-aspect-ratio:1/1){
  .nbsl-slide .nbsl-feature-card{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;background:linear-gradient(155deg,#243c55,var(--nbsl-club) 67%,#0a1626 67%)}
@@ -341,7 +326,6 @@
 .nbsl-model-stack{display:grid;grid-template-rows:minmax(0,1fr) clamp(30px,11cqh,54px);gap:5px;min-width:0;min-height:0;height:100%;overflow:hidden}
 .nbsl-model-window{height:100%;min-height:0;min-width:0}
 .nbsl-model-fallback{inset:0;gap:5px}
-.nbsl-3d-entrance .nbsl-model-fallback{top:var(--nbsl-entry-h)}
 .nbsl-3d-names{position:relative;inset:auto;width:100%;min-width:0;min-height:0;height:100%;padding:0;display:grid;grid-template-columns:repeat(var(--nbsl-visible,1),minmax(0,1fr));grid-template-rows:minmax(0,1fr);align-items:stretch;justify-items:center;gap:5px;overflow:hidden;background:linear-gradient(90deg,transparent,#091a2b94 24%,#091a2b94 76%,transparent)}
 .nbsl-3d-name{width:100%;max-width:420px;height:100%;min-height:0;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);gap:clamp(3px,1cqw,10px);padding:3px clamp(4px,1.3cqw,12px);align-items:center;justify-content:stretch}
 .nbsl-3d-name small{grid-column:1;grid-row:1;font-size:clamp(9px,3.4cqh,16px);line-height:1.15}
@@ -395,9 +379,6 @@
 
 /* v363: establishing team shots and single-player tracking share one fixed
    lower-third lane, with no labels over the players or stadium. */
-.nbsl-3d-names[data-overview] .nbsl-entry-summary.nbsl-current{position:relative;left:auto;top:auto;transform:none;width:100%;max-width:560px;grid-template-columns:auto minmax(0,1fr) auto}
-.nbsl-entry-summary strong{font-size:clamp(12px,4.5cqh,26px)}
-.nbsl-entry-summary small{letter-spacing:.05em}
 .nbsl-model-fallback[data-overview]{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:4px}
 .nbsl-model-fallback[data-overview=departure]{grid-template-rows:minmax(0,1fr)}
 @container(max-aspect-ratio:1/1){
@@ -423,3 +404,19 @@
 }
 
 .nbsl-preview-config label[hidden]{display:none!important}
+
+/* v366: no presentation timeline or explanatory lower third. A wide shot
+   uses all available space; only individual shots reserve a nameplate. */
+#match-intro[data-kind=lineup] .mi-top{justify-content:flex-end}
+#match-intro[data-kind=lineup] .mi-kicker{display:none}
+:is(#match-intro,#lineup-preview-overlay)[data-kind=lineup] .mi-content>.nbsl{grid-template-rows:auto minmax(0,1fr)}
+.nbsl[data-overview] .nbsl-model-stack{grid-template-rows:minmax(0,1fr);gap:0}
+.nbsl[data-overview] .nbsl-3d-names{display:none}
+.nbsl-3d-defense .nbsl-shot-kicker,.nbsl-3d-defense .nbsl-shot-meta:empty{display:none}
+.nbsl-3d-defense .nbsl-shot-panel{grid-template-rows:minmax(0,1fr) auto}
+@container(max-aspect-ratio:1/1){
+ .nbsl-3d-defense .nbsl-shot-panel{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+ .nbsl-3d-defense .nbsl-shot-visual{grid-row:1}
+ .nbsl-3d-defense .nbsl-shot-caption{grid-row:1}
+ .nbsl-3d-defense .nbsl-shot-meta{display:none}
+}

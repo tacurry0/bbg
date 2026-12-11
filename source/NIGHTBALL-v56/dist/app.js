@@ -8,7 +8,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=338';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=356';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=365';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=366';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=341';
 (()=>{
  'use strict';
@@ -861,7 +861,6 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   root.hidden=false;$('stage').classList.add('match-intro-active');
   const t=Math.max(0,g.phaseTime),frame=globalThis.NightIntro?.enabled(g)?NightIntro.frame(g):null,legacy=t<2000?0:t<4000?1:t<5500?2:t<7000?3:t<9000?4:5;
   const scene=frame?frame.seed+'/'+frame.index:legacy,kind=frame?.kind??['venue','versus','away-pitcher','home-pitcher','lineup','playball'][legacy],lang=globalThis.NightI18n?.language;
-  root.style.setProperty('--intro-progress',Math.min(100,100*t/g.introDuration)+'%');
   if(frame){root.dataset.program=frame.program;root.dataset.shot=frame.shot[0];root.dataset.card=String(frame.card);root.dataset.wipe=String(frame.wipe);root.dataset.playball=String(frame.playball);root.dataset.kind=kind;root.dataset.environment=g.weather==='rain'?'rain':g.park.theme==='dome'?'dome':/night/.test(g.park.id)?'night':'day';}
   if(scene===introScene&&lang===introLanguage){if(kind==='lineup'&&frame)globalThis.NightStartingLineup?.render(root.querySelector('.mi-content'),g,frame,lang);return;}
   const first=introScene===-1,changed=scene!==introScene;introScene=scene;introLanguage=lang;
@@ -908,7 +907,6 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
    return;
   }
   root.hidden=false;$('stage').classList.add('live-cut-active');
-  root.style.setProperty('--cut-progress',Math.min(100,g.phaseTime/cut.duration*100)+'%');
   if(liveCutOwner===g&&liveCutId===cut.id)return;
   liveCutOwner=g;liveCutId=cut.id;root.dataset.kind=cut.kind;root.querySelector('button').disabled=false;
   if(['homer','strikeout'].includes(cut.kind))showImpact({en:cut.kind==='homer'?'HOME RUN':'STRIKEOUT',celebration:cut},{cut:true,duration:Math.max(120,cut.duration-g.phaseTime)});
@@ -2725,9 +2723,8 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
    ${select('park','球場',parkOptions,parks.find(p=>p.id===settings.park)?.id||parks[0].id)}
    ${select('layout','画面',[['portrait','縦画面'],['landscape','横画面']],innerWidth>innerHeight?'landscape':'portrait')}
    </div><div class="game-stage nbsl-preview-stage" id="lineup-preview-stage">
-   <section class="match-intro" id="lineup-preview-overlay" data-kind="lineup" data-program="preview" data-lineup-mode="fallback" aria-label="スタメン発表"><div class="mi-top"><span class="mi-kicker">LINEUP PREVIEW</span></div><div class="mi-content"></div><div class="mi-progress"><i></i></div></section>
+   <section class="match-intro" id="lineup-preview-overlay" data-kind="lineup" data-program="preview" data-lineup-mode="fallback" aria-label="スタメン発表"><div class="mi-content"></div></section>
    </div><div class="nbsl-preview-transport"><button type="button" data-preview-action="prev">‹ 前の演出</button><button type="button" data-preview-action="play">一時停止</button><button type="button" data-preview-action="restart">最初から</button><button type="button" data-preview-action="next">次の演出 ›</button></div>
-   <label class="nbsl-preview-seek">再生位置<input id="lp-seek" type="range" min="0" max="8000" value="0" step="20"><output id="lp-time">0.0 s</output></label>
    <div id="lp-status" class="nbsl-preview-status" role="status"></div><p class="nbsl-preview-hint">試合と同じ演出を確認できます。成績・セーブ・対戦設定には反映されません。</p><button class="secondary-button" data-action="close">エディットに戻る</button>`,'lineup-preview');
   const stage=$('lineup-preview-stage'),layer=$('lineup-preview-overlay'),anchor=document.createComment('lineup preview canvas');
   renderer.canvas.before(anchor);stage.prepend(renderer.canvas);
@@ -2743,7 +2740,6 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
    else if(action==='restart'){p.elapsed=0;p.playing=true;p.last=0;p.dirty=true;}
    else{const s=$('lp-style');s.value=String((Number(s.value)+(action==='next'?1:lineupPreviewLabels.length-1))%lineupPreviewLabels.length);resetLineupPreview(p);}
   }));
-  $('lp-seek').addEventListener('input',e=>{if(lineupPreviewState!==p)return;p.elapsed=Number(e.target.value);p.playing=false;p.last=0;p.dirty=true;});
   resetLineupPreview(p);
  }
  function resetLineupPreview(p){
@@ -2762,7 +2758,6 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   const total=scene.end-scene.start;
   p.game=g;p.scene=scene;p.style=style;p.offset=integrated?0:side==='home'?total/2:0;p.duration=integrated||side==='both'?total:total/2;
   p.elapsed=0;p.last=0;p.dirty=true;p.playing=true;p.load=null;p.stage.dataset.layout=$('lp-layout').value;
-  $('lp-seek').max=String(p.duration);$('lp-seek').value='0';
   renderer._lineupCamera=null;renderer._lineupFailedKey=null;renderer._lineupPack=null;renderer.introRoute=null;
  }
  function tickLineupPreview(now){
@@ -2776,16 +2771,13 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   const box=renderer.canvas.getBoundingClientRect();if(!p.dirty&&Math.abs(box.width-renderer.width)<.5&&Math.abs(box.height-renderer.height)<.5)return;
   p.dirty=false;const g=p.game;g.phaseTime=p.scene.start+Math.min(p.scene.end-p.scene.start-1,p.offset+Math.min(p.duration-1,p.elapsed));g.time=g.phaseTime;
   const f=NightIntro.frame(g);NightStartingLineup.render(p.content,g,f,NightI18n.language);
-  p.layer.style.setProperty('--intro-progress',(100*p.elapsed/p.duration)+'%');
-  $('lp-seek').value=String(Math.round(p.elapsed));$('lp-time').textContent=(p.elapsed/1000).toFixed(1)+' / '+(p.duration/1000).toFixed(1)+' s';
   let ready=false;
   try{
    renderer.render(g,g.time);ready=NightStartingLineup.syncModels(p.content,renderer.canvas.dataset.lineupReadyKey);
    if(renderer.parkReady&&p.load!==renderer.parkReady){p.load=renderer.parkReady;Promise.allSettled([p.load,renderer.uniformReady]).then(()=>{if(lineupPreviewState===p){renderer._lineupCamera=null;p.dirty=true;}});}
   }catch(error){NightStartingLineup.syncModels(p.content,null);console.warn('Lineup preview fallback',error);}
-  const height=renderer.canvas.dataset.lineupModelHeight,gap=renderer.canvas.dataset.lineupModelGap,shot=NightStartingLineup.selection(f),rows=NightStartingLineup.roster(g,shot.side,shot.role);
-  const cut=NightStartingLineup.styles.indexOf(shot.style)>=4?' · CUT '+(NightStartingLineup.groupFor(shot,rows)+1)+'/'+NightStartingLineup.groupCount(shot,rows):'';
-  const status=(!shot.style.startsWith('3d-')?'2D 顔付き演出':ready?'3D モデル表示'+(height?' · '+height+' px':'')+(gap&&gap!=='solo'?' · GAP '+Number(gap).toFixed(1)+' px':''):'顔付き代替表示')+cut;
+  const shot=NightStartingLineup.selection(f);
+  const status=shot.style.startsWith('3d-')&&!ready?'顔付き代替表示':'';
   const out=$('lp-status');if(out.dataset.state!==status){out.dataset.state=status;out.textContent=status;}
  }
 
@@ -4305,7 +4297,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=365;
+ const APP_BUILD_VERSION=366;
  const ONLINE_SYNC_VERSION=365,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
