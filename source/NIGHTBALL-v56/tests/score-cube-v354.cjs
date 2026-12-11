@@ -1,0 +1,42 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const read=n=>fs.readFileSync(path.join(__dirname,'../dist',n),'utf8');
+const ctx={};vm.createContext(ctx);vm.runInContext(read('game-hud.js').replace(/^export /gm,'')+'\nglobalThis.update=updateScoreCube;',ctx);
+const update=ctx.update;
+function node(dataset={},classes=[]){
+ const set=new Set(classes);let value='';
+ return {dataset,get textContent(){return value;},set textContent(v){value=String(v);},classList:{contains:n=>set.has(n),add:n=>set.add(n),remove:n=>set.delete(n),toggle(n,v){if(v)set.add(n);else set.delete(n);}}};
+}
+function board(){
+ return {dataset:{},firstElementChild:null,rebuilds:0,
+  set innerHTML(markup){
+   this.markup=markup;this.rebuilds++;
+   const c=node({},['score-cube']),attrs=new Map(),selectors=new Map(),bags=[],lamps=[];
+   for(const side of ['away','home'])selectors.set('[data-score="'+side+'"]',node());
+   for(const name of ['inning','half'])selectors.set('[data-'+name+']',node());
+   for(const m of markup.matchAll(/data-bag="(\d+)"/g))bags.push(node({bag:m[1]},['cube-bag']));
+   for(const m of markup.matchAll(/data-count="([BSO])" data-count-index="(\d+)"/g))lamps.push(node({count:m[1],countIndex:m[2]},['cube-lamp']));
+   Object.assign(c,{bags,lamps,layouts:0,getBoundingClientRect(){this.layouts++;},getAttribute:n=>attrs.get(n),setAttribute:(n,v)=>attrs.set(n,v),querySelector:n=>selectors.get(n),querySelectorAll:n=>n==='[data-bag]'?bags:lamps});
+   this.firstElementChild=c;
+  }};
+}
+const team=(id)=>({id,name:id,logo:id+'.svg',color:'#123456'});
+let score={away:0,home:0};
+const g={teams:{away:team('a'),home:team('h')},outsNeeded:3,inning:1,half:'top',bases:[true,false,false],balls:1,strikes:0,outs:0,displayScore:()=>score};
+const b=board();update(b,g);
+const c=b.firstElementChild,bag=n=>c.bags.find(x=>+x.dataset.bag===n),lamp=(l,i)=>c.lamps.find(x=>x.dataset.count===l&&+x.dataset.countIndex===i);
+const has=(n,cls)=>n.classList.contains(cls);
+assert.equal(c.dataset.attack,'away');assert(has(bag(1),'lit'));assert(has(lamp('B',0),'lit'));assert(!has(bag(1),'cube-bag-flash'));assert(!has(lamp('B',0),'cube-lamp-flash'));assert.equal(c.layouts,0);
+assert.equal(c.lamps.length,8);assert.equal(c.bags.length,3);assert.match(b.markup,/viewBox="0 0 156 120"/);assert.match(b.markup,/cube-rim-top/);assert.equal((b.markup.match(/class="cube-base"/g)||[]).length,3);
+g.bases=[false,true,false];g.balls=2;score={away:2,home:0};update(b,g);
+assert(!has(bag(1),'lit'));assert(has(bag(2),'lit'));assert(has(bag(2),'cube-bag-flash'));assert(has(lamp('B',1),'cube-lamp-flash'));assert(!has(lamp('B',0),'cube-lamp-flash'));assert(has(c.querySelector('[data-score="away"]'),'score-changed'));assert.equal(c.querySelector('[data-score="away"]').textContent,'2');assert.equal(c.layouts,1);
+update(b,g);assert.equal(c.layouts,1);assert.equal(b.rebuilds,1);
+g.balls=0;g.bases=[false,false,false];update(b,g);assert(!has(lamp('B',1),'lit'));assert(!has(lamp('B',1),'cube-lamp-flash'));assert(!has(bag(2),'cube-bag-flash'));assert.equal(c.layouts,1);
+g.balls=2;g.bases=[false,true,false];update(b,g);assert(has(lamp('B',1),'cube-lamp-flash'));assert.equal(c.layouts,2);
+g.half='bottom';score={away:0,home:0};update(b,g);assert.equal(c.dataset.attack,'home');assert(!has(c.querySelector('[data-score="away"]'),'score-changed'));
+g.outsNeeded=4;g.outs=3;g.variety={effects:{reverse:true}};g.bases=[true,false,false];update(b,g);const d=b.firstElementChild;
+assert.equal(d.lamps.length,9);assert(d.bags.find(x=>x.dataset.bag==='3').classList.contains('lit'));assert(!d.bags.find(x=>x.dataset.bag==='1').classList.contains('lit'));assert.equal(d.lamps.filter(x=>x.dataset.count==='O'&&has(x,'lit')).length,3);assert.equal(d.layouts,0);
+const css=read('game-hud.css');
+assert(css.includes('left:var(--hud-edge);top:7px;max-width:var(--hud-score-room)'));assert(css.includes('width:min(43%,calc(149 * var(--hud-u)))'));assert(css.includes('width:min(32%,calc(130 * var(--hud-u)))'));assert(css.includes('aspect-ratio:156/120'));assert(css.includes('@media(prefers-reduced-motion:reduce)'));
+for(const p of ['index.html','sw.js'])assert(read(p).includes('game-hud.css?v=354'));
+for(const p of ['app.js','sw.js'])assert(read(p).includes('game-hud.js?v=354'));
+console.log('PASS v354 cube: original layout, raised bases, changed-only animation, repeated render, clearing counts, reverse bases and four-out rule');
