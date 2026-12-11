@@ -24,24 +24,22 @@ const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCod
 function selection(frame){
  const progress=clamp(Number(frame?.progress)||0,0,1),explicit=frame?.lineupSide==='home'||frame?.lineupSide==='away',side=explicit?frame.lineupSide:progress<.5?'away':'home';
  const elapsed=explicit?progress:clamp(progress*2-(side==='home'?1:0),0,1);
- let style=styles[Number.isInteger(frame?.lineupStyle)?((frame.lineupStyle%styles.length)+styles.length)%styles.length:hash(frame?.seed)%styles.length];
- // Even in the individual style preview, away never enters from a dugout.
- if(style==='3d-entrance'&&side==='away')style='3d-defense';
+ const style=styles[Number.isInteger(frame?.lineupStyle)?((frame.lineupStyle%styles.length)+styles.length)%styles.length:hash(frame?.seed)%styles.length];
  return {style,side,elapsed,role:frame?.lineupRole||''};
 }
 // Distinct shot grammars: pair portrait, solo hero, continuous bench entry and solo defense.
 const shotTypes=Object.freeze({'3d-team':'pair-portrait','3d-hero':'solo-hero','3d-entrance':'tracking-entry','3d-defense':'position-feature'});
 function groupCount(sel,rows){
- if(sel.style==='3d-entrance')return (rows?rows.length:10)+2;
+ if(sel.style==='3d-entrance')return (rows?rows.length:10)+1;
  if(sel.style==='3d-defense'&&sel.role==='defense')return (rows?rows.length:9)+1;
  const count=['3d-hero','3d-defense','spotlight','slide'].includes(sel.style)?10:['3d-team','catalog'].includes(sel.style)?5:4;
  return rows?Math.max(1,Math.min(rows.length,count)):count;
 }
 function groupBounds(sel,rows){
  const n=groupCount(sel,rows);
- // Hold the two team shots long enough to establish the entrance/field.
+ // Start with individual introductions; hold the final field overview.
  let weights=Array(n).fill(1);
- if(sel.role==='defense'&&sel.style==='3d-entrance'&&n>2)weights=[5,...Array(n-2).fill(20/(n-2)),3];
+ if(sel.role==='defense'&&sel.style==='3d-entrance'&&n>1)weights=[...Array(n-1).fill(20/(n-1)),3];
  else if(sel.role==='defense'&&sel.style==='3d-defense'&&n>1)weights=[...Array(n-1).fill(20/(n-1)),3];
  const total=weights.reduce((a,b)=>a+b,0);let at=0;
  return weights.map(w=>{const start=at/total;at+=w;return [start,at/total];});
@@ -52,13 +50,13 @@ function entryOverview(sel,rows){
  const cut=groupFor(sel,rows);
  if(sel.style==='3d-defense'&&sel.role==='defense')return cut===rows.length?'field-ready':'';
  if(sel.style!=='3d-entrance')return '';
- return cut===0?'departure':cut===rows.length+1?'arrival':'';
+ return cut===rows.length?'arrival':'';
 }
 function membersFor(rows,sel){
  const n=groupCount(sel,rows),group=groupFor(sel,rows),ids=rows.map((_,i)=>i);
  if(sel.style==='3d-entrance'){
   const overview=entryOverview(sel,rows);
-  return overview==='departure'?ids.slice(0,Math.min(5,ids.length)):overview==='arrival'?ids:[group-1].filter(i=>i>=0&&i<rows.length);
+  return overview==='arrival'?ids:[group].filter(i=>i>=0&&i<rows.length);
  }
  if(sel.style==='3d-defense'){
   const order=['P','C','3B','SS','2B','1B','LF','CF','RF','DH'],rank=i=>{const p=order.indexOf(rows[i].pos);return p<0?order.length:p;};
@@ -99,29 +97,20 @@ function entryRoute(park={},side='home',large=false){
  return {sign,dx,dz,from,to:[from[0]+dx*distance,from[1]+dz*distance]};
 }
 function entryFormation(rows,sel,large,still,positions,park){
- const visible=membersFor(rows,sel),overview=entryOverview(sel,rows),progress=still?.55:groupProgress(sel,rows),route=entryRoute(park,sel.side,large),{dx,dz,sign}=route;
- const spacing=large?5.1:3.4,lerp=(a,b,k)=>a+(b-a)*k;
+ const visible=membersFor(rows,sel),overview=entryOverview(sel,rows),progress=still?.55:groupProgress(sel,rows),route=entryRoute(park,sel.side,large),{sign}=route;
+ const lerp=(a,b,k)=>a+(b-a)*k;
  return visible.map((i,j)=>{
   const row=rows[i];let from=route.from,to=route.to,k=Math.min(1,progress/.82),run=!still&&progress<.82;
-  if(overview==='departure'){
-   // A single establishing shot: lead runners ahead, trailing players follow.
-   const lead=(visible.length-1-j)*spacing;
-   from=[route.from[0]+dx*lead,route.from[1]+dz*lead];
-   to=[from[0]+dx*2.8,from[1]+dz*2.8];k=progress;run=!still;
-  }else if(overview==='arrival'){
+  if(overview==='arrival'){
    const target=positions.find(p=>p[0]===row.pos);
-   if(sel.side==='home'&&target){
-    // Home team takes the field; away team remains on its own foul side.
+   if(target){
+    // Both teams occupy the same real defensive positions on their own half.
     const scale=sel.role==='defense'?1:target[2]>40?.78:1;
     to=[target[1]*scale,target[2]*scale];
     const length=Math.max(1,Math.hypot(to[0],to[1]-9)),back=Math.min(3.5,length*.18);
     from=[to[0]-to[0]/length*back,to[1]-(to[1]-9)/length*back];
-   }else if(sel.side==='home'){
-    from=[sign*17,1];to=[sign*19,0];
    }else{
-    const along=(j%5-2)*spacing,rank=Math.floor(j/5);
-    const x=route.to[0]+dx*(rank*spacing+2)+sign*dz*along,z=route.to[1]+dz*(rank*spacing+2)+Math.abs(dx)*along;
-    from=[x+dx*1.7,z+dz*1.7];to=[x,z];
+    from=[sign*17,1];to=[sign*19,0];
    }
    k=progress;run=!still&&progress<.92;
   }else{k=k*(2-k);}

@@ -103,15 +103,15 @@ console.log('PASS v362: accurate field positions, front-facing models, fixed sep
 
 for(const side of ['home','away'])for(const park of [{id:'standard'},{id:'toyama'},{id:'other',pro:true},{customSpec:{dugoutOffset:16,foulWidth:23}}])for(const large of [false,true]){
  const route=S.entryRoute(park,side,large),n=sample.length,count=S.groupCount({style:'3d-entrance'},sample);
- assert.equal(count,n+2);assert.equal(Math.sign(route.from[0]),side==='home'?1:-1);
+ assert.equal(count,n+1);assert.equal(Math.sign(route.from[0]),side==='home'?1:-1);
  assert(Math.abs(route.to[0])<Math.abs(route.from[0]));assert(route.to[1]>route.from[1]);
- for(let i=1;i<=n;i++){
+ for(let i=0;i<n;i++){
   const cut=u=>({style:'3d-entrance',side,elapsed:(i+u)/count});
   const start=S.formation(sample,cut(.05),false,large,false,[],park),mid=S.formation(sample,cut(.5),false,large,false,[],park),end=S.formation(sample,cut(.97),false,large,false,[],park);
-  assert.equal(mid.length,1);assert.equal(mid[0].i,i-1);assert(start[0].run&&!end[0].run);assert(Math.abs(mid[0].x)<Math.abs(start[0].x));assert(mid[0].z>start[0].z);
+  assert.equal(mid.length,1);assert.equal(mid[0].i,i);assert(start[0].run&&!end[0].run);assert(Math.abs(mid[0].x)<Math.abs(start[0].x));assert(mid[0].z>start[0].z);
   const a=mid[0].angle;assert(Math.sin(a)*(end[0].x-start[0].x)+Math.cos(a)*(end[0].z-start[0].z)>0);
  }
- assert.equal(S.entryOverview({style:'3d-entrance',side,elapsed:.01},sample),'departure');
+ assert.equal(S.entryOverview({style:'3d-entrance',side,elapsed:.01},sample),'');
  assert.equal(S.entryOverview({style:'3d-entrance',side,elapsed:.99},sample),'arrival');
 }
-console.log('PASS v363: deterministic bench sides, inward trajectories, one player per cut, facing and full team bookends');
+console.log('PASS v363: deterministic bench sides, inward trajectories, one player per cut, facing and final team overview');
