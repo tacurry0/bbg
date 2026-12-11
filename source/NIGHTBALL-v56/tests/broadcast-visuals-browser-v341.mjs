@@ -76,18 +76,18 @@ try{
     const {renderer:r,game:g,qaLineup}=__v341QA;g.phase='intro';g.field=null;g.pitch=null;g.broadcastCut=null;
     let seed=0;do{g.conditionSeed='lineup358-'+style+'-'+seed++;}while(NightIntro.plan(g).lineupStyle!==style&&seed<1000);
     const plan=NightIntro.plan(g),scene=plan.scenes.find(s=>s.kind==='lineup'),results=[];
-    for(const progress of [.12,.30,.46,.62,.80,.96]){
+    for(const progress of [.06,.18,.31,.44,.56,.68,.81,.94]){
      g.phaseTime=scene.start+progress*(scene.end-scene.start);const ready=qaLineup(g);
      const layer=document.querySelector('#match-intro'),board=layer.querySelector('.nbsl'),names=layer.querySelector('.nbsl-3d-names'),slot=layer.querySelector('.nbsl-model-window'),br=board?.getBoundingClientRect(),mr=layer.querySelector('.mi-content').getBoundingClientRect();
      const cards=board?.querySelectorAll('.nbsl-card,.nbsl-3d-name,.nbsl-fallback-cell')||[],visible=Array.from(cards).filter(n=>getComputedStyle(n).visibility!=='hidden');
-     results.push({style:plan.lineupStyle,mode:layer.dataset.lineupMode,ready,contained:!!br&&br.width>0&&br.height>0&&br.top>=mr.top-1&&br.bottom<=mr.bottom+1,rows:visible.length,slot:slot?.getBoundingClientRect().height||0,names:names?.children.length||0,paint:getComputedStyle(layer).backgroundImage,actors:r.players.filter(a=>a.root.visible).length});
+     results.push({style:plan.lineupStyle,mode:layer.dataset.lineupMode,ready,contained:!!br&&br.width>0&&br.height>0&&br.top>=mr.top-1&&br.bottom<=mr.bottom+1,rows:visible.length,slot:slot?.getBoundingClientRect().height||0,names:names?.children.length||0,paint:getComputedStyle(layer).backgroundImage,actors:r.players.filter(a=>a.root.visible).length,modelHeight:Number(r.canvas.dataset.lineupModelHeight||0)});
     }
     const layer=document.querySelector('#match-intro');NightStartingLineup.syncModels(layer.querySelector('.mi-content'),'old-frame');
     return {results,stale:layer.dataset.lineupMode};
    },style);
    for(const s of q.results){
     assert.equal(s.style,style);assert(s.contained&&s.rows>0,JSON.stringify({w,h,...s}));
-    if(style>=6){assert(s.names>=9&&s.slot>0,JSON.stringify(s));assert(['live','fallback'].includes(s.mode));if(s.ready){assert.equal(s.paint,'none');assert(s.actors>0&&s.mode==='live');modelCoverage.add(style);}}
+    if(style>=6){assert(s.names>=9&&s.slot>0,JSON.stringify(s));assert(['live','fallback'].includes(s.mode));if(s.ready){assert.equal(s.paint,'none');assert(s.actors>0&&s.actors<=4&&s.mode==='live'&&s.modelHeight>=16,JSON.stringify(s));modelCoverage.add(style);}}
     else assert.equal(s.mode,'cards');
    }
    if(style>=6)assert.equal(q.stale,'fallback');
@@ -95,6 +95,27 @@ try{
  }
  assert.equal(modelCoverage.size,4,'Real models in every 3D style: '+JSON.stringify([...modelCoverage]));
  console.log('PASS v358 lineup: ten styles, both clubs, portrait/landscape, four model styles and stale-frame fallback');
+
+
+ // Exercise the actual EDIT menu and preview controls without starting a match.
+ await page.evaluate(()=>{__v341QA.qaIntro(null);document.querySelector('#game').hidden=true;document.querySelector('#home').hidden=false;});
+ await page.locator('#menu-team-edit').click();
+ await page.locator('[data-editor="lineup-preview"]').click();
+ await page.waitForFunction(()=>document.querySelector('#lineup-preview-stage > #game-canvas')&&document.querySelector('#lineup-preview-overlay .nbsl'));
+ const savedBefore=await page.evaluate(()=>localStorage.getItem('nightball.match'));
+ for(const [layout,style] of [['portrait','0'],['portrait','7'],['landscape','6'],['landscape','8'],['portrait','9']]){
+  await page.locator('#lp-layout').selectOption(layout);await page.locator('#lp-style').selectOption(style);await page.locator('#lp-side').selectOption('home');
+  await page.locator('#lp-seek').evaluate(n=>{n.value='1400';n.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.waitForFunction(({layout,style})=>{const stage=document.querySelector('#lineup-preview-stage'),layer=document.querySelector('#lineup-preview-overlay');return stage?.dataset.layout===layout&&document.querySelector('#lp-style').value===style&&layer.querySelector('.nbsl-side')?.textContent==='後攻'&&document.querySelector('#lp-time').textContent.startsWith('1.4');},{layout,style});
+  const q=await page.evaluate(()=>({mode:document.querySelector('#lineup-preview-overlay').dataset.lineupMode,height:document.querySelector('#game-canvas').dataset.lineupModelHeight,canvasCount:document.querySelectorAll('#game-canvas').length}));
+  assert.equal(q.canvasCount,1);assert(Number(style)<6?q.mode==='cards':['live','fallback'].includes(q.mode),JSON.stringify(q));
+  if(style==='7'||style==='6')await page.screenshot({path:'tests/screenshots/v341-v359-preview-'+layout+'.png',timeout:45000});
+ }
+ await page.locator('[data-preview-action=restart]').click();await page.locator('[data-preview-action=next]').click();assert.equal(await page.locator('#lp-style').inputValue(),'0');
+ await page.locator('#modal-content .close-button').click();assert.equal(await page.locator('#stage > #game-canvas').count(),1);assert.equal(await page.locator('[data-editor="lineup-preview"]').count(),1);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('nightball.match')),savedBefore);
+ await page.locator('#modal-content .close-button').click();await page.evaluate(()=>{document.querySelector('#home').hidden=true;document.querySelector('#game').hidden=false;});
+ console.log('PASS v359 edit preview: menu, selection, layout, seek, replay, next, restored canvas, no match save');
 
  // One actual key shot per opening, across portrait/short/landscape stages.
  for(let program=0;program<10;program++){

@@ -94,15 +94,15 @@
 
 /* v358: reserve an unobstructed viewport for actual models. Portraits remain
    visible until the current side/group has a successfully rendered 3D frame. */
-#match-intro[data-kind=lineup][data-lineup-mode=live]{background:transparent}
-#match-intro[data-kind=lineup][data-lineup-mode=fallback]{background:linear-gradient(125deg,#10273e,#071421)}
-#match-intro[data-kind=lineup] .mi-content{align-items:stretch;min-height:0;padding:2px 0}
-#match-intro[data-kind=lineup] .mi-content>.nbsl{height:auto;align-self:stretch;flex:0 1 100%;min-height:0;animation:none;transform:none;clip-path:none}
-#match-intro[data-kind=lineup] .mi-content>.nbsl-3d{background:transparent;gap:3px;max-width:1100px}
+:is(#match-intro,#lineup-preview-overlay)[data-kind=lineup][data-lineup-mode=live]{background:transparent}
+:is(#match-intro,#lineup-preview-overlay)[data-kind=lineup][data-lineup-mode=fallback]{background:linear-gradient(125deg,#10273e,#071421)}
+:is(#match-intro,#lineup-preview-overlay)[data-kind=lineup] .mi-content{align-items:stretch;min-height:0;padding:2px 0}
+:is(#match-intro,#lineup-preview-overlay)[data-kind=lineup] .mi-content>.nbsl{height:auto;align-self:stretch;flex:0 1 100%;min-height:0;animation:none;transform:none;clip-path:none}
+:is(#match-intro,#lineup-preview-overlay)[data-kind=lineup] .mi-content>.nbsl-3d{background:transparent;gap:3px;max-width:1100px}
 .nbsl-3d .nbsl-main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;overflow:hidden;gap:3px}
 .nbsl-model-window{position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate}
 .nbsl-model-fallback{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:3px;min-height:0;overflow:hidden}
-#match-intro[data-lineup-mode=live] .nbsl-model-fallback{visibility:hidden}
+:is(#match-intro,#lineup-preview-overlay)[data-lineup-mode=live] .nbsl-model-fallback{visibility:hidden}
 .nbsl-fallback-cell{position:relative;display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden;border:1px solid #9ed5ff29;background:#10263c}
 .nbsl-fallback-cell .nbsl-face{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
 .nbsl-fallback-cell small{position:absolute;left:3px;top:2px;background:#061424c9;padding:1px 3px;border-radius:2px;font-weight:900;font-size:clamp(8px,2.5cqw,12px)}
@@ -129,5 +129,27 @@
  .nbsl-3d-name{padding:1px 2px}.nbsl-3d-name strong{font-size:clamp(8px,3.8cqh,12px)}.nbsl-3d-name small{font-size:8px}.nbsl-3d .nbsl-main{gap:2px}
 }
 @media(prefers-reduced-motion:reduce){
- #match-intro[data-kind=lineup] .nbsl-field-card{transform:translate(-50%,-50%)!important}
+ :is(#match-intro,#lineup-preview-overlay)[data-kind=lineup] .nbsl-field-card{transform:translate(-50%,-50%)!important}
 }
+
+/* Preview shares the exact match overlay and uses the existing game canvas. */
+#modal-content[data-kind=lineup-preview]{max-width:min(100%,1040px);padding:10px 12px 14px}
+.nbsl-preview-config{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 8px}
+.nbsl-preview-config label{display:grid;gap:3px;min-width:0;font-weight:800;font-size:11px;color:#19466c}
+.nbsl-preview-config select{width:100%;min-width:0;height:36px;border:1px solid #78b2dd;border-radius:5px;padding:2px 5px;background:#fff;color:#113f68;font-weight:750;font-size:12px}
+.nbsl-preview-config .nbsl-preview-style{grid-column:span 2}
+.nbsl-preview-stage.game-stage{position:relative;isolation:isolate;flex:none;width:min(100%,430px);height:auto;min-height:0;aspect-ratio:9/13;overflow:hidden;margin:0 auto;border:1px solid #759cb6;border-radius:5px;background:#071523}
+.nbsl-preview-stage[data-layout=landscape]{width:100%;aspect-ratio:16/9}
+.nbsl-preview-stage>#game-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:auto}
+#lineup-preview-overlay{pointer-events:none;cursor:default;touch-action:auto;padding:clamp(8px,2.4cqw,20px);box-sizing:border-box}
+#lineup-preview-overlay .mi-top{position:relative;z-index:2}
+#lineup-preview-overlay .mi-kicker{font-size:clamp(9px,2.5cqw,14px);padding:4px 6px}
+#lineup-preview-overlay .mi-progress{flex:none}
+.nbsl-preview-transport{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px}
+.nbsl-preview-transport button{min-width:0;min-height:36px;border:1px solid #81b9de;border-radius:5px;background:#fff;color:#12436b;font-weight:850;font-size:11px}
+.nbsl-preview-transport [data-preview-action=play]{background:#1269b8;color:#fff;border-color:#1269b8}
+.nbsl-preview-seek{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:11px;font-weight:750}
+.nbsl-preview-seek input{min-width:0;flex:1}
+.nbsl-preview-seek output{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nbsl-preview-status,.nbsl-preview-hint{margin:5px 0 0;font-size:11px;color:#41698d;line-height:1.4}
+@media(max-width:460px){.nbsl-preview-config{grid-template-columns:repeat(2,minmax(0,1fr))}}
