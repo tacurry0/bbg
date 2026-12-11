@@ -48,7 +48,7 @@ try{
      const p=__lineupQA.preview(),r=__lineupQA.renderer,layer=p.layer,board=layer.querySelector('.nbsl'),slot=board.querySelector('.nbsl-model-window'),sr=slot?.getBoundingClientRect(),br=board.getBoundingClientRect();
      const visible=n=>{const b=n.getBoundingClientRect(),s=getComputedStyle(n);return b.width>0&&b.height>0&&s.display!=='none'&&s.visibility!=='hidden';};
      const cards=[...board.querySelectorAll('.nbsl-card,.nbsl-fallback-cell,.nbsl-3d-name')].filter(visible);
-     const contained=cards.every(n=>{const b=n.getBoundingClientRect();return b.left>=br.left-2&&b.right<=br.right+2&&b.top>=br.top-2&&b.bottom<=br.bottom+2;});
+     const outside=cards.filter(n=>{const b=n.getBoundingClientRect();return b.left<br.left-2||b.right>br.right+2||b.top<br.top-2||b.bottom>br.bottom+2;}).map(n=>({name:n.textContent,rect:n.getBoundingClientRect().toJSON()}));const contained=outside.length===0;
      const tags=[...board.querySelectorAll('.nbsl-3d-name.nbsl-current')].map(n=>n.getBoundingClientRect());
      const disjoint=tags.every((a,i)=>tags.slice(0,i).every(b=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1));
      const live=layer.dataset.lineupMode==='live',actors=r.players.filter(a=>a.root.visible);
@@ -64,7 +64,7 @@ try{
        if(l<sr.left-2||right>sr.right+2||t<sr.top-2||b>sr.bottom+2)clipped++;
       }
      }
-     return {style:p.style,side:board.querySelector('.nbsl-side').textContent,mode:layer.dataset.lineupMode,contained,disjoint,cards:cards.length,tags:tags.length,actors:actors.length,clipped,min:Number.isFinite(min)?min:0,slotHeight:sr?.height||0,slotWidth:sr?.width||0,positioned:board.querySelector('.nbsl-3d-names')?.dataset.positioned,lighting:r.canvas.dataset.lineupLighting,portraitPixels:[...board.querySelectorAll('.nbsl-face')].filter(visible).map(n=>n.width),duration:p.duration};
+     return {style:p.style,side:board.querySelector('.nbsl-side').textContent,mode:layer.dataset.lineupMode,contained,outside,board:br.toJSON(),disjoint,cards:cards.length,tags:tags.length,actors:actors.length,clipped,min:Number.isFinite(min)?min:0,slotHeight:sr?.height||0,slotWidth:sr?.width||0,positioned:board.querySelector('.nbsl-3d-names')?.dataset.positioned,lighting:r.canvas.dataset.lineupLighting,portraitPixels:[...board.querySelectorAll('.nbsl-face')].filter(visible).map(n=>n.width),duration:p.duration};
     });
     metrics.push({family,layout,...result});
     assert(result.contained&&result.cards>0,JSON.stringify(result));
