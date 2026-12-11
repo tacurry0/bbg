@@ -1,7 +1,7 @@
 /* v350: Opening direction is deterministic and independent of match RNG. */
 (()=>{
 'use strict';
-const LINEUP_DURATION=14000,DURATION=39600,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+const LINEUP_DURATION=14000,DURATION=36600,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
 const programs=[
  ['broadcast',['venue','versus','away-pitcher','home-pitcher','lineup','playball']],
@@ -18,7 +18,7 @@ const programs=[
 const lengths=[2600,2600,2400,2400,LINEUP_DURATION,2000];
 const lineupTimes=Object.freeze([14000,44000,14000,14000,26000,44000,28000,44000,54000,44000]);
 // Match timing, independent from the ten individual style previews.
-const DEFENSE_ENTRY_MS=20000,HOME_ENTRY_MS=DEFENSE_ENTRY_MS,AWAY_DEFENSE_MS=DEFENSE_ENTRY_MS,ATTACK_BOARD_MS=10000,READY_MS=2000;
+const DEFENSE_ENTRY_MS=20000,HOME_ENTRY_MS=DEFENSE_ENTRY_MS,AWAY_DEFENSE_MS=DEFENSE_ENTRY_MS,ATTACK_BOARD_MS=7000,READY_MS=2000;
 function lineupDuration(style){return lineupTimes[style]??LINEUP_DURATION;}
 const shotGroups={
  venue:[['aerial',0,32,40,55,8],['stadium-sweep',22,20,32,51,-10]],

@@ -1833,12 +1833,12 @@ export class StadiumRenderer {
   for(const a of this.players){this.resetActorPresentation(a);a.root.visible=a.shadow.visible=false;}
   this.ball.visible=this.ballShadow.visible=this.trail.visible=this.landing.visible=this.landingInner.visible=false;
   const roster=s=>g.lineups[s]||[],starter=s=>g.introStarter(s);
-  const place=(a,s,profile,x,z,angle=0,run=false,swing=0)=>{
+  const place=(a,s,profile,x,z,angle=0,run=false,swing=0,pace=.78,clockRate=1)=>{
    if(!a||!profile)return null;
    this.styleGamePlayer(a,g,s,profile);a.motionStyle=NightGame.movementStyle(profile);a.liveGait=null;
    if(a.role==='pitcher'){a.throwHand=profile.hand||'R';a.pitchForm=NightGame.pitchingForm(profile);a.releaseProgress=null;a.fromSet=false;a.deliveryRhythm=null;a.deliveryLeg=null;}
    if(a.role==='batter'){a.batHand=profile.hand==='L'?'L':'R';a.batForm=NightGame.battingForm(profile);a.swingActive=swing>0;a.bunting=false;a.contactVisual=null;a.pitchProgress=0;a.missedSwing=false;a.powerSwing=false;}
-   this.animatePlayer(a,x,z,angle,t+(a.no||0)*13,run&&!still,swing,.78);
+   this.animatePlayer(a,x,z,angle,t*clockRate+(a.no||0)*13,run&&!still,swing,pace);
    return a;
   };
   const gesture=(a,m,phase=u)=>{
@@ -1884,41 +1884,83 @@ export class StadiumRenderer {
     case'ready':a.head.rotation.y=.10*s*w;break;
    }
   };
-  const arrivalPose=(a,id,phase,sign)=>{
-   if(still||phase<=0)return;
-   const w=Math.sin(Math.PI*clamp(phase,0,1)),wave=Math.sin(phase*Math.PI*4),j=sign>0?1:0;
+  // Distinct approach and full-body finish. Only presentation transforms
+  // change; keep actual field positions and the compact mascot rig.
+  const arrivalPose=(a,entry,run,sign)=>{
+   if(still)return;
+   const id=entry.motion,gait=entry.gait,t=entry.travelProgress,p=entry.poseProgress,j=sign>0?1:0;
+   const wave=Math.sin((run?t:p)*Math.PI*4),w=Math.sin(Math.PI*clamp(p,0,1)),hold=NightIntro.smooth(clamp(p*2.4,0,1));
+   const jump=t>.62?Math.sin(Math.PI*clamp((t-.62)/.38,0,1)):0,brake=NightIntro.smooth(clamp((t-.76)/.24,0,1));
    if(a.simpleVariety){
+    if(run){
+     if(gait==='walk'){a.arms[j].rotation.x=-.85-.27*wave;a.head.rotation.y=sign*.35;}
+     else if(gait==='hop')a.root.position.y+=.34*jump;
+     else if(gait==='dash')a.body.rotation.x=.25;
+     else if(gait==='shuffle'){a.arms[0].rotation.x=a.arms[1].rotation.x=-.60;a.body.rotation.x=.19;}
+     return;
+    }
     switch(id){
-     case'wave':a.arms[j].rotation.x=-w*(.95+.20*wave);a.head.rotation.y=sign*.16*w;break;
-     case'cap':a.arms[j].rotation.x=-1.05*w;a.body.rotation.x-=.15*w;break;
-     case'glove-set':a.arms[0].rotation.x=a.arms[1].rotation.x=-.48*w;a.body.rotation.x+=.16*w;break;
-     case'nod':a.body.rotation.x+=.20*w;break;
-     case'stretch':a.head.rotation.y=sign*.35*w;a.body.rotation.x-=.18*w;break;
-     case'bounce':a.root.position.y+=.17*w*w;break;
+     case'ready':a.body.rotation.x=.34*hold;a.arms[0].rotation.x=a.arms[1].rotation.x=-.70*hold;break;
+     case'dash-brake':a.body.rotation.x=-.30*w;a.arms[0].rotation.x=a.arms[1].rotation.x=-.85*w;break;
+     case'walk-wave':a.arms[j].rotation.x=-(1.55+.32*wave)*w;break;
+     case'hop-land':a.body.rotation.x=.50*w;break;
+     case'fist-pump':a.arms[j].rotation.x=-2*w;a.root.position.y+=.20*w;break;
+     case'shuffle':case'ground-ball':case'catcher-set':a.body.rotation.x=.64*hold;a.arms[0].rotation.x=a.arms[1].rotation.x=-.85*hold;break;
+     case'glove-salute':case'fly-catch':a.arms[0].rotation.x=-2*hold;a.head.rotation.y=sign*.30*hold;break;
+     case'cool-fold':a.arms[0].rotation.x=a.arms[1].rotation.x=-.76*hold;break;
+     case'pitch-windup':a.arms[1].rotation.x=-2*w;a.body.rotation.x=.42*w;break;
     }
     return;
    }
-   const small=a.isMochi,short=small?.55:1;
-   const hand=(i,dx,dy,dz)=>{
-    const p=a.hands[i].position;
-    p.x+=dx*short*w;p.y+=dy*short*w;p.z+=dz*short*w;
-    this.poseArm(a,i,[i?.245:-.245,.94,0],p.toArray());
+   const small=a.isMochi,short=small?.48:1;
+   const hand=(i,dx,dy,dz,k=1)=>{
+    const v=a.hands[i].position;v.x+=dx*short*k;v.y+=dy*short*k;v.z+=dz*short*k;
+    this.poseArm(a,i,[i?.245:-.245,.94,0],v.toArray());
    };
-   switch(id){
-    case'wave':
-     hand(j,sign*(.12+.035*wave),.33,.05);a.head.rotation.y+=sign*.21*w;a.body.rotation.z-=sign*.06*w;break;
-    case'cap':
-     hand(j,-sign*.04,.38,.06);a.head.rotation.x-=.20*w;a.body.rotation.x-=.09*w;break;
-    case'glove-set':
-     hand(0,.09,.15,.10);hand(1,-.09,.15,.10);a.body.rotation.x+=.20*w;a.body.position.y-=(small?.045:.09)*w;break;
-    case'nod':
-     a.head.rotation.x+=.27*w;a.body.rotation.x+=.12*w;break;
-    case'stretch':
-     a.body.rotation.z+=sign*.16*w;a.body.rotation.y+=sign*.19*w;a.head.rotation.y-=sign*.19*w;hand(j,sign*.12,.12,.02);break;
-    case'bounce':
-     a.root.position.y+=(small?.18:.13)*w*w;a.body.rotation.x-=.12*w;hand(0,-.07,.17,.03);hand(1,.07,.17,.03);break;
+   const foot=(i,dx,dy,dz,k=1)=>{
+    const v=a.feet[i].position,legScale=small?.55:1;v.x+=dx*legScale*k;v.y+=dy*legScale*k;v.z+=dz*legScale*k;
+    this.poseLeg(a,i,[i?.15:-.15,.46,0],[v.x,v.y+.035,v.z]);
+   };
+   const spread=(amount,k)=>{foot(0,-amount,0,0,k);foot(1,amount,0,0,k);};
+   const crouch=(depth,k)=>{
+    a.body.position.y-=depth*(small?.54:1)*k;a.body.rotation.x+=.38*k;spread(.12,k);
+    hand(0,-.08,-.20,.24,k);hand(1,.02,-.17,.21,k);
+   };
+   if(run){
+    switch(gait){
+     case'dash':a.body.rotation.x+=.15*(1-brake)-.22*brake;a.body.position.y-=.065*brake;spread(.12,brake);break;
+     case'walk':
+      a.body.rotation.x*=.32;a.body.rotation.z*=.45;
+      if(id==='walk-wave'){hand(j,sign*.18,.56+.09*wave,.04,.88);a.head.rotation.y+=sign*.48;}
+      else a.head.rotation.y+=sign*.25*Math.sin(Math.PI*t);break;
+     case'hop':a.root.position.y+=(small?.31:.44)*jump;a.body.rotation.x-=.20*jump;hand(0,-.10,.23,.08,jump);hand(1,.10,.23,.08,jump);break;
+     case'shuffle':
+      a.body.rotation.y+=sign*.65*Math.sin(Math.PI*t);a.body.rotation.x+=.14;spread(.13,.65+.35*Math.abs(wave));
+      a.body.rotation.z+=sign*.09*wave;hand(0,-.06,.06,.18,.65);hand(1,.06,.06,.18,.65);break;
+    }
+    return;
    }
-   if(small&&(id==='wave'||id==='bounce')&&phase>.12&&phase<.88)mochiExpression(this,a,'happy');
+   switch(id){
+    case'ready':crouch(.16,hold);a.head.rotation.x-=.12*hold;break;
+    case'dash-brake':
+     a.body.rotation.x-=.32*w;a.body.position.y-=.12*w;spread(.18,w);
+     hand(0,-.20,.08,.06,w);hand(1,.20,.08,.06,w);break;
+    case'walk-wave':hand(j,sign*.19,.62+.10*wave,.10,w);a.head.rotation.y+=sign*.48*w;a.body.rotation.z-=sign*.10*w;break;
+    case'hop-land':crouch(.20,w);a.body.rotation.x+=.19*w;break;
+    case'fist-pump':hand(j,sign*.06,.72,.14,w);a.body.rotation.z-=sign*.18*w;a.body.rotation.y+=sign*.23*w;a.root.position.y+=(small?.18:.24)*w*w;break;
+    case'shuffle':crouch(.24,hold);a.body.rotation.y+=sign*.24*w;break;
+    case'glove-salute':hand(0,-.15,.76,.02,hold);a.head.rotation.x-=.24*hold;a.body.rotation.z+=.11*hold;break;
+    case'cool-fold':hand(0,.31,.23,.04,hold);hand(1,-.31,.24,.04,hold);a.body.rotation.y+=sign*.29*hold;a.head.rotation.y-=sign*.34*hold;break;
+    case'pitch-windup':{
+     const lift=Math.sin(Math.PI*clamp(p/.60,0,1)),release=NightIntro.smooth(clamp((p-.42)/.35,0,1));
+     foot(0,0,.39,-.13,lift);hand(1,.17,.69-.28*release,-.19+.59*release,w);hand(0,.11,.28,.20,w);
+     a.body.rotation.y+=.68*lift-.43*release;a.body.rotation.x+=.34*release;break;
+    }
+    case'catcher-set':crouch(.33,hold);spread(.12,hold);hand(0,-.04,.22,.21,hold);a.head.rotation.x-=.18*hold;break;
+    case'ground-ball':crouch(.30,w);hand(0,-.08,-.28,.23,w);a.body.rotation.x+=.24*w;a.head.rotation.x+=.12*w;break;
+    case'fly-catch':a.root.position.y+=(small?.26:.38)*w*w;hand(0,-.10,.87,.24,w);hand(1,-.09,.39,.13,w);a.head.rotation.x-=.31*w;a.body.rotation.x-=.18*w;break;
+   }
+   if(small&&['walk-wave','hop-land','fist-pump','glove-salute'].includes(id)&&p>.12&&p<.88)mochiExpression(this,a,'happy');
   };
   const decorate=(a,i)=>{if(a)gesture(a,NightIntro.motion(f,a.profileId||a.no,i));};
   if(f.kind.endsWith('-pitcher')||f.kind==='detail'){
@@ -1943,12 +1985,14 @@ export class StadiumRenderer {
     const actors=[...this.fielders.slice(0,9),...this.runners],shown=[];
     const large=rows.some(row=>S.appearance(g,sel.side,row.player).model!=='human');
     for(const item of S.formation(rows,sel,this.camera.aspect<.92,large,!!still,NightGame.positions(g.park),g.park)){
-     const {row,i,x,z,run,angle,progress,anchorX,entry}=item,actor=place(actors[i],sel.side,row.player,x,z,angle,run);
+     const {row,i,x,z,run,angle,progress,anchorX,entry}=item;
+     const pace=entry?.pace??.78,clockRate=entry?.gait==='walk'?.60:entry?.gait==='dash'?1.18:entry?.gait==='shuffle'?.85:1;
+     const actor=place(actors[i],sel.side,row.player,x,z,angle,run,0,pace,clockRate);
      if(actor){
       actor._lineupIndex=i;actor._lineupAnchorX=anchorX;actor._lineupEntry=entry||null;
       const sign=i%2?1:-1,w=still?0:Math.sin(Math.PI*progress),wave=still?0:Math.sin(progress*Math.PI*2+i*.5);
       if(sel.style==='3d-entrance'){
-       if(!run)arrivalPose(actor,entry.motion,entry.poseProgress,sign);
+       arrivalPose(actor,entry,run,sign);
       }else if(actor.isMochi){
        // Native chibi rigs: no human shoulder/arm offsets. Keep paws attached.
        if(!still){
@@ -2049,6 +2093,7 @@ export class StadiumRenderer {
   const entrance=style==='3d-entrance',hero=style==='3d-hero',defense=style==='3d-defense',sign=index%2?1:-1;
   const wide=!!actors[0]._lineupEntry?.overview,tracking=entrance&&!wide;
   const entry=actors[0]._lineupEntry,origin=tracking?actors[0].root.getWorldPosition(new T.Vector3()):null;
+  const preferred=tracking?entry.camera:null;
   const gap=wide?1:Math.max(5,Math.min(12,(safe.right-safe.left)*.025));
   const corners=box=>{const out=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])out.push(new T.Vector3(x,y,z));return out;};
   const boxes=worldBoxes.map(corners),subjects=worldBoxes.map(b=>b.getCenter(new T.Vector3()));
@@ -2061,14 +2106,15 @@ export class StadiumRenderer {
   const fits=(r,p=0)=>r&&r.left>=safe.left-p&&r.right<=safe.right+p&&r.top>=safe.top-p&&r.bottom<=safe.bottom+p;
   const separated=(rs,min=gap)=>rs.every(Boolean)&&NightStartingLineup.rectGap(rs)>=min;
   const packSig=wide?'wide':actors.length>1?(this._lineupPack?.extents||[]).join(','):'solo';
-  const key=[g.conditionSeed,this.parkKey,this.parkSig,style,side,index,tracking?entry.segment:'',packSig,w,h,...Object.values(safe).map(v=>Math.round(v))].join('/');
+  const key=[g.conditionSeed,this.parkKey,this.parkSig,style,side,index,tracking?entry.segment+'/'+entry.motion:'',packSig,w,h,...Object.values(safe).map(v=>Math.round(v))].join('/');
   if(this._lineupCamera?.key!==key){
    const bounds=new T.Box3(),safeBoxes=[],paths=[];
    // Track one runner without zooming out to fit the entire travel path.
    // For establishing shots, reserve the bounds of the players' short movement.
    const trackDeltas=tracking?[entry.from,entry.to].map(([x,z])=>new T.Vector3(x-origin.x,0,-z-origin.z)):[new T.Vector3()];
    for(let i=0;i<worldBoxes.length;i++){
-    const box=worldBoxes[i],envelope=box.clone().expandByScalar(wide?.25:.20);
+    const box=worldBoxes[i],envelope=box.clone().expandByScalar(wide?.25:tracking?.32:.20);
+    if(tracking)envelope.max.y+=['hop-land','fly-catch','fist-pump'].includes(entry.motion)?.32:.16;
     if(wide){
      const motion=actors[i]._lineupEntry,root=actors[i].root.getWorldPosition(new T.Vector3());
      for(const [x,z] of [motion.from,motion.to])envelope.union(box.clone().translate(new T.Vector3(x-root.x,0,-z-root.z)));
@@ -2081,9 +2127,9 @@ export class StadiumRenderer {
    const fw=(safe.right-safe.left)/w,fh=(safe.bottom-safe.top)/h,candidates=[];
    // Explicit composition differences: paired frontal team photo, close
    // three-quarter hero, lateral arrival, and a higher field-position view.
-   const yawList=wide?[0,.36,-.36,.72,-.72]:tracking?[0,.42,-.42,.85,-.85,1.25,-1.25]:hero?[sign*.40,sign*.23,0]:defense?[sign*.24,0,-sign*.24]:[0,sign*.10,-sign*.10];
-   const tiltList=wide?[1.45,.90,2.1,.60]:tracking?[.18,.36,.55]:hero?[.08,.16,.30]:defense?[.58,.40,.26]:[.10,.20,.35];
-   for(const fov of (wide?[51,63,72]:tracking?[40,50,60]:hero?[35,43,54,64]:defense?[44,54,64]:[42,51,62])){
+   const yawList=wide?[0,.36,-.36,.72,-.72]:tracking?[...new Set([sign*(preferred?.yaw??0),-sign*(preferred?.yaw??0),0,.42,-.42,.85,-.85,1.25,-1.25])]:hero?[sign*.40,sign*.23,0]:defense?[sign*.24,0,-sign*.24]:[0,sign*.10,-sign*.10];
+   const tiltList=wide?[1.45,.90,2.1,.60]:tracking?[...new Set([preferred?.tilt??.18,.18,.36,.55])]:hero?[.08,.16,.30]:defense?[.58,.40,.26]:[.10,.20,.35];
+   for(const fov of (wide?[51,63,72]:tracking?[...new Set([preferred?.fov??45,40,50,60])]:hero?[35,43,54,64]:defense?[44,54,64]:[42,51,62])){
     const tan=Math.tan(fov*Math.PI/360),d=Math.max(1.4,size.x/(2*tan*(w/h)*fw),size.y/(2*tan*fh),size.z*.24);
     for(const tilt of tiltList)for(const yaw of yawList){
      for(const factor of [.46,.58,.70,.83,.97,1.12,1.30,1.52,1.8,2.1]){
@@ -2100,7 +2146,7 @@ export class StadiumRenderer {
       if(!separated(rs)||!paths.every(group=>separated(group.map(b=>rect(b,scratch)))))continue;
       const heights=rs.map(r=>r.bottom-r.top),minHeight=Math.min(...heights),avg=heights.reduce((a,b)=>a+b,0)/heights.length;
       const depth=Math.max(...safeBoxes.flat().map(p=>-p.clone().applyMatrix4(scratch.matrixWorldInverse).z));
-      const composition=(1-.025*tiltList.indexOf(tilt))*(1-.035*yawList.indexOf(yaw));
+      const composition=preferred?1/(1+.75*Math.abs(Math.abs(yaw)-preferred.yaw)+.85*Math.abs(tilt-preferred.tilt)+.012*Math.abs(fov-preferred.fov)):(1-.025*tiltList.indexOf(tilt))*(1-.035*yawList.indexOf(yaw));
       candidates.push({key,pos,target:center.clone(),origin:origin?.clone(),fov,ox,oy,minHeight,depth,quality:(minHeight+avg*.10)*composition});
      }
     }
@@ -2127,7 +2173,7 @@ export class StadiumRenderer {
   this.camera.position.copy(shot.pos);this.camera.position.x+=(shot.sweep||0)*(u*2-1);
   this.cameraFocus.copy(shot.target);
   if(tracking&&shot.origin){const delta=origin.clone().sub(shot.origin);delta.y=0;this.camera.position.add(delta);this.cameraFocus.add(delta);}
-  this.camera.lookAt(this.cameraFocus);this.camera.fov=shot.fov+(still||entrance||wide?0:hero?1.2*(1-u):.5*(1-u));
+  this.camera.lookAt(this.cameraFocus);this.camera.fov=shot.fov+(still||wide?0:tracking?(preferred?.zoom??0)*(1-u):hero?1.2*(1-u):.5*(1-u));
   this.camera.setViewOffset(w,h,shot.ox,shot.oy,w,h);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld(true);
   // Validate the actual frame, not just the cached initial camera shot.
   const rs=boxes.map(b=>rect(b,this.camera)),actualGap=NightStartingLineup.rectGap(rs.filter(Boolean));

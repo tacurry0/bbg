@@ -115,7 +115,9 @@ for(const side of ['home','away'])for(const park of [{id:'standard'},{id:'toyama
  assert.equal(S.entryOverview({style:'3d-entrance',side,elapsed:.01},sample),'');
  assert.equal(S.entryOverview({style:'3d-entrance',side,elapsed:.99},sample),'');assert.deepEqual(S.membersFor(sample,{style:'3d-entrance',side,elapsed:.99}),[n-1]);
 }
-assert.equal(S.arrivalMotions.length,6);
+assert.equal(S.arrivalMotions.length,12);
+assert.equal(new Set(Object.values(S.arrivalProfiles).map(p=>p.gait)).size,5);
+assert.equal(new Set(Object.values(S.arrivalProfiles).map(p=>p.yaw+'/'+p.tilt+'/'+p.fov)).size,12);
 for(const side of ['home','away'])for(const large of [false,true]){
  const actual=NightGame.positions(game.park),rows=sample.filter(r=>r.pos!=='DH'),sel={style:'3d-entrance',side,role:'defense',seed:42},bounds=S.groupBounds(sel,rows);
  const poses=new Set();for(let i=0;i<rows.length;i++){
@@ -124,6 +126,24 @@ for(const side of ['home','away'])for(const large of [false,true]){
   assert.deepEqual(first.entry.to,target);assert.deepEqual(first.entry.from,mid.entry.from);assert.deepEqual(first.entry.from,end.entry.from);assert.equal(first.entry.segment,'arrival');
   assert(Math.hypot(first.x-target[0],first.z-target[1])<=4.000001);assert.deepEqual([end.x,end.z],target);assert(!end.run);assert(mid.run);assert(end.entry.poseProgress>.9);poses.add(end.entry.motion);
  }
- assert.equal(poses.size,6);
+ assert(poses.size>=8);
+ for(const id of ['pitch-windup','catcher-set','ground-ball','fly-catch'])assert(poses.has(id));
 }
-console.log('PASS v370: continuous position arrivals, equal durations, six deterministic finishing motions and no final overview');
+{
+ const rows=sample.filter(r=>r.pos!=='DH'),actual=NightGame.positions(game.park),seen=new Set(),sequences=new Set();
+ for(const side of ['home','away'])for(let seed=0;seed<32;seed++){
+  const sel={style:'3d-entrance',side,role:'defense',seed},bounds=S.groupBounds(sel,rows),ids=[];
+  for(let i=0;i<rows.length;i++){
+   const [a,b]=bounds[i],at=u=>S.formation(rows,{...sel,elapsed:a+(b-a)*u},false,true,false,actual,game.park)[0],first=at(.0001),target=actual.find(v=>v[0]===rows[i].pos).slice(1);
+   ids.push(first.entry.motion);seen.add(first.entry.motion);let previous=Infinity;
+   for(let n=1;n<=50;n++){
+    const x=at(n===50?.99999:n/50),d=Math.hypot(x.x-target[0],x.z-target[1]);
+    assert(d<=previous+1e-8);assert(d<=4.000001);assert.deepEqual(x.entry.from,first.entry.from);assert.equal(x.entry.motion,first.entry.motion);assert.equal(x.entry.segment,'arrival');previous=d;
+   }
+   assert(previous<1e-8);
+  }
+  assert(ids.every((v,i)=>i===0||v!==ids[i-1]));sequences.add(ids.join('/'));
+ }
+ assert.equal(seen.size,12);assert(sequences.size>8);
+}
+console.log('PASS v371: 12 approach, camera and position-specific motion profiles, continuous arrivals, equal durations and no overview');

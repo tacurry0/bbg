@@ -91,27 +91,59 @@ function entryRoute(park={},side='home',large=false){
  const from=[sign*lateral+dx*clearance,depth+dz*clearance],distance=6.8;
  return {sign,dx,dz,from,to:[from[0]+dx*distance,from[1]+dz*distance]};
 }
-// One continuous arrival shot per player. Seeded rotation gives each team
-// six finishing motions, without changing the official position or duration.
-const arrivalMotions=Object.freeze(['wave','cap','glove-set','nod','stretch','bounce']);
-const ARRIVAL_STOP=.62,ARRIVAL_DISTANCE=4;
-function arrivalMotion(sel,i){
- const offset=hash(String(sel.seed??0)+'/'+sel.side+'/arrival')%arrivalMotions.length;
- return arrivalMotions[(offset+i)%arrivalMotions.length];
+// A complete shot grammar per player: distance, travel rhythm, stop,
+ // finishing action and camera preference. All nine cuts are equally long.
+const arrivalProfiles=Object.freeze({
+ 'ready':       {distance:3.7,stop:.62,pace:.77,curve:'ease',gait:'jog',yaw:0,tilt:.30,fov:43,zoom:1.2},
+ 'dash-brake':  {distance:4,stop:.57,pace:1.23,curve:'brake',gait:'dash',yaw:.48,tilt:.12,fov:48,zoom:0},
+ 'walk-wave':   {distance:1.9,stop:.76,pace:.38,curve:'walk',gait:'walk',yaw:1.16,tilt:.28,fov:50,zoom:0},
+ 'hop-land':    {distance:3.1,stop:.68,pace:.80,curve:'ease',gait:'hop',yaw:.60,tilt:.12,fov:46,zoom:0},
+ 'fist-pump':   {distance:2.8,stop:.54,pace:.82,curve:'ease',gait:'jog',yaw:0,tilt:.22,fov:43,zoom:4},
+ 'shuffle':     {distance:2.4,stop:.66,pace:.65,curve:'walk',gait:'shuffle',yaw:.82,tilt:.48,fov:50,zoom:0},
+ 'glove-salute':{distance:3.3,stop:.59,pace:.72,curve:'ease',gait:'jog',yaw:.22,tilt:.12,fov:44,zoom:2},
+ 'cool-fold':   {distance:1.7,stop:.72,pace:.32,curve:'walk',gait:'walk',yaw:.95,tilt:.36,fov:47,zoom:.6},
+ 'pitch-windup':{distance:2.7,stop:.54,pace:.65,curve:'ease',gait:'jog',yaw:.70,tilt:.26,fov:47,zoom:0},
+ 'catcher-set': {distance:2.5,stop:.58,pace:.64,curve:'brake',gait:'jog',yaw:.08,tilt:.36,fov:45,zoom:0},
+ 'ground-ball': {distance:3.3,stop:.60,pace:.80,curve:'brake',gait:'shuffle',yaw:.58,tilt:.54,fov:49,zoom:0},
+ 'fly-catch':   {distance:3.8,stop:.62,pace:1.05,curve:'ease',gait:'dash',yaw:.38,tilt:.16,fov:51,zoom:0}
+});
+const arrivalMotions=Object.freeze(Object.keys(arrivalProfiles));
+const commonArrivals=arrivalMotions.slice(0,8);
+const infield=new Set(['1B','2B','3B','SS']),outfield=new Set(['LF','CF','RF']);
+function arrivalMotion(sel,i,rows=[]){
+ const seed=String(sel.seed??0)+'/'+(sel.side||'home')+'/arrival',pos=rows[i]?.pos;
+ // Always feature the battery. Select one infield and one outfield player
+ // for the corresponding specialist action; shuffle the other eight styles.
+ if(pos==='P')return 'pitch-windup';
+ if(pos==='C')return 'catcher-set';
+ for(const [positions,id] of [[infield,'ground-ball'],[outfield,'fly-catch']]){
+  const ids=rows.flatMap((row,j)=>positions.has(row.pos)?[j]:[]);
+  if(ids.length&&ids[hash(seed+'/'+id)%ids.length]===i)return id;
+ }
+ const deck=commonArrivals.slice();
+ for(let j=deck.length-1;j>0;j--){const k=hash(seed+'/shuffle/'+j)%(j+1);[deck[j],deck[k]]=[deck[k],deck[j]];}
+ return deck[i%deck.length];
+}
+function arrivalTravel(curve,t){
+ if(curve==='brake'){const a=.76;if(t<a)return t/(a+(1-a)/2);const q=(t-a)/(1-a);return (a+(1-a)*(q-q*q/2))/(a+(1-a)/2);}
+ if(curve==='walk')return t<.8?t/.9:(.8+.2*((t-.8)/.2-((t-.8)/.2)**2/2))/.9;
+ return t*(2-t);
 }
 function entryFormation(rows,sel,large,still,positions,park){
  const visible=membersFor(rows,sel),progress=still?1:groupProgress(sel,rows),route=entryRoute(park,sel.side,large);
  return visible.map(i=>{
   const row=rows[i],target=positions.find(p=>p[0]===row.pos);
-  // Generic preview can include a DH, unlike the nine real fielders.
+  const motion=arrivalMotion(sel,i,rows),profile=arrivalProfiles[motion];
+  // Generic preview may include a DH; real defensive rosters use actual positions.
   const to=target?target.slice(1):route.to;
   const dx=to[0]-route.from[0],dz=to[1]-route.from[1],length=Math.hypot(dx,dz);
   const ux=length>.001?dx/length:route.dx,uz=length>.001?dz/length:route.dz;
-  const from=[to[0]-ux*ARRIVAL_DISTANCE,to[1]-uz*ARRIVAL_DISTANCE];
-  const t=clamp(progress/ARRIVAL_STOP,0,1),k=t*(2-t);
-  const x=from[0]+(to[0]-from[0])*k,z=from[1]+(to[1]-from[1])*k,angle=Math.atan2(ux,uz);
-  const run=!still&&progress<ARRIVAL_STOP,poseProgress=still?0:clamp((progress-ARRIVAL_STOP)/(1-ARRIVAL_STOP),0,1);
-  return {row,i,x,z,run,angle,progress,anchorX:to[0],entry:{overview:'',segment:'arrival',from,to,dx:ux,dz:uz,motion:arrivalMotion(sel,i),poseProgress}};
+  const from=[to[0]-ux*profile.distance,to[1]-uz*profile.distance];
+  const t=clamp(progress/profile.stop,0,1),k=arrivalTravel(profile.curve,t);
+  const x=t===1?to[0]:from[0]+(to[0]-from[0])*k,z=t===1?to[1]:from[1]+(to[1]-from[1])*k,angle=Math.atan2(ux,uz);
+  const run=!still&&progress<profile.stop,poseProgress=still?0:clamp((progress-profile.stop)/(1-profile.stop),0,1);
+  const pace=profile.pace*(.58+.42*Math.min(1,(1-t)*5));
+  return {row,i,x,z,run,angle,progress,anchorX:to[0],entry:{overview:'',segment:'arrival',from,to,dx:ux,dz:uz,motion,poseProgress,travelProgress:t,pace,gait:profile.gait,camera:profile}};
  });
 }
 function formation(rows,sel,portrait,large,still=false,positions=[],park={}){
@@ -168,7 +200,8 @@ function roster(g,side,role=''){
 }
 function scoreboardReveal(elapsed,count){
  const p=clamp(elapsed,0,1),n=Math.max(0,count);
- const visible=Math.min(n,Math.floor(p/.65*n)+1);
+ // The ninth card arrives at 5.6 seconds of the seven-second live board.
+ const visible=Math.min(n,Math.floor(p/.8*Math.max(0,n-1)+1e-9)+1);
  // Clear the reveal highlight once the full batting order is visible.
  return {visible,highlight:visible>0&&visible<n?visible-1:-1};
 }
@@ -381,5 +414,5 @@ function render(root,g,frame,lang){
  }
 }
 function clear(root){const s=boards.get(root);if(s)portraits.delete(s.game);boards.delete(root);if(root.firstElementChild?.classList.contains('nbsl'))root.replaceChildren();const layer=root.closest?.('.match-intro');if(layer)delete layer.dataset.lineupMode;}
-G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupCount,groupFor,groupProgress,membersFor,packWidths,rectGap,shotTypes,labelLayout,previewSeed,roster,fitRect,appearance,fieldPoints,mapPoints,fullPos,entryRoute,entryOverview,arrivalMotions,arrivalMotion,groupBounds,scoreboardReveal,render,syncModels,clear});
+G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupCount,groupFor,groupProgress,membersFor,packWidths,rectGap,shotTypes,labelLayout,previewSeed,roster,fitRect,appearance,fieldPoints,mapPoints,fullPos,entryRoute,entryOverview,arrivalMotions,arrivalProfiles,arrivalMotion,groupBounds,scoreboardReveal,render,syncModels,clear});
 })();
