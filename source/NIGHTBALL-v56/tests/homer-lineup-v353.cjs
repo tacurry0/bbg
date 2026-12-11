@@ -109,9 +109,21 @@ for(const side of ['home','away'])for(const park of [{id:'standard'},{id:'toyama
   const cut=u=>({style:'3d-entrance',side,elapsed:(i+u)/count});
   const start=S.formation(sample,cut(.05),false,large,false,[],park),mid=S.formation(sample,cut(.5),false,large,false,[],park),end=S.formation(sample,cut(.97),false,large,false,[],park);
   assert.equal(mid.length,1);assert.equal(mid[0].i,i);assert(start[0].run&&!end[0].run);assert(Math.abs(mid[0].x)<Math.abs(start[0].x));assert(mid[0].z>start[0].z);
+  assert.equal(start[0].entry.segment,'arrival');assert.deepEqual(start[0].entry.from,end[0].entry.from);assert.deepEqual(start[0].entry.to,end[0].entry.to);assert.equal(start[0].entry.motion,end[0].entry.motion);
   const a=mid[0].angle;assert(Math.sin(a)*(end[0].x-start[0].x)+Math.cos(a)*(end[0].z-start[0].z)>0);
  }
  assert.equal(S.entryOverview({style:'3d-entrance',side,elapsed:.01},sample),'');
  assert.equal(S.entryOverview({style:'3d-entrance',side,elapsed:.99},sample),'');assert.deepEqual(S.membersFor(sample,{style:'3d-entrance',side,elapsed:.99}),[n-1]);
 }
-console.log('PASS v363: deterministic bench sides, inward trajectories, one player per cut, facing and no final team overview');
+assert.equal(S.arrivalMotions.length,6);
+for(const side of ['home','away'])for(const large of [false,true]){
+ const actual=NightGame.positions(game.park),rows=sample.filter(r=>r.pos!=='DH'),sel={style:'3d-entrance',side,role:'defense',seed:42},bounds=S.groupBounds(sel,rows);
+ const poses=new Set();for(let i=0;i<rows.length;i++){
+  const [a,b]=bounds[i],at=u=>S.formation(rows,{...sel,elapsed:a+(b-a)*u},false,large,false,actual,game.park)[0];
+  const first=at(.001),mid=at(.50),end=at(.99),target=actual.find(p=>p[0]===rows[i].pos).slice(1);
+  assert.deepEqual(first.entry.to,target);assert.deepEqual(first.entry.from,mid.entry.from);assert.deepEqual(first.entry.from,end.entry.from);assert.equal(first.entry.segment,'arrival');
+  assert(Math.hypot(first.x-target[0],first.z-target[1])<=4.000001);assert.deepEqual([end.x,end.z],target);assert(!end.run);assert(mid.run);assert(end.entry.poseProgress>.9);poses.add(end.entry.motion);
+ }
+ assert.equal(poses.size,6);
+}
+console.log('PASS v370: continuous position arrivals, equal durations, six deterministic finishing motions and no final overview');
