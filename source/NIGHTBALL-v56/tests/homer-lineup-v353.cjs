@@ -147,3 +147,25 @@ for(const side of ['home','away'])for(const large of [false,true]){
  assert.equal(seen.size,12);assert(sequences.size>8);
 }
 console.log('PASS v371: 12 approach, camera and position-specific motion profiles, continuous arrivals, equal durations and no overview');
+
+{
+ const rows=sample.filter(r=>r.pos!=='DH'),positions=NightGame.positions(game.park),variants=new Set();
+ for(const side of ['home','away'])for(let seed=0;seed<32;seed++){
+  const sel={style:'3d-entrance',side,role:'defense',seed},bounds=S.groupBounds(sel,rows);
+  for(let i=0;i<rows.length;i++){
+   const [a,b]=bounds[i],at=u=>S.formation(rows,{...sel,elapsed:a+(b-a)*u},false,true,false,positions,game.park)[0],first=at(.000001);
+   variants.add(first.entry.motion);let prev=first;
+   for(let n=1;n<=100;n++){
+    const v=at(n===100?.999999:n/100),e=v.entry,q=prev.entry;
+    assert(Number.isFinite(e.gaitPhase+e.gaitWeight));assert(e.gaitPhase>=q.gaitPhase-1e-8,'stride phase must not rewind');
+    assert(e.gaitWeight<=q.gaitWeight+1e-8&&e.gaitWeight>=-1e-8);assert.equal(e.pace,first.entry.pace);
+    if(!v.run)assert(Math.abs(e.gaitWeight)<1e-8,'no gait after arrival');
+    prev=v;
+   }
+   const stop=first.entry.camera.stop,pre=at(stop-.0001).entry,post=at(stop+.0001).entry;
+   assert(pre.gaitWeight<1e-5&&post.gaitWeight===0);assert(Math.abs(pre.gaitPhase-post.gaitPhase)<1e-5,'no phase jump when stopping');
+  }
+ }
+ assert.equal(variants.size,12);
+}
+console.log('PASS v372: continuous distance-driven gait, eased landing at all twelve arrival styles and no stride phase reversals');

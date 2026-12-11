@@ -142,8 +142,12 @@ function entryFormation(rows,sel,large,still,positions,park){
   const t=clamp(progress/profile.stop,0,1),k=arrivalTravel(profile.curve,t);
   const x=t===1?to[0]:from[0]+(to[0]-from[0])*k,z=t===1?to[1]:from[1]+(to[1]-from[1])*k,angle=Math.atan2(ux,uz);
   const run=!still&&progress<profile.stop,poseProgress=still?0:clamp((progress-profile.stop)/(1-profile.stop),0,1);
-  const pace=profile.pace*(.58+.42*Math.min(1,(1-t)*5));
-  return {row,i,x,z,run,angle,progress,anchorX:to[0],entry:{overview:'',segment:'arrival',from,to,dx:ux,dz:uz,motion,poseProgress,travelProgress:t,pace,gait:profile.gait,camera:profile}};
+  // Use distance, not an elapsed-time * changing-pace product, for the
+  // stride clock. Ease the running pose to a planted stance before arrival.
+  const settle=clamp((t-.68)/.32,0,1),gaitWeight=still?0:1-settle*settle*(3-2*settle);
+  const step=profile.gait==='walk'?1.12:profile.gait==='shuffle'?1.05:profile.gait==='dash'?1.85:1.50;
+  const gaitPhase=k*profile.distance/step*Math.PI*2;
+  return {row,i,x,z,run,angle,progress,anchorX:to[0],entry:{overview:'',segment:'arrival',from,to,dx:ux,dz:uz,motion,poseProgress,travelProgress:t,pace:profile.pace,gait:profile.gait,gaitWeight,gaitPhase,camera:profile}};
  });
 }
 function formation(rows,sel,portrait,large,still=false,positions=[],park={}){

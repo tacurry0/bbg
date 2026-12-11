@@ -8,7 +8,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=338';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=356';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=371';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=372';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=341';
 (()=>{
  'use strict';
@@ -2702,7 +2702,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   const p=lineupPreviewState;if(!p)return;lineupPreviewState=null;
   NightStartingLineup.clear(p.content);
   if(p.anchor.parentNode)p.anchor.replaceWith(renderer.canvas);else $('stage').prepend(renderer.canvas);
-  renderer._lineupCamera=null;renderer._lineupFailedKey=null;renderer._lineupPack=null;renderer.introRoute=null;
+  renderer._lineupCamera=null;renderer._lineupFailedKey=null;renderer._lineupPack=null;renderer._lineupArrivalBounds=null;renderer.introRoute=null;
   renderer.camera?.clearViewOffset();for(const k of ['lineupReadyKey','lineupModelHeight','lineupTags','lineupLighting','lineupModelGap','lineupDirection','introProgram','introShot','introVariant'])delete renderer.canvas.dataset[k];
   renderer.width=renderer.height=0;
  }
@@ -2758,7 +2758,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   const total=scene.end-scene.start;
   p.game=g;p.scene=scene;p.style=style;p.offset=integrated?0:side==='home'?total/2:0;p.duration=integrated||side==='both'?total:total/2;
   p.elapsed=0;p.last=0;p.dirty=true;p.playing=true;p.load=null;p.stage.dataset.layout=$('lp-layout').value;
-  renderer._lineupCamera=null;renderer._lineupFailedKey=null;renderer._lineupPack=null;renderer.introRoute=null;
+  renderer._lineupCamera=null;renderer._lineupFailedKey=null;renderer._lineupPack=null;renderer._lineupArrivalBounds=null;renderer.introRoute=null;
  }
  function tickLineupPreview(now){
   const p=lineupPreviewState;if(!p)return;
@@ -4297,7 +4297,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=371;
+ const APP_BUILD_VERSION=372;
  const ONLINE_SYNC_VERSION=371,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
