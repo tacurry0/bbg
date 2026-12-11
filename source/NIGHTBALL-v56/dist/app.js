@@ -8,7 +8,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=338';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=356';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=372';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=373';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=341';
 (()=>{
  'use strict';
@@ -2716,6 +2716,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   const select=(id,title,items,selected,cls='')=>`<label class="${cls}">${title}<select id="lp-${id}" data-lineup-preview-option="${id}">${opts(items,selected)}</select></label>`;
   modal(modalTitle('','スタメン演出プレビュー')+`<div class="nbsl-preview-config">
    ${select('style','演出',lineupPreviewLabels.map((s,i)=>[i,(i+1)+'. '+s]),10,'nbsl-preview-style')}
+   ${select('motion','入場パターン',[['auto','自動（全員）'],...NightStartingLineup.arrivalMotions.map(id=>[id,NightStartingLineup.arrivalProfiles[id].label])],'auto','nbsl-preview-style')}
    ${select('side','表示チーム',[['both','両チーム'],['away','先攻'],['home','後攻']],'both')}
    ${select('half','実戦の回',[['top','1回表 開始前'],['bottom','1回裏 開始前']],'top')}
    ${select('away','先攻チーム',teams,away.id)}
@@ -2749,14 +2750,24 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   const g=new NightGame('match','standard',()=>{},{clubs:{home,away},userHome:true,park:park.id,parkDefinition:park,weather:'clear',wind:0,crowdAttendance:'full',order:hc.order,fielding:hc.fielding,pitcher:hc.pitcher,opponentPitcher:ac.pitcher});
   g.lineups.away=NightGame.arrangeLineup(away,ac.order,ac.fielding);g.participants.away=g.lineups.away.map(q=>q.id);
   const style=Number($('lp-style').value),side=$('lp-side').value;
-  const integrated=style===10;
+  const integrated=style===10,requested=$('lp-motion').value,forced=style===8&&NightStartingLineup.arrivalMotions.includes(requested)?requested:'';
+  $('lp-motion').closest('label').hidden=style!==8;
   $('lp-half').closest('label').hidden=!integrated;$('lp-side').closest('label').hidden=integrated;
   g.conditionSeed=integrated?'lineup-preview-live':NightStartingLineup.previewSeed(g,style);
-  if(integrated)g.half=$('lp-half').value;else g._lineupPreviewStyle=style;
+  if(integrated)g.half=$('lp-half').value;else{g._lineupPreviewStyle=style;if(forced)g._lineupPreviewMotion=forced;}
   const plan=NightIntro.plan(g),scenes=plan.scenes.filter(s=>s.kind==='lineup'),scene={start:scenes[0].start,end:scenes.at(-1).end};
   NightStartingLineup.clear(p.content);
   const total=scene.end-scene.start;
   p.game=g;p.scene=scene;p.style=style;p.offset=integrated?0:side==='home'?total/2:0;p.duration=integrated||side==='both'?total:total/2;
+  if(forced){
+   // Replay just one chosen arrival, using the appropriate actual position.
+   const S=NightStartingLineup,chosenSide=side==='away'?'away':'home',rows=S.roster(g,chosenSide);
+   const preferred={'pitch-windup':['P'],'catcher-set':['C'],'first-stretch':['1B'],'quick-throw':['SS','2B'],'ground-ball':['3B'],'fly-catch':['CF','LF','RF']}[forced];
+   const found=preferred?rows.findIndex(r=>preferred.includes(r.pos)):rows.findIndex(r=>!['P','C','DH'].includes(r.pos));
+   const cut=Math.max(0,found),bounds=S.groupBounds({style:'3d-entrance',side:chosenSide},rows)[cut],halfDuration=total/2;
+   p.offset=(chosenSide==='home'?halfDuration:0)+bounds[0]*halfDuration;
+   p.duration=(bounds[1]-bounds[0])*halfDuration;
+  }
   p.elapsed=0;p.last=0;p.dirty=true;p.playing=true;p.load=null;p.stage.dataset.layout=$('lp-layout').value;
   renderer._lineupCamera=null;renderer._lineupFailedKey=null;renderer._lineupPack=null;renderer._lineupArrivalBounds=null;renderer.introRoute=null;
  }
@@ -4297,7 +4308,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=372;
+ const APP_BUILD_VERSION=373;
  const ONLINE_SYNC_VERSION=371,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;

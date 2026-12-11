@@ -25,7 +25,7 @@ function selection(frame){
  const progress=clamp(Number(frame?.progress)||0,0,1),explicit=frame?.lineupSide==='home'||frame?.lineupSide==='away',side=explicit?frame.lineupSide:progress<.5?'away':'home';
  const elapsed=explicit?progress:clamp(progress*2-(side==='home'?1:0),0,1);
  const style=styles[Number.isInteger(frame?.lineupStyle)?((frame.lineupStyle%styles.length)+styles.length)%styles.length:hash(frame?.seed)%styles.length];
- return {style,side,elapsed,role:frame?.lineupRole||'',seed:frame?.seed??0};
+ return {style,side,elapsed,role:frame?.lineupRole||'',seed:frame?.seed??0,motionOverride:frame?.lineupPreviewMotion||''};
 }
 // Distinct shot grammars: pair portrait, solo hero, continuous bench entry and solo defense.
 const shotTypes=Object.freeze({'3d-team':'pair-portrait','3d-hero':'solo-hero','3d-entrance':'tracking-entry','3d-defense':'position-feature'});
@@ -93,37 +93,62 @@ function entryRoute(park={},side='home',large=false){
 }
 // A complete shot grammar per player: distance, travel rhythm, stop,
  // finishing action and camera preference. All nine cuts are equally long.
+// Distinct silhouettes from the first frame, not just different gestures
+// at the end of the same run. Camera yaw is relative to the travel direction.
 const arrivalProfiles=Object.freeze({
- 'ready':       {distance:3.7,stop:.62,pace:.77,curve:'ease',gait:'jog',yaw:0,tilt:.30,fov:43,zoom:1.2},
- 'dash-brake':  {distance:4,stop:.57,pace:1.23,curve:'brake',gait:'dash',yaw:.48,tilt:.12,fov:48,zoom:0},
- 'walk-wave':   {distance:1.9,stop:.76,pace:.38,curve:'walk',gait:'walk',yaw:1.16,tilt:.28,fov:50,zoom:0},
- 'hop-land':    {distance:3.1,stop:.68,pace:.80,curve:'ease',gait:'hop',yaw:.60,tilt:.12,fov:46,zoom:0},
- 'fist-pump':   {distance:2.8,stop:.54,pace:.82,curve:'ease',gait:'jog',yaw:0,tilt:.22,fov:43,zoom:4},
- 'shuffle':     {distance:2.4,stop:.66,pace:.65,curve:'walk',gait:'shuffle',yaw:.82,tilt:.48,fov:50,zoom:0},
- 'glove-salute':{distance:3.3,stop:.59,pace:.72,curve:'ease',gait:'jog',yaw:.22,tilt:.12,fov:44,zoom:2},
- 'cool-fold':   {distance:1.7,stop:.72,pace:.32,curve:'walk',gait:'walk',yaw:.95,tilt:.36,fov:47,zoom:.6},
- 'pitch-windup':{distance:2.7,stop:.54,pace:.65,curve:'ease',gait:'jog',yaw:.70,tilt:.26,fov:47,zoom:0},
- 'catcher-set': {distance:2.5,stop:.58,pace:.64,curve:'brake',gait:'jog',yaw:.08,tilt:.36,fov:45,zoom:0},
- 'ground-ball': {distance:3.3,stop:.60,pace:.80,curve:'brake',gait:'shuffle',yaw:.58,tilt:.54,fov:49,zoom:0},
- 'fly-catch':   {distance:3.8,stop:.62,pace:1.05,curve:'ease',gait:'dash',yaw:.38,tilt:.16,fov:51,zoom:0}
+ 'ready':       {label:'守備姿勢',distance:3.7,stop:.65,pace:.85,curve:'ease',gait:'jog',yaw:0,tilt:.32,fov:43,zoom:0},
+ 'dash-brake':  {label:'横からダッシュ・急停止',distance:4,stop:.63,pace:1.25,curve:'brake',gait:'dash',yaw:1.57,tilt:.15,fov:49,zoom:0},
+ 'walk-wave':   {label:'スター・両手で歓声に応える',distance:1.6,stop:.76,pace:.36,curve:'walk',gait:'walk',yaw:0,tilt:.08,fov:46,zoom:2},
+ 'hop-land':    {label:'大ジャンプ・着地',distance:3.1,stop:.74,pace:.79,curve:'ease',gait:'hop',yaw:.52,tilt:.17,fov:48,zoom:0},
+ 'fist-pump':   {label:'気合い・両腕を広げる',distance:1.0,stop:.52,pace:.42,curve:'ease',gait:'walk',yaw:0,tilt:.06,fov:44,zoom:3},
+ 'shuffle':     {label:'横向きサイドステップ',distance:2.6,stop:.69,pace:.68,curve:'walk',gait:'shuffle',yaw:1.35,tilt:.46,fov:50,zoom:0},
+ 'glove-salute':{label:'職人・グラブを叩く',distance:1.6,stop:.72,pace:.36,curve:'walk',gait:'walk',yaw:.86,tilt:.38,fov:47,zoom:0},
+ 'cool-fold':   {label:'クール・腕組み',distance:.9,stop:.64,pace:.30,curve:'walk',gait:'walk',yaw:.94,tilt:.35,fov:45,zoom:0},
+ 'back-turn':   {label:'背番号・振り返り',distance:2.5,stop:.61,pace:.56,curve:'walk',gait:'walk',yaw:Math.PI,tilt:.30,fov:48,zoom:0},
+ 'skip-step':   {label:'軽快・スキップ',distance:3.1,stop:.71,pace:.76,curve:'walk',gait:'skip',yaw:1.48,tilt:.25,fov:51,zoom:0},
+ 'spin-land':   {label:'回転・決めポーズ',distance:2.3,stop:.72,pace:.57,curve:'ease',gait:'spin',yaw:.15,tilt:.60,fov:52,zoom:0},
+ 'mascot-cheer':{label:'両手を上げて連続ジャンプ',distance:1.8,stop:.70,pace:.55,curve:'walk',gait:'cheer',yaw:0,tilt:.14,fov:50,zoom:0},
+ 'pitch-windup':{label:'投手・シャドーピッチング',distance:1.6,stop:.50,pace:.45,curve:'ease',gait:'walk',yaw:1.02,tilt:.26,fov:47,zoom:0},
+ 'catcher-set': {label:'捕手・ミットとしゃがみ',distance:1.2,stop:.52,pace:.43,curve:'brake',gait:'jog',yaw:.08,tilt:.40,fov:45,zoom:0},
+ 'first-stretch':{label:'一塁手・伸びて捕球',distance:2.2,stop:.55,pace:.67,curve:'brake',gait:'shuffle',yaw:1.05,tilt:.30,fov:49,zoom:0},
+ 'quick-throw': {label:'二遊間・素早い送球',distance:2.7,stop:.58,pace:.78,curve:'brake',gait:'shuffle',yaw:.80,tilt:.48,fov:48,zoom:0},
+ 'ground-ball': {label:'三塁手・ゴロ捕球',distance:2.5,stop:.56,pace:.80,curve:'brake',gait:'shuffle',yaw:.64,tilt:.62,fov:50,zoom:0},
+ 'fly-catch':   {label:'外野手・後退してフライ捕球',distance:3.2,stop:.67,pace:.82,curve:'ease',gait:'retreat',yaw:Math.PI-.50,tilt:.16,fov:51,zoom:0}
 });
 const arrivalMotions=Object.freeze(Object.keys(arrivalProfiles));
-const commonArrivals=arrivalMotions.slice(0,8);
+const groups=[['dash-brake','ready','shuffle'],['walk-wave','glove-salute','cool-fold'],['hop-land','skip-step','mascot-cheer'],['back-turn','spin-land'],['fist-pump']];
 const infield=new Set(['1B','2B','3B','SS']),outfield=new Set(['LF','CF','RF']);
+const specialFor=pos=>pos==='P'?'pitch-windup':pos==='C'?'catcher-set':pos==='1B'?'first-stretch':pos==='3B'?'ground-ball':infield.has(pos)?'quick-throw':outfield.has(pos)?'fly-catch':'';
 function arrivalMotion(sel,i,rows=[]){
+ if(arrivalMotions.includes(sel.motionOverride))return sel.motionOverride;
  const seed=String(sel.seed??0)+'/'+(sel.side||'home')+'/arrival',pos=rows[i]?.pos;
- // Always feature the battery. Select one infield and one outfield player
- // for the corresponding specialist action; shuffle the other eight styles.
- if(pos==='P')return 'pitch-windup';
- if(pos==='C')return 'catcher-set';
- for(const [positions,id] of [[infield,'ground-ball'],[outfield,'fly-catch']]){
+ const fixed=new Map();
+ for(let j=0;j<rows.length;j++)if(['P','C'].includes(rows[j].pos))fixed.set(j,specialFor(rows[j].pos));
+ for(const [positions,tag] of [[infield,'infield'],[outfield,'outfield']]){
   const ids=rows.flatMap((row,j)=>positions.has(row.pos)?[j]:[]);
-  if(ids.length&&ids[hash(seed+'/'+id)%ids.length]===i)return id;
+  if(ids.length){const j=ids[hash(seed+'/'+tag)%ids.length];fixed.set(j,specialFor(rows[j].pos));}
  }
- const deck=commonArrivals.slice();
- for(let j=deck.length-1;j>0;j--){const k=hash(seed+'/shuffle/'+j)%(j+1);[deck[j],deck[k]]=[deck[k],deck[j]];}
- return deck[i%deck.length];
+ if(fixed.has(i))return fixed.get(i);
+ // A team always has sprint, walk, jump, rotation and an expressive shot,
+ // rather than hoping random independent choices happen to look different.
+ const categories=groups.slice();
+ for(let j=categories.length-1;j>0;j--){const k=hash(seed+'/order/'+j)%(j+1);[categories[j],categories[k]]=[categories[k],categories[j]];}
+ let rank=0;for(let j=0;j<i;j++)if(!fixed.has(j))rank++;
+ const category=categories[rank%categories.length],round=Math.floor(rank/categories.length);
+ return category[(hash(seed+'/group/'+rank%categories.length)+round)%category.length];
 }
+const ease01=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+// Conservative surface height in the existing flat-field geometry. The
+// mound/rubber and base pads are raised; feather their edge before the foot
+// reaches it to avoid introducing a height snap.
+function arrivalGround(x,z,park={}){
+ const inner=1-ease01((z-42)/8),flat=(park.custom?.05:.075)*inner+.025*(1-inner);
+ const mound=.202*(1-ease01((Math.hypot(x,z-18.4)-3.65)/.95));
+ const pads=Math.max(...[[19.4,19.4],[0,38.8],[-19.4,19.4]].map(([a,b])=>.15*(1-ease01((Math.hypot(x-a,z-b)-1.1)/.8))));
+ const home=.09*(1-ease01((Math.hypot(x,z)-1.0)/.65));
+ return Math.max(flat,mound,pads,home);
+}
+function groundCorrection(lowest,floor){return Number.isFinite(lowest+floor)?Math.max(0,floor+.012-lowest):0;}
 function arrivalTravel(curve,t){
  if(curve==='brake'){const a=.76;if(t<a)return t/(a+(1-a)/2);const q=(t-a)/(1-a);return (a+(1-a)*(q-q*q/2))/(a+(1-a)/2);}
  if(curve==='walk')return t<.8?t/.9:(.8+.2*((t-.8)/.2-((t-.8)/.2)**2/2))/.9;
@@ -140,14 +165,20 @@ function entryFormation(rows,sel,large,still,positions,park){
   const ux=length>.001?dx/length:route.dx,uz=length>.001?dz/length:route.dz;
   const from=[to[0]-ux*profile.distance,to[1]-uz*profile.distance];
   const t=clamp(progress/profile.stop,0,1),k=arrivalTravel(profile.curve,t);
-  const x=t===1?to[0]:from[0]+(to[0]-from[0])*k,z=t===1?to[1]:from[1]+(to[1]-from[1])*k,angle=Math.atan2(ux,uz);
-  const run=!still&&progress<profile.stop,poseProgress=still?0:clamp((progress-profile.stop)/(1-profile.stop),0,1);
+  const x=t===1?to[0]:from[0]+(to[0]-from[0])*k,z=t===1?to[1]:from[1]+(to[1]-from[1])*k,heading=Math.atan2(ux,uz);
+  const run=!still&&progress<profile.stop,poseProgress=still?0:clamp((progress-profile.stop)/(1-profile.stop),0,1),sign=i%2?1:-1;
+  let angle=heading;
+  if(motion==='back-turn')angle+=sign*Math.PI*ease01(poseProgress/.66);
+  else if(motion==='spin-land')angle+=sign*2*Math.PI*ease01((t-.36)/.64);
+  else if(profile.gait==='shuffle')angle+=sign*Math.PI/2*(1-ease01((t-.72)/.28));
+  else if(profile.gait==='retreat')angle+=Math.PI;
+  if(still&&motion==='back-turn')angle=heading+sign*Math.PI;
   // Use distance, not an elapsed-time * changing-pace product, for the
   // stride clock. Ease the running pose to a planted stance before arrival.
   const settle=clamp((t-.68)/.32,0,1),gaitWeight=still?0:1-settle*settle*(3-2*settle);
-  const step=profile.gait==='walk'?1.12:profile.gait==='shuffle'?1.05:profile.gait==='dash'?1.85:1.50;
+  const step=profile.gait==='walk'?1.12:profile.gait==='shuffle'?1.05:profile.gait==='dash'?1.85:['skip','cheer'].includes(profile.gait)?1.35:1.50;
   const gaitPhase=k*profile.distance/step*Math.PI*2;
-  return {row,i,x,z,run,angle,progress,anchorX:to[0],entry:{overview:'',segment:'arrival',from,to,dx:ux,dz:uz,motion,poseProgress,travelProgress:t,pace:profile.pace,gait:profile.gait,gaitWeight,gaitPhase,camera:profile}};
+  return {row,i,x,z,run,angle,progress,anchorX:to[0],entry:{overview:'',segment:'arrival',from,to,dx:ux,dz:uz,motion,poseProgress,travelProgress:t,pace:profile.pace,gait:profile.gait,gaitWeight,gaitPhase,facing:angle,camera:profile}};
  });
 }
 function formation(rows,sel,portrait,large,still=false,positions=[],park={}){
@@ -418,5 +449,5 @@ function render(root,g,frame,lang){
  }
 }
 function clear(root){const s=boards.get(root);if(s)portraits.delete(s.game);boards.delete(root);if(root.firstElementChild?.classList.contains('nbsl'))root.replaceChildren();const layer=root.closest?.('.match-intro');if(layer)delete layer.dataset.lineupMode;}
-G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupCount,groupFor,groupProgress,membersFor,packWidths,rectGap,shotTypes,labelLayout,previewSeed,roster,fitRect,appearance,fieldPoints,mapPoints,fullPos,entryRoute,entryOverview,arrivalMotions,arrivalProfiles,arrivalMotion,groupBounds,scoreboardReveal,render,syncModels,clear});
+G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupCount,groupFor,groupProgress,membersFor,packWidths,rectGap,shotTypes,labelLayout,previewSeed,roster,fitRect,appearance,fieldPoints,mapPoints,fullPos,entryRoute,entryOverview,arrivalMotions,arrivalProfiles,arrivalMotion,arrivalGround,groundCorrection,groupBounds,scoreboardReveal,render,syncModels,clear});
 })();
