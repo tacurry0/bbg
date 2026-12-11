@@ -12,7 +12,7 @@ const p=V.homerPlan(g,h);assert.equal(V.trotPlan({...g,field:{homerCelebration:{
 for(const asset of ['match-intro.js','starting-lineup.js','starting-lineup.css','broadcast-visuals.js']){
  const pin=read('index.html').match(new RegExp(asset.replace('.','\\.')+'\\?v=\\d+'))?.[0];assert(pin&&read('sw.js').includes(pin),asset);
 }
-assert(read('game.js').includes('initialBatterSelection(){return [];}'));assert(read('game.js').includes('if(this.homeRunCelebrationPending)return;'));assert(read('stadium3d.js').includes('renderHomerCompanions(g,time)'));assert(read('stadium3d.js').includes('frameLineupActors(g,shown,sel.style,sel.side,idx)'));
+assert(read('game.js').includes('initialBatterSelection(){return [];}'));assert(read('game.js').includes('if(this.homeRunCelebrationPending)return;'));assert(read('stadium3d.js').includes('renderHomerCompanions(g,time)'));assert(read('stadium3d.js').includes('frameLineupActors(g,shown,sel.style,sel.side,idx,boxes,'));
 console.log('PASS v353: 10 lineup types, 4 real model styles, deterministic HR plan, six camera families, selection reset and home arrival hold');
 // Actual game prototype: no premature next pitch during the home-plate hold; skip is immediate.
 for(const p of ['ratings-data.js','players.js','pennant.js','game.js'])vm.runInThisContext(read(p),{filename:p});
@@ -87,3 +87,16 @@ assert.equal(new Set(Object.values(S.shotTypes)).size,4);
 assert(stadium.includes('this.packLineupActors(shown,key,sel.style)')&&stadium.includes('!separated(rs,gap-1)'));
 assert(source.includes('nbsl-position-map')&&source.includes('nbsl-shot-jersey')&&source.includes('nbsl-entry-rail'));
 console.log('PASS v361: all solo and pair rosters, asymmetric measured width packing, hard screen gap and distinct direction metadata');
+
+for(const [pos,x,z] of [['P',0,18.4],['C',0,-2],['LF',-45,74],['RF',45,74]]){
+ const r=[{player:{id:pos},pos}],f=S.formation(r,{style:'3d-defense',elapsed:.5},false,false,true,[[pos,x,z]])[0];
+ assert.equal(f.x,x);assert.equal(f.z,z);assert(Math.abs(f.angle)<Math.PI/2);assert(S.mapPoints[pos]);assert(S.fullPos(pos,'ja').length>=2);
+}
+assert(Object.keys(S.mapPoints).length===10);
+for(const w of [140,240,360,720])for(const count of [1,2]){
+ const lane=S.labelLayout(Array.from({length:count},(_,i)=>({i,x:.35+i*.30,y:.9})),w,36,36);
+ assert.equal(lane.length,count);assert(lane.every(q=>q.y===0));
+}
+assert(source.includes('append(stack,window,names)'));
+assert(stadium.includes('Math.abs(box.min.z-p.z)'));
+console.log('PASS v362: accurate field positions, front-facing models, fixed separated name lane and signed mesh extents');

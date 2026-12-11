@@ -51,6 +51,9 @@ try{
      const cards=[...board.querySelectorAll('.nbsl-card,.nbsl-fallback-cell,.nbsl-3d-name')].filter(visible);
      const outside=cards.filter(n=>{const b=n.getBoundingClientRect();return b.left<br.left-2||b.right>br.right+2||b.top<br.top-2||b.bottom>br.bottom+2;}).map(n=>({name:n.textContent,rect:n.getBoundingClientRect().toJSON()}));const contained=outside.length===0;
      const tags=[...board.querySelectorAll('.nbsl-3d-name.nbsl-current')].map(n=>n.getBoundingClientRect());
+     const lane=board.querySelector('.nbsl-3d-names')?.getBoundingClientRect();
+     const laneSeparate=!sr||!!lane&&lane.top>=sr.bottom+1&&tags.every(b=>b.top>=sr.bottom+1&&b.bottom<=lane.bottom+1);
+     const map=board.querySelector('.nbsl-position-map'),activePosition=map?.querySelector('.nbsl-map-active')?.dataset.pos;
      const disjoint=tags.every((a,i)=>tags.slice(0,i).every(b=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1));
      const live=layer.dataset.lineupMode==='live',actors=r.players.filter(a=>a.root.visible);
      let min=Infinity,clipped=0;const projected=[];
@@ -66,16 +69,19 @@ try{
       }
      }
      const gap=NightStartingLineup.rectGap(projected),sel=NightStartingLineup.selection(NightIntro.frame(p.game)),rows=NightStartingLineup.roster(p.game,'home');
-     return {style:p.style,cut:NightStartingLineup.groupFor(sel,rows),direction:board.dataset.direction,modelDirection:r.canvas.dataset.lineupDirection,modelGap:Number.isFinite(gap)?gap:null,side:board.querySelector('.nbsl-side').textContent,mode:layer.dataset.lineupMode,contained,outside,board:br.toJSON(),disjoint,cards:cards.length,tags:tags.length,actors:actors.length,clipped,min:Number.isFinite(min)?min:0,slotHeight:sr?.height||0,slotWidth:sr?.width||0,positioned:board.querySelector('.nbsl-3d-names')?.dataset.positioned,lighting:r.canvas.dataset.lineupLighting,portraitPixels:[...board.querySelectorAll('.nbsl-face')].filter(visible).map(n=>n.width),duration:p.duration};
+     const members=NightStartingLineup.membersFor(rows,sel);const positionCorrect=p.style!==9||!!map&&map.querySelectorAll('[data-pos]').length===10&&activePosition===rows[members[0]]?.pos&&map.getAttribute('aria-label')?.includes(NightStartingLineup.fullPos(activePosition,'ja'));
+     const modelTagOverlap=projected.some(a=>tags.some(b=>!(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top)));
+     return {laneSeparate,positionCorrect,modelTagOverlap,style:p.style,cut:NightStartingLineup.groupFor(sel,rows),direction:board.dataset.direction,modelDirection:r.canvas.dataset.lineupDirection,modelGap:Number.isFinite(gap)?gap:null,side:board.querySelector('.nbsl-side').textContent,mode:layer.dataset.lineupMode,contained,outside,board:br.toJSON(),disjoint,cards:cards.length,tags:tags.length,actors:actors.length,clipped,min:Number.isFinite(min)?min:0,slotHeight:sr?.height||0,slotWidth:sr?.width||0,positioned:board.querySelector('.nbsl-3d-names')?.dataset.positioned,lighting:r.canvas.dataset.lineupLighting,portraitPixels:[...board.querySelectorAll('.nbsl-face')].filter(visible).map(n=>n.width),duration:p.duration};
     });
     metrics.push({family,layout,...result});
     assert(result.contained&&result.cards>0,JSON.stringify(result));
     if(style<6){assert.equal(result.mode,'cards');assert(result.portraitPixels.every(x=>x===512));}
     else if(result.mode==='live'){
+     assert(result.laneSeparate&&result.positionCorrect&&!result.modelTagOverlap,JSON.stringify(result));
      assert(result.actors>0&&result.actors<=(style===7||style===9?1:2)&&result.tags===result.actors&&result.positioned==='true'&&result.lighting==='portrait'&&result.disjoint&&result.direction===result.modelDirection,JSON.stringify(result));
      if(result.actors>1)assert(result.modelGap>=4,JSON.stringify(result));
      assert(result.clipped===0&&result.min>=Math.max(16,Math.min(40,result.slotHeight*.16,result.slotWidth*.20/result.actors)),JSON.stringify(result));live++;liveCuts.add(result.cut);
-    }else assert.equal(result.mode,'fallback');
+    }else {assert.equal(result.mode,'fallback');assert(result.laneSeparate&&result.positionCorrect,JSON.stringify(result));}
     if(!captured&&(style<6||result.mode==='live'||phase===phases.at(-1))){
      await page.locator('#lineup-preview-stage').screenshot({path:'tests/screenshots/lineup-quality/'+family+'-'+layout+'-'+String(style+1).padStart(2,'0')+'.png',timeout:45000});captured=true;
     }

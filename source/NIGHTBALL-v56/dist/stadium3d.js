@@ -1987,7 +1987,7 @@ export class StadiumRenderer {
   // Use the larger horizontal extent, including rotation room. Quantize and
   // only grow within a cut so idle animation cannot make players shuffle.
   const extents=boxes.map((box,i)=>{
-   const p=actors[i].root.position,r=Math.max(Math.abs(box.min.x-p.x),Math.abs(box.max.x-p.x),Math.abs(box.min.z+p.z),Math.abs(box.max.z+p.z));
+   const p=actors[i].root.position,r=Math.max(Math.abs(box.min.x-p.x),Math.abs(box.max.x-p.x),Math.abs(box.min.z-p.z),Math.abs(box.max.z-p.z));
    return Math.ceil((r+.12)*5)/5;
   });
   if(this._lineupPack?.key!==key)this._lineupPack={key,extents};
@@ -2004,9 +2004,9 @@ export class StadiumRenderer {
  frameLineupActors(g,actors,style,side,index,worldBoxes,progress,retry=false){
   const stage=this.canvas.closest('.game-stage'),slot=stage?.querySelector('.match-intro .nbsl-model-window')?.getBoundingClientRect(),cv=this.canvas.getBoundingClientRect();
   if(!slot||slot.width<60||slot.height<55||!cv.width||!cv.height)return false;
-  const w=this.width,h=this.height,pad=5,tag=Math.max(30,Math.ceil(stage?.querySelector('.nbsl-3d-name.nbsl-current')?.getBoundingClientRect().height||32)+8);
+  const w=this.width,h=this.height,pad=6;
   const rail=style==='3d-entrance'?(stage?.querySelector('.nbsl-entry-rail')?.getBoundingClientRect().height||0):0;
-  const safe={left:Math.max(pad,slot.left-cv.left+pad),right:Math.min(w-pad,slot.right-cv.left-pad),top:Math.max(pad,slot.top-cv.top+pad+rail),bottom:Math.min(h-pad,slot.bottom-cv.top-tag)};
+  const safe={left:Math.max(pad,slot.left-cv.left+pad),right:Math.min(w-pad,slot.right-cv.left-pad),top:Math.max(pad,slot.top-cv.top+pad+rail),bottom:Math.min(h-pad,slot.bottom-cv.top-pad)};
   if(safe.right-safe.left<48||safe.bottom-safe.top<42)return false;
   const ox=w/2-(safe.left+safe.right)/2,oy=h/2-(safe.top+safe.bottom)/2;
   const entrance=style==='3d-entrance',hero=style==='3d-hero',defense=style==='3d-defense',sign=index%2?1:-1;
@@ -2088,7 +2088,7 @@ export class StadiumRenderer {
    if(retry)return false;
    this._lineupCamera=null;return this.frameLineupActors(g,actors,style,side,index,worldBoxes,progress,true);
   }
-  const tags=actors.map(actor=>{const p=this.project(actor.root.position.x,.06,actor.root.position.z);return {i:actor._lineupIndex,x:(p.x-(slot.left-cv.left))/slot.width,y:(p.y-(slot.top-cv.top))/slot.height};});
+  const tags=actors.map((actor,i)=>{const r=rs[i];return {i:actor._lineupIndex,x:((r.left+r.right)/2-(slot.left-cv.left))/slot.width,y:(r.bottom-(slot.top-cv.top))/slot.height};});
   this._lineupFocusDepth=shot.depth+.5;
   this.canvas.dataset.lineupTags=JSON.stringify(tags);
   this.canvas.dataset.lineupModelGap=Number.isFinite(actualGap)?actualGap.toFixed(2):'solo';
