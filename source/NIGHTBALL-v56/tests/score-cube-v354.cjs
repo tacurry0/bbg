@@ -3,8 +3,8 @@ const read=n=>fs.readFileSync(path.join(__dirname,'../dist',n),'utf8');
 const ctx={};vm.createContext(ctx);vm.runInContext(read('game-hud.js').replace(/^export /gm,'')+'\nglobalThis.update=updateScoreCube;',ctx);
 const update=ctx.update;
 function node(dataset={},classes=[]){
- const set=new Set(classes);
- return {dataset,textContent:'',classList:{contains:n=>set.has(n),add:n=>set.add(n),remove:n=>set.delete(n),toggle(n,v){if(v)set.add(n);else set.delete(n);}}};
+ const set=new Set(classes);let value='';
+ return {dataset,get textContent(){return value;},set textContent(v){value=String(v);},classList:{contains:n=>set.has(n),add:n=>set.add(n),remove:n=>set.delete(n),toggle(n,v){if(v)set.add(n);else set.delete(n);}}};
 }
 function board(){
  return {dataset:{},firstElementChild:null,rebuilds:0,

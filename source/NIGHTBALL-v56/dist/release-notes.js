@@ -2020,3 +2020,5 @@ Object.assign(globalThis.NightballMessages||={}, {"v322 対戦設定・オンラ
 {const r=globalThis.NightballReleases.find(entry=>entry.version===352);const t=globalThis.NightballMessages||={};t['v352 '+r.title]=[r['zh-TW'],r.ko].map(lang=>'v352 '+lang.title);t[r.detail]=[r['zh-TW'].detail,r.ko.detail];r.items.forEach((item,i)=>{t[item]=[r['zh-TW'].items[i],r.ko.items[i]];});}
 
 {const r=globalThis.NightballReleases.find(entry=>entry.version===353);const t=globalThis.NightballMessages||={};t['v353 '+r.title]=[r['zh-TW'],r.ko].map(lang=>'v353 '+lang.title);t[r.detail]=[r['zh-TW'].detail,r.ko.detail];r.items.forEach((item,i)=>{t[item]=[r['zh-TW'].items[i],r.ko.items[i]];});}
+
+{const r=globalThis.NightballReleases.find(entry=>entry.version===354);const t=globalThis.NightballMessages||={};t['v354 '+r.title]=[r['zh-TW'],r.ko].map(lang=>'v354 '+lang.title);t[r.detail]=[r['zh-TW'].detail,r.ko.detail];r.items.forEach((item,i)=>{t[item]=[r['zh-TW'].items[i],r.ko.items[i]];});}
