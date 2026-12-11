@@ -1902,14 +1902,14 @@ export class StadiumRenderer {
   }else if(f.kind==='lineup'&&globalThis.NightStartingLineup){
    const S=NightStartingLineup,sel=S.selection(f),rows=S.roster(g,sel.side);
    if(!sel.style.startsWith('3d-'))return;
-   const key=S.presentationKey(f);if(this._lineupFailedKey===key)return;
+   const key=S.presentationKey(f,rows);if(this._lineupFailedKey===key)return;
    try{
     const actors=[...this.fielders.slice(0,9),...this.runners],shown=[];
     const large=rows.some(row=>S.appearance(g,sel.side,row.player).model!=='human');
-    for(const item of S.formation(rows,sel,this.camera.aspect<.92,large,!!still)){
-     const {row,i,x,z,run,angle,progress}=item,actor=place(actors[i],sel.side,row.player,x,z,angle,run);
+    for(const item of S.formation(rows,sel,this.camera.aspect<.92,large,!!still,NightGame.positions(g.park))){
+     const {row,i,x,z,run,angle,progress,anchorX}=item,actor=place(actors[i],sel.side,row.player,x,z,angle,run);
      if(actor){
-      actor._lineupIndex=i;
+      actor._lineupIndex=i;actor._lineupAnchorX=anchorX;
       const sign=i%2?1:-1,w=still?0:Math.sin(Math.PI*progress),wave=still?0:Math.sin(progress*Math.PI*2+i*.5);
       if(actor.isMochi){
        // Native chibi rigs: no human shoulder/arm offsets. Keep paws attached.
@@ -1917,9 +1917,9 @@ export class StadiumRenderer {
         actor.head.rotation.y+=sign*.16*w;
         actor.head.rotation.x+=sel.style==='3d-defense'?.15*w:-.07*w;
         actor.body.rotation.z+=sign*(actor.isMomonga?.055:.08)*w;
-        if(sel.style==='3d-hero')actor.root.position.y+=.10*Math.max(0,wave);
+        if(sel.style==='3d-hero'){actor.root.position.y+=.12*Math.max(0,wave);actor.head.rotation.y+=sign*.18*w;actor.body.rotation.y+=sign*.13*w;}
         if(sel.style==='3d-entrance'&&!run)actor.body.rotation.y+=sign*.13*w;
-        if(sel.style==='3d-defense')actor.body.rotation.x+=.12*w;
+        if(sel.style==='3d-defense'){actor.body.rotation.x+=.23*w;actor.body.position.y-=.075*w;actor.head.rotation.x-=.08*w;}
         if(actor.isYosi||actor.isMie||actor.isMomonga||sel.style==='3d-hero')mochiExpression(this,actor,progress>.18&&progress<.84?'happy':'neutral');
        }
       }else{
@@ -1929,8 +1929,8 @@ export class StadiumRenderer {
       shown.push(actor);
      }
     }
-    const idx=S.groupFor(sel);
-    if(shown.length&&this.frameLineupActors(g,shown,sel.style,sel.side,idx))this._lineupReadyCandidate=key;
+    const idx=S.groupFor(sel,rows),boxes=this.packLineupActors(shown,key,sel.style);
+    if(shown.length&&boxes&&this.frameLineupActors(g,shown,sel.style,sel.side,idx,boxes,S.groupProgress(sel,rows)))this._lineupReadyCandidate=key;
     else for(const a of shown){a.root.visible=a.shadow.visible=false;}
    }catch(error){
     this._lineupFailedKey=key;this._lineupCamera=null;
@@ -1969,89 +1969,131 @@ export class StadiumRenderer {
    if(!home&&Math.abs(r.progress-3)<.045&&!actor.isMochi&&!actor.isMomonga&&!actor.isMie&&!actor.isYosi){const runner=this.runners[f.runners.indexOf(r)];if(runner&&!runner.isMochi&&!runner.isMomonga&&!runner.isMie&&!runner.isYosi){const w=1-Math.abs(r.progress-3)/.045,tx=(x+r.x)/2,tz=(z+r.y)/2;this.alignHand(actor,1,tx,1.15,tz,w);this.alignHand(runner,0,tx,1.15,tz,w);}}
   }
  }
- frameLineupActors(g,actors,style,side,index){
-  const slot=this.canvas.closest('.game-stage')?.querySelector('.match-intro .nbsl-model-window')?.getBoundingClientRect(),cv=this.canvas.getBoundingClientRect();
+ // Measure actual visible mesh bounds, including ears, tails, gloves and paws.
+ measureLineupActor(actor){
+  actor.root.updateWorldMatrix(true,true);const box=new T.Box3(),part=new T.Box3();
+  actor.root.traverseVisible(m=>{
+   if(!m.isMesh||!m.geometry||m.material?.visible===false||m.material?.opacity===0)return;
+   if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+   if(m.geometry.boundingBox)box.union(part.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));
+  });
+  return box.isEmpty()||![...box.min.toArray(),...box.max.toArray()].every(Number.isFinite)?null:box;
+ }
+ packLineupActors(actors,key,style){
+  const boxes=actors.map(a=>this.measureLineupActor(a));
+  if(!actors.length||boxes.some(b=>!b))return null;
+  if(actors.length===1)return boxes;
+  const center=actors.reduce((n,a)=>n+a.root.position.x,0)/actors.length;
+  // Use the larger horizontal extent, including rotation room. Quantize and
+  // only grow within a cut so idle animation cannot make players shuffle.
+  const extents=boxes.map((box,i)=>{
+   const p=actors[i].root.position,r=Math.max(Math.abs(box.min.x-p.x),Math.abs(box.max.x-p.x),Math.abs(box.min.z+p.z),Math.abs(box.max.z+p.z));
+   return Math.ceil((r+.12)*5)/5;
+  });
+  if(this._lineupPack?.key!==key)this._lineupPack={key,extents};
+  else this._lineupPack.extents=extents.map((r,i)=>Math.max(r,this._lineupPack.extents[i]||0));
+  const radii=this._lineupPack.extents,worldGap=style==='3d-entrance'?.55:.48;
+  const targets=NightStartingLineup.packWidths(radii.map(r=>({left:r,right:r})),worldGap,center);
+  for(let i=0;i<actors.length;i++){
+   const actor=actors[i],dx=targets[i]-actor.root.position.x;
+   actor.root.position.x+=dx;actor.shadow.position.x+=dx;actor.root.updateWorldMatrix(true,true);
+   boxes[i].translate(new T.Vector3(dx,0,0));
+  }
+  return boxes;
+ }
+ frameLineupActors(g,actors,style,side,index,worldBoxes,progress,retry=false){
+  const stage=this.canvas.closest('.game-stage'),slot=stage?.querySelector('.match-intro .nbsl-model-window')?.getBoundingClientRect(),cv=this.canvas.getBoundingClientRect();
   if(!slot||slot.width<60||slot.height<55||!cv.width||!cv.height)return false;
-  const w=this.width,h=this.height,pad=5,tag= Math.max(30,Math.ceil(this.canvas.closest('.game-stage')?.querySelector('.nbsl-3d-name.nbsl-current')?.getBoundingClientRect().height||32)+8);
-  const safe={left:Math.max(pad,slot.left-cv.left+pad),right:Math.min(w-pad,slot.right-cv.left-pad),top:Math.max(pad,slot.top-cv.top+pad),bottom:Math.min(h-pad,slot.bottom-cv.top-tag)};
+  const w=this.width,h=this.height,pad=5,tag=Math.max(30,Math.ceil(stage?.querySelector('.nbsl-3d-name.nbsl-current')?.getBoundingClientRect().height||32)+8);
+  const rail=style==='3d-entrance'?(stage?.querySelector('.nbsl-entry-rail')?.getBoundingClientRect().height||0):0;
+  const safe={left:Math.max(pad,slot.left-cv.left+pad),right:Math.min(w-pad,slot.right-cv.left-pad),top:Math.max(pad,slot.top-cv.top+pad+rail),bottom:Math.min(h-pad,slot.bottom-cv.top-tag)};
   if(safe.right-safe.left<48||safe.bottom-safe.top<42)return false;
   const ox=w/2-(safe.left+safe.right)/2,oy=h/2-(safe.top+safe.bottom)/2;
-  const key=[g.conditionSeed,this.parkKey,this.parkSig,style,side,index,w,h,...Object.values(safe).map(v=>Math.round(v))].join('/');
+  const entrance=style==='3d-entrance',hero=style==='3d-hero',defense=style==='3d-defense',sign=index%2?1:-1;
+  const gap=Math.max(5,Math.min(12,(safe.right-safe.left)*.025));
+  const corners=box=>{const out=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])out.push(new T.Vector3(x,y,z));return out;};
+  const boxes=worldBoxes.map(corners),subjects=worldBoxes.map(b=>b.getCenter(new T.Vector3()));
+  const rect=(points,camera)=>{
+   const r={left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity};
+   for(const p of points){const q=p.clone().project(camera);if(!Number.isFinite(q.x+q.y+q.z)||q.z<=-1||q.z>=1)return null;
+    const x=(q.x*.5+.5)*w,y=(-q.y*.5+.5)*h;r.left=Math.min(r.left,x);r.right=Math.max(r.right,x);r.top=Math.min(r.top,y);r.bottom=Math.max(r.bottom,y);}
+   return r;
+  };
+  const fits=(r,p=0)=>r&&r.left>=safe.left-p&&r.right<=safe.right+p&&r.top>=safe.top-p&&r.bottom<=safe.bottom+p;
+  const separated=(rs,min=gap)=>rs.every(Boolean)&&NightStartingLineup.rectGap(rs)>=min;
+  const packSig=actors.length>1?(this._lineupPack?.extents||[]).join(','):'solo';
+  const key=[g.conditionSeed,this.parkKey,this.parkSig,style,side,index,packSig,w,h,...Object.values(safe).map(v=>Math.round(v))].join('/');
   if(this._lineupCamera?.key!==key){
-   const bounds=new T.Box3(),part=new T.Box3(),subjects=[],boxes=[],safeBoxes=[];
-   const corners=box=>{const result=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])result.push(new T.Vector3(x,y,z));return result;};
-   for(const actor of actors){
-    actor.root.updateWorldMatrix(true,true);const box=new T.Box3();
-    actor.root.traverseVisible(m=>{
-     if(!m.isMesh||!m.geometry||m.material?.visible===false||m.material?.opacity===0)return;
-     if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
-     if(m.geometry.boundingBox)box.union(part.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));
-    });
-    if(box.isEmpty()||![...box.min.toArray(),...box.max.toArray()].every(Number.isFinite))return false;
-    subjects.push(box.getCenter(new T.Vector3()));boxes.push(corners(box));
-    const envelope=box.clone().expandByScalar(.24);
-    if(style==='3d-entrance'){envelope.min.x-=1.25;envelope.max.x+=1.25;envelope.min.z-=.45;envelope.max.z+=.45;}
+   const bounds=new T.Box3(),safeBoxes=[],paths=[];
+   // Entry movement is a common translation. Check both ends of the path,
+   // rather than inflating every player's width until the group looks tiny.
+   const travel=entrance?sign*(1-progress*progress*(3-2*progress))*1.25:0;
+   const offsets=entrance?[-travel,sign*1.25-travel]:[0];
+   for(const box of worldBoxes){
+    const envelope=box.clone().expandByScalar(.20);
+    if(entrance){envelope.min.x+=Math.min(0,...offsets);envelope.max.x+=Math.max(0,...offsets);}
     bounds.union(envelope);safeBoxes.push(corners(envelope));
    }
-   if(bounds.isEmpty())return false;
+   for(const shift of offsets)paths.push(boxes.map(points=>points.map(p=>p.clone().add(new T.Vector3(shift,0,0)))));
    const center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());
    const scratch=new T.PerspectiveCamera(46,w/h,this.camera.near,this.camera.far),obstacles=prepareFieldCamera(this);
-   const fw=(safe.right-safe.left)/w,fh=(safe.bottom-safe.top)/h,hero=style==='3d-hero',defense=style==='3d-defense',entrance=style==='3d-entrance',sign=index%2?1:-1;
-   const rect=points=>{
-    const r={left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity};
-    for(const p of points){const q=p.clone().project(scratch);if(!Number.isFinite(q.x+q.y+q.z)||q.z<=-1||q.z>=1)return null;
-     const x=(q.x*.5+.5)*w,y=(-q.y*.5+.5)*h;r.left=Math.min(r.left,x);r.right=Math.max(r.right,x);r.top=Math.min(r.top,y);r.bottom=Math.max(r.bottom,y);}
-    return r;
-   };
-   const fits=r=>r&&r.left>=safe.left&&r.right<=safe.right&&r.top>=safe.top&&r.bottom<=safe.bottom;
-   const overlap=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top))/Math.max(1,Math.min((a.right-a.left)*(a.bottom-a.top),(b.right-b.left)*(b.bottom-b.top)));
-   const candidates=[];
-   // Choose the largest visible player silhouettes inside the actual model
-   // window; penalize overlapping players and reject blocked camera paths.
-   const preferred=hero?.22:entrance?.36:defense?.24:.12;
-   for(const fov of [hero?38:44,54,64]){
-    const tan=Math.tan(fov*Math.PI/360),d=Math.max(2,size.x/(2*tan*(w/h)*fw),size.y/(2*tan*fh),size.z*.24);
-    for(const tilt of (defense?[.48,.68,.32]:hero?[.09,.22,.39]:entrance?[.19,.32,.48]:[.14,.28,.48])){
-     for(const yaw of [sign*preferred,0]){
-     for(const factor of [.46,.58,.72,.86,1,1.16,1.36,1.6,1.9]){
+   const fw=(safe.right-safe.left)/w,fh=(safe.bottom-safe.top)/h,candidates=[];
+   // Explicit composition differences: paired frontal team photo, close
+   // three-quarter hero, lateral arrival, and a higher field-position view.
+   const yawList=hero?[sign*.40,sign*.23,0]:entrance?[sign*.45,sign*.24,0]:defense?[sign*.24,0,-sign*.24]:[0,sign*.10,-sign*.10];
+   const tiltList=hero?[.08,.16,.30]:entrance?[.14,.28,.42]:defense?[.58,.40,.26]:[.10,.20,.35];
+   for(const fov of (hero?[35,43,54,64]:entrance?[48,58,66]:defense?[44,54,64]:[42,51,62])){
+    const tan=Math.tan(fov*Math.PI/360),d=Math.max(1.4,size.x/(2*tan*(w/h)*fw),size.y/(2*tan*fh),size.z*.24);
+    for(const tilt of tiltList)for(const yaw of yawList){
+     for(const factor of [.46,.58,.70,.83,.97,1.12,1.30,1.52,1.8,2.1]){
       const distance=d*factor,pos=new T.Vector3(center.x+distance*yaw,center.y+distance*tilt,center.z+size.z*.5+distance);
       const roof=domeCameraLimit(this,pos,NightPlayers.roofSurface(g.park,pos.x,-pos.z)-3.5);
       if(pos.y<.85||(Number.isFinite(roof)&&pos.y>roof))continue;
       scratch.position.copy(pos);scratch.lookAt(center);scratch.fov=fov;scratch.setViewOffset(w,h,ox,oy,w,h);scratch.updateProjectionMatrix();scratch.updateMatrixWorld(true);
-      if(!safeBoxes.every(b=>fits(rect(b))))continue;
-      const rs=boxes.map(rect);if(rs.some(r=>!r))continue;
+      if(!safeBoxes.every(b=>fits(rect(b,scratch))))continue;
+      const rs=boxes.map(b=>rect(b,scratch));
+      // No overlap is allowed. Checking path endpoints also prevents two
+      // large bodies from touching halfway through an entrance pan.
+      if(!separated(rs)||!paths.every(group=>separated(group.map(b=>rect(b,scratch)))))continue;
       const heights=rs.map(r=>r.bottom-r.top),minHeight=Math.min(...heights),avg=heights.reduce((a,b)=>a+b,0)/heights.length;
-      let covered=0;for(let i=0;i<rs.length;i++)for(let j=0;j<i;j++)covered=Math.max(covered,overlap(rs[i],rs[j]));
       const depth=Math.max(...safeBoxes.flat().map(p=>-p.clone().applyMatrix4(scratch.matrixWorldInverse).z));
-      const composition=(yaw!==0?1.035:1)*(hero&&tilt>.22?.96:1);
-      candidates.push({key,pos,target:center.clone(),fov,ox,oy,minHeight,depth,quality:(minHeight*(1-.82*covered)+avg*.13)*composition});
-     }}
+      const composition=(1-.025*tiltList.indexOf(tilt))*(1-.035*yawList.indexOf(yaw));
+      candidates.push({key,pos,target:center.clone(),fov,ox,oy,minHeight,depth,quality:(minHeight+avg*.10)*composition});
+     }
     }
    }
    candidates.sort((a,b)=>b.quality-a.quality);
    let shot=null;
-   const minimum=Math.max(16,Math.min(56,(safe.bottom-safe.top)*.24,(safe.right-safe.left)*.35/actors.length));
+   const minimum=Math.max(16,Math.min(64,(safe.bottom-safe.top)*.26,(safe.right-safe.left)*.40/actors.length));
    for(const s of candidates){
     const pos=s.pos;if(s.minHeight<minimum||!obstacles.clearCamera(pos,center)||subjects.some(p=>obstacles.blocked(pos,p)))continue;shot=s;break;
    }
-   // Only introduce movement if both endpoints AND actor envelopes fit.
    if(shot){
-    const dx=Math.min(.23,shot.pos.distanceTo(center)*.025)*sign,canSweep=[-1,0,1].every(q=>{
+    const dx=Math.min(entrance?.65:hero?.20:.32,shot.pos.distanceTo(center)*(entrance?.06:.028))*sign;
+    const canSweep=[-1,0,1].every(q=>{
      scratch.position.copy(shot.pos);scratch.position.x+=dx*q;scratch.lookAt(shot.target);scratch.fov=shot.fov;scratch.setViewOffset(w,h,ox,oy,w,h);scratch.updateProjectionMatrix();scratch.updateMatrixWorld(true);
-     return safeBoxes.every(b=>fits(rect(b)))&&obstacles.clearCamera(scratch.position,center)&&!subjects.some(p=>obstacles.blocked(scratch.position,p));
+     return safeBoxes.every(b=>fits(rect(b,scratch)))&&paths.every(group=>separated(group.map(b=>rect(b,scratch))))&&obstacles.clearCamera(scratch.position,center)&&!subjects.some(p=>obstacles.blocked(scratch.position,p));
     });shot.sweep=canSweep?dx:0;
    }
    this._lineupCamera=shot||{key};
   }
   const shot=this._lineupCamera;if(!shot?.pos)return false;
-  const still=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,progress=NightStartingLineup.groupProgress(NightStartingLineup.selection(NightIntro.frame(g))),u=still?.5:progress*progress*(3-2*progress);
+  const still=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,u=still?.5:progress*progress*(3-2*progress);
   this.camera.position.copy(shot.pos);this.camera.position.x+=(shot.sweep||0)*(u*2-1);
-  this.cameraFocus.copy(shot.target);this.camera.lookAt(shot.target);this.camera.fov=shot.fov+(still?0:style==='3d-hero'?1.2*(1-u):.7*(1-u));
+  this.cameraFocus.copy(shot.target);this.camera.lookAt(shot.target);this.camera.fov=shot.fov+(still?0:hero?1.2*(1-u):.5*(1-u));
   this.camera.setViewOffset(w,h,shot.ox,shot.oy,w,h);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld(true);
+  // Validate the actual frame, not just the cached initial camera shot.
+  const rs=boxes.map(b=>rect(b,this.camera)),actualGap=NightStartingLineup.rectGap(rs.filter(Boolean));
+  if(!rs.every(r=>fits(r,1))||!separated(rs,gap-1)){
+   if(retry)return false;
+   this._lineupCamera=null;return this.frameLineupActors(g,actors,style,side,index,worldBoxes,progress,true);
+  }
   const tags=actors.map(actor=>{const p=this.project(actor.root.position.x,.06,actor.root.position.z);return {i:actor._lineupIndex,x:(p.x-(slot.left-cv.left))/slot.width,y:(p.y-(slot.top-cv.top))/slot.height};});
   this._lineupFocusDepth=shot.depth+.5;
   this.canvas.dataset.lineupTags=JSON.stringify(tags);
-  this.canvas.dataset.introShot=style;this.canvas.dataset.lineupModelHeight=String(Math.round(shot.minHeight));return true;
+  this.canvas.dataset.lineupModelGap=Number.isFinite(actualGap)?actualGap.toFixed(2):'solo';
+  this.canvas.dataset.lineupDirection=NightStartingLineup.shotTypes[style];
+  this.canvas.dataset.introShot=style;this.canvas.dataset.lineupModelHeight=String(Math.round(Math.min(...rs.map(r=>r.bottom-r.top))));return true;
  }
  // A separate, reversible lighting treatment for lineup shots only.
  renderLineupPresentation(g){
@@ -2225,7 +2267,7 @@ export class StadiumRenderer {
   c.restore();
  }
  render(g,time){
-  this.resize();delete this.canvas.dataset.lineupReadyKey;delete this.canvas.dataset.lineupModelHeight;delete this.canvas.dataset.lineupTags;delete this.canvas.dataset.lineupLighting;this._lineupReadyCandidate=null;this._lineupFocusDepth=null;if(!this.width||this.hero&&this.heroRendered)return;const lineupFrame=globalThis.NightIntro?.enabled(g)&&NightIntro.frame(g).kind==='lineup';if(this.batFragment)this.batFragment.visible=false;if(this.rosinBag)this.rosinBag.visible=!!g?.inMatch&&!g.realBoard&&!g.derby&&!g.variety;const field=!!g?.field&&['field','result','play-call','play-review'].includes(g.phase);if(g){this.derbyCrowdWanted=!!g.derby||!!g.realBoard;this.setPark(g.park,window.nightSettings?.gameLighting);applyMatchWeather(this,g.park,g.weather);applyBroadcastDusk(this,g);if(this.supporterDerby!==this.derbyCrowdWanted)this.prepareSupporters(this.derbyCrowdWanted);this.updateSupporters(g);if(!lineupFrame){const atk=g.side,def=atk==='home'?'away':'home';this.styleGamePlayer(this.batter,g,atk,g.batter);const introSide=g.broadcastIntro&&!globalThis.NightIntro?.enabled(g)&&g.phaseTime>=4000&&g.phaseTime<7000?(g.phaseTime<5500?'away':'home'):null;const shownSide=introSide||def,shownPitcher=introSide?g.introStarter(introSide)||g.pitcher:g.pitcher;this.styleGamePlayer(this.pitcher,g,shownSide,shownPitcher);this.styleGamePlayer(this.catcher,g,def,g.fielder('C',def));const far=!!g.variety?.effects.far;for(const pad of this.basePads?.[0]||[]){pad.position.x=far?38.8:19.4;pad.position.z=far?38.8:19.4;}if(this.varietyDirt)this.varietyDirt.visible=far;if(this.varietyPath)this.varietyPath.visible=far;
+  this.resize();delete this.canvas.dataset.lineupReadyKey;delete this.canvas.dataset.lineupModelHeight;delete this.canvas.dataset.lineupTags;delete this.canvas.dataset.lineupLighting;delete this.canvas.dataset.lineupModelGap;delete this.canvas.dataset.lineupDirection;this._lineupReadyCandidate=null;this._lineupFocusDepth=null;if(!this.width||this.hero&&this.heroRendered)return;const lineupFrame=globalThis.NightIntro?.enabled(g)&&NightIntro.frame(g).kind==='lineup';if(this.batFragment)this.batFragment.visible=false;if(this.rosinBag)this.rosinBag.visible=!!g?.inMatch&&!g.realBoard&&!g.derby&&!g.variety;const field=!!g?.field&&['field','result','play-call','play-review'].includes(g.phase);if(g){this.derbyCrowdWanted=!!g.derby||!!g.realBoard;this.setPark(g.park,window.nightSettings?.gameLighting);applyMatchWeather(this,g.park,g.weather);applyBroadcastDusk(this,g);if(this.supporterDerby!==this.derbyCrowdWanted)this.prepareSupporters(this.derbyCrowdWanted);this.updateSupporters(g);if(!lineupFrame){const atk=g.side,def=atk==='home'?'away':'home';this.styleGamePlayer(this.batter,g,atk,g.batter);const introSide=g.broadcastIntro&&!globalThis.NightIntro?.enabled(g)&&g.phaseTime>=4000&&g.phaseTime<7000?(g.phaseTime<5500?'away':'home'):null;const shownSide=introSide||def,shownPitcher=introSide?g.introStarter(introSide)||g.pitcher:g.pitcher;this.styleGamePlayer(this.pitcher,g,shownSide,shownPitcher);this.styleGamePlayer(this.catcher,g,def,g.fielder('C',def));const far=!!g.variety?.effects.far;for(const pad of this.basePads?.[0]||[]){pad.position.x=far?38.8:19.4;pad.position.z=far?38.8:19.4;}if(this.varietyDirt)this.varietyDirt.visible=far;if(this.varietyPath)this.varietyPath.visible=far;
    const positions=field?g.field.fielders.map(p=>[p.name]):g.defensiveFieldPositions||g.varietyFieldPositions||NightGame.positions(g.park);
    while(this.fielders.length<positions.length){const actor=this.makeVarietyFielder(this.fielders.length+1);this.fielders.push(actor);this.players.push(actor);}
    for(let i=0;i<positions.length;i++){const profile=g.fielder(positions[i][0],def);this.styleGamePlayer(this.fielders[i],g,def,profile);if(!this.fielders[i].motionStyle)this.fielders[i].motionStyle=window.NightGame.movementStyle(profile);}}}
@@ -2249,7 +2291,7 @@ export class StadiumRenderer {
    const activeCard=varietyVisionCard(g),cameraView=activeCard?'variety-'+activeCard.id:victory?'derby-victory':derbyHR?(derbyCut?'derby-batter-celebration':'derby-'+derbyPlan.kind):g?.derby?.enhanced&&g.phase==='intro'&&!this.overviewMode?(g.phaseTime<2000?'derby-batter-intro':'derby-ready'):g?.absCalledStrikeout||g?.phase==='result'&&g.pitch?.strikeCelebration||g?.phase==='cinematic'&&['strikeout','momonga-conceded'].includes(g.broadcastCut?.kind)?'pitcher-closeup':this.overviewMode?'overview':centerPitch?'center-field':'play';
   if(this.canvas.dataset.cameraView!==cameraView)this.canvas.dataset.cameraView=cameraView;
   if(!g?.field||g.field.outcome!=='hr'){delete this.canvas.dataset.homerCamera;this._hrShot=null;}
-  if(!g?.broadcastIntro){delete this.canvas.dataset.introProgram;delete this.canvas.dataset.introShot;delete this.canvas.dataset.introVariant;this.introRoute=null;this._lineupCamera=null;this._lineupFailedKey=null;}
+  if(!g?.broadcastIntro){delete this.canvas.dataset.introProgram;delete this.canvas.dataset.introShot;delete this.canvas.dataset.introVariant;this.introRoute=null;this._lineupCamera=null;this._lineupFailedKey=null;this._lineupPack=null;}
   if(!centerPitch&&this.camera.view?.enabled)this.camera.clearViewOffset();
   if(victory)this.derbyCamera(g);
   else if(activeCard){this.overviewCamera(g.park);if(!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){const age=Math.max(0,g.phaseTime-(g.variety.window.revealUntil-g.variety.window.revealDuration)),p=Math.min(1,age/1600),a=(activeCard.serial%2?1:-1)*Math.sin(p*Math.PI)*5.5;this.camera.position.x+=a;this.camera.updateMatrixWorld(true);}}
