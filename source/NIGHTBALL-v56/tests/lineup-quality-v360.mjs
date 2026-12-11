@@ -25,7 +25,7 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('BROWSER',m.text());});
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:45000});
- await page.waitForFunction(()=>window.__lineupQA&&window.NightballAppVersion>=367,{}, {timeout:45000});
+ await page.waitForFunction(()=>window.__lineupQA&&window.NightballAppVersion>=368,{}, {timeout:45000});
  const saveKeys=['nightball.settings','nightball.records','nightball.match'];
  const before=await page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),saveKeys);
  await page.locator('#menu-team-edit').click();await page.locator('[data-editor="lineup-preview"]').click();
@@ -57,6 +57,9 @@ try{
      const laneSeparate=wide?tags.length===0&&lane?.height===0:!sr||!!lane&&lane.top>=sr.bottom+1&&tags.every(b=>b.top>=sr.bottom+1&&b.bottom<=lane.bottom+1);
      const map=board.querySelector('.nbsl-position-map'),activePosition=map?.querySelector('.nbsl-map-active')?.dataset.pos;
      const disjoint=tags.every((a,i)=>tags.slice(0,i).every(b=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1));
+     const header=board.querySelector('.nbsl-header'),team=header.querySelector('.nbsl-team'),sideBadge=header.querySelector('.nbsl-side'),hr=header.getBoundingClientRect(),tr=team.getBoundingClientRect(),srBadge=sideBadge.getBoundingClientRect();
+     const teamFits=tr.width>0&&tr.height>0&&team.scrollHeight<=team.clientHeight+1&&team.scrollWidth<=team.clientWidth+1&&tr.right<=srBadge.left+1&&tr.top>=hr.top-1&&tr.bottom<=hr.bottom+1&&hr.left>=br.left-1&&hr.right<=br.right+1;
+     if(!teamFits)throw Error('Team header clipped: '+JSON.stringify({name:team.textContent,header:hr.toJSON(),team:tr.toJSON(),badge:srBadge.toJSON(),scroll:[team.scrollWidth,team.scrollHeight],client:[team.clientWidth,team.clientHeight]}));
      const live=layer.dataset.lineupMode==='live',actors=r.players.filter(a=>a.root.visible);
      let min=Infinity,clipped=0;const projected=[];
      if(live&&sr){
@@ -110,10 +113,12 @@ try{
     await page.waitForFunction(t=>{const p=__lineupQA.preview();return p&&!p.playing&&!p.dirty&&p.elapsed===t;},q.time,{timeout:30000});
     const r=await page.evaluate(()=>{
      const p=__lineupQA.preview(),f=NightIntro.frame(p.game),sel=NightStartingLineup.selection(f),rows=NightStartingLineup.roster(p.game,sel.side,sel.role),b=p.content.querySelector('.nbsl');
-     return {role:b.dataset.lineupRole,side:sel.side,style:sel.style,rows:rows.length,dh:rows.some(r=>r.pos==='DH'),mode:p.layer.dataset.lineupMode,overview:b.dataset.overview||'',revealed:b.querySelectorAll('.nbsl-led-revealed').length,highlight:b.querySelector('.nbsl-led-highlight .nbsl-meta')?.textContent,actors:__lineupQA.renderer.players.filter(a=>a.root.visible).length};
+     const liveActors=__lineupQA.renderer.players.filter(a=>a.root.visible),solo=liveActors[0],target=solo&&NightGame.positions(p.game.park).find(v=>v[0]===rows[solo._lineupIndex]?.pos);
+     const routeCorrect=!!target&&solo._lineupEntry?.to?.every((v,i)=>Math.abs(v-target[i+1])<.001);
+     return {role:b.dataset.lineupRole,side:sel.side,style:sel.style,rows:rows.length,dh:rows.some(r=>r.pos==='DH'),mode:p.layer.dataset.lineupMode,overview:b.dataset.overview||'',revealed:b.querySelectorAll('.nbsl-led-revealed').length,highlight:b.querySelector('.nbsl-led-highlight .nbsl-meta')?.textContent,actors:liveActors.length,routeCorrect};
     });
     assert.equal(r.role,q.role);assert.equal(r.rows,9);assert.equal(r.side,q.role==='defense'?(half==='top'?'home':'away'):(half==='top'?'away':'home'));
-    if(q.role==='defense'){assert.equal(r.style,'3d-entrance');assert(!r.dh);if(q.shot!=='wide'){assert.equal(r.overview,'');assert.equal(r.mode,'live');assert.equal(r.actors,1);}else{assert.equal(r.overview,'arrival');assert.equal(r.mode,'live');}}
+    if(q.role==='defense'){assert.equal(r.style,'3d-entrance');assert(!r.dh);if(q.shot!=='wide'){assert.equal(r.overview,'');assert.equal(r.mode,'live');assert.equal(r.actors,1);assert(r.routeCorrect,'individual path must target actual field position');}else{assert.equal(r.overview,'arrival');assert.equal(r.mode,'live');}}
     else{assert.equal(r.style,'scoreboard');assert.equal(r.mode,'cards');if(q.shot==='complete'){assert.equal(r.revealed,9);assert(r.highlight?.startsWith('1 ·'));}else assert(r.revealed>0&&r.revealed<9);}
     if(['first','wide','complete'].includes(q.shot)||q.shot==='single'&&q.cut===1)await page.locator('#lineup-preview-stage').screenshot({path:'tests/screenshots/lineup-quality/'+family+'-'+layout+'-integrated-'+half+'-'+q.shot+'.png',timeout:45000});
    }

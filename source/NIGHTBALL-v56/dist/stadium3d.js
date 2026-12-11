@@ -2024,7 +2024,7 @@ export class StadiumRenderer {
   const fits=(r,p=0)=>r&&r.left>=safe.left-p&&r.right<=safe.right+p&&r.top>=safe.top-p&&r.bottom<=safe.bottom+p;
   const separated=(rs,min=gap)=>rs.every(Boolean)&&NightStartingLineup.rectGap(rs)>=min;
   const packSig=wide?'wide':actors.length>1?(this._lineupPack?.extents||[]).join(','):'solo';
-  const key=[g.conditionSeed,this.parkKey,this.parkSig,style,side,index,packSig,w,h,...Object.values(safe).map(v=>Math.round(v))].join('/');
+  const key=[g.conditionSeed,this.parkKey,this.parkSig,style,side,index,tracking?entry.segment:'',packSig,w,h,...Object.values(safe).map(v=>Math.round(v))].join('/');
   if(this._lineupCamera?.key!==key){
    const bounds=new T.Box3(),safeBoxes=[],paths=[];
    // Track one runner without zooming out to fit the entire travel path.
