@@ -9,7 +9,7 @@ for(let n=0;n<200;n++){
  assert(s);assert.equal(s.end-s.start,I.lineupDuration(p.lineupStyle));
  const a=I.frame({...test,phaseTime:s.start}),h=I.frame({...test,phaseTime:(s.start+s.end)/2});
  assert.equal(S.selection(a).side,'away');assert.equal(S.selection(h).side,'home');
- assert.equal(S.selection(a).style,p.lineupStyle===8?'3d-defense':S.selection(h).style);kinds.add(S.selection(h).style);
+ assert.equal(S.selection(a).style,S.selection(h).style);kinds.add(S.selection(h).style);
  assert.equal(I.plan({...test,mirror:true,userSide:'home'}).lineupStyle,p.lineupStyle);
 }
 assert.deepEqual([...kinds].sort(),[...S.styles].sort());

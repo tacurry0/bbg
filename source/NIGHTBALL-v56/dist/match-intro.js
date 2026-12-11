@@ -1,7 +1,7 @@
 /* v350: Opening direction is deterministic and independent of match RNG. */
 (()=>{
 'use strict';
-const LINEUP_DURATION=14000,DURATION=47600,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+const LINEUP_DURATION=14000,DURATION=42600,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
 const programs=[
  ['broadcast',['venue','versus','away-pitcher','home-pitcher','lineup','playball']],
@@ -18,7 +18,7 @@ const programs=[
 const lengths=[2600,2600,2400,2400,LINEUP_DURATION,2000];
 const lineupTimes=Object.freeze([14000,44000,14000,14000,26000,44000,28000,44000,60000,44000]);
 // Match timing, independent from the ten individual style previews.
-const HOME_ENTRY_MS=28000,AWAY_DEFENSE_MS=23000,ATTACK_BOARD_MS=10000,READY_MS=2000;
+const DEFENSE_ENTRY_MS=23000,HOME_ENTRY_MS=DEFENSE_ENTRY_MS,AWAY_DEFENSE_MS=DEFENSE_ENTRY_MS,ATTACK_BOARD_MS=10000,READY_MS=2000;
 function lineupDuration(style){return lineupTimes[style]??LINEUP_DURATION;}
 const shotGroups={
  venue:[['aerial',0,32,40,55,8],['stadium-sweep',22,20,32,51,-10]],
@@ -79,14 +79,12 @@ function plan(g,index=programIndex(g)){
   const scenic=kinds.find(k=>['venue','field','crowd'].includes(k))||'venue';
   specs.push({kind:scenic,ms:2600,side:field},{kind:'versus',ms:2600,side:field},{kind:'home-pitcher',ms:2400,side:field});
  }
- // Home enters once before the top of the first; away is introduced at its
- // actual defensive positions before the bottom. Both batting orders use
- // the existing scoreboard design. No visiting-team dugout entrance.
- specs.push({kind:'lineup',ms:half==='top'?HOME_ENTRY_MS:AWAY_DEFENSE_MS,side:field,lineupSide:field,lineupStyle:half==='top'?8:9,lineupRole:'defense'});
+ // Both teams use the same entrance when they first take the field.
+ specs.push({kind:'lineup',ms:DEFENSE_ENTRY_MS,side:field,lineupSide:field,lineupStyle:8,lineupRole:'defense'});
  specs.push({kind:'lineup',ms:ATTACK_BOARD_MS,side:bat,lineupSide:bat,lineupStyle:3,lineupRole:'attack'});
  specs.push({kind:'playball',ms:READY_MS,side:field});
  let at=0;const scenes=specs.map(({ms,...spec},i)=>{const start=at,end=at+=ms,h=hash(seed+'/'+i);return {...spec,index:i,start,end,shot:shotGroups[spec.kind][h%2],wipe:(h>>>5)%6};});
- return {id,index,seed,half,bat,field,duration:at,lineupStyle:half==='top'?8:9,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes};
+ return {id,index,seed,half,bat,field,duration:at,lineupStyle:8,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes};
 }
 function frame(g,index){
  const p=plan(g,index),t=clamp(Number(g?.phaseTime)||0,0,p.duration),scene=p.scenes.find(s=>t<s.end)||p.scenes.at(-1);
@@ -123,5 +121,5 @@ function camera(frame,aspect=1,progress=frame.progress,still=false){
  const depth=portrait?(group?Math.max(1.22,.85/aspect):1.22):1;
  return {name,position:[target[0]+(x+(u-.5)*drift)*depth,y+(portrait?.18:0),-target[2]+z*depth],target:[target[0],target[1],-target[2]],fov:clamp(fov+(portrait?8:0),38,67)};
 }
-globalThis.NightIntro=Object.freeze({DURATION,LINEUP_DURATION,lineupDuration,HOME_ENTRY_MS,AWAY_DEFENSE_MS,ATTACK_BOARD_MS,READY_MS,programs,shotGroups,motions,enabled,canHalfIntro,halfKey,previewPlan,plan,frame,motion,camera,focus,smooth});
+globalThis.NightIntro=Object.freeze({DURATION,LINEUP_DURATION,lineupDuration,DEFENSE_ENTRY_MS,HOME_ENTRY_MS,AWAY_DEFENSE_MS,ATTACK_BOARD_MS,READY_MS,programs,shotGroups,motions,enabled,canHalfIntro,halfKey,previewPlan,plan,frame,motion,camera,focus,smooth});
 })();

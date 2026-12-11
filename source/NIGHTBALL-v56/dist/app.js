@@ -8,7 +8,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=338';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=356';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=366';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=367';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=341';
 (()=>{
  'use strict';
@@ -2697,7 +2697,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
  // Read-only preview: reuse the live renderer rather than allocate another
  // WebGL context or start a match that could affect the player's records.
  let lineupPreviewState=null;
- const lineupPreviewLabels=["カード一覧","スポットライト","守備位置図","スコアボード","選手カタログ","スライド","3D チーム紹介","3D ヒーロー紹介","3D 選手入場（後攻のみ）","3D 守備紹介","実戦：守備紹介＋打順発表"];
+ const lineupPreviewLabels=["カード一覧","スポットライト","守備位置図","スコアボード","選手カタログ","スライド","3D チーム紹介","3D ヒーロー紹介","3D 選手入場","3D 守備紹介","実戦：守備紹介＋打順発表"];
  function disposeLineupPreview(){
   const p=lineupPreviewState;if(!p)return;lineupPreviewState=null;
   NightStartingLineup.clear(p.content);
@@ -4297,8 +4297,8 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=366;
- const ONLINE_SYNC_VERSION=365,ONLINE_CHALLENGE_MS=3000;
+ const APP_BUILD_VERSION=367;
+ const ONLINE_SYNC_VERSION=367,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);

@@ -380,10 +380,8 @@
 /* v363: establishing team shots and single-player tracking share one fixed
    lower-third lane, with no labels over the players or stadium. */
 .nbsl-model-fallback[data-overview]{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:4px}
-.nbsl-model-fallback[data-overview=departure]{grid-template-rows:minmax(0,1fr)}
 @container(max-aspect-ratio:1/1){
  .nbsl-model-fallback[data-overview]{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
- .nbsl-model-fallback[data-overview=departure]{grid-template-rows:repeat(2,minmax(0,1fr))}
 }
 
 /* v365: the live attack board shows the nine batting-order players, reveals

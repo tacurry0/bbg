@@ -25,7 +25,7 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('BROWSER',m.text());});
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:45000});
- await page.waitForFunction(()=>window.__lineupQA&&window.NightballAppVersion>=366,{}, {timeout:45000});
+ await page.waitForFunction(()=>window.__lineupQA&&window.NightballAppVersion>=367,{}, {timeout:45000});
  const saveKeys=['nightball.settings','nightball.records','nightball.match'];
  const before=await page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),saveKeys);
  await page.locator('#menu-team-edit').click();await page.locator('[data-editor="lineup-preview"]').click();
@@ -91,7 +91,7 @@ try{
      await page.locator('#lineup-preview-stage').screenshot({path:'tests/screenshots/lineup-quality/'+family+'-'+layout+'-'+String(style+1).padStart(2,'0')+'.png',timeout:45000});captured=true;
     }
    }
-   if(style===8){for(let i=1;i<groups-1;i++)assert(liveCuts.has(i),'Missing live individual entry: '+family+'/'+layout+'/'+i);assert(liveCuts.has(0)||liveCuts.has(groups-1),'No live team establishing shot: '+family+'/'+layout);}
+   if(style===8){for(let i=0;i<groups-1;i++)assert(liveCuts.has(i),'Missing live individual entry: '+family+'/'+layout+'/'+i);assert(liveCuts.has(groups-1),'No live final field overview: '+family+'/'+layout);}
    else if(style>=6)assert(liveCuts.size===groups,'Missing live 3D cut: '+family+'/'+layout+'/'+style+' '+JSON.stringify([...liveCuts])+' / '+groups);
   }
   // Inspect the integrated first-inning sequence separately from the ten
@@ -103,7 +103,7 @@ try{
    const steps=await page.evaluate(()=>{
     const p=__lineupQA.preview(),scenes=NightIntro.plan(p.game).scenes.filter(s=>s.kind==='lineup'),d=scenes[0],a=scenes[1],S=NightStartingLineup,sel=S.selection(NightIntro.frame({...p.game,phaseTime:d.start+1})),rows=S.roster(p.game,sel.side,sel.role),b=S.groupBounds(sel,rows);
     const mid=i=>Math.floor((d.start-p.scene.start+(d.end-d.start)*(b[i][0]+b[i][1])/2)/20)*20;
-    return [{time:mid(0),role:'defense',shot:'first'},{time:mid(1),role:'defense',shot:'single'},{time:mid(b.length-1),role:'defense',shot:'wide'},{time:a.start-p.scene.start+100,role:'attack',shot:'reveal'},{time:a.end-p.scene.start-100,role:'attack',shot:'complete'}];
+    return [...Array.from({length:b.length-1},(_,i)=>({time:mid(i),role:'defense',shot:i===0?'first':'single',cut:i})),{time:mid(b.length-1),role:'defense',shot:'wide'},{time:a.start-p.scene.start+100,role:'attack',shot:'reveal'},{time:a.end-p.scene.start-100,role:'attack',shot:'complete'}];
    });
    for(const q of steps){
     await page.evaluate(t=>{const p=__lineupQA.preview();p.elapsed=t;p.playing=false;p.last=0;p.dirty=true;},q.time);
@@ -113,9 +113,9 @@ try{
      return {role:b.dataset.lineupRole,side:sel.side,style:sel.style,rows:rows.length,dh:rows.some(r=>r.pos==='DH'),mode:p.layer.dataset.lineupMode,overview:b.dataset.overview||'',revealed:b.querySelectorAll('.nbsl-led-revealed').length,highlight:b.querySelector('.nbsl-led-highlight .nbsl-meta')?.textContent,actors:__lineupQA.renderer.players.filter(a=>a.root.visible).length};
     });
     assert.equal(r.role,q.role);assert.equal(r.rows,9);assert.equal(r.side,q.role==='defense'?(half==='top'?'home':'away'):(half==='top'?'away':'home'));
-    if(q.role==='defense'){assert.equal(r.style,half==='top'?'3d-entrance':'3d-defense');assert(!r.dh);if(q.shot==='single')assert.equal(r.mode,'live');if(q.shot==='wide')assert.equal(r.overview,half==='top'?'arrival':'field-ready');}
+    if(q.role==='defense'){assert.equal(r.style,'3d-entrance');assert(!r.dh);if(q.shot!=='wide'){assert.equal(r.overview,'');assert.equal(r.mode,'live');assert.equal(r.actors,1);}else{assert.equal(r.overview,'arrival');assert.equal(r.mode,'live');}}
     else{assert.equal(r.style,'scoreboard');assert.equal(r.mode,'cards');if(q.shot==='complete'){assert.equal(r.revealed,9);assert(r.highlight?.startsWith('1 ·'));}else assert(r.revealed>0&&r.revealed<9);}
-    if(['single','wide','complete'].includes(q.shot))await page.locator('#lineup-preview-stage').screenshot({path:'tests/screenshots/lineup-quality/'+family+'-'+layout+'-integrated-'+half+'-'+q.shot+'.png',timeout:45000});
+    if(['first','wide','complete'].includes(q.shot)||q.shot==='single'&&q.cut===1)await page.locator('#lineup-preview-stage').screenshot({path:'tests/screenshots/lineup-quality/'+family+'-'+layout+'-integrated-'+half+'-'+q.shot+'.png',timeout:45000});
    }
   }
  }
