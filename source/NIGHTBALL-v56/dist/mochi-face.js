@@ -153,8 +153,15 @@
    stroke(c,'M156 111 Q145 154 185 180 M133 170 Q153 162 179 176 Q159 176 154 185 M435 111 Q446 154 407 180 M462 175 Q445 166 414 178 Q436 177 441 187',6.5);
    for(const x of [207,378]){
     const reaction=expression==='peace'||expression==='cry';
-    const closed=expression==='blink'||expression==='happy'||expression==='sad';
-    if(expression==='victory-smile'){
+    const closed=expression==='blink'||expression==='sad';
+    if(expression==='happy'){
+     // The regular smile keeps both eyes open: rounded dark eyes, one
+     // generous upper reflection and a separate soft lower crescent.
+     // All coordinates remain in the existing Momonga projection UV space.
+     ellipse(c,x,317,44,36,INK);
+     ellipse(c,x,307,29,19,WHITE,-.06);
+     fillPath(c,'M'+(x-27)+' 334 Q'+(x-24)+' 329 '+(x-17)+' 332 Q'+x+' 340 '+(x+22)+' 329 Q'+(x+30)+' 325 '+(x+28)+' 334 Q'+(x+24)+' 346 '+(x+4)+' 347 Q'+(x-20)+' 350 '+(x-27)+' 337Z',WHITE);
+    }else if(expression==='victory-smile'){
      // Compact closed, upward-curving eyes, with the nose-side tips raised.
      stroke(c,x<296?'M171 330 Q190 306 234 305':'M354 305 Q398 306 417 330',11.5);
     }else if(reaction){
@@ -172,7 +179,7 @@
       stroke(c,'M'+(x-39)+' 338 Q'+x+' 345 '+(x+39)+' 338',6);
      }
     }else if(closed){
-     stroke(c,'M'+(x-34)+' 321 Q'+x+' '+(expression==='happy'?281:expression==='sad'?341:326)+' '+(x+34)+' 318',9);
+     stroke(c,'M'+(x-34)+' 321 Q'+x+' '+(expression==='sad'?341:326)+' '+(x+34)+' 318',9);
     }else{
      ellipse(c,x,317,42,28,INK,-.035);
      ellipse(c,x,311,25,12,WHITE,-.02);
@@ -180,10 +187,17 @@
     }
    }
    const victory=expression==='peace'||expression==='victory-smile';
-   stroke(c,expression==='cry'?'M248 289 Q253 283 259 280 M335 280 Q342 283 347 289':expression==='peace'?'M251 285 L262 295 M330 295 L341 285':expression==='victory-smile'?'M249 286 L257 284 M335 284 L343 286':expression==='worried'?'M246 286 L258 299 M345 299 L356 286':'M249 286 L257 291 M335 291 L344 286',6);
+   stroke(c,expression==='cry'?'M248 289 Q253 283 259 280 M335 280 Q342 283 347 289':expression==='peace'?'M251 285 L262 295 M330 295 L341 285':expression==='victory-smile'?'M249 286 L257 284 M335 284 L343 286':expression==='worried'?'M246 286 L258 299 M345 299 L356 286':expression==='happy'?'M249 283 Q254 277 258 270 M334 270 Q341 274 346 280':'M249 286 L257 291 M335 291 L344 286',6);
    ellipse(c,296,318,expression==='victory-smile'?30:28,expression==='victory-smile'?22:26,BLUE);
-   ellipse(c,142,365,43,26,victory?'#f6aebc':PINK,-.08);ellipse(c,438,367,43,26,victory?'#f6aebc':PINK,.08);
-   for(const x of [142,438])for(let i=0;i<(victory?3:4);i++)stroke(c,'M'+(x-(victory?16:23)+i*15)+' '+(354+i*.8)+' l-9 15',7);
+   if(expression==='happy'){
+    // Soft pink cheeks and four short, nearly upright blush marks per side.
+    ellipse(c,142,369,44,29,'#f6aebc',-.08);
+    ellipse(c,438,369,44,29,'#f6aebc',.08);
+    for(const x of [142,438])for(let i=0;i<4;i++)stroke(c,'M'+(x-19+i*13)+' '+(359-i*.6)+' q-3 8 -4 17',6.5);
+   }else{
+    ellipse(c,142,365,43,26,victory?'#f6aebc':PINK,-.08);ellipse(c,438,367,43,26,victory?'#f6aebc':PINK,.08);
+    for(const x of [142,438])for(let i=0;i<(victory?3:4);i++)stroke(c,'M'+(x-(victory?16:23)+i*15)+' '+(354+i*.8)+' l-9 15',7);
+   }
    if(victory){
     // Small closed omega smile, not the pre-existing open pink mouth.
     stroke(c,'M273 355 Q267 370 282 372 Q296 373 296 356 Q296 373 310 372 Q325 371 319 355 M289 387 Q296 391 303 387',7.5);
@@ -194,8 +208,9 @@
      fillPath(c,d+' Z',WHITE);stroke(c,d,7);
     }
    }else if(expression==='happy'){
-    fillPath(c,'M266 358 Q279 368 295 361 Q311 368 324 357 Q322 389 295 391 Q269 387 266 358Z',PINK);
-    stroke(c,'M266 358 Q279 368 295 361 Q311 368 324 357 Q322 389 295 391 Q269 387 266 358Z',7);
+    // Small closed mouth with a raised center and a detached lower lip.
+    // No open pink mouth, teeth, or closed smiling eyes in this expression.
+    stroke(c,'M277 361 Q285 365 292 359 Q296 356 296 350 Q298 359 304 360 Q311 363 317 358 M291 380 Q297 383 303 379',7);
    }else{
     stroke(c,'M295 348 Q292 359 282 363 Q269 369 270 355 M295 350 Q301 367 313 365 Q324 365 323 354 M285 381 Q295 391 305 381',7);
    }
