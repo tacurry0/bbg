@@ -54,3 +54,20 @@ score={away:123,home:45};update(b,g);assert(has(awayNode,'cube-score-wide'));ass
 score={away:1234,home:45};update(b,g);assert(!has(awayNode,'cube-score-wide'));assert(has(awayNode,'cube-score-extra-wide'));
 score={away:9,home:45};update(b,g);assert(!has(awayNode,'cube-score-wide'));assert(!has(awayNode,'cube-score-extra-wide'));
 console.log('PASS v355: structural bevel, distinct panels, raised-base shadows, four-out lamp wells and multi-digit scores');
+
+// v356: all three bases share the exact path and depth. Translation only,
+// not nonuniform scaling or arbitrary vertex changes. First and third
+// occupy mirrored centers on the top face.
+const blocks=[...b.markup.matchAll(/<g class="cube-base" transform="translate\(([\d.]+) ([\d.]+)\)">([\s\S]*?)<\/g>/g)];
+assert.equal(blocks.length,3);
+const shape=m=>m[3].replace(/data-bag="\d+"/g,'data-bag="base"');
+assert.equal(shape(blocks[0]),shape(blocks[1]));assert.equal(shape(blocks[1]),shape(blocks[2]));
+assert.equal(+blocks[0][1]+ +blocks[2][1],156);assert.equal(blocks[0][2],blocks[2][2]);assert.equal(+blocks[1][1],78);
+assert.match(b.markup,/M4 26 78 3 152 26 78 49Z/);
+assert.match(b.markup,/matrix\(1 \.3108108108 0 1 4 26\)/);
+assert.match(b.markup,/matrix\(1 -\.3108108108 0 1 78 49\)/);
+assert.equal((b.markup.match(/width="74" height="67"/g)||[]).length,2);
+const wells=[...b.markup.matchAll(/<ellipse cx="([\d.]+)" cy="9.5" rx="([\d.]+)" ry="7.35"/g)];
+assert.equal(wells.length,9);
+for(const m of wells){assert(+m[1]- +m[2]>=16);assert(+m[1]+ +m[2]<66.6);}
+console.log('PASS v356: identical base paths and thickness, mirrored first/third centers, common face projection and lamp bounds');
