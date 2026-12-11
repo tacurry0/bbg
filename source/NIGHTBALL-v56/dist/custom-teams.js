@@ -24,6 +24,10 @@ const ugAssigned=new Map();
 for(const [pos,type] of Object.entries(ugPositions)){const id=ugBase.startingFielding[pos];if(id)ugAssigned.set(id,type);}
 for(const id of ugBase.startingOrder)if(!ugAssigned.has(id))ugAssigned.set(id,'frog');
 ugAssigned.set(ugBase.startingPitcherId,'piko');
+function studioUGTypeFor(club,profile){
+ const type=profile?.ugCharacter??club?.ugModels?.[profile?.no];
+ return UG_TYPES.includes(type)?type:'rabbit';
+}
 const ugType=p=>ugAssigned.get(p.id)||UG_TYPES[Math.max(0,[...ugBase.batters,...ugBase.pitchers].findIndex(q=>q.id===p.id))%10];
 const YOSI_TYPES=['rabbit','bear','cat','pig','dog','chick'],YOSI_NAMES=['うさぎさん','くまさん','ぬこさま','ぶたさん','いぬさん','ひよこさん'],YOSI_ROMAN=['Usagi','Kuma','Nuko','Buta','Inu','Hiyoko'];
 const yosiOrder=['rabbit','chick','cat','bear','pig','dog','rabbit','cat','bear'];
@@ -90,7 +94,7 @@ function make(raw){
 function load(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[];}catch{return [];}}
 function refresh(){
  const defs=[defaultDef,mieDef,momongaDef,yosiDef,ugDef,...load()];local.clear();
- for(const d of defs.slice(0,36)){const c=make(d);if(c)local.set(c.id,c);}
+ for(const d of defs.slice(0,37)){const c=make(d);if(c)local.set(c.id,c);}
  NightTeams.custom=[...local.values()];
  for(const key of ['matchTeams','playable']){
   const list=NightTeams[key];if(!list)continue;
@@ -120,7 +124,7 @@ function receive(id,def){
  return c;
 }
 NightTeams.get=id=>local.get(id)||remote.get(id)||originalGet(id);
-const api={KEY,DEFAULT_ID,MIE_ID,MOMONGA_ID,YOSI_ID,UG_ID,UG_BASE,UG_TYPES,UG_NAMES,YOSI_TYPES,YOSI_NAMES,MOMONGA_FORMS,MOMONGA_FORM_NAMES,resolveMomongaForm,momongaFormFor,fields,MODELS,validate,make,upsert,create,reset,refresh,wire,receive,clearRemote:()=>remote.clear(),get:id=>local.get(id),list:()=>[...local.values()],original:id=>byId.get(id)};
+const api={KEY,DEFAULT_ID,MIE_ID,MOMONGA_ID,YOSI_ID,UG_ID,UG_BASE,UG_TYPES,UG_NAMES,studioUGTypeFor,YOSI_TYPES,YOSI_NAMES,MOMONGA_FORMS,MOMONGA_FORM_NAMES,resolveMomongaForm,momongaFormFor,fields,MODELS,validate,make,upsert,create,reset,refresh,wire,receive,clearRemote:()=>remote.clear(),get:id=>local.get(id),list:()=>[...local.values()],original:id=>byId.get(id)};
 globalThis.NightCustomTeams=window.NightCustomTeams=api;
 refresh();
 })();

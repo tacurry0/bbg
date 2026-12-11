@@ -246,7 +246,7 @@ function appearance(g,side,p){
  const wire=base.onlineDraft?draft?.uniform(base,p,side,g.uniformKits?.[side]):g.uniformKits?.[side];
  const c=color(club.color);
  const kit=G.NightUniforms?.resolvedKit(club,side,wire)||{shirt:side==='home'?'#f5f5f3':c,cap:c,visor:c,helmet:c,trim:c,letters:c,number:c,wordmark:club.short||club.name||'TEAM',capMark:club.mark||club.scoreMark||'N'};
- const model=club.customModel==='yosi'?'yosi-'+(club.yosiModels?.[p.no]||p.mascot||'rabbit'):club.customModel||'human';
+ const model=club.customModel==='studio-ug'?'ug-'+G.NightCustomTeams.studioUGTypeFor(club,p):club.customModel==='yosi'?'yosi-'+(club.yosiModels?.[p.no]||p.mascot||'rabbit'):club.customModel||'human';
  const form=G.NightCustomTeams?.momongaFormFor(club,p,g.conditionSeed)||'normal';
  return {club,kit,model,form};
 }
@@ -288,6 +288,7 @@ function drawPortrait(c,g,side,p,expr='neutral'){
  const {kit,model,form}=appearance(g,side,p),tmp=document.createElement('canvas');
  let sw=512,sh=512,draw;
  if(model==='momonga'&&G.NightMomongaFace){sw=sh=640;draw=ctx=>G.NightMomongaFace.drawBody(ctx,expr,kit,p.no,false,0,form);}
+ else if(model.startsWith('ug-')&&G.NightStudioUG){sw=sh=640;draw=ctx=>G.NightStudioUG.drawBody(ctx,model.slice(3));}
  else if(model.startsWith('yosi-')&&G.NightYosiFace){sw=sh=640;const type=model.slice(5);draw=ctx=>G.NightYosiFace.drawBody(ctx,G.NightYosiFace.types.includes(type)?type:'rabbit',expr);}
  else if(model==='mie'&&G.NightMieFace){draw=ctx=>G.NightMieFace.drawBody(ctx,expr,kit,p.no);}
  else if(model.startsWith('mochi')&&G.NightMochiFace){draw=ctx=>G.NightMochiFace.drawBody(ctx,expr,kit,p.no);}
