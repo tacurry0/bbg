@@ -14,7 +14,7 @@ const server=createServer(async(req,res)=>{
  const n=decodeURIComponent(new URL(req.url,'http://localhost').pathname),f=resolve(root,'.'+(n==='/'?'/index.html':n));
  if(!f.startsWith(root+sep)){res.writeHead(403);res.end();return;}
  try{let body=await readFile(f);
-  if(f===resolve(root,'app.js'))body=body.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__lineupQA={renderer,preview:()=>lineupPreviewState};');
+  if(f===resolve(root,'app.js'))body=body.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;',`globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__lineupQA={renderer,preview:()=>lineupPreviewState,testSkip:(half)=>{const old=game;try{const g=new NightGame('match','standard',()=>{},{userHome:true,weather:'clear'});game=g;if(half==='bottom'){g.phase='aim';g.outs=3;g.changeHalf();g.acknowledgeHalf();}const scene=NightIntro.plan(g).scenes.find(s=>s.kind==='lineup');g.phaseTime=scene.start+100;renderMatchIntro(g);const root=document.getElementById('match-intro');root.querySelector('.mi-content').click();const contentIgnored=g.phase==='intro';root.click();const rootIgnored=g.phase==='intro';root.querySelector('.mi-top button').click();return {contentIgnored,rootIgnored,skipped:g.phase!=='intro'};}finally{game=old;renderMatchIntro(null);}}};`);
   res.writeHead(200,{'Content-Type':mime[extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(body);
  }catch{res.writeHead(404);res.end();}
 });
@@ -25,11 +25,11 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('BROWSER',m.text());});
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:45000});
- await page.waitForFunction(()=>window.__lineupQA&&window.NightballAppVersion>=363,{}, {timeout:45000});
+ await page.waitForFunction(()=>window.__lineupQA&&window.NightballAppVersion>=365,{}, {timeout:45000});
  const saveKeys=['nightball.settings','nightball.records','nightball.match'];
  const before=await page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),saveKeys);
  await page.locator('#menu-team-edit').click();await page.locator('[data-editor="lineup-preview"]').click();
- await page.locator('#lp-home').selectOption(ids[family]);await page.locator('#lp-side').selectOption('home');
+ await page.locator('#lp-home').selectOption(ids[family]);await page.locator('#lp-style').selectOption('6');await page.locator('#lp-side').selectOption('home');
  const park=await page.evaluate(id=>(globalThis.NightCustomTeams?.get(id)||NightTeams.get(id))?.park,ids[family]);
  if(park&&await page.locator('#lp-park option').evaluateAll((ns,id)=>ns.some(n=>n.value===id),park))await page.locator('#lp-park').selectOption(park);
  mkdirSync('tests/screenshots/lineup-quality',{recursive:true});
@@ -92,9 +92,34 @@ try{
    if(style===8){for(let i=1;i<groups-1;i++)assert(liveCuts.has(i),'Missing live individual entry: '+family+'/'+layout+'/'+i);assert(liveCuts.has(0)||liveCuts.has(groups-1),'No live team establishing shot: '+family+'/'+layout);}
    else if(style>=6)assert(liveCuts.size===groups,'Missing live 3D cut: '+family+'/'+layout+'/'+style+' '+JSON.stringify([...liveCuts])+' / '+groups);
   }
+  // Inspect the integrated first-inning sequence separately from the ten
+  // individual style previews, with both sides using the tested model family.
+  await page.locator('#lp-away').selectOption(ids[family]);
+  await page.locator('#lp-style').selectOption('10');
+  for(const half of ['top','bottom']){
+   await page.locator('#lp-half').selectOption(half);
+   const steps=await page.evaluate(()=>{
+    const p=__lineupQA.preview(),scenes=NightIntro.plan(p.game).scenes.filter(s=>s.kind==='lineup'),d=scenes[0],a=scenes[1],S=NightStartingLineup,sel=S.selection(NightIntro.frame({...p.game,phaseTime:d.start+1})),rows=S.roster(p.game,sel.side,sel.role),b=S.groupBounds(sel,rows);
+    const mid=i=>Math.floor((d.start-p.scene.start+(d.end-d.start)*(b[i][0]+b[i][1])/2)/20)*20;
+    return [{time:mid(0),role:'defense',shot:'first'},{time:mid(1),role:'defense',shot:'single'},{time:mid(b.length-1),role:'defense',shot:'wide'},{time:a.start-p.scene.start+100,role:'attack',shot:'reveal'},{time:a.end-p.scene.start-100,role:'attack',shot:'complete'}];
+   });
+   for(const q of steps){
+    await page.locator('#lp-seek').evaluate((n,t)=>{n.value=String(t);n.dispatchEvent(new Event('input',{bubbles:true}));},q.time);
+    await page.waitForFunction(t=>{const p=__lineupQA.preview();return p&&!p.playing&&!p.dirty&&p.elapsed===t;},q.time,{timeout:30000});
+    const r=await page.evaluate(()=>{
+     const p=__lineupQA.preview(),f=NightIntro.frame(p.game),sel=NightStartingLineup.selection(f),rows=NightStartingLineup.roster(p.game,sel.side,sel.role),b=p.content.querySelector('.nbsl');
+     return {role:b.dataset.lineupRole,side:sel.side,style:sel.style,rows:rows.length,dh:rows.some(r=>r.pos==='DH'),mode:p.layer.dataset.lineupMode,overview:b.dataset.overview||'',revealed:b.querySelectorAll('.nbsl-led-revealed').length,highlight:b.querySelector('.nbsl-led-highlight .nbsl-meta')?.textContent,actors:__lineupQA.renderer.players.filter(a=>a.root.visible).length};
+    });
+    assert.equal(r.role,q.role);assert.equal(r.rows,9);assert.equal(r.side,q.role==='defense'?(half==='top'?'home':'away'):(half==='top'?'away':'home'));
+    if(q.role==='defense'){assert.equal(r.style,half==='top'?'3d-entrance':'3d-defense');assert(!r.dh);if(q.shot==='single')assert.equal(r.mode,'live');if(q.shot==='wide')assert.equal(r.overview,half==='top'?'arrival':'field-ready');}
+    else{assert.equal(r.style,'scoreboard');assert.equal(r.mode,'cards');if(q.shot==='complete'){assert.equal(r.revealed,9);assert(r.highlight?.startsWith('1 ·'));}else assert(r.revealed>0&&r.revealed<9);}
+    if(['single','wide','complete'].includes(q.shot))await page.locator('#lineup-preview-stage').screenshot({path:'tests/screenshots/lineup-quality/'+family+'-'+layout+'-integrated-'+half+'-'+q.shot+'.png',timeout:45000});
+   }
+  }
  }
  await page.locator('#modal-content .close-button').click();assert.equal(await page.locator('#stage > #game-canvas').count(),1);
  assert.deepEqual(await page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),saveKeys),before);
+ if(family==='human')for(const half of ['top','bottom'])assert.deepEqual(await page.evaluate(h=>__lineupQA.testSkip(h),half),{contentIgnored:true,rootIgnored:true,skipped:true});
  assert.deepEqual(errors,[]);
  console.log('PASS lineup screenshot matrix',family,JSON.stringify(metrics));
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

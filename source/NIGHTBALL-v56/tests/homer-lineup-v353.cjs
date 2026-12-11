@@ -44,7 +44,7 @@ assert(read('app.js').includes('syncModels($(\'match-intro\').querySelector(\'.m
 assert(read('stadium3d.js').includes('subjects.some(p=>obstacles.blocked(pos,p))'));
 console.log('PASS v358: all model formations, current-scene key, overlay transparency and guarded frame confirmation');
 
-for(let i=0;i<10;i++){const seed=S.previewSeed(g,i),plan=I.plan({...g,conditionSeed:seed});assert.equal(plan.lineupStyle,i);assert.equal(plan.lineupStyle,I.plan({...g,conditionSeed:seed,userSide:'home',mirror:true}).lineupStyle);}
+for(let i=0;i<10;i++){const seed=S.previewSeed(g,i),plan=I.previewPlan({...g,conditionSeed:seed});assert.equal(plan.lineupStyle,i);assert.equal(plan.lineupStyle,I.previewPlan({...g,conditionSeed:seed,userSide:'home',mirror:true}).lineupStyle);}
 assert.throws(()=>S.previewSeed(g,10));
 const app=read('app.js');assert(app.includes("['lineup-preview','home-target','スタメン演出プレビュー']"));assert(app.includes('p.anchor.replaceWith(renderer.canvas)'));assert(app.includes('if(lineupPreviewState){tickLineupPreview(now);return;}'));
 assert(read('stadium3d.js').includes('candidates.sort((a,b)=>b.quality-a.quality)'));

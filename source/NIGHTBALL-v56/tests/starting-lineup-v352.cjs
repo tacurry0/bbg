@@ -5,11 +5,11 @@ const I=NightIntro,S=NightStartingLineup;
 const g={broadcastIntro:true,conditionSeed:'lineup',park:{id:'night'},teams:{away:{id:'a',color:'#123456'},home:{id:'b',customModel:'mochi'}},lineups:{away:Array.from({length:9},(_,i)=>({id:'a'+i,no:i+1,name:'A'+i,fieldPos:['CF','2B','RF','1B','3B','LF','SS','C','DH'][i]})),home:[]},introStarter:s=>({id:s+'P',no:18,name:'Starter'})};
 const kinds=new Set();
 for(let n=0;n<200;n++){
- const test={...g,conditionSeed:'match'+n},p=I.plan(test),s=p.scenes.find(x=>x.kind==='lineup');
+ const seed={...g,conditionSeed:'match'+n},test={...seed,_lineupPreviewStyle:I.previewPlan(seed).lineupStyle},p=I.plan(test),s=p.scenes.find(x=>x.kind==='lineup');
  assert(s);assert.equal(s.end-s.start,I.lineupDuration(p.lineupStyle));
  const a=I.frame({...test,phaseTime:s.start}),h=I.frame({...test,phaseTime:(s.start+s.end)/2});
  assert.equal(S.selection(a).side,'away');assert.equal(S.selection(h).side,'home');
- assert.equal(S.selection(a).style,S.selection(h).style);kinds.add(S.selection(a).style);
+ assert.equal(S.selection(a).style,p.lineupStyle===8?'3d-defense':S.selection(h).style);kinds.add(S.selection(h).style);
  assert.equal(I.plan({...test,mirror:true,userSide:'home'}).lineupStyle,p.lineupStyle);
 }
 assert.deepEqual([...kinds].sort(),[...S.styles].sort());

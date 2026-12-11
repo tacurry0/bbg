@@ -8,7 +8,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=338';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=356';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=363';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=365';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=341';
 (()=>{
  'use strict';
@@ -874,7 +874,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   const special=g.apbcFinal?'FINAL':g.npbPostseason?'POSTSEASON':g.apbcFixtureId?'APBC 2026':g.onlineGame?'ONLINE MATCH':g.mode==='pennant'?'PENNANT':'NIGHTBALL';
   const ids=[g.teams.home.id,g.teams.away.id],league=ids.every(id=>String(id).startsWith('npb-'))?'NPB':ids.every(id=>String(id).startsWith('kbo-'))?'KBO':ids.every(id=>String(id).startsWith('cpbl-'))?'CPBL':g.apbcFixtureId?'APBC':'';
   root.dataset.league=league;root.dataset.special=String(special==='FINAL'||special==='POSTSEASON');root.dataset.scene=String(['venue','versus','away-pitcher','home-pitcher','lineup','playball'].indexOf(kind));
-  root.querySelector('.mi-kicker').textContent=special;
+  root.querySelector('.mi-kicker').textContent=frame?.half==='bottom'?special+' · '+word('1回裏','一局下','1회말'):special;
   root.querySelector('button').textContent=introSkipSent?word('同期中…','同步中…','동기화 중…'):word('スキップ','跳過','건너뛰기')+' ›';
   const content=root.querySelector('.mi-content');
   if(kind!=='lineup')globalThis.NightStartingLineup?.clear(content);
@@ -887,17 +887,17 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   else if(kind==='lineup'){const lineup=side=>{const c=g.teams[side];return '<div class="mi-lineup" style="--club:'+color(c.color)+'"><header>'+mark(c)+'<b>'+safe(c.name)+'</b></header>'+g.lineups[side].slice(0,9).map((p,i)=>'<div><i>'+(i+1)+'</i><b>'+safe(p.name)+'</b><span>'+safe(p.fieldPos||p.pos||'')+'</span></div>').join('')+'</div>';};content.innerHTML='<div class="mi-lineups">'+lineup('away')+lineup('home')+'</div>';}
   else if(kind==='batter'){const c=g.teams.away,p=g.lineups.away.slice(0,9).reduce((a,b)=>!a||(b.power||0)>(a.power||0)?b:a,null);content.innerHTML='<div class="mi-pitcher" style="--club:'+color(c.color)+'">'+mark(c)+'<div><small>'+word('注目打者','焦點打者','주목 타자')+'</small><strong><i>#'+safe(p?.no??'—')+'</i> '+safe(p?.name??'—')+'</strong><span>'+safe((p?.hand==='L'?word('左打','左打','좌타'):word('右打','右打','우타'))+' · '+c.name)+'</span></div></div>';}
   else if(kind==='entrance'||kind==='huddle'||kind==='practice'||kind==='battery'){const c=g.teams.home,caption={entrance:word('選手入場','球員進場','선수 입장'),huddle:word('チーム一丸','團隊一心','팀 한마음'),practice:word('守備練習','守備練習','수비 연습'),battery:word('投球練習','投球練習','투구 연습')}[kind];content.innerHTML='<div class="mi-venue"><small>'+safe(caption)+'</small><strong>'+safe(c.name)+'</strong><span>'+safe(g.park.name||g.park.id)+'</span></div>';}
-  else{content.innerHTML='<div class="mi-playball"><strong>PLAY BALL</strong></div>';if(changed)stadiumAudio.cheer(1.15,2);}
+  else{content.innerHTML='<div class="mi-playball"><strong>'+(frame?.half==='bottom'?word('1回裏','一局下','1회말'):'PLAY BALL')+'</strong></div>';if(changed)stadiumAudio.cheer(1.15,2);}
   if(frame&&changed){stadiumAudio.introBeat?.(kind,frame.card);}
  }
  function skipMatchIntro(){
-  const g=game;if(!g?.broadcastIntro||introSkipSent||g.paused)return;
+  const g=game;if(!g?.broadcastIntro||introSkipSent||g.paused||onlineInputBlocked())return;
   if(onlineMatchActive()&&online.role==='guest'){
    if(online.sync.lock||online.sync.disconnected)return;
-   if(online.session?.send({t:'intro-skip',epoch:online.sync.epoch})){introSkipSent=true;$('match-intro').querySelector('button').disabled=true;$('match-intro').querySelector('button').textContent='…';}
+   if(online.session?.send({t:'intro-skip',epoch:online.sync.epoch,halfKey:NightIntro.halfKey(g)})){introSkipSent=true;$('match-intro').querySelector('button').disabled=true;$('match-intro').querySelector('button').textContent='…';}
   }else if(g.skipIntro()){if(onlineMatchActive())onlineTick(g,true);renderMatchIntro(null);}
  }
- $('match-intro').addEventListener('click',skipMatchIntro);
+ $('match-intro').querySelector('.mi-top button').addEventListener('click',e=>{e.stopPropagation();skipMatchIntro();});
  var liveCutOwner,liveCutId;
  function renderLiveCut(g){
   const root=$('live-cut'),cut=g?.phase==='cinematic'&&!g.replayView?g.broadcastCut:null;
@@ -2699,7 +2699,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
  // Read-only preview: reuse the live renderer rather than allocate another
  // WebGL context or start a match that could affect the player's records.
  let lineupPreviewState=null;
- const lineupPreviewLabels=["カード一覧","スポットライト","守備位置図","スコアボード","選手カタログ","スライド","3D チーム紹介","3D ヒーロー紹介","3D 選手入場","3D 守備紹介"];
+ const lineupPreviewLabels=["カード一覧","スポットライト","守備位置図","スコアボード","選手カタログ","スライド","3D チーム紹介","3D ヒーロー紹介","3D 選手入場（後攻のみ）","3D 守備紹介","実戦：守備紹介＋打順発表"];
  function disposeLineupPreview(){
   const p=lineupPreviewState;if(!p)return;lineupPreviewState=null;
   NightStartingLineup.clear(p.content);
@@ -2717,8 +2717,9 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   const teams=clubs.map(c=>[c.id,c.name]),parkOptions=parks.map(p=>[p.id,p.name||p.label||p.id]);
   const select=(id,title,items,selected,cls='')=>`<label class="${cls}">${title}<select id="lp-${id}" data-lineup-preview-option="${id}">${opts(items,selected)}</select></label>`;
   modal(modalTitle('','スタメン演出プレビュー')+`<div class="nbsl-preview-config">
-   ${select('style','演出',lineupPreviewLabels.map((s,i)=>[i,(i+1)+'. '+s]),6,'nbsl-preview-style')}
+   ${select('style','演出',lineupPreviewLabels.map((s,i)=>[i,(i+1)+'. '+s]),10,'nbsl-preview-style')}
    ${select('side','表示チーム',[['both','両チーム'],['away','先攻'],['home','後攻']],'both')}
+   ${select('half','実戦の回',[['top','1回表 開始前'],['bottom','1回裏 開始前']],'top')}
    ${select('away','先攻チーム',teams,away.id)}
    ${select('home','後攻チーム',teams,home.id)}
    ${select('park','球場',parkOptions,parks.find(p=>p.id===settings.park)?.id||parks[0].id)}
@@ -2740,7 +2741,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
    if(lineupPreviewState!==p)return;const action=n.dataset.previewAction;
    if(action==='play'){if(!p.playing&&p.elapsed>=p.duration)p.elapsed=0;p.playing=!p.playing;p.last=0;p.dirty=true;}
    else if(action==='restart'){p.elapsed=0;p.playing=true;p.last=0;p.dirty=true;}
-   else{const s=$('lp-style');s.value=String((Number(s.value)+(action==='next'?1:9))%10);resetLineupPreview(p);}
+   else{const s=$('lp-style');s.value=String((Number(s.value)+(action==='next'?1:lineupPreviewLabels.length-1))%lineupPreviewLabels.length);resetLineupPreview(p);}
   }));
   $('lp-seek').addEventListener('input',e=>{if(lineupPreviewState!==p)return;p.elapsed=Number(e.target.value);p.playing=false;p.last=0;p.dirty=true;});
   resetLineupPreview(p);
@@ -2752,10 +2753,14 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   const g=new NightGame('match','standard',()=>{},{clubs:{home,away},userHome:true,park:park.id,parkDefinition:park,weather:'clear',wind:0,crowdAttendance:'full',order:hc.order,fielding:hc.fielding,pitcher:hc.pitcher,opponentPitcher:ac.pitcher});
   g.lineups.away=NightGame.arrangeLineup(away,ac.order,ac.fielding);g.participants.away=g.lineups.away.map(q=>q.id);
   const style=Number($('lp-style').value),side=$('lp-side').value;
-  g.conditionSeed=NightStartingLineup.previewSeed(g,style);const scene=NightIntro.plan(g).scenes.find(s=>s.kind==='lineup');
+  const integrated=style===10;
+  $('lp-half').closest('label').hidden=!integrated;$('lp-side').closest('label').hidden=integrated;
+  g.conditionSeed=integrated?'lineup-preview-live':NightStartingLineup.previewSeed(g,style);
+  if(integrated)g.half=$('lp-half').value;else g._lineupPreviewStyle=style;
+  const plan=NightIntro.plan(g),scenes=plan.scenes.filter(s=>s.kind==='lineup'),scene={start:scenes[0].start,end:scenes.at(-1).end};
   NightStartingLineup.clear(p.content);
   const total=scene.end-scene.start;
-  p.game=g;p.scene=scene;p.style=style;p.offset=side==='home'?total/2:0;p.duration=side==='both'?total:total/2;
+  p.game=g;p.scene=scene;p.style=style;p.offset=integrated?0:side==='home'?total/2:0;p.duration=integrated||side==='both'?total:total/2;
   p.elapsed=0;p.last=0;p.dirty=true;p.playing=true;p.load=null;p.stage.dataset.layout=$('lp-layout').value;
   $('lp-seek').max=String(p.duration);$('lp-seek').value='0';
   renderer._lineupCamera=null;renderer._lineupFailedKey=null;renderer._lineupPack=null;renderer.introRoute=null;
@@ -2778,9 +2783,9 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
    renderer.render(g,g.time);ready=NightStartingLineup.syncModels(p.content,renderer.canvas.dataset.lineupReadyKey);
    if(renderer.parkReady&&p.load!==renderer.parkReady){p.load=renderer.parkReady;Promise.allSettled([p.load,renderer.uniformReady]).then(()=>{if(lineupPreviewState===p){renderer._lineupCamera=null;p.dirty=true;}});}
   }catch(error){NightStartingLineup.syncModels(p.content,null);console.warn('Lineup preview fallback',error);}
-  const height=renderer.canvas.dataset.lineupModelHeight,gap=renderer.canvas.dataset.lineupModelGap,shot=NightStartingLineup.selection(f),rows=NightStartingLineup.roster(g,shot.side);
-  const cut=p.style>=4?' · CUT '+(NightStartingLineup.groupFor(shot,rows)+1)+'/'+NightStartingLineup.groupCount(shot,rows):'';
-  const status=(p.style<6?'2D 顔付き演出':ready?'3D モデル表示'+(height?' · '+height+' px':'')+(gap&&gap!=='solo'?' · GAP '+Number(gap).toFixed(1)+' px':''):'顔付き代替表示')+cut;
+  const height=renderer.canvas.dataset.lineupModelHeight,gap=renderer.canvas.dataset.lineupModelGap,shot=NightStartingLineup.selection(f),rows=NightStartingLineup.roster(g,shot.side,shot.role);
+  const cut=NightStartingLineup.styles.indexOf(shot.style)>=4?' · CUT '+(NightStartingLineup.groupFor(shot,rows)+1)+'/'+NightStartingLineup.groupCount(shot,rows):'';
+  const status=(!shot.style.startsWith('3d-')?'2D 顔付き演出':ready?'3D モデル表示'+(height?' · '+height+' px':'')+(gap&&gap!=='solo'?' · GAP '+Number(gap).toFixed(1)+' px':''):'顔付き代替表示')+cut;
   const out=$('lp-status');if(out.dataset.state!==status){out.dataset.state=status;out.textContent=status;}
  }
 
@@ -4300,8 +4305,8 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=364;
- const ONLINE_SYNC_VERSION=361,ONLINE_CHALLENGE_MS=3000;
+ const APP_BUILD_VERSION=365;
+ const ONLINE_SYNC_VERSION=365,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -5090,7 +5095,7 @@ const boardSaveKey='nightball.realBoard';
     }
 
     if(m.t==='cut-skip'){if(g.phase==='cinematic'&&g.broadcastCut?.id===m.id&&!sync.lock&&g.endBroadcastCut())onlineTick(g,true);return;}
-   if(m.t==='intro-skip'){if(g.broadcastIntro&&!sync.lock&&g.skipIntro())onlineTick(g,true);return;}
+   if(m.t==='intro-skip'){if(g.broadcastIntro&&m.halfKey===NightIntro.halfKey(g)&&!sync.lock&&g.skipIntro())onlineTick(g,true);return;}
    if(m.t==='sync-menu'){
      if(!sync.lock&&!sync.request&&['pause','bench','settings','roster','history','box','tactics','howto'].includes(m.kind)){sync.request={kind:m.kind,owner:'guest'};onlineSyncTick();}
      else o.session?.send({t:'sync-menu-denied',epoch:sync.epoch});
