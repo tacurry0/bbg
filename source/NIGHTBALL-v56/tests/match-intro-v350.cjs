@@ -8,7 +8,7 @@ assert(I.motions.length>=25);
 const original=Math.random;Math.random=()=>{throw Error('intro consumed simulation RNG');};
 try{
  for(let i=0;i<10;i++){
-  const p=I.plan(game,i);assert.equal(p.duration,8400+I.lineupDuration(p.lineupStyle));assert.equal(p.scenes.length,6);assert.equal(p.scenes[0].start,0);assert.equal(p.scenes.at(-1).end,p.duration);assert.equal(p.scenes.at(-1).kind,'playball');assert.equal(p.scenes.filter(s=>s.kind==='lineup').length,1);assert.equal(p.scenes.find(s=>s.kind==='lineup').end-p.scenes.find(s=>s.kind==='lineup').start,I.lineupDuration(p.lineupStyle));
+  const p=I.plan(game,i);assert.equal(p.duration,12000+I.lineupDuration(p.lineupStyle));assert.equal(p.scenes.length,6);assert.equal(p.scenes[0].start,0);assert.equal(p.scenes.at(-1).end,p.duration);assert.equal(p.scenes.at(-1).kind,'playball');assert.equal(p.scenes.filter(s=>s.kind==='lineup').length,1);assert.equal(p.scenes.find(s=>s.kind==='lineup').end-p.scenes.find(s=>s.kind==='lineup').start,I.lineupDuration(p.lineupStyle));
   assert.deepEqual(p,I.plan({...game,userSide:'away',mirror:true},i));
   for(const s of p.scenes){for(const t of [s.start,s.end-1]){
    const f=I.frame({...game,phaseTime:t},i);assert.equal(f.index,s.index);assert(f.progress>=0&&f.progress<=1);
