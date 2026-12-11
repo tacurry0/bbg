@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {buildYosi,yosiAssets,yosiExpression,yosiRig,syncYosiPose} from './yosi-model.js?v=303';
-import {buildMomonga,momongaAssets,momongaExpression} from './momonga-model.js?v=346';
+import {buildMomonga,momongaAssets,momongaExpression,applyMomongaForm} from './momonga-model.js?v=378';
 
 // A single closed, convex-in-depth sculpt from the ear tips to the rounded
 // belly. There is no separate neck, flat facial plate or black side band.
@@ -122,7 +122,7 @@ function build(r,p){
  });
  return p.mochiParts={model,face,rear,torso,mane,hat,tail,edge,pawEdges,headHidden,bodyHidden,rootHidden,footHidden,handHidden,armGeometries:p.arms.map(m=>m.geometry),handMats:p.hands.map(m=>m.material),forearmMats:p.forearms.map(m=>m.material),eyes:p.eyes,mode:'normal'};
 }
-export function styleMochi(r,p,model){
+export function styleMochi(r,p,model,momongaForm='normal'){
  const yosi=typeof model==='string'&&/^yosi-(rabbit|bear|cat|pig|dog|chick)$/.test(model),type=yosi?model.slice(5):null;
  const mode=yosi||['mochi','mochi-lion','mie','momonga'].includes(model)?model:'normal';
  if(mode==='normal'&&!p.mochiParts)return;
@@ -163,6 +163,7 @@ export function styleMochi(r,p,model){
   }
  }
  m.mode=mode;p.isMochi=on;p.isMie=mie;p.isMomonga=momo;p.isYosi=yosi;p.yosiType=type;p.yosiRig=rig;
+ if(momo)applyMomongaForm(r,p,momongaForm);else{p.momongaForm='normal';for(const arm of p.arms)if(arm.userData.momongaCuff)arm.userData.momongaCuff.visible=false;}
  if(on){if(m.torso.material.map!==p.torsoMat.map){m.torso.material.map=p.torsoMat.map;m.torso.material.needsUpdate=true;}for(const f of p.feet)f.material=fur;if(yosi){yosiExpression(r,p,'neutral');syncYosiPose(p);}else if(momo)momongaExpression(r,p,'neutral');else m.face.material=a.face.neutral;m.expression='neutral';}
 }
 export function mochiExpression(r,p,expression){

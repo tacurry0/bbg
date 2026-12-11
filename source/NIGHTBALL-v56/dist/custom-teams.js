@@ -18,6 +18,17 @@ const YOSI_TYPES=['rabbit','bear','cat','pig','dog','chick'],YOSI_NAMES=['うさ
 const yosiOrder=['rabbit','chick','cat','bear','pig','dog','rabbit','cat','bear'];
 const yosiType=p=>{const i=yosiBase.startingOrder.indexOf(p.id);return i>=0?yosiOrder[i%9]:p.id===yosiBase.startingPitcherId?'pig':YOSI_TYPES[Math.max(0,[...yosiBase.batters,...yosiBase.pitchers].findIndex(q=>q.id===p.id))%6];};
 const MOMONGA_NAME='モモンガ';
+const MOMONGA_FORMS=['normal','mushroom','crab','broccoli','doctor','random'],MOMONGA_FORM_NAMES=['通常モモンガ','キノコモモンガ','カニモモンガ','ブロッコリーモモンガ','医者ンガ','ランダム'];
+function resolveMomongaForm(form,seed='',id=''){
+ if(form!=='random')return MOMONGA_FORMS.includes(form)?form:'normal';
+ let h=2166136261;for(const c of String(seed)+'/'+String(id))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;
+ return MOMONGA_FORMS[h%5];
+}
+function momongaFormFor(club,profile,seed=''){
+ if(club?.customModel!=='momonga')return 'normal';
+ const form=profile?.momongaForm||club.momongaForms?.[profile?.no]||'normal';
+ return resolveMomongaForm(form,seed,profile?.id??(club.id+'/'+profile?.no));
+}
 const MOCHI_NAME='もちにゃみ',MIE_NAME='みーちゃん';
 const baseFor=d=>originalGet(d.baseId||BASE);
 const defaultsFor=d=>d.baseId===YOSI_BASE?yosiDef:d.baseId===MOMONGA_BASE?momongaDef:d.baseId===MIE_BASE?mieDef:defaultDef;
@@ -35,6 +46,7 @@ function validate(raw){
  for(const [id,e] of Object.entries(raw.edits&&typeof raw.edits==='object'&&!Array.isArray(raw.edits)?raw.edits:{}).slice(0,players.length+10)){
   const p=sourceById.get(id);if(!p||!e||typeof e!=='object')continue;
   const delta={},name=cleanText(e.name,24);if(baseId===YOSI_BASE&&YOSI_TYPES.includes(e.mascot)&&e.mascot!==yosiType(p))delta.mascot=e.mascot;if(name&&name!==(baseId===YOSI_BASE?YOSI_NAMES[YOSI_TYPES.indexOf(delta.mascot||yosiType(p))]:aliasFor({...raw,baseId},p))&&!(raw.id===DEFAULT_ID&&raw.nameRevision!==1))delta.name=name;
+  if(raw.model==='momonga'&&MOMONGA_FORMS.includes(e.momongaForm)&&e.momongaForm!=='normal')delta.momongaForm=e.momongaForm;
   for(const k of fields[p.pos==='P'?'p':'b']){
    const n=e[k];if(typeof n==='number'&&Number.isFinite(n)){
     const v=Math.max(k==='velocity'?100:1,Math.min(k==='velocity'?165:99,Math.round(n)));
@@ -56,10 +68,10 @@ function make(raw){
  const copy=p=>{
   const mascot=yosi?(d.edits[p.id]?.mascot||yosiType(p)):undefined,alias=yosi?YOSI_NAMES[YOSI_TYPES.indexOf(mascot)]:aliasFor(d,p),name=momonga?MOMONGA_NAME:d.edits[p.id]?.name||alias;
   return {...clone(p),...d.edits[p.id],name,...(momonga||mie||mochiDefault(d)?{romanizedName:name===MOMONGA_NAME?'Momonga':name===MIE_NAME?'Miichan':name===MOCHI_NAME?'Mochinyami':name}:{}),
-   ...(yosi?{mascot,romanizedName:YOSI_ROMAN[YOSI_TYPES.indexOf(mascot)]}:{}),id:pid(p.id),sourcePlayerId:p.id,teamId:d.id,club:d.name};
+   ...(yosi?{mascot,romanizedName:YOSI_ROMAN[YOSI_TYPES.indexOf(mascot)]}:{}),...(d.model==='momonga'?{momongaForm:d.edits[p.id]?.momongaForm||'normal'}:{}),id:pid(p.id),sourcePlayerId:p.id,teamId:d.id,club:d.name};
  };
  return {...base,id:d.id,name:d.name,short:d.short,mark:yosi?'YS':momonga?'MM':mie?'MC':'SL',scoreMark:null,logo:yosi?'./assets/clubs/yosistamp.svg':momonga?'./assets/clubs/momonga.svg':mie?'./assets/clubs/miichan.svg':'./assets/clubs/mochi-lions.svg',
-  color:yosi?'#e8b7cb':momonga?'#94d2e7':mie?'#e59bb9':'#1259ab',accent:'#ffffff',park:d.park,custom:true,customModel:d.model,yosiModels:yosi?Object.fromEntries(roster(base).map(p=>[p.no,d.edits[p.id]?.mascot||yosiType(p)])):undefined,uniformBaseId:d.baseId,customDefinition:d,
+  color:yosi?'#e8b7cb':momonga?'#94d2e7':mie?'#e59bb9':'#1259ab',accent:'#ffffff',park:d.park,custom:true,customModel:d.model,yosiModels:yosi?Object.fromEntries(roster(base).map(p=>[p.no,d.edits[p.id]?.mascot||yosiType(p)])):undefined,momongaForms:d.model==='momonga'?Object.fromEntries(roster(base).map(p=>[p.no,d.edits[p.id]?.momongaForm||'normal'])):undefined,uniformBaseId:d.baseId,customDefinition:d,
   batters:base.batters.map(copy),pitchers:base.pitchers.map(copy),startingOrder:base.startingOrder.map(pid),
   startingFielding:Object.fromEntries(Object.entries(base.startingFielding).map(([pos,id])=>[pos,pid(id)])),
   startingPitcherId:base.startingPitcherId?pid(base.startingPitcherId):undefined,previousStartingOrder:base.previousStartingOrder?.map(pid)};
@@ -97,7 +109,7 @@ function receive(id,def){
  return c;
 }
 NightTeams.get=id=>local.get(id)||remote.get(id)||originalGet(id);
-const api={KEY,DEFAULT_ID,MIE_ID,MOMONGA_ID,YOSI_ID,YOSI_TYPES,YOSI_NAMES,fields,MODELS,validate,make,upsert,create,reset,refresh,wire,receive,clearRemote:()=>remote.clear(),get:id=>local.get(id),list:()=>[...local.values()],original:id=>byId.get(id)};
+const api={KEY,DEFAULT_ID,MIE_ID,MOMONGA_ID,YOSI_ID,YOSI_TYPES,YOSI_NAMES,MOMONGA_FORMS,MOMONGA_FORM_NAMES,resolveMomongaForm,momongaFormFor,fields,MODELS,validate,make,upsert,create,reset,refresh,wire,receive,clearRemote:()=>remote.clear(),get:id=>local.get(id),list:()=>[...local.values()],original:id=>byId.get(id)};
 globalThis.NightCustomTeams=window.NightCustomTeams=api;
 refresh();
 })();
