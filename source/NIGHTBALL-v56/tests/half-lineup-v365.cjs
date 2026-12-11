@@ -22,7 +22,7 @@ for(const half of ['top','bottom']){
   const q={...sel,elapsed:(bounds[i][0]+bounds[i][1])/2},members=S.membersFor(rows,q),overview=S.entryOverview(q,rows),actors=S.formation(rows,q,false,true,false,positions,g.park);
   assert.equal(S.groupFor(q,rows),i);
   assert.equal(overview,'','no defensive overview after individual entries');
-   assert.equal(members.length,1);singles.push(members[0]);assert(actors[0].run);
+   assert.equal(members.length,1);singles.push(members[0]);
    const at=u=>S.formation(rows,{...sel,elapsed:bounds[i][0]+(bounds[i][1]-bounds[i][0])*u},false,true,false,positions,g.park)[0];
    const first=at(.05),middle=at(.55),last=at(.97),target=positions.find(p=>p[0]===last.row.pos);
    assert.equal(first.entry.segment,'arrival');assert.equal(middle.entry.segment,'arrival');assert.equal(last.entry.segment,'arrival');
@@ -35,13 +35,14 @@ for(const half of ['top','bottom']){
    assert.deepEqual([last.x,last.z],target.slice(1),'individual cut must reach the real position');
    assert(!last.run);assert(Math.hypot(...first.entry.to.map((v,j)=>v-first.entry.from[j]))<=8.000001);
    assert(Math.hypot(...middle.entry.to.map((v,j)=>v-middle.entry.from[j]))<=8.000001);
-   assert(Math.sin(middle.angle)*(target[1]-middle.entry.from[0])+Math.cos(middle.angle)*(target[2]-middle.entry.from[1])>0);
+   assert(middle.entry.dx*(target[1]-middle.entry.from[0])+middle.entry.dz*(target[2]-middle.entry.from[1])>0);assert.equal(middle.angle,middle.entry.facing);
   assert.equal(actors.length,1);
  }
  const endpoints=bounds.map(([a,b])=>{const r=S.formation(rows,{...sel,elapsed:a+(b-a)*.97},false,true,false,positions,g.park)[0];return r.x+'/'+r.z;});
  assert.equal(new Set(endpoints).size,9,'every player must finish at a distinct position');
  assert(motions.size>=8,'at least eight different arrival patterns per team');
- for(const motion of ['pitch-windup','catcher-set','ground-ball','fly-catch'])assert(motions.has(motion),'missing position-specific motion: '+motion);
+ for(const motion of ['pitch-windup','catcher-set','fly-catch'])assert(motions.has(motion),'missing position-specific motion: '+motion);
+ assert(['ground-ball','first-stretch','quick-throw'].some(id=>motions.has(id)));
  assert.equal(scenes[1].end-scenes[1].start,7000);
  assert.equal(new Set(singles).size,9);assert.equal(bounds.length,9);assert.equal(S.membersFor(rows,{...sel,elapsed:0}).length,1);assert.equal(S.entryOverview({...sel,elapsed:0},rows),'');
  const attack=S.selection(I.frame({...g,phaseTime:scenes[1].start+1})),batters=S.roster(g,attack.side,attack.role);

@@ -88,7 +88,7 @@ function plan(g,index=programIndex(g)){
 }
 function frame(g,index){
  const p=plan(g,index),t=clamp(Number(g?.phaseTime)||0,0,p.duration),scene=p.scenes.find(s=>t<s.end)||p.scenes.at(-1);
- return {...scene,program:p.id,programIndex:p.index,seed:p.seed,half:p.half,lineupStyle:scene.lineupStyle??p.lineupStyle,card:p.card,playball:p.playball,progress:clamp((t-scene.start)/(scene.end-scene.start)),elapsed:t-scene.start,duration:scene.end-scene.start};
+ return {...scene,program:p.id,programIndex:p.index,seed:p.seed,half:p.half,lineupStyle:scene.lineupStyle??p.lineupStyle,card:p.card,playball:p.playball,progress:clamp((t-scene.start)/(scene.end-scene.start)),elapsed:t-scene.start,duration:scene.end-scene.start,lineupPreviewMotion:p.preview?g._lineupPreviewMotion||'':''};
 }
 function motion(frame,identity,index=0){
  const pool=motionGroups[frame.kind],h=hash(frame.seed+'/'+frame.index+'/'+identity+'/'+index);
