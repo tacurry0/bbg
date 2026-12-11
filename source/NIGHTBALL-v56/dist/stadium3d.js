@@ -2012,7 +2012,7 @@ export class StadiumRenderer {
   const ox=w/2-(safe.left+safe.right)/2,oy=h/2-(safe.top+safe.bottom)/2;
   const entrance=style==='3d-entrance',hero=style==='3d-hero',defense=style==='3d-defense',sign=index%2?1:-1;
   const wide=entrance&&!!actors[0]._lineupEntry?.overview,tracking=entrance&&!wide;
-  const entry=tracking?actors[0]._lineupEntry:null,origin=tracking?actors[0].root.getWorldPosition(new T.Vector3()):null;
+  const entry=entrance?actors[0]._lineupEntry:null,departure=wide&&entry.overview==='departure',origin=tracking?actors[0].root.getWorldPosition(new T.Vector3()):null;
   const gap=wide?1:Math.max(5,Math.min(12,(safe.right-safe.left)*.025));
   const corners=box=>{const out=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])out.push(new T.Vector3(x,y,z));return out;};
   const boxes=worldBoxes.map(corners),subjects=worldBoxes.map(b=>b.getCenter(new T.Vector3()));
@@ -2045,14 +2045,15 @@ export class StadiumRenderer {
    const fw=(safe.right-safe.left)/w,fh=(safe.bottom-safe.top)/h,candidates=[];
    // Explicit composition differences: paired frontal team photo, close
    // three-quarter hero, lateral arrival, and a higher field-position view.
-   const yawList=wide?[0,.36,-.36,.72,-.72]:tracking?[0,.42,-.42,.85,-.85,1.25,-1.25]:hero?[sign*.40,sign*.23,0]:defense?[sign*.24,0,-sign*.24]:[0,sign*.10,-sign*.10];
-   const tiltList=wide?[1.45,.90,2.1,.60]:tracking?[.18,.36,.55]:hero?[.08,.16,.30]:defense?[.58,.40,.26]:[.10,.20,.35];
+   const yawList=departure?[1.25,-1.25,.85,-.85,1.75,-1.75,0]:wide?[0,.36,-.36,.72,-.72]:tracking?[0,.42,-.42,.85,-.85,1.25,-1.25]:hero?[sign*.40,sign*.23,0]:defense?[sign*.24,0,-sign*.24]:[0,sign*.10,-sign*.10];
+   const tiltList=departure?[1.10,1.65,.72,2.35]:wide?[1.45,.90,2.1,.60]:tracking?[.18,.36,.55]:hero?[.08,.16,.30]:defense?[.58,.40,.26]:[.10,.20,.35];
    for(const fov of (wide?[51,63,72]:tracking?[40,50,60]:hero?[35,43,54,64]:defense?[44,54,64]:[42,51,62])){
     const tan=Math.tan(fov*Math.PI/360),d=Math.max(1.4,size.x/(2*tan*(w/h)*fw),size.y/(2*tan*fh),size.z*.24);
     for(const tilt of tiltList)for(const yaw of yawList){
      for(const factor of [.46,.58,.70,.83,.97,1.12,1.30,1.52,1.8,2.1]){
       const distance=d*factor;
-      const pos=tracking?new T.Vector3(center.x+(entry.dx*Math.cos(yaw)-entry.dz*Math.sin(yaw))*(distance+size.z*.5),center.y+distance*tilt,center.z+(-entry.dz*Math.cos(yaw)-entry.dx*Math.sin(yaw))*(distance+size.z*.5)):new T.Vector3(center.x+distance*yaw,center.y+distance*tilt,center.z+size.z*.5+distance);
+      const travelRadius=distance+(departure?0:size.z*.5);
+      const pos=tracking||departure?new T.Vector3(center.x+(entry.dx*Math.cos(yaw)-entry.dz*Math.sin(yaw))*travelRadius,center.y+distance*tilt,center.z+(-entry.dz*Math.cos(yaw)-entry.dx*Math.sin(yaw))*travelRadius):new T.Vector3(center.x+distance*yaw,center.y+distance*tilt,center.z+size.z*.5+distance);
       const roof=domeCameraLimit(this,pos,NightPlayers.roofSurface(g.park,pos.x,-pos.z)-3.5);
       if(pos.y<.85||(Number.isFinite(roof)&&pos.y>roof))continue;
       scratch.position.copy(pos);scratch.lookAt(center);scratch.fov=fov;scratch.setViewOffset(w,h,ox,oy,w,h);scratch.updateProjectionMatrix();scratch.updateMatrixWorld(true);
@@ -2083,7 +2084,7 @@ export class StadiumRenderer {
      return safeBoxes.every(b=>fits(rect(b,scratch)))&&paths.every(group=>separated(group.map(b=>rect(b,scratch))))&&obstacles.clearCamera(scratch.position,center)&&!subjects.some(p=>obstacles.blocked(scratch.position,p));
     });shot.sweep=canSweep?dx:0;
    }
-   this._lineupCamera=shot||{key};
+   this._lineupCamera=shot||{key,rejected:{candidates:candidates.length,minimum,wide,departure}};
   }
   const shot=this._lineupCamera;if(!shot?.pos)return false;
   const still=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,u=still?.5:progress*progress*(3-2*progress);
