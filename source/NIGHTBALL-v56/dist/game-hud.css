@@ -30,14 +30,17 @@
  --hud-u:calc(clamp(.72px,.25cqw,1.20px) * var(--hud-scale,1));
  --btn-u:calc(clamp(.75px,.25cqw,1.16px) * var(--control-scale,1));
  --hud-edge:clamp(8px,2.4cqw,16px);
- --hud-card-width:min(calc(60cqw - var(--hud-edge)),calc(215 * var(--hud-u)));
+ --hud-default-card-width:min(calc(60cqw - var(--hud-edge)),calc(215 * var(--hud-u)));
+ --hud-card-width:var(--hud-default-card-width);
  --hud-score-room:calc(100cqw - var(--hud-card-width) - 2 * var(--hud-edge) - 6px);
+ /* A shared safe width, independent of camera/role or compact player cards. */
+ --hud-cube-room:calc(100cqw - var(--hud-default-card-width) - 2 * var(--hud-edge) - 6px);
 }
 .game-screen .game-stage>.scoreboard{
  left:var(--hud-edge);top:7px;max-width:var(--hud-score-room);
 }
 .game-screen .game-stage>.scoreboard:has(.score-cube){
- width:min(43%,calc(149 * var(--hud-u)));height:auto;
+ width:min(43%,calc(149 * var(--hud-u)));max-width:var(--hud-cube-room);height:auto;
 }
 .game-screen .game-stage .score-cube,.game-screen .game-stage .score-cube svg{
  width:100%;height:auto;aspect-ratio:156/120;transform:none;display:block;
@@ -496,9 +499,9 @@
 /* Both batting and pitching reserve the same chart footprint, even before the first pitch. */
 #stage .atbat-chart{box-sizing:border-box;width:min(calc(96 * var(--hud-u)),20cqw);height:auto;aspect-ratio:96/87;max-width:calc(100% - 2 * var(--hud-edge));overflow:hidden}
 
-/* v344: compact broadcast HUD only while pitching from center field. */
+/* Center-field pitching keeps its compact player cards, but the score cube
+   uses the same width and safe-room limit as batting and live field play. */
 #stage.center-pitch-stage{--hud-card-width:min(43cqw,calc(172 * var(--hud-u)))}
-#stage.center-pitch-stage>.scoreboard:has(.score-cube){width:min(32%,calc(130 * var(--hud-u)))}
 #stage.center-pitch-stage .hud-batter{left:auto;right:var(--hud-edge);bottom:max(12px,env(safe-area-inset-bottom))}
 #stage.center-pitch-stage .hud-player-main{gap:calc(2 * var(--hud-u))}
 #stage.center-pitch-stage .hud-name,#stage.center-pitch-stage .hud-position{font-size:calc(16 * var(--hud-u))}

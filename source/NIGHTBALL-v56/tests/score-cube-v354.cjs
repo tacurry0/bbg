@@ -36,7 +36,7 @@ g.half='bottom';score={away:0,home:0};update(b,g);assert.equal(c.dataset.attack,
 g.outsNeeded=4;g.outs=3;g.variety={effects:{reverse:true}};g.bases=[true,false,false];update(b,g);const d=b.firstElementChild;
 assert.equal(d.lamps.length,9);assert(d.bags.find(x=>x.dataset.bag==='3').classList.contains('lit'));assert(!d.bags.find(x=>x.dataset.bag==='1').classList.contains('lit'));assert.equal(d.lamps.filter(x=>x.dataset.count==='O'&&has(x,'lit')).length,3);assert.equal(d.layouts,0);
 const css=read('game-hud.css');
-assert(css.includes('left:var(--hud-edge);top:7px;max-width:var(--hud-score-room)'));assert(css.includes('width:min(43%,calc(149 * var(--hud-u)))'));assert(css.includes('width:min(32%,calc(130 * var(--hud-u)))'));assert(css.includes('aspect-ratio:156/120'));assert(css.includes('@media(prefers-reduced-motion:reduce)'));
+assert(css.includes('left:var(--hud-edge);top:7px;max-width:var(--hud-score-room)'));assert(css.includes('width:min(43%,calc(149 * var(--hud-u)))'));assert(!/\.center-pitch-stage[^{}]*>\.scoreboard[^{}]*\{[^{}]*(?:^|[;{])\s*(?:max-)?width\s*:/m.test(css),'no role-specific cube width');assert(css.includes('max-width:var(--hud-cube-room)'));assert(css.includes('--hud-cube-room:calc(100cqw - var(--hud-default-card-width) - 2 * var(--hud-edge) - 6px)'));assert(css.includes('aspect-ratio:156/120'));assert(css.includes('@media(prefers-reduced-motion:reduce)'));
 for(const [file,asset] of [['index.html','game-hud.css'],['app.js','game-hud.js']]){
  const pin=read(file).match(new RegExp(asset.replace('.','\\.')+'\\?v=\\d+'))?.[0];
  assert(pin&&read('sw.js').includes(pin),'live HUD and offline cache versions agree');
@@ -71,3 +71,9 @@ const wells=[...b.markup.matchAll(/<ellipse cx="([\d.]+)" cy="9.5" rx="([\d.]+)"
 assert.equal(wells.length,9);
 for(const m of wells){assert(+m[1]- +m[2]>=16);assert(+m[1]+ +m[2]<66.6);}
 console.log('PASS v356: identical base paths and thickness, mirrored first/third centers, common face projection and lamp bounds');
+
+// The common width and shared clearance must not depend on compact pitching cards.
+assert(css.includes('--hud-card-width:var(--hud-default-card-width)'));
+assert(css.includes('#stage.center-pitch-stage{--hud-card-width:min(43cqw,calc(172 * var(--hud-u)))}'));
+assert(!css.includes('width:min(32%,calc(130 * var(--hud-u)))'));
+console.log('PASS v357: shared score width and max-width; defensive player-card size preserved');
