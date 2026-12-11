@@ -8,7 +8,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=338';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=356';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=359';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=360';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=341';
 (()=>{
  'use strict';
@@ -2726,7 +2726,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
    </div><div class="game-stage nbsl-preview-stage" id="lineup-preview-stage">
    <section class="match-intro" id="lineup-preview-overlay" data-kind="lineup" data-program="preview" data-lineup-mode="fallback" aria-label="スタメン発表"><div class="mi-top"><span class="mi-kicker">LINEUP PREVIEW</span></div><div class="mi-content"></div><div class="mi-progress"><i></i></div></section>
    </div><div class="nbsl-preview-transport"><button type="button" data-preview-action="prev">‹ 前の演出</button><button type="button" data-preview-action="play">一時停止</button><button type="button" data-preview-action="restart">最初から</button><button type="button" data-preview-action="next">次の演出 ›</button></div>
-   <label class="nbsl-preview-seek">再生位置<input id="lp-seek" type="range" min="0" max="8000" value="0" step="20"><output id="lp-time">0.0 / 8.0 s</output></label>
+   <label class="nbsl-preview-seek">再生位置<input id="lp-seek" type="range" min="0" max="8000" value="0" step="20"><output id="lp-time">0.0 s</output></label>
    <div id="lp-status" class="nbsl-preview-status" role="status"></div><p class="nbsl-preview-hint">試合と同じ演出を確認できます。成績・セーブ・対戦設定には反映されません。</p><button class="secondary-button" data-action="close">エディットに戻る</button>`,'lineup-preview');
   const stage=$('lineup-preview-stage'),layer=$('lineup-preview-overlay'),anchor=document.createComment('lineup preview canvas');
   renderer.canvas.before(anchor);stage.prepend(renderer.canvas);
@@ -4298,8 +4298,8 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=359;
- const ONLINE_SYNC_VERSION=359,ONLINE_CHALLENGE_MS=3000;
+ const APP_BUILD_VERSION=360;
+ const ONLINE_SYNC_VERSION=360,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);

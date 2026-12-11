@@ -8,7 +8,7 @@ assert(I.motions.length>=25);
 const original=Math.random;Math.random=()=>{throw Error('intro consumed simulation RNG');};
 try{
  for(let i=0;i<10;i++){
-  const p=I.plan(game,i);assert.equal(p.duration,16400);assert.equal(p.scenes.length,6);assert.equal(p.scenes[0].start,0);assert.equal(p.scenes.at(-1).end,16400);assert.equal(p.scenes.at(-1).kind,'playball');assert.equal(p.scenes.filter(s=>s.kind==='lineup').length,1);assert.equal(p.scenes.find(s=>s.kind==='lineup').end-p.scenes.find(s=>s.kind==='lineup').start,I.LINEUP_DURATION);
+  const p=I.plan(game,i);assert.equal(p.duration,8400+I.lineupDuration(p.lineupStyle));assert.equal(p.scenes.length,6);assert.equal(p.scenes[0].start,0);assert.equal(p.scenes.at(-1).end,p.duration);assert.equal(p.scenes.at(-1).kind,'playball');assert.equal(p.scenes.filter(s=>s.kind==='lineup').length,1);assert.equal(p.scenes.find(s=>s.kind==='lineup').end-p.scenes.find(s=>s.kind==='lineup').start,I.lineupDuration(p.lineupStyle));
   assert.deepEqual(p,I.plan({...game,userSide:'away',mirror:true},i));
   for(const s of p.scenes){for(const t of [s.start,s.end-1]){
    const f=I.frame({...game,phaseTime:t},i);assert.equal(f.index,s.index);assert(f.progress>=0&&f.progress<=1);
@@ -17,9 +17,9 @@ try{
   }}
  }
  const chosen=new Set(Array.from({length:300},(_,i)=>I.plan({...game,conditionSeed:'seed'+i}).id));assert.equal(chosen.size,10);
- const f=I.frame({...game,phaseTime:16399});assert.equal(f.kind,'playball');assert.equal(I.frame({...game,phaseTime:16400}).kind,'playball');
+ const total=I.plan(game).duration;const f=I.frame({...game,phaseTime:total-1});assert.equal(f.kind,'playball');assert.equal(I.frame({...game,phaseTime:total}).kind,'playball');
 }finally{Math.random=original;}
-for(const file of ['index.html','sw.js'])assert(read(file).includes('match-intro.js?v=353'));
+const introPin=read('index.html').match(/match-intro\.js\?v=\d+/)?.[0];assert(introPin&&read('sw.js').includes(introPin));
 const stadium=read('stadium3d.js');assert(stadium.includes('renderIntroActors(g,time)')&&stadium.includes('obstacles.clearCamera(pos,target)'));
 assert(read('app.js').includes('NightIntro.frame(g)')&&read('app.js').includes("t:'intro-skip'"));
 console.log('PASS v350: ten programs, thirty named shots, gesture library, deterministic host/guest plans, scene timing and cache wiring');

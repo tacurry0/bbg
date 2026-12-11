@@ -30,7 +30,7 @@ for(const style of S.styles.filter(x=>x.startsWith('3d-')))for(const portrait of
   const items=S.formation(sample,{style,side:'away',elapsed},portrait,large);
   assert(items.length>0);assert(items.every(x=>Number.isFinite(x.x)&&Number.isFinite(x.z)));
   assert.equal(new Set(items.map(x=>x.x+'/'+x.z)).size,items.length);
-  assert(items.length<=4,'avoid a wide ten-person shot');items.forEach(x=>seen.add(x.i));
+  assert(items.length<=3,'avoid a wide ten-person shot');assert(items.every(x=>Number.isFinite(x.angle)&&x.progress>=0&&x.progress<=1));items.forEach(x=>seen.add(x.i));
  }assert.equal(seen.size,10);
 }
 for(let n=6;n<10;n++){
@@ -49,3 +49,22 @@ assert.throws(()=>S.previewSeed(g,10));
 const app=read('app.js');assert(app.includes("['lineup-preview','home-target','スタメン演出プレビュー']"));assert(app.includes('p.anchor.replaceWith(renderer.canvas)'));assert(app.includes('if(lineupPreviewState){tickLineupPreview(now);return;}'));
 assert(read('stadium3d.js').includes('candidates.sort((a,b)=>b.quality-a.quality)'));
 console.log('PASS v359: all ten preview seeds, complete grouped roster, shared canvas restore and projected-size camera selection');
+
+assert.deepEqual(Array.from({length:10},(_,i)=>I.lineupDuration(i)),[8000,16000,8000,8000,12000,12000,12000,16000,14000,14000]);
+for(const style of ['catalog','slide','3d-team','3d-hero','3d-entrance','3d-defense'])for(const n of [9,10]){
+ const rows=sample.slice(0,n),count=S.groupCount({style}),seen=[];
+ for(let i=0;i<count;i++)seen.push(...S.membersFor(rows,{style,elapsed:(i+.5)/count}));
+ assert.equal(seen.length,n);assert.equal(new Set(seen).size,n);
+}
+for(const w of [240,320,600,900])for(const n of [1,2,3]){
+ const layout=S.labelLayout(Array.from({length:n},(_,i)=>({i,x:.47+i*.015,y:.95})),w,240,36);
+ assert.equal(layout.length,n);
+ for(let i=0;i<n;i++){const q=layout[i];assert(q.x-q.width/2>=-1e-6&&q.x+q.width/2<=100+1e-6&&q.y<=85);if(i)assert(layout[i-1].x+layout[i-1].width/2<=q.x-q.width/2+1e-6);}
+}
+const source=read('starting-lineup.js'),stadium=read('stadium3d.js'),cine=read('cinematic-render.js');
+assert(source.includes('PORTRAIT_SIZE=512')&&source.includes('alphaBounds(tmp)'));
+for(const c of ['nbsl-led-grid','nbsl-feature-deck','nbsl-feature-stats','nbsl-field-art'])assert(source.includes(c),c);
+assert(stadium.includes('this.canvas.dataset.lineupTags=JSON.stringify(tags)')&&stadium.includes('renderLineupPresentation(g)')&&stadium.includes('finally{key.visible=rim.visible=false'));
+assert(cine.includes('lineup?r._lineupFocusDepth'));
+assert(app.includes('const total=scene.end-scene.start;'));
+console.log('PASS v360: complete paged rosters, adaptive timing, projected labels, high-resolution silhouettes and scoped presentation lighting');

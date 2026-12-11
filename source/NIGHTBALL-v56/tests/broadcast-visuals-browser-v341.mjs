@@ -79,15 +79,15 @@ try{
     for(const progress of [.06,.18,.31,.44,.56,.68,.81,.94]){
      g.phaseTime=scene.start+progress*(scene.end-scene.start);const ready=qaLineup(g);
      const layer=document.querySelector('#match-intro'),board=layer.querySelector('.nbsl'),names=layer.querySelector('.nbsl-3d-names'),slot=layer.querySelector('.nbsl-model-window'),br=board?.getBoundingClientRect(),mr=layer.querySelector('.mi-content').getBoundingClientRect();
-     const cards=board?.querySelectorAll('.nbsl-card,.nbsl-3d-name,.nbsl-fallback-cell')||[],visible=Array.from(cards).filter(n=>getComputedStyle(n).visibility!=='hidden');
-     results.push({style:plan.lineupStyle,mode:layer.dataset.lineupMode,ready,contained:!!br&&br.width>0&&br.height>0&&br.top>=mr.top-1&&br.bottom<=mr.bottom+1,rows:visible.length,slot:slot?.getBoundingClientRect().height||0,names:names?.children.length||0,paint:getComputedStyle(layer).backgroundImage,actors:r.players.filter(a=>a.root.visible).length,modelHeight:Number(r.canvas.dataset.lineupModelHeight||0)});
+     const cards=board?.querySelectorAll('.nbsl-card,.nbsl-3d-name,.nbsl-fallback-cell')||[],visible=Array.from(cards).filter(n=>getComputedStyle(n).visibility!=='hidden'&&getComputedStyle(n).display!=='none'&&n.getBoundingClientRect().width>0);
+     results.push({style:plan.lineupStyle,mode:layer.dataset.lineupMode,ready,contained:!!br&&br.width>0&&br.height>0&&br.top>=mr.top-1&&br.bottom<=mr.bottom+1,rows:visible.length,slot:slot?.getBoundingClientRect().height||0,names:names?.children.length||0,paint:getComputedStyle(layer).backgroundImage,actors:r.players.filter(a=>a.root.visible).length,modelHeight:Number(r.canvas.dataset.lineupModelHeight||0),labelCount:names?.querySelectorAll('.nbsl-current').length||0,tagCount:JSON.parse(r.canvas.dataset.lineupTags||'[]').length,positioned:names?.dataset.positioned,lighting:r.canvas.dataset.lineupLighting});
     }
     const layer=document.querySelector('#match-intro');NightStartingLineup.syncModels(layer.querySelector('.mi-content'),'old-frame');
     return {results,stale:layer.dataset.lineupMode};
    },style);
    for(const s of q.results){
     assert.equal(s.style,style);assert(s.contained&&s.rows>0,JSON.stringify({w,h,...s}));
-    if(style>=6){assert(s.names>=9&&s.slot>0,JSON.stringify(s));assert(['live','fallback'].includes(s.mode));if(s.ready){assert.equal(s.paint,'none');assert(s.actors>0&&s.actors<=4&&s.mode==='live'&&s.modelHeight>=16,JSON.stringify(s));modelCoverage.add(style);}}
+    if(style>=6){assert(s.names>=9&&s.slot>0,JSON.stringify(s));assert(['live','fallback'].includes(s.mode));if(s.ready){assert.equal(s.paint,'none');assert(s.actors>0&&s.actors<=3&&s.mode==='live'&&s.modelHeight>=16&&s.tagCount===s.actors&&s.labelCount===s.actors&&s.positioned==='true'&&s.lighting==='portrait',JSON.stringify(s));modelCoverage.add(style);}}
     else assert.equal(s.mode,'cards');
    }
    if(style>=6)assert.equal(q.stale,'fallback');
