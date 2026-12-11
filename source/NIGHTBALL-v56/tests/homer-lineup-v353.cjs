@@ -27,7 +27,7 @@ console.log('PASS actual runner selection and HR hold / skip');
 const sample=Array.from({length:10},(_,i)=>({player:{id:'lineup'+i,no:i+1},pos:['CF','LF','RF','SS','2B','1B','3B','C','DH','P'][i]}));
 for(const style of S.styles.filter(x=>x.startsWith('3d-')))for(const portrait of [true,false])for(const large of [true,false]){
  const seen=new Set();const count=S.groupCount({style});for(const elapsed of Array.from({length:count},(_,i)=>(i+.5)/count)){
-  const items=S.formation(sample,{style,side:'away',elapsed},portrait,large);
+  const items=S.formation(sample,{style,side:'away',elapsed},portrait,large,false,NightGame.positions(game.park),game.park);
   assert(items.length>0);assert(items.every(x=>Number.isFinite(x.x)&&Number.isFinite(x.z)));
   assert.equal(new Set(items.map(x=>x.x+'/'+x.z)).size,items.length);
   const overview=S.entryOverview({style,elapsed},sample);assert(items.length<=(overview?10:['3d-hero','3d-defense','3d-entrance'].includes(style)?1:2),'solo, team overview and pair-specific casts');assert(items.every(x=>Number.isFinite(x.angle)&&x.progress>=0&&x.progress<=1));items.forEach(x=>seen.add(x.i));
