@@ -25,7 +25,7 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('BROWSER',m.text());});
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:45000});
- await page.waitForFunction(()=>window.__lineupQA&&window.NightballAppVersion>=371,{}, {timeout:45000});
+ await page.waitForFunction(()=>window.__lineupQA&&window.NightballAppVersion>=372,{}, {timeout:45000});
  const saveKeys=['nightball.settings','nightball.records','nightball.match'];
  const before=await page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),saveKeys);
  await page.locator('#menu-team-edit').click();await page.locator('[data-editor="lineup-preview"]').click();
@@ -106,9 +106,12 @@ try{
    const steps=await page.evaluate(()=>{
     const p=__lineupQA.preview(),scenes=NightIntro.plan(p.game).scenes.filter(s=>s.kind==='lineup'),d=scenes[0],a=scenes[1],S=NightStartingLineup,sel=S.selection(NightIntro.frame({...p.game,phaseTime:d.start+1})),rows=S.roster(p.game,sel.side,sel.role),b=S.groupBounds(sel,rows);
     const at=(i,u)=>Math.floor((d.start-p.scene.start+(d.end-d.start)*(b[i][0]+(b[i][1]-b[i][0])*u))/20)*20;
-    return [...Array.from({length:b.length},(_,i)=>[{time:at(i,.10),role:'defense',shot:'approach',cut:i},{time:at(i,.50),role:'defense',shot:i===0?'first':i===b.length-1?'last':'single',cut:i},{time:at(i,S.arrivalProfiles[S.arrivalMotion(sel,i,rows)].stop+(1-S.arrivalProfiles[S.arrivalMotion(sel,i,rows)].stop)*.50),role:'defense',shot:'pose',cut:i}]).flat(),{time:d.end-p.scene.start-20,role:'defense',shot:'end'},{time:a.start-p.scene.start+100,role:'attack',shot:'reveal'},{time:a.end-p.scene.start-100,role:'attack',shot:'complete'}];
+    return [...Array.from({length:b.length},(_,i)=>{
+     const stop=S.arrivalProfiles[S.arrivalMotion(sel,i,rows)].stop;
+     return [{time:at(i,.10),role:'defense',shot:'approach',cut:i},{time:at(i,.50),role:'defense',shot:i===0?'first':i===b.length-1?'last':'single',cut:i},{time:at(i,stop-.012),role:'defense',shot:'pre-stop',cut:i},{time:at(i,stop+.012),role:'defense',shot:'post-stop',cut:i},{time:at(i,stop+(1-stop)*.50),role:'defense',shot:'pose',cut:i}];
+    }).flat(),{time:d.end-p.scene.start-20,role:'defense',shot:'end',cut:b.length-1},{time:a.start-p.scene.start+100,role:'attack',shot:'reveal'},{time:a.end-p.scene.start-100,role:'attack',shot:'complete'}];
    });
-   const motions=new Set();
+   const motions=new Set(),cameraByCut=new Map(),stopByCut=new Map();
    for(const q of steps){
     await page.evaluate(t=>{const p=__lineupQA.preview();p.elapsed=t;p.playing=false;p.last=0;p.dirty=true;},q.time);
     await page.waitForFunction(t=>{const p=__lineupQA.preview();return p&&!p.playing&&!p.dirty&&p.elapsed===t;},q.time,{timeout:30000});
@@ -117,10 +120,27 @@ try{
      const liveActors=__lineupQA.renderer.players.filter(a=>a.root.visible),solo=liveActors[0],target=solo&&NightGame.positions(p.game.park).find(v=>v[0]===rows[solo._lineupIndex]?.pos);
      const entry=solo?._lineupEntry,routeCorrect=!!target&&entry?.segment==='arrival'&&entry.to.every((v,i)=>Math.abs(v-target[i+1])<.001)&&Math.hypot(solo.root.position.x-target[1],solo.root.position.z-target[2])<=4.001;
      const pose=entry?.motion,poseProgress=entry?.poseProgress,validPose=!!NightStartingLineup.arrivalProfiles[pose],gait=entry?.gait;
-     return {role:b.dataset.lineupRole,side:sel.side,style:sel.style,rows:rows.length,dh:rows.some(r=>r.pos==='DH'),mode:p.layer.dataset.lineupMode,overview:b.dataset.overview||'',revealed:b.querySelectorAll('.nbsl-led-revealed').length,highlight:b.querySelector('.nbsl-led-highlight .nbsl-meta')?.textContent,actors:liveActors.length,routeCorrect,pose,poseProgress,validPose,gait};
+     const renderer=__lineupQA.renderer,c=renderer.camera,shot=renderer._lineupCamera;
+     const camera=solo&&shot?.pos?{offset:[c.position.x-solo.root.position.x,c.position.y,c.position.z+solo.root.position.z],rotation:c.quaternion.toArray(),baseFov:shot.fov}:null;
+     const joints=entry?[solo.root.position.y,...solo.body.position.toArray(),...solo.body.rotation.toArray().slice(0,3),...solo.head.rotation.toArray().slice(0,3),...solo.hands.flatMap(h=>h.position.toArray()),...solo.feet.flatMap(f=>f.position.toArray())]:null;
+     return {role:b.dataset.lineupRole,side:sel.side,style:sel.style,rows:rows.length,dh:rows.some(r=>r.pos==='DH'),mode:p.layer.dataset.lineupMode,overview:b.dataset.overview||'',revealed:b.querySelectorAll('.nbsl-led-revealed').length,highlight:b.querySelector('.nbsl-led-highlight .nbsl-meta')?.textContent,actors:liveActors.length,routeCorrect,pose,poseProgress,validPose,gait,camera,joints,gaitWeight:entry?.gaitWeight};
     });
     assert.equal(r.role,q.role);assert.equal(r.rows,9);assert.equal(r.side,q.role==='defense'?(half==='top'?'home':'away'):(half==='top'?'away':'home'));
-    if(q.role==='defense'){assert.equal(r.style,'3d-entrance');assert(!r.dh);assert.equal(r.overview,'');assert.equal(r.mode,'live');assert.equal(r.actors,1);assert(r.routeCorrect,'continuous arrival must stay close to actual field position');if(q.shot==='pose'){assert(r.poseProgress>.25);assert(r.validPose);motions.add(r.pose);}}
+    if(q.role==='defense'){assert.equal(r.style,'3d-entrance');assert(!r.dh);assert.equal(r.overview,'');assert.equal(r.mode,'live');assert.equal(r.actors,1);assert(r.routeCorrect,'continuous arrival must stay close to actual field position');
+     assert(r.camera&&r.joints,'expected live 3D rig and shot');
+     const before=cameraByCut.get(q.cut);
+     if(before){
+      assert(Math.hypot(...r.camera.offset.map((v,i)=>v-before.offset[i]))<.02,'camera must track without a position jump');
+      const dot=Math.abs(r.camera.rotation.reduce((sum,v,i)=>sum+v*before.rotation[i],0));assert(dot>.99998,'camera must not change angle within a cut');
+      assert(r.camera.baseFov>=before.baseFov-.001&&r.camera.baseFov-before.baseFov<=2.001,'no abrupt zoom or zoom oscillation');
+     }
+     cameraByCut.set(q.cut,r.camera);
+     if(q.shot==='pre-stop')stopByCut.set(q.cut,r);
+     if(q.shot==='post-stop'){
+      const pre=stopByCut.get(q.cut);assert(pre&&r.gaitWeight===0&&pre.gaitWeight<.08,'eased stance transition');
+      assert(Math.max(...r.joints.map((v,i)=>Math.abs(v-pre.joints[i])))<.22,'no one-frame rig snap at arrival');
+     }
+     if(q.shot==='pose'){assert(r.poseProgress>.25);assert(r.validPose);motions.add(r.pose);}}
     else{assert.equal(r.style,'scoreboard');assert.equal(r.mode,'cards');if(q.shot==='complete'){assert.equal(r.revealed,9);assert.equal(r.highlight,undefined,'no highlighted batter after the full order is shown');}else assert(r.revealed>0&&r.revealed<9);}
     if(['first','last','complete'].includes(q.shot)||q.shot==='pose'&&q.cut<6)await page.locator('#lineup-preview-stage').screenshot({path:'tests/screenshots/lineup-quality/'+family+'-'+layout+'-integrated-'+half+'-'+q.shot+(q.shot==='pose'?'-'+q.cut:'')+'.png',timeout:45000});
    }
