@@ -1,0 +1,50 @@
+name: Lineup presentation quality v360
+on:
+  pull_request:
+    paths:
+      - 'source/NIGHTBALL-v56/dist/starting-lineup.*'
+      - 'source/NIGHTBALL-v56/dist/stadium3d.js'
+      - 'source/NIGHTBALL-v56/dist/match-intro.js'
+      - 'source/NIGHTBALL-v56/dist/cinematic-render.js'
+      - 'source/NIGHTBALL-v56/tests/lineup-quality-v360.mjs'
+      - '.github/workflows/lineup-quality-v360.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'source/NIGHTBALL-v56/dist/starting-lineup.*'
+      - 'source/NIGHTBALL-v56/dist/stadium3d.js'
+      - 'source/NIGHTBALL-v56/dist/match-intro.js'
+      - 'source/NIGHTBALL-v56/dist/cinematic-render.js'
+      - 'source/NIGHTBALL-v56/tests/lineup-quality-v360.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lineup-quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [human, mochi, mie, momonga, yosi]
+    defaults:
+      run:
+        working-directory: source/NIGHTBALL-v56
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/starting-lineup-v352.cjs
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install chromium
+      - name: Render all ten lineup styles and inspect actual layout
+        env:
+          LINEUP_FAMILY: ${{ matrix.family }}
+        run: node tests/lineup-quality-v360.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lineup-quality-${{ matrix.family }}
+          path: source/NIGHTBALL-v56/tests/screenshots/lineup-quality/*.png
+          if-no-files-found: warn
