@@ -50,7 +50,7 @@ const app=read('app.js');assert(app.includes("['lineup-preview','home-target','ã
 assert(read('stadium3d.js').includes('candidates.sort((a,b)=>b.quality-a.quality)'));
 console.log('PASS v359: all ten preview seeds, complete grouped roster, shared canvas restore and projected-size camera selection');
 
-assert.deepEqual(Array.from({length:10},(_,i)=>I.lineupDuration(i)),[14000,44000,14000,14000,26000,44000,28000,44000,60000,44000]);
+assert.deepEqual(Array.from({length:10},(_,i)=>I.lineupDuration(i)),[14000,44000,14000,14000,26000,44000,28000,44000,54000,44000]);
 for(const style of ['catalog','slide','3d-team','3d-hero','3d-entrance','3d-defense'])for(const n of [9,10]){
  const rows=sample.slice(0,n),count=S.groupCount({style},rows),seen=[];
  for(let i=0;i<count;i++){const sel={style,elapsed:(i+.5)/count};if(!S.entryOverview(sel,rows))seen.push(...S.membersFor(rows,sel));}
@@ -103,7 +103,7 @@ console.log('PASS v362: accurate field positions, front-facing models, fixed sep
 
 for(const side of ['home','away'])for(const park of [{id:'standard'},{id:'toyama'},{id:'other',pro:true},{customSpec:{dugoutOffset:16,foulWidth:23}}])for(const large of [false,true]){
  const route=S.entryRoute(park,side,large),n=sample.length,count=S.groupCount({style:'3d-entrance'},sample);
- assert.equal(count,n+1);assert.equal(Math.sign(route.from[0]),side==='home'?1:-1);
+ assert.equal(count,n);assert.equal(Math.sign(route.from[0]),side==='home'?1:-1);
  assert(Math.abs(route.to[0])<Math.abs(route.from[0]));assert(route.to[1]>route.from[1]);
  for(let i=0;i<n;i++){
   const cut=u=>({style:'3d-entrance',side,elapsed:(i+u)/count});
@@ -112,6 +112,6 @@ for(const side of ['home','away'])for(const park of [{id:'standard'},{id:'toyama
   const a=mid[0].angle;assert(Math.sin(a)*(end[0].x-start[0].x)+Math.cos(a)*(end[0].z-start[0].z)>0);
  }
  assert.equal(S.entryOverview({style:'3d-entrance',side,elapsed:.01},sample),'');
- assert.equal(S.entryOverview({style:'3d-entrance',side,elapsed:.99},sample),'arrival');
+ assert.equal(S.entryOverview({style:'3d-entrance',side,elapsed:.99},sample),'');assert.deepEqual(S.membersFor(sample,{style:'3d-entrance',side,elapsed:.99}),[n-1]);
 }
-console.log('PASS v363: deterministic bench sides, inward trajectories, one player per cut, facing and final team overview');
+console.log('PASS v363: deterministic bench sides, inward trajectories, one player per cut, facing and no final team overview');
