@@ -3,49 +3,74 @@ const lamps=[['B',3,'green'],['S',2,'gold'],['O',3,'red']];
 function cubeHTML(g){
  return `<div class="score-cube" role="img"><svg viewBox="0 0 156 120" aria-hidden="true">
   <defs>
-   <linearGradient id="cube-blue" x2="1" y2="1"><stop stop-color="#223d64"/><stop offset=".42" stop-color="#0e2546"/><stop offset="1" stop-color="#081a35"/></linearGradient>
-   <linearGradient id="cube-black" x2="0" y2="1"><stop stop-color="#182129"/><stop offset="1" stop-color="#080e15"/></linearGradient>
-   <linearGradient id="cube-top" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#202930"/><stop offset=".55" stop-color="#131b22"/><stop offset="1" stop-color="#0b1118"/></linearGradient>
-   <linearGradient id="cube-rim-top" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#bfcfdd"/></linearGradient>
-   <linearGradient id="cube-rim-left" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8fbff"/><stop offset=".58" stop-color="#dce7f0"/><stop offset="1" stop-color="#abbac9"/></linearGradient>
-   <linearGradient id="cube-rim-right" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#edf3f8"/><stop offset="1" stop-color="#91a3b3"/></linearGradient>
-   <linearGradient id="cube-bag-off" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#e2ebf1"/></linearGradient>
-   <linearGradient id="cube-bag-on" x2="0" y2="1"><stop stop-color="#ff6358"/><stop offset="1" stop-color="#e72d32"/></linearGradient>
-   <radialGradient id="cube-lamp-off" cx=".36" cy=".28" r=".88"><stop stop-color="#465865"/><stop offset=".75" stop-color="#30414d"/><stop offset="1" stop-color="#202b34"/></radialGradient>
-   <radialGradient id="cube-green" cx=".34" cy=".22" r=".78"><stop stop-color="#e2ffb2"/><stop offset=".34" stop-color="#8bff2c"/><stop offset="1" stop-color="#00a521"/></radialGradient>
-   <linearGradient id="cube-gold" x2="1" y2="1"><stop stop-color="#fff5a0"/><stop offset=".4" stop-color="#ffe12b"/><stop offset="1" stop-color="#f2ae00"/></linearGradient>
-   <radialGradient id="cube-red" cx=".32" cy=".23" r=".75"><stop stop-color="#ffb5a1"/><stop offset=".34" stop-color="#ff3a2b"/><stop offset="1" stop-color="#bb0c17"/></radialGradient>
+   <linearGradient id="cube-blue" x2="0" y2="1"><stop stop-color="#254771"/><stop offset=".48" stop-color="#173256"/><stop offset="1" stop-color="#0b1b36"/></linearGradient>
+   <linearGradient id="cube-black" x2="0" y2="1"><stop stop-color="#202c34"/><stop offset="1" stop-color="#0a1118"/></linearGradient>
+   <linearGradient id="cube-top" x2="0" y2="1"><stop stop-color="#29343d"/><stop offset=".56" stop-color="#141d24"/><stop offset="1" stop-color="#080e14"/></linearGradient>
+   <linearGradient id="cube-rim-top" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".55" stop-color="#e4edf4"/><stop offset="1" stop-color="#9eafc0"/></linearGradient>
+   <linearGradient id="cube-rim-left" x2="1" y2="1"><stop stop-color="#f4f8fc"/><stop offset=".55" stop-color="#c4d1df"/><stop offset="1" stop-color="#72869a"/></linearGradient>
+   <linearGradient id="cube-rim-right" x2="1" y2="1"><stop stop-color="#c8d7e1"/><stop offset="1" stop-color="#5e7184"/></linearGradient>
+   <linearGradient id="cube-spine" x2="1" y2="0"><stop stop-color="#7e91a5"/><stop offset=".28" stop-color="#f7fbff"/><stop offset=".56" stop-color="#e4edf5"/><stop offset="1" stop-color="#7e91a5"/></linearGradient>
+   <linearGradient id="cube-bag-off" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#dfe9ef"/></linearGradient>
+   <linearGradient id="cube-bag-on" x2="0" y2="1"><stop stop-color="#ff705c"/><stop offset="1" stop-color="#ef292f"/></linearGradient>
+   <linearGradient id="cube-lamp-off" x2="0" y2="1"><stop stop-color="#253540"/><stop offset="1" stop-color="#15212b"/></linearGradient>
+   <radialGradient id="cube-green" cx=".35" cy=".25" r=".85"><stop stop-color="#b9ff77"/><stop offset=".42" stop-color="#53ed29"/><stop offset="1" stop-color="#0ba32d"/></radialGradient>
+   <radialGradient id="cube-gold" cx=".35" cy=".25" r=".85"><stop stop-color="#fff4a4"/><stop offset=".42" stop-color="#ffe335"/><stop offset="1" stop-color="#e7a800"/></radialGradient>
+   <radialGradient id="cube-red" cx=".35" cy=".25" r=".85"><stop stop-color="#ffac91"/><stop offset=".42" stop-color="#ff4738"/><stop offset="1" stop-color="#cf1422"/></radialGradient>
   </defs>
-  <path d="M3 25 74 3 153 25 88 46Z" fill="url(#cube-rim-top)" stroke="#e8f1f8" stroke-width="1.2" stroke-linejoin="round"/>
-  <path class="cube-surface" d="M7 25 74 5.1 149 25 88 43.7Z" fill="url(#cube-top)" stroke="#51616c" stroke-width=".45"/>
-  <path d="M3 25 88 46 88 117 3 96Z" fill="url(#cube-rim-left)" stroke="#dce8f2" stroke-width="1.1" stroke-linejoin="round"/>
-  <path class="cube-surface" d="M5.2 28 85.8 48 85.8 114 5.2 94.3Z" fill="url(#cube-blue)" stroke="#53677d" stroke-width=".45"/>
-  <path d="M5.2 59.6 85.8 79.6" stroke="#061527" stroke-width="1.1"/>
-  <path d="M5.2 59 85.8 79" stroke="#89a2ba" stroke-width=".65"/>
-  ${['away','home'].map((side,i)=>{
-   const club=g.teams[side],useMark=club.scoreMark&&!(club.custom&&club.logo),official=club.logo&&!useMark&&(club.custom||['npb','kbo'].includes(club.league));
-   const badgeBackground=official?'#f7f8f7':club.color;
-   return `<g transform="translate(5 ${28+i*35}) skewY(14)"><rect x="3.4" width="27" height="32" rx="1" fill="${badgeBackground}"/>
-    ${useMark?`<text x="17" y="21" fill="#fff" font-size="${club.scoreMark.length>1?13:19}" font-weight="900" text-anchor="middle">${club.scoreMark}</text>`:`<image href="${club.logo}" x="5" y="3" width="23" height="26" preserveAspectRatio="xMidYMid meet"/>`}
-    <rect data-at-bat="${side}" x="-1.2" y="1" width="3.2" height="30" rx="1" fill="#ff343b" stroke="#85151c" stroke-width=".35"/><text data-score="${side}" x="57" y="26" text-anchor="middle" fill="white" font-size="24" font-weight="900"></text>
-   </g>`;
-  }).join('')}
-  <path d="M88 46 153 25 153 96 88 117Z" fill="url(#cube-rim-right)" stroke="#d0deea" stroke-width="1.1" stroke-linejoin="round"/>
-  <path class="cube-surface" d="M90.2 48 150.8 28 150.8 94.4 90.2 114Z" fill="url(#cube-black)" stroke="#4c5b67" stroke-width=".45"/>
-  <path d="M3 25 88 46 153 25M88 46 88 117" fill="none" stroke="#f6faff" stroke-width=".85" stroke-linejoin="round"/>
+  <!-- Three rigid faces share the same projected edges. No layout or hit area changes. -->
+  <path d="M4 26 75 3 152 26 81 50Z" fill="url(#cube-rim-top)" stroke="#f1f6fa" stroke-width="1.1" stroke-linejoin="round"/>
+  <path class="cube-surface" d="M11 26 75 7 145 26 81 45Z" fill="url(#cube-top)" stroke="#60717d" stroke-width=".7"/>
+  <path d="M11 26 75 7 145 26" fill="none" stroke="#070e14" stroke-width="1.3"/>
+  <g transform="matrix(1 .31169 0 1 4 26)">
+   <rect width="77" height="66" fill="url(#cube-rim-left)"/>
+   <rect x="3" y="3" width="71" height="60" rx="1" fill="#071321" stroke="#708599" stroke-width=".7"/>
+   ${['away','home'].map((side,i)=>{
+    const club=g.teams[side],useMark=club.scoreMark&&!(club.custom&&club.logo),official=club.logo&&!useMark&&(club.custom||['npb','kbo'].includes(club.league));
+    const badgeBackground=official?'#f7f8f7':club.color;
+    return `<g class="cube-score-row" transform="translate(4 ${4+i*30})">
+     <rect class="cube-score-panel" width="69" height="28" rx=".8" fill="url(#cube-blue)" stroke="#4b637e" stroke-width=".7"/>
+     <path d="M1 27H68V1" fill="none" stroke="#061226" stroke-width=".8"/>
+     <rect x="3.6" y="1.5" width="25" height="25" rx="1.2" fill="#061321" stroke="#5c7187" stroke-width=".6"/>
+     <rect x="4.4" y="2.3" width="23.4" height="23.4" rx=".7" fill="${badgeBackground}"/>
+     ${useMark?`<text x="16" y="19.4" fill="#fff" font-size="${club.scoreMark.length>1?12:18}" font-weight="900" text-anchor="middle">${club.scoreMark}</text>`:`<image href="${club.logo}" x="4.4" y="2.3" width="23.4" height="23.4" preserveAspectRatio="xMidYMid meet"/>`}
+     <rect x=".1" y="2" width="2.8" height="24" rx=".7" fill="#26374a"/>
+     <rect data-at-bat="${side}" x=".1" y="2" width="2.8" height="24" rx=".7" fill="#ff3941"/>
+     <path d="M31 2V26" stroke="#08162a" stroke-width="1"/>
+     <text data-score="${side}" x="50.5" y="22.2" text-anchor="middle" fill="white" font-size="24" font-weight="900"></text>
+    </g>`;
+   }).join('')}
+   <path d="M0 66H77V63.5H0Z" fill="#6c8093"/>
+   <path d="M0 1V65" stroke="#edf5fb" stroke-width="1.1"/>
+  </g>
+  <g transform="matrix(1 -.338028 0 1 81 50)">
+   <rect width="71" height="66" fill="url(#cube-rim-right)"/>
+   <rect class="cube-surface" x="3" y="3" width="65" height="60" rx="1" fill="url(#cube-black)" stroke="#40525e" stroke-width=".8"/>
+   ${lamps.map(([l,max,color],row)=>`<g class="cube-count-row" transform="translate(4 ${4+row*20})">
+    <rect class="cube-count-panel" width="63" height="18" rx="1" fill="url(#cube-black)" stroke="#44535d" stroke-width=".65"/>
+    <rect x="1" y="1" width="15" height="16" rx=".65" fill="#121c24" stroke="#465660" stroke-width=".6"/>
+    <text x="8.5" y="13.8" text-anchor="middle" fill="white" font-size="13.5" font-weight="900">${l}</text>
+    ${Array.from({length:l==='O'?g.outsNeeded||3:max},(_,i)=>{
+     const compact=l==='O'&&g.outsNeeded===4,cx=compact?22.1+i*11.4:25+i*14.8,rx=compact?4.3:5.6;
+     return `<g class="cube-lamp-well"><ellipse cx="${cx}" cy="9" rx="${rx+1}" ry="7.5" fill="#080e13" stroke="#56646e" stroke-width=".65"/><ellipse class="cube-lamp" data-count="${l}" data-count-index="${i}" data-color="${color}" cx="${cx}" cy="8.8" rx="${rx}" ry="6.3"/></g>`;
+    }).join('')}
+   </g>`).join('')}
+   <path d="M0 66H71V63.7H0Z" fill="#53687a"/>
+   <path d="M70.6 1V65" stroke="#a3b5c4" stroke-width=".8"/>
+  </g>
+  <!-- Wide, shared central bevel and top cap, rather than a thin outline. -->
+  <path class="cube-center-spine" d="M78.4 49.2 81 50 83.6 49.1 83.6 115.1 81 116 78.4 115.2Z" fill="url(#cube-spine)"/>
+  <path d="M4 26 81 50 152 26" fill="none" stroke="#f6f9fc" stroke-width="1.6" stroke-linejoin="round"/>
   <g>${[
-   [1,136,25,145,22,153,25,145,28],
-   [2,64,5,74,2,86,5,76,9],
-   [3,10,25,21,22,33,25,22,29]
+   [1,132,24,141,20.5,152,24,142,28.4],
+   [2,63,4.3,75,.8,88,4.3,76,8.5],
+   [3,4,24,15,20.5,28,24.3,16,28.5]
   ].map(([n,lx,ly,bx,by,rx,ry,fx,fy])=>`<g class="cube-base">
-   <path class="cube-bag-side cube-bag-side-left" d="M${lx} ${ly} ${fx} ${fy} ${fx} ${fy+1.8} ${lx} ${ly+1.8}Z"/>
-   <path class="cube-bag-side cube-bag-side-right" d="M${fx} ${fy} ${rx} ${ry} ${rx} ${ry+1.8} ${fx} ${fy+1.8}Z"/>
+   <path class="cube-bag-shadow" d="M${lx} ${ly+3.5} ${fx} ${fy+4.2} ${rx} ${ry+3.5} ${fx} ${fy+1.8}Z" fill="#03080c" opacity=".75"/>
+   <path class="cube-bag-side cube-bag-side-left" d="M${lx} ${ly} ${fx} ${fy} ${fx} ${fy+3.2} ${lx} ${ly+3.2}Z"/>
+   <path class="cube-bag-side cube-bag-side-right" d="M${fx} ${fy} ${rx} ${ry} ${rx} ${ry+3.2} ${fx} ${fy+3.2}Z"/>
    <path class="cube-bag" data-bag="${n}" d="M${lx} ${ly} ${bx} ${by} ${rx} ${ry} ${fx} ${fy}Z"/>
   </g>`).join('')}</g>
-  <text x="82" y="32" text-anchor="middle" fill="white" font-size="20" font-weight="900"><tspan data-inning></tspan><tspan data-half dx="3" font-size="10"></tspan></text>
-  <g transform="translate(95 52) skewY(-18)">${lamps.map(([l,max,color],row)=>`<g transform="translate(0 ${row*20})"><text y="11" fill="white" font-size="13" font-weight="900">${l}</text>${Array.from({length:l==='O'?g.outsNeeded||3:max},(_,i)=>
-   `<ellipse class="cube-lamp" data-count="${l}" data-count-index="${i}" data-color="${color}" cx="${l==='O'&&g.outsNeeded===4?17+i*10:20+i*12}" cy="6" rx="${l==='O'&&g.outsNeeded===4?4:5}" ry="6.4"/>`
-  ).join('')}</g>`).join('')}</g>
+  <text x="80" y="34" text-anchor="middle" fill="white" font-size="22" font-weight="900"><tspan data-inning></tspan><tspan data-half dx="3" font-size="11"></tspan></text>
  </svg></div>`;
 }
 const cubeKeys=new WeakMap();
@@ -68,6 +93,9 @@ export function updateScoreCube(board,g){
   if(node.textContent===String(value))continue;
   if(selector.startsWith('score=')){
    const old=node.textContent;
+   const digits=String(value).length;
+   node.classList.toggle('cube-score-wide',digits===3);
+   node.classList.toggle('cube-score-extra-wide',digits>=4);
    node.classList.remove('score-changed');
    if(!rebuilt&&old!==''&&Number(old)<Number(value))flash(node,'score-changed');
   }
