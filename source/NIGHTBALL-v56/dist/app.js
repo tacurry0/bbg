@@ -6,7 +6,8 @@ import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,halfBreakScoreHTML} from './results.js?v=331';
 import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=338';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
-import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
+import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=376';
+ import {audienceProbe} from './foul-warning.js?v=376';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=356';
 import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=375';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=341';
@@ -128,7 +129,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   if(!view||!settings.characterVoice||!settings.characterVoiceVolume||review.playback)return;
   syncAudio();
   if(ballparkMusic.game!==view||!ballparkMusic.enabled||!ballparkMusic.pageActive||data?.clubId!=='custom-team-momonga')return;
-  const source=view.teams[data.side]?.onlineDraft?NightOnlineDraft.source(view,data.side,data.playerId):view.teams[data.side];if(source?.id!==data.clubId)return;
+  const source=view.characterClub(data.side,data.playerId?{id:data.playerId}:undefined);if(source?.id!==data.clubId)return;
   // PA and character audio can coexist without interrupting each other.
   ballparkMusic.characterVoice(view,data);
  }
@@ -138,7 +139,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
  function sound(name,wire){
    syncAudio();const view=derbyWatch?.game||(game?.onlineDerby?online?.derbySpectator:null)||game;
    if(name==='strikeout-cancel'){stadiumAudio.stopStrikeoutMusic();return;}
-   if(name==='strikeout-music'&&(!view||view.fastForward||view.spectate||view.replayView||review.playback))return;
+   if((name==='strikeout-music'||name==='foul-ball-warning')&&(!view||view.fastForward||view.spectate||view.replayView||review.playback))return;
    if(view)stadiumAudio.setAtmosphere(NightGame.stadiumAtmosphere(view));
    const F=NightPlayFeel,detail=wire?F.sanitize(wire):F.detail(view,name);
    stadiumAudio.play(name,detail);
@@ -4048,7 +4049,7 @@ const boardSaveKey='nightball.realBoard';
    else if(type==='cue'){syncAudio();stadiumAudio.cue(data);}
    else if(type==='music-result'){syncAudio();if(game)ballparkMusic.result(game,data.kind,data.player,data.side,data.thirdOut);}
    else if(type==='character-voice')playCharacterVoice(game,data);
-   else if(type==='field'){playFeedback.baseVerdicts=[];if(!game?.derby)review.capture(game);updatePlayTools();}
+   else if(type==='field'){playFeedback.baseVerdicts=[];if(game?.field?.foul&&!game.mirror&&!game.replayView&&!review.playback)game.armFoulWarning?.(audienceProbe(renderer,game.park));if(!game?.derby)review.capture(game);updatePlayTools();}
    else if(type==='update')updateUI();
    else if(type==='timing'){
      // Contact feedback is sound/vibration only; no text over the field.
@@ -4308,8 +4309,8 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=375;
- const ONLINE_SYNC_VERSION=374,ONLINE_CHALLENGE_MS=3000;
+ const APP_BUILD_VERSION=376;
+ const ONLINE_SYNC_VERSION=376,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
