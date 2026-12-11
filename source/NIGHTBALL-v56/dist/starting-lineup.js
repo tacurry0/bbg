@@ -16,28 +16,39 @@ function selection(frame){
  const elapsed=clamp(progress*2-(side==='home'?1:0),0,1);
  return {style:styles[Number.isInteger(frame?.lineupStyle)?((frame.lineupStyle%styles.length)+styles.length)%styles.length:hash(frame?.seed)%styles.length],side,elapsed};
 }
-// The HTML overlay can reveal only the corresponding rendered model frame.
-function groupFor(sel){return Math.min(2,Math.floor(sel.elapsed*3));}
+// Introduce the whole roster in close, small-group shots, not a distant wide shot.
+function groupCount(sel){return sel.style==='3d-hero'?4:3;}
+function groupFor(sel){const n=groupCount(sel);return Math.min(n-1,Math.floor(sel.elapsed*n));}
+function membersFor(rows,sel){
+ const n=groupCount(sel),group=groupFor(sel),ids=rows.map((_,i)=>i);
+ if(sel.style==='3d-defense'){
+  const order=['P','C','3B','SS','2B','1B','LF','CF','RF','DH'],rank=i=>{const p=order.indexOf(rows[i].pos);return p<0?order.length:p;};
+  ids.sort((a,b)=>rank(a)-rank(b)||a-b);
+ }
+ return ids.slice(Math.floor(group*ids.length/n),Math.floor((group+1)*ids.length/n));
+}
 function presentationKey(frame){
- const sel=selection(frame);
- return [frame?.seed,frame?.index,sel.style,sel.side,sel.style==='3d-hero'?groupFor(sel):'all'].join('/');
+ const sel=selection(frame);return [frame?.seed,frame?.index,sel.style,sel.side,sel.style.startsWith('3d-')?groupFor(sel):'all'].join('/');
 }
 function formation(rows,sel,portrait,large,still=false){
- const group=groupFor(sel),spacing=large?3.5:2.8,n=rows.length;
- const defensive={P:[0,23],C:[0,16.4],'1B':[6,23],'2B':[3.2,28],'3B':[-6,23],SS:[-3.2,28],LF:[-6.7,33],CF:[0,36],RF:[6.7,33],DH:[6,16.4]};
- const visible=rows.map((row,i)=>({row,i})).filter(({i})=>sel.style!=='3d-hero'||Math.floor(i*3/n)===group);
- return visible.map(({row,i},j)=>{
-  const cols=sel.style==='3d-hero'?(portrait?2:4):(portrait?3:5);
-  const line=Math.floor(j/cols),count=Math.min(cols,visible.length-line*cols);
-  let x=(j%cols-(count-1)/2)*spacing,z=22+line*spacing*1.42,run=false;
-  if(sel.style==='3d-defense'){
-   const point=defensive[row.pos];if(point){x=point[0]*(portrait?.76:1);z=point[1];}
-  }else if(sel.style==='3d-entrance'&&!still){
-   const k=clamp((sel.elapsed-j*.022)/.72,0,1),p=k*k*(3-2*k);
-   x-=(1-p)*2.6;z-=(1-p)*1.1;run=k<.99;
-  }
+ const group=groupFor(sel),spacing=large?2.45:1.68,visible=membersFor(rows,sel),n=visible.length,progress=clamp(sel.elapsed*groupCount(sel)-group,0,1);
+ return visible.map((i,j)=>{
+  const row=rows[i],cols=portrait?Math.min(2,n):n,line=Math.floor(j/cols),count=Math.min(cols,n-line*cols);
+  const offset=portrait&&n>2?(line?.21:-.21)*spacing:0;
+  let x=(j%cols-(count-1)/2)*spacing+offset,z=25+line*spacing*1.35,run=false;
+  if(sel.style==='3d-defense')z+=Math.abs(j%cols-(count-1)/2)*.48;
+  if(sel.style==='3d-entrance'&&!still){const k=clamp((progress-j*.04)/.75,0,1),p=k*k*(3-2*k);x-=(1-p)*.85;z-=(1-p)*.4;run=k<.99;}
   return {row,i,x,z,run};
  });
+}
+function previewSeed(game,style){
+ const n=Number(style);
+ if(!Number.isInteger(n)||n<0||n>=styles.length)throw Error('Invalid lineup style');
+ for(let i=0;i<2048;i++){
+  const conditionSeed='lineup-preview-'+n+'-'+i;
+  if(G.NightIntro.plan({conditionSeed,park:game.park,teams:game.teams}).lineupStyle===n)return conditionSeed;
+ }
+ throw Error('Lineup preview seed unavailable');
 }
 function roster(g,side){
  const order=(g?.lineups?.[side]||[]).slice(0,9).filter(Boolean).map((player,i)=>({player,order:i+1,pos:player.fieldPos||player.pos||''}));
@@ -182,7 +193,10 @@ function render(root,g,frame,lang){
   const expected=presentationKey(frame);
   if(s.expectedKey!==expected){s.expectedKey=expected;mode(root,'fallback');}
   const index=groupFor(sel);
-  if(index!==s.active){s.active=index;Array.from(s.names.children).forEach((node,i)=>node.classList.toggle('nbsl-current',sel.style==='3d-hero'&&Math.floor(i*3/s.rows.length)===index));}
+  if(index!==s.active){
+   s.active=index;const members=new Set(membersFor(s.rows,sel));
+   Array.from(s.names.children).forEach((node,i)=>node.classList.toggle('nbsl-current',members.has(i)));
+  }
  }
  if(s.hero&&s.rows.length){
   const index=Math.min(s.rows.length-1,Math.floor(sel.elapsed*s.rows.length)),r=s.rows[index];
@@ -197,5 +211,5 @@ function render(root,g,frame,lang){
  }
 }
 function clear(root){const s=boards.get(root);if(s)portraits.delete(s.game);boards.delete(root);if(root.firstElementChild?.classList.contains('nbsl'))root.replaceChildren();const layer=root.closest?.('.match-intro');if(layer)delete layer.dataset.lineupMode;}
-G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupFor,roster,fitRect,appearance,fieldPoints,render,syncModels,clear});
+G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupCount,groupFor,membersFor,previewSeed,roster,fitRect,appearance,fieldPoints,render,syncModels,clear});
 })();

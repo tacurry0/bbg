@@ -1951,15 +1951,16 @@ export class StadiumRenderer {
   }
  }
  frameLineupActors(g,actors,style,side,index){
-  const slot=this.canvas.closest('.game-stage')?.querySelector('#match-intro .nbsl-model-window')?.getBoundingClientRect(),cv=this.canvas.getBoundingClientRect();
+  const slot=this.canvas.closest('.game-stage')?.querySelector('.match-intro .nbsl-model-window')?.getBoundingClientRect(),cv=this.canvas.getBoundingClientRect();
   if(!slot||slot.width<60||slot.height<55||!cv.width||!cv.height)return false;
   const w=this.width,h=this.height,pad=5;
   const safe={left:Math.max(pad,slot.left-cv.left+pad),right:Math.min(w-pad,slot.right-cv.left-pad),top:Math.max(pad,slot.top-cv.top+pad),bottom:Math.min(h-pad,slot.bottom-cv.top-pad)};
   if(safe.right-safe.left<48||safe.bottom-safe.top<42)return false;
   const ox=w/2-(safe.left+safe.right)/2,oy=h/2-(safe.top+safe.bottom)/2;
-  const key=[g.conditionSeed,this.parkKey,this.parkSig,style,side,style==='3d-hero'?index:'all',w,h,...Object.values(safe).map(v=>Math.round(v))].join('/');
+  const key=[g.conditionSeed,this.parkKey,this.parkSig,style,side,index,w,h,...Object.values(safe).map(v=>Math.round(v))].join('/');
   if(this._lineupCamera?.key!==key){
-   const bounds=new T.Box3(),part=new T.Box3(),subjects=[];
+   const bounds=new T.Box3(),part=new T.Box3(),subjects=[],boxes=[],safeBoxes=[];
+   const corners=box=>{const result=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])result.push(new T.Vector3(x,y,z));return result;};
    for(const actor of actors){
     actor.root.updateWorldMatrix(true,true);const box=new T.Box3();
     actor.root.traverseVisible(m=>{
@@ -1968,41 +1969,51 @@ export class StadiumRenderer {
      if(m.geometry.boundingBox)box.union(part.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));
     });
     if(box.isEmpty()||![...box.min.toArray(),...box.max.toArray()].every(Number.isFinite))return false;
-    subjects.push(box.getCenter(new T.Vector3()));bounds.union(box.expandByScalar(.25));
+    subjects.push(box.getCenter(new T.Vector3()));boxes.push(corners(box));
+    const envelope=box.clone().expandByScalar(.17);
+    if(style==='3d-entrance'){envelope.min.x-=.85;envelope.max.x+=.85;envelope.min.z-=.4;envelope.max.z+=.4;}
+    bounds.union(envelope);safeBoxes.push(corners(envelope));
    }
    if(bounds.isEmpty())return false;
-   if(style==='3d-entrance'){bounds.min.x-=2.6;bounds.max.x+=2.6;bounds.min.z-=1.1;bounds.max.z+=1.1;}
-   const center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3()),corners=[];
-   for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new T.Vector3(x,y,z));
-   const scratch=new T.PerspectiveCamera(50,w/h,this.camera.near,this.camera.far),obstacles=prepareFieldCamera(this);
+   const center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());
+   const scratch=new T.PerspectiveCamera(46,w/h,this.camera.near,this.camera.far),obstacles=prepareFieldCamera(this);
    const fw=(safe.right-safe.left)/w,fh=(safe.bottom-safe.top)/h,hero=style==='3d-hero',defense=style==='3d-defense';
-   const fits=()=>corners.every(point=>{
-    const q=point.clone().project(scratch),x=(q.x*.5+.5)*w,y=(-q.y*.5+.5)*h;
-    return Number.isFinite(x)&&Number.isFinite(y)&&q.z>-1&&q.z<1&&x>=safe.left&&x<=safe.right&&y>=safe.top&&y<=safe.bottom;
-   });
-   let shot=null;
-   for(const fov of [hero?43:49,58,66,74]){
-    const tan=Math.tan(fov*Math.PI/360),d=Math.max(3.5,size.x/(2*tan*(w/h)*fw),size.y/(2*tan*fh),size.z*.33);
-    for(const tilt of [hero?.14:defense?.75:.53,.32,.85]){
-     for(const factor of [.85,1,1.2,1.45,1.75]){
+   const rect=points=>{
+    const r={left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity};
+    for(const p of points){const q=p.clone().project(scratch);if(!Number.isFinite(q.x+q.y+q.z)||q.z<=-1||q.z>=1)return null;
+     const x=(q.x*.5+.5)*w,y=(-q.y*.5+.5)*h;r.left=Math.min(r.left,x);r.right=Math.max(r.right,x);r.top=Math.min(r.top,y);r.bottom=Math.max(r.bottom,y);}
+    return r;
+   };
+   const fits=r=>r&&r.left>=safe.left&&r.right<=safe.right&&r.top>=safe.top&&r.bottom<=safe.bottom;
+   const overlap=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top))/Math.max(1,Math.min((a.right-a.left)*(a.bottom-a.top),(b.right-b.left)*(b.bottom-b.top)));
+   const candidates=[];
+   // Choose the largest visible player silhouettes inside the actual model
+   // window; penalize overlapping players and reject blocked camera paths.
+   for(const fov of [hero?40:46,55,64]){
+    const tan=Math.tan(fov*Math.PI/360),d=Math.max(2,size.x/(2*tan*(w/h)*fw),size.y/(2*tan*fh),size.z*.24);
+    for(const tilt of (defense?[.56,.78,.35]:hero?[.12,.42,.68]:[.26,.48,.72])){
+     for(const factor of [.42,.54,.67,.8,.94,1.1,1.3,1.55,1.85]){
       const distance=d*factor,pos=new T.Vector3(center.x,center.y+distance*tilt,center.z+size.z*.5+distance);
       const roof=domeCameraLimit(this,pos,NightPlayers.roofSurface(g.park,pos.x,-pos.z)-3.5);
       if(pos.y<.85||(Number.isFinite(roof)&&pos.y>roof))continue;
-      scratch.position.copy(pos);scratch.lookAt(center);scratch.fov=fov;
-      scratch.setViewOffset(w,h,ox,oy,w,h);scratch.updateProjectionMatrix();scratch.updateMatrixWorld(true);
-      if(!fits()||!obstacles.clearCamera(pos,center)||subjects.some(p=>obstacles.blocked(pos,p)))continue;
-      shot={key,pos,target:center.clone(),fov,ox,oy};break;
+      scratch.position.copy(pos);scratch.lookAt(center);scratch.fov=fov;scratch.setViewOffset(w,h,ox,oy,w,h);scratch.updateProjectionMatrix();scratch.updateMatrixWorld(true);
+      if(!safeBoxes.every(b=>fits(rect(b))))continue;
+      const rs=boxes.map(rect);if(rs.some(r=>!r))continue;
+      const heights=rs.map(r=>r.bottom-r.top),minHeight=Math.min(...heights),avg=heights.reduce((a,b)=>a+b,0)/heights.length;
+      let covered=0;for(let i=0;i<rs.length;i++)for(let j=0;j<i;j++)covered=Math.max(covered,overlap(rs[i],rs[j]));
+      candidates.push({key,pos,target:center.clone(),fov,ox,oy,minHeight,quality:minHeight*(1-.72*covered)+avg*.12});
      }
-     if(shot)break;
     }
-    if(shot)break;
    }
+   candidates.sort((a,b)=>b.quality-a.quality);
+   let shot=null;
+   for(const s of candidates){const pos=s.pos;if(!obstacles.clearCamera(pos,center)||subjects.some(p=>obstacles.blocked(pos,p)))continue;shot=s;break;}
    this._lineupCamera=shot||{key};
   }
   const shot=this._lineupCamera;if(!shot?.pos)return false;
   this.camera.position.copy(shot.pos);this.cameraFocus.copy(shot.target);this.camera.lookAt(shot.target);this.camera.fov=shot.fov;
   this.camera.setViewOffset(w,h,shot.ox,shot.oy,w,h);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld(true);
-  this.canvas.dataset.introShot=style;return true;
+  this.canvas.dataset.introShot=style;this.canvas.dataset.lineupModelHeight=String(Math.round(shot.minHeight));return true;
  }
  overviewCamera(park){
   if(globalThis.NightStadium?.mochi(park)){
@@ -2159,7 +2170,7 @@ export class StadiumRenderer {
   c.restore();
  }
  render(g,time){
-  this.resize();delete this.canvas.dataset.lineupReadyKey;this._lineupReadyCandidate=null;if(!this.width||this.hero&&this.heroRendered)return;const lineupFrame=globalThis.NightIntro?.enabled(g)&&NightIntro.frame(g).kind==='lineup';if(this.batFragment)this.batFragment.visible=false;if(this.rosinBag)this.rosinBag.visible=!!g?.inMatch&&!g.realBoard&&!g.derby&&!g.variety;const field=!!g?.field&&['field','result','play-call','play-review'].includes(g.phase);if(g){this.derbyCrowdWanted=!!g.derby||!!g.realBoard;this.setPark(g.park,window.nightSettings?.gameLighting);applyMatchWeather(this,g.park,g.weather);applyBroadcastDusk(this,g);if(this.supporterDerby!==this.derbyCrowdWanted)this.prepareSupporters(this.derbyCrowdWanted);this.updateSupporters(g);if(!lineupFrame){const atk=g.side,def=atk==='home'?'away':'home';this.styleGamePlayer(this.batter,g,atk,g.batter);const introSide=g.broadcastIntro&&!globalThis.NightIntro?.enabled(g)&&g.phaseTime>=4000&&g.phaseTime<7000?(g.phaseTime<5500?'away':'home'):null;const shownSide=introSide||def,shownPitcher=introSide?g.introStarter(introSide)||g.pitcher:g.pitcher;this.styleGamePlayer(this.pitcher,g,shownSide,shownPitcher);this.styleGamePlayer(this.catcher,g,def,g.fielder('C',def));const far=!!g.variety?.effects.far;for(const pad of this.basePads?.[0]||[]){pad.position.x=far?38.8:19.4;pad.position.z=far?38.8:19.4;}if(this.varietyDirt)this.varietyDirt.visible=far;if(this.varietyPath)this.varietyPath.visible=far;
+  this.resize();delete this.canvas.dataset.lineupReadyKey;delete this.canvas.dataset.lineupModelHeight;this._lineupReadyCandidate=null;if(!this.width||this.hero&&this.heroRendered)return;const lineupFrame=globalThis.NightIntro?.enabled(g)&&NightIntro.frame(g).kind==='lineup';if(this.batFragment)this.batFragment.visible=false;if(this.rosinBag)this.rosinBag.visible=!!g?.inMatch&&!g.realBoard&&!g.derby&&!g.variety;const field=!!g?.field&&['field','result','play-call','play-review'].includes(g.phase);if(g){this.derbyCrowdWanted=!!g.derby||!!g.realBoard;this.setPark(g.park,window.nightSettings?.gameLighting);applyMatchWeather(this,g.park,g.weather);applyBroadcastDusk(this,g);if(this.supporterDerby!==this.derbyCrowdWanted)this.prepareSupporters(this.derbyCrowdWanted);this.updateSupporters(g);if(!lineupFrame){const atk=g.side,def=atk==='home'?'away':'home';this.styleGamePlayer(this.batter,g,atk,g.batter);const introSide=g.broadcastIntro&&!globalThis.NightIntro?.enabled(g)&&g.phaseTime>=4000&&g.phaseTime<7000?(g.phaseTime<5500?'away':'home'):null;const shownSide=introSide||def,shownPitcher=introSide?g.introStarter(introSide)||g.pitcher:g.pitcher;this.styleGamePlayer(this.pitcher,g,shownSide,shownPitcher);this.styleGamePlayer(this.catcher,g,def,g.fielder('C',def));const far=!!g.variety?.effects.far;for(const pad of this.basePads?.[0]||[]){pad.position.x=far?38.8:19.4;pad.position.z=far?38.8:19.4;}if(this.varietyDirt)this.varietyDirt.visible=far;if(this.varietyPath)this.varietyPath.visible=far;
    const positions=field?g.field.fielders.map(p=>[p.name]):g.defensiveFieldPositions||g.varietyFieldPositions||NightGame.positions(g.park);
    while(this.fielders.length<positions.length){const actor=this.makeVarietyFielder(this.fielders.length+1);this.fielders.push(actor);this.players.push(actor);}
    for(let i=0;i<positions.length;i++){const profile=g.fielder(positions[i][0],def);this.styleGamePlayer(this.fielders[i],g,def,profile);if(!this.fielders[i].motionStyle)this.fielders[i].motionStyle=window.NightGame.movementStyle(profile);}}}

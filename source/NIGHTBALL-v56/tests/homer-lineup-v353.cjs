@@ -26,20 +26,26 @@ console.log('PASS actual runner selection and HR hold / skip');
 
 const sample=Array.from({length:10},(_,i)=>({player:{id:'lineup'+i,no:i+1},pos:['CF','LF','RF','SS','2B','1B','3B','C','DH','P'][i]}));
 for(const style of S.styles.filter(x=>x.startsWith('3d-')))for(const portrait of [true,false])for(const large of [true,false]){
- const seen=new Set();for(const elapsed of [.02,.36,.70,.98]){
+ const seen=new Set();const count=S.groupCount({style});for(const elapsed of Array.from({length:count},(_,i)=>(i+.5)/count)){
   const items=S.formation(sample,{style,side:'away',elapsed},portrait,large);
   assert(items.length>0);assert(items.every(x=>Number.isFinite(x.x)&&Number.isFinite(x.z)));
   assert.equal(new Set(items.map(x=>x.x+'/'+x.z)).size,items.length);
-  if(style!=='3d-hero')assert.equal(items.length,10);items.forEach(x=>seen.add(x.i));
+  assert(items.length<=4,'avoid a wide ten-person shot');items.forEach(x=>seen.add(x.i));
  }assert.equal(seen.size,10);
 }
 for(let n=6;n<10;n++){
  const f={seed:123,index:4,lineupStyle:n,progress:.1};
  assert.notEqual(S.presentationKey(f),S.presentationKey({...f,progress:.6}));
- if(n===7)assert.notEqual(S.presentationKey(f),S.presentationKey({...f,progress:.22}));
+ assert.notEqual(S.presentationKey(f),S.presentationKey({...f,progress:.32}));
 }
-assert(read('starting-lineup.css').includes('#match-intro[data-kind=lineup][data-lineup-mode=live]{background:transparent}'));
+assert(read('starting-lineup.css').includes(':is(#match-intro,#lineup-preview-overlay)[data-kind=lineup][data-lineup-mode=live]{background:transparent}'));
 assert(read('starting-lineup.css').includes('.nbsl-model-fallback{visibility:hidden}'));
 assert(read('app.js').includes('syncModels($(\'match-intro\').querySelector(\'.mi-content\'),renderer.canvas?.dataset.lineupReadyKey)'));
 assert(read('stadium3d.js').includes('subjects.some(p=>obstacles.blocked(pos,p))'));
 console.log('PASS v358: all model formations, current-scene key, overlay transparency and guarded frame confirmation');
+
+for(let i=0;i<10;i++){const seed=S.previewSeed(g,i),plan=I.plan({...g,conditionSeed:seed});assert.equal(plan.lineupStyle,i);assert.equal(plan.lineupStyle,I.plan({...g,conditionSeed:seed,userSide:'home',mirror:true}).lineupStyle);}
+assert.throws(()=>S.previewSeed(g,10));
+const app=read('app.js');assert(app.includes("['lineup-preview','home-target','スタメン演出プレビュー']"));assert(app.includes('p.anchor.replaceWith(renderer.canvas)'));assert(app.includes('if(lineupPreviewState){tickLineupPreview(now);return;}'));
+assert(read('stadium3d.js').includes('candidates.sort((a,b)=>b.quality-a.quality)'));
+console.log('PASS v359: all ten preview seeds, complete grouped roster, shared canvas restore and projected-size camera selection');
