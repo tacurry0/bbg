@@ -3,7 +3,7 @@ const read=n=>fs.readFileSync(path.join(__dirname,'../dist',n),'utf8');
 global.window=global;
 for(const p of ['ratings-data.js','players.js','pennant.js','match-intro.js','starting-lineup.js','game.js'])vm.runInThisContext(read(p),{filename:p});
 const I=NightIntro,S=NightStartingLineup;
-const newGame=()=>new NightGame('match','standard',()=>{},{userHome:true,weather:'clear',innings:9});
+const newGame=()=>{const g=new NightGame('match','standard',()=>{},{userHome:true,weather:'clear',innings:9});g.batStylePause=true;return g;};
 const g=newGame(),positions=NightGame.positions(g.park);
 for(const half of ['top','bottom']){
  g.half=half;
@@ -42,5 +42,6 @@ const fast=newGame();fast.phase='aim';fast.outs=3;fast.changeHalf();fast.fastFor
 const saved=newGame();saved.phase='aim';saved.outs=3;saved.changeHalf();assert(saved.acknowledgeHalf());saved.phaseTime=1234;
 const state=saved.snapshot().state;assert.equal(state.phase,'intro');assert.equal(state.halfBreak.half,'top');assert.equal(state.phaseTime,1234);
 const resumed=NightGame.restore(JSON.parse(JSON.stringify(saved.snapshot())),()=>{});assert(resumed);assert.equal(resumed.phaseTime,1234);let again=0;resumed.seedHalf=()=>{again++};assert(resumed.skipIntro());assert.equal(again,0);assert.equal(resumed.phase,'aim');
+const timed=newGame();timed.phaseTime=timed.introDuration-1;timed.update(10);assert.equal(timed.phase,'aim');timed.outs=3;timed.changeHalf();assert(timed.acknowledgeHalf());timed.phaseTime=timed.introDuration-1;timed.update(10);assert.equal(timed.phase,'aim');assert.equal(timed.half,'bottom');
 const app=read('app.js');assert(!app.includes("$('match-intro').addEventListener('click',skipMatchIntro)"));assert(app.includes("querySelector('.mi-top button').addEventListener('click',e=>{e.stopPropagation();skipMatchIntro();})"));assert(app.includes('m.halfKey===NightIntro.halfKey(g)'));
 console.log('PASS v365: actual home/away defensive and batting rosters, weighted cuts, no DH in defense, nine-order scoreboard, deterministic online plans, first-bottom transition, skip, fast-forward and persisted break marker');
