@@ -37,6 +37,20 @@ g.outsNeeded=4;g.outs=3;g.variety={effects:{reverse:true}};g.bases=[true,false,f
 assert.equal(d.lamps.length,9);assert(d.bags.find(x=>x.dataset.bag==='3').classList.contains('lit'));assert(!d.bags.find(x=>x.dataset.bag==='1').classList.contains('lit'));assert.equal(d.lamps.filter(x=>x.dataset.count==='O'&&has(x,'lit')).length,3);assert.equal(d.layouts,0);
 const css=read('game-hud.css');
 assert(css.includes('left:var(--hud-edge);top:7px;max-width:var(--hud-score-room)'));assert(css.includes('width:min(43%,calc(149 * var(--hud-u)))'));assert(css.includes('width:min(32%,calc(130 * var(--hud-u)))'));assert(css.includes('aspect-ratio:156/120'));assert(css.includes('@media(prefers-reduced-motion:reduce)'));
-for(const p of ['index.html','sw.js'])assert(read(p).includes('game-hud.css?v=354'));
-for(const p of ['app.js','sw.js'])assert(read(p).includes('game-hud.js?v=354'));
+for(const [file,asset] of [['index.html','game-hud.css'],['app.js','game-hud.js']]){
+ const pin=read(file).match(new RegExp(asset.replace('.','\\.')+'\\?v=\\d+'))?.[0];
+ assert(pin&&read('sw.js').includes(pin),'live HUD and offline cache versions agree');
+}
 console.log('PASS v354 cube: original layout, raised bases, changed-only animation, repeated render, clearing counts, reverse bases and four-out rule');
+
+// v355: actual independent panel geometry, recessed wells, multi-digit score fitting.
+assert.match(b.markup,/class="cube-center-spine"/);
+assert.equal((b.markup.match(/class="cube-score-panel"/g)||[]).length,2);
+assert.equal((b.markup.match(/class="cube-count-panel"/g)||[]).length,3);
+assert.equal((b.markup.match(/class="cube-lamp-well"/g)||[]).length,9);
+assert.equal((b.markup.match(/class="cube-bag-shadow"/g)||[]).length,3);
+const awayNode=d.querySelector('[data-score="away"]');
+score={away:123,home:45};update(b,g);assert(has(awayNode,'cube-score-wide'));assert(!has(awayNode,'cube-score-extra-wide'));
+score={away:1234,home:45};update(b,g);assert(!has(awayNode,'cube-score-wide'));assert(has(awayNode,'cube-score-extra-wide'));
+score={away:9,home:45};update(b,g);assert(!has(awayNode,'cube-score-wide'));assert(!has(awayNode,'cube-score-extra-wide'));
+console.log('PASS v355: structural bevel, distinct panels, raised-base shadows, four-out lamp wells and multi-digit scores');
