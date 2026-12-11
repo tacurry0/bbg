@@ -30,7 +30,7 @@ for(const style of S.styles.filter(x=>x.startsWith('3d-')))for(const portrait of
   const items=S.formation(sample,{style,side:'away',elapsed},portrait,large);
   assert(items.length>0);assert(items.every(x=>Number.isFinite(x.x)&&Number.isFinite(x.z)));
   assert.equal(new Set(items.map(x=>x.x+'/'+x.z)).size,items.length);
-  assert(items.length<=3,'avoid a wide ten-person shot');assert(items.every(x=>Number.isFinite(x.angle)&&x.progress>=0&&x.progress<=1));items.forEach(x=>seen.add(x.i));
+  assert(items.length<=(['3d-hero','3d-defense'].includes(style)?1:2),'solo and pair-specific casts');assert(items.every(x=>Number.isFinite(x.angle)&&x.progress>=0&&x.progress<=1));items.forEach(x=>seen.add(x.i));
  }assert.equal(seen.size,10);
 }
 for(let n=6;n<10;n++){
@@ -50,9 +50,9 @@ const app=read('app.js');assert(app.includes("['lineup-preview','home-target','ã
 assert(read('stadium3d.js').includes('candidates.sort((a,b)=>b.quality-a.quality)'));
 console.log('PASS v359: all ten preview seeds, complete grouped roster, shared canvas restore and projected-size camera selection');
 
-assert.deepEqual(Array.from({length:10},(_,i)=>I.lineupDuration(i)),[8000,16000,8000,8000,12000,12000,12000,16000,14000,14000]);
+assert.deepEqual(Array.from({length:10},(_,i)=>I.lineupDuration(i)),[8000,16000,8000,8000,12000,16000,12000,16000,14000,16000]);
 for(const style of ['catalog','slide','3d-team','3d-hero','3d-entrance','3d-defense'])for(const n of [9,10]){
- const rows=sample.slice(0,n),count=S.groupCount({style}),seen=[];
+ const rows=sample.slice(0,n),count=S.groupCount({style},rows),seen=[];
  for(let i=0;i<count;i++)seen.push(...S.membersFor(rows,{style,elapsed:(i+.5)/count}));
  assert.equal(seen.length,n);assert.equal(new Set(seen).size,n);
 }
@@ -68,3 +68,22 @@ assert(stadium.includes('this.canvas.dataset.lineupTags=JSON.stringify(tags)')&&
 assert(cine.includes('lineup?r._lineupFocusDepth'));
 assert(app.includes('const total=scene.end-scene.start;'));
 console.log('PASS v360: complete paged rosters, adaptive timing, projected labels, high-resolution silhouettes and scoped presentation lighting');
+
+for(const n of [9,10])for(const style of Object.keys(S.shotTypes)){
+ const rows=sample.slice(0,n),count=S.groupCount({style},rows),seen=[];
+ for(let i=0;i<count;i++){
+  const sel={style,elapsed:(i+.5)/count};assert.equal(S.groupFor(sel,rows),i);
+  const entries=S.formation(rows,sel,true,true,false,[['P',0,18.4],['C',0,-2],['LF',-40,60]]);
+  assert(entries.length<=(style==='3d-hero'||style==='3d-defense'?1:2));
+  seen.push(...entries.map(x=>x.i));
+ }
+ assert.equal(seen.length,n);assert.equal(new Set(seen).size,n);
+}
+const pairWidths=[{left:1.75,right:2.2},{left:2.8,right:1.25}],centers=S.packWidths(pairWidths,.5);
+assert(Math.abs(centers[1]-pairWidths[1].left-(centers[0]+pairWidths[0].right)-.5)<1e-9);
+assert.equal(S.rectGap([{left:0,right:10,top:0,bottom:20},{left:16,right:26,top:0,bottom:20}]),6);
+assert.equal(S.rectGap([{left:0,right:10,top:0,bottom:20},{left:8,right:18,top:0,bottom:20}]),-2);
+assert.equal(new Set(Object.values(S.shotTypes)).size,4);
+assert(stadium.includes('this.packLineupActors(shown,key,sel.style)')&&stadium.includes('!separated(rs,gap-1)'));
+assert(source.includes('nbsl-position-map')&&source.includes('nbsl-shot-jersey')&&source.includes('nbsl-entry-rail'));
+console.log('PASS v361: all solo and pair rosters, asymmetric measured width packing, hard screen gap and distinct direction metadata');

@@ -38,8 +38,9 @@ try{
   for(let style=0;style<10;style++){
    await page.locator('#lp-style').selectOption(String(style));
    const duration=await page.locator('#lp-seek').evaluate(n=>Number(n.max));
-   const phases=style>=6?[.25,.72]:[.37];
-   let live=0,captured=false;
+   const groups=await page.evaluate(()=>{const p=__lineupQA.preview(),sel=NightStartingLineup.selection({lineupStyle:p.style,progress:.6});return NightStartingLineup.groupCount(sel,NightStartingLineup.roster(p.game,'home'));});
+   const phases=style>=6?Array.from({length:groups},(_,i)=>(i+.48)/groups).concat(style===6||style===8?[.03,.17,.83,.97]:[]):[.37];
+   let live=0,captured=false;const liveCuts=new Set();
    for(const phase of phases){
     const time=Math.floor(duration*phase/20)*20;
     await page.locator('#lp-seek').evaluate((n,t)=>{n.value=String(t);n.dispatchEvent(new Event('input',{bubbles:true}));},time);
@@ -52,7 +53,7 @@ try{
      const tags=[...board.querySelectorAll('.nbsl-3d-name.nbsl-current')].map(n=>n.getBoundingClientRect());
      const disjoint=tags.every((a,i)=>tags.slice(0,i).every(b=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1));
      const live=layer.dataset.lineupMode==='live',actors=r.players.filter(a=>a.root.visible);
-     let min=Infinity,clipped=0;
+     let min=Infinity,clipped=0;const projected=[];
      if(live&&sr){
       const T=await import('/vendor/three.module.min.js'),cv=r.canvas.getBoundingClientRect();
       for(const a of actors){
@@ -60,24 +61,26 @@ try{
        a.root.traverseVisible(m=>{if(!m.isMesh||!m.geometry||m.material?.visible===false||m.material?.opacity===0)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();if(m.geometry.boundingBox)box.union(part.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));});
        if(box.isEmpty())continue;const pts=[];
        for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){const q=new T.Vector3(x,y,z).project(r.camera);pts.push({x:cv.left+(q.x*.5+.5)*r.width,y:cv.top+(-q.y*.5+.5)*r.height});}
-       const l=Math.min(...pts.map(q=>q.x)),right=Math.max(...pts.map(q=>q.x)),t=Math.min(...pts.map(q=>q.y)),b=Math.max(...pts.map(q=>q.y));min=Math.min(min,b-t);
+       const l=Math.min(...pts.map(q=>q.x)),right=Math.max(...pts.map(q=>q.x)),t=Math.min(...pts.map(q=>q.y)),b=Math.max(...pts.map(q=>q.y));min=Math.min(min,b-t);projected.push({left:l,right,top:t,bottom:b});
        if(l<sr.left-2||right>sr.right+2||t<sr.top-2||b>sr.bottom+2)clipped++;
       }
      }
-     return {style:p.style,side:board.querySelector('.nbsl-side').textContent,mode:layer.dataset.lineupMode,contained,outside,board:br.toJSON(),disjoint,cards:cards.length,tags:tags.length,actors:actors.length,clipped,min:Number.isFinite(min)?min:0,slotHeight:sr?.height||0,slotWidth:sr?.width||0,positioned:board.querySelector('.nbsl-3d-names')?.dataset.positioned,lighting:r.canvas.dataset.lineupLighting,portraitPixels:[...board.querySelectorAll('.nbsl-face')].filter(visible).map(n=>n.width),duration:p.duration};
+     const gap=NightStartingLineup.rectGap(projected),sel=NightStartingLineup.selection(NightIntro.frame(p.game)),rows=NightStartingLineup.roster(p.game,'home');
+     return {style:p.style,cut:NightStartingLineup.groupFor(sel,rows),direction:board.dataset.direction,modelDirection:r.canvas.dataset.lineupDirection,modelGap:Number.isFinite(gap)?gap:null,side:board.querySelector('.nbsl-side').textContent,mode:layer.dataset.lineupMode,contained,outside,board:br.toJSON(),disjoint,cards:cards.length,tags:tags.length,actors:actors.length,clipped,min:Number.isFinite(min)?min:0,slotHeight:sr?.height||0,slotWidth:sr?.width||0,positioned:board.querySelector('.nbsl-3d-names')?.dataset.positioned,lighting:r.canvas.dataset.lineupLighting,portraitPixels:[...board.querySelectorAll('.nbsl-face')].filter(visible).map(n=>n.width),duration:p.duration};
     });
     metrics.push({family,layout,...result});
     assert(result.contained&&result.cards>0,JSON.stringify(result));
     if(style<6){assert.equal(result.mode,'cards');assert(result.portraitPixels.every(x=>x===512));}
     else if(result.mode==='live'){
-     assert(result.actors>0&&result.actors<=3&&result.tags===result.actors&&result.positioned==='true'&&result.lighting==='portrait'&&result.disjoint,JSON.stringify(result));
-     assert(result.clipped===0&&result.min>=Math.max(16,Math.min(40,result.slotHeight*.16,result.slotWidth*.20/result.actors)),JSON.stringify(result));live++;
+     assert(result.actors>0&&result.actors<=(style===7||style===9?1:2)&&result.tags===result.actors&&result.positioned==='true'&&result.lighting==='portrait'&&result.disjoint&&result.direction===result.modelDirection,JSON.stringify(result));
+     if(result.actors>1)assert(result.modelGap>=4,JSON.stringify(result));
+     assert(result.clipped===0&&result.min>=Math.max(16,Math.min(40,result.slotHeight*.16,result.slotWidth*.20/result.actors)),JSON.stringify(result));live++;liveCuts.add(result.cut);
     }else assert.equal(result.mode,'fallback');
     if(!captured&&(style<6||result.mode==='live'||phase===phases.at(-1))){
      await page.locator('#lineup-preview-stage').screenshot({path:'tests/screenshots/lineup-quality/'+family+'-'+layout+'-'+String(style+1).padStart(2,'0')+'.png',timeout:45000});captured=true;
     }
    }
-   if(style>=6)assert(live>0,'3D never visible: '+family+'/'+layout+'/'+style);
+   if(style>=6)assert(liveCuts.size===groups,'Missing live 3D cut: '+family+'/'+layout+'/'+style+' '+JSON.stringify([...liveCuts])+' / '+groups);
   }
  }
  await page.locator('#modal-content .close-button').click();assert.equal(await page.locator('#stage > #game-canvas').count(),1);
