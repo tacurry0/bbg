@@ -64,14 +64,16 @@ export class CinematicRender{
  render(g){
   const r=this.r,gl=r.gl,cut=g?.broadcastCut,budget=V.detail(r);
   // Exclude the original special mascot/board/variety views and active play.
-  const enabled=!this.failed&&!reduced()&&budget.dof&&g?.regularPlay&&!g.replayView&&g.phase==='cinematic'&&!!cut&&!!r._cutFocus&&!r.players.some(a=>a.root.visible&&a.isMochi)&&!['last','walkoff','walkoff-party','doubleplay','inning-end'].includes(cut.kind)&&gl.capabilities?.isWebGL2!==false&&gl.extensions?.has?.('EXT_color_buffer_float')&&typeof gl.setRenderTarget==='function';
+  const lineup=!!(r._lineupReadyCandidate&&Number.isFinite(r._lineupFocusDepth)&&g?.broadcastIntro);
+  const cutEnabled=g?.regularPlay&&!g.replayView&&g.phase==='cinematic'&&!!cut&&!!r._cutFocus&&!r.players.some(a=>a.root.visible&&a.isMochi)&&!['last','walkoff','walkoff-party','doubleplay','inning-end'].includes(cut.kind);
+  const enabled=!this.failed&&!reduced()&&budget.dof&&(lineup||cutEnabled)&&gl.capabilities?.isWebGL2!==false&&gl.extensions?.has?.('EXT_color_buffer_float')&&typeof gl.setRenderTarget==='function';
   if(!enabled){r.canvas.dataset.cinematicDof='off';return false;}
   const w=Math.max(1,Math.round(r.width*r.graphicsRatio*.8)),h=Math.max(1,Math.round(r.height*r.graphicsRatio*.8));
   try{
    if(!this.target)this.init(w,h);
    else if(this.target.width!==w||this.target.height!==h){this.target.setSize(w,h);this.material.uniforms.pixel.value.set(1/w,1/h);}
    const u=this.material.uniforms;u.near.value=r.camera.near;u.far.value=r.camera.far;
-   u.focus.value=r.camera.position.distanceTo(r._cutFocus);u.amount.value=1;
+   u.focus.value=lineup?r._lineupFocusDepth:r.camera.position.distanceTo(r._cutFocus);u.amount.value=lineup?.65:1;
    const prior=gl.getRenderTarget();
    try{gl.setRenderTarget(this.target);gl.render(r.scene,r.camera);gl.setRenderTarget(prior);gl.render(this.scene,this.camera);}
    finally{gl.setRenderTarget(prior);}
