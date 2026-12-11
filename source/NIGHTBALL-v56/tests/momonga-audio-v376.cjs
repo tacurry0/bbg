@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const {createHash}=require('node:crypto');
 const root=path.join(__dirname,'../dist'),src=f=>fs.readFileSync(path.join(root,f),'utf8');
 const store=new Map();Object.assign(globalThis,{window:globalThis,localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)}});
 for(const n of ['ratings-data','pitching-expansion-2026','batting-expansion-2026','players','pro-parks','stadium-editor','uniform-editor','pennant','apbc-data','npb-data','npb-rosters','kbo-data','kbo-rosters','opening-lineups-2026','custom-teams','dream-teams','festival','derby','real-board','variety','game'])vm.runInThisContext(src(n+'.js'),{filename:n+'.js'});
@@ -11,6 +12,21 @@ function risp(g){g.bases=[false,true,false];g.baseIds=[null,g.lineups[g.side][1]
 for(const kind of ['groundout','flyout','doubleplay']){
  const {g,voices}=make();risp(g);g.startField(28,15,0,false);g.finishBall(kind);
  assert(voices.some(e=>e.kinds.includes('chanceOut')),kind);
+}
+{
+ const {g,voices}=make();risp(g);g.startField(28,15,0,false);
+ const runner=g.field.runners.find(r=>!r.batter);
+ g.field.outcome='groundout';g.outs=1;g.bases=[false,false,true];g.baseIds=[null,null,runner.id];
+ g.characterFieldResult('out');assert(voices.some(e=>e.kinds.includes('chanceOut')),'A groundout that only advances a runner is still a chance out');
+}
+{
+ const {g,voices}=make();risp(g);g.outs=2;g.startField(28,15,0,false);g.finishBall('groundout');
+ assert(voices.some(e=>e.kinds.includes('chanceOut')),'Use the runners from before the third out');
+}
+{
+ const {g,voices}=make();risp(g);g.startField(30,30,0,false);
+ g.field.outcome='sacrificefly';g.field.characterRuns=1;g.outs=1;
+ g.characterFieldResult('out');assert(!voices.some(e=>e.kinds.includes('chanceOut')),'A scoring sacrifice fly is not a chance out');
 }
 {
  const {g,voices}=make();risp(g);g.strikes=2;g.strike(true);assert(voices.some(e=>e.kinds.includes('chanceOut')));
@@ -27,6 +43,13 @@ for(const kind of ['groundout','flyout','doubleplay']){
  assert.equal(g.characterClub(g.side,{id:batter.id}).id,ID);
  g.characterVoice('run');assert.equal(voices[0]?.playerId,batter.id);assert.equal(voices[0]?.clubId,ID);
  const {g:def,voices:d}=make(O,dream);def.characterDefenseVoice('ground');assert.equal(d[0]?.clubId,ID);assert.equal(d[0]?.playerId,def.pitcher.id);
+}
+{
+ const ordinaryBatter=O.batters[0],ordinaryPitcher=O.pitchers[0];
+ const dream={...M,id:'dream-custom',batters:[...M.batters,ordinaryBatter],pitchers:[...M.pitchers,ordinaryPitcher]};
+ const {g,voices}=make(dream,O);
+ g.setPhase('aim');assert(g.substitute(ordinaryBatter.id));g.characterVoice('run');assert.equal(voices.length,0);
+ g.half='top';assert(g.changePitcher(dream.pitchers.length-1));g.characterDefenseVoice('strikeoutPraise');assert.equal(voices.length,0);
 }
 (async()=>{
  const {defaultTeamCheer,CHARACTER_SOUNDS}=await import('../dist/music.js');
@@ -45,7 +68,16 @@ for(const kind of ['groundout','flyout','doubleplay']){
  f.elapsed=when;g.maybeFoulWarning();g.maybeFoulWarning();
  assert.equal(sounds.filter(s=>s==='foul-ball-warning').length,1);
  f.foulWarningPlayed=false;f.ball.bounces=1;g.maybeFoulWarning();assert.equal(sounds.filter(s=>s==='foul-ball-warning').length,1);
- assert(src('sw.js').includes('./assets/audio/foul-ball-warning.mp3'));
+ const audioHashes={
+  'foul-ball-warning.mp3':'8f8d2c53ae06e7e230178cfddf222f4f78db219c967fb5b5b0249c1aadbe74c7',
+  'momonga-chance.mp3':'53cb38204e6db04e4849a71d3b27569b0662ad39901d5e0d8ecacc352c9de9dc',
+  'momonga-chance-out.mp3':'5b020e6ea91b7c848c58f386f775b40743e966b76a4f67d90c7f3cd8e2ea29ca',
+ };
+ for(const [name,hash] of Object.entries(audioHashes)){
+  const asset='assets/audio/'+name;
+  assert(src('sw.js').includes('./'+asset),name+' is listed for offline use');
+  assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,asset))).digest('hex'),hash,name+' matches the supplied recording');
+ }
  assert(src('app.js').includes('game.armFoulWarning?.(audienceProbe(renderer,game.park))'));
  console.log('PASS v376: scoring-position outs, mixed-roster player voices, pre-landing warning geometry and one-shot guard');
 })().catch(e=>{console.error(e);process.exitCode=1;});
