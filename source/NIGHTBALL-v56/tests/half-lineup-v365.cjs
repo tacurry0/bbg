@@ -8,14 +8,15 @@ const g=newGame(),positions=NightGame.positions(g.park);
 for(const half of ['top','bottom']){
  g.half=half;
  const before=JSON.stringify(g.snapshot()),plan=I.plan(g),field=half==='top'?'home':'away',bat=field==='home'?'away':'home',scenes=plan.scenes.filter(s=>s.kind==='lineup');
- assert.equal(plan.duration,half==='top'?36600:29000);
+ assert.equal(plan.duration,half==='top'?34200:29000);
+ assert.equal(scenes[0].start,half==='top'?5200:0);assert(!plan.scenes.some(s=>s.kind.endsWith('-pitcher')||s.kind==='detail'),'no duplicate pitcher introduction');
  assert.deepEqual(scenes.map(s=>[s.lineupSide,s.lineupStyle,s.lineupRole]),[[field,8,'defense'],[bat,3,'attack']]);
  assert(!plan.scenes.some(s=>s.kind==='entrance'),'no duplicate generic dugout shot');
  const mirror={conditionSeed:g.conditionSeed,park:g.park,teams:g.teams,inning:g.inning,half,mirror:true,userSide:'away'};
  assert.deepEqual(plan,I.plan(mirror),'host/guest plan is side-independent');
  const defenseFrame=I.frame({...g,phaseTime:scenes[0].start+1}),sel=S.selection(defenseFrame),rows=S.roster(g,sel.side,sel.role);
  assert.equal(sel.side,field);assert.equal(sel.style,'3d-entrance');assert.equal(scenes[0].end-scenes[0].start,20000);assert.equal(rows.length,9);assert(!rows.some(r=>r.pos==='DH'));
- assert.equal(rows.find(r=>r.pos==='P').player.id,g.introStarter(field).id);
+ assert.equal(rows.filter(r=>r.pos==='P').length,1);assert.equal(rows.find(r=>r.pos==='P').player.id,g.introStarter(field).id);
  const bounds=S.groupBounds(sel,rows),singles=[],motions=new Set();
  assert(bounds.every(([a,b])=>Math.abs(b-a-1/9)<1e-9),'equal infield/outfield durations');
  for(let i=0;i<bounds.length;i++){

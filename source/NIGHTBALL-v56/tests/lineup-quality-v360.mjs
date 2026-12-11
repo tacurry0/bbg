@@ -25,7 +25,7 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('BROWSER',m.text());});
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:45000});
- await page.waitForFunction(()=>window.__lineupQA&&window.NightballAppVersion>=373,{}, {timeout:45000});
+ await page.waitForFunction(()=>window.__lineupQA&&window.NightballAppVersion>=374,{}, {timeout:45000});
  const saveKeys=['nightball.settings','nightball.records','nightball.match'];
  const before=await page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),saveKeys);
  await page.locator('#menu-team-edit').click();await page.locator('[data-editor="lineup-preview"]').click();
@@ -103,6 +103,28 @@ try{
   await page.locator('#lp-style').selectOption('10');
   for(const half of ['top','bottom']){
    await page.locator('#lp-half').selectOption(half);
+   // The integrated preview normally starts at the lineup. Explicitly
+   // render its surrounding real-match scenes to catch leaked actors,
+   // including the independent shadow meshes, before the first entrance.
+   const opening=await page.evaluate(()=>{
+    const p=__lineupQA.preview(),g=p.game,r=__lineupQA.renderer,plan=NightIntro.plan(g),oldTime=g.time,oldPhase=g.phaseTime,out=[];
+    try{
+     for(const scene of plan.scenes.filter(s=>s.kind!=='lineup'||s.lineupRole==='attack')){
+      for(const u of [.01,.5,.99]){
+       g.phaseTime=scene.start+Math.floor((scene.end-scene.start)*u);g.time=g.phaseTime;r.render(g,g.time);
+       const actors=r.players.filter(a=>a.root.visible),shadows=r.players.filter(a=>a.shadow.visible);
+       out.push({kind:scene.kind,role:scene.lineupRole||'',actors:actors.length,shadows:shadows.length,ball:r.ball.visible,halo:r.ballHalo.visible,field:actors.filter(a=>a.team===plan.field).length,batter:r.batter.root.visible&&r.batter.team===plan.bat});
+      }
+     }
+    }finally{g.phaseTime=oldPhase;g.time=oldTime;p.dirty=true;}
+    return out;
+   });
+   assert.equal(opening.length,half==='top'?12:6);
+   for(const f of opening){
+    if(f.kind==='playball'){assert.equal(f.actors,10,JSON.stringify(f));assert.equal(f.shadows,10);assert.equal(f.field,9);assert(f.batter);}
+    else{assert.equal(f.actors,0,JSON.stringify(f));assert.equal(f.shadows,0);}
+    assert(!f.ball&&!f.halo,JSON.stringify(f));
+   }
    const steps=await page.evaluate(()=>{
     const p=__lineupQA.preview(),scenes=NightIntro.plan(p.game).scenes.filter(s=>s.kind==='lineup'),d=scenes[0],a=scenes[1],S=NightStartingLineup,sel=S.selection(NightIntro.frame({...p.game,phaseTime:d.start+1})),rows=S.roster(p.game,sel.side,sel.role),b=S.groupBounds(sel,rows);
     const at=(i,u)=>Math.floor((d.start-p.scene.start+(d.end-d.start)*(b[i][0]+(b[i][1]-b[i][0])*u))/20)*20;
