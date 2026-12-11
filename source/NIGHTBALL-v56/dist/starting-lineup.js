@@ -5,10 +5,20 @@ const G=globalThis, clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const styles=['cards','spotlight','field','scoreboard','catalog','slide','3d-team','3d-hero','3d-entrance','3d-defense'];
 const fieldPoints={LF:[17,25],CF:[50,12],RF:[83,25],SS:[32,45],'2B':[68,45],'3B':[15,66],'1B':[85,66],P:[50,65],C:[50,89],DH:[83,89]};
 const positions={P:['投','投','투'],C:['捕','捕','포'],'1B':['一','一','1루'],'2B':['二','二','2루'],'3B':['三','三','3루'],SS:['遊','游','유'],LF:['左','左','좌'],CF:['中','中','중'],RF:['右','右','우'],DH:['指','指定','DH']};
+const fullPositions={P:['投手','投手','투수'],C:['捕手','捕手','포수'],'1B':['一塁手','一壘手','1루수'],'2B':['二塁手','二壘手','2루수'],'3B':['三塁手','三壘手','3루수'],SS:['遊撃手','游擊手','유격수'],LF:['左翼手','左外野手','좌익수'],CF:['中堅手','中外野手','중견수'],RF:['右翼手','右外野手','우익수'],DH:['指名打者','指定打擊','지명타자']};
+const mapPoints={LF:[37,48],CF:[100,23],RF:[163,48],SS:[68,83],'2B':[132,83],'3B':[41,111],'1B':[159,111],P:[100,112],C:[100,150],DH:[174,150]};
 const boards=new WeakMap(), portraits=new WeakMap(),PORTRAIT_SIZE=512;
 const locale=lang=>/^zh/i.test(lang||'')?1:/^ko/i.test(lang||'')?2:0;
 const word=(lang,ja,tw,ko)=>[ja,tw,ko][locale(lang)];
 const posLabel=(pos,lang)=>positions[pos]?.[locale(lang)]||pos||'—';
+const fullPos=(pos,lang)=>fullPositions[pos]?.[locale(lang)]||pos||'—';
+function positionMap(lang){
+ const map=el('div','nbsl-position-map');
+ map.setAttribute('role','img');
+ const dots=Object.entries(mapPoints).map(([pos,[x,y]])=>'<g class="nbsl-map-dot" data-pos="'+pos+'" transform="translate('+x+' '+y+')">'+(pos==='DH'?'<rect x="-14" y="-9" width="28" height="18" rx="4"/>':'<circle r="10"/>')+'<text x="0" y=".5" dominant-baseline="central" text-anchor="middle">'+pos+'</text></g>').join('');
+ map.innerHTML='<svg viewBox="0 0 200 172" aria-hidden="true"><defs><pattern id="nbsl-position-mow" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="22" height="22" fill="#245641"/><rect width="11" height="22" fill="#2c664d"/></pattern></defs><path d="M100 142 5 48 Q100 -40 195 48Z" fill="url(#nbsl-position-mow)" stroke="#98c5a4" stroke-width="1.2"/><path d="M100 142 45 94 100 43 155 94Z" fill="#ac895b"/><path d="M100 130 57 94 100 55 143 94Z" fill="#316f50"/><circle cx="100" cy="105" r="9" fill="#c49c68"/><path d="M100 142 5 48 M100 142 195 48" stroke="#f2eed6" stroke-width="1.5" fill="none"/><path d="M100 42 104 46 100 50 96 46Z M45 90 49 94 45 98 41 94Z M155 90 159 94 155 98 151 94Z M96 139H104V143L100 147 96 143Z" fill="#fff8df"/><path d="M22 52 Q100 -20 178 52" stroke="#c3e3c8" opacity=".5" fill="none"/><path d="M153 135H196" stroke="#9ac0a8" stroke-dasharray="3 3"/>'+dots+'</svg>';
+ return map;
+}
 const color=(x,fallback='#3469a0')=>/^#[\da-f]{3,8}$/i.test(x||'')?x:fallback;
 const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
 function selection(frame){
@@ -57,9 +67,10 @@ function formation(rows,sel,portrait,large,still=false,positions=[]){
  return visible.map((i,j)=>{
   const row=rows[i],center=j-(n-1)/2,position=defense?positions.find(p=>p[0]===row.pos):null;
   const anchorX=defense?(position?.[1]??-7):entrance?sign*9:hero?0:0;
-  const anchorZ=defense?Math.max(5,position?.[2]??11):entrance?17:hero?20:25;
+  const anchorZ=defense?(position?.[2]??11):entrance?17:hero?20:25;
   // Paired arrivals move together. Different x-speeds could make wide mascots collide.
   const x=anchorX+center*spacing+sign*travel,z=anchorZ+(entrance?center*.32:0);
+  // The stadium scene mirrors Z: the world-space +Z camera sees local -Z.
   const angle=Math.PI+(hero?sign*.35:entrance?sign*.46:defense?sign*.15:center*.09);
   return {row,i,x,z,run:entrance&&!still&&progress<.78,angle,progress,anchorX};
  });
@@ -69,7 +80,7 @@ function labelLayout(tags,width,height,labelHeight){
  if(!tags.length||width<=0||height<=0)return [];
  const sorted=tags.filter(t=>Number.isFinite(t.x+t.y)&&Number.isInteger(t.i)).slice().sort((a,b)=>a.x-b.x),n=sorted.length;
  if(!n)return [];
- const card=Math.min(260,(width-8-(n-1)*5)/n),gap=card+5,half=card/2+4;
+ const card=Math.min(n===1?420:340,(width-8-(n-1)*5)/n),gap=card+5,half=card/2+4;
  if(card<=0)return [];
  const centers=sorted.map(t=>clamp(t.x*width,half,width-half));
  for(let i=1;i<n;i++)centers[i]=Math.max(centers[i],centers[i-1]+gap);
@@ -205,28 +216,26 @@ function makeBoard(g,sel,lang,rows){
   const hero=el('div','nbsl-hero'),list=el('div','nbsl-list');rows.forEach(r=>list.append(rowCard(g,side,r,lang,'nbsl-list-card')));append(main,hero,list);result.hero=hero;result.list=list;
  }else if(style.startsWith('3d-')){
   board.classList.add('nbsl-3d');
-  const window=el('div','nbsl-model-window'),fallback=el('div','nbsl-model-fallback'),names=el('div','nbsl-3d-names');
+  const stack=el('div','nbsl-model-stack'),window=el('div','nbsl-model-window'),fallback=el('div','nbsl-model-fallback'),names=el('div','nbsl-3d-names');
   fallback.setAttribute('aria-hidden','true');
   rows.forEach((r,i)=>{
    const cell=el('div','nbsl-fallback-cell');cell.dataset.row=String(i);append(cell,portrait(g,side,r));fallback.append(cell);
    const n=el('div','nbsl-3d-name');n.dataset.row=String(i);
    const meta=el('small','',orderText(r,lang)+' · '+posLabel(r.pos,lang)),label=el('strong','',r.player.name??'—');label.title=String(r.player.name??'');
-   append(n,meta,el('b','nbsl-3d-number',r.player.no==null?'':'#'+r.player.no),label);names.append(n);
+   append(n,meta,label,el('b','nbsl-3d-number',r.player.no==null?'—':'#'+r.player.no));names.append(n);
   });
-  append(window,fallback,names);
+  append(window,fallback);append(stack,window,names);
   if(style==='3d-hero'||style==='3d-defense'){
-   const panel=el('aside','nbsl-shot-panel'),kicker=el('small','nbsl-shot-kicker',style==='3d-hero'?'PLAYER PROFILE':'FIELD POSITION'),visual=el('div','nbsl-shot-visual'),caption=el('strong','nbsl-shot-caption'),meta=el('span','nbsl-shot-meta');
+   const panel=el('aside','nbsl-shot-panel'),kicker=el('small','nbsl-shot-kicker',style==='3d-hero'?word(lang,'PLAYER PROFILE','球員介紹','선수 소개'):word(lang,'守備位置','守備位置','수비 위치')),visual=el('div','nbsl-shot-visual'),caption=el('strong','nbsl-shot-caption'),meta=el('span','nbsl-shot-meta');
    if(style==='3d-defense'){
-    const map=el('div','nbsl-position-map');
-    map.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 96 3 43 Q50 -19 97 43Z" fill="#244936" stroke="#9dbfa6"/><path d="M50 89 17 54 50 23 83 54Z" fill="#a18359"/><path d="M50 81 26 54 50 31 74 54Z" fill="#315e42"/><path d="M50 96 3 43M50 96 97 43" stroke="#e9e5c9" fill="none"/><circle cx="50" cy="62" r="5" fill="#bd9c70"/></svg>';
-    const marker=el('i','nbsl-position-marker');map.append(marker);visual.append(map);result.marker=marker;
+    const map=positionMap(lang);visual.append(map);result.positionMap=map;
    }else{result.jersey=el('strong','nbsl-shot-jersey');visual.append(result.jersey);}
    append(panel,kicker,visual,caption,meta);main.append(panel);result.shotCaption=caption;result.shotMeta=meta;
   }
   if(style==='3d-entrance'){
    const rail=el('div','nbsl-entry-rail'),fill=el('i','');append(rail,el('span','','PLAYER ENTRY'),fill,el('b','','››'));window.append(rail);result.entryRail=rail;
   }
-  main.append(window);result.names=names;result.fallback=fallback;result.window=window;
+  main.append(stack);result.names=names;result.fallback=fallback;result.window=window;
  }else{
   const diamond=el('div','nbsl-diamond'),svg=el('div','nbsl-field-art');
   svg.innerHTML='<svg viewBox="0 0 300 230" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="nbsl-mow" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="24" height="24" fill="#326950"/><rect width="12" height="24" fill="#285b46"/></pattern><linearGradient id="nbsl-dirt" x2="0" y2="1"><stop stop-color="#c49f70"/><stop offset="1" stop-color="#957045"/></linearGradient></defs><path d="M150 222 5 64 Q150 -42 295 64 Z" fill="url(#nbsl-mow)" stroke="#b7d4bc" stroke-width="1.1"/><path d="M150 220 53 136 Q150 25 247 136 Z" fill="url(#nbsl-dirt)"/><path d="M150 201 87 133 150 72 213 133 Z" fill="#32634a" stroke="#f2e4cd" stroke-width="1.3"/><circle cx="150" cy="151" r="13" fill="#b99564" stroke="#dbc59e" stroke-width=".7"/><path d="M150 222 5 64 M150 222 295 64" fill="none" stroke="#f4eedc" stroke-width="1.5"/><path d="M150 75 154 79 150 83 146 79Z M88 129 92 133 88 137 84 133Z M212 129 216 133 212 137 208 133Z M146 200H154V204L150 208 146 204Z" fill="#fffaf1"/><path d="M24 71 Q150 -14 276 71" stroke="#dbe8d0" stroke-width="1" opacity=".5" fill="none"/></svg>';
@@ -244,14 +253,14 @@ function mode(root,value){
 function syncModels(root,readyKey){
  const s=boards.get(root);if(!s?.names||root.firstElementChild!==s.board)return false;
  const ready=!!readyKey&&readyKey===s.expectedKey;
- mode(root,ready?'live':'fallback');
- if(!ready){delete s.names.dataset.positioned;return false;}
+ if(!ready){mode(root,'fallback');delete s.names.dataset.positioned;return false;}
  let tags=[];try{tags=JSON.parse(root.closest('.game-stage')?.querySelector('#game-canvas')?.dataset.lineupTags||'[]');}catch{}
- const active=Array.from(s.names.children).filter(n=>n.classList.contains('nbsl-current')),rect=s.window.getBoundingClientRect();
- const h=active[0]?.getBoundingClientRect().height||32,layout=labelLayout(tags.filter(t=>active.some(n=>Number(n.dataset.row)===t.i)),rect.width,rect.height,h);
- if(layout.length!==active.length||!active.length){delete s.names.dataset.positioned;return true;}
- for(const q of layout){const node=s.names.children[q.i];node.style.setProperty('--nbsl-x',q.x.toFixed(2)+'%');node.style.setProperty('--nbsl-y',q.y.toFixed(2)+'%');node.style.setProperty('--nbsl-w',q.width.toFixed(2)+'%');}
- s.names.dataset.positioned='true';return true;
+ const active=Array.from(s.names.children).filter(n=>n.classList.contains('nbsl-current')),rect=s.names.getBoundingClientRect();
+ // Nameplates are in a dedicated lane below the 3D viewport, not on top of feet.
+ const layout=labelLayout(tags.filter(t=>active.some(n=>Number(n.dataset.row)===t.i)),rect.width,rect.height,rect.height);
+ if(layout.length!==active.length||!active.length){mode(root,'fallback');delete s.names.dataset.positioned;return false;}
+ for(const q of layout){const node=s.names.children[q.i];node.style.setProperty('--nbsl-x',q.x.toFixed(2)+'%');node.style.setProperty('--nbsl-y','0px');node.style.setProperty('--nbsl-w',q.width.toFixed(2)+'%');}
+ s.names.dataset.positioned='true';mode(root,'live');return true;
 }
 function render(root,g,frame,lang){
  const sel=selection(frame);let s=boards.get(root);
@@ -273,9 +282,12 @@ function render(root,g,frame,lang){
    if(s.shotCaption&&members.length){
     const r=s.rows[members[0]],p=r.player;
     if(s.jersey)s.jersey.textContent='#'+(p.no??'—');
-    if(s.marker){const q=fieldPoints[r.pos]||[85,89];s.marker.style.left=q[0]+'%';s.marker.style.top=q[1]+'%';}
-    s.shotCaption.textContent=sel.style==='3d-defense'?posLabel(r.pos,lang):orderText(r,lang)+' · '+posLabel(r.pos,lang);
-    s.shotMeta.textContent=sel.style==='3d-defense'?String(p.name||'—'):(p.hand==='L'?'LEFT':'RIGHT')+'  /  '+(p.no==null?'—':'#'+p.no);
+    if(s.positionMap){
+     for(const dot of s.positionMap.querySelectorAll('[data-pos]'))dot.classList.toggle('nbsl-map-active',dot.dataset.pos===r.pos);
+     s.positionMap.setAttribute('aria-label',fullPos(r.pos,lang)+(r.pos==='DH'?' / '+word(lang,'守備位置なし','無守備位置','수비 위치 없음'):''));
+    }
+    s.shotCaption.textContent=sel.style==='3d-defense'?fullPos(r.pos,lang):r.order?word(lang,r.order+'番打者','第'+r.order+'棒',r.order+'번 타자'):word(lang,'先発投手','先發投手','선발 투수');
+    s.shotMeta.textContent=sel.style==='3d-defense'?(r.pos==='DH'?word(lang,'守備位置なし','無守備位置','수비 위치 없음'):r.pos+'  /  '+String(p.name||'—')):fullPos(r.pos,lang);
    }
   }
  }
@@ -293,5 +305,5 @@ function render(root,g,frame,lang){
  }
 }
 function clear(root){const s=boards.get(root);if(s)portraits.delete(s.game);boards.delete(root);if(root.firstElementChild?.classList.contains('nbsl'))root.replaceChildren();const layer=root.closest?.('.match-intro');if(layer)delete layer.dataset.lineupMode;}
-G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupCount,groupFor,groupProgress,membersFor,packWidths,rectGap,shotTypes,labelLayout,previewSeed,roster,fitRect,appearance,fieldPoints,render,syncModels,clear});
+G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupCount,groupFor,groupProgress,membersFor,packWidths,rectGap,shotTypes,labelLayout,previewSeed,roster,fitRect,appearance,fieldPoints,mapPoints,fullPos,render,syncModels,clear});
 })();

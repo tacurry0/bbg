@@ -334,3 +334,61 @@
  .nbsl-shot-meta{display:none}
  .nbsl-slide .nbsl-feature-card .nbsl-name{font-size:clamp(12px,7cqh,19px)}
 }
+
+/* v362: reserve real space for names. The canvas fitting rectangle is only
+   the model scene; the label lane and position panels cannot hide a player. */
+.nbsl-3d .nbsl-main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:5px;overflow:hidden}
+.nbsl-model-stack{display:grid;grid-template-rows:minmax(0,1fr) clamp(30px,11cqh,54px);gap:5px;min-width:0;min-height:0;height:100%;overflow:hidden}
+.nbsl-model-window{height:100%;min-height:0;min-width:0}
+.nbsl-model-fallback{inset:0;gap:5px}
+.nbsl-3d-entrance .nbsl-model-fallback{top:var(--nbsl-entry-h)}
+.nbsl-3d-names{position:relative;inset:auto;width:100%;min-width:0;min-height:0;height:100%;padding:0;display:grid;grid-template-columns:repeat(var(--nbsl-visible,1),minmax(0,1fr));grid-template-rows:minmax(0,1fr);align-items:stretch;justify-items:center;gap:5px;overflow:hidden;background:linear-gradient(90deg,transparent,#091a2b94 24%,#091a2b94 76%,transparent)}
+.nbsl-3d-name{width:100%;max-width:420px;height:100%;min-height:0;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);gap:clamp(3px,1cqw,10px);padding:3px clamp(4px,1.3cqw,12px);align-items:center;justify-content:stretch}
+.nbsl-3d-name small{grid-column:1;grid-row:1;font-size:clamp(9px,3.4cqh,16px);line-height:1.15}
+.nbsl-3d-name strong{grid-column:2;grid-row:1;text-align:center;font-size:clamp(11px,4.8cqh,25px);line-height:1.12;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.nbsl-3d-number{grid-column:3;grid-row:1;font-size:clamp(12px,5.4cqh,30px);line-height:1;font-weight:950;text-align:right}
+.nbsl-3d-names[data-positioned=true] .nbsl-3d-name.nbsl-current{top:0;height:100%}
+.nbsl-3d-hero .nbsl-main,.nbsl-3d-defense .nbsl-main{grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr);grid-template-rows:minmax(0,1fr)}
+.nbsl-shot-panel{grid-template-rows:auto minmax(0,1fr) auto auto;gap:4px;align-items:center;padding:clamp(4px,1.6cqh,12px);border:1px solid #b2d6ec45;border-left:3px solid var(--nbsl-club);text-align:center}
+.nbsl-shot-visual{height:100%;width:100%;min-height:0;min-width:0;justify-items:center}
+.nbsl-shot-caption{font-size:clamp(14px,5.8cqh,30px);font-weight:950}
+.nbsl-shot-meta{font-size:clamp(9px,3.3cqh,16px);display:block;line-height:1.15}
+.nbsl-shot-jersey{font-size:clamp(30px,20cqh,110px)}
+.nbsl-position-map{width:100%;height:100%;min-height:0;aspect-ratio:auto;display:grid;place-items:center}
+.nbsl-position-map svg{display:block;width:100%;height:100%;min-height:0;max-height:100%;overflow:hidden}
+.nbsl-map-dot circle,.nbsl-map-dot rect{fill:#102d27;stroke:#a1c7ab;stroke-width:1}
+.nbsl-map-dot text{fill:#e0eee5;font:800 8.8px system-ui,sans-serif}
+.nbsl-map-dot.nbsl-map-active circle,.nbsl-map-dot.nbsl-map-active rect{fill:#ffdf76;stroke:#fff5cc;stroke-width:2.5}
+.nbsl-map-dot.nbsl-map-active text{fill:#20301d;font-weight:950}
+.nbsl-3d-defense .nbsl-shot-caption{color:#ffe191}
+.nbsl-3d-defense .nbsl-shot-panel{border-left-color:#b8e3c1;background:linear-gradient(145deg,#214d3a,#0b211e)}
+/* Use both sides of wide information cards instead of leaving an empty box. */
+.nbsl-starter .nbsl-info,.nbsl-led-card .nbsl-info{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:5px}
+.nbsl-starter .nbsl-num,.nbsl-led-card .nbsl-num{grid-column:3;grid-row:1;justify-self:end}
+.nbsl-slide .nbsl-feature-card .nbsl-info{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;align-items:center;gap:clamp(4px,2cqh,10px);padding:clamp(5px,2cqh,16px);width:100%;box-sizing:border-box}
+.nbsl-slide .nbsl-feature-card .nbsl-meta{grid-column:1;grid-row:1;font-size:clamp(11px,4.5cqh,24px)}
+.nbsl-slide .nbsl-feature-card .nbsl-num{grid-column:2;grid-row:1;text-align:right;font-size:clamp(18px,9cqh,48px)}
+.nbsl-slide .nbsl-feature-card .nbsl-name{grid-column:1/-1;grid-row:2;font-size:clamp(15px,7cqh,40px);border-top:1px solid #d3e5f55c;padding-top:3px}
+@container(max-aspect-ratio:1/1){
+ .nbsl-3d-hero .nbsl-main,.nbsl-3d-defense .nbsl-main{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(66px,24cqh,150px) minmax(0,1fr)}
+ .nbsl-shot-panel{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:2px 7px;padding:4px 6px;text-align:left}
+ .nbsl-shot-visual{grid-column:1;grid-row:1/4;justify-items:center}
+ .nbsl-shot-kicker{grid-column:2;grid-row:1}
+ .nbsl-shot-caption{grid-column:2;grid-row:2;white-space:normal;overflow-wrap:anywhere;align-self:center}
+ .nbsl-shot-meta{grid-column:2;grid-row:3;display:block}
+ .nbsl-shot-jersey{font-size:clamp(30px,15cqh,78px)}
+ .nbsl-3d-name{gap:3px;padding:2px 4px}
+ .nbsl-3d-name small{font-size:clamp(8px,2.7cqw,13px)}
+ .nbsl-3d-name strong{font-size:clamp(10px,3.7cqw,19px)}
+ .nbsl-3d-number{font-size:clamp(12px,4.5cqw,22px)}
+ .nbsl-slide .nbsl-feature-card .nbsl-name{font-size:clamp(16px,6cqw,30px)}
+}
+@container(max-height:230px){
+ .nbsl-model-stack{grid-template-rows:minmax(0,1fr) 28px;gap:3px}
+ .nbsl-3d-name strong{font-size:clamp(9px,4.4cqh,15px)}
+ .nbsl-3d-name small{font-size:8px}
+ .nbsl-3d-number{font-size:clamp(11px,5cqh,17px)}
+ .nbsl-shot-panel{gap:2px;padding:3px}
+ .nbsl-shot-caption{font-size:clamp(10px,5cqh,17px)}
+ .nbsl-shot-meta{font-size:8px}
+}
