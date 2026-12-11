@@ -1477,11 +1477,11 @@ window.NightGame=class NightGame{
   const productive=f&&this.outs<this.outsNeeded&&this.outs-(f.outsAtContact??this.outs)===1&&(
    f.outcome==='sacrificefly'||f.outcome==='sacrifice'&&f.runners.some(r=>!r.batter&&!r.out&&(r.scored||this.baseIds.indexOf(r.id)+1>r.start||f.characterScored&&r.start===3))||
    f.outcome==='groundout'&&f.runners.some(r=>!r.batter&&!r.out&&(r.scored||this.baseIds.indexOf(r.id)+1>r.start)));
-  if(productive)kinds=kinds.filter(k=>k!=='out');
   const fieldOuts=f?this.outs-(f.outsAtContact??this.outs):0;
   const hit=['single','double','triple','hr','buntsingle'].includes(f?.outcome);
   // A failed plate appearance with a runner in scoring position uses the dedicated reaction.
-  const chanceOut=f?.characterChanceBefore&&!hit&&!f.characterRuns&&!f.characterScored&&!f.runners?.some(r=>!r.batter&&r.scored)&&['groundout','flyout','doubleplay','forceout','buntout'].includes(f.outcome);
+  const chanceOut=f?.characterChanceBefore&&!f.characterRuns&&!f.characterScored&&['groundout','flyout','doubleplay','forceout','buntout'].includes(f.outcome);
+  if(productive&&!chanceOut)kinds=kinds.filter(k=>k!=='out');
   if(kinds.length)this.characterVoice(...kinds.map(k=>k==='out'&&chanceOut?'chanceOut':k==='out'&&fieldOuts>=2?'doubleplay':k==='success'&&hit?'hitPraise':k));
   if(f?.characterScorePlayerId&&mixedRoster)this.characterVoiceForPlayer(this.side,{id:f.characterScorePlayerId},'score');
   const defense=[];
