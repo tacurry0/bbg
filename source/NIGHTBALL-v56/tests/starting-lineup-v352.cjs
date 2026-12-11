@@ -12,13 +12,13 @@ for(let n=0;n<200;n++){
  assert.equal(S.selection(a).style,S.selection(h).style);kinds.add(S.selection(a).style);
  assert.equal(I.plan({...test,mirror:true,userSide:'home'}).lineupStyle,p.lineupStyle);
 }
-assert.deepEqual([...kinds].sort(),['cards','field','spotlight']);
+assert.deepEqual([...kinds].sort(),[...S.styles].sort());
 const rows=S.roster(g,'away');assert.equal(rows.length,10);assert.equal(rows[8].pos,'DH');assert.equal(rows[9].pos,'P');assert.equal(rows[9].order,0);
 assert.equal(S.roster({...g,lineups:{...g.lineups,away:rows.slice(0,9).map(r=>({...r.player,fieldPos:r.pos==='DH'?'P':r.pos}))}},'away').length,9);
 for(const [w,h] of [[512,416],[640,640],[640,445],[180,512]]){const d=S.fitRect(w,h,7,7,242,242);assert(d.x>=7&&d.y>=7&&d.x+d.w<=249.00001&&d.y+d.h<=249.00001);assert(Math.abs(d.w/d.h-w/h)<1e-8);}
 assert.equal(S.appearance(g,'home',{no:1}).model,'mochi');
 for(const p of ['LF','CF','RF','SS','2B','3B','1B','P','C','DH'])assert(S.fieldPoints[p]);
-for(const f of ['index.html','sw.js'])for(const asset of ['starting-lineup.js','starting-lineup.css','match-intro.js'])assert(read(f).includes(asset+'?v=352'));
+for(const f of ['index.html','sw.js'])for(const asset of ['starting-lineup.js','starting-lineup.css','match-intro.js'])assert(read(f).includes(asset+'?v=353'));
 assert(read('app.js').includes('NightStartingLineup.render(content,g,frame,lang)'));
 assert(read('starting-lineup.js').includes('NightMomongaFace.drawBody')&&read('starting-lineup.js').includes('NightMochiFace.drawBody')&&read('starting-lineup.js').includes('NightYosiFace.drawBody')&&read('starting-lineup.js').includes('NightMieFace.drawBody'));
-console.log('PASS v352: all ten programs, three seeded lineup variants, both sides, actual DH/starter, mascot contain fit and cache wiring');
+console.log('PASS v352: all ten programs, ten seeded lineup variants, both sides, actual DH/starter, mascot contain fit and cache wiring');

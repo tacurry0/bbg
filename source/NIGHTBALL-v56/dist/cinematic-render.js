@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import './broadcast-visuals.js?v=341';
+import './broadcast-visuals.js?v=353';
 const V=globalThis.NightBroadcastVisuals;
 const reduced=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 // Shared procedural bump textures. No extra model downloads and no
