@@ -9,7 +9,9 @@ const seen=new Set(),shots=new Set();for(let n=0;n<200;n++){const x={...g,awaySc
 assert.equal(seen.size,6);assert.equal(shots.size,6);assert.equal(V.homerPlan(g,{...h,walkoff:true}).style,'walkoff');assert.equal(V.homerPlan(g,{...h,runs:4}).style,'grand-slam');
 assert(new Set(V.homerStyles.map(style=>JSON.stringify(V.homerCutPose({style},.5)))).size===V.homerStyles.length);
 const p=V.homerPlan(g,h);assert.equal(V.trotPlan({...g,field:{homerCelebration:{...h,director:p}}},{progress:3.999}).home,true);
-for(const f of ['index.html','sw.js'])for(const asset of ['match-intro.js','starting-lineup.js','starting-lineup.css','broadcast-visuals.js'])assert(read(f).includes(asset+'?v=353'),asset);
+for(const asset of ['match-intro.js','starting-lineup.js','starting-lineup.css','broadcast-visuals.js']){
+ const pin=read('index.html').match(new RegExp(asset.replace('.','\\.')+'\\?v=\\d+'))?.[0];assert(pin&&read('sw.js').includes(pin),asset);
+}
 assert(read('game.js').includes('initialBatterSelection(){return [];}'));assert(read('game.js').includes('if(this.homeRunCelebrationPending)return;'));assert(read('stadium3d.js').includes('renderHomerCompanions(g,time)'));assert(read('stadium3d.js').includes('frameLineupActors(g,shown,sel.style,sel.side,idx)'));
 console.log('PASS v353: 10 lineup types, 4 real model styles, deterministic HR plan, six camera families, selection reset and home arrival hold');
 // Actual game prototype: no premature next pitch during the home-plate hold; skip is immediate.
@@ -21,3 +23,23 @@ game.field.outcome='hr';game.field.resolved=true;game.phase='result';game.field.
 for(const runner of game.field.runners){runner.progress=4;runner.target=4;runner.running=false;}
 assert(game.homeRunCelebrationPending);assert(game.homeRunRunning);assert(game.skipHomeRunRun());assert(!game.homeRunCelebrationPending);assert(!game.homeRunRunning);
 console.log('PASS actual runner selection and HR hold / skip');
+
+const sample=Array.from({length:10},(_,i)=>({player:{id:'lineup'+i,no:i+1},pos:['CF','LF','RF','SS','2B','1B','3B','C','DH','P'][i]}));
+for(const style of S.styles.filter(x=>x.startsWith('3d-')))for(const portrait of [true,false])for(const large of [true,false]){
+ const seen=new Set();for(const elapsed of [.02,.36,.70,.98]){
+  const items=S.formation(sample,{style,side:'away',elapsed},portrait,large);
+  assert(items.length>0);assert(items.every(x=>Number.isFinite(x.x)&&Number.isFinite(x.z)));
+  assert.equal(new Set(items.map(x=>x.x+'/'+x.z)).size,items.length);
+  if(style!=='3d-hero')assert.equal(items.length,10);items.forEach(x=>seen.add(x.i));
+ }assert.equal(seen.size,10);
+}
+for(let n=6;n<10;n++){
+ const f={seed:123,index:4,lineupStyle:n,progress:.1};
+ assert.notEqual(S.presentationKey(f),S.presentationKey({...f,progress:.6}));
+ if(n===7)assert.notEqual(S.presentationKey(f),S.presentationKey({...f,progress:.22}));
+}
+assert(read('starting-lineup.css').includes('#match-intro[data-kind=lineup][data-lineup-mode=live]{background:transparent}'));
+assert(read('starting-lineup.css').includes('.nbsl-model-fallback{visibility:hidden}'));
+assert(read('app.js').includes('syncModels($(\'match-intro\').querySelector(\'.mi-content\'),renderer.canvas?.dataset.lineupReadyKey)'));
+assert(read('stadium3d.js').includes('subjects.some(p=>obstacles.blocked(pos,p))'));
+console.log('PASS v358: all model formations, current-scene key, overlay transparency and guarded frame confirmation');
