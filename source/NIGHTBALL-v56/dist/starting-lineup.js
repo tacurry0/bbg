@@ -16,6 +16,29 @@ function selection(frame){
  const elapsed=clamp(progress*2-(side==='home'?1:0),0,1);
  return {style:styles[Number.isInteger(frame?.lineupStyle)?((frame.lineupStyle%styles.length)+styles.length)%styles.length:hash(frame?.seed)%styles.length],side,elapsed};
 }
+// The HTML overlay can reveal only the corresponding rendered model frame.
+function groupFor(sel){return Math.min(2,Math.floor(sel.elapsed*3));}
+function presentationKey(frame){
+ const sel=selection(frame);
+ return [frame?.seed,frame?.index,sel.style,sel.side,sel.style==='3d-hero'?groupFor(sel):'all'].join('/');
+}
+function formation(rows,sel,portrait,large,still=false){
+ const group=groupFor(sel),spacing=large?3.5:2.8,n=rows.length;
+ const defensive={P:[0,23],C:[0,16.4],'1B':[6,23],'2B':[3.2,28],'3B':[-6,23],SS:[-3.2,28],LF:[-6.7,33],CF:[0,36],RF:[6.7,33],DH:[6,16.4]};
+ const visible=rows.map((row,i)=>({row,i})).filter(({i})=>sel.style!=='3d-hero'||Math.floor(i*3/n)===group);
+ return visible.map(({row,i},j)=>{
+  const cols=sel.style==='3d-hero'?(portrait?2:4):(portrait?3:5);
+  const line=Math.floor(j/cols),count=Math.min(cols,visible.length-line*cols);
+  let x=(j%cols-(count-1)/2)*spacing,z=22+line*spacing*1.42,run=false;
+  if(sel.style==='3d-defense'){
+   const point=defensive[row.pos];if(point){x=point[0]*(portrait?.76:1);z=point[1];}
+  }else if(sel.style==='3d-entrance'&&!still){
+   const k=clamp((sel.elapsed-j*.022)/.72,0,1),p=k*k*(3-2*k);
+   x-=(1-p)*2.6;z-=(1-p)*1.1;run=k<.99;
+  }
+  return {row,i,x,z,run};
+ });
+}
 function roster(g,side){
  const order=(g?.lineups?.[side]||[]).slice(0,9).filter(Boolean).map((player,i)=>({player,order:i+1,pos:player.fieldPos||player.pos||''}));
  const starter=g?.introStarter?.(side);
@@ -62,9 +85,9 @@ function fitRect(sw,sh,dx,dy,dw,dh){
 function drawPortrait(c,g,side,p,expr='neutral'){
  const {kit,model}=appearance(g,side,p);
  const tmp=document.createElement('canvas');
- let sw=512,sh=512,bounds=[0,20,512,422],draw;
+ let sw=512,sh=512,bounds=[0,0,512,452],draw;
  if(model==='momonga'&&G.NightMomongaFace){sw=sh=640;bounds=[0,0,640,640];draw=ctx=>G.NightMomongaFace.drawBody(ctx,expr,kit,p.no);}
- else if(model.startsWith('yosi-')&&G.NightYosiFace){sw=sh=640;bounds=[0,0,640,445];const type=model.slice(5);draw=ctx=>G.NightYosiFace.drawBody(ctx,G.NightYosiFace.types.includes(type)?type:'rabbit',expr);}
+ else if(model.startsWith('yosi-')&&G.NightYosiFace){sw=sh=640;bounds=[0,0,640,505];const type=model.slice(5);draw=ctx=>G.NightYosiFace.drawBody(ctx,G.NightYosiFace.types.includes(type)?type:'rabbit',expr);}
  else if(model==='mie'&&G.NightMieFace){draw=ctx=>G.NightMieFace.drawBody(ctx,expr,kit,p.no);}
  else if(model.startsWith('mochi')&&G.NightMochiFace){draw=ctx=>G.NightMochiFace.drawBody(ctx,expr,kit,p.no);}
  if(!draw){human(c,p,kit,expr);return;}
@@ -118,9 +141,13 @@ function makeBoard(g,sel,lang,rows){
   append(main,hero,list);result.hero=hero;result.list=list;
  }else if(style.startsWith('3d-')){
   board.classList.add('nbsl-3d');
-  const names=el('div','nbsl-3d-names');
-  rows.forEach(r=>{const n=el('div','nbsl-3d-name');append(n,el('small','',r.order?r.order+' '+posLabel(r.pos,lang):posLabel('P',lang)),el('strong','',r.player.name??'—'));names.append(n);});
-  main.append(names);result.names=names;
+  const window=el('div','nbsl-model-window'),fallback=el('div','nbsl-model-fallback'),names=el('div','nbsl-3d-names');
+  fallback.setAttribute('aria-hidden','true');
+  rows.forEach(r=>{
+   const cell=el('div','nbsl-fallback-cell');append(cell,portrait(g,side,r),el('small','',r.order||posLabel('P',lang)));fallback.append(cell);
+   const n=el('div','nbsl-3d-name'),name=el('strong','',r.player.name??'—');name.title=String(r.player.name??'');append(n,el('small','',r.order?r.order+' '+posLabel(r.pos,lang):posLabel('P',lang)),name);names.append(n);
+  });
+  window.append(fallback);append(main,window,names);result.names=names;
  }else{
   const diamond=el('div','nbsl-diamond');
   const field=document.createElementNS('http://www.w3.org/2000/svg','svg');field.setAttribute('viewBox','0 0 300 230');field.setAttribute('preserveAspectRatio','none');field.setAttribute('aria-hidden','true');
@@ -134,15 +161,27 @@ function makeBoard(g,sel,lang,rows){
  const footer=el('footer','nbsl-footer');append(footer,el('span','',side==='away'?'AWAY ●  /  ○ HOME':'AWAY ○  /  ● HOME'),el('span','',word(lang,'スターティングメンバー','先發球員','선발 명단')));board.append(footer);
  return result;
 }
+function mode(root,value){
+ const layer=root.closest?.('.match-intro');
+ if(layer&&layer.dataset.lineupMode!==value)layer.dataset.lineupMode=value;
+}
+function syncModels(root,readyKey){
+ const s=boards.get(root);if(!s?.names||root.firstElementChild!==s.board)return false;
+ const ready=!!readyKey&&readyKey===s.expectedKey;
+ mode(root,ready?'live':'fallback');return ready;
+}
 function render(root,g,frame,lang){
  const sel=selection(frame);let s=boards.get(root);
  if(!s||s.game!==g||s.style!==sel.style||s.side!==sel.side||s.lang!==lang||root.firstElementChild!==s.board){
   const rows=roster(g,sel.side);
   s={...makeBoard(g,sel,lang,rows),game:g,style:sel.style,side:sel.side,lang};
   boards.set(root,s);root.replaceChildren(s.board);
+  mode(root,s.names?'fallback':'cards');
  }
  if(s.names){
-  const index=Math.min(2,Math.floor(sel.elapsed*3));
+  const expected=presentationKey(frame);
+  if(s.expectedKey!==expected){s.expectedKey=expected;mode(root,'fallback');}
+  const index=groupFor(sel);
   if(index!==s.active){s.active=index;Array.from(s.names.children).forEach((node,i)=>node.classList.toggle('nbsl-current',sel.style==='3d-hero'&&Math.floor(i*3/s.rows.length)===index));}
  }
  if(s.hero&&s.rows.length){
@@ -157,6 +196,6 @@ function render(root,g,frame,lang){
   }else if(expr!==s.expression){s.expression=expr;s.hero.firstElementChild.replaceWith(portrait(g,sel.side,r,expr));}
  }
 }
-function clear(root){const s=boards.get(root);if(s)portraits.delete(s.game);boards.delete(root);if(root.firstElementChild?.classList.contains('nbsl'))root.replaceChildren();}
-G.NightStartingLineup=Object.freeze({styles,selection,roster,fitRect,appearance,fieldPoints,render,clear});
+function clear(root){const s=boards.get(root);if(s)portraits.delete(s.game);boards.delete(root);if(root.firstElementChild?.classList.contains('nbsl'))root.replaceChildren();const layer=root.closest?.('.match-intro');if(layer)delete layer.dataset.lineupMode;}
+G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupFor,roster,fitRect,appearance,fieldPoints,render,syncModels,clear});
 })();

@@ -1843,6 +1843,7 @@ export class StadiumRenderer {
   };
   const gesture=(a,m,phase=u)=>{
    if(!a||a.simpleVariety||still)return;
+   if(f.kind==='lineup'&&a.isMochi){a.head.rotation.y+=.09*m.side*Math.sin(Math.PI*phase);return;}
    const id=m.id,s=m.side,i=s>0?1:0,w=Math.sin(Math.PI*clamp(phase,0,1)),wave=Math.sin((phase+m.phase)*Math.PI*4),low=a.isMochi?.20:0;
    const hand=(j,x,y,z)=>{const h=a.hands[j];h.position.set(x,y-low,z);this.poseArm(a,j,[j?.245:-.245,.94,0],h.position.toArray());};
    const raise=a.isMochi?.22:.46;
@@ -1899,21 +1900,24 @@ export class StadiumRenderer {
    decorate(place(this.pitcher,'home',starter('home'),-2,20,Math.PI-.18),0);
    decorate(place(this.batter,'away',roster('away')[0],2,20,Math.PI+.18),1);
   }else if(f.kind==='lineup'&&globalThis.NightStartingLineup){
-   const sel=NightStartingLineup.selection(f),rows=NightStartingLineup.roster(g,sel.side),is3d=sel.style.startsWith('3d-');
-   const actors=[...this.fielders.slice(0,9),this.runners[0]],shown=[];
-   const progress=still?.5:sel.elapsed,idx=Math.min(2,Math.floor(sel.elapsed*3));
-   const defensive={P:[0,18.4],C:[0,-1.4],'1B':[19.4,19.4],'2B':[10,32],'3B':[-19.4,19.4],SS:[-10,32],LF:[-30,52],CF:[0,65],RF:[30,52],DH:[-7,4]};
-   const large=rows.some(row=>NightStartingLineup.appearance(g,sel.side,row.player).model!=='human'),spacing=large?5.4:3.35;
-   rows.forEach((row,j)=>{
-    if(is3d&&sel.style==='3d-hero'&&Math.floor(j*3/rows.length)!==idx)return;
-    let x=(j%5-2)*spacing,z=21+Math.floor(j/5)*spacing*.78,run=false;
-    if(is3d&&sel.style==='3d-hero'){const start=Math.ceil(idx*rows.length/3),end=Math.ceil((idx+1)*rows.length/3);x=(j-start-(end-start-1)/2)*spacing;z=20;}
-    else if(is3d&&sel.style==='3d-defense'){[x,z]=defensive[row.pos]||[x,z];}
-    else if(is3d&&sel.style==='3d-entrance'){const k=NightIntro.smooth(clamp((progress-j*.035)/.65,0,1));x-=(1-k)*9;z-=(1-k)*3;run=k<.995;}
-    const actor=place(actors[j],sel.side,row.player,x,z,Math.PI,run);
-    if(actor){decorate(actor,j);shown.push(actor);}
-   });
-   if(is3d&&shown.length)this.frameLineupActors(g,shown,sel.style,sel.side,idx);
+   const S=NightStartingLineup,sel=S.selection(f),rows=S.roster(g,sel.side);
+   if(!sel.style.startsWith('3d-'))return;
+   const key=S.presentationKey(f);if(this._lineupFailedKey===key)return;
+   try{
+    const actors=[...this.fielders.slice(0,9),...this.runners],shown=[];
+    const large=rows.some(row=>S.appearance(g,sel.side,row.player).model!=='human');
+    for(const item of S.formation(rows,sel,this.camera.aspect<.92,large,!!still)){
+     const {row,i,x,z,run}=item,actor=place(actors[i],sel.side,row.player,x,z,Math.PI,run);
+     if(actor){decorate(actor,i);shown.push(actor);}
+    }
+    const idx=S.groupFor(sel);
+    if(shown.length&&this.frameLineupActors(g,shown,sel.style,sel.side,idx))this._lineupReadyCandidate=key;
+    else for(const a of shown){a.root.visible=a.shadow.visible=false;}
+   }catch(error){
+    this._lineupFailedKey=key;this._lineupCamera=null;
+    for(const a of this.players){a.root.visible=a.shadow.visible=false;}
+    console.warn('Lineup model fallback',error);
+   }
   }else if(['entrance','huddle','practice'].includes(f.kind)){
    const groupSide=f.kind==='lineup'?'away':'home',list=roster(groupSide).slice(0,6);
    list.forEach((profile,i)=>{
@@ -1947,24 +1951,58 @@ export class StadiumRenderer {
   }
  }
  frameLineupActors(g,actors,style,side,index){
-  const key=[g.conditionSeed,g.park.id,style,side,style==='3d-hero'?index:'all',this.width,this.height].join('/');
+  const slot=this.canvas.closest('.game-stage')?.querySelector('#match-intro .nbsl-model-window')?.getBoundingClientRect(),cv=this.canvas.getBoundingClientRect();
+  if(!slot||slot.width<60||slot.height<55||!cv.width||!cv.height)return false;
+  const w=this.width,h=this.height,pad=5;
+  const safe={left:Math.max(pad,slot.left-cv.left+pad),right:Math.min(w-pad,slot.right-cv.left-pad),top:Math.max(pad,slot.top-cv.top+pad),bottom:Math.min(h-pad,slot.bottom-cv.top-pad)};
+  if(safe.right-safe.left<48||safe.bottom-safe.top<42)return false;
+  const ox=w/2-(safe.left+safe.right)/2,oy=h/2-(safe.top+safe.bottom)/2;
+  const key=[g.conditionSeed,this.parkKey,this.parkSig,style,side,style==='3d-hero'?index:'all',w,h,...Object.values(safe).map(v=>Math.round(v))].join('/');
   if(this._lineupCamera?.key!==key){
-   const bounds=new T.Box3(),part=new T.Box3();
-   for(const actor of actors){actor.root.updateWorldMatrix(true,true);actor.root.traverseVisible(m=>{if(!m.isMesh||!m.geometry)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();if(m.geometry.boundingBox)bounds.union(part.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));});}
-   if(bounds.isEmpty())return;
-   if(style==='3d-entrance')bounds.max.x+=9;
-   const center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3()),aspect=Math.max(.3,this.camera.aspect),hero=style==='3d-hero',defense=style==='3d-defense';
-   const fov=hero?43:52,tan=Math.tan(fov*Math.PI/360);
-   const d=Math.max(size.x/(2*tan*aspect*.86),size.y/(2*tan*.48),defense?size.z*.85:0,hero?5:12);
-   const pos=new T.Vector3(center.x,center.y+(defense?Math.max(15,d*.68):hero?.35:3.2),bounds.max.z+d);
-   const target=center.clone();target.y-=d*tan*.15;
-   const roof=domeCameraLimit(this,pos,NightPlayers.roofSurface(g.park,pos.x,-pos.z)-3.5);
-   if(Number.isFinite(roof))pos.y=Math.min(pos.y,roof);
-   const safe=prepareFieldCamera(this).clearCamera(pos,target);
-   this._lineupCamera={key,pos,target,fov,safe};
+   const bounds=new T.Box3(),part=new T.Box3(),subjects=[];
+   for(const actor of actors){
+    actor.root.updateWorldMatrix(true,true);const box=new T.Box3();
+    actor.root.traverseVisible(m=>{
+     if(!m.isMesh||!m.geometry||m.material?.visible===false||m.material?.opacity===0)return;
+     if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+     if(m.geometry.boundingBox)box.union(part.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));
+    });
+    if(box.isEmpty()||![...box.min.toArray(),...box.max.toArray()].every(Number.isFinite))return false;
+    subjects.push(box.getCenter(new T.Vector3()));bounds.union(box.expandByScalar(.25));
+   }
+   if(bounds.isEmpty())return false;
+   if(style==='3d-entrance'){bounds.min.x-=2.6;bounds.max.x+=2.6;bounds.min.z-=1.1;bounds.max.z+=1.1;}
+   const center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3()),corners=[];
+   for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new T.Vector3(x,y,z));
+   const scratch=new T.PerspectiveCamera(50,w/h,this.camera.near,this.camera.far),obstacles=prepareFieldCamera(this);
+   const fw=(safe.right-safe.left)/w,fh=(safe.bottom-safe.top)/h,hero=style==='3d-hero',defense=style==='3d-defense';
+   const fits=()=>corners.every(point=>{
+    const q=point.clone().project(scratch),x=(q.x*.5+.5)*w,y=(-q.y*.5+.5)*h;
+    return Number.isFinite(x)&&Number.isFinite(y)&&q.z>-1&&q.z<1&&x>=safe.left&&x<=safe.right&&y>=safe.top&&y<=safe.bottom;
+   });
+   let shot=null;
+   for(const fov of [hero?43:49,58,66,74]){
+    const tan=Math.tan(fov*Math.PI/360),d=Math.max(3.5,size.x/(2*tan*(w/h)*fw),size.y/(2*tan*fh),size.z*.33);
+    for(const tilt of [hero?.14:defense?.75:.53,.32,.85]){
+     for(const factor of [.85,1,1.2,1.45,1.75]){
+      const distance=d*factor,pos=new T.Vector3(center.x,center.y+distance*tilt,center.z+size.z*.5+distance);
+      const roof=domeCameraLimit(this,pos,NightPlayers.roofSurface(g.park,pos.x,-pos.z)-3.5);
+      if(pos.y<.85||(Number.isFinite(roof)&&pos.y>roof))continue;
+      scratch.position.copy(pos);scratch.lookAt(center);scratch.fov=fov;
+      scratch.setViewOffset(w,h,ox,oy,w,h);scratch.updateProjectionMatrix();scratch.updateMatrixWorld(true);
+      if(!fits()||!obstacles.clearCamera(pos,center)||subjects.some(p=>obstacles.blocked(pos,p)))continue;
+      shot={key,pos,target:center.clone(),fov,ox,oy};break;
+     }
+     if(shot)break;
+    }
+    if(shot)break;
+   }
+   this._lineupCamera=shot||{key};
   }
-  const shot=this._lineupCamera;
-  if(shot?.safe){this.camera.position.copy(shot.pos);this.cameraFocus.copy(shot.target);this.camera.lookAt(shot.target);this.camera.fov=shot.fov;this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld(true);this.canvas.dataset.introShot=style;}
+  const shot=this._lineupCamera;if(!shot?.pos)return false;
+  this.camera.position.copy(shot.pos);this.cameraFocus.copy(shot.target);this.camera.lookAt(shot.target);this.camera.fov=shot.fov;
+  this.camera.setViewOffset(w,h,shot.ox,shot.oy,w,h);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld(true);
+  this.canvas.dataset.introShot=style;return true;
  }
  overviewCamera(park){
   if(globalThis.NightStadium?.mochi(park)){
@@ -2121,10 +2159,10 @@ export class StadiumRenderer {
   c.restore();
  }
  render(g,time){
-  this.resize();if(!this.width||this.hero&&this.heroRendered)return;if(this.batFragment)this.batFragment.visible=false;if(this.rosinBag)this.rosinBag.visible=!!g?.inMatch&&!g.realBoard&&!g.derby&&!g.variety;const field=!!g?.field&&['field','result','play-call','play-review'].includes(g.phase);if(g){this.derbyCrowdWanted=!!g.derby||!!g.realBoard;this.setPark(g.park,window.nightSettings?.gameLighting);applyMatchWeather(this,g.park,g.weather);applyBroadcastDusk(this,g);if(this.supporterDerby!==this.derbyCrowdWanted)this.prepareSupporters(this.derbyCrowdWanted);this.updateSupporters(g);const atk=g.side,def=atk==='home'?'away':'home';this.styleGamePlayer(this.batter,g,atk,g.batter);const introSide=g.broadcastIntro&&!globalThis.NightIntro?.enabled(g)&&g.phaseTime>=4000&&g.phaseTime<7000?(g.phaseTime<5500?'away':'home'):null;const shownSide=introSide||def,shownPitcher=introSide?g.introStarter(introSide)||g.pitcher:g.pitcher;this.styleGamePlayer(this.pitcher,g,shownSide,shownPitcher);this.styleGamePlayer(this.catcher,g,def,g.fielder('C',def));const far=!!g.variety?.effects.far;for(const pad of this.basePads?.[0]||[]){pad.position.x=far?38.8:19.4;pad.position.z=far?38.8:19.4;}if(this.varietyDirt)this.varietyDirt.visible=far;if(this.varietyPath)this.varietyPath.visible=far;
+  this.resize();delete this.canvas.dataset.lineupReadyKey;this._lineupReadyCandidate=null;if(!this.width||this.hero&&this.heroRendered)return;const lineupFrame=globalThis.NightIntro?.enabled(g)&&NightIntro.frame(g).kind==='lineup';if(this.batFragment)this.batFragment.visible=false;if(this.rosinBag)this.rosinBag.visible=!!g?.inMatch&&!g.realBoard&&!g.derby&&!g.variety;const field=!!g?.field&&['field','result','play-call','play-review'].includes(g.phase);if(g){this.derbyCrowdWanted=!!g.derby||!!g.realBoard;this.setPark(g.park,window.nightSettings?.gameLighting);applyMatchWeather(this,g.park,g.weather);applyBroadcastDusk(this,g);if(this.supporterDerby!==this.derbyCrowdWanted)this.prepareSupporters(this.derbyCrowdWanted);this.updateSupporters(g);if(!lineupFrame){const atk=g.side,def=atk==='home'?'away':'home';this.styleGamePlayer(this.batter,g,atk,g.batter);const introSide=g.broadcastIntro&&!globalThis.NightIntro?.enabled(g)&&g.phaseTime>=4000&&g.phaseTime<7000?(g.phaseTime<5500?'away':'home'):null;const shownSide=introSide||def,shownPitcher=introSide?g.introStarter(introSide)||g.pitcher:g.pitcher;this.styleGamePlayer(this.pitcher,g,shownSide,shownPitcher);this.styleGamePlayer(this.catcher,g,def,g.fielder('C',def));const far=!!g.variety?.effects.far;for(const pad of this.basePads?.[0]||[]){pad.position.x=far?38.8:19.4;pad.position.z=far?38.8:19.4;}if(this.varietyDirt)this.varietyDirt.visible=far;if(this.varietyPath)this.varietyPath.visible=far;
    const positions=field?g.field.fielders.map(p=>[p.name]):g.defensiveFieldPositions||g.varietyFieldPositions||NightGame.positions(g.park);
    while(this.fielders.length<positions.length){const actor=this.makeVarietyFielder(this.fielders.length+1);this.fielders.push(actor);this.players.push(actor);}
-   for(let i=0;i<positions.length;i++){const profile=g.fielder(positions[i][0],def);this.styleGamePlayer(this.fielders[i],g,def,profile);if(!this.fielders[i].motionStyle)this.fielders[i].motionStyle=window.NightGame.movementStyle(profile);}}
+   for(let i=0;i<positions.length;i++){const profile=g.fielder(positions[i][0],def);this.styleGamePlayer(this.fielders[i],g,def,profile);if(!this.fielders[i].motionStyle)this.fielders[i].motionStyle=window.NightGame.movementStyle(profile);}}}
   updateTokyoDerbyCrowd(this,g);
   const score=g?.displayScore?.();
   const boardKey=g?[g.teams.home.name,g.teams.away.name,g.inning,g.half,score?.home,score?.away,
@@ -2145,7 +2183,7 @@ export class StadiumRenderer {
    const activeCard=varietyVisionCard(g),cameraView=activeCard?'variety-'+activeCard.id:victory?'derby-victory':derbyHR?(derbyCut?'derby-batter-celebration':'derby-'+derbyPlan.kind):g?.derby?.enhanced&&g.phase==='intro'&&!this.overviewMode?(g.phaseTime<2000?'derby-batter-intro':'derby-ready'):g?.absCalledStrikeout||g?.phase==='result'&&g.pitch?.strikeCelebration||g?.phase==='cinematic'&&['strikeout','momonga-conceded'].includes(g.broadcastCut?.kind)?'pitcher-closeup':this.overviewMode?'overview':centerPitch?'center-field':'play';
   if(this.canvas.dataset.cameraView!==cameraView)this.canvas.dataset.cameraView=cameraView;
   if(!g?.field||g.field.outcome!=='hr'){delete this.canvas.dataset.homerCamera;this._hrShot=null;}
-  if(!g?.broadcastIntro){delete this.canvas.dataset.introProgram;delete this.canvas.dataset.introShot;delete this.canvas.dataset.introVariant;this.introRoute=null;this._lineupCamera=null;}
+  if(!g?.broadcastIntro){delete this.canvas.dataset.introProgram;delete this.canvas.dataset.introShot;delete this.canvas.dataset.introVariant;this.introRoute=null;this._lineupCamera=null;this._lineupFailedKey=null;}
   if(!centerPitch&&this.camera.view?.enabled)this.camera.clearViewOffset();
   if(victory)this.derbyCamera(g);
   else if(activeCard){this.overviewCamera(g.park);if(!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){const age=Math.max(0,g.phaseTime-(g.variety.window.revealUntil-g.variety.window.revealDuration)),p=Math.min(1,age/1600),a=(activeCard.serial%2?1:-1)*Math.sin(p*Math.PI)*5.5;this.camera.position.x+=a;this.camera.updateMatrixWorld(true);}}
@@ -2261,7 +2299,7 @@ export class StadiumRenderer {
     if(!f.foul)for(const r of f.runners||[]){const selected=(Array.isArray(f.manual?.selection)?f.manual.selection:[f.manual?.selection]).includes(r.id);if(!r.out&&!r.scored&&r.progress<3.999&&(r.needsTag||selected||r.readingFly&&r.running))ring(r.x,r.y,r.needsTag?0xff7777:r.readingFly?0xb4f4ff:0xffc676,selected?1.05:.8);}
     if(f.throw?.receiver!=null)ring(f.throw.to.x,f.throw.to.y,0x9ae9ee,1.15);
    }
-  }else{
+  }else if(!lineupFrame){
    const left=(g?.battingHand||g?.batter.hand)==='L',swing=g&&g.swingAge<380?g.swingAge/760:0;
    this.pitcher.fatigueVisual=g?.regularPlay?g.pitchFatigue():0;
    this.pitcher.throwHand=g?.pitch?.throwHand||g?.pitcher.hand||'R';this.pitcher.releaseProgress=g&&['pitch','miss'].includes(g.phase)?g.pitch?.progress??0:null;
@@ -2339,7 +2377,7 @@ export class StadiumRenderer {
   if(g?.phase==='result'&&['single','double','triple'].includes(g.hit?.kind)&&(this.batter.isMie||this.batter.isMomonga||this.batter.isYosi))mochiExpression(this,this.batter,'happy');
   if(victory)mochiExpression(this,this.batter,'happy');
   if(g?.phase==='ended'&&!g.derby&&g.homeScore!==g.awayScore)for(const a of this.players)if(a.root.visible&&a.isMochi){const won=a.team===(g.homeScore>g.awayScore?'home':'away');mochiExpression(this,a,won?'happy':'sad');if(won&&!matchMedia('(prefers-reduced-motion: reduce)').matches)a.root.position.y+=Math.max(0,Math.sin(time*.008+a.no))*.14;}
-  if(g?.realBoard){this.pitcher.root.visible=this.pitcher.shadow.visible=this.catcher.root.visible=this.catcher.shadow.visible=false;for(const p of this.fielders){p.root.visible=p.shadow.visible=false;}if(g.phase==='result'&&g.field?.boardResult){this.landing.visible=this.landingInner.visible=false;}}renderRealBoard(this,g);if(this.interviewMic)this.interviewMic.visible=false;if(g?.phase==='board-extension')renderBoardCeremony(this,g,mochiExpression);renderFestivalStage(this,g);renderVarietyStage(this,g,time);if(this.ball.visible){const q=this.ball.position,raw=this.fieldBallRadius({x:q.x,y:q.z,z:q.y-.08});this.ball.scale.setScalar(NightFieldVisuals.meshBallScale(raw));}this.ballHalo.visible=false;this.life?.update(g,time);if(!this.cinematic?.render(g))this.gl.render(this.scene,this.camera);if(this.hero)this.heroRendered=true;if(this.hud)this.drawHUD(g);
+  if(g?.realBoard){this.pitcher.root.visible=this.pitcher.shadow.visible=this.catcher.root.visible=this.catcher.shadow.visible=false;for(const p of this.fielders){p.root.visible=p.shadow.visible=false;}if(g.phase==='result'&&g.field?.boardResult){this.landing.visible=this.landingInner.visible=false;}}renderRealBoard(this,g);if(this.interviewMic)this.interviewMic.visible=false;if(g?.phase==='board-extension')renderBoardCeremony(this,g,mochiExpression);renderFestivalStage(this,g);renderVarietyStage(this,g,time);if(this.ball.visible){const q=this.ball.position,raw=this.fieldBallRadius({x:q.x,y:q.z,z:q.y-.08});this.ball.scale.setScalar(NightFieldVisuals.meshBallScale(raw));}this.ballHalo.visible=false;this.life?.update(g,time);if(!this.cinematic?.render(g))this.gl.render(this.scene,this.camera);if(this._lineupReadyCandidate&&!this.gl.getContext?.()?.isContextLost?.())this.canvas.dataset.lineupReadyKey=this._lineupReadyCandidate;if(this.hero)this.heroRendered=true;if(this.hud)this.drawHUD(g);
  }
 }
 

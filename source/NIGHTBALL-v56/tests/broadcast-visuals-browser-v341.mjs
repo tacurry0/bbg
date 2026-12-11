@@ -9,7 +9,7 @@ const root=resolve(fileURLToPath(new URL('../dist/',import.meta.url)));const ver
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.glb':'model/gltf-binary','.woff':'font/woff','.mp3':'audio/mpeg'};
 const server=createServer(async(req,res)=>{
  const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname),f=resolve(root,'.'+(name==='/'?'/index.html':name));if(!f.startsWith(root+sep)){res.writeHead(403);res.end();return;}
- try{let body=await readFile(f);if(f===resolve(root,'app.js'))body=body.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__v341QA={renderer,qaIntro(g){renderMatchIntro(g);},qaHUD(g){updateCenterPitchHUD(g);updateScoreCube($("scoreboard"),g);updatePlayerHUD($("player-card"),$("pitcher-card"),g);$("game").classList.toggle("pitching-touch",g.defending);$("game").classList.toggle("batting-touch",!g.defending);$("defense-shifts").hidden=!g.defending;$("auto-defense").hidden=!g.defending;$("atbat-chart").hidden=false;$("ibb").hidden=true;}};');
+ try{let body=await readFile(f);if(f===resolve(root,'app.js'))body=body.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__v341QA={renderer,qaIntro(g){renderMatchIntro(g);},qaLineup(g){renderMatchIntro(g);renderer.render(g,g.time);return NightStartingLineup.syncModels($("match-intro").querySelector(".mi-content"),renderer.canvas.dataset.lineupReadyKey);},qaHUD(g){updateCenterPitchHUD(g);updateScoreCube($("scoreboard"),g);updatePlayerHUD($("player-card"),$("pitcher-card"),g);$("game").classList.toggle("pitching-touch",g.defending);$("game").classList.toggle("batting-touch",!g.defending);$("defense-shifts").hidden=!g.defending;$("auto-defense").hidden=!g.defending;$("atbat-chart").hidden=false;$("ibb").hidden=true;}};');
  res.writeHead(200,{'Content-Type':mime[extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(body);}catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;const errors=[];
@@ -66,6 +66,36 @@ try{
   await page.screenshot({path:'tests/screenshots/v341-center-field-'+w+'.png',timeout:45000});
   await page.evaluate(()=>{const {renderer:r,game:g,picker}=__v341QA;picker.update(g,{show:false,readOnly:false,enabled:false});document.querySelector('#pitch-deck').hidden=true;g.half='bottom';__v341QA.qaHUD(g);r.render(g,1070);});
  }
+
+ // Test every lineup style, both clubs and portrait/landscape.
+ const modelCoverage=new Set();
+ for(const [w,h] of [[375,667],[800,412]]){
+  await page.setViewportSize({width:w,height:h});
+  for(let style=0;style<10;style++){
+   const q=await page.evaluate(style=>{
+    const {renderer:r,game:g,qaLineup}=__v341QA;g.phase='intro';g.field=null;g.pitch=null;g.broadcastCut=null;
+    let seed=0;do{g.conditionSeed='lineup358-'+style+'-'+seed++;}while(NightIntro.plan(g).lineupStyle!==style&&seed<1000);
+    const plan=NightIntro.plan(g),scene=plan.scenes.find(s=>s.kind==='lineup'),results=[];
+    for(const progress of [.12,.30,.46,.62,.80,.96]){
+     g.phaseTime=scene.start+progress*(scene.end-scene.start);const ready=qaLineup(g);
+     const layer=document.querySelector('#match-intro'),board=layer.querySelector('.nbsl'),names=layer.querySelector('.nbsl-3d-names'),slot=layer.querySelector('.nbsl-model-window'),br=board?.getBoundingClientRect(),mr=layer.querySelector('.mi-content').getBoundingClientRect();
+     const cards=board?.querySelectorAll('.nbsl-card,.nbsl-3d-name,.nbsl-fallback-cell')||[],visible=Array.from(cards).filter(n=>getComputedStyle(n).visibility!=='hidden');
+     results.push({style:plan.lineupStyle,mode:layer.dataset.lineupMode,ready,contained:!!br&&br.width>0&&br.height>0&&br.top>=mr.top-1&&br.bottom<=mr.bottom+1,rows:visible.length,slot:slot?.getBoundingClientRect().height||0,names:names?.children.length||0,paint:getComputedStyle(layer).backgroundImage,actors:r.players.filter(a=>a.root.visible).length});
+    }
+    const layer=document.querySelector('#match-intro');NightStartingLineup.syncModels(layer.querySelector('.mi-content'),'old-frame');
+    return {results,stale:layer.dataset.lineupMode};
+   },style);
+   for(const s of q.results){
+    assert.equal(s.style,style);assert(s.contained&&s.rows>0,JSON.stringify({w,h,...s}));
+    if(style>=6){assert(s.names>=9&&s.slot>0,JSON.stringify(s));assert(['live','fallback'].includes(s.mode));if(s.ready){assert.equal(s.paint,'none');assert(s.actors>0&&s.mode==='live');modelCoverage.add(style);}}
+    else assert.equal(s.mode,'cards');
+   }
+   if(style>=6)assert.equal(q.stale,'fallback');
+  }
+ }
+ assert.equal(modelCoverage.size,4,'Real models in every 3D style: '+JSON.stringify([...modelCoverage]));
+ console.log('PASS v358 lineup: ten styles, both clubs, portrait/landscape, four model styles and stale-frame fallback');
+
  // One actual key shot per opening, across portrait/short/landscape stages.
  for(let program=0;program<10;program++){
   const dims=[[320,568],[375,519],[375,667],[412,800],[800,412]][program%5];

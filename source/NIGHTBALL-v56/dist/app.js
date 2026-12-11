@@ -8,7 +8,7 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=338';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=325';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=356';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=353';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=358';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=341';
 (()=>{
  'use strict';
@@ -854,7 +854,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
  var introOwner,introScene,introSkipSent,introLanguage;
  function renderMatchIntro(g){
   const root=$('match-intro');if(!root)return;
-  if(!g?.broadcastIntro){if(introOwner){stadiumAudio.stopIntro?.();globalThis.NightStartingLineup?.clear(root.querySelector('.mi-content'));}root.hidden=true;$('stage').classList.remove('match-intro-active');for(const k of ['program','shot','card','wipe','playball','kind','environment'])delete root.dataset[k];introOwner=null;introScene=-1;introSkipSent=false;introLanguage=null;return;}
+  if(!g?.broadcastIntro){if(introOwner){stadiumAudio.stopIntro?.();globalThis.NightStartingLineup?.clear(root.querySelector('.mi-content'));}root.hidden=true;$('stage').classList.remove('match-intro-active');for(const k of ['program','shot','card','wipe','playball','kind','environment','lineupMode'])delete root.dataset[k];introOwner=null;introScene=-1;introSkipSent=false;introLanguage=null;return;}
   if(introOwner!==g){introOwner=g;introScene=-1;introSkipSent=false;root.querySelector('button').disabled=false;}
   root.hidden=false;$('stage').classList.add('match-intro-active');
   const t=Math.max(0,g.phaseTime),frame=globalThis.NightIntro?.enabled(g)?NightIntro.frame(g):null,legacy=t<2000?0:t<4000?1:t<5500?2:t<7000?3:t<9000?4:5;
@@ -875,6 +875,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   root.querySelector('.mi-kicker').textContent=special;
   root.querySelector('button').textContent=introSkipSent?word('同期中…','同步中…','동기화 중…'):word('スキップ','跳過','건너뛰기')+' ›';
   const content=root.querySelector('.mi-content');
+  if(kind!=='lineup')globalThis.NightStartingLineup?.clear(content);
   if(kind==='venue'||kind==='field'||kind==='crowd'){content.innerHTML='<div class="mi-venue"><small>'+(kind==='crowd'?word('スタンドから','來自看台','관중석에서'):kind==='field'?word('グラウンド','球場內野','그라운드'):word('試合会場','比賽場地','경기장'))+'</small><strong>'+safe(g.park.name||g.park.label||g.park.id)+'</strong><span>'+safe(g.park.theme==='dome'?'DOME':g.weatherLabel||'')+'</span></div>';if(first)stadiumAudio.cheer(.9,2.5);}
   else if(kind==='versus'||kind==='faceoff'){content.innerHTML='<div class="mi-versus">'+club('away')+'<i>VS</i>'+club('home')+'</div>';}
   else if(kind==='away-pitcher'||kind==='home-pitcher'||kind==='detail'){const side=kind==='away-pitcher'?'away':'home',c=g.teams[side],p=g.introStarter(side),s=p?.stats||{},era=Number(s.era),w=Number(s.w??s.wins),l=Number(s.l??s.losses);
@@ -4207,8 +4208,8 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=357;
- const ONLINE_SYNC_VERSION=357,ONLINE_CHALLENGE_MS=3000;
+ const APP_BUILD_VERSION=358;
+ const ONLINE_SYNC_VERSION=358,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -6313,6 +6314,7 @@ window.addEventListener('popstate',()=>{if(screen==='game'&&game?.phase!=='ended
     if(!['abs-review','change','ended'].includes(game.phase)&&(game.phase!=='abs-call'||absFrozenCall!==game.absCall||game.absCalledStrikeout)){
      absFrozenCall=game.absCall;
      updateCenterPitchHUD(game);renderer.render(game,game.time);
+     if(game.broadcastIntro&&$('match-intro').dataset.kind==='lineup')globalThis.NightStartingLineup?.syncModels($('match-intro').querySelector('.mi-content'),renderer.canvas?.dataset.lineupReadyKey);
      if(game.centerFieldView&&game.phase==='aim')renderPitchDirections.controller?.refreshLayout();
     }
     if(settings.sound&&!document.hidden&&!review.playback&&$('modal').hidden){const step=NightMatchPolish.foley(game);if(step)stadiumAudio.footstep(step);}
