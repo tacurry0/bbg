@@ -2006,8 +2006,7 @@ export class StadiumRenderer {
   const stage=this.canvas.closest('.game-stage'),slot=stage?.querySelector('.match-intro .nbsl-model-window')?.getBoundingClientRect(),cv=this.canvas.getBoundingClientRect();
   if(!slot||slot.width<60||slot.height<55||!cv.width||!cv.height)return false;
   const w=this.width,h=this.height,pad=6;
-  const rail=style==='3d-entrance'?(stage?.querySelector('.nbsl-entry-rail')?.getBoundingClientRect().height||0):0;
-  const safe={left:Math.max(pad,slot.left-cv.left+pad),right:Math.min(w-pad,slot.right-cv.left-pad),top:Math.max(pad,slot.top-cv.top+pad+rail),bottom:Math.min(h-pad,slot.bottom-cv.top-pad)};
+  const safe={left:Math.max(pad,slot.left-cv.left+pad),right:Math.min(w-pad,slot.right-cv.left-pad),top:Math.max(pad,slot.top-cv.top+pad),bottom:Math.min(h-pad,slot.bottom-cv.top-pad)};
   if(safe.right-safe.left<48||safe.bottom-safe.top<42)return false;
   const ox=w/2-(safe.left+safe.right)/2,oy=h/2-(safe.top+safe.bottom)/2;
   const entrance=style==='3d-entrance',hero=style==='3d-hero',defense=style==='3d-defense',sign=index%2?1:-1;

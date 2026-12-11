@@ -278,10 +278,9 @@ function featureStats(p){
 function makeBoard(g,sel,lang,rows){
  const {style,side,role}=sel,club=g.teams[side],board=el('div','nbsl nbsl-'+style);
  if(role)board.dataset.lineupRole=role;
- const titles={cards:'STARTING LINEUP',spotlight:'PLAYER SPOTLIGHT',field:'STARTING DEFENSE',scoreboard:'BALLPARK VISION',catalog:'PLAYER CARDS',slide:'LINEUP PARADE','3d-team':'TEAM PORTRAIT','3d-hero':'PLAYER FOCUS','3d-entrance':'PLAYER ENTRANCE','3d-defense':'ON THE FIELD'};
  board.style.setProperty('--nbsl-club',color(club.color));board.style.setProperty('--nbsl-accent',color(club.accent,'#d5eaff'));
  const header=el('header','nbsl-header'),title=el('div','nbsl-title'),name=el('strong','nbsl-team',club.name),mark=el('span','nbsl-side',side==='away'?word(lang,'先攻','先攻','원정'):word(lang,'後攻','後攻','홈'));
- append(title,el('small','',role==='attack'?'BALLPARK VISION · '+word(lang,'攻撃','進攻','공격'):titles[style]||'STARTING LINEUP'),name);
+ title.append(name);
  if(role)mark.textContent+=' · '+(role==='attack'?word(lang,'攻撃','進攻','공격'):word(lang,'守備','守備','수비'));
  if(club.logo){const logo=el('img','nbsl-logo');logo.src=club.logo;logo.alt='';header.append(logo);}
  append(header,title,mark);board.append(header);
@@ -318,14 +317,7 @@ function makeBoard(g,sel,lang,rows){
    }else{result.jersey=el('strong','nbsl-shot-jersey');visual.append(result.jersey);}
    append(panel,kicker,visual,caption,meta);main.append(panel);result.shotCaption=caption;result.shotMeta=meta;
   }
-  if(style==='3d-entrance'||style==='3d-defense'&&role==='defense'){
-   if(style==='3d-entrance'){
-    const rail=el('div','nbsl-entry-rail'),fill=el('i',''),railLabel=el('span','','PLAYER ENTRY');
-    append(rail,railLabel,fill,el('b','','››'));window.append(rail);result.entryRail=rail;result.entryRailLabel=railLabel;
-   }
-   const summary=el('div','nbsl-3d-name nbsl-entry-summary'),caption=el('strong',''),sub=el('small',''),count=el('b','nbsl-3d-number');
-   append(summary,sub,caption,count);names.append(summary);result.entrySummary=summary;result.entryCaption=caption;result.entrySub=sub;result.entryCount=count;
-  }
+  result.overviewEnabled=style==='3d-entrance'||style==='3d-defense'&&role==='defense';
   main.append(stack);result.names=names;result.fallback=fallback;result.window=window;
  }else{
   const diamond=el('div','nbsl-diamond'),svg=el('div','nbsl-field-art');
@@ -333,9 +325,7 @@ function makeBoard(g,sel,lang,rows){
   diamond.append(svg);main.append(diamond);
   const used=new Set();rows.forEach(r=>{const point=fieldPoints[r.pos];if(!point||used.has(r.pos))return;used.add(r.pos);const card=rowCard(g,side,r,lang,'nbsl-field-card');card.style.left=point[0]+'%';card.style.top=point[1]+'%';diamond.append(card);});
  }
- const footer=el('footer','nbsl-footer'),progress=el('span','nbsl-shot-progress');
- append(footer,el('span','',side==='away'?'AWAY ●  /  ○ HOME':'AWAY ○  /  ● HOME'),progress,el('span','nbsl-footer-title',role==='attack'?word(lang,'打順発表','打序公布','타순 발표'):role==='defense'?word(lang,'守備陣紹介','守備陣容','수비진 소개'):word(lang,'スターティングメンバー','先發球員','선발 명단')));
- board.append(footer);result.progress=progress;return result;
+ return result;
 }
 function mode(root,value){
  const layer=root.closest?.('.match-intro');
@@ -365,7 +355,6 @@ function render(root,g,frame,lang){
  if(s.attackGrid){
   const still=G.matchMedia?.('(prefers-reduced-motion: reduce)').matches,view=scoreboardReveal(still?1:sel.elapsed,s.rows.length);
   Array.from(s.attackGrid.children).forEach((card,i)=>{card.classList.toggle('nbsl-led-revealed',i<view.visible);card.classList.toggle('nbsl-led-highlight',i===view.highlight);});
-  s.progress.textContent=view.visible===s.rows.length?word(lang,'先頭打者','首位打者','선두 타자'):(view.visible+' / '+s.rows.length);
  }
  if(s.names||s.deck){
   if(s.names){const expected=presentationKey(frame,s.rows);if(s.expectedKey!==expected){s.expectedKey=expected;delete s.names.dataset.positioned;mode(root,'fallback');}}
@@ -375,17 +364,12 @@ function render(root,g,frame,lang){
    for(const list of [s.names,s.fallback,s.deck].filter(Boolean)){
     list.style.setProperty('--nbsl-visible',String(members.length||1));Array.from(list.children).forEach((node,i)=>{node.classList.toggle('nbsl-current',active.has(i));node.style.order=String(members.indexOf(i));});
    }
-   if(s.entrySummary){
+   if(s.overviewEnabled){
     const overview=entryOverview(sel,s.rows),isWide=!!overview;
     if(isWide){s.names.dataset.overview=overview;s.fallback.dataset.overview=overview;s.board.dataset.overview=overview;}else{delete s.names.dataset.overview;delete s.fallback.dataset.overview;delete s.board.dataset.overview;}
     s.names.style.setProperty('--nbsl-visible','1');
-    Array.from(s.names.children).slice(0,s.rows.length).forEach((node,i)=>node.classList.toggle('nbsl-current',!isWide&&active.has(i)));
-    s.entrySummary.classList.toggle('nbsl-current',isWide);s.entrySummary.style.order='0';
-    s.entryCaption.textContent=overview==='departure'?word(lang,'ベンチから入場','自休息區進場','더그아웃에서 입장'):overview==='field-ready'?word(lang,'守備位置についた選手たち','守備就位','수비 위치 완료'):sel.side==='home'?word(lang,'守備位置へ','前往守備位置','수비 위치로'):word(lang,'攻撃準備へ','準備進攻','공격 준비');
-    s.entrySub.textContent=overview==='departure'?'TEAM ENTRY':'PLAY BALL';s.entryCount.textContent=String(s.rows.length);
-    if(s.entryRailLabel)s.entryRailLabel.textContent=overview==='departure'?'TEAM ENTRY':overview==='arrival'?'PLAY BALL':word(lang,'選手入場','球員進場','선수 입장')+' '+index+'/'+s.rows.length;
+    Array.from(s.names.children).forEach((node,i)=>node.classList.toggle('nbsl-current',!isWide&&active.has(i)));
    }
-   s.progress.textContent=String(index+1).padStart(2,'0')+' / '+String(groupCount(sel,s.rows)).padStart(2,'0');
    if(s.shotCaption&&members.length){
     const r=s.rows[members[0]],p=r.player;
     if(s.jersey)s.jersey.textContent='#'+(p.no??'—');
@@ -394,16 +378,15 @@ function render(root,g,frame,lang){
      s.positionMap.setAttribute('aria-label',fullPos(r.pos,lang)+(r.pos==='DH'?' / '+word(lang,'守備位置なし','無守備位置','수비 위치 없음'):''));
     }
     s.shotCaption.textContent=sel.style==='3d-defense'?fullPos(r.pos,lang):r.order?word(lang,r.order+'番打者','第'+r.order+'棒',r.order+'번 타자'):word(lang,'先発投手','先發投手','선발 투수');
-    s.shotMeta.textContent=sel.style==='3d-defense'?(r.pos==='DH'?word(lang,'守備位置なし','無守備位置','수비 위치 없음'):r.pos+'  /  '+String(p.name||'—')):fullPos(r.pos,lang);
+    s.shotMeta.textContent=sel.style==='3d-defense'?(r.pos==='DH'?word(lang,'守備位置なし','無守備位置','수비 위치 없음'):''):fullPos(r.pos,lang);
    }
   }
  }
- if(s.entryRail)s.entryRail.style.setProperty('--entry-progress',(sel.elapsed*100).toFixed(1)+'%');
  if(s.hero&&s.rows.length){
   const index=Math.min(s.rows.length-1,Math.floor(sel.elapsed*s.rows.length)),r=s.rows[index];
   const blink=!(G.matchMedia?.('(prefers-reduced-motion: reduce)').matches)&&((sel.elapsed*s.rows.length)%1>.76)&&index%3===1,expr=blink?'blink':'neutral';
   if(index!==s.active){
-   s.active=index;s.expression=expr;s.progress.textContent=String(index+1).padStart(2,'0')+' / '+String(s.rows.length).padStart(2,'0');
+   s.active=index;s.expression=expr;
    for(let i=0;i<s.list.children.length;i++)s.list.children[i].classList.toggle('nbsl-current',i===index);
    const face=portrait(g,sel.side,r,expr),label=el('div','nbsl-hero-label');
    append(label,el('small','',r.order?r.order+' · '+posLabel(r.pos,lang):word(lang,'先発投手','先發投手','선발 투수')),el('strong','',r.player.name??'—'),el('span','',r.player.no!=null?'#'+r.player.no:''));
