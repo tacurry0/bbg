@@ -30,17 +30,16 @@ function selection(frame){
 // Distinct shot grammars: pair portrait, solo hero, continuous bench entry and solo defense.
 const shotTypes=Object.freeze({'3d-team':'pair-portrait','3d-hero':'solo-hero','3d-entrance':'tracking-entry','3d-defense':'position-feature'});
 function groupCount(sel,rows){
- if(sel.style==='3d-entrance')return (rows?rows.length:10)+1;
+ if(sel.style==='3d-entrance')return Math.max(1,rows?rows.length:10);
  if(sel.style==='3d-defense'&&sel.role==='defense')return (rows?rows.length:9)+1;
  const count=['3d-hero','3d-defense','spotlight','slide'].includes(sel.style)?10:['3d-team','catalog'].includes(sel.style)?5:4;
  return rows?Math.max(1,Math.min(rows.length,count)):count;
 }
 function groupBounds(sel,rows){
  const n=groupCount(sel,rows);
- // Start with individual introductions; hold the final field overview.
+ // Entrance is individual introductions only; the final team shot is gone.
  let weights=Array(n).fill(1);
- if(sel.role==='defense'&&sel.style==='3d-entrance'&&n>1)weights=[...Array(n-1).fill(20/(n-1)),3];
- else if(sel.role==='defense'&&sel.style==='3d-defense'&&n>1)weights=[...Array(n-1).fill(20/(n-1)),3];
+ if(sel.role==='defense'&&sel.style==='3d-defense'&&n>1)weights=[...Array(n-1).fill(20/(n-1)),3];
  const total=weights.reduce((a,b)=>a+b,0);let at=0;
  return weights.map(w=>{const start=at/total;at+=w;return [start,at/total];});
 }
@@ -49,15 +48,11 @@ function groupProgress(sel,rows){const b=groupBounds(sel,rows)[groupFor(sel,rows
 function entryOverview(sel,rows){
  const cut=groupFor(sel,rows);
  if(sel.style==='3d-defense'&&sel.role==='defense')return cut===rows.length?'field-ready':'';
- if(sel.style!=='3d-entrance')return '';
- return cut===rows.length?'arrival':'';
+ return '';
 }
 function membersFor(rows,sel){
  const n=groupCount(sel,rows),group=groupFor(sel,rows),ids=rows.map((_,i)=>i);
- if(sel.style==='3d-entrance'){
-  const overview=entryOverview(sel,rows);
-  return overview==='arrival'?ids:[group].filter(i=>i>=0&&i<rows.length);
- }
+ if(sel.style==='3d-entrance')return [group].filter(i=>i>=0&&i<rows.length);
  if(sel.style==='3d-defense'){
   const order=['P','C','3B','SS','2B','1B','LF','CF','RF','DH'],rank=i=>{const p=order.indexOf(rows[i].pos);return p<0?order.length:p;};
   ids.sort((a,b)=>rank(a)-rank(b)||a-b);
@@ -97,23 +92,12 @@ function entryRoute(park={},side='home',large=false){
  return {sign,dx,dz,from,to:[from[0]+dx*distance,from[1]+dz*distance]};
 }
 function entryFormation(rows,sel,large,still,positions,park){
- const visible=membersFor(rows,sel),overview=entryOverview(sel,rows),progress=still?.55:groupProgress(sel,rows),route=entryRoute(park,sel.side,large),{sign}=route;
+ const visible=membersFor(rows,sel),overview='',progress=still?.55:groupProgress(sel,rows),route=entryRoute(park,sel.side,large);
  const lerp=(a,b,k)=>a+(b-a)*k;
  return visible.map((i,j)=>{
   const row=rows[i],target=positions.find(p=>p[0]===row.pos);
   let from=route.from,to=route.to,k=Math.min(1,progress/.82),run=!still&&progress<.82,segment='entry';
-  if(overview==='arrival'){
-   if(target){
-    // Both teams occupy the same real defensive positions on their own half.
-    const scale=sel.role==='defense'?1:target[2]>40?.78:1;
-    to=[target[1]*scale,target[2]*scale];
-    const length=Math.max(1,Math.hypot(to[0],to[1]-9)),back=Math.min(3.5,length*.18);
-    from=[to[0]-to[0]/length*back,to[1]-(to[1]-9)/length*back];
-   }else{
-    from=[sign*17,1];to=[sign*19,0];
-   }
-   k=progress;run=!still&&progress<.92;
-  }else if(target){
+  if(target){
    // Each introduction is headed to its own defensive position, not a common
    // point outside the dugout. For a long trip use an editorial cut from the
    // departure to the last few metres of the same route, rather than sprinting
@@ -191,7 +175,8 @@ function roster(g,side,role=''){
 function scoreboardReveal(elapsed,count){
  const p=clamp(elapsed,0,1),n=Math.max(0,count);
  const visible=Math.min(n,Math.floor(p/.65*n)+1);
- return {visible,highlight:n?visible===n?0:visible-1:-1};
+ // Clear the reveal highlight once the full batting order is visible.
+ return {visible,highlight:visible>0&&visible<n?visible-1:-1};
 }
 function appearance(g,side,p){
  const base=g.teams[side],draft=G.NightOnlineDraft;
@@ -324,7 +309,7 @@ function makeBoard(g,sel,lang,rows){
    }else{result.jersey=el('strong','nbsl-shot-jersey');visual.append(result.jersey);}
    append(panel,kicker,visual,caption,meta);main.append(panel);result.shotCaption=caption;result.shotMeta=meta;
   }
-  result.overviewEnabled=style==='3d-entrance'||style==='3d-defense'&&role==='defense';
+  result.overviewEnabled=style==='3d-defense'&&role==='defense';
   main.append(stack);result.names=names;result.fallback=fallback;result.window=window;
  }else{
   const diamond=el('div','nbsl-diamond'),svg=el('div','nbsl-field-art');
