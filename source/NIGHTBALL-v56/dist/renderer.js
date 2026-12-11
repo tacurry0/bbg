@@ -68,8 +68,8 @@ window.NightRenderer=class NightRenderer{
     c.fillStyle=k.visor;const visor=new Path2D('M197 113Q257 99 322 117Q328 131 285 132L214 130Q184 128 197 113Z');c.fill(visor);c.stroke(visor);
     c.fillStyle='#fff';c.font='bold italic 30px Arial';c.textAlign='center';c.fillText('SL',256,106);c.restore();
   }
-  mochiBody(c,s,k,expr,no,helmet=false,step=0,model='mochi',form='normal'){
-    c.save();if(model?.startsWith('yosi-')){const q=s*.84;c.translate(-296*q,-630*q);c.scale(q,q);NightYosiFace.drawBody(c,model.slice(5),expr);}else if(model==='momonga'){const q=s*.8;c.translate(-296*q,-640*q);c.scale(q,q);NightMomongaFace.drawBody(c,expr,k,no,helmet,step,form);}else{c.translate(-256*s,-512*s);c.scale(s,s);(model==='mie'?NightMieFace:NightMochiFace).drawBody(c,expr,k,no,helmet,step);}c.restore();
+  mochiBody(c,s,k,expr,no,helmet=false,step=0,model='mochi',form='normal',rear=false){
+    c.save();if(model?.startsWith('ug-')){const q=s*.84;c.translate(-296*q,-630*q);c.scale(q,q);NightStudioUG.drawBody(c,model.slice(3),rear);}else if(model?.startsWith('yosi-')){const q=s*.84;c.translate(-296*q,-630*q);c.scale(q,q);NightYosiFace.drawBody(c,model.slice(5),expr);}else if(model==='momonga'){const q=s*.8;c.translate(-296*q,-640*q);c.scale(q,q);NightMomongaFace.drawBody(c,expr,k,no,helmet,step,form);}else{c.translate(-256*s,-512*s);c.scale(s,s);(model==='mie'?NightMieFace:NightMochiFace).drawBody(c,expr,k,no,helmet,step);}c.restore();
   }
   pitcher(c,g,center=false){
     const side=g?.side==='home'?'away':'home',k=this.uniformKit(g,side,g?.pitcher);
@@ -79,8 +79,8 @@ window.NightRenderer=class NightRenderer{
     const releasing=['pitch','miss'].includes(g?.phase),follow=releasing?Math.min(1,(g.pitch?.progress??0)/.26):0;
     const wind=Math.sin(pose*Math.PI)*(g?.pitch?.fromSet?.42:1),reach=releasing?1:Math.max(0,(pose-.58)/.42);
     const hx=18+(preset?.x??.76)*8*reach,hy=-38-wind*27-((preset?.h??2.10)-1.3)*25*reach+follow*22;
-    const club=this.appearance(g,side,g?.pitcher),model=club?.customModel==='yosi'?'yosi-'+(club.yosiModels?.[g.pitcher?.no]||'rabbit'):club?.customModel;if(model?.startsWith('yosi-')||model==='momonga'||model==='mie'||model?.startsWith('mochi')){
-      this.mochiBody(c,.145,k,'neutral',g.pitcher?.no,false,wind,model,globalThis.NightCustomTeams?.momongaFormFor(club,g.pitcher,g.conditionSeed));
+    const club=this.appearance(g,side,g?.pitcher),model=club?.customModel==='studio-ug'?'ug-'+NightCustomTeams.studioUGTypeFor(club,g?.pitcher):club?.customModel==='yosi'?'yosi-'+(club.yosiModels?.[g.pitcher?.no]||'rabbit'):club?.customModel;if(model?.startsWith('ug-')||model?.startsWith('yosi-')||model==='momonga'||model==='mie'||model?.startsWith('mochi')){
+      this.mochiBody(c,.145,k,'neutral',g.pitcher?.no,false,wind,model,globalThis.NightCustomTeams?.momongaFormFor(club,g.pitcher,g.conditionSeed),center);
       this.ellipse(c,hx*.85,hy*.80,7,8,'#fffdfb','#17151a');c.restore();return;
     }
     c.lineCap='round';c.lineWidth=9;c.strokeStyle=k.pants;c.beginPath();c.moveTo(-5,-23);c.lineTo(-9,0);c.moveTo(5,-23);c.lineTo(10+wind*9,-wind*13);c.stroke();
@@ -97,8 +97,8 @@ window.NightRenderer=class NightRenderer{
     const m=window.NightGame.battingMotion(window.NightGame.battingForm(g?.batter),g?.phase==='pitch'?g.pitch?.progress??0:0,swing,active);
     const frontX=23*m.width+m.stance*15+m.step*m.stride*28,backX=-15*m.width,frontY=-m.lift*55;
     this.ellipse(c,0,4,30,9,'#00170f88');
-    const club=this.appearance(g,g?.side||'home',g?.batter),model=club?.customModel==='yosi'?'yosi-'+(club.yosiModels?.[g.batter?.no]||'rabbit'):club?.customModel;if(model?.startsWith('yosi-')||model==='momonga'||model==='mie'||model?.startsWith('mochi')){
-     this.mochiBody(c,.225,k,g.hit?.kind==='hr'?'happy':g.pitch?.strikeCelebration?'sad':'neutral',g.batter?.no,true,m.step,model,globalThis.NightCustomTeams?.momongaFormFor(club,g.batter,g.conditionSeed));
+    const club=this.appearance(g,g?.side||'home',g?.batter),model=club?.customModel==='studio-ug'?'ug-'+NightCustomTeams.studioUGTypeFor(club,g?.batter):club?.customModel==='yosi'?'yosi-'+(club.yosiModels?.[g.batter?.no]||'rabbit'):club?.customModel;if(model?.startsWith('ug-')||model?.startsWith('yosi-')||model==='momonga'||model==='mie'||model?.startsWith('mochi')){
+     this.mochiBody(c,.225,k,g.hit?.kind==='hr'?'happy':g.pitch?.strikeCelebration?'sad':'neutral',g.batter?.no,true,m.step,model,globalThis.NightCustomTeams?.momongaFormFor(club,g.batter,g.conditionSeed),!center);
     }else{
     c.strokeStyle=k.pants;c.lineWidth=13;c.lineCap='round';c.beginPath();c.moveTo(-4,-37);c.lineTo(backX,0);c.moveTo(11,-37);c.lineTo(frontX,frontY);c.stroke();
     c.strokeStyle='#192d24';c.lineWidth=9;c.beginPath();c.moveTo(backX,0);c.lineTo(backX-9,3);c.moveTo(frontX,frontY);c.lineTo(frontX+9,frontY+3);c.stroke();
@@ -132,7 +132,7 @@ window.NightRenderer=class NightRenderer{
     if(action==='dive'||action==='slide'){c.translate(0,3*amount);c.rotate((action==='dive'||m.slide==='head'?1.03:-.79)*amount);}
     if(action==='pickup'||action==='bobble')c.translate(0,6*amount);
     const stride=running?Math.sin(t*.015*pace*m.cadence+m.phase)*9*pace*m.stride:0;
-    const club=this.appearance(g,team,profile),model=club?.customModel==='yosi'?'yosi-'+(profile?.mascot||'rabbit'):club?.customModel;if(model?.startsWith('yosi-')||model==='momonga'||model==='mie'||model?.startsWith('mochi')){
+    const club=this.appearance(g,team,profile),model=club?.customModel==='studio-ug'?'ug-'+NightCustomTeams.studioUGTypeFor(club,profile):club?.customModel==='yosi'?'yosi-'+(profile?.mascot||'rabbit'):club?.customModel;if(model?.startsWith('ug-')||model?.startsWith('yosi-')||model==='momonga'||model==='mie'||model?.startsWith('mochi')){
       this.mochiBody(c,.108,k,celebrate?'happy':action==='bobble'?'worried':'neutral','',runner,stride/9,model,globalThis.NightCustomTeams?.momongaFormFor(club,profile,g?.conditionSeed));
       if(label){c.fillStyle='#273d2b';c.font='bold 7px Arial';c.textAlign='center';c.fillText(label,0,-8);}c.restore();return;
     }

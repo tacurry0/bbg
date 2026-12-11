@@ -116,12 +116,14 @@ const portraitCache=new Map();
 function customPortrait(club,player,side,wire,helmet){
  const model=club?.customModel;
  if(!model||model==='normal')return null;
- const type=model==='yosi'?(club.yosiModels?.[player.no]||'rabbit'):null;
+ const type=model==='studio-ug'?NightCustomTeams.studioUGTypeFor(club,player):model==='yosi'?(club.yosiModels?.[player.no]||'rabbit'):null;
  const kit=globalThis.NightUniforms?.resolvedKit(club,side,wire)||{shirt:side==='home'?'#f5f5f3':club.color,trim:club.accent||'#fff',letters:club.color,number:club.color,cap:club.color,visor:club.color,helmet:club.color,wordmark:club.short,capMark:club.mark};
  const key=JSON.stringify([model,type,player.no,kit,helmet]);
  if(portraitCache.has(key))return portraitCache.get(key);
  const canvas=document.createElement('canvas');canvas.width=canvas.height=640;const c=canvas.getContext('2d');
- if(type&&REFERENCE[type]){
+ if(model==='studio-ug'){
+  NightStudioUG.drawBody(c,type);
+ }else if(type&&REFERENCE[type]){
   const d=REFERENCE[type],points=parsePoints(d.s);
   c.save();c.translate(320,28);c.scale(2.25,2.25);c.beginPath();polygon(c,points);c.clip();drawReference(c,type,false,'neutral');c.restore();
   c.save();c.translate(320,28);c.scale(2.25,2.25);c.beginPath();polygon(c,points);c.strokeStyle='#111';c.lineWidth=2.1;c.stroke();c.restore();

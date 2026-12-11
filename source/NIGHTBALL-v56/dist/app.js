@@ -9,7 +9,7 @@ import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboar
 import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=376';
  import {audienceProbe} from './foul-warning.js?v=376';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=356';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=378';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=380';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=341';
 (()=>{
  'use strict';
@@ -2797,38 +2797,40 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
 
  let customTeamDraft=null,customTeamPreview=null,customTeamPreviewAngle=180;
  function disposeCustomTeamPreview(){customTeamPreview?.dispose();customTeamPreview=null;}
- function updateCustomTeamPreview(p){if(!customTeamPreview||!customTeamDraft)return;const d=customTeamDraft,c=NightCustomTeams.make(d);if(!c)return;const profile=[...c.batters,...c.pitchers].find(x=>x.sourcePlayerId===p.sourcePlayerId)||p;const form=NightCustomTeams.momongaFormFor(c,profile,'editor-preview');customTeamPreview.update(c,'home',null,profile.pos==='P'?'pitcher':profile.pos==='C'?'catcher':'batter',customTeamPreviewAngle,profile.no,form);}
+ function updateCustomTeamPreview(p){if(!customTeamPreview||!customTeamDraft)return;const d=customTeamDraft,c=NightCustomTeams.make(d);if(!c)return;const profile=[...c.batters,...c.pitchers].find(x=>x.sourcePlayerId===p.sourcePlayerId)||p;const form=NightCustomTeams.momongaFormFor(c,profile,'editor-preview');customTeamPreview.update(c,'home',null,profile.pos==='P'?'pitcher':profile.pos==='C'?'catcher':'batter',customTeamPreviewAngle,profile.no,form,profile);}
  function customTeamCapture(){
   if(!customTeamDraft)return;
   const d=customTeamDraft;
   for(const [key,id] of [['name','ct-name'],['short','ct-short'],['model','ct-model'],['park','ct-park']]){const input=$(id);if(input)d[key]=input.value;}
   const sel=$('ct-player')?.value;if(!sel||!NightCustomTeams.original(sel))return;
   const edit={...d.edits[sel]};
-  for(const input of document.querySelectorAll('[data-ct-stat]')){const k=input.dataset.ctStat;edit[k]=['name','mascot','momongaForm'].includes(k)?input.value:Number(input.value);}
+  for(const input of document.querySelectorAll('[data-ct-stat]')){const k=input.dataset.ctStat;edit[k]=['name','mascot','momongaForm','ugCharacter'].includes(k)?input.value:Number(input.value);}
   d.edits[sel]=edit;
  }
  function customTeamEditor(id=NightCustomTeams.DEFAULT_ID,playerId=null,keep=false){
   if(!keep){const c=NightCustomTeams.get(id)||NightCustomTeams.list()[0];customTeamDraft=NightCustomTeams.wire(c);}
   const d=customTeamDraft,c=NightCustomTeams.make(d)||NightCustomTeams.get(NightCustomTeams.DEFAULT_ID),players=[...c.batters,...c.pitchers];
   const p=players.find(p=>p.sourcePlayerId===playerId)||players[0],stats=NightCustomTeams.fields[p.pos==='P'?'p':'b'];
+  const studioUG=d.baseId===NightCustomTeams.UG_BASE;
   const labels={contact:'ミート',power:'パワー',run:'走力',field:'守備',arm:'肩力',velocity:'球速 (km/h)',control:'制球',movement:'変化球',stamina:'スタミナ'};
   const opt=(value,label,selected)=>`<option value="${uiEscape(value)}" ${value===selected?'selected':''}>${uiEscape(label)}</option>`;
   modal(`${modalTitle('CUSTOM TEAM','チームエディタ')}<div class="ct-editor">
-   <div class="ct-hero"><img src="${uiEscape(c.logo)}" alt=""><div><small>${c.uniformBaseId==='npb-f'?'YOSISTAMP × FIGHTERS':c.uniformBaseId==='npb-g'?'MOMONGA × GIANTS':c.uniformBaseId==='npb-l'?'MAINICHI MIICHAN × SEIBU':'MOCHINYAMI × LIONS'}</small><h3>${uiEscape(c.name)}</h3><p>${uiEscape(NightTeams.get(c.uniformBaseId).name)}の選手データを元にした独立チーム</p></div></div>
+   <div class="ct-hero"><img src="${uiEscape(c.logo)}" alt=""><div><small>${studioUG?'STUDIO UG':c.uniformBaseId==='npb-f'?'YOSISTAMP × FIGHTERS':c.uniformBaseId==='npb-g'?'MOMONGA × GIANTS':c.uniformBaseId==='npb-l'?'MAINICHI MIICHAN × SEIBU':'MOCHINYAMI × LIONS'}</small><h3>${uiEscape(c.name)}</h3><p>${uiEscape(NightTeams.get(c.uniformBaseId).name)}の選手データを元にした独立チーム</p></div></div>
    <label>チーム<select id="ct-team">${NightCustomTeams.list().map(t=>opt(t.id,t.name,d.id)).join('')}</select></label>
    <button class="secondary-button" data-action="ct-copy">＋ この設定で新しいチームを作成</button>
    <div class="ct-fields"><label>チーム名<input id="ct-name" maxlength="24" value="${uiEscape(d.name)}"></label><label>略称<input id="ct-short" maxlength="12" value="${uiEscape(d.short)}"></label>
-   <label>選手モデル<select id="ct-model">${[['mochi','もちにゃみ'],['mochi-lion','たてがみ付き'],['mie','みーちゃん'],['momonga','モモンガ'],['yosi','ヨッシースタンプ'],['normal','通常選手']].filter(([v])=>d.baseId==='npb-f'?['yosi','normal'].includes(v):v!=='yosi').map(([v,l])=>opt(v,l,d.model)).join('')}</select></label>
+   <label>選手モデル<select id="ct-model">${[['mochi','もちにゃみ'],['mochi-lion','たてがみ付き'],['mie','みーちゃん'],['momonga','モモンガ'],['yosi','ヨッシースタンプ'],['studio-ug','スタジオUG'],['normal','通常選手']].filter(([v])=>studioUG?['studio-ug','normal'].includes(v):d.baseId==='npb-f'?['yosi','normal'].includes(v):!['yosi','studio-ug'].includes(v)).map(([v,l])=>opt(v,l,d.model)).join('')}</select></label>
    <label>本拠地<select id="ct-park">${NightPlayers.parks.filter(p=>!p.custom||p.preset).map(p=>opt(p.id,p.name,d.park)).join('')}</select></label></div>
-   <h3>選手の編集</h3><label>選手<select id="ct-player">${players.map(x=>opt(x.sourcePlayerId,'#'+x.no+' '+x.name+' · '+x.pos,p.sourcePlayerId)).join('')}</select></label>${d.baseId==='npb-f'?`<label>キャラクター<select data-ct-stat="mascot">${NightCustomTeams.YOSI_TYPES.map((v,i)=>opt(v,NightCustomTeams.YOSI_NAMES[i],p.mascot)).join('')}</select></label>`:''}${d.model==='momonga'?`<label>モモンガのフォルム<select data-ct-stat="momongaForm">${NightCustomTeams.MOMONGA_FORMS.map((v,i)=>opt(v,NightCustomTeams.MOMONGA_FORM_NAMES[i],p.momongaForm||'random')).join('')}</select></label><div class="kit-stage"><canvas id="ct-form-preview" aria-label="フォルム3Dプレビュー" style="width:100%;height:260px;display:block"></canvas><span class="kit-stage-label">3D PREVIEW</span></div><label>回転<input id="ct-form-angle" type="range" min="0" max="360" step="5" value="${customTeamPreviewAngle}"></label><p class="modal-note">初期設定はランダムです。通常を含む5種類から試合ごと・選手ごとに抽選します。試合中は固定され、個別指定もできます。</p>`:''}<label>名前<input maxlength="24" data-ct-stat="name" value="${uiEscape(p.name)}"></label>
+   <h3>選手の編集</h3><label>選手<select id="ct-player">${players.map(x=>opt(x.sourcePlayerId,'#'+x.no+' '+x.name+' · '+x.pos,p.sourcePlayerId)).join('')}</select></label>${d.baseId==='npb-f'?`<label>キャラクター<select data-ct-stat="mascot">${NightCustomTeams.YOSI_TYPES.map((v,i)=>opt(v,NightCustomTeams.YOSI_NAMES[i],p.mascot)).join('')}</select></label>`:''}${d.model==='studio-ug'?`<label>キャラクター<select data-ct-stat="ugCharacter">${NightCustomTeams.UG_TYPES.map((v,i)=>opt(v,NightCustomTeams.UG_NAMES[i],p.ugCharacter)).join('')}</select></label>`:''}${d.model==='momonga'?`<label>モモンガのフォルム<select data-ct-stat="momongaForm">${NightCustomTeams.MOMONGA_FORMS.map((v,i)=>opt(v,NightCustomTeams.MOMONGA_FORM_NAMES[i],p.momongaForm||'random')).join('')}</select></label>`:''}${['momonga','studio-ug'].includes(d.model)?`<div class="kit-stage"><canvas id="ct-form-preview" aria-label="選手の3Dプレビュー" style="width:100%;height:260px;display:block"></canvas><span class="kit-stage-label">3D PREVIEW</span></div><label>回転<input id="ct-form-angle" type="range" min="0" max="360" step="5" value="${customTeamPreviewAngle}"></label>`:''}${d.model==='momonga'?`<p class="modal-note">初期設定はランダムです。通常を含む5種類から試合ごと・選手ごとに抽選します。試合中は固定され、個別指定もできます。</p>`:''}<label>名前<input maxlength="24" data-ct-stat="name" value="${uiEscape(p.name)}"></label>
    <div class="ct-fields">${stats.map(k=>`<label>${labels[k]}<input type="number" data-ct-stat="${k}" min="${k==='velocity'?100:1}" max="${k==='velocity'?165:99}" step="1" value="${p[k]}"></label>`).join('')}</div>
    <button class="primary-button" data-action="ct-save">チームを保存</button><button class="secondary-button" data-action="ct-uniform">保存してユニフォーム編集・3Dプレビュー</button>
    <h3>共有コード</h3><textarea id="ct-share" rows="3" placeholder="NB1.TEAM.…"></textarea><div class="ct-fields"><button class="secondary-button" data-action="ct-export">コード発行</button><button class="secondary-button" data-action="ct-import">読み込む</button></div>
    <p class="modal-note">通常対戦・オンライン・HR競争・カスタムリーグで使えます。カスタムチーム使用時の公開対戦はレート対象外です。</p><button class="secondary-button" data-action="close">戻る</button></div>`,'custom-team');
   const selected=p.sourcePlayerId;
-  if($('ct-form-preview')){try{customTeamPreview=new UniformPreview($('ct-form-preview'));updateCustomTeamPreview(p);document.querySelector('[data-ct-stat="momongaForm"]').addEventListener('change',()=>{customTeamCapture();updateCustomTeamPreview(p);});$('ct-form-angle').addEventListener('input',e=>{customTeamPreviewAngle=Number(e.target.value);updateCustomTeamPreview(p);});}catch(err){console.warn('Momonga form preview unavailable',err);disposeCustomTeamPreview();}}
+  if($('ct-form-preview')){try{customTeamPreview=new UniformPreview($('ct-form-preview'));updateCustomTeamPreview(p);document.querySelector('[data-ct-stat="momongaForm"]')?.addEventListener('change',()=>{customTeamCapture();updateCustomTeamPreview(p);});$('ct-form-angle').addEventListener('input',e=>{customTeamPreviewAngle=Number(e.target.value);updateCustomTeamPreview(p);});}catch(err){console.warn('Custom team preview unavailable',err);disposeCustomTeamPreview();}}
   $('ct-model').addEventListener('change',()=>{customTeamCapture();customTeamEditor(d.id,selected,true);});
   const mascotInput=document.querySelector('[data-ct-stat="mascot"]');if(mascotInput)mascotInput.addEventListener('change',()=>{const nameInput=document.querySelector('[data-ct-stat="name"]');if(nameInput)nameInput.value=NightCustomTeams.YOSI_NAMES[NightCustomTeams.YOSI_TYPES.indexOf(mascotInput.value)];});
+  const ugInput=document.querySelector('[data-ct-stat="ugCharacter"]');if(ugInput)ugInput.addEventListener('change',()=>{const i=NightCustomTeams.UG_TYPES.indexOf(ugInput.value);document.querySelector('[data-ct-stat="name"]').value=NightCustomTeams.UG_NAMES[i];customTeamCapture();updateCustomTeamPreview(p);});
   $('ct-player').addEventListener('change',e=>{const next=e.target.value;e.target.value=selected;customTeamCapture();customTeamEditor(d.id,next,true);});
   $('ct-team').addEventListener('change',e=>customTeamEditor(e.target.value));
  }
@@ -4315,8 +4317,8 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=379;
- const ONLINE_SYNC_VERSION=379,ONLINE_CHALLENGE_MS=3000;
+ const APP_BUILD_VERSION=380;
+ const ONLINE_SYNC_VERSION=380,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -5205,7 +5207,7 @@ const boardSaveKey='nightball.realBoard';
    const o=online,h=onlineHandicapWire();
    return !!o&&!o.draftEnabled&&![home,away].some(c=>c?.id==='dream-custom')&&!o.realBoard&&!o.variety&&o.mode!=='derby'&&!Object.values(onlineRulesConfig()).some(Boolean)&&
      !h.homeRuns&&!h.awayRuns&&(!h.homeOuts||h.homeOuts===3)&&(!h.awayOuts||h.awayOuts===3)&&
-     [home,away].every(c=>!c?.custom||!Object.values(c.customDefinition?.edits||{}).some(e=>Object.keys(e).some(k=>k!=='name'&&k!=='mascot'&&k!=='momongaForm')));
+     [home,away].every(c=>!c?.custom||!Object.values(c.customDefinition?.edits||{}).some(e=>Object.keys(e).some(k=>k!=='name'&&k!=='mascot'&&k!=='momongaForm'&&k!=='ugCharacter')));
  }
  function onlineHandicapLocal(wire,home){
    if(!wire||typeof wire!=='object')return undefined;
