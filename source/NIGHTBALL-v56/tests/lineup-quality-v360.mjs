@@ -25,7 +25,7 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('BROWSER',m.text());});
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:45000});
- await page.waitForFunction(()=>window.__lineupQA&&window.NightballAppVersion>=360,{}, {timeout:45000});
+ await page.waitForFunction(()=>window.__lineupQA&&window.NightballAppVersion>=363,{}, {timeout:45000});
  const saveKeys=['nightball.settings','nightball.records','nightball.match'];
  const before=await page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),saveKeys);
  await page.locator('#menu-team-edit').click();await page.locator('[data-editor="lineup-preview"]').click();
@@ -40,7 +40,7 @@ try{
    const duration=await page.locator('#lp-seek').evaluate(n=>Number(n.max));
    const groups=await page.evaluate(()=>{const p=__lineupQA.preview(),sel=NightStartingLineup.selection({lineupStyle:p.style,progress:.6});return NightStartingLineup.groupCount(sel,NightStartingLineup.roster(p.game,'home'));});
    const phases=style>=6?Array.from({length:groups},(_,i)=>(i+.48)/groups).concat(style===6||style===8?[.03,.17,.83,.97]:[]):[.37];
-   let live=0,captured=false;const liveCuts=new Set();
+   let live=0,captured=false;const liveCuts=new Set(),entryScreens=new Set();
    for(const phase of phases){
     const time=Math.floor(duration*phase/20)*20;
     await page.locator('#lp-seek').evaluate((n,t)=>{n.value=String(t);n.dispatchEvent(new Event('input',{bubbles:true}));},time);
@@ -69,24 +69,28 @@ try{
       }
      }
      const gap=NightStartingLineup.rectGap(projected),sel=NightStartingLineup.selection(NightIntro.frame(p.game)),rows=NightStartingLineup.roster(p.game,'home');
-     const members=NightStartingLineup.membersFor(rows,sel);const positionCorrect=p.style!==9||!!map&&map.querySelectorAll('[data-pos]').length===10&&activePosition===rows[members[0]]?.pos&&map.getAttribute('aria-label')?.includes(NightStartingLineup.fullPos(activePosition,'ja'));
+     const overview=NightStartingLineup.entryOverview(sel,rows);const members=NightStartingLineup.membersFor(rows,sel);const positionCorrect=p.style!==9||!!map&&map.querySelectorAll('[data-pos]').length===10&&activePosition===rows[members[0]]?.pos&&map.getAttribute('aria-label')?.includes(NightStartingLineup.fullPos(activePosition,'ja'));
      const modelTagOverlap=projected.some(a=>tags.some(b=>!(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top)));
-     return {readyKey:r.canvas.dataset.lineupReadyKey,rawTags:r.canvas.dataset.lineupTags,failedKey:r._lineupFailedKey,slot:sr?.toJSON(),lane:lane?.toJSON(),cameraKey:r._lineupCamera?.key,cameraFound:!!r._lineupCamera?.pos,canvas:r.canvas.getBoundingClientRect().toJSON(),laneSeparate,positionCorrect,modelTagOverlap,style:p.style,cut:NightStartingLineup.groupFor(sel,rows),direction:board.dataset.direction,modelDirection:r.canvas.dataset.lineupDirection,modelGap:Number.isFinite(gap)?gap:null,side:board.querySelector('.nbsl-side').textContent,mode:layer.dataset.lineupMode,contained,outside,board:br.toJSON(),disjoint,cards:cards.length,tags:tags.length,actors:actors.length,clipped,min:Number.isFinite(min)?min:0,slotHeight:sr?.height||0,slotWidth:sr?.width||0,positioned:board.querySelector('.nbsl-3d-names')?.dataset.positioned,lighting:r.canvas.dataset.lineupLighting,portraitPixels:[...board.querySelectorAll('.nbsl-face')].filter(visible).map(n=>n.width),duration:p.duration};
+     const entryDirection=actors.every(a=>!a._lineupEntry||Math.abs(Math.sin(a.root.rotation.y)-a._lineupEntry.dx)<.001&&Math.abs(Math.cos(a.root.rotation.y)-a._lineupEntry.dz)<.001);
+     return {overview,expectedActors:members.length,entryDirection,readyKey:r.canvas.dataset.lineupReadyKey,rawTags:r.canvas.dataset.lineupTags,failedKey:r._lineupFailedKey,slot:sr?.toJSON(),lane:lane?.toJSON(),cameraKey:r._lineupCamera?.key,cameraFound:!!r._lineupCamera?.pos,canvas:r.canvas.getBoundingClientRect().toJSON(),laneSeparate,positionCorrect,modelTagOverlap,style:p.style,cut:NightStartingLineup.groupFor(sel,rows),direction:board.dataset.direction,modelDirection:r.canvas.dataset.lineupDirection,modelGap:Number.isFinite(gap)?gap:null,side:board.querySelector('.nbsl-side').textContent,mode:layer.dataset.lineupMode,contained,outside,board:br.toJSON(),disjoint,cards:cards.length,tags:tags.length,actors:actors.length,clipped,min:Number.isFinite(min)?min:0,slotHeight:sr?.height||0,slotWidth:sr?.width||0,positioned:board.querySelector('.nbsl-3d-names')?.dataset.positioned,lighting:r.canvas.dataset.lineupLighting,portraitPixels:[...board.querySelectorAll('.nbsl-face')].filter(visible).map(n=>n.width),duration:p.duration};
     });
     metrics.push({family,layout,...result});if(style>=6&&result.mode!=='live')console.log('FALLBACK',JSON.stringify(result));
     assert(result.contained&&result.cards>0,JSON.stringify(result));
     if(style<6){assert.equal(result.mode,'cards');assert(result.portraitPixels.every(x=>x===512));}
     else if(result.mode==='live'){
      assert(result.laneSeparate&&result.positionCorrect&&!result.modelTagOverlap,JSON.stringify(result));
-     assert(result.actors>0&&result.actors<=(style===7||style===9?1:2)&&result.tags===result.actors&&result.positioned==='true'&&result.lighting==='portrait'&&result.disjoint&&result.direction===result.modelDirection,JSON.stringify(result));
-     if(result.actors>1)assert(result.modelGap>=4,JSON.stringify(result));
-     assert(result.clipped===0&&result.min>=Math.max(16,Math.min(40,result.slotHeight*.16,result.slotWidth*.20/result.actors)),JSON.stringify(result));live++;liveCuts.add(result.cut);
+     assert(result.actors>0&&result.actors===result.expectedActors&&result.actors<=(result.overview?10:[7,8,9].includes(style)?1:2)&&result.tags===(result.overview?1:result.actors)&&result.positioned==='true'&&result.lighting==='portrait'&&result.disjoint&&result.direction===result.modelDirection,JSON.stringify(result));
+     if(style===8)assert(result.entryDirection,JSON.stringify(result));
+     if(result.actors>1)assert(result.modelGap>=(result.overview?-.01:4),JSON.stringify(result));
+     assert(result.clipped===0&&result.min>=(result.overview?7:Math.max(16,Math.min(40,result.slotHeight*.16,result.slotWidth*.20/result.actors))),JSON.stringify(result));live++;liveCuts.add(result.cut);
     }else {assert.equal(result.mode,'fallback');assert(result.laneSeparate&&result.positionCorrect,JSON.stringify(result));}
+    if(style===8){const name=result.overview||'individual';if(!entryScreens.has(name)&&(result.mode==='live'||result.overview)){await page.locator('#lineup-preview-stage').screenshot({path:'tests/screenshots/lineup-quality/'+family+'-'+layout+'-09-'+name+'.png',timeout:45000});entryScreens.add(name);}}
     if(!captured&&(style<6||result.mode==='live'||phase===phases.at(-1))){
      await page.locator('#lineup-preview-stage').screenshot({path:'tests/screenshots/lineup-quality/'+family+'-'+layout+'-'+String(style+1).padStart(2,'0')+'.png',timeout:45000});captured=true;
     }
    }
-   if(style>=6)assert(liveCuts.size===groups,'Missing live 3D cut: '+family+'/'+layout+'/'+style+' '+JSON.stringify([...liveCuts])+' / '+groups);
+   if(style===8){for(let i=1;i<groups-1;i++)assert(liveCuts.has(i),'Missing live individual entry: '+family+'/'+layout+'/'+i);assert(liveCuts.has(0)||liveCuts.has(groups-1),'No live team establishing shot: '+family+'/'+layout);}
+   else if(style>=6)assert(liveCuts.size===groups,'Missing live 3D cut: '+family+'/'+layout+'/'+style+' '+JSON.stringify([...liveCuts])+' / '+groups);
   }
  }
  await page.locator('#modal-content .close-button').click();assert.equal(await page.locator('#stage > #game-canvas').count(),1);

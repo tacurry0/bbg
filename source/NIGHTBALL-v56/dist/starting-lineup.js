@@ -26,16 +26,25 @@ function selection(frame){
  const elapsed=clamp(progress*2-(side==='home'?1:0),0,1);
  return {style:styles[Number.isInteger(frame?.lineupStyle)?((frame.lineupStyle%styles.length)+styles.length)%styles.length:hash(frame?.seed)%styles.length],side,elapsed};
 }
-// Distinct shot grammars: pair portrait, solo hero, paired entry and solo defense.
+// Distinct shot grammars: pair portrait, solo hero, continuous bench entry and solo defense.
 const shotTypes=Object.freeze({'3d-team':'pair-portrait','3d-hero':'solo-hero','3d-entrance':'tracking-entry','3d-defense':'position-feature'});
 function groupCount(sel,rows){
- const count=['3d-hero','3d-defense','spotlight','slide'].includes(sel.style)?10:['3d-team','3d-entrance','catalog'].includes(sel.style)?5:4;
+ if(sel.style==='3d-entrance')return (rows?rows.length:10)+2;
+ const count=['3d-hero','3d-defense','spotlight','slide'].includes(sel.style)?10:['3d-team','catalog'].includes(sel.style)?5:4;
  return rows?Math.max(1,Math.min(rows.length,count)):count;
 }
 function groupFor(sel,rows){const n=groupCount(sel,rows);return Math.min(n-1,Math.floor(sel.elapsed*n));}
 function groupProgress(sel,rows){return clamp(sel.elapsed*groupCount(sel,rows)-groupFor(sel,rows),0,1);}
+function entryOverview(sel,rows){
+ if(sel.style!=='3d-entrance')return '';
+ const cut=groupFor(sel,rows);return cut===0?'departure':cut===rows.length+1?'arrival':'';
+}
 function membersFor(rows,sel){
  const n=groupCount(sel,rows),group=groupFor(sel,rows),ids=rows.map((_,i)=>i);
+ if(sel.style==='3d-entrance'){
+  const overview=entryOverview(sel,rows);
+  return overview==='departure'?ids.slice(0,Math.min(5,ids.length)):overview==='arrival'?ids:[group-1].filter(i=>i>=0&&i<rows.length);
+ }
  if(sel.style==='3d-defense'){
   const order=['P','C','3B','SS','2B','1B','LF','CF','RF','DH'],rank=i=>{const p=order.indexOf(rows[i].pos);return p<0?order.length:p;};
   ids.sort((a,b)=>rank(a)-rank(b)||a-b);
@@ -60,19 +69,63 @@ function rectGap(rects){
  }
  return gap;
 }
-function formation(rows,sel,portrait,large,still=false,positions=[]){
+// Local stadium coordinates are shared with the actual dugout models. The
+// visible route begins on the field-facing edge, never inside the solid roof/wall.
+function entryRoute(park={},side='home',large=false){
+ const sign=side==='home'?1:-1,s=park.customSpec;
+ let lateral=21.8,depth=10.6,a=Math.PI/4;
+ if(s){const offset=Math.min(s.dugoutOffset??17,(s.foulWidth??28)-.7);lateral=(17+offset)/Math.SQRT2;depth=(17-offset)/Math.SQRT2;}
+ else if(park.pro){lateral=44;depth=15;a=.76;}
+ else if(['harbor','river','toyama'].includes(park.id)){lateral={harbor:47,river:46,toyama:50}[park.id];depth=park.id==='toyama'?17:18;a=.76;}
+ else if(['night','brick','sky','dome','tokyo-dome','taipei-dome','taoyuan'].includes(park.id)){lateral=29;depth=14;a=.76;}
+ const dx=-sign*Math.cos(a),dz=Math.sin(a),clearance=large?4.9:3.6;
+ const from=[sign*lateral+dx*clearance,depth+dz*clearance],distance=6.8;
+ return {sign,dx,dz,from,to:[from[0]+dx*distance,from[1]+dz*distance]};
+}
+function entryFormation(rows,sel,large,still,positions,park){
+ const visible=membersFor(rows,sel),overview=entryOverview(sel,rows),progress=still?.55:groupProgress(sel,rows),route=entryRoute(park,sel.side,large),{dx,dz,sign}=route;
+ const spacing=large?5.1:3.4,lerp=(a,b,k)=>a+(b-a)*k;
+ return visible.map((i,j)=>{
+  const row=rows[i];let from=route.from,to=route.to,k=Math.min(1,progress/.82),run=!still&&progress<.82;
+  if(overview==='departure'){
+   // A single establishing shot: lead runners ahead, trailing players follow.
+   const lead=(visible.length-1-j)*spacing;
+   from=[route.from[0]+dx*lead,route.from[1]+dz*lead];
+   to=[from[0]+dx*2.8,from[1]+dz*2.8];k=progress;run=!still;
+  }else if(overview==='arrival'){
+   const target=positions.find(p=>p[0]===row.pos);
+   if(sel.side==='home'&&target){
+    // Home team takes the field; away team remains on its own foul side.
+    const scale=target[2]>40?.78:1;
+    to=[target[1]*scale,target[2]*scale];
+    const length=Math.max(1,Math.hypot(to[0],to[1]-9)),back=Math.min(3.5,length*.18);
+    from=[to[0]-to[0]/length*back,to[1]-(to[1]-9)/length*back];
+   }else if(sel.side==='home'){
+    from=[sign*17,1];to=[sign*19,0];
+   }else{
+    const along=(j%5-2)*spacing,rank=Math.floor(j/5);
+    const x=route.to[0]-dx*(rank*spacing+2)+sign*dz*along,z=route.to[1]-dz*(rank*spacing+2)+Math.abs(dx)*along;
+    from=[x+dx*1.7,z+dz*1.7];to=[x,z];
+   }
+   k=progress;run=!still&&progress<.92;
+  }else{k=k*(2-k);}
+  const x=lerp(from[0],to[0],k),z=lerp(from[1],to[1],k),angle=Math.atan2(to[0]-from[0],to[1]-from[1]);
+  return {row,i,x,z,run,angle,progress,anchorX:route.from[0],entry:{overview,from,to,dx:Math.sin(angle),dz:Math.cos(angle)}};
+ });
+}
+function formation(rows,sel,portrait,large,still=false,positions=[],park={}){
+ if(sel.style==='3d-entrance')return entryFormation(rows,sel,large,still,positions,park);
  const group=groupFor(sel,rows),visible=membersFor(rows,sel),n=visible.length,progress=still?.62:groupProgress(sel,rows),sign=group%2?1:-1;
- const entrance=sel.style==='3d-entrance',defense=sel.style==='3d-defense',hero=sel.style==='3d-hero';
- const spacing=large?3.7:2.4,travel=entrance&&!still?(1-(progress*progress*(3-2*progress)))*1.25:0;
+ const defense=sel.style==='3d-defense',hero=sel.style==='3d-hero';
+ const spacing=large?3.7:2.4;
  return visible.map((i,j)=>{
   const row=rows[i],center=j-(n-1)/2,position=defense?positions.find(p=>p[0]===row.pos):null;
-  const anchorX=defense?(position?.[1]??-7):entrance?sign*9:hero?0:0;
-  const anchorZ=defense?(position?.[2]??11):entrance?17:hero?20:25;
-  // Paired arrivals move together. Different x-speeds could make wide mascots collide.
-  const x=anchorX+center*spacing+sign*travel,z=anchorZ+(entrance?center*.32:0);
+  const anchorX=defense?(position?.[1]??-7):0;
+  const anchorZ=defense?(position?.[2]??11):hero?20:25;
+  const x=anchorX+center*spacing,z=anchorZ;
   // The stadium scene mirrors Z: the world-space +Z camera sees local -Z.
-  const angle=Math.PI+(hero?sign*.35:entrance?sign*.46:defense?sign*.15:center*.09);
-  return {row,i,x,z,run:entrance&&!still&&progress<.78,angle,progress,anchorX};
+  const angle=Math.PI+(hero?sign*.35:defense?sign*.15:center*.09);
+  return {row,i,x,z,run:false,angle,progress,anchorX};
  });
 }
 // Follow actual projected feet; keep adjacent labels disjoint.
@@ -233,7 +286,10 @@ function makeBoard(g,sel,lang,rows){
    append(panel,kicker,visual,caption,meta);main.append(panel);result.shotCaption=caption;result.shotMeta=meta;
   }
   if(style==='3d-entrance'){
-   const rail=el('div','nbsl-entry-rail'),fill=el('i','');append(rail,el('span','','PLAYER ENTRY'),fill,el('b','','››'));window.append(rail);result.entryRail=rail;
+   const rail=el('div','nbsl-entry-rail'),fill=el('i',''),railLabel=el('span','','PLAYER ENTRY');
+   append(rail,railLabel,fill,el('b','','››'));window.append(rail);result.entryRail=rail;result.entryRailLabel=railLabel;
+   const summary=el('div','nbsl-3d-name nbsl-entry-summary'),caption=el('strong',''),sub=el('small',''),count=el('b','nbsl-3d-number');
+   append(summary,sub,caption,count);names.append(summary);result.entrySummary=summary;result.entryCaption=caption;result.entrySub=sub;result.entryCount=count;
   }
   main.append(stack);result.names=names;result.fallback=fallback;result.window=window;
  }else{
@@ -254,6 +310,7 @@ function syncModels(root,readyKey){
  const s=boards.get(root);if(!s?.names||root.firstElementChild!==s.board)return false;
  const ready=!!readyKey&&readyKey===s.expectedKey;
  if(!ready){mode(root,'fallback');delete s.names.dataset.positioned;return false;}
+ if(s.names.dataset.overview){s.names.dataset.positioned='true';mode(root,'live');return true;}
  let tags=[];try{tags=JSON.parse(root.closest('.game-stage')?.querySelector('#game-canvas')?.dataset.lineupTags||'[]');}catch{}
  const active=Array.from(s.names.children).filter(n=>n.classList.contains('nbsl-current')),rect=s.names.getBoundingClientRect();
  // Nameplates are in a dedicated lane below the 3D viewport, not on top of feet.
@@ -278,6 +335,16 @@ function render(root,g,frame,lang){
    for(const list of [s.names,s.fallback,s.deck].filter(Boolean)){
     list.style.setProperty('--nbsl-visible',String(members.length||1));Array.from(list.children).forEach((node,i)=>{node.classList.toggle('nbsl-current',active.has(i));node.style.order=String(members.indexOf(i));});
    }
+   if(s.entrySummary){
+    const overview=entryOverview(sel,s.rows),isWide=!!overview;
+    if(isWide){s.names.dataset.overview=overview;s.fallback.dataset.overview=overview;}else{delete s.names.dataset.overview;delete s.fallback.dataset.overview;}
+    s.names.style.setProperty('--nbsl-visible','1');
+    Array.from(s.names.children).slice(0,s.rows.length).forEach((node,i)=>node.classList.toggle('nbsl-current',!isWide&&active.has(i)));
+    s.entrySummary.classList.toggle('nbsl-current',isWide);s.entrySummary.style.order='0';
+    s.entryCaption.textContent=overview==='departure'?word(lang,'ベンチから入場','自休息區進場','더그아웃에서 입장'):sel.side==='home'?word(lang,'守備位置へ','前往守備位置','수비 위치로'):word(lang,'攻撃準備へ','準備進攻','공격 준비');
+    s.entrySub.textContent=overview==='departure'?'TEAM ENTRY':'PLAY BALL';s.entryCount.textContent=String(s.rows.length);
+    s.entryRailLabel.textContent=overview==='departure'?'TEAM ENTRY':overview==='arrival'?'PLAY BALL':word(lang,'選手入場','球員進場','선수 입장')+' '+index+'/'+s.rows.length;
+   }
    s.progress.textContent=String(index+1).padStart(2,'0')+' / '+String(groupCount(sel,s.rows)).padStart(2,'0');
    if(s.shotCaption&&members.length){
     const r=s.rows[members[0]],p=r.player;
@@ -291,7 +358,7 @@ function render(root,g,frame,lang){
    }
   }
  }
- if(s.entryRail)s.entryRail.style.setProperty('--entry-progress',(groupProgress(sel,s.rows)*100).toFixed(1)+'%');
+ if(s.entryRail)s.entryRail.style.setProperty('--entry-progress',(sel.elapsed*100).toFixed(1)+'%');
  if(s.hero&&s.rows.length){
   const index=Math.min(s.rows.length-1,Math.floor(sel.elapsed*s.rows.length)),r=s.rows[index];
   const blink=!(G.matchMedia?.('(prefers-reduced-motion: reduce)').matches)&&((sel.elapsed*s.rows.length)%1>.76)&&index%3===1,expr=blink?'blink':'neutral';
@@ -305,5 +372,5 @@ function render(root,g,frame,lang){
  }
 }
 function clear(root){const s=boards.get(root);if(s)portraits.delete(s.game);boards.delete(root);if(root.firstElementChild?.classList.contains('nbsl'))root.replaceChildren();const layer=root.closest?.('.match-intro');if(layer)delete layer.dataset.lineupMode;}
-G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupCount,groupFor,groupProgress,membersFor,packWidths,rectGap,shotTypes,labelLayout,previewSeed,roster,fitRect,appearance,fieldPoints,mapPoints,fullPos,render,syncModels,clear});
+G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupCount,groupFor,groupProgress,membersFor,packWidths,rectGap,shotTypes,labelLayout,previewSeed,roster,fitRect,appearance,fieldPoints,mapPoints,fullPos,entryRoute,entryOverview,render,syncModels,clear});
 })();

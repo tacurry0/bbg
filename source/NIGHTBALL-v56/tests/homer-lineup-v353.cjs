@@ -30,7 +30,7 @@ for(const style of S.styles.filter(x=>x.startsWith('3d-')))for(const portrait of
   const items=S.formation(sample,{style,side:'away',elapsed},portrait,large);
   assert(items.length>0);assert(items.every(x=>Number.isFinite(x.x)&&Number.isFinite(x.z)));
   assert.equal(new Set(items.map(x=>x.x+'/'+x.z)).size,items.length);
-  assert(items.length<=(['3d-hero','3d-defense'].includes(style)?1:2),'solo and pair-specific casts');assert(items.every(x=>Number.isFinite(x.angle)&&x.progress>=0&&x.progress<=1));items.forEach(x=>seen.add(x.i));
+  const overview=S.entryOverview({style,elapsed},sample);assert(items.length<=(overview?10:['3d-hero','3d-defense','3d-entrance'].includes(style)?1:2),'solo, team overview and pair-specific casts');assert(items.every(x=>Number.isFinite(x.angle)&&x.progress>=0&&x.progress<=1));items.forEach(x=>seen.add(x.i));
  }assert.equal(seen.size,10);
 }
 for(let n=6;n<10;n++){
@@ -50,10 +50,10 @@ const app=read('app.js');assert(app.includes("['lineup-preview','home-target','ã
 assert(read('stadium3d.js').includes('candidates.sort((a,b)=>b.quality-a.quality)'));
 console.log('PASS v359: all ten preview seeds, complete grouped roster, shared canvas restore and projected-size camera selection');
 
-assert.deepEqual(Array.from({length:10},(_,i)=>I.lineupDuration(i)),[8000,16000,8000,8000,12000,16000,12000,16000,14000,16000]);
+assert.deepEqual(Array.from({length:10},(_,i)=>I.lineupDuration(i)),[14000,44000,14000,14000,26000,44000,28000,44000,60000,44000]);
 for(const style of ['catalog','slide','3d-team','3d-hero','3d-entrance','3d-defense'])for(const n of [9,10]){
  const rows=sample.slice(0,n),count=S.groupCount({style},rows),seen=[];
- for(let i=0;i<count;i++)seen.push(...S.membersFor(rows,{style,elapsed:(i+.5)/count}));
+ for(let i=0;i<count;i++){const sel={style,elapsed:(i+.5)/count};if(!S.entryOverview(sel,rows))seen.push(...S.membersFor(rows,sel));}
  assert.equal(seen.length,n);assert.equal(new Set(seen).size,n);
 }
 for(const w of [240,320,600,900])for(const n of [1,2,3]){
@@ -74,8 +74,8 @@ for(const n of [9,10])for(const style of Object.keys(S.shotTypes)){
  for(let i=0;i<count;i++){
   const sel={style,elapsed:(i+.5)/count};assert.equal(S.groupFor(sel,rows),i);
   const entries=S.formation(rows,sel,true,true,false,[['P',0,18.4],['C',0,-2],['LF',-40,60]]);
-  assert(entries.length<=(style==='3d-hero'||style==='3d-defense'?1:2));
-  seen.push(...entries.map(x=>x.i));
+  const overview=S.entryOverview(sel,rows);assert(entries.length<=(overview?10:['3d-hero','3d-defense','3d-entrance'].includes(style)?1:2));
+  if(!overview)seen.push(...entries.map(x=>x.i));
  }
  assert.equal(seen.length,n);assert.equal(new Set(seen).size,n);
 }
@@ -84,7 +84,7 @@ assert(Math.abs(centers[1]-pairWidths[1].left-(centers[0]+pairWidths[0].right)-.
 assert.equal(S.rectGap([{left:0,right:10,top:0,bottom:20},{left:16,right:26,top:0,bottom:20}]),6);
 assert.equal(S.rectGap([{left:0,right:10,top:0,bottom:20},{left:8,right:18,top:0,bottom:20}]),-2);
 assert.equal(new Set(Object.values(S.shotTypes)).size,4);
-assert(stadium.includes('this.packLineupActors(shown,key,sel.style)')&&stadium.includes('!separated(rs,gap-1)'));
+assert(stadium.includes('this.packLineupActors(shown,key,sel.style)')&&stadium.includes('!separated(rs,wide?0:gap-1)'));
 assert(source.includes('nbsl-position-map')&&source.includes('nbsl-shot-jersey')&&source.includes('nbsl-entry-rail'));
 console.log('PASS v361: all solo and pair rosters, asymmetric measured width packing, hard screen gap and distinct direction metadata');
 
@@ -100,3 +100,18 @@ for(const w of [140,240,360,720])for(const count of [1,2]){
 assert(source.includes('append(stack,window,names)'));
 assert(stadium.includes('root.getWorldPosition(new T.Vector3())')&&stadium.includes('Math.abs(box.min.z-p.z)'));
 console.log('PASS v362: accurate field positions, front-facing models, fixed separated name lane and signed mesh extents');
+
+for(const side of ['home','away'])for(const park of [{id:'standard'},{id:'toyama'},{id:'other',pro:true},{customSpec:{dugoutOffset:16,foulWidth:23}}])for(const large of [false,true]){
+ const route=S.entryRoute(park,side,large),n=sample.length,count=S.groupCount({style:'3d-entrance'},sample);
+ assert.equal(count,n+2);assert.equal(Math.sign(route.from[0]),side==='home'?1:-1);
+ assert(Math.abs(route.to[0])<Math.abs(route.from[0]));assert(route.to[1]>route.from[1]);
+ for(let i=1;i<=n;i++){
+  const cut=u=>({style:'3d-entrance',side,elapsed:(i+u)/count});
+  const start=S.formation(sample,cut(.05),false,large,false,[],park),mid=S.formation(sample,cut(.5),false,large,false,[],park),end=S.formation(sample,cut(.97),false,large,false,[],park);
+  assert.equal(mid.length,1);assert.equal(mid[0].i,i-1);assert(start[0].run&&!end[0].run);assert(Math.abs(mid[0].x)<Math.abs(start[0].x));assert(mid[0].z>start[0].z);
+  const a=mid[0].angle;assert(Math.sin(a)*(end[0].x-start[0].x)+Math.cos(a)*(end[0].z-start[0].z)>0);
+ }
+ assert.equal(S.entryOverview({style:'3d-entrance',side,elapsed:.01},sample),'departure');
+ assert.equal(S.entryOverview({style:'3d-entrance',side,elapsed:.99},sample),'arrival');
+}
+console.log('PASS v363: deterministic bench sides, inward trajectories, one player per cut, facing and full team bookends');

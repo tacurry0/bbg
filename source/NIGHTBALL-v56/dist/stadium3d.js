@@ -1906,10 +1906,10 @@ export class StadiumRenderer {
    try{
     const actors=[...this.fielders.slice(0,9),...this.runners],shown=[];
     const large=rows.some(row=>S.appearance(g,sel.side,row.player).model!=='human');
-    for(const item of S.formation(rows,sel,this.camera.aspect<.92,large,!!still,NightGame.positions(g.park))){
-     const {row,i,x,z,run,angle,progress,anchorX}=item,actor=place(actors[i],sel.side,row.player,x,z,angle,run);
+    for(const item of S.formation(rows,sel,this.camera.aspect<.92,large,!!still,NightGame.positions(g.park),g.park)){
+     const {row,i,x,z,run,angle,progress,anchorX,entry}=item,actor=place(actors[i],sel.side,row.player,x,z,angle,run);
      if(actor){
-      actor._lineupIndex=i;actor._lineupAnchorX=anchorX;
+      actor._lineupIndex=i;actor._lineupAnchorX=anchorX;actor._lineupEntry=entry||null;
       const sign=i%2?1:-1,w=still?0:Math.sin(Math.PI*progress),wave=still?0:Math.sin(progress*Math.PI*2+i*.5);
       if(actor.isMochi){
        // Native chibi rigs: no human shoulder/arm offsets. Keep paws attached.
@@ -1929,8 +1929,8 @@ export class StadiumRenderer {
       shown.push(actor);
      }
     }
-    const idx=S.groupFor(sel,rows),boxes=this.packLineupActors(shown,key,sel.style);
-    if(shown.length&&boxes&&this.frameLineupActors(g,shown,sel.style,sel.side,idx,boxes,S.groupProgress(sel,rows)))this._lineupReadyCandidate=key;
+    const idx=S.groupFor(sel,rows),boxes=S.entryOverview(sel,rows)?shown.map(a=>this.measureLineupActor(a)):this.packLineupActors(shown,key,sel.style);
+    if(shown.length&&boxes?.every(Boolean)&&this.frameLineupActors(g,shown,sel.style,sel.side,idx,boxes,S.groupProgress(sel,rows)))this._lineupReadyCandidate=key;
     else for(const a of shown){a.root.visible=a.shadow.visible=false;}
    }catch(error){
     this._lineupFailedKey=key;this._lineupCamera=null;
@@ -2011,7 +2011,9 @@ export class StadiumRenderer {
   if(safe.right-safe.left<48||safe.bottom-safe.top<42)return false;
   const ox=w/2-(safe.left+safe.right)/2,oy=h/2-(safe.top+safe.bottom)/2;
   const entrance=style==='3d-entrance',hero=style==='3d-hero',defense=style==='3d-defense',sign=index%2?1:-1;
-  const gap=Math.max(5,Math.min(12,(safe.right-safe.left)*.025));
+  const wide=entrance&&!!actors[0]._lineupEntry?.overview,tracking=entrance&&!wide;
+  const entry=tracking?actors[0]._lineupEntry:null,origin=tracking?actors[0].root.getWorldPosition(new T.Vector3()):null;
+  const gap=wide?1:Math.max(5,Math.min(12,(safe.right-safe.left)*.025));
   const corners=box=>{const out=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])out.push(new T.Vector3(x,y,z));return out;};
   const boxes=worldBoxes.map(corners),subjects=worldBoxes.map(b=>b.getCenter(new T.Vector3()));
   const rect=(points,camera)=>{
@@ -2022,32 +2024,35 @@ export class StadiumRenderer {
   };
   const fits=(r,p=0)=>r&&r.left>=safe.left-p&&r.right<=safe.right+p&&r.top>=safe.top-p&&r.bottom<=safe.bottom+p;
   const separated=(rs,min=gap)=>rs.every(Boolean)&&NightStartingLineup.rectGap(rs)>=min;
-  const packSig=actors.length>1?(this._lineupPack?.extents||[]).join(','):'solo';
+  const packSig=wide?'wide':actors.length>1?(this._lineupPack?.extents||[]).join(','):'solo';
   const key=[g.conditionSeed,this.parkKey,this.parkSig,style,side,index,packSig,w,h,...Object.values(safe).map(v=>Math.round(v))].join('/');
   if(this._lineupCamera?.key!==key){
    const bounds=new T.Box3(),safeBoxes=[],paths=[];
-   // Entry movement is a common translation. Check both ends of the path,
-   // rather than inflating every player's width until the group looks tiny.
-   const travel=entrance?sign*(1-progress*progress*(3-2*progress))*1.25:0;
-   const offsets=entrance?[-travel,sign*1.25-travel]:[0];
-   for(const box of worldBoxes){
-    const envelope=box.clone().expandByScalar(.20);
-    if(entrance){envelope.min.x+=Math.min(0,...offsets);envelope.max.x+=Math.max(0,...offsets);}
+   // Track one runner without zooming out to fit the entire travel path.
+   // For establishing shots, reserve the bounds of the players' short movement.
+   const trackDeltas=tracking?[entry.from,entry.to].map(([x,z])=>new T.Vector3(x-origin.x,0,-z-origin.z)):[new T.Vector3()];
+   for(let i=0;i<worldBoxes.length;i++){
+    const box=worldBoxes[i],envelope=box.clone().expandByScalar(wide?.25:.20);
+    if(wide){
+     const motion=actors[i]._lineupEntry,root=actors[i].root.getWorldPosition(new T.Vector3());
+     for(const [x,z] of [motion.from,motion.to])envelope.union(box.clone().translate(new T.Vector3(x-root.x,0,-z-root.z)));
+    }
     bounds.union(envelope);safeBoxes.push(corners(envelope));
    }
-   for(const shift of offsets)paths.push(boxes.map(points=>points.map(p=>p.clone().add(new T.Vector3(shift,0,0)))));
+   paths.push(boxes);
    const center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());
    const scratch=new T.PerspectiveCamera(46,w/h,this.camera.near,this.camera.far),obstacles=prepareFieldCamera(this);
    const fw=(safe.right-safe.left)/w,fh=(safe.bottom-safe.top)/h,candidates=[];
    // Explicit composition differences: paired frontal team photo, close
    // three-quarter hero, lateral arrival, and a higher field-position view.
-   const yawList=hero?[sign*.40,sign*.23,0]:entrance?[sign*.45,sign*.24,0]:defense?[sign*.24,0,-sign*.24]:[0,sign*.10,-sign*.10];
-   const tiltList=hero?[.08,.16,.30]:entrance?[.14,.28,.42]:defense?[.58,.40,.26]:[.10,.20,.35];
-   for(const fov of (hero?[35,43,54,64]:entrance?[48,58,66]:defense?[44,54,64]:[42,51,62])){
+   const yawList=wide?[0,.36,-.36,.72,-.72]:tracking?[0,.42,-.42,.85,-.85,1.25,-1.25]:hero?[sign*.40,sign*.23,0]:defense?[sign*.24,0,-sign*.24]:[0,sign*.10,-sign*.10];
+   const tiltList=wide?[1.45,.90,2.1,.60]:tracking?[.18,.36,.55]:hero?[.08,.16,.30]:defense?[.58,.40,.26]:[.10,.20,.35];
+   for(const fov of (wide?[51,63,72]:tracking?[40,50,60]:hero?[35,43,54,64]:defense?[44,54,64]:[42,51,62])){
     const tan=Math.tan(fov*Math.PI/360),d=Math.max(1.4,size.x/(2*tan*(w/h)*fw),size.y/(2*tan*fh),size.z*.24);
     for(const tilt of tiltList)for(const yaw of yawList){
      for(const factor of [.46,.58,.70,.83,.97,1.12,1.30,1.52,1.8,2.1]){
-      const distance=d*factor,pos=new T.Vector3(center.x+distance*yaw,center.y+distance*tilt,center.z+size.z*.5+distance);
+      const distance=d*factor;
+      const pos=tracking?new T.Vector3(center.x+(entry.dx*Math.cos(yaw)-entry.dz*Math.sin(yaw))*(distance+size.z*.5),center.y+distance*tilt,center.z+(-entry.dz*Math.cos(yaw)-entry.dx*Math.sin(yaw))*(distance+size.z*.5)):new T.Vector3(center.x+distance*yaw,center.y+distance*tilt,center.z+size.z*.5+distance);
       const roof=domeCameraLimit(this,pos,NightPlayers.roofSurface(g.park,pos.x,-pos.z)-3.5);
       if(pos.y<.85||(Number.isFinite(roof)&&pos.y>roof))continue;
       scratch.position.copy(pos);scratch.lookAt(center);scratch.fov=fov;scratch.setViewOffset(w,h,ox,oy,w,h);scratch.updateProjectionMatrix();scratch.updateMatrixWorld(true);
@@ -2059,18 +2064,20 @@ export class StadiumRenderer {
       const heights=rs.map(r=>r.bottom-r.top),minHeight=Math.min(...heights),avg=heights.reduce((a,b)=>a+b,0)/heights.length;
       const depth=Math.max(...safeBoxes.flat().map(p=>-p.clone().applyMatrix4(scratch.matrixWorldInverse).z));
       const composition=(1-.025*tiltList.indexOf(tilt))*(1-.035*yawList.indexOf(yaw));
-      candidates.push({key,pos,target:center.clone(),fov,ox,oy,minHeight,depth,quality:(minHeight+avg*.10)*composition});
+      candidates.push({key,pos,target:center.clone(),origin:origin?.clone(),fov,ox,oy,minHeight,depth,quality:(minHeight+avg*.10)*composition});
      }
     }
    }
    candidates.sort((a,b)=>b.quality-a.quality);
    let shot=null;
-   const minimum=Math.max(16,Math.min(64,(safe.bottom-safe.top)*.26,(safe.right-safe.left)*.40/actors.length));
+   const minimum=wide?7:Math.max(16,Math.min(64,(safe.bottom-safe.top)*.26,(safe.right-safe.left)*.40/actors.length));
    for(const s of candidates){
-    const pos=s.pos;if(s.minHeight<minimum||!obstacles.clearCamera(pos,center)||subjects.some(p=>obstacles.blocked(pos,p)))continue;shot=s;break;
+    const pos=s.pos;if(s.minHeight<minimum||!obstacles.clearCamera(pos,center)||subjects.some(p=>obstacles.blocked(pos,p)))continue;
+    if(tracking&&!trackDeltas.every(delta=>{const cp=pos.clone().add(delta),ct=center.clone().add(delta);return obstacles.clearCamera(cp,ct)&&!obstacles.blocked(cp,subjects[0].clone().add(delta));}))continue;
+    shot=s;break;
    }
-   if(shot){
-    const dx=Math.min(entrance?.65:hero?.20:.32,shot.pos.distanceTo(center)*(entrance?.06:.028))*sign;
+   if(shot&&!entrance){
+    const dx=Math.min(hero?.20:.32,shot.pos.distanceTo(center)*.028)*sign;
     const canSweep=[-1,0,1].every(q=>{
      scratch.position.copy(shot.pos);scratch.position.x+=dx*q;scratch.lookAt(shot.target);scratch.fov=shot.fov;scratch.setViewOffset(w,h,ox,oy,w,h);scratch.updateProjectionMatrix();scratch.updateMatrixWorld(true);
      return safeBoxes.every(b=>fits(rect(b,scratch)))&&paths.every(group=>separated(group.map(b=>rect(b,scratch))))&&obstacles.clearCamera(scratch.position,center)&&!subjects.some(p=>obstacles.blocked(scratch.position,p));
@@ -2081,11 +2088,13 @@ export class StadiumRenderer {
   const shot=this._lineupCamera;if(!shot?.pos)return false;
   const still=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,u=still?.5:progress*progress*(3-2*progress);
   this.camera.position.copy(shot.pos);this.camera.position.x+=(shot.sweep||0)*(u*2-1);
-  this.cameraFocus.copy(shot.target);this.camera.lookAt(shot.target);this.camera.fov=shot.fov+(still?0:hero?1.2*(1-u):.5*(1-u));
+  this.cameraFocus.copy(shot.target);
+  if(tracking&&shot.origin){const delta=origin.clone().sub(shot.origin);this.camera.position.add(delta);this.cameraFocus.add(delta);}
+  this.camera.lookAt(this.cameraFocus);this.camera.fov=shot.fov+(still||entrance?0:hero?1.2*(1-u):.5*(1-u));
   this.camera.setViewOffset(w,h,shot.ox,shot.oy,w,h);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld(true);
   // Validate the actual frame, not just the cached initial camera shot.
   const rs=boxes.map(b=>rect(b,this.camera)),actualGap=NightStartingLineup.rectGap(rs.filter(Boolean));
-  if(!rs.every(r=>fits(r,1))||!separated(rs,gap-1)){
+  if(!rs.every(r=>fits(r,1))||!separated(rs,wide?0:gap-1)){
    if(retry)return false;
    this._lineupCamera=null;return this.frameLineupActors(g,actors,style,side,index,worldBoxes,progress,true);
   }

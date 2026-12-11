@@ -392,3 +392,15 @@
  .nbsl-shot-caption{font-size:clamp(10px,5cqh,17px)}
  .nbsl-shot-meta{font-size:8px}
 }
+
+/* v363: establishing team shots and single-player tracking share one fixed
+   lower-third lane, with no labels over the players or stadium. */
+.nbsl-3d-names[data-overview] .nbsl-entry-summary.nbsl-current{position:relative;left:auto;top:auto;transform:none;width:100%;max-width:560px;grid-template-columns:auto minmax(0,1fr) auto}
+.nbsl-entry-summary strong{font-size:clamp(12px,4.5cqh,26px)}
+.nbsl-entry-summary small{letter-spacing:.05em}
+.nbsl-model-fallback[data-overview]{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:4px}
+.nbsl-model-fallback[data-overview=departure]{grid-template-rows:minmax(0,1fr)}
+@container(max-aspect-ratio:1/1){
+ .nbsl-model-fallback[data-overview]{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
+ .nbsl-model-fallback[data-overview=departure]{grid-template-rows:repeat(2,minmax(0,1fr))}
+}
