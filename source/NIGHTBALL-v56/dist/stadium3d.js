@@ -2089,7 +2089,7 @@ export class StadiumRenderer {
   const still=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,u=still?.5:progress*progress*(3-2*progress);
   this.camera.position.copy(shot.pos);this.camera.position.x+=(shot.sweep||0)*(u*2-1);
   this.cameraFocus.copy(shot.target);
-  if(tracking&&shot.origin){const delta=origin.clone().sub(shot.origin);this.camera.position.add(delta);this.cameraFocus.add(delta);}
+  if(tracking&&shot.origin){const delta=origin.clone().sub(shot.origin);delta.y=0;this.camera.position.add(delta);this.cameraFocus.add(delta);}
   this.camera.lookAt(this.cameraFocus);this.camera.fov=shot.fov+(still||entrance?0:hero?1.2*(1-u):.5*(1-u));
   this.camera.setViewOffset(w,h,shot.ox,shot.oy,w,h);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld(true);
   // Validate the actual frame, not just the cached initial camera shot.

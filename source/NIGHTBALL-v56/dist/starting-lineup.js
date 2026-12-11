@@ -104,7 +104,7 @@ function entryFormation(rows,sel,large,still,positions,park){
     from=[sign*17,1];to=[sign*19,0];
    }else{
     const along=(j%5-2)*spacing,rank=Math.floor(j/5);
-    const x=route.to[0]-dx*(rank*spacing+2)+sign*dz*along,z=route.to[1]-dz*(rank*spacing+2)+Math.abs(dx)*along;
+    const x=route.to[0]+dx*(rank*spacing+2)+sign*dz*along,z=route.to[1]+dz*(rank*spacing+2)+Math.abs(dx)*along;
     from=[x+dx*1.7,z+dz*1.7];to=[x,z];
    }
    k=progress;run=!still&&progress<.92;
