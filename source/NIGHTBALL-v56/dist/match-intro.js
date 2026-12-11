@@ -16,7 +16,7 @@ const programs=[
  ['final',['venue','faceoff','versus','huddle','lineup','playball']]
 ];
 const lengths=[1800,1800,1650,1650,LINEUP_DURATION,1500];
-const lineupTimes=Object.freeze([8000,16000,8000,8000,12000,12000,12000,16000,14000,14000]);
+const lineupTimes=Object.freeze([8000,16000,8000,8000,12000,16000,12000,16000,14000,16000]);
 function lineupDuration(style){return lineupTimes[style]??LINEUP_DURATION;}
 const shotGroups={
  venue:[['aerial',0,32,40,55,8],['stadium-sweep',22,20,32,51,-10]],
