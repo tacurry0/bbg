@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {addCrowdRow} from './crowd-layout.js?v=375';
 import { CanvasSceneRenderer } from './canvas3d.js?v=283';
 const PI=Math.PI,rad=(a,r,y=0)=>[Math.sin(a)*r,y,Math.cos(a)*r];
 const wall=(p,a)=>NightPlayers.wallDistance(p,a);
@@ -89,7 +90,7 @@ function standSections(layout){
 }
 // Dedicated mascot stadium grandstand: continuous structural terraces,
  // alternating seat rows, concrete aisles and an outer retaining facade.
-function addMomongaStands(g,p){
+function addMomongaStands(g,p,preview){
  const s=p.customSpec,slope=Math.tan(s.standSlope*PI/180),rows=s.standRows,step=.92;
  const terrace=[],risers=[],blue=[],white=[],aisles=[],outer=[],rail=[],walk=[],crowd=[];
  const point=(a,off,y)=>rad(a,boundary(p,a)+off,y);
@@ -97,6 +98,11 @@ function addMomongaStands(g,p){
   const n=Math.max(12,Math.ceil((end-start)*160/(2*PI))),angles=samples(start,end,n);
   for(let j=0;j<rows;j++){
    const off=4+j*step,y=1.15+j*step*slope;
+   if(!preview)for(let i=1;i<n;){
+    const first=i,last=Math.min(n,i+9);
+    addCrowdRow(g,angles[first]+(angles[first+1]-angles[first])*.07,angles[last]-(angles[last]-angles[last-1])*.07,t=>point(t,off+.40,y+.24),(q,t)=>t+PI);
+    i=last+1;
+   }
    for(let i=0;i<n;i++){
     const a=angles[i],b=angles[i+1],a2=a+(b-a)*.07,b2=b-(b-a)*.07,aisle=i%10===0;
     quad(terrace,point(a,off,y),point(a,off+step,y),point(b,off,y),point(b,off+step,y));
@@ -105,7 +111,7 @@ function addMomongaStands(g,p){
     const seats=j%6===0?white:blue;
     quad(seats,point(a2,off+.18,y+.24),point(a2,off+.72,y+.24),point(b2,off+.18,y+.24),point(b2,off+.72,y+.24));
     quad(seats,point(a2,off+.72,y+.24),point(a2,off+.72,y+.57),point(b2,off+.72,y+.24),point(b2,off+.72,y+.57));
-    if(j%2===0&&(i*19+j*37)%100<s.crowd)crowd.push(point((a+b)/2,off+.40,y+.56));
+    if(preview&&j%2===0&&(i*19+j*37)%100<s.crowd)crowd.push(point((a+b)/2,off+.40,y+.56));
    }
   }
   const back=4+rows*step,top=1.15+rows*step*slope;
@@ -127,15 +133,16 @@ function addMomongaStands(g,p){
   crowd.forEach((pos,i)=>{o.position.set(...pos);o.rotation.y=Math.atan2(-pos[0],-pos[2]);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,new T.Color(colors[i%colors.length]));});g.add(m);
  }
 }
-function addStands(g,p){
- if(NightStadium.momonga(p)){addMomongaStands(g,p);return;}
+function addStands(g,p,preview){
+ if(NightStadium.momonga(p)){addMomongaStands(g,p,preview);return;}
  const s=p.customSpec,sections=standSections(s.standLayout),slope=Math.tan(s.standSlope*PI/180),crowd=[];
  for(const [a,b] of sections){
   const angles=samples(a,b,Math.max(12,Math.ceil((b-a)*(NightStadium.mochi(p)?128/(2*PI):12)))),verts=[],rows=[],whiteRows=[];
   for(let j=0;j<s.standRows;j++){
    const off=3+j*.82,y=.6+j*.82*slope;
    for(let i=0;i<angles.length-1;i++){const a=angles[i],b=angles[i+1],r=boundary(p,a)+off,q=boundary(p,b)+off;quad(verts,rad(a,r,y),rad(a,r+.82,y+.82*slope),rad(b,q,y),rad(b,q+.82,y+.82*slope));quad(NightStadium.mochi(p)&&j%5===0?whiteRows:rows,rad(a,r+.2,y+.2),rad(a,r+.45,y+.25),rad(b,q+.2,y+.2),rad(b,q+.45,y+.25));}
-   if(j%2===0)for(let i=1;i<angles.length-1;i+=3){if((i*19+j*37)%100<s.crowd){const a=angles[i];crowd.push(rad(a,boundary(p,a)+off+.3,y+.55));}}
+   if(!preview)addCrowdRow(g,a+.012,b-.012,t=>rad(t,boundary(p,t)+off+.3,y+.20),(q,t)=>t+PI);
+   if(preview&&j%2===0)for(let i=1;i<angles.length-1;i+=3){if((i*19+j*37)%100<s.crowd){const a=angles[i];crowd.push(rad(a,boundary(p,a)+off+.3,y+.55));}}
   }
   triangles(g,verts,material(s.seatColor));triangles(g,rows,material(new T.Color(s.seatColor).multiplyScalar(1.35)));if(whiteRows.length)triangles(g,whiteRows,material(0xe0e9f5));
  }
@@ -152,7 +159,7 @@ function roof(g,p){
  triangles(g,v,material(s.roofColor,{transparent:true,opacity:.82,depthWrite:false}));
 }
 export function buildCustomPark(g,p,{preview=false,onArtReady}={}){
- const s=p.customSpec;addField(g,p,preview,onArtReady);addStands(g,p);
+ const s=p.customSpec;g.userData.crowdRows=[];addField(g,p,preview,onArtReady);addStands(g,p,preview);
  const board=boardPlacement(p);
  if(preview){box(g,[board.width,board.height,1.2],board.pos,s.boardStyle==='classic'?0x463e31:0x142b41,board.angle);box(g,[board.width*.9,board.height*.65,.15],[board.pos[0],board.pos[1],board.pos[2]-.68],s.boardStyle==='classic'?0x877653:0x46a6be,board.angle);}
  box(g,[s.eyeWidth,s.eyeHeight,.85],[0,s.eyeHeight/2,p.center+1.1],s.eyeColor);

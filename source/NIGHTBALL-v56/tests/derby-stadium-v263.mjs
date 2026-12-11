@@ -34,7 +34,7 @@ const r=Object.create(StadiumRenderer.prototype);r.scene=new T.Scene();r.parkDec
 const chairs=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial(),4000);chairs.name='Blue stadium seats';const mat=new T.Matrix4();
 for(let i=0;i<4000;i++){mat.makeTranslation((i%100)-50,3+Math.floor(i/100)*.6,90+Math.floor(i/100)*.7);chairs.setMatrixAt(i,mat);}r.parkDecor.add(chairs);
 r.prepareSupporters(true);assert(Number(r.canvas.dataset.spectators)>1000);const g=new NightGame('derby','standard',()=>{},{park:'tokyo-dome',crowdAttendance:'empty',derby:{enhanced:true,mode:'record'}});r.updateSupporters(g);assert.equal(Number(r.canvas.dataset.spectators),r.supporterMeshes[0].list.length);
-r.prepareSupporters(false);assert(Number(r.canvas.dataset.spectators)<1000);
+r.prepareSupporters(false);assert(Number(r.canvas.dataset.spectators)>1000,'normal match retains crowd capacity');
 console.log('PASS v268: time-varying turbulent gas plumes outdoors and indoors, full crowd batch rebuild and fallback');
 
 // Decode the actual shipped Tokyo model, not only the hidden fallback stand.

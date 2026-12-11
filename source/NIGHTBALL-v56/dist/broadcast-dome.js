@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {addCrowdRow} from './crowd-layout.js?v=375';
 import { venueVision } from './venue-vision.js?v=321';
 
 const TAU = 2 * Math.PI;
@@ -180,6 +181,11 @@ function seating(group, materials, software) {
      point: bowlPoint(aisle, width+rows*run+.35, depth+rows*run+.35, floor+rows*rise+1.37),
      size: [2.7,2.55,.27], angle: aisle
     });
+   }
+   // Generate all seat rows independently of the decorative chair count.
+   for(let row=0;row<rows;row++){
+    const w=width+(row+.73)*run-.21,d=depth+(row+.73)*run-.21,y=floor+row*rise+.02;
+    addCrowdRow(group,Math.max(start+.033,gap),Math.min(end-.012,TAU-gap),t=>bowlPoint(t,w,d,y),p=>Math.atan2(-p[0],CENTER_Z-p[2]));
    }
    for (let row = 0; row < rows; row += software ? 3 : 1) {
     const seatCount = software ? 3 : 21;
@@ -363,6 +369,10 @@ function standsSection(group,name,materials,config,software){
   const a=start+(end-start)*section/sections,b=start+(end-start)*(section+1)/sections;
   const stair=profile.map(([w,d,y])=>[w-.023,d-.023,y+.033]);
   strip(group,'White stepped aisles',materials.steps,stair,a,a+.022,1);
+  for(let row=0;row<rows;row++){
+   const r=(row+.67)*run,y=floor+row*rise+.02;
+   addCrowdRow(group,a+.024,b-.006,t=>bowlPoint(t,width+r-.24,depth+r-.24,y),p=>Math.atan2(-p[0],CENTER_Z-p[2]));
+  }
   const n=software?6:18;
   for(let row=0;row<rows;row+=software?2:1)for(let i=0;i<n;i++){
    const angle=a+.024+(b-a-.03)*(i+.5)/n,r=(row+.67)*run;

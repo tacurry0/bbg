@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {bowlPoint,boxBatch,dugouts,flatVision,mesh,parkSign,standsSection,strip,varying} from './broadcast-dome.js?v=321';
-import {backstop,supportBeams,trees,mountain} from './open-air-parks.js?v=321';
+import {bowlPoint,boxBatch,dugouts,flatVision,mesh,parkSign,standsSection,strip,varying} from './broadcast-dome.js?v=375';
+import {backstop,supportBeams,trees,mountain} from './open-air-parks.js?v=375';
 
 const TAU=2*Math.PI;
 const blue=[0x255ca0,0x3174b0,0x3a78b6],navy=[0x283e66,0x334970,0x405883];

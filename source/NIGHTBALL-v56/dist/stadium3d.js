@@ -11,13 +11,14 @@ import {syncYosiPose} from './yosi-model.js?v=303';
 import {styleMochi,mochiExpression} from './mochi-model.js?v=346';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=335';
-import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=300';
-import { rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=321';
+import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=375';
+import { rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=375';
 import * as T from './vendor/three.module.min.js';
+import {addCrowdRow,sampleCrowdRows,crowdSeed} from './crowd-layout.js?v=375';
 import { CanvasSceneRenderer } from './canvas3d.js?v=334';
-import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=321';
-import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=321';
-import { decorateProStadium, proOverview } from './pro-stadiums.js?v=321';
+import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=375';
+import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=375';
+import { decorateProStadium, proOverview } from './pro-stadiums.js?v=375';
 import { applyParkLighting, applyMatchWeather, applyBroadcastDusk, gameLightingMode, usesDayLight } from './game-lighting.js?v=341';
 import { drawVenueVision } from './venue-vision.js?v=341';
 import { loadMatchModel } from './match-models.js?v=56';
@@ -388,8 +389,8 @@ export class StadiumRenderer {
    if(g!==geo)g.dispose();geo.dispose();
   };
   const box=(w,h,d,x,y,z,part,col)=>append(new T.BoxGeometry(w,h,d),x,y,z,part,col);
-  box(.43,.52,.29,0,.61,0,0,0xffffff);
-  append(new T.SphereGeometry(.165,detailed?6:4,detailed?4:3),0,1.02,.015,1,0xe2b28b);
+  box(detailed?.49:.53,.52,.32,0,.61,0,0,0xffffff);
+  append((detailed?new T.SphereGeometry(.165,6,4):new T.OctahedronGeometry(.18,0)),0,1.02,.015,1,0xe2b28b);
   if(detailed){
    box(.13,.37,.14,-.27,.57,.03,2,0xffffff);box(.13,.37,.14,.27,.57,.03,3,0xffffff);
    box(.15,.17,.16,-.27,.32,.06,2,0xd5b394);box(.15,.17,.16,.27,.32,.06,3,0xd5b394);
@@ -407,7 +408,7 @@ export class StadiumRenderer {
  prepareSupporters(derbyFull=false){
   // Rebuild once when entering/leaving a derby or changing venue. Never
   // inherit a reduced crowd from another mode or leave old fans hidden.
-  for(const oldBatch of this.supporterMeshes||[]){const m=oldBatch.mesh;if(m.parent){m.removeFromParent();m.geometry.dispose();m.material.dispose();m.dispose();}}
+  for(const oldBatch of this.supporterMeshes||[]){const m=oldBatch.mesh;if(m.parent){m.removeFromParent();m.geometry.dispose();m.material.dispose();m.dispose();}for(const geo of [oldBatch.detailGeometry,oldBatch.simpleGeometry])if(geo&&geo!==m.geometry)geo.dispose();}
   this.supporterDerby=derbyFull;this.supporterKey=null;this.supporterMeshes=[];this.crowdQuality=1;
   const seats=[],old=[],park=this.parkDecor;
   park.updateWorldMatrix(true,true);
@@ -417,26 +418,33 @@ export class StadiumRenderer {
    if(/spectators|seated crowd|crowd heads|nightball crowd/i.test(o.name))old.push(o);
   });
   const sources=seats.length?seats:old.filter(o=>!/crowd heads/i.test(o.name));
-  if(!sources.length)return;
   const software=this.gl.isSoftwareRenderer,small=(globalThis.navigator?.hardwareConcurrency||8)<=4||(globalThis.navigator?.deviceMemory||8)<=4||Math.min(globalThis.innerWidth||1000,globalThis.innerHeight||1000)<560;
-  const budget=this.hero?900:software?3600:small?12500:22000;
-  const total=sources.reduce((sum,o)=>sum+o.count,0),stride=Math.max(1,Math.ceil(total/budget));
-  const inv=new T.Matrix4().copy(park.matrixWorld).invert(),matrix=new T.Matrix4(),local=new T.Matrix4(),pos=new T.Vector3(),quat=new T.Quaternion(),scale=new T.Vector3();
-  const sample=[];let ordinal=0;
-  for(const mesh of sources){
-   local.multiplyMatrices(inv,mesh.matrixWorld);
-   for(let i=0;i<mesh.count;i++){
-    mesh.getMatrixAt(i,matrix);matrix.premultiply(local);matrix.decompose(pos,quat,scale);
-    if(!seats.length&&/spectators/i.test(mesh.name)&&scale.y<.38)continue; // separate head entries
-    const id=ordinal++;if(id%stride!==0||scale.length()<.05)continue;
-    const seed=((Math.imul(id+193,2654435761)>>>0)%100003)/100003;
-    const len=Math.hypot(pos.x,pos.z)||1;
-    const x=pos.x-(seats.length?pos.x/len*.20:0),z=pos.z-(seats.length?pos.z/len*.20:0);
-    const y=pos.y-(seats.length?.12:/nightball crowd/i.test(mesh.name)?.30:.42);
-    sample.push({x,y,z,seed,yaw:Math.atan2(-x,-z),seatWidth:seats.length?scale.x:.63,stride,detail:Math.hypot(x,z)+Math.max(0,y)*2});
+  const budget=this.hero?900:software?3600:Infinity;
+  const rows=park.userData.crowdRows||[];
+  let sample=[],capacity=0;
+  if(rows.length){
+   const layout=sampleCrowdRows(rows,budget);sample=layout.fans;capacity=layout.capacity;
+  }else{
+   // Compatibility with older stadium builders.
+   const stride=Math.max(1,Math.ceil(sources.reduce((n,o)=>n+o.count,0)/budget));
+   const inv=new T.Matrix4().copy(park.matrixWorld).invert(),matrix=new T.Matrix4(),local=new T.Matrix4(),pos=new T.Vector3(),quat=new T.Quaternion(),scale=new T.Vector3();
+   let ordinal=0;
+   for(const mesh of sources){
+    local.multiplyMatrices(inv,mesh.matrixWorld);
+    for(let i=0;i<mesh.count;i++){
+     mesh.getMatrixAt(i,matrix);matrix.premultiply(local);matrix.decompose(pos,quat,scale);
+     if(!seats.length&&/spectators/i.test(mesh.name)&&scale.y<.38)continue;
+     const id=ordinal++;if(i%stride!==0||scale.length()<.05)continue;
+     const len=Math.hypot(pos.x,pos.z)||1,represented=Math.min(stride,mesh.count-i);
+     const x=pos.x-(seats.length?pos.x/len*.20:0),z=pos.z-(seats.length?pos.z/len*.20:0);
+     const y=pos.y-(seats.length?.12:/nightball crowd/i.test(mesh.name)?.30:.42);
+     sample.push({x,y,z,seed:crowdSeed(id),yaw:Math.atan2(-x,-z),seatWidth:(seats.length?scale.x:.78)*represented,represented,detail:Math.hypot(x,z)+Math.max(0,y)*2});
+    }
    }
+   capacity=ordinal;
   }
-  if(!sample.length)return;
+  this.crowdCapacity=capacity;this.canvas.dataset.crowdCapacity=String(capacity);
+  if(!sample.length){this.canvas.dataset.spectators='0';this.canvas.dataset.crowdOccupied='0';return;}
   for(const o of old)o.visible=false;
   sample.sort((a,b)=>a.detail-b.detail);
   const detailed=software||this.hero?0:Math.min(derbyFull?(small?500:900):small?850:1700,Math.floor(sample.length*.25));
@@ -451,13 +459,20 @@ export class StadiumRenderer {
    // failure can never erase the whole stadium. Keep GPU arm/prop animation
    // on the detailed fans only.
    if(rich)enhanceCrowdMaterial(material,this.gl,this.vfx.crowdUniforms);
-   park.add(mesh);this.supporterMeshes.push({mesh,list,sideAttr,seedAttr});
+   const simpleGeometry=rich?this.supporterGeometry(false):null;
+   if(simpleGeometry){simpleGeometry.setAttribute('fanSide',sideAttr);simpleGeometry.setAttribute('fanSeed',seedAttr);}
+   park.add(mesh);this.supporterMeshes.push({mesh,list,sideAttr,seedAttr,detailGeometry:rich?geometry:null,simpleGeometry});
   }
   this.updateSupporters(null,true);
+ }
+ setSupporterDetail(level){
+  this.crowdQuality=level;
+  for(const batch of this.supporterMeshes||[]){if(!batch.detailGeometry)continue;batch.mesh.geometry=level<.85?batch.simpleGeometry:batch.detailGeometry;batch.mesh.computeBoundingSphere();}
  }
  updateSupporters(g,force=false){
   if(!this.supporterMeshes?.length)return;
   const a=window.NightGame.stadiumAtmosphere(g),home=g?.teams?.home,away=g?.teams?.away;
+  if(g?.realBoard)a.attendance=1;
   const key=[home?.id,away?.id,home?.color,away?.color,a.attendance,a.homeLeague,a.awayLeague].join('/');
   // Slow devices reduce the rendered sample count, never the match's
   // configured attendance or crowd audio. Stable shuffled ordering avoids
@@ -466,10 +481,12 @@ export class StadiumRenderer {
   if(!force&&this.supporterKey===key)return;this.supporterKey=key;
   const anchor=new T.Object3D(),color=new T.Color(),homeColor=new T.Color(home?.color||0x2869bb),awayColor=new T.Color(away?.color||0xbc3c3c);
   const neutral=[0xd6dce4,0x536477,0xefe1c6,0x78939e,0x9f776d,0x34475d];
+  let occupied=0;
   for(const {mesh,list,sideAttr,seedAttr} of this.supporterMeshes){
    let count=0;
    for(const fan of list){
     if(fan.seed>=a.attendance)continue;
+    occupied+=fan.represented||1;
     const {x,y,z,seed,yaw}=fan,angle=Math.atan2(x,z),outfield=z>70&&Math.abs(angle)<.92;
     const style=a.homeLeague,cheeringSection=style==='npb'?outfield:style==='cpbl'||style==='kbo'?(!outfield&&Math.abs(x)>26):Math.abs(x)>25;
     // Approximate venue sections; home majority, distinct visitor block,
@@ -478,11 +495,9 @@ export class StadiumRenderer {
     const side=seed<.13?0:visitor?(seed<.85?-1:1):cheeringSection||seed<.72?1:seed<.88?0:-1;
     const height=.88+seed*.26;
     anchor.position.set(x,y,z);anchor.rotation.set(0,yaw,0);
-     const full=this.supporterDerby,seatWidth=fan.seatWidth||.63;
-     // Cheap wider distant silhouettes cover entire rows instead of
-     // leaving isolated dots between hundreds of unoccupied seats.
-     const width=Math.max(1,Math.min(4,Math.max(seatWidth/.43,fan.stride||1)*.96));
-     anchor.scale.set((.86+seed*.22)*width,height*1.12,.88+seed*.18);anchor.updateMatrix();
+    // Fill the seat footprint; software-only groups keep every row.
+    const width=Math.max(.78,(fan.seatWidth||.78)/.53*.96);
+    anchor.scale.set((.94+seed*.10)*width,height*1.12,.88+seed*.18);anchor.updateMatrix();
     mesh.setMatrixAt(count,anchor.matrix);
     color.setHex(neutral[Math.floor(seed*97)%neutral.length]);
     if(side!==0)color.lerp(side===1?homeColor:awayColor,cheeringSection?.83:.58);
@@ -493,6 +508,7 @@ export class StadiumRenderer {
   }
   this.scene.userData.staticRevision=(this.scene.userData.staticRevision||0)+1;
   this.canvas.dataset.spectators=String(this.supporterMeshes.reduce((n,b)=>n+b.mesh.count,0));
+  this.canvas.dataset.crowdOccupied=String(occupied);
  }
  decoratePark(park){
   if(!this.parkDecor)return;
@@ -501,7 +517,7 @@ export class StadiumRenderer {
    if(o.userData.disposeTexture)o.material.map.dispose();
    if(o.userData.disposeMaterial)o.material.dispose();
    if(o.isInstancedMesh)o.dispose();
-  });this.parkDecor.clear();
+  });this.parkDecor.clear();this.parkDecor.userData.crowdRows=[];
   delete this.canvas.dataset.parkModel;
   if(this.proVision){
    const id=this.proVision.id,vision=this.venueVisionCache?.get(id);
@@ -579,6 +595,10 @@ export class StadiumRenderer {
    for(let i=1;i<=11;i++){
     const r=start+(end-start)*i/12,y=.5+(rise-.5)*i/12+.05;
     addArc(r,r+.38,y,y+.08,rowMaterial,a,b);
+     for(let section=0;section<5;section++){
+      const first=a+(b-a)*section/5+.014,last=a+(b-a)*(section+1)/5-.014;
+      addCrowdRow(group,first,last,t=>[Math.sin(t)*r,y-.08,Math.cos(t)*r],(p,t)=>t+Math.PI);
+     }
    }
    const count=park.school?park.corner===70?20:38:this.hero?120:this.gl.isSoftwareRenderer?64:320,geo=new T.SphereGeometry(.32,6,5);
    const crowd=new T.InstancedMesh(geo,crowdMat,count),transform=new T.Object3D();
@@ -1471,7 +1491,7 @@ export class StadiumRenderer {
   const maxRatio=Math.min(devicePixelRatio||1,this.hero?1.25:1.65);
   this.resolutionState=NightMatchPolish.qualityStep({...this.resolutionState,ratio:this.graphicsRatio},frameMs,maxRatio);
   const q=this.resolutionState;this.frameAvg=q.avg;
-  if(!this.onlineQuality&&!this.supporterDerby){const detail=NightMatchQuality.crowdDetail(this.offlineCrowdDetail,q.avg,q.ratio,frameMs);this.offlineCrowdDetail=detail;if(detail.level!==(this.crowdQuality??1)){this.crowdQuality=detail.level;for(const batch of this.supporterMeshes||[])batch.mesh.count=batch.visibleCount||0;}}
+  if(!this.onlineQuality&&!this.supporterDerby){const detail=NightMatchQuality.crowdDetail(this.offlineCrowdDetail,q.avg,q.ratio,frameMs);this.offlineCrowdDetail=detail;if(detail.level!==(this.crowdQuality??1)){this.setSupporterDetail(detail.level);}}
   if(Math.abs(q.ratio-this.graphicsRatio)<.025)return;
   this.graphicsRatio=q.ratio;this.gl.setPixelRatio(q.ratio);this.gl.setSize(this.width,this.height,false);
   this.canvas.dataset.renderRatio=q.ratio.toFixed(2);
@@ -1480,7 +1500,7 @@ export class StadiumRenderer {
  // weather, attendance rules, stadium choice or opponent presentation.
  adaptOnlineQuality(ms,active){
   if(!active){
-   if(this.onlineQuality){this.gl.shadowMap.enabled=this.onlineQuality.shadow;this.graphicsRatio=this.onlineQuality.ratio;this.gl.setPixelRatio(this.graphicsRatio);if(this.width&&this.height)this.gl.setSize(this.width,this.height,false);this.onlineQuality=null;this.resolutionState=null;this.offlineCrowdDetail=null;this.canvas.dataset.renderRatio=this.graphicsRatio.toFixed(2);this.crowdQuality=1;for(const b of this.supporterMeshes||[])b.mesh.count=b.visibleCount||0;}
+   if(this.onlineQuality){this.gl.shadowMap.enabled=this.onlineQuality.shadow;this.graphicsRatio=this.onlineQuality.ratio;this.gl.setPixelRatio(this.graphicsRatio);if(this.width&&this.height)this.gl.setSize(this.width,this.height,false);this.onlineQuality=null;this.resolutionState=null;this.offlineCrowdDetail=null;this.canvas.dataset.renderRatio=this.graphicsRatio.toFixed(2);this.setSupporterDetail(1);}
    return;
   }
   if(this.hero||this.gl.isSoftwareRenderer||!this.width||ms<=0||ms>240)return;
@@ -1490,12 +1510,10 @@ export class StadiumRenderer {
   if(q.avg>30){q.slow+=ms;q.good=0;}else if(q.avg<20){q.good+=ms;q.slow=0;}else{q.slow=Math.max(0,q.slow-ms);q.good=0;}
   if(q.slow>2200&&q.level<2){
    q.slow=0;q.level++;
-   this.crowdQuality=q.level===1?.78:.58;
-   for(const b of this.supporterMeshes||[])b.mesh.count=b.visibleCount||0;
+   this.setSupporterDetail(q.level===1?.78:.58);
    if(q.level===2)this.gl.shadowMap.enabled=false;
   }else if(q.good>9000&&q.level>0){
-   q.good=0;q.level--;this.crowdQuality=q.level?.78:1;
-   for(const b of this.supporterMeshes||[])b.mesh.count=b.visibleCount||0;
+   q.good=0;q.level--;this.setSupporterDetail(q.level?.78:1);
    this.gl.shadowMap.enabled=q.shadow;
   }
  }

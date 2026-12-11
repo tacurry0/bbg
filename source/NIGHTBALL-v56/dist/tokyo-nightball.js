@@ -141,8 +141,9 @@ export function tokyoDerbyCrowd(renderer,model){
     }
   });
   if(!rows.length)return null;
+  rows.sort((a,b)=>a.seed-b.seed);
   const geometry=renderer.supporterGeometry(false),material=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:T.DoubleSide});
-  const mesh=new T.InstancedMesh(geometry,material,rows.length);mesh.name='Tokyo Dome full derby audience';mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=false;model.add(mesh);
+  const mesh=new T.InstancedMesh(geometry,material,rows.length);mesh.name='Tokyo Dome live audience';mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=false;model.add(mesh);
   const dummy=new T.Object3D();
   for(let i=0;i<rows.length;i++){
     const f=rows[i],yaw=Math.atan2(-f.x,-51-f.z);dummy.position.set(f.x+Math.sin(yaw)*.06,f.y+.04,f.z+Math.cos(yaw)*.06);dummy.rotation.set(0,yaw,0);
@@ -151,19 +152,29 @@ export function tokyoDerbyCrowd(renderer,model){
   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
   return {mesh,rows,key:null};
 }
+export function applyTokyoCrowd(crowd,g){
+  const attendance=g?.derby||g?.realBoard?1:globalThis.NightGame.crowdAttendance(g);
+  const home=g?.teams?.home,away=g?.teams?.away,key=[home?.id,away?.id,home?.color,away?.color,attendance].join('/');
+  if(crowd.key===key)return;crowd.key=key;
+  const colors=[0xf6df9c,0xe9e8df,0xe18c58,0x3f485c,0xa1cce4,0xc1a7d2],col=new T.Color(),hc=new T.Color(home?.color||0xffd349),ac=new T.Color(away?.color||0x79b5dc);
+  let count=0;
+  for(const f of crowd.rows){
+    if(f.seed>=attendance)break;
+    col.setHex(colors[Math.floor(f.seed*colors.length)]);
+    if(f.seed<.48)col.lerp(hc,.76);else if(f.seed>.70)col.lerp(ac,.55);
+    crowd.mesh.setColorAt(count++,col);
+  }
+  crowd.mesh.count=count;if(crowd.mesh.instanceColor)crowd.mesh.instanceColor.needsUpdate=true;
+  crowd.mesh.computeBoundingSphere();
+}
 export function updateTokyoDerbyCrowd(renderer,g){
   const state=instances.get(renderer);
   if(!state?.model?.visible||renderer.parkKey!=='tokyo-dome')return;
-  if(!g?.derby&&!g?.realBoard){if(state.derbyCrowd)state.derbyCrowd.mesh.visible=false;delete renderer.canvas.dataset.spectatorModel;return;}
+  if(!g){if(state.derbyCrowd)state.derbyCrowd.mesh.visible=false;delete renderer.canvas.dataset.spectatorModel;return;}
   state.derbyCrowd||=tokyoDerbyCrowd(renderer,state.model);const crowd=state.derbyCrowd;if(!crowd)return;
-  crowd.mesh.visible=true;renderer.canvas.dataset.spectators=String(crowd.rows.length);
+  crowd.mesh.visible=true;applyTokyoCrowd(crowd,g);
+  renderer.canvas.dataset.spectators=String(crowd.mesh.count);
+  renderer.canvas.dataset.crowdCapacity=String(crowd.rows.length);
+  renderer.canvas.dataset.crowdOccupied=String(crowd.mesh.count);
   renderer.canvas.dataset.spectatorModel='tokyo-dome-real';
-  const home=g.teams.home,away=g.teams.away,key=home.id+'/'+away.id;
-  if(crowd.key===key)return;crowd.key=key;
-  const colors=[0xf6df9c,0xe9e8df,0xe18c58,0x3f485c,0xa1cce4,0xc1a7d2],col=new T.Color(),hc=new T.Color(home.color||0xffd349),ac=new T.Color(away.color||0x79b5dc);
-  crowd.rows.forEach((f,i)=>{
-    col.setHex(colors[Math.floor(f.seed*colors.length)]);
-    if(f.seed<.48)col.lerp(hc,.76);else if(f.seed>.70)col.lerp(ac,.55);
-    crowd.mesh.setColorAt(i,col);
-  });crowd.mesh.instanceColor.needsUpdate=true;
 }
