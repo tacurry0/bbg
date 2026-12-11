@@ -138,7 +138,7 @@ function formation(rows,sel,portrait,large,still=false,positions=[],park={}){
   const row=rows[i],center=j-(n-1)/2,position=defense?positions.find(p=>p[0]===row.pos):null;
   const anchorX=defense?(position?.[1]??-7):0;
   const anchorZ=defense?(position?.[2]??11):hero?20:25;
-  const x=anchorX+center*spacing,z=anchorZ;
+  const x=defense?anchorX:anchorX+center*spacing,z=anchorZ;
   // The stadium scene mirrors Z: the world-space +Z camera sees local -Z.
   const angle=Math.PI+(hero?sign*.35:defense?sign*.15:center*.09);
   const overview=entryOverview(sel,rows),entry=overview==='field-ready'?{overview,from:[x,z],to:[x,z],dx:0,dz:1}:null;

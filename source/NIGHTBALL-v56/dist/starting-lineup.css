@@ -421,3 +421,5 @@
  .nbsl-scoreboard[data-lineup-role=attack] .nbsl-led-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(9,minmax(0,1fr));grid-auto-flow:row;gap:2px}
  .nbsl-3d-defense[data-overview=field-ready] .nbsl-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 }
+
+.nbsl-preview-config label[hidden]{display:none!important}

@@ -41,6 +41,6 @@ a.outs=3;a.changeHalf();assert.equal(a.inning,2);assert(!I.canHalfIntro(a));asse
 const fast=newGame();fast.phase='aim';fast.outs=3;fast.changeHalf();fast.fastForward=true;assert(!I.canHalfIntro(fast));assert(fast.acknowledgeHalf());assert.notEqual(fast.phase,'intro');
 const saved=newGame();saved.phase='aim';saved.outs=3;saved.changeHalf();assert(saved.acknowledgeHalf());saved.phaseTime=1234;
 const state=saved.snapshot().state;assert.equal(state.phase,'intro');assert.equal(state.halfBreak.half,'top');assert.equal(state.phaseTime,1234);
-const resumed=Object.assign(Object.create(NightGame.prototype),JSON.parse(JSON.stringify(state)),{emit:()=>{}});let again=0;resumed.seedHalf=()=>{again++};assert(resumed.skipIntro());assert.equal(again,0);assert.equal(resumed.phase,'aim');
+const resumed=NightGame.restore(JSON.parse(JSON.stringify(saved.snapshot())),()=>{});assert(resumed);assert.equal(resumed.phaseTime,1234);let again=0;resumed.seedHalf=()=>{again++};assert(resumed.skipIntro());assert.equal(again,0);assert.equal(resumed.phase,'aim');
 const app=read('app.js');assert(!app.includes("$('match-intro').addEventListener('click',skipMatchIntro)"));assert(app.includes("querySelector('.mi-top button').addEventListener('click',e=>{e.stopPropagation();skipMatchIntro();})"));assert(app.includes('m.halfKey===NightIntro.halfKey(g)'));
 console.log('PASS v365: actual home/away defensive and batting rosters, weighted cuts, no DH in defense, nine-order scoreboard, deterministic online plans, first-bottom transition, skip, fast-forward and persisted break marker');

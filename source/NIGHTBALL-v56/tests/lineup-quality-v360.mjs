@@ -14,7 +14,7 @@ const server=createServer(async(req,res)=>{
  const n=decodeURIComponent(new URL(req.url,'http://localhost').pathname),f=resolve(root,'.'+(n==='/'?'/index.html':n));
  if(!f.startsWith(root+sep)){res.writeHead(403);res.end();return;}
  try{let body=await readFile(f);
-  if(f===resolve(root,'app.js'))body=body.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__lineupQA={renderer,preview:()=>lineupPreviewState,testSkip:(half)=>{const old=game;try{const g=new NightGame('match','standard',()=>{},{userHome:true,weather:'clear'});game=g;if(half==='bottom'){g.phase='aim';g.outs=3;g.changeHalf();g.acknowledgeHalf();}const scene=NightIntro.plan(g).scenes.find(s=>s.kind==='lineup');g.phaseTime=scene.start+100;renderMatchIntro(g);const root=document.getElementById('match-intro');root.querySelector('.mi-content').click();const contentIgnored=g.phase==='intro';root.click();const rootIgnored=g.phase==='intro';root.querySelector('.mi-top button').click();return {contentIgnored,rootIgnored,skipped:g.phase!=='intro'};}finally{game=old;renderMatchIntro(null);}}};');
+  if(f===resolve(root,'app.js'))body=body.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;',`globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__lineupQA={renderer,preview:()=>lineupPreviewState,testSkip:(half)=>{const old=game;try{const g=new NightGame('match','standard',()=>{},{userHome:true,weather:'clear'});game=g;if(half==='bottom'){g.phase='aim';g.outs=3;g.changeHalf();g.acknowledgeHalf();}const scene=NightIntro.plan(g).scenes.find(s=>s.kind==='lineup');g.phaseTime=scene.start+100;renderMatchIntro(g);const root=document.getElementById('match-intro');root.querySelector('.mi-content').click();const contentIgnored=g.phase==='intro';root.click();const rootIgnored=g.phase==='intro';root.querySelector('.mi-top button').click();return {contentIgnored,rootIgnored,skipped:g.phase!=='intro'};}finally{game=old;renderMatchIntro(null);}}};`);
   res.writeHead(200,{'Content-Type':mime[extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(body);
  }catch{res.writeHead(404);res.end();}
 });
@@ -29,7 +29,7 @@ try{
  const saveKeys=['nightball.settings','nightball.records','nightball.match'];
  const before=await page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),saveKeys);
  await page.locator('#menu-team-edit').click();await page.locator('[data-editor="lineup-preview"]').click();
- await page.locator('#lp-home').selectOption(ids[family]);await page.locator('#lp-side').selectOption('home');
+ await page.locator('#lp-home').selectOption(ids[family]);await page.locator('#lp-style').selectOption('6');await page.locator('#lp-side').selectOption('home');
  const park=await page.evaluate(id=>(globalThis.NightCustomTeams?.get(id)||NightTeams.get(id))?.park,ids[family]);
  if(park&&await page.locator('#lp-park option').evaluateAll((ns,id)=>ns.some(n=>n.value===id),park))await page.locator('#lp-park').selectOption(park);
  mkdirSync('tests/screenshots/lineup-quality',{recursive:true});
