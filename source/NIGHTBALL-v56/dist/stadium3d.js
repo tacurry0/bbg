@@ -1987,7 +1987,8 @@ export class StadiumRenderer {
   // Use the larger horizontal extent, including rotation room. Quantize and
   // only grow within a cut so idle animation cannot make players shuffle.
   const extents=boxes.map((box,i)=>{
-   const p=actors[i].root.position,r=Math.max(Math.abs(box.min.x-p.x),Math.abs(box.max.x-p.x),Math.abs(box.min.z-p.z),Math.abs(box.max.z-p.z));
+   // Bounds are world-space: the stadium scene mirrors Z, so use world-space actor origins too.
+   const p=actors[i].root.getWorldPosition(new T.Vector3()),r=Math.max(Math.abs(box.min.x-p.x),Math.abs(box.max.x-p.x),Math.abs(box.min.z-p.z),Math.abs(box.max.z-p.z));
    return Math.ceil((r+.12)*5)/5;
   });
   if(this._lineupPack?.key!==key)this._lineupPack={key,extents};

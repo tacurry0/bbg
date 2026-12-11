@@ -90,7 +90,7 @@ console.log('PASS v361: all solo and pair rosters, asymmetric measured width pac
 
 for(const [pos,x,z] of [['P',0,18.4],['C',0,-2],['LF',-45,74],['RF',45,74]]){
  const r=[{player:{id:pos},pos}],f=S.formation(r,{style:'3d-defense',elapsed:.5},false,false,true,[[pos,x,z]])[0];
- assert.equal(f.x,x);assert.equal(f.z,z);assert(Math.abs(f.angle)<Math.PI/2);assert(S.mapPoints[pos]);assert(S.fullPos(pos,'ja').length>=2);
+ assert.equal(f.x,x);assert.equal(f.z,z);assert(Math.abs(f.angle-Math.PI)<Math.PI/2);assert(S.mapPoints[pos]);assert(S.fullPos(pos,'ja').length>=2);
 }
 assert(Object.keys(S.mapPoints).length===10);
 for(const w of [140,240,360,720])for(const count of [1,2]){
@@ -98,5 +98,5 @@ for(const w of [140,240,360,720])for(const count of [1,2]){
  assert.equal(lane.length,count);assert(lane.every(q=>q.y===0));
 }
 assert(source.includes('append(stack,window,names)'));
-assert(stadium.includes('Math.abs(box.min.z-p.z)'));
+assert(stadium.includes('root.getWorldPosition(new T.Vector3())')&&stadium.includes('Math.abs(box.min.z-p.z)'));
 console.log('PASS v362: accurate field positions, front-facing models, fixed separated name lane and signed mesh extents');

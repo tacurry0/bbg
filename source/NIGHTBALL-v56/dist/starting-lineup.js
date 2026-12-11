@@ -70,8 +70,8 @@ function formation(rows,sel,portrait,large,still=false,positions=[]){
   const anchorZ=defense?(position?.[2]??11):entrance?17:hero?20:25;
   // Paired arrivals move together. Different x-speeds could make wide mascots collide.
   const x=anchorX+center*spacing+sign*travel,z=anchorZ+(entrance?center*.32:0);
-  // Models face +Z locally; lineup cameras are on the +Z side of the subject.
-  const angle=hero?sign*.35:entrance?sign*.46:defense?sign*.15:center*.09;
+  // The stadium scene mirrors Z: the world-space +Z camera sees local -Z.
+  const angle=Math.PI+(hero?sign*.35:entrance?sign*.46:defense?sign*.15:center*.09);
   return {row,i,x,z,run:entrance&&!still&&progress<.78,angle,progress,anchorX};
  });
 }
