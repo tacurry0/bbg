@@ -3,9 +3,9 @@ const lamps=[['B',3,'green'],['S',2,'gold'],['O',3,'red']];
 function cubeHTML(g){
  return `<div class="score-cube" role="img"><svg viewBox="0 0 156 120" aria-hidden="true">
   <defs>
-   <linearGradient id="cube-blue" x2="0" y2="1"><stop stop-color="#254771"/><stop offset=".48" stop-color="#173256"/><stop offset="1" stop-color="#0b1b36"/></linearGradient>
+   <linearGradient id="cube-blue" x2="0" y2="1"><stop stop-color="#24466f"/><stop offset=".48" stop-color="#152f52"/><stop offset="1" stop-color="#0b1b36"/></linearGradient>
    <linearGradient id="cube-black" x2="0" y2="1"><stop stop-color="#202c34"/><stop offset="1" stop-color="#0a1118"/></linearGradient>
-   <linearGradient id="cube-top" x2="0" y2="1"><stop stop-color="#29343d"/><stop offset=".56" stop-color="#141d24"/><stop offset="1" stop-color="#080e14"/></linearGradient>
+   <linearGradient id="cube-top" x2="0" y2="1"><stop stop-color="#253039"/><stop offset=".56" stop-color="#151e25"/><stop offset="1" stop-color="#080e14"/></linearGradient>
    <linearGradient id="cube-rim-top" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".55" stop-color="#e4edf4"/><stop offset="1" stop-color="#9eafc0"/></linearGradient>
    <linearGradient id="cube-rim-left" x2="1" y2="1"><stop stop-color="#f4f8fc"/><stop offset=".55" stop-color="#c4d1df"/><stop offset="1" stop-color="#72869a"/></linearGradient>
    <linearGradient id="cube-rim-right" x2="1" y2="1"><stop stop-color="#c8d7e1"/><stop offset="1" stop-color="#5e7184"/></linearGradient>
@@ -18,59 +18,55 @@ function cubeHTML(g){
    <radialGradient id="cube-red" cx=".35" cy=".25" r=".85"><stop stop-color="#ffac91"/><stop offset=".42" stop-color="#ff4738"/><stop offset="1" stop-color="#cf1422"/></radialGradient>
   </defs>
   <!-- Three rigid faces share the same projected edges. No layout or hit area changes. -->
-  <path d="M4 26 75 3 152 26 81 50Z" fill="url(#cube-rim-top)" stroke="#f1f6fa" stroke-width="1.1" stroke-linejoin="round"/>
-  <path class="cube-surface" d="M11 26 75 7 145 26 81 45Z" fill="url(#cube-top)" stroke="#60717d" stroke-width=".7"/>
-  <path d="M11 26 75 7 145 26" fill="none" stroke="#070e14" stroke-width="1.3"/>
-  <g transform="matrix(1 .31169 0 1 4 26)">
-   <rect width="77" height="66" fill="url(#cube-rim-left)"/>
-   <rect x="3" y="3" width="71" height="60" rx="1" fill="#071321" stroke="#708599" stroke-width=".7"/>
+  <path d="M4 26 78 3 152 26 78 49Z" fill="url(#cube-rim-top)" stroke="#f1f6fa" stroke-width="1.1" stroke-linejoin="round"/>
+  <path class="cube-surface" d="M11.4 26 78 5.3 144.6 26 78 46.7Z" fill="url(#cube-top)" stroke="#60717d" stroke-width=".7"/>
+  <path d="M11.4 26 78 5.3 144.6 26" fill="none" stroke="#0a1218" stroke-width=".8"/>
+  <g transform="matrix(1 .3108108108 0 1 4 26)">
+   <rect width="74" height="67" fill="url(#cube-rim-left)"/>
+   <rect x="2.8" y="2.8" width="68.4" height="61.4" rx=".7" fill="#071321" stroke="#5f7387" stroke-width=".6"/>
    ${['away','home'].map((side,i)=>{
     const club=g.teams[side],useMark=club.scoreMark&&!(club.custom&&club.logo),official=club.logo&&!useMark&&(club.custom||['npb','kbo'].includes(club.league));
     const badgeBackground=official?'#f7f8f7':club.color;
-    return `<g class="cube-score-row" transform="translate(4 ${4+i*30})">
-     <rect class="cube-score-panel" width="69" height="28" rx=".8" fill="url(#cube-blue)" stroke="#4b637e" stroke-width=".7"/>
-     <path d="M1 27H68V1" fill="none" stroke="#061226" stroke-width=".8"/>
-     <rect x="3.6" y="1.5" width="25" height="25" rx="1.2" fill="#061321" stroke="#5c7187" stroke-width=".6"/>
-     <rect x="4.4" y="2.3" width="23.4" height="23.4" rx=".7" fill="${badgeBackground}"/>
-     ${useMark?`<text x="16" y="19.4" fill="#fff" font-size="${club.scoreMark.length>1?12:18}" font-weight="900" text-anchor="middle">${club.scoreMark}</text>`:`<image href="${club.logo}" x="4.4" y="2.3" width="23.4" height="23.4" preserveAspectRatio="xMidYMid meet"/>`}
-     <rect x=".1" y="2" width="2.8" height="24" rx=".7" fill="#26374a"/>
-     <rect data-at-bat="${side}" x=".1" y="2" width="2.8" height="24" rx=".7" fill="#ff3941"/>
-     <path d="M31 2V26" stroke="#08162a" stroke-width="1"/>
-     <text data-score="${side}" x="50.5" y="22.2" text-anchor="middle" fill="white" font-size="24" font-weight="900"></text>
+    return `<g class="cube-score-row" transform="translate(3.7 ${3.7+i*30.6})">
+     <rect class="cube-score-panel" width="66.6" height="29" rx=".7" fill="url(#cube-blue)" stroke="#486580" stroke-width=".55"/>
+     <path d="M1 28H65.6V1" fill="none" stroke="#071326" stroke-width=".6"/>
+     <rect x="3.4" y="1.25" width="26.5" height="26.5" rx=".75" fill="#0b1727" stroke="#526b83" stroke-width=".45"/>
+     <rect x="4" y="1.85" width="25.3" height="25.3" rx=".45" fill="${badgeBackground}"/>
+     ${useMark?`<text x="16.65" y="20.0" fill="#fff" font-size="${club.scoreMark.length>1?12:18}" font-weight="900" text-anchor="middle">${club.scoreMark}</text>`:`<image href="${club.logo}" x="4.4" y="2.25" width="24.5" height="24.5" preserveAspectRatio="xMidYMid meet"/>`}
+     <rect x=".1" y="1.6" width="2.55" height="25.8" rx=".55" fill="#26374a"/>
+     <rect data-at-bat="${side}" x=".1" y="1.6" width="2.55" height="25.8" rx=".55" fill="#ff3941"/>
+     <path d="M31.1 2V27" stroke="#08162a" stroke-width=".65"/>
+     <text data-score="${side}" x="48.6" y="23" text-anchor="middle" fill="white" font-size="24" font-weight="900"></text>
     </g>`;
    }).join('')}
-   <path d="M0 66H77V63.5H0Z" fill="#6c8093"/>
-   <path d="M0 1V65" stroke="#edf5fb" stroke-width="1.1"/>
+   <path d="M0 67H74V64.5H0Z" fill="#6c8093"/>
+   <path d="M0 1V66" stroke="#edf5fb" stroke-width="1.1"/>
   </g>
-  <g transform="matrix(1 -.338028 0 1 81 50)">
-   <rect width="71" height="66" fill="url(#cube-rim-right)"/>
-   <rect class="cube-surface" x="3" y="3" width="65" height="60" rx="1" fill="url(#cube-black)" stroke="#40525e" stroke-width=".8"/>
-   ${lamps.map(([l,max,color],row)=>`<g class="cube-count-row" transform="translate(4 ${4+row*20})">
-    <rect class="cube-count-panel" width="63" height="18" rx="1" fill="url(#cube-black)" stroke="#44535d" stroke-width=".65"/>
-    <rect x="1" y="1" width="15" height="16" rx=".65" fill="#121c24" stroke="#465660" stroke-width=".6"/>
-    <text x="8.5" y="13.8" text-anchor="middle" fill="white" font-size="13.5" font-weight="900">${l}</text>
+  <g transform="matrix(1 -.3108108108 0 1 78 49)">
+   <rect width="74" height="67" fill="url(#cube-rim-right)"/>
+   <rect class="cube-surface" x="2.8" y="2.8" width="68.4" height="61.4" rx=".7" fill="url(#cube-black)" stroke="#40525e" stroke-width=".6"/>
+   ${lamps.map(([l,max,color],row)=>`<g class="cube-count-row" transform="translate(3.7 ${3.7+row*20.3})">
+    <rect class="cube-count-panel" width="66.6" height="19" rx=".7" fill="url(#cube-black)" stroke="#3f505b" stroke-width=".5"/>
+    <rect x="1" y="1" width="15" height="17" rx=".5" fill="#121c24" stroke="#3e4e59" stroke-width=".45"/>
+    <text x="8.5" y="14.25" text-anchor="middle" fill="white" font-size="13.5" font-weight="900">${l}</text>
     ${Array.from({length:l==='O'?g.outsNeeded||3:max},(_,i)=>{
-     const compact=l==='O'&&g.outsNeeded===4,cx=compact?22.1+i*11.4:25+i*14.8,rx=compact?4.3:5.6;
-     return `<g class="cube-lamp-well"><ellipse cx="${cx}" cy="9" rx="${rx+1}" ry="7.5" fill="#080e13" stroke="#56646e" stroke-width=".65"/><ellipse class="cube-lamp" data-count="${l}" data-count-index="${i}" data-color="${color}" cx="${cx}" cy="8.8" rx="${rx}" ry="6.3"/></g>`;
+     const compact=l==='O'&&g.outsNeeded===4,cx=compact?22.5+i*12.2:25+i*16,rx=compact?4.2:5.7;
+     return `<g class="cube-lamp-well"><ellipse cx="${cx}" cy="9.5" rx="${rx+.85}" ry="7.35" fill="#0a1219" stroke="#4b5c67" stroke-width=".55"/><ellipse class="cube-lamp" data-count="${l}" data-count-index="${i}" data-color="${color}" cx="${cx}" cy="9.3" rx="${rx}" ry="6.35"/></g>`;
     }).join('')}
    </g>`).join('')}
-   <path d="M0 66H71V63.7H0Z" fill="#53687a"/>
-   <path d="M70.6 1V65" stroke="#a3b5c4" stroke-width=".8"/>
+   <path d="M0 67H74V64.5H0Z" fill="#53687a"/>
+   <path d="M73.5 1V66" stroke="#a3b5c4" stroke-width=".8"/>
   </g>
   <!-- Wide, shared central bevel and top cap, rather than a thin outline. -->
-  <path class="cube-center-spine" d="M78.4 49.2 81 50 83.6 49.1 83.6 115.1 81 116 78.4 115.2Z" fill="url(#cube-spine)"/>
-  <path d="M4 26 81 50 152 26" fill="none" stroke="#f6f9fc" stroke-width="1.6" stroke-linejoin="round"/>
-  <g>${[
-   [1,132,24,141,20.5,152,24,142,28.4],
-   [2,63,4.3,75,.8,88,4.3,76,8.5],
-   [3,4,24,15,20.5,28,24.3,16,28.5]
-  ].map(([n,lx,ly,bx,by,rx,ry,fx,fy])=>`<g class="cube-base">
-   <path class="cube-bag-shadow" d="M${lx} ${ly+3.5} ${fx} ${fy+4.2} ${rx} ${ry+3.5} ${fx} ${fy+1.8}Z" fill="#03080c" opacity=".75"/>
-   <path class="cube-bag-side cube-bag-side-left" d="M${lx} ${ly} ${fx} ${fy} ${fx} ${fy+3.2} ${lx} ${ly+3.2}Z"/>
-   <path class="cube-bag-side cube-bag-side-right" d="M${fx} ${fy} ${rx} ${ry} ${rx} ${ry+3.2} ${fx} ${fy+3.2}Z"/>
-   <path class="cube-bag" data-bag="${n}" d="M${lx} ${ly} ${bx} ${by} ${rx} ${ry} ${fx} ${fy}Z"/>
+  <path class="cube-center-spine" d="M76 48.3784 78 49 80 48.3784 80 115.3784 78 116 76 115.3784Z" fill="url(#cube-spine)"/>
+  <path d="M4 26 78 49 152 26" fill="none" stroke="#f6f9fc" stroke-width="1.2" stroke-linejoin="round"/>
+  <g>${[[1,140,23.8],[2,78,4.6],[3,16,23.8]].map(([n,x,y])=>`<g class="cube-base" transform="translate(${x} ${y})">
+   <path class="cube-bag-shadow" d="M-10.6 2.8 0 6.8 10.6 2.8 0 5.6Z" fill="#05090d" opacity=".65"/>
+   <path class="cube-bag-side cube-bag-side-left" d="M-10.6 0 0 3.4 0 6.2 -10.6 2.8Z"/>
+   <path class="cube-bag-side cube-bag-side-right" d="M0 3.4 10.6 0 10.6 2.8 0 6.2Z"/>
+   <path class="cube-bag" data-bag="${n}" d="M-10.6 0 0 -3.4 10.6 0 0 3.4Z"/>
   </g>`).join('')}</g>
-  <text x="80" y="34" text-anchor="middle" fill="white" font-size="22" font-weight="900"><tspan data-inning></tspan><tspan data-half dx="3" font-size="11"></tspan></text>
+  <text x="78" y="34" text-anchor="middle" fill="white" font-size="22" font-weight="900"><tspan data-inning></tspan><tspan data-half dx="3" font-size="11"></tspan></text>
  </svg></div>`;
 }
 const cubeKeys=new WeakMap();

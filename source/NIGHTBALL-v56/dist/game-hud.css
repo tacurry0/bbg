@@ -611,7 +611,7 @@
 .game-stage .score-cube{filter:drop-shadow(0 2px 2px #001126b0)}
 .score-cube [data-at-bat]{opacity:0}
 .score-cube[data-attack=away] [data-at-bat=away],.score-cube[data-attack=home] [data-at-bat=home]{opacity:1;filter:drop-shadow(0 0 .6px #ff4658)}
-.score-cube [data-score]{font-variant-numeric:tabular-nums;paint-order:stroke fill;stroke:#051121;stroke-width:.85;stroke-linejoin:round}
+.score-cube [data-score]{font-variant-numeric:tabular-nums;paint-order:stroke fill;stroke:#051121;stroke-width:.6;stroke-linejoin:round}
 .score-cube [data-score].cube-score-wide{font-size:18px}
 .score-cube [data-score].cube-score-extra-wide{font-size:13px}
 .score-cube .cube-bag-side{stroke:none}
@@ -619,8 +619,8 @@
 .score-cube .cube-bag-side-right{fill:#667e90}
 .score-cube .cube-base:has(.cube-bag.lit) .cube-bag-side-left{fill:#b7242b}
 .score-cube .cube-base:has(.cube-bag.lit) .cube-bag-side-right{fill:#7b131c}
-.score-cube .cube-bag{fill:url(#cube-bag-off) #fff;stroke:#eff5f8;stroke-width:.65}
-.score-cube .cube-bag.lit{fill:url(#cube-bag-on) #ff4d54;stroke:#ff9a90;stroke-width:.65}
+.score-cube .cube-bag{fill:url(#cube-bag-off) #fff;stroke:#eff5f8;stroke-width:.5}
+.score-cube .cube-bag.lit{fill:url(#cube-bag-on) #ff4d54;stroke:#ff9a90;stroke-width:.5}
 .score-cube .cube-lamp{fill:url(#cube-lamp-off) #263540;stroke:#111c24;stroke-width:.5}
 .score-cube .cube-lamp[data-color=green]{--cube-glow:#75ff58}
 .score-cube .cube-lamp[data-color=gold]{--cube-glow:#ffdb40}
@@ -628,7 +628,7 @@
 .score-cube .cube-lamp.lit[data-color=green]{fill:url(#cube-green) #8bff2c;filter:drop-shadow(0 0 .8px var(--cube-glow))}
 .score-cube .cube-lamp.lit[data-color=gold]{fill:url(#cube-gold) #ffe12b;filter:drop-shadow(0 0 .8px var(--cube-glow))}
 .score-cube .cube-lamp.lit[data-color=red]{fill:url(#cube-red) #ff3a2b;filter:drop-shadow(0 0 .8px var(--cube-glow))}
-.score-cube .cube-lamp.lit{stroke:#c8d2d5;stroke-width:.45}
+.score-cube .cube-lamp.lit{stroke:#b5c3ca;stroke-width:.35}
 .score-cube .cube-lamp-flash.lit{animation:cube-light-v355 .22s ease-out}
 .score-cube .cube-bag-flash.lit{animation:cube-base-v355 .28s ease-out}
 .score-cube .score-changed{animation:score-change-v333 .42s ease-out}
@@ -637,3 +637,7 @@
 @media(prefers-reduced-motion:reduce){
  .score-cube .score-changed,.score-cube .cube-lamp-flash.lit,.score-cube .cube-bag-flash.lit{animation:none}
 }
+
+/* v356: common projected base geometry and balanced faces. */
+.score-cube .cube-base{shape-rendering:geometricPrecision}
+.score-cube [data-half]{font-size:11px;font-weight:800}
