@@ -8,7 +8,8 @@ import './match-polish.js?v=335';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=341';
 import {syncYosiPose} from './yosi-model.js?v=303';
-import {styleMochi,mochiExpression} from './mochi-model.js?v=346';
+import {styleMochi,mochiExpression} from './mochi-model.js?v=378';
+import {animateMomongaForm} from './momonga-model.js?v=378';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=335';
 import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=375';
@@ -891,13 +892,15 @@ export class StadiumRenderer {
  styleGamePlayer(actor,g,side,profile,no=profile?.no||1){
   const base=g.teams[side],D=globalThis.NightOnlineDraft,club=base.onlineDraft?D.appearance(base,profile):(globalThis.NightDream?.appearance(base,profile)||base);
   const wire=base.onlineDraft?D.uniform(base,profile,side,g.uniformKits?.[side]):g.uniformKits?.[side];
-  this.stylePlayer(actor,side,no,club,wire);polishPlayer(this,actor,profile);applyPlayerFinish(this,actor);
+  const form=globalThis.NightCustomTeams?.momongaFormFor(club,profile||{no},g.conditionSeed);
+  this.stylePlayer(actor,side,no,club,wire,form);polishPlayer(this,actor,profile);applyPlayerFinish(this,actor);
  }
- stylePlayer(p,team,no,club=NightTeams.get(team==='home'?'owls':'foxes'),wire=null){
+ stylePlayer(p,team,no,club=NightTeams.get(team==='home'?'owls':'foxes'),wire=null,formOverride=null){
+  const form=formOverride||globalThis.NightCustomTeams?.momongaFormFor(club,{no},'preview')||'normal';
   if(p.simpleVariety){const key=team+'/'+no+'/'+club?.id;if(key!==p.styleKey){p.styleKey=key;p.no=no;p.team=team;p.kit.color.set(team==='home'?0xf4f4ed:club?.color||0x8db4e3);p.capMat.color.set(club?.color||0x3a5190);}return;}
   const uniforms=globalThis.NightUniforms,rev=uniforms?.revision()||0;
-  if(p.styleClub===club&&p.styleSide===team&&p.styleNo===no&&p.styleRev===rev&&p.styleWire===wire)return;
-  p.styleClub=club;p.styleSide=team;p.styleNo=no;p.styleRev=rev;p.styleWire=wire;p.styleKey=club.id+'/'+team+'/'+no+'/'+rev;
+  if(p.styleClub===club&&p.styleSide===team&&p.styleNo===no&&p.styleRev===rev&&p.styleWire===wire&&p.styleForm===form)return;
+  p.styleClub=club;p.styleSide=team;p.styleNo=no;p.styleRev=rev;p.styleWire=wire;p.styleForm=form;p.styleKey=club.id+'/'+team+'/'+no+'/'+rev+'/'+form;
   const k=uniforms?.resolvedKit(club,team,wire)||{shirt:team==='home'?'#f5f5f3':club.color,pants:'#f5f5f3',cap:club.color,helmet:club.color,visor:club.color,trim:club.accent||club.color,letters:club.color,outline:'#ffffff',number:club.color,stripe:club.color,socks:club.color,wordmark:club.short||club.mark||'TEAM',capMark:club.mark||'T',pattern:'plain',frontNumber:true,font:'block'};
   this.uniformTextures??=new Map();
   const textureKey=JSON.stringify([k,String(no)]);
@@ -922,7 +925,7 @@ export class StadiumRenderer {
   // Actual cap lettering rather than the full club badge. Plane already mirrored.
   c.font='900 40px Arial';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3;
   const mark=k.capMark,letter=contrast(helmetOrCap(p.role)==='helmet'?k.helmet:k.cap);c.strokeStyle=letter==='#ffffff'?'#1d2633':'#ffffff';c.strokeText(mark,32,34,58);c.fillStyle=letter;c.fillText(mark,32,34,58);p.logoTex.needsUpdate=true;
-  styleMochi(this,p,club.customModel==='yosi'?'yosi-'+(club.yosiModels?.[no]||'rabbit'):club.customModel);
+  styleMochi(this,p,club.customModel==='yosi'?'yosi-'+(club.yosiModels?.[no]||'rabbit'):club.customModel,form);
  }
 
  chalkFace(head){const pts=[new T.Vector3(-.051,-.151,.374),new T.Vector3(-.026,-.173,.373),new T.Vector3(0,-.181,.365),new T.Vector3(.026,-.173,.373),new T.Vector3(.051,-.151,.374)];const mouth=this.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.008,6,false),this.mat('mouth',0x70463f),head);mouth.castShadow=false;}
@@ -1010,7 +1013,7 @@ export class StadiumRenderer {
    p.mochiParts.model.scale.set(1+bounce*.012,1-bounce*.018,1+bounce*.012);
    if(p.isMie)p.mochiParts.tail.rotation.y=(running?sprint*.45:idle*.13);
    if(p.isYosi){const y=p.mochiParts.yosiParts[p.yosiType];y.tail.rotation.y=running?sprint*.28:idle*.07;for(const [i,e] of y.ears.entries()){const sign=i?1:-1;e.rotation.z=e.userData.baseTilt+sign*(running?sprint*.065:idle*.018);e.rotation.x=running?Math.abs(sprint)*.09:idle*.022;}}
-   if(p.isMomonga){const tail=p.mochiParts.momonga.tail;tail.rotation.y=running?sprint*.22:idle*.065;tail.rotation.z=running?sprint*.07:idle*.025;}
+   if(p.isMomonga){const tail=p.mochiParts.momonga.tail;tail.rotation.y=running?sprint*.22:idle*.065;tail.rotation.z=running?sprint*.07:idle*.025;animateMomongaForm(p,sprint,idle,running);}
   }
   if(p.isMochi){const blink=time>0&&(time*.001+p.no*1.37)%3.8<.11;mochiExpression(this,p,blink?'blink':'neutral');}
   if(p.eyes){
@@ -1720,6 +1723,7 @@ export class StadiumRenderer {
     const crying=cut.kind==='momonga-conceded',reaction=cut.preview?'neutral':crying?'cry':cut.momongaReaction==='victory-smile'?'victory-smile':'peace';
     const peace=reaction==='peace',smile=reaction==='victory-smile';
     mochiExpression(this,actor,reaction);
+    animateMomongaForm(actor,0,0,false,still?0:Math.sin(p*Math.PI*2)*(crying?-.6:1));
     if(crying||peace||smile){actor._reactionGlove=actor.glove.visible;actor.glove.visible=false;}
     if(peace){
      const bounce=still?0:.014*Math.sin(p*Math.PI*4);
@@ -2757,16 +2761,18 @@ export class UniformPreview {
    this.render();
   });
  }
- update(club,side,kit,role='pitcher',angle=0){
+ update(club,side,kit,role='pitcher',angle=0,no=18,formOverride=null){
   this.role=role;this.angle=angle;
-  for(const [key,p] of Object.entries(this.players)){p.root.visible=key===role;if(p.root.visible)this.r.stylePlayer(p,side,18,club,kit);}
+  for(const [key,p] of Object.entries(this.players)){p.root.visible=key===role;if(p.root.visible)this.r.stylePlayer(p,side,no,club,kit,formOverride);}
   this.render();
  }
  render(){
   if(this.closed)return;
   const w=Math.max(180,this.canvas.clientWidth||300),h=Math.max(180,this.canvas.clientHeight||240),r=this.r;
   if(this.w!==w||this.h!==h){this.w=w;this.h=h;r.gl.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
-  const a=(this.angle||0)*Math.PI/180,momo=!!(this.players[this.role]?.isMomonga||this.players[this.role]?.isYosi),d=momo?Math.max(8.1,7.4/this.camera.aspect):6.55,cx=this.players[this.role]?.isYosi?0:momo?-.17:0;this.camera.position.set(cx+Math.sin(a)*d,momo?2.10:1.94,-Math.cos(a)*d);this.camera.lookAt(cx,momo?1.78:1.62,0);r.gl.render(r.scene,this.camera);
+  const a=(this.angle||0)*Math.PI/180,actor=this.players[this.role],momo=!!(actor?.isMomonga||actor?.isYosi);let d=momo?Math.max(8.1,7.4/this.camera.aspect):6.55,cx=actor?.isYosi?0:momo?-.17:0,cy=momo?1.78:1.62;
+  if(actor?.isMomonga&&actor.momongaForm!=='normal'){actor.root.updateWorldMatrix(true,true);const bounds=new T.Box3(),box=new T.Box3();actor.root.traverseVisible(o=>{if(o.isMesh&&o.geometry){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);bounds.union(box);}});if(!bounds.isEmpty()){const size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3()),tan=Math.tan(this.camera.fov*Math.PI/360);cx=center.x;cy=center.y;d=Math.max(d,size.y/(2*tan*.83)+size.z*.5,Math.hypot(size.x,size.z)/(2*tan*this.camera.aspect*.82)+size.z*.5);}}
+  this.camera.position.set(cx+Math.sin(a)*d,cy+.32,-Math.cos(a)*d);this.camera.lookAt(cx,cy,0);r.gl.render(r.scene,this.camera);
  }
  dispose(){
   this.closed=true;const r=this.r,geometries=new Set(),materials=new Set(),textures=new Set();

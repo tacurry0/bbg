@@ -234,9 +234,11 @@
   stroke(c,'M326 63 Q322 77 329 88 M373 25 Q367 40 367 49 M447 12 Q439 26 437 37 M505 42 Q518 29 531 29 M552 96 Q580 81 595 88 M574 163 Q602 153 622 160 M583 230 Q608 222 628 234 M587 296 Q611 299 628 311 M588 364 Q610 376 614 394 M565 432 Q583 445 586 462 M532 489 Q552 506 549 522 M482 538 Q491 548 493 560 M328 495 Q340 514 352 517 M304 436 Q316 447 322 456 M287 368 Q301 379 306 391 M284 296 Q297 306 299 315 M272 226 Q283 236 285 247 M282 149 Q289 162 303 167',7);
   if(outline){c.strokeStyle=INK;c.lineWidth=7;c.lineJoin='round';c.stroke(pathOf(TAIL));}
  }
- function drawBody(c,expression,kit,no,helmet=false,step=0){
+ function drawBody(c,expression,kit,no,helmet=false,step=0,form='normal'){
   c.save();c.lineCap='round';c.lineJoin='round';
-  const tail=pathOf(TAIL),body=pathOf(BODY);
+  if(form==='mushroom'){c.translate(296,640);c.scale(.76,.76);c.translate(-296,-640);}
+  const tail=pathOf(TAIL),body=pathOf(form==='crab'||form==='broccoli'?TORSO:BODY);
+  const patch=(d,col)=>{const path=new Path2D(d);c.fillStyle=col;c.fill(path);c.strokeStyle=INK;c.lineWidth=7;c.stroke(path);};
   c.save();c.clip(tail);drawTail(c);c.restore();c.strokeStyle=INK;c.lineWidth=7;
   for(const sign of [-1,1]){
    const x=296+sign*50,y=592+step*sign*6;
@@ -245,7 +247,29 @@
    const hx=296+sign*206,hy=477+sign*step*10;
    c.save();c.translate(hx,hy);c.rotate(sign*-.46);const paw=new Path2D('M-23 -31 Q0 -51 23 -31 L25 18 Q29 28 17 31 Q15 43 4 35 Q-3 43 -12 34 Q-27 35 -28 22 Z');c.fillStyle=WHITE;c.fill(paw);c.strokeStyle=INK;c.stroke(paw);c.restore();
   }
+  if(form==='crab'){for(const x of [151,441]){c.save();c.translate(x,129);patch('M-55 49 C-113 8 -97 -69 -62 -93 Q-32 -121 0 -84 Q38 -125 67 -94 C110 -54 103 15 62 49 Q0 86 -55 49Z','#ff829a');c.restore();}}
+  if(form==='broccoli'){const ear=pathOf(EARS[1].outline);c.save();c.clip(ear);draw(c,expression);c.restore();c.strokeStyle=INK;c.lineWidth=7;c.stroke(ear);}
   c.save();c.clip(body);draw(c,expression);c.restore();c.strokeStyle=INK;c.lineWidth=7;c.stroke(body);
+  if(form==='mushroom'){
+   patch('M253 161 C241 99 264 37 258 0 Q296 -21 333 0 C322 52 354 108 340 161 Q296 174 253 161Z',WHITE);
+   patch('M126 -16 C115 -50 161 -59 199 -89 C240 -124 251 -165 296 -166 C342 -165 359 -126 398 -91 C435 -58 477 -51 468 -16 Q460 16 426 9 Q405 33 374 20 Q333 51 296 28 Q256 51 222 20 Q187 34 169 9 Q133 15 126 -16Z',WHITE);
+   fillPath(c,'M139 -9 Q179 8 195 -1 Q225 28 257 14 Q294 43 321 14 Q365 36 388 10 Q426 15 456 -15 Q451 10 426 9 Q405 33 374 20 Q333 51 296 28 Q256 51 222 20 Q187 34 169 9 Q146 14 139 -9Z',BLUE);
+  }else if(form==='broccoli'){
+   patch('M137 462 Q296 491 454 462 L484 581 Q430 610 373 595 Q296 615 218 595 Q161 610 108 581Z','#bde875');
+   const ring=new Path2D();for(let i=0;i<=144;i++){const t=i/144*Math.PI*2,r=1+.049*Math.cos(t*15),x=296+270*r*Math.cos(t),y=325+223*r*Math.sin(t);if(!i)ring.moveTo(x,y);else ring.lineTo(x,y);}ring.closePath();ring.ellipse(296,325,193,153,0,0,Math.PI*2);c.fillStyle='#42b84a';c.fill(ring,'evenodd');c.strokeStyle=INK;c.lineWidth=7;c.stroke(ring);
+   patch('M239 115 Q222 65 255 76 L296 96 Q354 58 358 91 L351 124 L310 112 L317 142 L275 142 L282 112Z','#b78df0');
+   patch('M122 166 Q94 113 147 84 Q180 105 211 112 Q252 143 221 176 Q169 203 122 166Z','#fff4a4');
+   stroke(c,'M218 527 L208 574 M377 527 L389 574',7);
+  }else if(form==='doctor'){
+   patch('M111 430 Q296 453 481 430 L488 574 Q296 616 104 574Z',WHITE);
+   patch('M145 433 L240 446 L296 514 L186 485 L206 469Z',WHITE);
+   patch('M447 433 L352 446 L296 514 L406 485 L386 469Z',WHITE);
+   patch('M275 449 L318 449 L311 472 L281 472Z','#6953a5');
+   patch('M281 472 L311 472 L324 506 L296 526 L269 506Z','#6953a5');
+   stroke(c,'M296 526 L296 594',6);ellipse(c,321,550,10,10,INK);ellipse(c,321,550,5,5,WHITE);
+   patch('M123 202 Q296 151 469 202 L478 230 Q296 182 114 230Z',INK);
+   ellipse(c,296,188,70,70,INK);ellipse(c,296,188,63,63,'#b7b7bc');stroke(c,'M307 163 Q335 181 319 205 Q296 228 272 205 Q256 183 278 165',5);
+  }
   c.restore();
  }
  globalThis.NightMomongaFace={W,H,BODY,TORSO,EARS,TAIL,INK,WHITE,BLUE,draw,drawTail,drawBody};
