@@ -247,7 +247,8 @@ function appearance(g,side,p){
  const c=color(club.color);
  const kit=G.NightUniforms?.resolvedKit(club,side,wire)||{shirt:side==='home'?'#f5f5f3':c,cap:c,visor:c,helmet:c,trim:c,letters:c,number:c,wordmark:club.short||club.name||'TEAM',capMark:club.mark||club.scoreMark||'N'};
  const model=club.customModel==='yosi'?'yosi-'+(club.yosiModels?.[p.no]||p.mascot||'rabbit'):club.customModel||'human';
- return {club,kit,model};
+ const form=G.NightCustomTeams?.momongaFormFor(club,p,g.conditionSeed)||'normal';
+ return {club,kit,model,form};
 }
 function oval(c,x,y,rx,ry,fill){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();}
 function human(c,p,k,expr){
@@ -284,9 +285,9 @@ function alphaBounds(canvas){
  return r<l||b<t?[0,0,w,h]:[Math.max(0,l-3),Math.max(0,t-3),Math.min(w,r+4)-Math.max(0,l-3),Math.min(h,b+4)-Math.max(0,t-3)];
 }
 function drawPortrait(c,g,side,p,expr='neutral'){
- const {kit,model}=appearance(g,side,p),tmp=document.createElement('canvas');
+ const {kit,model,form}=appearance(g,side,p),tmp=document.createElement('canvas');
  let sw=512,sh=512,draw;
- if(model==='momonga'&&G.NightMomongaFace){sw=sh=640;draw=ctx=>G.NightMomongaFace.drawBody(ctx,expr,kit,p.no);}
+ if(model==='momonga'&&G.NightMomongaFace){sw=sh=640;draw=ctx=>G.NightMomongaFace.drawBody(ctx,expr,kit,p.no,false,0,form);}
  else if(model.startsWith('yosi-')&&G.NightYosiFace){sw=sh=640;const type=model.slice(5);draw=ctx=>G.NightYosiFace.drawBody(ctx,G.NightYosiFace.types.includes(type)?type:'rabbit',expr);}
  else if(model==='mie'&&G.NightMieFace){draw=ctx=>G.NightMieFace.drawBody(ctx,expr,kit,p.no);}
  else if(model.startsWith('mochi')&&G.NightMochiFace){draw=ctx=>G.NightMochiFace.drawBody(ctx,expr,kit,p.no);}
