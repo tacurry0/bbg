@@ -22,22 +22,37 @@ function positionMap(lang){
 const color=(x,fallback='#3469a0')=>/^#[\da-f]{3,8}$/i.test(x||'')?x:fallback;
 const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
 function selection(frame){
- const progress=clamp(Number(frame?.progress)||0,0,1),side=progress<.5?'away':'home';
- const elapsed=clamp(progress*2-(side==='home'?1:0),0,1);
- return {style:styles[Number.isInteger(frame?.lineupStyle)?((frame.lineupStyle%styles.length)+styles.length)%styles.length:hash(frame?.seed)%styles.length],side,elapsed};
+ const progress=clamp(Number(frame?.progress)||0,0,1),explicit=frame?.lineupSide==='home'||frame?.lineupSide==='away',side=explicit?frame.lineupSide:progress<.5?'away':'home';
+ const elapsed=explicit?progress:clamp(progress*2-(side==='home'?1:0),0,1);
+ let style=styles[Number.isInteger(frame?.lineupStyle)?((frame.lineupStyle%styles.length)+styles.length)%styles.length:hash(frame?.seed)%styles.length];
+ // Even in the individual style preview, away never enters from a dugout.
+ if(style==='3d-entrance'&&side==='away')style='3d-defense';
+ return {style,side,elapsed,role:frame?.lineupRole||''};
 }
 // Distinct shot grammars: pair portrait, solo hero, continuous bench entry and solo defense.
 const shotTypes=Object.freeze({'3d-team':'pair-portrait','3d-hero':'solo-hero','3d-entrance':'tracking-entry','3d-defense':'position-feature'});
 function groupCount(sel,rows){
  if(sel.style==='3d-entrance')return (rows?rows.length:10)+2;
+ if(sel.style==='3d-defense'&&sel.role==='defense')return (rows?rows.length:9)+1;
  const count=['3d-hero','3d-defense','spotlight','slide'].includes(sel.style)?10:['3d-team','catalog'].includes(sel.style)?5:4;
  return rows?Math.max(1,Math.min(rows.length,count)):count;
 }
-function groupFor(sel,rows){const n=groupCount(sel,rows);return Math.min(n-1,Math.floor(sel.elapsed*n));}
-function groupProgress(sel,rows){return clamp(sel.elapsed*groupCount(sel,rows)-groupFor(sel,rows),0,1);}
+function groupBounds(sel,rows){
+ const n=groupCount(sel,rows);
+ // Hold the two team shots long enough to establish the entrance/field.
+ let weights=Array(n).fill(1);
+ if(sel.role==='defense'&&sel.style==='3d-entrance'&&n>2)weights=[5,...Array(n-2).fill(20/(n-2)),3];
+ else if(sel.role==='defense'&&sel.style==='3d-defense'&&n>1)weights=[...Array(n-1).fill(20/(n-1)),3];
+ const total=weights.reduce((a,b)=>a+b,0);let at=0;
+ return weights.map(w=>{const start=at/total;at+=w;return [start,at/total];});
+}
+function groupFor(sel,rows){const b=groupBounds(sel,rows),i=b.findIndex(q=>sel.elapsed<q[1]);return i<0?b.length-1:i;}
+function groupProgress(sel,rows){const b=groupBounds(sel,rows)[groupFor(sel,rows)];return clamp((sel.elapsed-b[0])/Math.max(1e-9,b[1]-b[0]),0,1);}
 function entryOverview(sel,rows){
+ const cut=groupFor(sel,rows);
+ if(sel.style==='3d-defense'&&sel.role==='defense')return cut===rows.length?'field-ready':'';
  if(sel.style!=='3d-entrance')return '';
- const cut=groupFor(sel,rows);return cut===0?'departure':cut===rows.length+1?'arrival':'';
+ return cut===0?'departure':cut===rows.length+1?'arrival':'';
 }
 function membersFor(rows,sel){
  const n=groupCount(sel,rows),group=groupFor(sel,rows),ids=rows.map((_,i)=>i);
@@ -48,6 +63,7 @@ function membersFor(rows,sel){
  if(sel.style==='3d-defense'){
   const order=['P','C','3B','SS','2B','1B','LF','CF','RF','DH'],rank=i=>{const p=order.indexOf(rows[i].pos);return p<0?order.length:p;};
   ids.sort((a,b)=>rank(a)-rank(b)||a-b);
+  if(sel.role==='defense')return entryOverview(sel,rows)==='field-ready'?ids:ids.slice(group,group+1);
  }
  return ids.slice(Math.floor(group*ids.length/n),Math.floor((group+1)*ids.length/n));
 }
@@ -96,7 +112,7 @@ function entryFormation(rows,sel,large,still,positions,park){
    const target=positions.find(p=>p[0]===row.pos);
    if(sel.side==='home'&&target){
     // Home team takes the field; away team remains on its own foul side.
-    const scale=target[2]>40?.78:1;
+    const scale=sel.role==='defense'?1:target[2]>40?.78:1;
     to=[target[1]*scale,target[2]*scale];
     const length=Math.max(1,Math.hypot(to[0],to[1]-9)),back=Math.min(3.5,length*.18);
     from=[to[0]-to[0]/length*back,to[1]-(to[1]-9)/length*back];
@@ -125,7 +141,8 @@ function formation(rows,sel,portrait,large,still=false,positions=[],park={}){
   const x=anchorX+center*spacing,z=anchorZ;
   // The stadium scene mirrors Z: the world-space +Z camera sees local -Z.
   const angle=Math.PI+(hero?sign*.35:defense?sign*.15:center*.09);
-  return {row,i,x,z,run:false,angle,progress,anchorX};
+  const overview=entryOverview(sel,rows),entry=overview==='field-ready'?{overview,from:[x,z],to:[x,z],dx:0,dz:1}:null;
+  return {row,i,x,z,run:false,angle,progress,anchorX,entry};
  });
 }
 // Follow actual projected feet; keep adjacent labels disjoint.
@@ -145,15 +162,29 @@ function previewSeed(game,style){
  if(!Number.isInteger(n)||n<0||n>=styles.length)throw Error('Invalid lineup style');
  for(let i=0;i<2048;i++){
   const conditionSeed='lineup-preview-'+n+'-'+i;
-  if(G.NightIntro.plan({conditionSeed,park:game.park,teams:game.teams}).lineupStyle===n)return conditionSeed;
+  if(G.NightIntro.previewPlan({conditionSeed,park:game.park,teams:game.teams}).lineupStyle===n)return conditionSeed;
  }
  throw Error('Lineup preview seed unavailable');
 }
-function roster(g,side){
+function roster(g,side,role=''){
  const order=(g?.lineups?.[side]||[]).slice(0,9).filter(Boolean).map((player,i)=>({player,order:i+1,pos:player.fieldPos||player.pos||''}));
+ if(role==='attack')return order;
  const starter=g?.introStarter?.(side);
+ if(role==='defense'){
+  const field=order.filter(r=>r.pos!=='DH'&&r.pos!=='P');
+  const pitcher=order.find(r=>r.pos==='P');
+  if(starter||pitcher)field.push({player:starter||pitcher.player,order:pitcher?.order||0,pos:'P'});
+  // Only the nine actual field positions belong in a defensive shot.
+  const valid=new Set(['P','C','1B','2B','3B','SS','LF','CF','RF']),seen=new Set();
+  return field.filter(r=>valid.has(r.pos)&&!seen.has(r.pos)&&seen.add(r.pos));
+ }
  if(starter&&!order.some(r=>r.pos==='P'))order.push({player:starter,order:0,pos:'P'});
  return order;
+}
+function scoreboardReveal(elapsed,count){
+ const p=clamp(elapsed,0,1),n=Math.max(0,count);
+ const visible=Math.min(n,Math.floor(p/.65*n)+1);
+ return {visible,highlight:n?visible===n?0:visible-1:-1};
 }
 function appearance(g,side,p){
  const base=g.teams[side],draft=G.NightOnlineDraft;
@@ -245,11 +276,13 @@ function featureStats(p){
  return panel;
 }
 function makeBoard(g,sel,lang,rows){
- const {style,side}=sel,club=g.teams[side],board=el('div','nbsl nbsl-'+style);
+ const {style,side,role}=sel,club=g.teams[side],board=el('div','nbsl nbsl-'+style);
+ if(role)board.dataset.lineupRole=role;
  const titles={cards:'STARTING LINEUP',spotlight:'PLAYER SPOTLIGHT',field:'STARTING DEFENSE',scoreboard:'BALLPARK VISION',catalog:'PLAYER CARDS',slide:'LINEUP PARADE','3d-team':'TEAM PORTRAIT','3d-hero':'PLAYER FOCUS','3d-entrance':'PLAYER ENTRANCE','3d-defense':'ON THE FIELD'};
  board.style.setProperty('--nbsl-club',color(club.color));board.style.setProperty('--nbsl-accent',color(club.accent,'#d5eaff'));
  const header=el('header','nbsl-header'),title=el('div','nbsl-title'),name=el('strong','nbsl-team',club.name),mark=el('span','nbsl-side',side==='away'?word(lang,'先攻','先攻','원정'):word(lang,'後攻','後攻','홈'));
- append(title,el('small','',titles[style]||'STARTING LINEUP'),name);
+ append(title,el('small','',role==='attack'?'BALLPARK VISION · '+word(lang,'攻撃','進攻','공격'):titles[style]||'STARTING LINEUP'),name);
+ if(role)mark.textContent+=' · '+(role==='attack'?word(lang,'攻撃','進攻','공격'):word(lang,'守備','守備','수비'));
  if(club.logo){const logo=el('img','nbsl-logo');logo.src=club.logo;logo.alt='';header.append(logo);}
  append(header,title,mark);board.append(header);
  const main=el('div','nbsl-main');board.append(main);
@@ -260,7 +293,7 @@ function makeBoard(g,sel,lang,rows){
   const grid=el('div','nbsl-grid');batters.forEach((r,i)=>{const card=rowCard(g,side,r,lang,'nbsl-grid-card');card.style.setProperty('--nbsl-order',String(i));grid.append(card);});
   main.append(grid);if(starter)main.append(rowCard(g,side,starter,lang,'nbsl-starter'));
  }else if(style==='scoreboard'){
-  const grid=el('div','nbsl-led-grid');rows.forEach(r=>grid.append(rowCard(g,side,r,lang,'nbsl-led-card')));main.append(grid);
+  const grid=el('div','nbsl-led-grid');rows.forEach(r=>grid.append(rowCard(g,side,r,lang,'nbsl-led-card')));main.append(grid);if(role==='attack')result.attackGrid=grid;
  }else if(style==='catalog'||style==='slide'){
   const deck=el('div','nbsl-feature-deck');rows.forEach((r,i)=>{const card=rowCard(g,side,r,lang,'nbsl-feature-card');card.dataset.row=String(i);
    if(style==='catalog')card.querySelector('.nbsl-info').append(featureStats(r.player));deck.append(card);});
@@ -285,9 +318,11 @@ function makeBoard(g,sel,lang,rows){
    }else{result.jersey=el('strong','nbsl-shot-jersey');visual.append(result.jersey);}
    append(panel,kicker,visual,caption,meta);main.append(panel);result.shotCaption=caption;result.shotMeta=meta;
   }
-  if(style==='3d-entrance'){
-   const rail=el('div','nbsl-entry-rail'),fill=el('i',''),railLabel=el('span','','PLAYER ENTRY');
-   append(rail,railLabel,fill,el('b','','››'));window.append(rail);result.entryRail=rail;result.entryRailLabel=railLabel;
+  if(style==='3d-entrance'||style==='3d-defense'&&role==='defense'){
+   if(style==='3d-entrance'){
+    const rail=el('div','nbsl-entry-rail'),fill=el('i',''),railLabel=el('span','','PLAYER ENTRY');
+    append(rail,railLabel,fill,el('b','','››'));window.append(rail);result.entryRail=rail;result.entryRailLabel=railLabel;
+   }
    const summary=el('div','nbsl-3d-name nbsl-entry-summary'),caption=el('strong',''),sub=el('small',''),count=el('b','nbsl-3d-number');
    append(summary,sub,caption,count);names.append(summary);result.entrySummary=summary;result.entryCaption=caption;result.entrySub=sub;result.entryCount=count;
   }
@@ -299,7 +334,7 @@ function makeBoard(g,sel,lang,rows){
   const used=new Set();rows.forEach(r=>{const point=fieldPoints[r.pos];if(!point||used.has(r.pos))return;used.add(r.pos);const card=rowCard(g,side,r,lang,'nbsl-field-card');card.style.left=point[0]+'%';card.style.top=point[1]+'%';diamond.append(card);});
  }
  const footer=el('footer','nbsl-footer'),progress=el('span','nbsl-shot-progress');
- append(footer,el('span','',side==='away'?'AWAY ●  /  ○ HOME':'AWAY ○  /  ● HOME'),progress,el('span','nbsl-footer-title',word(lang,'スターティングメンバー','先發球員','선발 명단')));
+ append(footer,el('span','',side==='away'?'AWAY ●  /  ○ HOME':'AWAY ○  /  ● HOME'),progress,el('span','nbsl-footer-title',role==='attack'?word(lang,'打順発表','打序公布','타순 발표'):role==='defense'?word(lang,'守備陣紹介','守備陣容','수비진 소개'):word(lang,'スターティングメンバー','先發球員','선발 명단')));
  board.append(footer);result.progress=progress;return result;
 }
 function mode(root,value){
@@ -321,11 +356,16 @@ function syncModels(root,readyKey){
 }
 function render(root,g,frame,lang){
  const sel=selection(frame);let s=boards.get(root);
- if(!s||s.game!==g||s.style!==sel.style||s.side!==sel.side||s.lang!==lang||root.firstElementChild!==s.board){
-  const rows=roster(g,sel.side);
-  s={...makeBoard(g,sel,lang,rows),game:g,style:sel.style,side:sel.side,lang};
+ if(!s||s.game!==g||s.style!==sel.style||s.side!==sel.side||s.role!==sel.role||s.lang!==lang||root.firstElementChild!==s.board){
+  const rows=roster(g,sel.side,sel.role);
+  s={...makeBoard(g,sel,lang,rows),game:g,style:sel.style,side:sel.side,role:sel.role,lang};
   boards.set(root,s);root.replaceChildren(s.board);
   mode(root,s.names?'fallback':'cards');
+ }
+ if(s.attackGrid){
+  const still=G.matchMedia?.('(prefers-reduced-motion: reduce)').matches,view=scoreboardReveal(still?1:sel.elapsed,s.rows.length);
+  Array.from(s.attackGrid.children).forEach((card,i)=>{card.classList.toggle('nbsl-led-revealed',i<view.visible);card.classList.toggle('nbsl-led-highlight',i===view.highlight);});
+  s.progress.textContent=view.visible===s.rows.length?word(lang,'先頭打者','首位打者','선두 타자'):(view.visible+' / '+s.rows.length);
  }
  if(s.names||s.deck){
   if(s.names){const expected=presentationKey(frame,s.rows);if(s.expectedKey!==expected){s.expectedKey=expected;delete s.names.dataset.positioned;mode(root,'fallback');}}
@@ -337,13 +377,13 @@ function render(root,g,frame,lang){
    }
    if(s.entrySummary){
     const overview=entryOverview(sel,s.rows),isWide=!!overview;
-    if(isWide){s.names.dataset.overview=overview;s.fallback.dataset.overview=overview;}else{delete s.names.dataset.overview;delete s.fallback.dataset.overview;}
+    if(isWide){s.names.dataset.overview=overview;s.fallback.dataset.overview=overview;s.board.dataset.overview=overview;}else{delete s.names.dataset.overview;delete s.fallback.dataset.overview;delete s.board.dataset.overview;}
     s.names.style.setProperty('--nbsl-visible','1');
     Array.from(s.names.children).slice(0,s.rows.length).forEach((node,i)=>node.classList.toggle('nbsl-current',!isWide&&active.has(i)));
     s.entrySummary.classList.toggle('nbsl-current',isWide);s.entrySummary.style.order='0';
-    s.entryCaption.textContent=overview==='departure'?word(lang,'ベンチから入場','自休息區進場','더그아웃에서 입장'):sel.side==='home'?word(lang,'守備位置へ','前往守備位置','수비 위치로'):word(lang,'攻撃準備へ','準備進攻','공격 준비');
+    s.entryCaption.textContent=overview==='departure'?word(lang,'ベンチから入場','自休息區進場','더그아웃에서 입장'):overview==='field-ready'?word(lang,'守備位置についた選手たち','守備就位','수비 위치 완료'):sel.side==='home'?word(lang,'守備位置へ','前往守備位置','수비 위치로'):word(lang,'攻撃準備へ','準備進攻','공격 준비');
     s.entrySub.textContent=overview==='departure'?'TEAM ENTRY':'PLAY BALL';s.entryCount.textContent=String(s.rows.length);
-    s.entryRailLabel.textContent=overview==='departure'?'TEAM ENTRY':overview==='arrival'?'PLAY BALL':word(lang,'選手入場','球員進場','선수 입장')+' '+index+'/'+s.rows.length;
+    if(s.entryRailLabel)s.entryRailLabel.textContent=overview==='departure'?'TEAM ENTRY':overview==='arrival'?'PLAY BALL':word(lang,'選手入場','球員進場','선수 입장')+' '+index+'/'+s.rows.length;
    }
    s.progress.textContent=String(index+1).padStart(2,'0')+' / '+String(groupCount(sel,s.rows)).padStart(2,'0');
    if(s.shotCaption&&members.length){
@@ -372,5 +412,5 @@ function render(root,g,frame,lang){
  }
 }
 function clear(root){const s=boards.get(root);if(s)portraits.delete(s.game);boards.delete(root);if(root.firstElementChild?.classList.contains('nbsl'))root.replaceChildren();const layer=root.closest?.('.match-intro');if(layer)delete layer.dataset.lineupMode;}
-G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupCount,groupFor,groupProgress,membersFor,packWidths,rectGap,shotTypes,labelLayout,previewSeed,roster,fitRect,appearance,fieldPoints,mapPoints,fullPos,entryRoute,entryOverview,render,syncModels,clear});
+G.NightStartingLineup=Object.freeze({styles,selection,presentationKey,formation,groupCount,groupFor,groupProgress,membersFor,packWidths,rectGap,shotTypes,labelLayout,previewSeed,roster,fitRect,appearance,fieldPoints,mapPoints,fullPos,entryRoute,entryOverview,groupBounds,scoreboardReveal,render,syncModels,clear});
 })();

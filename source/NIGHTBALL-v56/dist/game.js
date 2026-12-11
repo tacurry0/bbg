@@ -1198,7 +1198,7 @@ window.NightGame=class NightGame{
   if(late&&close&&(this.bases[1]||this.bases[2])){this._cutPressureHalf=half;return this.startBroadcastCut('pressure',{side:fieldSide,base:this.bases[2]?3:2},1350);}
   return false;
  }
- get broadcastIntro(){return this.phase==='intro'&&!this.realBoard&&this.isFixture&&!this.career&&!this.derby&&!this.timeAttack&&!this.fastForward;}
+ get broadcastIntro(){return this.phase==='intro'&&!this.realBoard&&this.isFixture&&!this.career&&!this.derby&&!this.timeAttack&&!this.fastForward&&!this.spectate;}
  get derbyCountdownActive(){return !!this.derby?.enhanced&&this.phase==='intro'&&this.phaseTime>=2000;}
  get introDuration(){return this.realBoard?2600:this.derby?.enhanced?5000:this.broadcastIntro?(globalThis.NightIntro?.enabled(this)?NightIntro.plan(this).duration:10500):this.career?(this.career.shortIntro?160:1100):1400;}
  introStarter(side){const index=side===this.userSide?this.homePitcherIndex:this.awayPitcherIndex;return this.pitchingStaff[side]?.[index]||this.pitchingStaff[side]?.[0];}
@@ -1610,7 +1610,8 @@ window.NightGame=class NightGame{
  beginHalf(){
   if(this.career?.continuous&&this.phase==='intro'){this.advanceCareer();return;}
   if(this.handicap)this.outsNeeded=this.side===this.userSide?this.handicap.userOuts:this.handicap.cpuOuts;
-  this.halfBreak=null;const scores=this[this.side];if(scores[this.inning-1]==null)scores[this.inning-1]=0;if(this.phase==='intro'){
+  const halfIntro=this.phase==='intro'&&this.inning===1&&this.half==='bottom'&&this.halfBreak?.inning===1&&this.halfBreak?.half==='top';
+  this.halfBreak=null;const scores=this[this.side];if(scores[this.inning-1]==null)scores[this.inning-1]=0;if(this.phase==='intro'&&!halfIntro){
    if(this.mode==='career-bat'){this.beginCareerBat();return;}
    if(this.mode==='career-pitch'&&this.career.startInning){
     const c=this.career;
@@ -1636,7 +1637,12 @@ window.NightGame=class NightGame{
  }
  acknowledgeHalf(){
   if(this.startBlocked||this.mirror)return false;
-  if(this.phase!=='change'||this.paused)return false;this.beginHalf();return true;
+  if(this.phase!=='change'||this.paused)return false;
+  // changeHalf has already initialized the next half. Keep its break marker
+  // across the intro (including save/restore and online mirror snapshots)
+  // so beginHalf never reseeds runners or resets the real match twice.
+  if(globalThis.NightIntro?.canHalfIntro(this)){this.touch=null;this.setPhase('intro');this.notify();return true;}
+  this.beginHalf();return true;
  }
  beginCareerBat(){
   const c=this.career,situation=c.scenarios?.[c.completed];

@@ -404,3 +404,20 @@
  .nbsl-model-fallback[data-overview]{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
  .nbsl-model-fallback[data-overview=departure]{grid-template-rows:repeat(2,minmax(0,1fr))}
 }
+
+/* v365: the live attack board shows the nine batting-order players, reveals
+   them without shifting layout, and holds the complete order. */
+.nbsl-scoreboard[data-lineup-role=attack] .nbsl-led-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));grid-auto-flow:column;gap:4px}
+.nbsl-scoreboard[data-lineup-role=attack] .nbsl-led-card{visibility:hidden;min-height:0;border-left:2px solid transparent}
+.nbsl-scoreboard[data-lineup-role=attack] .nbsl-led-card.nbsl-led-revealed{visibility:visible}
+.nbsl-scoreboard[data-lineup-role=attack] .nbsl-led-card.nbsl-led-highlight{background:#28452c;border:1px solid #d6efaa;border-left:3px solid #e5f7aa}
+.nbsl-scoreboard[data-lineup-role=attack] .nbsl-led-highlight .nbsl-meta{color:#f4ffd2}
+.nbsl-scoreboard[data-lineup-role=attack] .nbsl-led-card .nbsl-info{grid-template-columns:auto minmax(0,1fr) auto;gap:3px}
+.nbsl-3d-defense[data-overview=field-ready] .nbsl-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.nbsl-3d-defense[data-overview=field-ready] .nbsl-shot-panel{display:none}
+#match-intro{cursor:default;pointer-events:auto}
+#match-intro .mi-top button{cursor:pointer;pointer-events:auto;touch-action:manipulation}
+@container(max-aspect-ratio:1/1){
+ .nbsl-scoreboard[data-lineup-role=attack] .nbsl-led-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(9,minmax(0,1fr));grid-auto-flow:row;gap:2px}
+ .nbsl-3d-defense[data-overview=field-ready] .nbsl-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+}
