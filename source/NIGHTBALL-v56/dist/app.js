@@ -2705,7 +2705,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   NightStartingLineup.clear(p.content);
   if(p.anchor.parentNode)p.anchor.replaceWith(renderer.canvas);else $('stage').prepend(renderer.canvas);
   renderer._lineupCamera=null;renderer._lineupFailedKey=null;renderer.introRoute=null;
-  renderer.camera?.clearViewOffset();for(const k of ['lineupReadyKey','lineupModelHeight','introProgram','introShot','introVariant'])delete renderer.canvas.dataset[k];
+  renderer.camera?.clearViewOffset();for(const k of ['lineupReadyKey','lineupModelHeight','lineupTags','lineupLighting','introProgram','introShot','introVariant'])delete renderer.canvas.dataset[k];
   renderer.width=renderer.height=0;
  }
  function lineupPreviewModal(){
@@ -2754,7 +2754,8 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   const style=Number($('lp-style').value),side=$('lp-side').value;
   g.conditionSeed=NightStartingLineup.previewSeed(g,style);const scene=NightIntro.plan(g).scenes.find(s=>s.kind==='lineup');
   NightStartingLineup.clear(p.content);
-  p.game=g;p.scene=scene;p.style=style;p.offset=side==='home'?NightIntro.LINEUP_DURATION/2:0;p.duration=side==='both'?NightIntro.LINEUP_DURATION:NightIntro.LINEUP_DURATION/2;
+  const total=scene.end-scene.start;
+  p.game=g;p.scene=scene;p.style=style;p.offset=side==='home'?total/2:0;p.duration=side==='both'?total:total/2;
   p.elapsed=0;p.last=0;p.dirty=true;p.playing=true;p.load=null;p.stage.dataset.layout=$('lp-layout').value;
   $('lp-seek').max=String(p.duration);$('lp-seek').value='0';
   renderer._lineupCamera=null;renderer._lineupFailedKey=null;renderer.introRoute=null;
@@ -2768,7 +2769,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   if(play.dataset.state!==label){play.dataset.state=label;play.textContent=label;}
   if(document.hidden)return;
   const box=renderer.canvas.getBoundingClientRect();if(!p.dirty&&Math.abs(box.width-renderer.width)<.5&&Math.abs(box.height-renderer.height)<.5)return;
-  p.dirty=false;const g=p.game;g.phaseTime=p.scene.start+Math.min(NightIntro.LINEUP_DURATION-1,p.offset+Math.min(p.duration-1,p.elapsed));g.time=g.phaseTime;
+  p.dirty=false;const g=p.game;g.phaseTime=p.scene.start+Math.min(p.scene.end-p.scene.start-1,p.offset+Math.min(p.duration-1,p.elapsed));g.time=g.phaseTime;
   const f=NightIntro.frame(g);NightStartingLineup.render(p.content,g,f,NightI18n.language);
   p.layer.style.setProperty('--intro-progress',(100*p.elapsed/p.duration)+'%');
   $('lp-seek').value=String(Math.round(p.elapsed));$('lp-time').textContent=(p.elapsed/1000).toFixed(1)+' / '+(p.duration/1000).toFixed(1)+' s';
