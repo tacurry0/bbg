@@ -1,0 +1,899 @@
+{
+  "schemaVersion": 1,
+  "observedAtTokyo": "2026-12-12T23:31:21+09:00",
+  "scope": "Main merge 22797bb release CI and final candidate 99b7cbc. Raw logs and screenshots are not duplicated. Historical failures remain separate from later passes.",
+  "release": {
+    "version": 383,
+    "pullRequest": 107,
+    "pullRequestUrl": "https://github.com/tacurry0/bbg/pull/107",
+    "mergeStatus": "merged",
+    "mergeCommit": "22797bb069ee9fd9f7dd024bd5a46e3658a14cde",
+    "candidateCommit": "99b7cbc9c0af455a353d2fe3f0dbdd461a0c4f3e",
+    "runtimeTree": "fdd9727fd965b8743d99e6dc1ca9c48a2ca17946",
+    "deployment": {
+      "status": "success",
+      "run": 48984615269,
+      "job": 150665109584,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615269/job/150665109584"
+    },
+    "publicVerification": {
+      "owner": "root and R124",
+      "record": "work/BBG-progress.md",
+      "procedure": "source/NIGHTBALL-v56/tests/public-release-v383.mjs",
+      "note": "Public URL and retained-profile verification is recorded separately; a successful deploy job is not substituted for that verification."
+    }
+  },
+  "integrated": {
+    "candidate": {
+      "commit": "99b7cbc9c0af455a353d2fe3f0dbdd461a0c4f3e",
+      "run": 48983933332,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332",
+      "passedJobs": 11,
+      "failedJobs": 2,
+      "jobs": [
+        {
+          "id": 150662937049,
+          "name": "engine",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332/job/150662937049",
+          "failedSteps": []
+        },
+        {
+          "id": 150662937355,
+          "name": "browser (pwa-upgrade-browser-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332/job/150662937355",
+          "failedSteps": []
+        },
+        {
+          "id": 150662937362,
+          "name": "online-canvas",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332/job/150662937362",
+          "failedSteps": []
+        },
+        {
+          "id": 150662937404,
+          "name": "browser (visual-scenes-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332/job/150662937404",
+          "failedSteps": []
+        },
+        {
+          "id": 150662937474,
+          "name": "browser (performance-comparison-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332/job/150662937474",
+          "failedSteps": []
+        },
+        {
+          "id": 150662937494,
+          "name": "browser (broadcast-audio-browser-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332/job/150662937494",
+          "failedSteps": []
+        },
+        {
+          "id": 150662937499,
+          "name": "browser (player-presentation-browser-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332/job/150662937499",
+          "failedSteps": []
+        },
+        {
+          "id": 150662937524,
+          "name": "browser (online-quality-browser-v383)",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332/job/150662937524",
+          "failedSteps": [
+            "Run integrated browser flow"
+          ]
+        },
+        {
+          "id": 150662937530,
+          "name": "browser (action-scenes-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332/job/150662937530",
+          "failedSteps": []
+        },
+        {
+          "id": 150662937543,
+          "name": "browser (quality-integration-v383)",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332/job/150662937543",
+          "failedSteps": [
+            "Run integrated browser flow"
+          ]
+        },
+        {
+          "id": 150662937544,
+          "name": "browser (hud-mutations-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332/job/150662937544",
+          "failedSteps": []
+        },
+        {
+          "id": 150662937572,
+          "name": "browser (home-entries-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332/job/150662937572",
+          "failedSteps": []
+        },
+        {
+          "id": 150662937694,
+          "name": "browser (mode-scope-browser-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332/job/150662937694",
+          "failedSteps": []
+        }
+      ]
+    },
+    "main": {
+      "commit": "22797bb069ee9fd9f7dd024bd5a46e3658a14cde",
+      "run": 48984615045,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045",
+      "passedJobs": 12,
+      "failedJobs": 1,
+      "jobs": [
+        {
+          "id": 150665108742,
+          "name": "online-canvas",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665108742",
+          "failedSteps": []
+        },
+        {
+          "id": 150665108949,
+          "name": "browser (performance-comparison-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665108949",
+          "failedSteps": []
+        },
+        {
+          "id": 150665108955,
+          "name": "engine",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665108955",
+          "failedSteps": []
+        },
+        {
+          "id": 150665108984,
+          "name": "browser (hud-mutations-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665108984",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109004,
+          "name": "browser (mode-scope-browser-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109004",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109039,
+          "name": "browser (action-scenes-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109039",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109048,
+          "name": "browser (visual-scenes-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109048",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109092,
+          "name": "browser (pwa-upgrade-browser-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109092",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109112,
+          "name": "browser (online-quality-browser-v383)",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109112",
+          "failedSteps": [
+            "Run integrated browser flow"
+          ]
+        },
+        {
+          "id": 150665109122,
+          "name": "browser (quality-integration-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109122",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109163,
+          "name": "browser (broadcast-audio-browser-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109163",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109170,
+          "name": "browser (home-entries-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109170",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109203,
+          "name": "browser (player-presentation-browser-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109203",
+          "failedSteps": []
+        }
+      ]
+    }
+  },
+  "nativeInput": {
+    "candidate": {
+      "conclusion": "failure",
+      "passedChecksBeforeFailure": 47,
+      "run": 48983933332,
+      "job": 150662937543,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48983933332/job/150662937543",
+      "observed": {
+        "result": false,
+        "phase": "pitch",
+        "rejected": true
+      },
+      "rejectionReason": "not recorded; unresolved",
+      "classification": "historical failure, not relabeled by a later pass"
+    },
+    "main": {
+      "conclusion": "success",
+      "checks": 54,
+      "run": 48984615045,
+      "job": 150665109122,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109122",
+      "acceptedSwings": 1,
+      "evaluation": {
+        "source": "segment",
+        "timeMs": 277
+      },
+      "artifactUrl": "https://github.com/tacurry0/bbg/actions/runs/48984615045/artifacts/16621795423"
+    },
+    "diagnosticFollowup": {
+      "status": "CI pending",
+      "record": "work/BBG-native-input-CI.md",
+      "runtimeChanged": false,
+      "nativeActionAssertAndTimeoutChanged": false,
+      "local54PassSource": "diagnostic first version before listener cleanup; not claimed as final-cleanup CI evidence"
+    }
+  },
+  "node": {
+    "main": {
+      "run": 48984615066,
+      "job": 150665108895,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615066/job/150665108895",
+      "executed": 232,
+      "pass": 150,
+      "fail": 82,
+      "comparison": {
+        "expectedFailureCount": 82,
+        "added": [],
+        "missing": []
+      },
+      "failureComposition": {
+        "baselineFailures": 81,
+        "missingPlaywrightInLegacyNodeWorkflow": [
+          "tests/online-pregame-v217.cjs"
+        ]
+      },
+      "addedVarietyRevealTest": "PASS"
+    },
+    "candidate": {
+      "run": 48983933371,
+      "job": 150662937433,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48983933371/job/150662937433",
+      "executed": 232,
+      "pass": 149,
+      "fail": 83,
+      "additionalFailure": "tests/rules-v16.cjs",
+      "addedVarietyRevealTest": "PASS"
+    },
+    "rulesV16": {
+      "classification": "newly observed intermittent pre-existing fixture failure",
+      "assertion": "tests/rules-v16.cjs:17:95",
+      "actual": "double",
+      "expected": "buntout",
+      "baselineCommit": "34eb1bce704ebc2aa8061bf808d1417c5d71635b",
+      "fixtureDiffFromBaseline": false,
+      "seedResults": {
+        "1": "baseline and current PASS",
+        "2": "baseline and current PASS",
+        "3": "baseline and current PASS",
+        "4": "baseline and current PASS",
+        "5": "baseline and current FAIL at the same assertion"
+      },
+      "reproductionCommand": "node -e 'let s=5;Math.random=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};require(\"./tests/rules-v16.cjs\");'",
+      "reproductionCwd": "source/NIGHTBALL-v56 in each checkout",
+      "localNode": "v24.24.0",
+      "ciNode": "v22.23.5",
+      "originalCiSeed": "not recorded",
+      "mainRepeat": "PASS"
+    },
+    "reference": "work/node-regression-v383.json"
+  },
+  "mainFailureClassification": [
+    {
+      "workflow": "Smoke test NIGHTBALL in mobile Chromium",
+      "run": 48984615064,
+      "job": 150665108928,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615064/job/150665108928",
+      "classification": "same baseline assertion",
+      "failure": "verdict-vision-v220.cjs:12, obsolete callTime source assertion",
+      "baseline": {
+        "run": 48965184327,
+        "job": 150603236878,
+        "url": "https://github.com/tacurry0/bbg/actions/runs/48965184327/job/150603236878"
+      }
+    },
+    {
+      "workflow": "Verify NIGHTBALL graphics and baseball gameplay",
+      "run": 48984615161,
+      "job": 150665109215,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615161/job/150665109215",
+      "classification": "new fixture contract mismatch; original main failure retained",
+      "failure": "premium-graphics.mjs:40 -> stadium-premium.js:229 p.feet[0] is undefined",
+      "cause": "The stub omits feet; production makePlayer returns both shoes in every decorateChibiPlayer call path. Cleat details now parent to actual shoes.",
+      "baseline": {
+        "run": 48965184292,
+        "job": 150603236344,
+        "url": "https://github.com/tacurry0/bbg/actions/runs/48965184292/job/150603236344"
+      },
+      "baselineDifference": "Baseline passed premium and then failed graphics-v56.mjs:96. This new premium failure is not the same baseline failure.",
+      "correction": {
+        "owner": "R2",
+        "runtimeChanged": false,
+        "localTest": "node tests/premium-graphics.mjs PASS with real makePlayer, shoe children, and actual animatePlayer at 0/80/160/240 ms",
+        "followupCi": "pending",
+        "record": "work/BBG-premium-CI.md",
+        "downstream": "graphics-v56.mjs:96 still fails +pi/2 vs -pi/2, matching the baseline job; whole Verify workflow is not reported PASS"
+      }
+    },
+    {
+      "workflow": "Match feel and field framing",
+      "run": 48984615099,
+      "job": 150665109134,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615099/job/150665109134",
+      "classification": "same known baseline fielding assertion",
+      "failure": "fielding-v270.cjs:63 scenario 0 play 0 differs from v326",
+      "baseline": {
+        "run": 48965184256,
+        "job": 150603236410,
+        "url": "https://github.com/tacurry0/bbg/actions/runs/48965184256/job/150603236410"
+      }
+    },
+    {
+      "workflow": "Match polish and browser rendering",
+      "run": 48984615142,
+      "job": 150665109165,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615142/job/150665109165",
+      "classification": "known baseline fielding failure reached after preceding stale assertion correction",
+      "failure": "fielding-v270.cjs:63 scenario 0 play 0 differs from v326",
+      "sameFieldingBaseline": {
+        "run": 48965184256,
+        "job": 150603236410,
+        "url": "https://github.com/tacurry0/bbg/actions/runs/48965184256/job/150603236410"
+      },
+      "oldWorkflowBaseline": {
+        "run": 48965184269,
+        "job": 150603236180,
+        "url": "https://github.com/tacurry0/bbg/actions/runs/48965184269/job/150603236180"
+      },
+      "baselineDifference": "The old polish workflow stopped earlier at match-polish-v329.mjs:42. Do not claim its original stop was identical."
+    },
+    {
+      "workflow": "Broadcast visuals v341",
+      "run": 48984615055,
+      "job": 150665108804,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615055/job/150665108804",
+      "classification": "same baseline assertion",
+      "failure": "broadcast-visuals-browser-v341.mjs:89, 8 !== 0",
+      "baseline": {
+        "run": 48965184272,
+        "job": 150603236261,
+        "url": "https://github.com/tacurry0/bbg/actions/runs/48965184272/job/150603236261"
+      }
+    },
+    {
+      "workflow": "Verify pregame UI / online WebGL",
+      "run": 48984615102,
+      "job": 150665108936,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615102/job/150665108936",
+      "classification": "previously observed default dual-WebGL pause timeout; not a pass",
+      "failure": "online-pregame-v217.cjs:148 pause modal wait timed out after 30000 ms",
+      "observed": "Pregame configuration passed; failure diagnostics show online-reconnecting and long timer/RAF gaps.",
+      "baseline": {
+        "run": 48965184295,
+        "job": 150603236351,
+        "url": "https://github.com/tacurry0/bbg/actions/runs/48965184295/job/150603236351"
+      },
+      "baselineDifference": "Baseline stopped at a different old shared-replay assertion at line 171. Current pause timeout matches the separately documented local WebGL failure, not that baseline assertion.",
+      "reference": "work/BBG-online-verification.md"
+    },
+    {
+      "workflow": "Seven-round integrated / online WebGL",
+      "run": 48984615045,
+      "job": 150665109112,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109112",
+      "classification": "previously observed dual-WebGL incomplete flow; not a pass",
+      "failure": "online-quality-browser-v383.mjs:136 field wait timed out after 30000 ms",
+      "observed": "Both views paused at aim during disconnect/reconnect. Maximum captured guest timer gap 7941 ms; input/result assertions were not reached.",
+      "reference": "work/BBG-online-verification.md"
+    }
+  ],
+  "lineup": {
+    "candidate": {
+      "run": 48983933350,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48983933350",
+      "passedFamilies": 6,
+      "failedFamilies": 0
+    },
+    "main": {
+      "run": 48984615129,
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615129",
+      "passedFamilies": 6,
+      "failedFamilies": 0,
+      "jobs": [
+        {
+          "id": 150665109007,
+          "name": "lineup-quality (studioUG)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615129/job/150665109007",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109191,
+          "name": "lineup-quality (momonga)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615129/job/150665109191",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109214,
+          "name": "lineup-quality (yosi)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615129/job/150665109214",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109237,
+          "name": "lineup-quality (mochi)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615129/job/150665109237",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109238,
+          "name": "lineup-quality (human)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615129/job/150665109238",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109290,
+          "name": "lineup-quality (mie)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615129/job/150665109290",
+          "failedSteps": []
+        }
+      ]
+    }
+  },
+  "mainWorkflowSummary": {
+    "passed": 6,
+    "failed": 8,
+    "pending": 0
+  },
+  "mainWorkflows": [
+    {
+      "id": 48984615064,
+      "name": "Smoke test NIGHTBALL in mobile Chromium",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615064",
+      "jobs": [
+        {
+          "id": 150665108928,
+          "name": "browser",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615064/job/150665108928",
+          "failedSteps": [
+            "Verify Stadium Vision verdict layout"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 48984615373,
+      "name": "Home viewport fit",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615373"
+    },
+    {
+      "id": 48984615066,
+      "name": "Node tests (current spec)",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615066",
+      "jobs": [
+        {
+          "id": 150665108895,
+          "name": "cjs-tests",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615066/job/150665108895",
+          "failedSteps": [
+            "Run current-spec Node tests"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 48984615161,
+      "name": "Verify NIGHTBALL graphics and baseball gameplay",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615161",
+      "jobs": [
+        {
+          "id": 150665109215,
+          "name": "validate",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615161/job/150665109215",
+          "failedSteps": [
+            "Test real 3D construction and player details"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 48984615268,
+      "name": "Online transport regression (v272)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615268"
+    },
+    {
+      "id": 48984615099,
+      "name": "Match feel and field framing",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615099",
+      "jobs": [
+        {
+          "id": 150665109134,
+          "name": "match-feel",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615099/job/150665109134",
+          "failedSteps": [
+            "Existing ball physics and fielding"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 48984615142,
+      "name": "Match polish and browser rendering",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615142",
+      "jobs": [
+        {
+          "id": 150665109165,
+          "name": "polish",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615142/job/150665109165",
+          "failedSteps": [
+            "Syntax, polish and seeded gameplay"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 48984615055,
+      "name": "Broadcast visuals v341",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615055",
+      "jobs": [
+        {
+          "id": 150665108804,
+          "name": "broadcast",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615055/job/150665108804",
+          "failedSteps": [
+            "Render actual broadcast scenes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 48984615129,
+      "name": "Lineup presentation quality v360",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615129",
+      "jobs": [
+        {
+          "id": 150665109007,
+          "name": "lineup-quality (studioUG)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615129/job/150665109007",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109191,
+          "name": "lineup-quality (momonga)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615129/job/150665109191",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109214,
+          "name": "lineup-quality (yosi)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615129/job/150665109214",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109237,
+          "name": "lineup-quality (mochi)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615129/job/150665109237",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109238,
+          "name": "lineup-quality (human)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615129/job/150665109238",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109290,
+          "name": "lineup-quality (mie)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615129/job/150665109290",
+          "failedSteps": []
+        }
+      ]
+    },
+    {
+      "id": 48984615706,
+      "name": "Variety gameplay and mobile controls",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615706"
+    },
+    {
+      "id": 48984615102,
+      "name": "Verify pregame UI",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615102",
+      "jobs": [
+        {
+          "id": 150665108936,
+          "name": "online",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615102/job/150665108936",
+          "failedSteps": [
+            "Run node tests/online-pregame-v217.cjs"
+          ]
+        },
+        {
+          "id": 150665109260,
+          "name": "pregame",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615102/job/150665109260",
+          "failedSteps": []
+        }
+      ]
+    },
+    {
+      "id": 48984615131,
+      "name": "Home menu animation regression (v277)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615131"
+    },
+    {
+      "id": 48984615269,
+      "name": "Deploy NIGHTBALL to GitHub Pages",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615269",
+      "jobs": [
+        {
+          "id": 150665109584,
+          "name": "deploy",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615269/job/150665109584",
+          "failedSteps": []
+        }
+      ]
+    },
+    {
+      "id": 48984615045,
+      "name": "Seven-round integrated match verification",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045",
+      "jobs": [
+        {
+          "id": 150665108742,
+          "name": "online-canvas",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665108742",
+          "failedSteps": []
+        },
+        {
+          "id": 150665108949,
+          "name": "browser (performance-comparison-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665108949",
+          "failedSteps": []
+        },
+        {
+          "id": 150665108955,
+          "name": "engine",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665108955",
+          "failedSteps": []
+        },
+        {
+          "id": 150665108984,
+          "name": "browser (hud-mutations-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665108984",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109004,
+          "name": "browser (mode-scope-browser-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109004",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109039,
+          "name": "browser (action-scenes-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109039",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109048,
+          "name": "browser (visual-scenes-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109048",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109092,
+          "name": "browser (pwa-upgrade-browser-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109092",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109112,
+          "name": "browser (online-quality-browser-v383)",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109112",
+          "failedSteps": [
+            "Run integrated browser flow"
+          ]
+        },
+        {
+          "id": 150665109122,
+          "name": "browser (quality-integration-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109122",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109163,
+          "name": "browser (broadcast-audio-browser-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109163",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109170,
+          "name": "browser (home-entries-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109170",
+          "failedSteps": []
+        },
+        {
+          "id": 150665109203,
+          "name": "browser (player-presentation-browser-v383)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/tacurry0/bbg/actions/runs/48984615045/job/150665109203",
+          "failedSteps": []
+        }
+      ]
+    }
+  ],
+  "followup": {
+    "status": "test-only followup CI pending",
+    "owners": {
+      "nativeDiagnostic": "R2",
+      "premiumContractFixture": "R2",
+      "integrationAndFinalCIAppend": "root"
+    },
+    "runtimeChanges": 0,
+    "notes": "Original failed runs remain failed. Root appends the final followup commit/PR/CI results after the new run completes."
+  }
+}
+

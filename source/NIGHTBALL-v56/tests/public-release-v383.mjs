@@ -14,16 +14,17 @@
 // necessary because the real worker deliberately prefers network HTML; an
 // online navigation after publication could otherwise load v383 immediately.
 import assert from 'node:assert/strict';
-import {mkdir, readFile, readdir, stat, writeFile} from 'node:fs/promises';
+import {cp, mkdir, readFile, readdir, stat, writeFile} from 'node:fs/promises';
 import {resolve, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 
-const modes = new Set(['prepare', 'verify']);
+const modes = new Set(['prepare', 'verify', 'verify-retained']);
 const mode = process.argv[2];
 if (mode === '--help' || mode === '-h') {
-  console.log('Usage: node tests/public-release-v383.mjs prepare|verify\n'
+  console.log('Usage: node tests/public-release-v383.mjs prepare|verify|verify-retained\n'
     + 'Run prepare while GitHub Pages serves v382; keep its profile until verify.\n'
+    + 'verify-retained preserves the old profile and checks normal online migration plus a cold v383 offline launch.\n'
     + 'Environment: CHROMIUM_PATH, PUBLIC_RELEASE_OUT. No browser starts for --help.');
   process.exit(0);
 }
@@ -49,7 +50,7 @@ const runDir = resolve(out, `${mode}-${stamp}-${process.pid}`);
 const oldProfile = resolve(out, 'profiles/old-v382');
 const preparePath = resolve(out, 'prepare-report.json');
 const reportPath = resolve(out, `${mode}-report.json`);
-let replaceLatestReport = mode === 'verify';
+let replaceLatestReport = mode !== 'prepare';
 const report = {
   mode, url: PUBLIC_URL, oldVersion: OLD_VERSION, expectedVersion: VERSION,
   startedAt: new Date().toISOString(), result: 'RUNNING', runDir,
@@ -167,17 +168,33 @@ async function navigate(run, page, label) {
   await check(run, `${label}: public HTML returns HTTP 200`, response.status() === 200);
 }
 async function waitForWorker(run, page, version) {
-  await step(run, `wait for active worker and v${version} cached HTML`, () => page.waitForFunction(async v => {
-    const reg = await navigator.serviceWorker?.getRegistration();
-    if (!navigator.serviceWorker?.controller || reg?.active?.state !== 'activated') return false;
-    const names = (await caches.keys()).filter(name => name.startsWith(`nightball-v${v}-`));
-    for (const name of names) {
-      const cache = await caches.open(name), response = await cache.match('./index.html');
-      if (response && (await response.text()).includes(`app.js?v=${v}`)) return true;
+  let observed;
+  await step(run, `wait for active worker and v${version} cached HTML`, async () => {
+    const deadline = Date.now() + 180000;
+    // Await the predicate's boolean before deciding to repeat it. An async
+    // waitForFunction predicate is itself a truthy Promise on this runner.
+    while (Date.now() < deadline) {
+      observed = await page.evaluate(async v => {
+        const reg = await navigator.serviceWorker?.getRegistration();
+        const worker = value => value && {scriptURL: value.scriptURL, state: value.state};
+        const allNames = await caches.keys(), names = allNames.filter(name => name.startsWith(`nightball-v${v}-`));
+        const obsoleteAppCaches = allNames.filter(name => /^nightball-v\d+-/.test(name) && !name.startsWith(`nightball-v${v}-`));
+        const matchingHTML = [];
+        for (const name of names) {
+          const cache = await caches.open(name), response = await cache.match('./index.html');
+          if (response && (await response.text()).includes(`app.js?v=${v}`)) matchingHTML.push(name);
+        }
+        return {controller: worker(navigator.serviceWorker?.controller), active: worker(reg?.active),
+          installing: worker(reg?.installing), waiting: worker(reg?.waiting), matchingHTML, obsoleteAppCaches,
+          ready: Boolean(navigator.serviceWorker?.controller?.state === 'activated' && reg?.active?.state === 'activated'
+            && !reg.waiting && !reg.installing && matchingHTML.length && obsoleteAppCaches.length === 0)};
+      }, version);
+      if (observed.ready) return;
+      await new Promise(done => setTimeout(done, 500));
     }
-    return false;
-  }, version, {timeout: 180000, polling: 500}));
-  await check(run, `active public worker and v${version} cached HTML are available`, true);
+    assert(observed?.ready, `Worker/cache not ready after 180 s: ${JSON.stringify(observed)}`);
+  });
+  await check(run, `active public worker and v${version} cached HTML are available`, observed?.ready, observed);
 }
 async function latestNotice(run, page, version) {
   await tap(run, page, '#menu-notices');
@@ -377,6 +394,90 @@ async function session(name, profile, offline, task) {
   return run;
 }
 
+async function verifyRetainedProfile(prepared) {
+  const backup = resolve(out, 'profiles/old-v382-preverify-backup');
+  let source = oldProfile;
+  try { if ((await stat(backup)).isDirectory()) source = backup; }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const profile = resolve(out, `profiles/retained-v382-to-v383-${stamp}-${process.pid}`);
+  await cp(source, profile, {recursive: true, errorOnExist: true, force: false});
+  report.retainedProfile = {source, workingCopy: profile, originalPreserved: true};
+  report.notVerified = ['An installed v382 worker opening offline and offering the public v383 update banner. The original prepare snapshot was still installing with no controller.'];
+  report.preparationWorker = prepared.runs[0]?.snapshots?.prepared?.serviceWorker;
+  // Reuse the already completed fresh session as separate evidence. Its final
+  // snapshot independently records actual activation, even though the old
+  // helper's asynchronous polling assertion was insufficient on its own.
+  const previous = JSON.parse(await readFile(resolve(out, 'verify-report.json'), 'utf8'));
+  const fresh = previous.runs.find(run => run.name === 'fresh-v383');
+  assert(fresh?.result === 'PASS', 'Preserve the already completed fresh public session.');
+  const final = fresh.snapshots.final;
+  assert(final.initializedVersion === VERSION && final.serviceWorker.controller?.state === 'activated'
+    && final.serviceWorker.registration?.active?.state === 'activated'
+    && final.caches.some(cache => cache.name.startsWith(`nightball-v${VERSION}-`)
+      && cache.urls.includes(new URL('index.html', PUBLIC_URL).href)), 'Fresh public final snapshot must independently show the active worker and current cache.');
+  report.priorFreshPublic = {report: 'verify-report.json', runDir: previous.runDir,
+    checks: fresh.checks.length, result: fresh.result, finalWorker: final.serviceWorker,
+    currentCaches: final.caches.filter(cache => cache.name.startsWith(`nightball-v${VERSION}-`)).map(cache => ({name: cache.name, count: cache.count}))};
+
+  const online = await session('retained-online-v383', profile, false, async (run, page) => {
+    // A real same-origin static SVG does not execute the application or its
+    // updater. It permits read-only inspection of the retained public cache
+    // and settings before the normal online application navigation.
+    const anchor = new URL('icon.svg', PUBLIC_URL).href;
+    const response = await step(run, `open same-origin storage inspection document ${anchor}`,
+      () => page.goto(anchor, {waitUntil: 'domcontentloaded', timeout: 120000}));
+    await check(run, 'storage inspection uses the real public origin without initializing an app',
+      response.status() === 200 && new URL(page.url()).origin === new URL(PUBLIC_URL).origin
+      && await page.evaluate(() => !globalThis.NightballAppVersion));
+    const retained = await page.evaluate(async version => {
+      const names = (await caches.keys()).filter(name => name.startsWith(`nightball-v${version}-`)), entries = [];
+      for (const name of names) {
+        const cache = await caches.open(name), response = await cache.match('./index.html');
+        const text = response ? await response.text() : '';
+        entries.push({name, bytes: new TextEncoder().encode(text).length,
+          actualOldHTML: text.includes(`app.js?v=${version}`) && text.includes(`release-notes.js?v=${version}`)});
+      }
+      const reg = await navigator.serviceWorker.getRegistration();
+      return {entries, controller: navigator.serviceWorker.controller?.state || null,
+        active: reg?.active?.state || null, installing: reg?.installing?.state || null};
+    }, OLD_VERSION);
+    run.retainedBeforeNavigation = retained;
+    await check(run, 'real retained cache still contains public v382 application HTML before opening v383', retained.entries.some(entry => entry.actualOldHTML), retained);
+    await assertMarker(run, page, prepared.settingsMarker, 'retained profile before online navigation');
+    await snapshot(run, page, 'retained-before-online-app');
+    await navigate(run, page, 'normal-online-update');
+    await initialized(run, page, VERSION, 'updated-online');
+    await assertMarker(run, page, prepared.settingsMarker, 'after normal public online update');
+    await screenshot(run, page, 'updated-v383');
+    await latestNotice(run, page, VERSION);
+    await publicMatch(run, page);
+    await assertMarker(run, page, prepared.settingsMarker, 'after actual public match UI');
+    await waitForWorker(run, page, VERSION);
+    await snapshot(run, page, 'final-online');
+  });
+  assert.equal(online.result, 'PASS', 'Retained online public migration failed; preserve its evidence.');
+  // session() closes the entire persistent Chromium process before this
+  // second launch, so this proves a persisted worker, not a warm-page reload.
+  await session('retained-v383-cold-offline', profile, true, async (run, page) => {
+    await navigate(run, page, 'cold-offline');
+    const data = await initialized(run, page, VERSION, 'cold-offline');
+    await check(run, 'fresh browser process opens actual public v383 from its persisted worker while offline',
+      data.online === false && data.homeVisible && run.navigations[0].fromServiceWorker
+      && data.serviceWorker.controller?.state === 'activated', data.serviceWorker);
+    await assertMarker(run, page, prepared.settingsMarker, 'after cold offline restart');
+    await latestNotice(run, page, VERSION);
+    await waitForWorker(run, page, VERSION);
+    await screenshot(run, page, 'cold-offline-home');
+    const final = await snapshot(run, page, 'final-offline');
+    const appCaches = final.caches.filter(cache => /^nightball-v\d+-/.test(cache.name));
+    await check(run, 'cold offline final state has only current app caches and no waiting or installing worker',
+      final.serviceWorker.controller?.state === 'activated' && final.serviceWorker.registration?.active?.state === 'activated'
+      && !final.serviceWorker.registration?.waiting && !final.serviceWorker.registration?.installing
+      && appCaches.length > 0 && appCaches.every(cache => cache.name.startsWith(`nightball-v${VERSION}-`)),
+      {worker: final.serviceWorker, appCaches: appCaches.map(cache => ({name: cache.name, count: cache.count}))});
+  });
+}
+
 try {
   if (mode === 'prepare') {
     let existing = [];
@@ -405,6 +506,9 @@ try {
     assert(prepared.settingsMarker && (await stat(oldProfile)).isDirectory());
     report.preparation = {report: artifact(preparePath), startedAt: prepared.startedAt,
       oldProfile, settingsMarker: prepared.settingsMarker};
+    if (mode === 'verify-retained') {
+      await verifyRetainedProfile(prepared);
+    } else {
     const freshProfile = resolve(out, `profiles/fresh-v383-${stamp}-${process.pid}`);
     await session('fresh-v383', freshProfile, false, async (run, page) => {
       await navigate(run, page, 'initial');
@@ -444,6 +548,7 @@ try {
       await waitForWorker(run, page, VERSION);
       await snapshot(run, page, 'final');
     });
+    }
     assert(report.runs.every(run => run.result === 'PASS'), 'One or more public release sessions failed; inspect the report.');
   }
   report.result = 'PASS';

@@ -9,7 +9,7 @@ import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const current=resolve(fileURLToPath(new URL('../dist/',import.meta.url)));
 const previous=resolve(process.env.BBG_BASELINE_DIST||'../../../bbg-baseline/source/NIGHTBALL-v56/dist');
-const out=resolve('work/pwa-upgrade-v383');await mkdir(out,{recursive:true});
+const out=resolve(process.env.PWA_UPGRADE_OUT||'work/pwa-upgrade-v383');await mkdir(out,{recursive:true});
 const version=Number(await readFile(new URL('../VERSION',import.meta.url),'utf8'));
 let published='old';const requests=[];
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.mp3':'audio/mpeg','.mp4':'video/mp4','.woff':'font/woff','.glb':'model/gltf-binary'};
@@ -24,6 +24,18 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port+'/bbg/';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={version,browser:await browser.version(),checks:[]};const check=(name,value)=>{assert(value,name);report.checks.push(name);console.log('PASS',name);};
+async function waitForObserved(page,predicate,arg,label){
+ const deadline=Date.now()+120000;let observed;
+ // Await the actual boolean in Node: an async waitForFunction predicate
+ // itself can be treated as truthy before its false result is resolved.
+ while(Date.now()<deadline){
+  observed=await page.evaluate(predicate,arg);
+  (report.observations??={})[label]=observed;
+  if(observed.ready)return observed;
+  await new Promise(done=>setTimeout(done,250));
+ }
+ assert.fail(label+' did not become ready in 120 s: '+JSON.stringify(observed));
+}
 try{
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -48,8 +60,8 @@ try{
  await page.locator('#resume-game').tap();await page.waitForFunction(()=>__upgrade.game&&!__upgrade.game.startBlocked,null,{timeout:90000});
  await page.evaluate(()=>__upgrade.game.paused=true);
  published='new';await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
- await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting,null,{timeout:120000});
- check('new worker waits while old match remains on v382',await page.evaluate(()=>NightballAppVersion===382&&!document.querySelector('#game').hidden&&document.querySelector('#nightball-update-banner').hidden));
+ const waitingWorker=await waitForObserved(page,async()=>{const reg=await navigator.serviceWorker.getRegistration();return {ready:reg?.waiting?.state==='installed',waiting:reg?.waiting&&{state:reg.waiting.state,scriptURL:reg.waiting.scriptURL},active:reg?.active&&{state:reg.active.state,scriptURL:reg.active.scriptURL}};},null,'waitingWorker');
+ check('new worker waits while old match remains on v382',waitingWorker.ready&&await page.evaluate(()=>NightballAppVersion===382&&!document.querySelector('#game').hidden&&document.querySelector('#nightball-update-banner').hidden));
  await page.evaluate(()=>__upgrade.home());
  await page.locator('[data-pwa-apply]').tap();
  await page.waitForFunction(v=>globalThis.NightballAppVersion===v&&!!globalThis.__upgrade,version,{timeout:120000});
@@ -64,8 +76,8 @@ try{
  // Complete all optional cache entries before testing the advertised full offline set.
  const required=await page.evaluate(async()=>{const text=await(await fetch('./sw.js')).text();const list=text.match(/const FILES=(\[[^;]+\]);/)[1];return Function('return '+list)();});
  await page.evaluate(()=>navigator.serviceWorker.controller.postMessage({type:'WARM_OFFLINE'}));
- await page.waitForFunction(async files=>{const names=await caches.keys(),name=names.find(n=>n.startsWith('nightball-v383-'));if(!name)return false;const c=await caches.open(name);return (await Promise.all(files.map(f=>c.match(f)))).every(Boolean);},required,{timeout:120000});
- check('complete offline cache contains every declared entry',true);
+ const completeCache=await waitForObserved(page,async files=>{const names=await caches.keys(),name=names.find(n=>n.startsWith('nightball-v383-'));if(!name)return {ready:false,declared:files.length,present:0,missing:files};const c=await caches.open(name),found=await Promise.all(files.map(f=>c.match(f))),missing=files.filter((_,i)=>!found[i]);return {ready:missing.length===0,name,declared:files.length,present:files.length-missing.length,missing};},required,'completeOfflineCache');
+ check('complete offline cache contains every declared entry',completeCache.ready&&completeCache.present===required.length&&completeCache.missing.length===0);
  await ctx.setOffline(true);await page.reload({waitUntil:'load'});await page.waitForFunction(v=>NightballAppVersion===v,version);
  check('offline /bbg/ reload runs actual current build',await page.locator('[data-mode="match"]').isVisible());
  await page.locator('[data-mode="match"]').tap();await page.locator('[data-action="ui-match-start"]').waitFor({state:'visible'});
