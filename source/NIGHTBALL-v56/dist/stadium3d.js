@@ -8,7 +8,7 @@ import './match-polish.js?v=335';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=341';
 import {syncYosiPose} from './yosi-model.js?v=303';
-import {styleMochi,mochiExpression} from './mochi-model.js?v=380';
+import {styleMochi,mochiExpression} from './mochi-model.js?v=381';
 import {animateMomongaForm} from './momonga-model.js?v=378';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=335';
@@ -21,7 +21,7 @@ import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v
 import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=375';
 import { decorateProStadium, proOverview } from './pro-stadiums.js?v=375';
 import { applyParkLighting, applyMatchWeather, applyBroadcastDusk, gameLightingMode, usesDayLight } from './game-lighting.js?v=341';
-import { drawVenueVision } from './venue-vision.js?v=380';
+import { drawVenueVision } from './venue-vision.js?v=381';
 import { loadMatchModel } from './match-models.js?v=56';
 import { buildPremiumPark, decorateChibiPlayer } from './stadium-premium.js?v=261';
 import {
@@ -892,11 +892,11 @@ export class StadiumRenderer {
  styleGamePlayer(actor,g,side,profile,no=profile?.no||1){
   const base=g.teams[side],D=globalThis.NightOnlineDraft,club=base.onlineDraft?D.appearance(base,profile):(globalThis.NightDream?.appearance(base,profile)||base);
   const wire=base.onlineDraft?D.uniform(base,profile,side,g.uniformKits?.[side]):g.uniformKits?.[side];
-  const form=globalThis.NightCustomTeams?.momongaFormFor(club,profile||{no},g.conditionSeed);
+  const form=globalThis.NightCustomTeams?.characterFormFor(club,profile||{no},g.conditionSeed,side);
   this.stylePlayer(actor,side,no,club,wire,form,profile);polishPlayer(this,actor,profile);applyPlayerFinish(this,actor);
  }
  stylePlayer(p,team,no,club=NightTeams.get(team==='home'?'owls':'foxes'),wire=null,formOverride=null,profile=null){
-  const form=formOverride||globalThis.NightCustomTeams?.momongaFormFor(club,{no},'preview')||'normal';
+  const form=formOverride||globalThis.NightCustomTeams?.characterFormFor(club,profile||{no},'preview',team)||'normal';
   if(p.simpleVariety){const key=team+'/'+no+'/'+club?.id;if(key!==p.styleKey){p.styleKey=key;p.no=no;p.team=team;p.kit.color.set(team==='home'?0xf4f4ed:club?.color||0x8db4e3);p.capMat.color.set(club?.color||0x3a5190);}return;}
   const model=club.customModel==='studio-ug'?'ug-'+NightCustomTeams.studioUGTypeFor(club,profile||{no}):club.customModel==='yosi'?'yosi-'+(club.yosiModels?.[no]||'rabbit'):club.customModel;
   const uniforms=globalThis.NightUniforms,rev=uniforms?.revision()||0;

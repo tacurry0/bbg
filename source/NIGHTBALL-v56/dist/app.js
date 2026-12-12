@@ -6,10 +6,10 @@ import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,halfBreakScoreHTML} from './results.js?v=331';
 import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=338';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=77';
-import { BallparkMusic, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=376';
+import { BallparkMusic, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=381';
  import {audienceProbe} from './foul-warning.js?v=376';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=356';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=380';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=381';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=341';
 (()=>{
  'use strict';
@@ -128,7 +128,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
  function playCharacterVoice(view,data){
   if(!view||!settings.characterVoice||!settings.characterVoiceVolume||review.playback)return;
   syncAudio();
-  if(ballparkMusic.game!==view||!ballparkMusic.enabled||!ballparkMusic.pageActive||data?.clubId!=='custom-team-momonga')return;
+  if(ballparkMusic.game!==view||!ballparkMusic.enabled||!ballparkMusic.pageActive||!Object.hasOwn(CHARACTER_SOUNDS,data?.clubId))return;
   const source=view.characterClub(data.side,data.playerId?{id:data.playerId}:undefined);if(source?.id!==data.clubId)return;
   // PA and character audio can coexist without interrupting each other.
   ballparkMusic.characterVoice(view,data);
@@ -2795,9 +2795,16 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
   const out=$('lp-status');if(out.dataset.state!==status){out.dataset.state=status;out.textContent=status;}
  }
 
- let customTeamDraft=null,customTeamPreview=null,customTeamPreviewAngle=180;
+ let customTeamDraft=null,customTeamPreview=null,customTeamPreviewAngle=180,miichanPreviewAngle=0;
  function disposeCustomTeamPreview(){customTeamPreview?.dispose();customTeamPreview=null;}
- function updateCustomTeamPreview(p){if(!customTeamPreview||!customTeamDraft)return;const d=customTeamDraft,c=NightCustomTeams.make(d);if(!c)return;const profile=[...c.batters,...c.pitchers].find(x=>x.sourcePlayerId===p.sourcePlayerId)||p;const form=NightCustomTeams.momongaFormFor(c,profile,'editor-preview');customTeamPreview.update(c,'home',null,profile.pos==='P'?'pitcher':profile.pos==='C'?'catcher':'batter',customTeamPreviewAngle,profile.no,form,profile);}
+ function updateCustomTeamPreview(p){
+  if(!customTeamPreview||!customTeamDraft)return;
+  const c=NightCustomTeams.make(customTeamDraft);
+  if(!c)return;
+  const profile=[...c.batters,...c.pitchers].find(x=>x.sourcePlayerId===p.sourcePlayerId)||p;
+  const mie=c.customModel==='mie',form=mie?$('ct-miichan-preview')?.value:NightCustomTeams.characterFormFor(c,profile,'editor-preview','home');
+  customTeamPreview.update(c,'home',null,profile.pos==='P'?'pitcher':profile.pos==='C'?'catcher':'batter',mie?miichanPreviewAngle:customTeamPreviewAngle,profile.no,form,profile);
+ }
  function customTeamCapture(){
   if(!customTeamDraft)return;
   const d=customTeamDraft;
@@ -2821,13 +2828,13 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=34
    <div class="ct-fields"><label>チーム名<input id="ct-name" maxlength="24" value="${uiEscape(d.name)}"></label><label>略称<input id="ct-short" maxlength="12" value="${uiEscape(d.short)}"></label>
    <label>選手モデル<select id="ct-model">${[['mochi','もちにゃみ'],['mochi-lion','たてがみ付き'],['mie','みーちゃん'],['momonga','モモンガ'],['yosi','ヨッシースタンプ'],['studio-ug','スタジオUG'],['normal','通常選手']].filter(([v])=>studioUG?['studio-ug','normal'].includes(v):d.baseId==='npb-f'?['yosi','normal'].includes(v):!['yosi','studio-ug'].includes(v)).map(([v,l])=>opt(v,l,d.model)).join('')}</select></label>
    <label>本拠地<select id="ct-park">${NightPlayers.parks.filter(p=>!p.custom||p.preset).map(p=>opt(p.id,p.name,d.park)).join('')}</select></label></div>
-   <h3>選手の編集</h3><label>選手<select id="ct-player">${players.map(x=>opt(x.sourcePlayerId,'#'+x.no+' '+x.name+' · '+x.pos,p.sourcePlayerId)).join('')}</select></label>${d.baseId==='npb-f'?`<label>キャラクター<select data-ct-stat="mascot">${NightCustomTeams.YOSI_TYPES.map((v,i)=>opt(v,NightCustomTeams.YOSI_NAMES[i],p.mascot)).join('')}</select></label>`:''}${d.model==='studio-ug'?`<label>キャラクター<select data-ct-stat="ugCharacter">${NightCustomTeams.UG_TYPES.map((v,i)=>opt(v,NightCustomTeams.UG_NAMES[i],p.ugCharacter)).join('')}</select></label>`:''}${d.model==='momonga'?`<label>モモンガのフォルム<select data-ct-stat="momongaForm">${NightCustomTeams.MOMONGA_FORMS.map((v,i)=>opt(v,NightCustomTeams.MOMONGA_FORM_NAMES[i],p.momongaForm||'random')).join('')}</select></label>`:''}${['momonga','studio-ug'].includes(d.model)?`<div class="kit-stage"><canvas id="ct-form-preview" aria-label="選手の3Dプレビュー" style="width:100%;height:260px;display:block"></canvas><span class="kit-stage-label">3D PREVIEW</span></div><label>回転<input id="ct-form-angle" type="range" min="0" max="360" step="5" value="${customTeamPreviewAngle}"></label>`:''}${d.model==='momonga'?`<p class="modal-note">初期設定はランダムです。通常を含む5種類から試合ごと・選手ごとに抽選します。試合中は固定され、個別指定もできます。</p>`:''}<label>名前<input maxlength="24" data-ct-stat="name" value="${uiEscape(p.name)}"></label>
+   <h3>選手の編集</h3><label>選手<select id="ct-player">${players.map(x=>opt(x.sourcePlayerId,'#'+x.no+' '+x.name+' · '+x.pos,p.sourcePlayerId)).join('')}</select></label>${d.baseId==='npb-f'?`<label>キャラクター<select data-ct-stat="mascot">${NightCustomTeams.YOSI_TYPES.map((v,i)=>opt(v,NightCustomTeams.YOSI_NAMES[i],p.mascot)).join('')}</select></label>`:''}${d.model==='studio-ug'?`<label>キャラクター<select data-ct-stat="ugCharacter">${NightCustomTeams.UG_TYPES.map((v,i)=>opt(v,NightCustomTeams.UG_NAMES[i],p.ugCharacter)).join('')}</select></label>`:''}${d.model==='momonga'?`<label>モモンガのフォルム<select data-ct-stat="momongaForm">${NightCustomTeams.MOMONGA_FORMS.map((v,i)=>opt(v,NightCustomTeams.MOMONGA_FORM_NAMES[i],p.momongaForm||'random')).join('')}</select></label>`:''}${d.model==='mie'?`<label>顔のプレビュー<select id="ct-miichan-preview">${NightCustomTeams.MIE_FORMS.map((v,i)=>opt(v,NightCustomTeams.MIE_FORM_NAMES[i],NightCustomTeams.characterFormFor(c,p,'editor-preview','home'))).join('')}</select></label>`:''}${['momonga','studio-ug','mie'].includes(d.model)?`<div class="kit-stage"><canvas id="ct-form-preview" aria-label="選手の3Dプレビュー" style="width:100%;height:260px;display:block"></canvas><span class="kit-stage-label">3D PREVIEW</span></div><label>回転<input id="ct-form-angle" type="range" min="0" max="360" step="5" value="${d.model==='mie'?miichanPreviewAngle:customTeamPreviewAngle}"></label>`:''}${d.model==='momonga'?`<p class="modal-note">初期設定はランダムです。通常を含む5種類から試合ごと・選手ごとに抽選します。試合中は固定され、個別指定もできます。</p>`:''}<label>名前<input maxlength="24" data-ct-stat="name" value="${uiEscape(p.name)}"></label>
    <div class="ct-fields">${stats.map(k=>`<label>${labels[k]}<input type="number" data-ct-stat="${k}" min="${k==='velocity'?100:1}" max="${k==='velocity'?165:99}" step="1" value="${p[k]}"></label>`).join('')}</div>
    <button class="primary-button" data-action="ct-save">チームを保存</button><button class="secondary-button" data-action="ct-uniform">保存してユニフォーム編集・3Dプレビュー</button>
    <h3>共有コード</h3><textarea id="ct-share" rows="3" placeholder="NB1.TEAM.…"></textarea><div class="ct-fields"><button class="secondary-button" data-action="ct-export">コード発行</button><button class="secondary-button" data-action="ct-import">読み込む</button></div>
    <p class="modal-note">通常対戦・オンライン・HR競争・カスタムリーグで使えます。カスタムチーム使用時の公開対戦はレート対象外です。</p><button class="secondary-button" data-action="close">戻る</button></div>`,'custom-team');
   const selected=p.sourcePlayerId;
-  if($('ct-form-preview')){try{customTeamPreview=new UniformPreview($('ct-form-preview'));updateCustomTeamPreview(p);document.querySelector('[data-ct-stat="momongaForm"]')?.addEventListener('change',()=>{customTeamCapture();updateCustomTeamPreview(p);});$('ct-form-angle').addEventListener('input',e=>{customTeamPreviewAngle=Number(e.target.value);updateCustomTeamPreview(p);});}catch(err){console.warn('Custom team preview unavailable',err);disposeCustomTeamPreview();}}
+  if($('ct-form-preview')){try{customTeamPreview=new UniformPreview($('ct-form-preview'));updateCustomTeamPreview(p);document.querySelector('[data-ct-stat="momongaForm"]')?.addEventListener('change',()=>{customTeamCapture();updateCustomTeamPreview(p);});$('ct-miichan-preview')?.addEventListener('change',()=>updateCustomTeamPreview(p));$('ct-form-angle').addEventListener('input',e=>{if(d.model==='mie')miichanPreviewAngle=Number(e.target.value);else customTeamPreviewAngle=Number(e.target.value);updateCustomTeamPreview(p);});}catch(err){console.warn('Custom team preview unavailable',err);disposeCustomTeamPreview();}}
   $('ct-model').addEventListener('change',()=>{customTeamCapture();customTeamEditor(d.id,selected,true);});
   const mascotInput=document.querySelector('[data-ct-stat="mascot"]');if(mascotInput)mascotInput.addEventListener('change',()=>{const nameInput=document.querySelector('[data-ct-stat="name"]');if(nameInput)nameInput.value=NightCustomTeams.YOSI_NAMES[NightCustomTeams.YOSI_TYPES.indexOf(mascotInput.value)];});
   const ugInput=document.querySelector('[data-ct-stat="ugCharacter"]');if(ugInput)ugInput.addEventListener('change',()=>{const i=NightCustomTeams.UG_TYPES.indexOf(ugInput.value);document.querySelector('[data-ct-stat="name"]').value=NightCustomTeams.UG_NAMES[i];customTeamCapture();updateCustomTeamPreview(p);});
@@ -4317,8 +4324,8 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=380;
- const ONLINE_SYNC_VERSION=380,ONLINE_CHALLENGE_MS=3000;
+ const APP_BUILD_VERSION=381;
+ const ONLINE_SYNC_VERSION=381,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);

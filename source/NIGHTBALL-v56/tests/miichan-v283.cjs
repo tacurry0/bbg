@@ -53,7 +53,7 @@ const sharePark=share.importCode(share.exportPark(face.id),undefined,'park');ass
  const geo=mochiHeadGeometry(88,28,'mie');geo.computeBoundingBox();const b=geo.boundingBox;assert((b.max.z-b.min.z)/(b.max.x-b.min.x)>.72);
  const edges=new Map(),ix=geo.index.array;for(let i=0;i<ix.length;i+=3)for(let j=0;j<3;j++){const a=ix[i+j],b=ix[i+(j+1)%3],k=[Math.min(a,b),Math.max(a,b)].join('/');edges.set(k,(edges.get(k)||0)+1);}
  assert([...edges.values()].every(v=>v===2));assert(geo.attributes.normal.getZ(0)>.95);assert(mochiSurfaces(88,28,'mie').every(a=>a.attributes.position.count>1000));
- Object.assign(globalThis,{window:globalThis,NightGame:G,NightTeams:teams,NightPlayers:P,NightUniforms:U,NightStadium:S,devicePixelRatio:1});
+ Object.assign(globalThis,{window:globalThis,NightGame:G,NightTeams:teams,NightPlayers:P,NightUniforms:U,NightStadium:S,NightCustomTeams:T,devicePixelRatio:1});
  const gradient={addColorStop(){}},context=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,measureText:()=>({width:100})},{get:(o,k)=>o[k]||(()=>{})});
  const canvas=()=>({width:320,height:360,clientWidth:320,clientHeight:360,dataset:{},style:{},addEventListener(){},getContext:t=>t==='2d'?context:null});
  globalThis.document={createElement:canvas};globalThis.Path2D=class {};
@@ -63,7 +63,12 @@ const sharePark=share.importCode(share.exportPark(face.id),undefined,'park');ass
  const r=preview.r;
  for(const angle of [0,45,90,180])preview.update(mie,'home',null,'pitcher',angle);
  const actor=preview.players.pitcher;assert(actor.isMie&&actor.mochiParts.tail.visible&&actor.mochiParts.rear.visible);
- mochiExpression(r,actor,'happy');assert.equal(actor.mochiParts.face.material,r.mieAssets.face.happy);
+ const faceMaterial=actor.mochiParts.face.material;
+ mochiExpression(r,actor,'happy');assert.equal(actor.mochiParts.face.material,faceMaterial);
+ for(const form of T.MIE_FORMS){
+  preview.update(mie,'home',null,'pitcher',45,18,form);
+  assert.equal(actor.mochiParts.face.material,r.mieAssets.face[form]);
+ }
  r.animatePlayer(actor,0,0,0,1450,true);assert.notEqual(actor.mochiParts.tail.rotation.y,0);
  r.stylePlayer(actor,'away',21,mochi);assert(actor.isMochi&&!actor.isMie&&!actor.mochiParts.tail.visible&&actor.mochiParts.face.geometry===r.mochiAssets.parts[0]);
  r.stylePlayer(actor,'home',21,seibu);assert(!actor.isMochi&&!actor.mochiParts.model.visible&&actor.legs.every(l=>l.visible));
@@ -73,5 +78,5 @@ const sharePark=share.importCode(share.exportPark(face.id),undefined,'park');ass
   const poles=group.children.filter(m=>m.name==='foul pole');assert.equal(poles.length,2);for(const pole of poles){assert(near(Math.hypot(pole.position.x,pole.position.z),98));assert(near(Math.abs(pole.position.x),pole.position.z));}
  }
  const sw=fs.readFileSync(__dirname+'/../dist/sw.js','utf8');for(const p of [S.MIE_LOGO,S.MIE_FACE_ART]){assert(sw.includes(p));assert(fs.existsSync(__dirname+'/../dist/'+p));}
- console.log('PASS v283: independent Seibu roster, old team preservation, shared/remote data, match/restore, league, derby/festival, parks, physics, foul poles, 3D model, expression/tail, model switching and assets');
+ console.log('PASS v283: independent Seibu roster, old team preservation, shared/remote data, match/restore, league, derby/festival, parks, physics, foul poles, 3D model, fixed face forms/tail, model switching and assets');
 })().catch(e=>{console.error(e);process.exitCode=1;});
