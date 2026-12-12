@@ -1,0 +1,196 @@
+{
+  "requirement": "R9-03 flight crowd location",
+  "status": "PASS_NODE",
+  "classification": "New final-audit coverage, separate from the v382 baseline",
+  "test": "source/NIGHTBALL-v56/tests/flight-crowd-spatial-v383.cjs",
+  "pairs": 16,
+  "completedFieldPlays": 32,
+  "cases": [
+    {
+      "camera": "batter",
+      "side": "home",
+      "direction": -1,
+      "speed": 40,
+      "pan": -0.11843361431090052,
+      "standPan": 0.7592566023652967,
+      "range": 84.03630112221074,
+      "elapsed": 1.1999999999999982
+    },
+    {
+      "camera": "batter",
+      "side": "home",
+      "direction": -1,
+      "speed": 52,
+      "pan": -0.2757384346925341,
+      "standPan": 0.7592566023652967,
+      "range": 126.00417663054108,
+      "elapsed": 0.9249999999999992
+    },
+    {
+      "camera": "batter",
+      "side": "home",
+      "direction": 1,
+      "speed": 40,
+      "pan": 0.5336432359096552,
+      "standPan": 0.7592566023652967,
+      "range": 84.03630112221074,
+      "elapsed": 1.1999999999999982
+    },
+    {
+      "camera": "batter",
+      "side": "home",
+      "direction": 1,
+      "speed": 52,
+      "pan": 0.503515415402123,
+      "standPan": 0.7592566023652967,
+      "range": 126.00417663054108,
+      "elapsed": 0.9249999999999992
+    },
+    {
+      "camera": "batter",
+      "side": "away",
+      "direction": -1,
+      "speed": 40,
+      "pan": -0.5336432359096552,
+      "standPan": -0.7592566023652967,
+      "range": 84.03630112221074,
+      "elapsed": 1.1999999999999982
+    },
+    {
+      "camera": "batter",
+      "side": "away",
+      "direction": -1,
+      "speed": 52,
+      "pan": -0.503515415402123,
+      "standPan": -0.7592566023652967,
+      "range": 126.00417663054108,
+      "elapsed": 0.9249999999999992
+    },
+    {
+      "camera": "batter",
+      "side": "away",
+      "direction": 1,
+      "speed": 40,
+      "pan": 0.11843361431090052,
+      "standPan": -0.7592566023652967,
+      "range": 84.03630112221074,
+      "elapsed": 1.1999999999999982
+    },
+    {
+      "camera": "batter",
+      "side": "away",
+      "direction": 1,
+      "speed": 52,
+      "pan": 0.27573843469253406,
+      "standPan": -0.7592566023652967,
+      "range": 126.00417663054108,
+      "elapsed": 0.9249999999999992
+    },
+    {
+      "camera": "center",
+      "side": "home",
+      "direction": -1,
+      "speed": 40,
+      "pan": 0.49016241576064257,
+      "standPan": -0.27999999999999997,
+      "range": 84.03630112221074,
+      "elapsed": 1.1999999999999982
+    },
+    {
+      "camera": "center",
+      "side": "home",
+      "direction": -1,
+      "speed": 52,
+      "pan": 0.6210000000000002,
+      "standPan": -0.27999999999999997,
+      "range": 126.00417663054108,
+      "elapsed": 0.9249999999999992
+    },
+    {
+      "camera": "center",
+      "side": "home",
+      "direction": 1,
+      "speed": 40,
+      "pan": -0.6432841583776616,
+      "standPan": -0.27999999999999997,
+      "range": 84.03630112221074,
+      "elapsed": 1.1999999999999982
+    },
+    {
+      "camera": "center",
+      "side": "home",
+      "direction": 1,
+      "speed": 52,
+      "pan": -0.7050000000000001,
+      "standPan": -0.27999999999999997,
+      "range": 126.00417663054108,
+      "elapsed": 0.9249999999999992
+    },
+    {
+      "camera": "center",
+      "side": "away",
+      "direction": -1,
+      "speed": 40,
+      "pan": 0.6432841583776616,
+      "standPan": 0.27999999999999997,
+      "range": 84.03630112221074,
+      "elapsed": 1.1999999999999982
+    },
+    {
+      "camera": "center",
+      "side": "away",
+      "direction": -1,
+      "speed": 52,
+      "pan": 0.7050000000000001,
+      "standPan": 0.27999999999999997,
+      "range": 126.00417663054108,
+      "elapsed": 0.9249999999999992
+    },
+    {
+      "camera": "center",
+      "side": "away",
+      "direction": 1,
+      "speed": 40,
+      "pan": -0.49016241576064257,
+      "standPan": 0.27999999999999997,
+      "range": 84.03630112221074,
+      "elapsed": 1.1999999999999982
+    },
+    {
+      "camera": "center",
+      "side": "away",
+      "direction": 1,
+      "speed": 52,
+      "pan": -0.6210000000000002,
+      "standPan": 0.27999999999999997,
+      "range": 126.00417663054108,
+      "elapsed": 0.9249999999999992
+    }
+  ],
+  "checks": [
+    "actual engine flight event to spatialDetail/play/cheer/StereoPanner",
+    "direction, range, cheering side and reversed camera",
+    "identical complete field result and official RNG consumption",
+    "event dedupe and no extra delay",
+    "review/pending/replay guards",
+    "empty stands with audible field sounds",
+    "centered announcement",
+    "mono fallback"
+  ],
+  "limits": [
+    "Mock AudioContext records the real application routing and values; hardware listening is unverified.",
+    "This does not change or resolve the separate two-client WebGL full-flow timeout."
+  ],
+  "fixtureNote": "The initial arbitrary 0.10 side-distance minimum rejected the distant center-camera case (actual difference 0.084). The test now requires a correctly signed difference above 0.02; no runtime change was made to satisfy that assertion.",
+  "relatedExistingTests": {
+    "audio-v14.cjs": "PASS",
+    "audio-cues-v131.cjs": "PASS",
+    "catch-sound-v160.cjs": "PASS",
+    "miichan-v381.cjs": "PASS",
+    "momonga-audio-v376.cjs": "PASS",
+    "music-v49.mjs": "PASS",
+    "broadcast-audio-v383.cjs": "PASS",
+    "replay-audio-lifecycle-v383.cjs": "PASS"
+  },
+  "gitDiffCheck": "PASS"
+}

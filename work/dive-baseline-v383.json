@@ -1,0 +1,3827 @@
+{
+  "createdAt": "2026-12-12T13:07:50.661Z",
+  "scope": "Numeric comparison of baseline/current real rigs and animatePlayer, fed identical naturally occurring current-engine dive states and arguments. The pre-repair dive block was identical in both revisions, so baseline poseFielder is called with each rig's own poseArm while the current action-pivot repair proceeds separately. Current finishPlayerPresentation is recorded below. Globals deliberately restored to the current engine after importing baseline. No WebGL raster, no full baseline gameplay comparison.",
+  "baselineRenderer": "18d84d5a20f38f196900ab69f587afcff09677e0e5374e4e9b70de4504a3c7de",
+  "currentRenderer": "51a952597b99a8b651cfcdcca1597c355a5c013ae5aa40521036a50904a1ac66",
+  "currentRendererUnchanged": true,
+  "currentFinish": "finishPlayerPresentation(g,time){\n  const normal=g?.regularPlay&&!g.variety&&!g.realBoard&&!g.derby;\n  if(!normal||g.replayView||g.phase==='intro'||g.phase==='cinematic')return;\n  const scenePoint=this._presentationPoint??=new T.Vector3(),local=this._presentationLocal??=new T.Vector3();\n  for(const actor of this.players){\n   if(!actor.root.visible||actor.simpleVariety)continue;\n   actor.root.updateWorldMatrix(true,true);\n   const playing=actor._plantPlay,changed=actor._lastPlantPlay!==playing||actor._lastPlantId!==actor.presentationIdentity||time<(actor._lastPlantTime??-1);\n   if(changed){actor.footAnchors=[];actor._footState=[];actor._footSerial=0;actor._lastPlantPlay=playing;actor._lastPlantId=actor.presentationIdentity;}\n   actor._lastPlantTime=time;\n   const baseY=actor.mascotRig?.foot?.[1]??(actor.isMomonga?.12:actor.isMochi?.145:.12);\n   const sliding=actor._surfacePose==='slide'||actor._surfacePose==='dive';\n   const contact=actor.feet.map((foot,i)=>!actor._airborne&&!sliding&&foot.position.y<=baseY+.035&&(!actor._running||actor._footGrounded?.[i]));\n   if(actor._airborne||sliding){\n    // A jump starts at the local field height; its flight offset is retained.\n    // Sliding feet are free to trail the torso and are not planted in place.\n    let floorOffset=-Infinity;\n    for(const foot of actor.feet){const box=(this._presentationFootBox??=new T.Box3()).setFromObject(foot);scenePoint.copy(foot.position).applyMatrix4(actor.root.matrix);const restingSole=box.min.y-actor.root.position.y-(foot.position.y-baseY)*actor.root.scale.y;floorOffset=Math.max(floorOffset,presentationGround(scenePoint.x,scenePoint.z,g.park)+.008-restingSole);}\n    if(Number.isFinite(floorOffset)&&Math.abs(floorOffset)<.5){actor.root.position.y+=floorOffset;actor.root.updateWorldMatrix(false,true);}\n   }\n   if(contact.some(Boolean)){\n    // Only soles set the floor, never a swinging bat, shadow or glove.\n    let correction=-Infinity;\n    for(let i=0;i<2;i++)if(contact[i]){const foot=actor.feet[i];scenePoint.copy(foot.position).applyMatrix4(actor.root.matrix);const floor=presentationGround(scenePoint.x,scenePoint.z,g.park),sole=(this._presentationFootBox??=new T.Box3()).setFromObject(foot).min.y;correction=Math.max(correction,floor+.008-sole);}\n    if(Number.isFinite(correction)&&Math.abs(correction)<.38){actor.root.position.y+=correction;actor.root.updateMatrix();actor.root.updateWorldMatrix(false,true);}\n   }\n   actor.footAnchors??=[];actor._footState??=[];\n   for(let i=0;i<2;i++){\n    const foot=actor.feet[i];scenePoint.copy(foot.position).applyMatrix4(actor.root.matrix);\n    const pitchBrace=actor.role==='pitcher'&&i===(actor.throwHand==='L'?0:1)&&['windup','pitch'].includes(g.phase),batBrace=actor.role==='batter'&&i===(actor.batHand==='L'?0:1)&&['windup','pitch','field'].includes(g.phase),brace=pitchBrace||batBrace||actor._braceFoot===i;\n    const sample=plantFoot(actor.footAnchors[i],{world:scenePoint.toArray(),grounded:contact[i],time,key:actor.presentationIdentity+'/'+(brace?'brace':'step'),maxTravel:actor.isMochi?.32:.52});actor.footAnchors[i]=sample;\n    if(sample.valid&&sample.locked&&humanRig(actor)&&(actor._running||brace)){\n     local.fromArray(sample.anchor);const inverse=this._presentationInverse??=new T.Matrix4();inverse.copy(actor.root.matrix).invert();local.applyMatrix4(inverse);\n     foot.position.x=local.x;foot.position.z=local.z;\n     this.poseLeg(actor,i,[i?.15:-.15,.46,0],[foot.position.x,foot.position.y+.035,foot.position.z]);\n    }\n    if(contact[i]&&!actor._footState[i]&&(actor._running||actor.role==='pitcher'&&['windup','pitch'].includes(g.phase)||actor.role==='batter'&&g.swingAge>=0&&g.swingAge<300)&&!changed&&this.foleyContacts.length<16){\n     const serial=++actor._footSerial,point=sample.anchor;this.foleyContacts.push({id:actor.profileId,role:actor.role,foot:i,x:point[0],y:point[2],surface:globalThis.NightMatchPolish?.visualSurface(g.park,point[0],point[2])||'grass',time,key:actor.presentationIdentity+'/'+serial+'/'+time});\n    }\n    actor._footState[i]=contact[i];\n   }\n   if(actor._surfacePose){\n    // Constrain the actual visible contact part, not the standing soles. A\n    // prone torso pivots at its hips; glove/hand/helmet vertices may support\n    // it while the trailing feet remain airborne. The official actor never moves.\n    actor.root.updateWorldMatrix(true,true);let lift=0;\n    actor.body.traverseVisible(mesh=>{if(!mesh.isMesh)return;const points=mesh.geometry.attributes.position;if(!points)return;for(let i=0;i<points.count;i++){scenePoint.fromBufferAttribute(points,i).applyMatrix4(mesh.matrixWorld);lift=Math.max(lift,presentationGround(scenePoint.x,-scenePoint.z,g.park)+.008-scenePoint.y);}});\n    if(lift>0&&Number.isFinite(lift)){actor.body.position.y+=lift/actor.root.scale.y;for(let i=0;i<2;i++)this.poseLeg(actor,i,[i?.15:-.15,.46,0],actor.feet[i].position.toArray());actor.root.updateWorldMatrix(false,true);}\n   }\n   const shadowLift=Math.max(0,actor.root.position.y-(presentationGround(actor.root.position.x,actor.root.position.z,g.park)||0));\n   actor.shadow.position.y=(presentationGround(actor.root.position.x,actor.root.position.z,g.park)||0)+.008;actor.shadow.material.opacity=(this.contactShadowTex?.66:.24)*(1-clamp(shadowLift*.55,0,.65));\n   if(humanRig(actor)){\n    const gaze=clamp(actor.head.rotation.y,-.5,.5)*.018;\n    for(let i=0;i<(actor.eyes?.length||0);i++)actor.eyes[i].position.x=(i?1:-1)*.143+gaze;\n    if(actor.mouth)actor.mouth.scale.y=actor===this.batter&&actor.contactVisual?.kind==='jammed'?.62:1;\n   }\n  }\n }",
+  "records": [
+    {
+      "config": {
+        "family": "human",
+        "clubId": "owls",
+        "kind": "dive",
+        "speed": 25,
+        "launch": 38,
+        "spray": -0.6,
+        "seed": 383735
+      },
+      "subject": {
+        "role": "fielder",
+        "index": 4,
+        "at": 1.60833333333333
+      },
+      "samples": [
+        {
+          "age": 0.008333333333333304,
+          "elapsed": 1.6166666666666634,
+          "phase": "field",
+          "action": {
+            "type": "dive",
+            "time": 1.60833333333333,
+            "success": true,
+            "dx": -1.586748752631209,
+            "dy": -0.574911112212213,
+            "speedKmh": 70.11282826464578
+          },
+          "arguments": {
+            "x": -22.57860620254674,
+            "z": 34.65896891566822,
+            "angle": 0,
+            "time": 1616.6666666666683,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": 0.47007042350835926,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.007509744133443409,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.024909420289854985,
+                0
+              ],
+              "rotation": [
+                0.06567028985507223,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.47007042350835926
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.5034169192349478
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.5386202875301034
+                }
+              ]
+            },
+            "finished": {
+              "min": 0.47007042350835926,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.007509744133443409,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.024909420289854985,
+                0
+              ],
+              "rotation": [
+                0.06567028985507223,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.47007042350835926
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.5034169192349478
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.5386202875301034
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": 0.46993859906712576,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.007509744133443409,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.024909420289854985,
+                0
+              ],
+              "rotation": [
+                0.06567028985507223,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.46993859906712576
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.5032006255020962
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.5551910272963341
+                }
+              ]
+            },
+            "finished": {
+              "min": 0.44342885493368234,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                -0.019000000000000003,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.024909420289854985,
+                0
+              ],
+              "rotation": [
+                0.06567028985507223,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.44342885493368234
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.4766908813686528
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.5286812831628906
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.07499999999999973,
+          "elapsed": 1.6833333333333298,
+          "phase": "field",
+          "action": {
+            "type": "dive",
+            "time": 1.60833333333333,
+            "success": true,
+            "dx": -1.586748752631209,
+            "dy": -0.574911112212213,
+            "speedKmh": 70.11282826464578
+          },
+          "arguments": {
+            "x": -22.57860620254674,
+            "z": 34.65896891566822,
+            "angle": -1.9184043808728035,
+            "time": 1683.3333333333353,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -0.9089014842542174,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.06561813868045992,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.22418478260869487,
+                0
+              ],
+              "rotation": [
+                0.59103260869565,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.9089014842542174
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.8669100972884918
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.8668668137591918
+                }
+              ]
+            },
+            "finished": {
+              "min": -0.9089014842542174,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.06561813868045992,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.22418478260869487,
+                0
+              ],
+              "rotation": [
+                0.59103260869565,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.9089014842542174
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.8669100972884918
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.8668668137591918
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -0.40807508719578167,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.06561813868045992,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.22418478260869487,
+                0
+              ],
+              "rotation": [
+                0.59103260869565,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.40807508719578167
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.36623602418531315
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.36619239438777884
+                }
+              ]
+            },
+            "finished": {
+              "min": -0.49269322587624154,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                -0.01899999999999999,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.22418478260869487,
+                0
+              ],
+              "rotation": [
+                0.59103260869565,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.49269322587624154
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.450854162865773
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.4508105330682387
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.14999999999999947,
+          "elapsed": 1.7583333333333295,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.60833333333333,
+            "success": true,
+            "dx": -1.586748752631209,
+            "dy": -0.574911112212213,
+            "speedKmh": 70.11282826464578
+          },
+          "arguments": {
+            "x": -22.57860620254674,
+            "z": 34.65896891566822,
+            "angle": -1.9184043808728035,
+            "time": 1766.666666666669,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -2.8031969245832293,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.11969201959944097,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.44836956521738974,
+                0
+              ],
+              "rotation": [
+                1.1820652173913,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.8031969245832293
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.8031250422641647
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.7994333422151776
+                }
+              ]
+            },
+            "finished": {
+              "min": -2.8031969245832293,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.11969201959944097,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.44836956521738974,
+                0
+              ],
+              "rotation": [
+                1.1820652173913,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.8031969245832293
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.8031250422641647
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.7994333422151776
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -1.6707202469341735,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.11969201959944097,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.44836956521738974,
+                0
+              ],
+              "rotation": [
+                1.1820652173913,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.6707202469341735
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.6706477895565564
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.6667036953806118
+                }
+              ]
+            },
+            "finished": {
+              "min": -1.8094122665336145,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                -0.01900000000000003,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.44836956521738974,
+                0
+              ],
+              "rotation": [
+                1.1820652173913,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.8094122665336145
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.8093398091559973
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.8053957149800528
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.21666666666666612,
+          "elapsed": 1.8249999999999962,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.60833333333333,
+            "success": true,
+            "dx": -1.586748752631209,
+            "dy": -0.574911112212213,
+            "speedKmh": 70.11282826464578
+          },
+          "arguments": {
+            "x": -22.57860620254674,
+            "z": 34.65896891566822,
+            "angle": -1.9184043808728035,
+            "time": 1833.333333333336,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -3.5322583349612997,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.150298844063506,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5322583349612997
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.532181223197107
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5175176893626356
+                }
+              ]
+            },
+            "finished": {
+              "min": -3.5322583349612997,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.150298844063506,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5322583349612997
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.532181223197107
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5175176893626356
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -2.2086949216113427,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.150298844063506,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.2086949216113427
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.2086171929530365
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.1938363508478895
+                }
+              ]
+            },
+            "finished": {
+              "min": -2.377993765674849,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                -0.019000000000000045,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.377993765674849
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.3779160370165426
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.3631351949113952
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.28333333333333277,
+          "elapsed": 1.8916666666666628,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.60833333333333,
+            "success": true,
+            "dx": -1.586748752631209,
+            "dy": -0.574911112212213,
+            "speedKmh": 70.11282826464578
+          },
+          "arguments": {
+            "x": -22.57860620254674,
+            "z": 34.65896891566822,
+            "angle": -1.9184043808728035,
+            "time": 1900.000000000003,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -3.5226096492424985,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.15994752978230722,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5226096492424985
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.522532537478306
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5078690036438345
+                }
+              ]
+            },
+            "finished": {
+              "min": -3.5226096492424985,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.15994752978230722,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5226096492424985
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.522532537478306
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5078690036438345
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -2.1990462358925416,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.15994752978230722,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.1990462358925416
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.1989685072342353
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.1841876651290884
+                }
+              ]
+            },
+            "finished": {
+              "min": -2.377993765674849,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                -0.01899999999999999,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.377993765674849
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.3779160370165426
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.3631351949113952
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.3499999999999994,
+          "elapsed": 1.9583333333333295,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.60833333333333,
+            "success": true,
+            "dx": -1.586748752631209,
+            "dy": -0.574911112212213,
+            "speedKmh": 70.11282826464578
+          },
+          "arguments": {
+            "x": -22.57860620254674,
+            "z": 34.65896891566822,
+            "angle": -1.9184043808728035,
+            "time": 1966.66666666667,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -3.5352645450450786,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.14729263397972697,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5352645450450786
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.535187433280886
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5205238994464145
+                }
+              ]
+            },
+            "finished": {
+              "min": -3.5352645450450786,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.14729263397972697,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5352645450450786
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.535187433280886
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5205238994464145
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -2.211701131695122,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.14729263397972697,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.211701131695122
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.211623403036816
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.1968425609316684
+                }
+              ]
+            },
+            "finished": {
+              "min": -2.377993765674849,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                -0.019000000000000017,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.377993765674849
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.3779160370165426
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.3631351949113952
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.4166666666666663,
+          "elapsed": 2.0249999999999964,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.60833333333333,
+            "success": true,
+            "dx": -1.586748752631209,
+            "dy": -0.574911112212213,
+            "speedKmh": 70.11282826464578
+          },
+          "arguments": {
+            "x": -22.57860620254674,
+            "z": 34.65896891566822,
+            "angle": -1.9184043808728035,
+            "time": 2033.333333333337,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -3.164956001684407,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.11409879472527189,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.49328819196958945,
+                0
+              ],
+              "rotation": [
+                1.3004870515561902,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.164956001684407
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.164881144490032
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.1516528688833745
+                }
+              ]
+            },
+            "finished": {
+              "min": -3.164956001684407,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.11409879472527189,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.49328819196958945,
+                0
+              ],
+              "rotation": [
+                1.3004870515561902,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.164956001684407
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.164881144490032
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.1516528688833745
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -1.9351338818575308,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.11409879472527189,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.49328819196958945,
+                0
+              ],
+              "rotation": [
+                1.3004870515561902,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.9351338818575308
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.9350584258056012
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.9215673106513822
+                }
+              ]
+            },
+            "finished": {
+              "min": -2.0682326765828027,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                -0.01900000000000003,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.49328819196958945,
+                0
+              ],
+              "rotation": [
+                1.3004870515561902,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.0682326765828027
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.0681572205308734
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.054666105376654
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.4833333333333327,
+          "elapsed": 2.091666666666663,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.60833333333333,
+            "success": true,
+            "dx": -1.586748752631209,
+            "dy": -0.574911112212213,
+            "speedKmh": 70.11282826464578
+          },
+          "arguments": {
+            "x": -22.57860620254674,
+            "z": 34.65896891566822,
+            "angle": -1.9184043808728035,
+            "time": 2100.000000000003,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -2.6880787215995405,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.0649946643077711,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.42795200760275665,
+                0
+              ],
+              "rotation": [
+                1.1282371109527218,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.6880787215995405
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.687480637114779
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.6874104428976633
+                }
+              ]
+            },
+            "finished": {
+              "min": -2.6880787215995405,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.0649946643077711,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.42795200760275665,
+                0
+              ],
+              "rotation": [
+                1.1282371109527218,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.6880787215995405
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.687480637114779
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.6874104428976633
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -1.605048310160724,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.0649946643077711,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.42795200760275665,
+                0
+              ],
+              "rotation": [
+                1.1282371109527218,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.605048310160724
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.604697254071294
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.6046264983004412
+                }
+              ]
+            },
+            "finished": {
+              "min": -1.6890429744684952,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                -0.01900000000000003,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.42795200760275665,
+                0
+              ],
+              "rotation": [
+                1.1282371109527218,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.6890429744684952
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.6886919183790652
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.6886211626082124
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.5499999999999996,
+          "elapsed": 2.1583333333333297,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.60833333333333,
+            "success": true,
+            "dx": -1.586748752631209,
+            "dy": -0.574911112212213,
+            "speedKmh": 70.11282826464578
+          },
+          "arguments": {
+            "x": -22.57860620254674,
+            "z": 34.65896891566822,
+            "angle": -1.9184043808728035,
+            "time": 2166.6666666666692,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -2.1892058934239165,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.006827475549724516,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.3626158232359235,
+                0
+              ],
+              "rotation": [
+                0.9559871703492527,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.1892058934239165
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.1747242930134867
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.1746608392946953
+                }
+              ]
+            },
+            "finished": {
+              "min": -2.1892058934239165,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.006827475549724516,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.3626158232359235,
+                0
+              ],
+              "rotation": [
+                0.9559871703492527,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.1892058934239165
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.1747242930134867
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.1746608392946953
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -1.2820533061332315,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                0.006827475549724516,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.3626158232359235,
+                0
+              ],
+              "rotation": [
+                0.9559871703492527,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.2820533061332315
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.2677950128693876
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.2677310515208453
+                }
+              ]
+            },
+            "finished": {
+              "min": -1.3078807816829559,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                -0.019000000000000003,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.3626158232359235,
+                0
+              ],
+              "rotation": [
+                0.9559871703492527,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.3078807816829559
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.2936224884191119
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.2935585270705698
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.6166666666666665,
+          "elapsed": 2.2249999999999965,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.60833333333333,
+            "success": true,
+            "dx": -1.586748752631209,
+            "dy": -0.574911112212213,
+            "speedKmh": 70.11282826464578
+          },
+          "arguments": {
+            "x": -22.57860620254674,
+            "z": 34.65896891566822,
+            "angle": -1.9184043808728035,
+            "time": 2233.3333333333353,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -1.6178590163474107,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                1.959434878635765e-17,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.2972796388690903,
+                0
+              ],
+              "rotation": [
+                0.7837372297457834,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.6178590163474107
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.5899225083945638
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.5898676731982824
+                }
+              ]
+            },
+            "finished": {
+              "min": -1.6178590163474107,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                1.959434878635765e-17,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.2972796388690903,
+                0
+              ],
+              "rotation": [
+                0.7837372297457834,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.6178590163474107
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.5899225083945638
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.5898676731982824
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -0.9016588119576063,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                1.959434878635765e-17,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.2972796388690903,
+                0
+              ],
+              "rotation": [
+                0.7837372297457834,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.9016588119576063
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.8739152807356321
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.8738600068577802
+                }
+              ]
+            },
+            "finished": {
+              "min": -0.9206588119576062,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                -0.01900000000000001,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.2972796388690903,
+                0
+              ],
+              "rotation": [
+                0.7837372297457834,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.9206588119576062
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.8929152807356322
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.8928600068577802
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.6833333333333329,
+          "elapsed": 2.291666666666663,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.60833333333333,
+            "success": true,
+            "dx": -1.586748752631209,
+            "dy": -0.574911112212213,
+            "speedKmh": 70.11282826464578
+          },
+          "arguments": {
+            "x": -22.57860620254674,
+            "z": 34.65896891566822,
+            "angle": -1.9184043808728035,
+            "time": 2300.0000000000014,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -1.0417403719617284,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                1.959434878635765e-17,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.2319434545022575,
+                0
+              ],
+              "rotation": [
+                0.6114872891423152,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.0417403719617284
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.0011757864554167
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.0011311927255298
+                }
+              ]
+            },
+            "finished": {
+              "min": -1.0417403719617284,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                1.959434878635765e-17,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.2319434545022575,
+                0
+              ],
+              "rotation": [
+                0.6114872891423152,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.0417403719617284
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.0011757864554167
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.0011311927255298
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -0.5184446804219998,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                1.959434878635765e-17,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.2319434545022575,
+                0
+              ],
+              "rotation": [
+                0.6114872891423152,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.5184446804219998
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.47803702974577095
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.4779920792660447
+                }
+              ]
+            },
+            "finished": {
+              "min": -0.5374446804219997,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                -0.01900000000000001,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.2319434545022575,
+                0
+              ],
+              "rotation": [
+                0.6114872891423152,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.5374446804219997
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.49703702974577096
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.4969920792660447
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.7499999999999993,
+          "elapsed": 2.3583333333333294,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.60833333333333,
+            "success": true,
+            "dx": -1.586748752631209,
+            "dy": -0.574911112212213,
+            "speedKmh": 70.11282826464578
+          },
+          "arguments": {
+            "x": -22.57860620254674,
+            "z": 34.65896891566822,
+            "angle": -1.9184043808728035,
+            "time": 2366.6666666666674,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -0.48984941741621757,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                1.959434878635765e-17,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.16660727013542478,
+                0
+              ],
+              "rotation": [
+                0.4392373485388471,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.48984941741621757
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.4378573344662606
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.4378243020324779
+                }
+              ]
+            },
+            "finished": {
+              "min": -0.48984941741621757,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                1.959434878635765e-17,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.16660727013542478,
+                0
+              ],
+              "rotation": [
+                0.4392373485388471,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.48984941741621757
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.4378573344662606
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.4378243020324779
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -0.14974214805080177,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                1.959434878635765e-17,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.16660727013542478,
+                0
+              ],
+              "rotation": [
+                0.4392373485388471,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.14974214805080177
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.09786631326837913
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.09783301657512625
+                }
+              ]
+            },
+            "finished": {
+              "min": -0.1687421480508018,
+              "floor": 0.041,
+              "root": [
+                -22.57860620254674,
+                -0.01900000000000001,
+                34.65896891566822
+              ],
+              "body": [
+                0,
+                -0.16660727013542478,
+                0
+              ],
+              "rotation": [
+                0.4392373485388471,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.1687421480508018
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.11686631326837915
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.11683301657512626
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "summary": {
+        "baselineRaw": -3.5762645450450785,
+        "currentRaw": -2.252701131695122,
+        "currentFinished": -2.418993765674849
+      }
+    },
+    {
+      "config": {
+        "family": "mochi",
+        "clubId": "custom-team-mochinyami",
+        "kind": "dive",
+        "speed": 25,
+        "launch": 18,
+        "spray": 0.4,
+        "seed": 383719
+      },
+      "subject": {
+        "role": "fielder",
+        "index": 3,
+        "at": 1.1833333333333316
+      },
+      "samples": [
+        {
+          "age": 0,
+          "elapsed": 1.1833333333333316,
+          "phase": "field",
+          "action": {
+            "type": "dive",
+            "time": 1.1833333333333316,
+            "success": true,
+            "dx": -0.027975982442207226,
+            "dy": -1.5459373377766852,
+            "speedKmh": 81.16590373777984
+          },
+          "arguments": {
+            "x": 11.559633810684517,
+            "z": 28.334711159608503,
+            "angle": 0.3873557596241317,
+            "time": 1183.333333333333,
+            "running": true,
+            "pace": 1.1569508133333335
+          },
+          "baseline": {
+            "raw": {
+              "min": 0.13762925878899085,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.0661376159621329,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0.10622718625302575,
+                0.16904631248777957
+              ],
+              "lowest": [
+                {
+                  "type": "BufferGeometry",
+                  "min": 0.13762925878899085
+                },
+                {
+                  "type": "BufferGeometry",
+                  "min": 0.2195398403165973
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.5344545608467115
+                }
+              ]
+            },
+            "finished": {
+              "min": 0.13762925878899085,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.0661376159621329,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0.10622718625302575,
+                0.16904631248777957
+              ],
+              "lowest": [
+                {
+                  "type": "BufferGeometry",
+                  "min": 0.13762925878899085
+                },
+                {
+                  "type": "BufferGeometry",
+                  "min": 0.2195398403165973
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.5344545608467115
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": 0.13762925878899085,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.0661376159621329,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0.10622718625302575,
+                0.16904631248777957
+              ],
+              "lowest": [
+                {
+                  "type": "BufferGeometry",
+                  "min": 0.13762925878899085
+                },
+                {
+                  "type": "BufferGeometry",
+                  "min": 0.2195398403165973
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.5344545608467115
+                }
+              ]
+            },
+            "finished": {
+              "min": 0.10811813145313476,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.03662648862627682,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0.10622718625302575,
+                0.16904631248777957
+              ],
+              "lowest": [
+                {
+                  "type": "BufferGeometry",
+                  "min": 0.10811813145313476
+                },
+                {
+                  "type": "BufferGeometry",
+                  "min": 0.19002871298074123
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": 0.5049434335108555
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.06666666666666643,
+          "elapsed": 1.249999999999998,
+          "phase": "field",
+          "action": {
+            "type": "dive",
+            "time": 1.1833333333333316,
+            "success": true,
+            "dx": -0.027975982442207226,
+            "dy": -1.5459373377766852,
+            "speedKmh": 81.16590373777984
+          },
+          "arguments": {
+            "x": 11.559633810684517,
+            "z": 28.334711159608503,
+            "angle": -3.123498175576172,
+            "time": 1250,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -0.7761773550579064,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.05869667501008884,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.19927536231883988,
+                0
+              ],
+              "rotation": [
+                0.5253623188405778,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.7761773550579064
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.7435088722958364
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.7176111208116585
+                }
+              ]
+            },
+            "finished": {
+              "min": -0.7761773550579064,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.05869667501008884,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.19927536231883988,
+                0
+              ],
+              "rotation": [
+                0.5253623188405778,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.7761773550579064
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.7435088722958364
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.7176111208116585
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -0.7761773550579064,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.05869667501008884,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.19927536231883988,
+                0
+              ],
+              "rotation": [
+                0.5253623188405778,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.7761773550579064
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.7435088722958364
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.7176111208116585
+                }
+              ]
+            },
+            "finished": {
+              "min": -0.8694740300679953,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                -0.034599999999999985,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.19927536231883988,
+                0
+              ],
+              "rotation": [
+                0.5253623188405778,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.8694740300679953
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.8368055473059253
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.8109077958217472
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.13333333333333286,
+          "elapsed": 1.3166666666666644,
+          "phase": "field",
+          "action": {
+            "type": "dive",
+            "time": 1.1833333333333316,
+            "success": true,
+            "dx": -0.027975982442207226,
+            "dy": -1.5459373377766852,
+            "speedKmh": 81.16590373777984
+          },
+          "arguments": {
+            "x": 11.559633810684517,
+            "z": 28.334711159608503,
+            "angle": -3.123498175576172,
+            "time": 1316.666666666667,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -2.471833537302162,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.10920850291498432,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.39855072463767977,
+                0
+              ],
+              "rotation": [
+                1.0507246376811556,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.471833537302162
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.4568593090104343
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.4465230574640273
+                }
+              ]
+            },
+            "finished": {
+              "min": -2.471833537302162,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.10920850291498432,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.39855072463767977,
+                0
+              ],
+              "rotation": [
+                1.0507246376811556,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.471833537302162
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.4568593090104343
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.4465230574640273
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -2.471833537302162,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.10920850291498432,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.39855072463767977,
+                0
+              ],
+              "rotation": [
+                1.0507246376811556,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.471833537302162
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.4568593090104343
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.4465230574640273
+                }
+              ]
+            },
+            "finished": {
+              "min": -2.6156420402171463,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                -0.03459999999999999,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.39855072463767977,
+                0
+              ],
+              "rotation": [
+                1.0507246376811556,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.6156420402171463
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.6006678119254185
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.5903315603790116
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.20833333333333282,
+          "elapsed": 1.3916666666666644,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.1833333333333316,
+            "success": true,
+            "dx": -0.027975982442207226,
+            "dy": -1.5459373377766852,
+            "speedKmh": 81.16590373777984
+          },
+          "arguments": {
+            "x": 11.559633810684517,
+            "z": 28.334711159608503,
+            "angle": -3.123498175576172,
+            "time": 1400.0000000000007,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -3.596980599182719,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.1475580238291491,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.596980599182719
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5767619613413784
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.576671241618799
+                }
+              ]
+            },
+            "finished": {
+              "min": -3.596980599182719,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.1475580238291491,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.596980599182719
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5767619613413784
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.576671241618799
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -3.596980599182719,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.1475580238291491,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.596980599182719
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5767619613413784
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.576671241618799
+                }
+              ]
+            },
+            "finished": {
+              "min": -3.7791386230118675,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                -0.03459999999999999,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.7791386230118675
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.758919985170527
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.7588292654479476
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.27499999999999947,
+          "elapsed": 1.458333333333331,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.1833333333333316,
+            "success": true,
+            "dx": -0.027975982442207226,
+            "dy": -1.5459373377766852,
+            "speedKmh": 81.16590373777984
+          },
+          "arguments": {
+            "x": 11.559633810684517,
+            "z": 28.334711159608503,
+            "angle": -3.123498175576172,
+            "time": 1466.6666666666677,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -3.5845750612716176,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.1599635617402502,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5845750612716176
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.564356423430277
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5642657037076977
+                }
+              ]
+            },
+            "finished": {
+              "min": -3.5845750612716176,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.1599635617402502,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5845750612716176
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.564356423430277
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5642657037076977
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -3.5845750612716176,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.1599635617402502,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5845750612716176
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.564356423430277
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5642657037076977
+                }
+              ]
+            },
+            "finished": {
+              "min": -3.7791386230118675,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                -0.03459999999999999,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.7791386230118675
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.758919985170527
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.7588292654479476
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.3416666666666661,
+          "elapsed": 1.5249999999999977,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.1833333333333316,
+            "success": true,
+            "dx": -0.027975982442207226,
+            "dy": -1.5459373377766852,
+            "speedKmh": 81.16590373777984
+          },
+          "arguments": {
+            "x": 11.559633810684517,
+            "z": 28.334711159608503,
+            "angle": -3.123498175576172,
+            "time": 1533.3333333333346,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -3.5944753404280263,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.15006328258384152,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5944753404280263
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.574256702586686
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5741659828641064
+                }
+              ]
+            },
+            "finished": {
+              "min": -3.5944753404280263,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.15006328258384152,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5944753404280263
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.574256702586686
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5741659828641064
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -3.5944753404280263,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.15006328258384152,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5944753404280263
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.574256702586686
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.5741659828641064
+                }
+              ]
+            },
+            "finished": {
+              "min": -3.7791386230118675,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                -0.03459999999999999,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.55,
+                0
+              ],
+              "rotation": [
+                1.45,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.7791386230118675
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.758919985170527
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.7588292654479476
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.40833333333333277,
+          "elapsed": 1.5916666666666643,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.1833333333333316,
+            "success": true,
+            "dx": -0.027975982442207226,
+            "dy": -1.5459373377766852,
+            "speedKmh": 81.16590373777984
+          },
+          "arguments": {
+            "x": 11.559633810684517,
+            "z": 28.334711159608503,
+            "angle": -3.123498175576172,
+            "time": 1600.0000000000016,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -3.2908247404333344,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.11923771210827278,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.5014552150154438,
+                0
+              ],
+              "rotation": [
+                1.3220182941316243,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.2908247404333344
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.2685776021005672
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.2684890298469464
+                }
+              ]
+            },
+            "finished": {
+              "min": -3.2908247404333344,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.11923771210827278,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.5014552150154438,
+                0
+              ],
+              "rotation": [
+                1.3220182941316243,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.2908247404333344
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.2685776021005672
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.2684890298469464
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -3.2908247404333344,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.11923771210827278,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.5014552150154438,
+                0
+              ],
+              "rotation": [
+                1.3220182941316243,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.2908247404333344
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.2685776021005672
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.2684890298469464
+                }
+              ]
+            },
+            "finished": {
+              "min": -3.4446624525416074,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                -0.034599999999999964,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.5014552150154438,
+                0
+              ],
+              "rotation": [
+                1.3220182941316243,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.4446624525416074
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.4224153142088403
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -3.4223267419552195
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.4749999999999994,
+          "elapsed": 1.658333333333331,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.1833333333333316,
+            "success": true,
+            "dx": -0.027975982442207226,
+            "dy": -1.5459373377766852,
+            "speedKmh": 81.16590373777984
+          },
+          "arguments": {
+            "x": 11.559633810684517,
+            "z": 28.334711159608503,
+            "angle": -3.123498175576172,
+            "time": 1666.6666666666686,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -2.827104661427092,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.07178526383065591,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.4361190306486108,
+                0
+              ],
+              "rotation": [
+                1.1497683535281555,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.827104661427092
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.803208643266979
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.8027069862521947
+                }
+              ]
+            },
+            "finished": {
+              "min": -2.827104661427092,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.07178526383065591,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.4361190306486108,
+                0
+              ],
+              "rotation": [
+                1.1497683535281555,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.827104661427092
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.803208643266979
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.8027069862521947
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -2.827104661427092,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.07178526383065591,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.4361190306486108,
+                0
+              ],
+              "rotation": [
+                1.1497683535281555,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.827104661427092
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.803208643266979
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.8027069862521947
+                }
+              ]
+            },
+            "finished": {
+              "min": -2.9334899252577475,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                -0.03459999999999999,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.4361190306486108,
+                0
+              ],
+              "rotation": [
+                1.1497683535281555,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.9334899252577475
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.9095939070976344
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.90909225008285
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.5416666666666663,
+          "elapsed": 1.7249999999999979,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.1833333333333316,
+            "success": true,
+            "dx": -0.027975982442207226,
+            "dy": -1.5459373377766852,
+            "speedKmh": 81.16590373777984
+          },
+          "arguments": {
+            "x": 11.559633810684517,
+            "z": 28.334711159608503,
+            "angle": -3.123498175576172,
+            "time": 1733.3333333333355,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -2.3238433821505846,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.014322854873683412,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.37078284628177755,
+                0
+              ],
+              "rotation": [
+                0.9775184129246861,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.3238433821505846
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.315562804714391
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.298017262154842
+                }
+              ]
+            },
+            "finished": {
+              "min": -2.3238433821505846,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.014322854873683412,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.37078284628177755,
+                0
+              ],
+              "rotation": [
+                0.9775184129246861,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.3238433821505846
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.315562804714391
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.298017262154842
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -2.3238433821505846,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                0.014322854873683412,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.37078284628177755,
+                0
+              ],
+              "rotation": [
+                0.9775184129246861,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.3238433821505846
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.315562804714391
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.298017262154842
+                }
+              ]
+            },
+            "finished": {
+              "min": -2.3727662370242677,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                -0.034599999999999964,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.37078284628177755,
+                0
+              ],
+              "rotation": [
+                0.9775184129246861,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.3727662370242677
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.364485659588074
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -2.3469401170285256
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.608333333333333,
+          "elapsed": 1.7916666666666645,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.1833333333333316,
+            "success": true,
+            "dx": -0.027975982442207226,
+            "dy": -1.5459373377766852,
+            "speedKmh": 81.16590373777984
+          },
+          "arguments": {
+            "x": 11.559633810684517,
+            "z": 28.334711159608503,
+            "angle": -3.123498175576172,
+            "time": 1800.0000000000025,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -1.7588688428132548,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                1.959434878635765e-17,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.3054466619149446,
+                0
+              ],
+              "rotation": [
+                0.8052684723212175,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.7588688428132548
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.751288901301664
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.7247987058381389
+                }
+              ]
+            },
+            "finished": {
+              "min": -1.7588688428132548,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                1.959434878635765e-17,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.3054466619149446,
+                0
+              ],
+              "rotation": [
+                0.8052684723212175,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.7588688428132548
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.751288901301664
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.7247987058381389
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -1.7588688428132548,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                1.959434878635765e-17,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.3054466619149446,
+                0
+              ],
+              "rotation": [
+                0.8052684723212175,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.7588688428132548
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.751288901301664
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.7247987058381389
+                }
+              ]
+            },
+            "finished": {
+              "min": -1.793468842813255,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                -0.03459999999999996,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.3054466619149446,
+                0
+              ],
+              "rotation": [
+                0.8052684723212175,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.793468842813255
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.7858889013016641
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.759398705838139
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.6749999999999996,
+          "elapsed": 1.8583333333333312,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.1833333333333316,
+            "success": true,
+            "dx": -0.027975982442207226,
+            "dy": -1.5459373377766852,
+            "speedKmh": 81.16590373777984
+          },
+          "arguments": {
+            "x": 11.559633810684517,
+            "z": 28.334711159608503,
+            "angle": -3.123498175576172,
+            "time": 1866.6666666666695,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -1.1850211056822606,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                1.959434878635765e-17,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.24011047754811168,
+                0
+              ],
+              "rotation": [
+                0.6330185317177489,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.1850211056822606
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.1618049868967577
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.1354347397976123
+                }
+              ]
+            },
+            "finished": {
+              "min": -1.1850211056822606,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                1.959434878635765e-17,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.24011047754811168,
+                0
+              ],
+              "rotation": [
+                0.6330185317177489,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.1850211056822606
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.1618049868967577
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.1354347397976123
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -1.1850211056822606,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                1.959434878635765e-17,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.24011047754811168,
+                0
+              ],
+              "rotation": [
+                0.6330185317177489,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.1850211056822606
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.1618049868967577
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.1354347397976123
+                }
+              ]
+            },
+            "finished": {
+              "min": -1.2196211056822606,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                -0.03459999999999996,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.24011047754811168,
+                0
+              ],
+              "rotation": [
+                0.6330185317177489,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.2196211056822606
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.1964049868967574
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -1.1700347397976123
+                }
+              ]
+            }
+          }
+        },
+        {
+          "age": 0.741666666666666,
+          "elapsed": 1.9249999999999976,
+          "phase": "result",
+          "action": {
+            "type": "dive",
+            "time": 1.1833333333333316,
+            "success": true,
+            "dx": -0.027975982442207226,
+            "dy": -1.5459373377766852,
+            "speedKmh": 81.16590373777984
+          },
+          "arguments": {
+            "x": 11.559633810684517,
+            "z": 28.334711159608503,
+            "angle": -3.123498175576172,
+            "time": 1933.3333333333364,
+            "running": false,
+            "pace": 0.55
+          },
+          "baseline": {
+            "raw": {
+              "min": -0.6305820794877233,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                1.959434878635765e-17,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.17477429318127893,
+                0
+              ],
+              "rotation": [
+                0.46076859111428076,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.6305820794877233
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.5924169052142991
+                },
+                {
+                  "type": "BufferGeometry",
+                  "min": -0.5765354347407445
+                }
+              ]
+            },
+            "finished": {
+              "min": -0.6305820794877233,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                1.959434878635765e-17,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.17477429318127893,
+                0
+              ],
+              "rotation": [
+                0.46076859111428076,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.6305820794877233
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.5924169052142991
+                },
+                {
+                  "type": "BufferGeometry",
+                  "min": -0.5765354347407445
+                }
+              ]
+            }
+          },
+          "current": {
+            "raw": {
+              "min": -0.6305820794877233,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                1.959434878635765e-17,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.17477429318127893,
+                0
+              ],
+              "rotation": [
+                0.46076859111428076,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.6305820794877233
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.5924169052142991
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.5669470802293108
+                }
+              ]
+            },
+            "finished": {
+              "min": -0.6651820794877232,
+              "floor": 0.041,
+              "root": [
+                11.559633810684517,
+                -0.03459999999999996,
+                28.334711159608503
+              ],
+              "body": [
+                0,
+                -0.17477429318127893,
+                0
+              ],
+              "rotation": [
+                0.46076859111428076,
+                0,
+                0
+              ],
+              "lowest": [
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.6651820794877232
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.6270169052142991
+                },
+                {
+                  "type": "SphereGeometry",
+                  "min": -0.6015470802293108
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "summary": {
+        "baselineRaw": -3.6379805991827188,
+        "currentRaw": -3.6379805991827188,
+        "currentFinished": -3.8201386230118675
+      }
+    }
+  ],
+  "limitations": [
+    "The initial continuous baseline probe hit its existing poseFielder h.toArray error on a separate receiving branch. This requested comparison samples only active natural dive frames; no claim that the baseline completed a full action/game sequence."
+  ]
+}

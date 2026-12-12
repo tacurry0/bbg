@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),{surfaceGap}=require('./helpers/mesh-contact-v383.cjs');
 global.window=global;global.matchMedia=()=>({matches:false});global.localStorage={getItem:()=>null,setItem(){}};
 for(const f of ['ratings-data.js','players.js','pennant.js','game.js','uniform-editor.js'])vm.runInThisContext(fs.readFileSync('dist/'+f,'utf8'),{filename:f});
 (async()=>{
@@ -15,7 +15,7 @@ for(const f of ['ratings-data.js','players.js','pennant.js','game.js','uniform-e
    actor.batForm=form;
    actor.swingActive=true;actor.bunting=bunt;actor.powerSwing=!bunt;r.animatePlayer(actor,0,0,Math.PI,n*16,false,n/50);
    const direction=new T.Vector3(0,1,0).applyQuaternion(actor.bat.quaternion),front=handedness==='L'?1:0;
-   for(let i=0;i<2;i++){const grip=actor.bat.position.clone().addScaledVector(direction,i===front?.015:-.135);worstGrip=Math.max(worstGrip,grip.distanceTo(actor.hands[i].position));}
+   for(let i=0;i<2;i++){const grip=actor.bat.position.clone().addScaledVector(direction,i===front?(bunt?.185:.015):-.135);worstGrip=Math.max(worstGrip,grip.distanceTo(actor.hands[i].position));}
    for(const limb of [...actor.arms,...actor.forearms,...actor.legs,...actor.shins])assert([...limb.position.toArray(),...limb.quaternion.toArray(),...limb.scale.toArray()].every(Number.isFinite));
   }
  }
@@ -46,17 +46,17 @@ for(const f of ['ratings-data.js','players.js','pennant.js','game.js','uniform-e
    const before=JSON.stringify(game.snapshot());draw();const pose=JSON.stringify([a.body.position.toArray(),a.bat.position.toArray(),...a.hands.map(h=>h.position.toArray())]);
    for(let repeat=0;repeat<8;repeat++)draw();assert.equal(JSON.stringify([a.body.position.toArray(),a.bat.position.toArray(),...a.hands.map(h=>h.position.toArray())]),pose,'repeat drawing cannot accumulate torso reach');
    const axis=new T.Vector3(0,1,0).applyQuaternion(a.bat.quaternion),front=hand==='L'?1:0;
-   for(let i=0;i<2;i++){const gap=a.hands[i].position.distanceTo(a.bat.position.clone().addScaledVector(axis,i===front?.015:-.135));if(gap>contactGrip){contactGrip=gap;worstContact={hand,target,delta,kind,form,i,body:a.body.position.toArray()};}}
+   for(let i=0;i<2;i++){const gap=a.hands[i].position.distanceTo(a.bat.position.clone().addScaledVector(axis,i===front?(kind==='bunt'?.185:.015):-.135));if(gap>contactGrip){contactGrip=gap;worstContact={hand,target,delta,kind,form,i,body:a.body.position.toArray()};}}
    r.scene.updateMatrixWorld(true);
    const from=r.scene.worldToLocal(a.bat.localToWorld(new T.Vector3(0,.42,0))),to=r.scene.worldToLocal(a.bat.localToWorld(new T.Vector3(0,1,0))),ball=new T.Vector3(...['x','y','z'].map(k=>game.field.contact3D.point[k])),segment=to.clone().sub(from),nearest=from.clone().addScaledVector(segment,Math.max(0,Math.min(1,ball.clone().sub(from).dot(segment)/segment.lengthSq())));
-   if(ball.distanceTo(nearest)>batContactGap){batContactGap=ball.distanceTo(nearest);worstBarrel={hand,target,delta,kind,form,ball:ball.toArray(),from:from.toArray(),to:to.toArray()};}
+   const gap=Math.abs(surfaceGap(T,a.bat,r.scene.localToWorld(ball.clone()),.078*NightFieldVisuals.BALL_MESH_SCALE));if(gap>batContactGap){batContactGap=gap;worstBarrel={hand,target,delta,kind,form,ball:ball.toArray(),from:from.toArray(),to:to.toArray()};}
    const {presentationGround}=await import('../dist/visual-foundation.js');
    for(const foot of a.feet){const bounds=new T.Box3().setFromObject(foot),at=foot.getWorldPosition(new T.Vector3()),floor=presentationGround(at.x,-at.z,game.park);assert(bounds.min.y>=floor-.005,'contact reach cannot push sole below field');}
    assert.equal(JSON.stringify(game.snapshot()),before,'late contact presentation changes no official state');contactCount++;
   }
  }}finally{Math.random=random;}
  assert(contactGrip<.002,'actual contact must retain both grips; local error '+contactGrip+' '+JSON.stringify(worstContact));
- assert(batContactGap<.04,'contact reach retains world barrel/ball alignment after sole correction; '+batContactGap+' '+JSON.stringify(worstBarrel));
+ assert(batContactGap<.025,'actual ball and bat surfaces must touch after sole correction; '+batContactGap+' '+JSON.stringify(worstBarrel));
  console.log('PASS v383 actual contact grip: '+contactCount+' real R/L/inner/center/outer/contact/power/weak/bunt cases; grip '+contactGrip.toFixed(6)+' local units; barrel/ball '+batContactGap.toFixed(6)+' world units');
  const fielder=r.makePlayer('fielder','home',8);decorateChibiPlayer(r,fielder);r.stylePlayer(fielder,'home',8,club,null,null,profile);polishPlayer(r,fielder,profile);fielder.presentationIdentity='match/home/rig-v383/fielder';r.players=[fielder];
  const g={regularPlay:true,phase:'aim',park:NightPlayers.parks[0],time:0};r._renderGame=g;
@@ -71,6 +71,7 @@ for(const f of ['ratings-data.js','players.js','pennant.js','game.js','uniform-e
  const {presentationGround}=await import('../dist/visual-foundation.js');assert(life.marks.every(m=>Math.abs(m.position.y-presentationGround(m.position.x,m.position.z,g.park)-.004)<1e-9),'marks follow mound instead of fixed y');
  life.mark(fielder,'slide',0,18.4,'slide-dirt',g);life.uniformWear(fielder);const dirty=fielder.pantsMat.color.getHex();assert(life.dirt.get('home/'+profile.id)>0);
  const grassIndex=life.markCursor%32;life.makeMark('foot',30,60,0,'grass',false,g.park);assert.equal(life.marks[grassIndex].userData.surface,'grass');assert.equal(life.marks[grassIndex].material.opacity,.16);
+ const naturalIndex=life.markCursor%32;assert.equal(NightMatchPolish.visualSurface(g.park,30,60),'natural');life.mark(fielder,'foot',30,60,'natural-field-contact',g);assert.equal(life.marks[naturalIndex].userData.surface,'grass','actual natural surface maps to the grass mark material');
  const dryIndex=life.markCursor%32;life.makeMark('slide',0,18.4,0,'dirt',false,g.park);const dryLength=life.marks[dryIndex].scale.y;
  const wetIndex=life.markCursor%32;life.makeMark('slide',0,18.4,0,'dirt',true,g.park);assert(life.marks[wetIndex].scale.y<dryLength);
  fielder.profileId='replacement';fielder.styleKey+='replacement';life.uniformWear(fielder);assert.notEqual(fielder.pantsMat.color.getHex(),dirty,'substitution cannot inherit prior dirt');

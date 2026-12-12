@@ -1,8 +1,8 @@
 {
-  "tested_at": "2026-12-12T12:50:06.006408+00:00",
+  "tested_at": "2026-12-12T13:13:06.855134+00:00",
   "node": "v24.24.0",
   "head": "f3b5d4b8b2881cf01540bf2aeb005e0253ca1d2c",
-  "scope": "Current working tree including all resumed R6/R9 and result-locale fixes; final revised contact/locale/footer screenshots pending serial browser slot",
+  "scope": "Working tree after replay/contact camera, renderer surface/ground/phase-number repairs and result-locale fixes. 23 tests passed. Full broadcast plus final 16-condition surface/DPR and Mochi-ended browser evidence recorded separately; later result-phase dirt patch and final stable-source gate owned by root.",
   "tests": [
     {
       "test": "replay-audio-lifecycle-v383.cjs",
@@ -113,8 +113,13 @@
       "test": "results-locale-v383.cjs",
       "exit": 0,
       "output": "PASS v383: actual report hit column, top/bottom scoring story, 3-language switching, escaped custom names and immutable report data.\n"
+    },
+    {
+      "test": "replay-contact-pose-v383.cjs",
+      "exit": 0,
+      "output": "CONTACT POSE {\"source\":\"actual-attempt-on-time\",\"contactInput\":{\"qualityFinite\":true,\"coreFinite\":true,\"power\":true,\"contact3D\":true},\"samples\":[{\"ms\":0,\"elapsed\":0,\"swingAge\":0,\"role\":\"batter\",\"rootVisible\":true,\"batVisible\":true,\"batMeshes\":6,\"powerSwing\":true,\"finite\":true,\"handGap\":0,\"barrelToRecordedContact\":0.1805102657332,\"grip\":[1.141247477626277,1.1628787928886173,-0.2108350360600601],\"tip\":[-0.5608716645726646,1.2928161440967874,0.6937992178405028],\"contactPoint\":[0,1.25,0.6],\"cameraApplied\":true,\"cameraFov\":71.54027456021598,\"projectedBatPixels\":120.93867338984116,\"worldBatLength\":1.9319566306750482,\"renderedBall\":{\"x\":0,\"y\":1.25,\"z\":0.6},\"beforeFixGap\":-0.1795981263486673,\"surfaceGap\":-0.00048190135922132615},{\"ms\":40,\"elapsed\":0.040000000000000036,\"swingAge\":40.000000000000036,\"role\":\"batter\",\"rootVisible\":true,\"batVisible\":true,\"batMeshes\":6,\"powerSwing\":true,\"finite\":true,\"handGap\":0,\"barrelToRecordedContact\":0.12658687649287464,\"grip\":[1.0801231601583843,1.0730699621874207,0.0773987499158249],\"tip\":[-0.5445575396309519,1.3660150275601541,1.0874510072136578],\"contactPoint\":[0,1.25,0.6],\"cameraApplied\":true,\"cameraFov\":71.54027456021598,\"projectedBatPixels\":120.79727546301338,\"worldBatLength\":1.9353577834774245,\"renderedBall\":{\"x\":0.003165121805158591,\"y\":1.996633194174911,\"z\":2.3068088174911483},\"beforeFixGap\":null,\"surfaceGap\":1.2727089758664025}]}\nCONTACT POSE {\"source\":\"actual-attempt-055\",\"contactInput\":{\"qualityFinite\":true,\"coreFinite\":true,\"power\":true,\"contact3D\":true},\"samples\":[{\"ms\":0,\"elapsed\":0,\"swingAge\":0,\"role\":\"batter\",\"rootVisible\":true,\"batVisible\":true,\"batMeshes\":6,\"powerSwing\":true,\"finite\":true,\"handGap\":0,\"barrelToRecordedContact\":0.18262025085451553,\"grip\":[1.141374589986395,1.05313329119802,0.015630941573459095],\"tip\":[-0.3354432765146449,1.1808946216592784,1.2727251808915194],\"contactPoint\":[-0.009138109375000187,1.25810747225399,0.8068098437500042],\"cameraApplied\":true,\"cameraFov\":83.11410288505921,\"projectedBatPixels\":130.09344903520355,\"worldBatLength\":1.9436048710848013,\"renderedBall\":{\"x\":-0.009138109375000187,\"y\":1.25810747225399,\"z\":0.8068098437500042},\"beforeFixGap\":-0.17910436313063266,\"surfaceGap\":-0.0009482589707849182},{\"ms\":40,\"elapsed\":0.040000000000000036,\"swingAge\":40.000000000000036,\"role\":\"batter\",\"rootVisible\":true,\"batVisible\":true,\"batMeshes\":6,\"powerSwing\":true,\"finite\":true,\"handGap\":0,\"barrelToRecordedContact\":0.2929320760482092,\"grip\":[1.089938222307104,0.9864449216591178,0.19357300605087785],\"tip\":[-0.32818135027708406,1.3153944003908702,1.4849639917441086],\"contactPoint\":[-0.009138109375000187,1.25810747225399,0.8068098437500042],\"cameraApplied\":true,\"cameraFov\":83.11410288505921,\"projectedBatPixels\":131.4484532903673,\"worldBatLength\":1.94601170593447,\"renderedBall\":{\"x\":0.8068539274879721,\"y\":1.9792130166390516,\"z\":2.1702856500624232},\"beforeFixGap\":null,\"surfaceGap\":1.2627118144589515}]}\nPASS recorded contact 0/40 ms: live recorder, field-role branch, visible bat mesh, finite pose, attached hands and no official state changes.\n"
     }
   ],
-  "pass": 22,
+  "pass": 23,
   "fail": 0
 }

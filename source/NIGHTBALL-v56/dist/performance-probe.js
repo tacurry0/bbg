@@ -21,6 +21,7 @@
   phase(g){
    if(g.startBlocked)return 'match-preparation';
    if(g.phase==='ended')return 'results';
+   if(g.paused)return 'paused';
    if(g.broadcastIntro)return 'intro';
    if(g.phase==='field'){
     if(g.field?.outcome==='hr')return 'home-run';
@@ -28,7 +29,7 @@
     if(g.phaseTime<120)return 'bat-contact';
     if(g.field?.trajectory!=='ground'&&g.field?.ball?.z>2&&g.hit?.distance>45)return 'outfield-flight';
    }
-   return g.paused?'paused':g.phase;
+   return g.phase;
   },
   frame(now,next,stats){
    if(document.hidden){last=0;return;}

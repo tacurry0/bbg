@@ -41,6 +41,10 @@ try{
   const start=mode==='derby'?'[data-action="start-derby"]':mode==='match'?'[data-action="ui-match-start"]':'[data-action="apply-practice"]';
   await page.locator(start).tap();
   console.log('START',mode,await page.evaluate(()=>({screen:__modeQA.screen,modal:__modeQA.modalKind,mode:__modeQA.game?.mode,phase:__modeQA.game?.phase,startBlocked:__modeQA.game?.startBlocked,paused:__modeQA.game?.paused})));
+  if(mode==='derby'){
+   await page.waitForFunction(()=>__modeQA.modalKind==='derby-bracket');
+   await page.locator('#modal-content .primary-button[data-action="close"]').tap();
+  }
   await page.waitForFunction(expected=>__modeQA.screen==='game'&&__modeQA.game?.mode===expected&&!__modeQA.game.startBlocked&&['aim','windup','pitch'].includes(__modeQA.game.phase),mode,{timeout:45000});
   const state=await page.evaluate(()=>{
    const q=__modeQA,g=q.game,before=JSON.stringify(g.snapshot()),probe=new q.review.constructor();probe.own(g);

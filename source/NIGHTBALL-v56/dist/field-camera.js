@@ -126,7 +126,18 @@ function index(renderer){
 export function prepareFieldCamera(renderer){return index(renderer);}
 // Optional archive angles use only recorded coordinates. A missing segment or
 // obstructed/poorly framed proposal falls back to the ordinary replay camera.
-const replayPlateBounds=[-3.4,3.4].flatMap(x=>[.1,3.8].flatMap(y=>[-1.3,1.8].map(z=>[x,y,z])));
+function replayContactPlan(g,contact,ball){
+ const point=contact?.point;if(!point||![point.x,point.y,point.z].every(Number.isFinite))return null;
+ const side=(g.battingHand||g.batter?.hand)==='L'?-1:1,batterX=-side*1.65;
+ // Frame the recorded batter's box, not both possible boxes at once. Look
+ // across the recorded bat axis so its barrel cannot collapse into a dot.
+ const grip=contact.grip,tip=contact.tip,axis=grip&&tip&&[grip.x,grip.z,tip.x,tip.z].every(Number.isFinite)?[tip.x-grip.x,-(tip.z-grip.z)]:[-side,0];
+ let nx=axis[1],nz=-axis[0],length=Math.hypot(nx,nz);if(length<.001){nx=0;nz=-1;length=1;}nx/=length;nz/=length;if(nz>0){nx=-nx;nz=-nz;}nz=Math.min(-.18,nz);length=Math.hypot(nx,nz);nx/=length;nz/=length;
+ const target=[batterX*.6+point.x*.4,1.55,-point.z*.3],position=[target[0]+nx*6.4,target[1]+2.6,target[2]+nz*6.4];
+ const bounds=[batterX-1.3,batterX+1.3].flatMap(x=>[.06,3.75].flatMap(y=>[-.95,1.45].map(z=>[x,y,z]))),points=[ball,[point.x,point.y,-point.z],...bounds];
+ for(const p of [grip,tip])if(p&&[p.x,p.y,p.z].every(Number.isFinite))points.push([p.x,p.y,-p.z]);
+ return {kind:'contact',position,target,fov:43,points};
+}
 export function replayCameraPlan(g){
  if(!g?.replayView||g.replayChallenge)return null;
  const view=g.replayView,f=g.field,field=!!f&&g.phase==='field',pitch=!!g.pitch&&!field&&['windup','pitch','miss','result'].includes(g.phase);
@@ -139,7 +150,7 @@ export function replayCameraPlan(g){
  const contact=g.replayContact3D||f?.contact3D||g.pitch?.swingContact3D;
  if(view==='contact'&&field){
   const b=f.ball;if(!contact?.point||f.elapsed>.23||!b)return null;
-  return {kind:view,position:[side*10,5.5,-5.5],target:[b.x*.30,1.30,-b.y*.30],fov:45,points:[[b.x,b.z+.08,-b.y],...replayPlateBounds,[0,.12,0]]};
+  return replayContactPlan(g,contact,[b.x,b.z+.08,-b.y]);
  }
  if(!pitch||!['pitcher','catcher','batter','contact'].includes(view))return null;
  if(view==='contact'&&!contact?.point)return null;
@@ -150,9 +161,10 @@ export function replayCameraPlan(g){
  }catch{return null;}
  if(!ball.every(Number.isFinite))return null;
  const close=view==='contact'&&g.phase!=='windup'&&(g.pitch.progress||0)>.86;
- const points=close?[ball,...replayPlateBounds,[0,.12,0]]:[ball,[-3.4,.1,1.8],[3.4,3.8,-1.4],[-2.8,.1,-20],[2.8,3.8,-17]];
- const position=view==='pitcher'?[-6.4,7.8,-36]:view==='catcher'?[.18,4.6,10]:close?[side*10,5.5,-5.5]:[side*13,6.3,7];
- const target=view==='pitcher'?[0,1.5,-8]:view==='catcher'?[0,1.5,-11]:close?[ball[0]*.25,1.35,ball[2]*.25]:[0,1.5,-7];
+ if(close)return replayContactPlan(g,contact,ball);
+ const points=[ball,[-3.4,.1,1.8],[3.4,3.8,-1.4],[-2.8,.1,-20],[2.8,3.8,-17]];
+ const position=view==='pitcher'?[-6.4,7.8,-36]:view==='catcher'?[.18,4.6,10]:[side*13,6.3,7];
+ const target=view==='pitcher'?[0,1.5,-8]:view==='catcher'?[0,1.5,-11]:[0,1.5,-7];
  return {kind:view,position,target,fov:view==='pitcher'?38:45,points};
 }
 export function applyReplayCamera(renderer,g,roof=()=>Infinity){

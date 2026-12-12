@@ -1,0 +1,13 @@
+{
+  "status": "failed",
+  "execution": {
+    "renderer": "webgl",
+    "exitCode": 1
+  },
+  "checks": [
+    "pregame configuration/layout/lineup/readiness"
+  ],
+  "failure": "Timeout 30000 ms waiting for host pause modal after requesting pause; gameWait outside locator diagnostics did not capture timing in this run. No cause is asserted from this log alone.",
+  "log": "source/NIGHTBALL-v56/work/online-pregame-webgl-v383.log",
+  "complementary": "Same corrected fixture completes all checks with ONLINE_RENDERER=canvas."
+}

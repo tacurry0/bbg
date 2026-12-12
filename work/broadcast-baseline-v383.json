@@ -1,0 +1,233 @@
+{
+  "createdAt": "2026-12-12T13:15:23.466Z",
+  "test": "tests/broadcast-visuals-browser-v341.mjs:89",
+  "cause": "The unchanged legacy fixture searches a normal match plan for all 10 preview styles without setting _lineupPreviewStyle. Both baseline and current normal plans deliberately use defensive style 8 and offensive style 3; varying the seed cannot produce requested style 0. The actual explicit preview path supports all 10 styles.",
+  "sourceDiff": "The browser test is unchanged from baseline 34eb1bce704ebc2aa8061bf808d1417c5d71635b.",
+  "ciEvidenceFromRoot": {
+    "baseline": {
+      "run": 48965184272,
+      "job": 150603236261,
+      "assertion": "8 !== 0 at line 89"
+    },
+    "checkpoint": {
+      "run": 48977879454,
+      "job": 150643463457,
+      "assertion": "8 !== 0 at line 89"
+    }
+  },
+  "action": "No runtime or legacy browser fixture change. No further GPU run; root confirmed baseline job has the same failure.",
+  "data": {
+    "baseline": {
+      "legacy": [
+        {
+          "requested": 0,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 1,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 2,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 3,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 4,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 5,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 6,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 7,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 8,
+          "actual": 8,
+          "attempts": 1
+        },
+        {
+          "requested": 9,
+          "actual": 8,
+          "attempts": 1000
+        }
+      ],
+      "explicitPreview": [
+        {
+          "requested": 0,
+          "actual": 0,
+          "preview": true
+        },
+        {
+          "requested": 1,
+          "actual": 1,
+          "preview": true
+        },
+        {
+          "requested": 2,
+          "actual": 2,
+          "preview": true
+        },
+        {
+          "requested": 3,
+          "actual": 3,
+          "preview": true
+        },
+        {
+          "requested": 4,
+          "actual": 4,
+          "preview": true
+        },
+        {
+          "requested": 5,
+          "actual": 5,
+          "preview": true
+        },
+        {
+          "requested": 6,
+          "actual": 6,
+          "preview": true
+        },
+        {
+          "requested": 7,
+          "actual": 7,
+          "preview": true
+        },
+        {
+          "requested": 8,
+          "actual": 8,
+          "preview": true
+        },
+        {
+          "requested": 9,
+          "actual": 9,
+          "preview": true
+        }
+      ]
+    },
+    "current": {
+      "legacy": [
+        {
+          "requested": 0,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 1,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 2,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 3,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 4,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 5,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 6,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 7,
+          "actual": 8,
+          "attempts": 1000
+        },
+        {
+          "requested": 8,
+          "actual": 8,
+          "attempts": 1
+        },
+        {
+          "requested": 9,
+          "actual": 8,
+          "attempts": 1000
+        }
+      ],
+      "explicitPreview": [
+        {
+          "requested": 0,
+          "actual": 0,
+          "preview": true
+        },
+        {
+          "requested": 1,
+          "actual": 1,
+          "preview": true
+        },
+        {
+          "requested": 2,
+          "actual": 2,
+          "preview": true
+        },
+        {
+          "requested": 3,
+          "actual": 3,
+          "preview": true
+        },
+        {
+          "requested": 4,
+          "actual": 4,
+          "preview": true
+        },
+        {
+          "requested": 5,
+          "actual": 5,
+          "preview": true
+        },
+        {
+          "requested": 6,
+          "actual": 6,
+          "preview": true
+        },
+        {
+          "requested": 7,
+          "actual": 7,
+          "preview": true
+        },
+        {
+          "requested": 8,
+          "actual": 8,
+          "preview": true
+        },
+        {
+          "requested": 9,
+          "actual": 9,
+          "preview": true
+        }
+      ]
+    }
+  }
+}

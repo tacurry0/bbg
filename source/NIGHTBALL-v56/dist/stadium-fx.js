@@ -1,4 +1,4 @@
-import {crowdMoment} from './visual-foundation.js?v=383';
+import {crowdMoment,presentationGround} from './visual-foundation.js?v=383';
 import * as T from './vendor/three.module.min.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -872,6 +872,42 @@ export class StadiumVFX {
     this.dust.push({ x, y, z, vx, vy, vz, colorHex, size, age: 0, maxLife });
   }
 
+  spawnBodyDust(g, body, runner, turn = false) {
+    const surface=globalThis.NightGame?.fieldSurface?.(g.park,body.x,body.y)||'natural';
+    const dirt=surface==='dirt',artificial=surface==='artificial',wet=g.weather==='rain'||!!g.field?.ball?.wetField;
+    const grain=dirt?1:artificial?.30:.56,moisture=wet?.58:1;
+    let dx=0,dz=0;
+    if(runner){
+      const bases=g.baseCoords||globalThis.NightGame?.BASES,slide=turn?null:body.slide;
+      if(slide&&Number.isFinite(slide.base)){
+        const to=bases?.[slide.base],from=bases?.[clamp(slide.base+(slide.returning?1:-1),0,4)];
+        if(to&&from){dx=to.x-from.x;dz=to.y-from.y;}
+      }else{
+        const progress=Number.isFinite(body.progress)?body.progress:body.base||0;
+        const direction=Math.sign((body.command??body.target??body.base??progress)-progress)||body.lastRunDirection||1;
+        const leg=clamp(direction<0?Math.ceil(progress)-1:Math.floor(progress),0,3),from=bases?.[leg],to=bases?.[leg+1];
+        if(from&&to){dx=(to.x-from.x)*direction;dz=(to.y-from.y)*direction;}
+      }
+    }else{
+      // A dive follows its recorded body impulse; a stop keeps the incoming
+      // running momentum. Both are read-only samples of the official action.
+      const dive=body.action?.type==='dive';
+      dx=dive?body.action?.dx:body.moveX;dz=dive?body.action?.dy:body.moveY;
+      if(!Number.isFinite(dx)||!Number.isFinite(dz)||Math.hypot(dx,dz)<.001){dx=body.action?.dx||0;dz=body.action?.dy||0;}
+    }
+    const length=Math.hypot(dx,dz),pace=clamp((body.moveSpeed||body.speed||7)/7,.4,1.4),flow=(.85+.35*pace)*grain*moisture;
+    if(length>.001){dx=dx/length*flow;dz=dz/length*flow;}else dx=dz=0;
+    // Retain the existing five runner / two fielder cosmetic samples. Surface
+    // and weather never consume the match RNG or change emission frequency.
+    const x=body.x+(runner?(this.cosmeticRandom()-.5)*.4:0),z=body.y+(runner?(this.cosmeticRandom()-.5)*.4:0);
+    const scatter=(runner?1.1:1.3)*grain*moisture,vx=dx+(this.cosmeticRandom()-.5)*scatter;
+    const vy=(runner?.7+this.cosmeticRandom()*.6:.8)*grain*moisture,vz=dz+(this.cosmeticRandom()-.5)*scatter;
+    const color=dirt?(wet?0x98785c:0xe2ba91):artificial?(wet?0x627c70:0x839b84):(wet?0x647e5e:0x8ab882);
+    const size=(runner?(turn?.40:.68):.55)*(dirt?1:artificial?.48:.72)*(wet?.64:1);
+    const life=(runner?.52:.46)*(dirt?1:artificial?.72:.85)*(wet?.58:1);
+    this.spawnDust(x,Math.max(runner?.18:.20,(presentationGround(x,z,g.park)||0)+.035),z,vx,vy,vz,color,size,life);
+  }
+
   burstContact(x, y, z, perfect, power) {
     const count = perfect ? 26 : power ? 18 : 12;
     for (let i = 0; i < count; i++) {
@@ -1104,13 +1140,13 @@ export class StadiumVFX {
           const sAge = elapsed - (r.slide?.time ?? -9);
           const turnAge=elapsed-(r.runTurn?.time??-9),turn=turnAge>=0&&turnAge<.18;
           if ((sAge>=0&&sAge<.42||turn) && (!r.out||sAge<.22)) {
-            this.spawnDust(r.x + (this.cosmeticRandom() - 0.5) * 0.4, 0.18, r.y + (this.cosmeticRandom() - 0.5) * 0.4, (this.cosmeticRandom() - 0.5) * 1.1, 0.7 + this.cosmeticRandom() * 0.6, (this.cosmeticRandom() - 0.5) * 1.1, globalThis.NightGame?.fieldSurface?.(g.park,r.x,r.y)==='dirt'?0xe2ba91:0x8ab882,turn?.40:.68,g.weather==='rain'?.30:.52);
+            this.spawnBodyDust(g,r,true,turn);
           }
         }
         for (const fd of f.fielders) {
           const aAge = elapsed - (fd.action?.time ?? -9);
           if (['dive','stop','wall'].includes(fd.action?.type) && aAge >= 0 && aAge < 0.32) {
-            this.spawnDust(fd.x, 0.20, fd.y, (this.cosmeticRandom() - 0.5) * 1.3, 0.8, (this.cosmeticRandom() - 0.5) * 1.3, fd.y < 42 ? 0xd9ad82 : 0x8ab882, 0.55, 0.46);
+            this.spawnBodyDust(g,fd,false);
           }
         }
       }
@@ -1189,8 +1225,9 @@ export class StadiumVFX {
       const p = this.dust[i];
       p.age += dt;
       if (p.age >= p.maxLife) { this.dust.splice(i, 1); continue; }
-      p.vx *= 0.94; p.vz *= 0.94; p.vy *= 0.96;
+      const drag=Math.pow(.94,dt*60);p.vx*=drag;p.vz*=drag;p.vy=p.vy*Math.pow(.96,dt*60)-4.2*dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if(p.y<=(presentationGround(p.x,p.z,g?.park)||0)+.01&&p.vy<0){this.dust.splice(i,1);continue;}
       const u = p.age / p.maxLife;
       this._dummy.position.set(p.x, p.y, p.z);
       this._dummy.lookAt(this._camLocal);

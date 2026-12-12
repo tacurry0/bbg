@@ -1,0 +1,59 @@
+{
+  "status": "passed",
+  "browser": "140.0.7339.0",
+  "renderer": "canvas",
+  "checks": [
+    "pregame configuration/layout/lineup/readiness",
+    "pause, ACK release and guest pitcher substitution",
+    "delayed ABS challenge",
+    "canonical replay, both-side skip/release and transient custom park"
+  ],
+  "errors": [],
+  "replays": [
+    {
+      "initiator": "host",
+      "started": {
+        "epoch": 5,
+        "id": 4,
+        "paused": true
+      },
+      "heldWhileAckInTransit": true,
+      "releasedEpoch": 6
+    },
+    {
+      "initiator": "guest",
+      "started": {
+        "epoch": 7,
+        "id": 5,
+        "paused": true
+      },
+      "heldWhileAckInTransit": true,
+      "releasedEpoch": 8
+    }
+  ],
+  "execution": {
+    "cwd": "source/NIGHTBALL-v56",
+    "command": "ONLINE_RENDERER=canvas ONLINE_PREGAME_REPORT=work/online-pregame-canvas-final-v383.json CHROMIUM_PATH=/tmp/chromium FONTCONFIG_PATH=/tmp/nbfc FONTCONFIG_FILE=/tmp/nbfc/fonts.conf node tests/online-pregame-v217.cjs",
+    "exitCode": 0,
+    "testSha256": "eb8961c821219f00831e131e0a60a013f6cb4cfe79ed14c702289de0af5a98da",
+    "rawReport": "source/NIGHTBALL-v56/work/online-pregame-canvas-final-v383.json",
+    "rawLog": "source/NIGHTBALL-v56/work/online-pregame-canvas-final-v383.log"
+  },
+  "scope": {
+    "realProtocol": true,
+    "renderer": "canvas-3d compatibility",
+    "transport": "test-only FakePeer/BroadcastChannel",
+    "targetedStateFixtures": [
+      "ABS challenged call",
+      "canonical replay pitch"
+    ],
+    "completedNineInningGame": false,
+    "independentReplayNaturalCompletion": "online-sync-v218.cjs",
+    "productionRuntimeChangedForFixture": false
+  },
+  "priorFailure": {
+    "log": "source/NIGHTBALL-v56/work/after-node-release/online-pregame-v217.cjs.log",
+    "reason": "Obsolete assertion: after host shared skip, guest release ACK may already have cleared the pause before a separate CDP evaluation. The same global skip semantics exist in untouched v382.",
+    "correction": "Delay only release ACK for 2000ms. Both real skip buttons now independently verify paused/releasing before ACK and a common incremented epoch after ACK."
+  }
+}

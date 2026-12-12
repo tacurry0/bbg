@@ -32,9 +32,19 @@
 
 ## T37: 他モードの実 UI 開始と対象範囲
 
-`source/NIGHTBALL-v56/tests/mode-scope-browser-v383.mjs` で確認中。
-practice / pitching は実ホーム → 設定 → 「練習を開始」から準備解除後の aim に到達し、`qualityMatch=false`、通常対戦の演出設定 fast に対してゲーム演出 full、通常紹介なしを確認した。
+**PASS（代表開始と対象ゲート）** — `source/NIGHTBALL-v56/tests/mode-scope-browser-v383.mjs`。
+Chromium 140、390×844、実タップ、WebGL を無効化した Canvas 互換描画、Service Worker 無効の新規 context。practice / pitching は実ホーム → 設定 → 「練習を開始」から準備解除後の aim に到達。derby は実ホーム → 設定 → 「記録に挑戦」→ 既存プレビューの「開始」から windup に到達した。
 
-HR 競争は実開始ボタン後、最初の試験で 45 秒以内に aim / windup / pitch に到達しなかった。例外は 0。ゲームの位相・モーダル・準備・ポーズを失敗時に採取する記録を追加して切り分け中。未確認を PASS としない。
+| 実開始先 | 準備解除後の位相 | qualityMatch / 明示フラグ | 保存設定 → ゲーム演出 | 新しい紹介 | archive probe |
+|---|---|---|---|---|---:|
+| 打撃練習 | aim | false / false | fast → full | 無効 | 0 |
+| 投球練習 | aim | false / false | fast → full | 無効 | 0 |
+| HR 競争（記録挑戦） | windup | false / false | fast → full | 無効 | 0 |
+| 通常対戦（対照） | aim | true / true | fast → fast | fast の既存通常紹介を完了 | 1 |
 
-ライブラリ検査は実 UI で作成された各ゲームを使い、独立したテスト用 `PlayReview` に同一の有効な 2 フレーム素材を渡す。対象外で保存数 0、通常対戦の対照で 1 を確認する設計。ライブの recorder や公式状態は変更せず、各 probe 前後の公式 snapshot が一致することも確認する。全モードの終局・エディター・音声実機試聴をこのテストの結果には含めない。
+ライブラリ検査は実 UI で作成された各ゲームを使い、独立したテスト用 `PlayReview` に同一の有効な 2 フレーム素材を渡した。対象外で保存数 0、通常対戦の対照で 1 を確認したため、すべて空の recorder を見ただけではない。ライブの recorder や公式状態は変更せず、各 probe 前後の公式 snapshot は一致。実開始時の未処理例外 0、描画は 4 モードすべて `canvas-3d`。完全な状態は `source/NIGHTBALL-v56/work/mode-scope-browser-v383/report.json`。
+
+実行: `cd source/NIGHTBALL-v56 && CHROMIUM_PATH=/tmp/chromium node tests/mode-scope-browser-v383.mjs`。
+全モードの終局・エディター・音声実機試聴をこのテストの結果には含めない。archive probe の素材は対象ゲート専用の人工素材で、実プレーの記録/再生の画質を証明するものではない。画面画像は開始状態の参考で、GPU の画質検収には使わない。
+
+初期試験の derby 45 秒待ちは既存 `derby-bracket` プレビューを確認せず `paused=true` のまま待ったテスト側の手順不足。状態記録で原因を確定し、既存の実 UI「開始」をタップして解消した。本番の開始・時間処理・演出設定は変更していない。

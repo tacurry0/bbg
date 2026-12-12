@@ -53,7 +53,8 @@ for(const manual of [true,false]){
  assert.equal(recovered.manualPlay,manual);
  // The walk is followed by unseen match simulation, not by the next batter's rendered play.
  g.field=null;g.prepare();g.seedRunners(0,0);
- g.balls=3;g.pitch.isStrike=false;g.take();
+ // A deliberately taken ball also needs a location outside borderline calls.
+ g.balls=3;Object.assign(g.pitch,{targetX:0,targetY:2,isStrike:false});g.take();
  const previous=g.career.simulatedPlates;
  const restored=NightGame.restore(copy(g.snapshot()),()=>{},options);
  while(g.phase==='result')g.update(100);
@@ -113,9 +114,10 @@ assert(E.resolveEpisode(pupil,'live').continuing);
 assert.equal(E.followingEvent(pupil).kind,'drill');
 assert(E.resolveEpisode(pupil,'1'));
 const target=pupil.eventGoal;
+assert.equal(target.id,'discipline');
 const coached=new NightGame('career-bat','standard',()=>{},pupil.gameOptions());
 coached.beginHalf();
-coached.pitch.id='slider';coached.pitch.isStrike=false;coached.take();
+Object.assign(coached.pitch,{id:'slider',targetX:0,targetY:2,isStrike:false});coached.take();
 assert.deepEqual(coached.career.metrics.training,{attempts:1,success:1});
 coached.pitch.logged=false;coached.take();
 assert.equal(coached.career.metrics.training.success,2);

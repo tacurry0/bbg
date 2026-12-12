@@ -1,0 +1,112 @@
+{
+  "base": "34eb1bce704ebc2aa8061bf808d1417c5d71635b",
+  "head": "a5c896c0ace51fd161628428d37ea00e41454597",
+  "scope": "Intermediate checkpoint, before final contact/ground and test-fixture fixes; not the published release",
+  "integrated": [
+    {
+      "id": 150643463500,
+      "name": "engine",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150643463762,
+      "name": "browser (home-entries-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150643463768,
+      "name": "browser (pwa-upgrade-browser-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150643463776,
+      "name": "browser (online-quality-browser-v383)",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 150643463787,
+      "name": "browser (hud-mutations-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150643463805,
+      "name": "browser (visual-scenes-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150643463851,
+      "name": "browser (broadcast-audio-browser-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150643463860,
+      "name": "browser (quality-integration-v383)",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 150643463938,
+      "name": "browser (performance-comparison-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "lineups": [
+    {
+      "id": 150643463539,
+      "name": "lineup-quality (mie)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150643463698,
+      "name": "lineup-quality (mochi)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150643463706,
+      "name": "lineup-quality (human)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150643463721,
+      "name": "lineup-quality (studioUG)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150643463753,
+      "name": "lineup-quality (momonga)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150643463807,
+      "name": "lineup-quality (yosi)",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "baselineBroadcast": {
+    "run": 48965184272,
+    "job": 150603236261,
+    "error": "broadcast-visuals-browser-v341.mjs:89; 8 !== 0",
+    "currentRun": 48977879454,
+    "currentJob": 150643463457
+  },
+  "pending": {
+    "quality": "All layout checks pass; CPU pitch wait after viewport/role matrix timed out at 30 s. Test now uses 90 s bounded readiness budget and records state on failure; final CI pending.",
+    "online": "Both software WebGL pages could not complete before bounded phase checks. Full compatibility-renderer flow is retained independently, WebGL lane remains enabled.",
+    "campaign": "Old partial actor dummy lacked glove/feet. Replaced by actual renderer actor, six real-pose Node checks pass; final browser CI pending.",
+    "realBoard": "Same driver on actual v382 pages reproduced the same timeout: all 8 pointerups arrived, only 3 accepted because 5 shared the same simulation time and the existing 45 ms gate rejected them. Identical source and pure engine comparison support baseline classification; final CI must still be checked for a different failure. See BBG-board-CI.md and board-browser-comparison.json."
+  }
+}

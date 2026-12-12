@@ -19,11 +19,12 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const report={browser:await browser.version(),hardware:'headless software WebGL; not a physical device',checks:[],captures:[],memory:[]};
+const report={status:'running',browser:await browser.version(),hardware:'headless software WebGL; not a physical device',checks:[],captures:[],memory:[]};
+let activePage;
 const check=(name,value)=>{assert(value,name);report.checks.push(name);console.log('PASS',name);};
 try{
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'});
- const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=activePage=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{localStorage.setItem('nightball.settings',JSON.stringify({sound:false,stadiumDJ:false,tts:false,matchUserHome:true,graphicsQuality:'unknown-old-setting',unrelatedUserFlag:'preserve',hudScale:100,controlsScale:100,matchWeather:'clear',park:'night'}));});
  await page.goto('http://127.0.0.1:'+server.address().port+'/?nb-metrics=1',{waitUntil:'load'});
  await page.waitForFunction(()=>!!globalThis.__bbgQA&&!!NightballAppVersion);
@@ -97,7 +98,11 @@ try{
  }
  await page.setViewportSize({width:390,height:844});
  await page.evaluate(()=>{NightI18n.setLanguage('ja');__bbgQA.settings.hudScale=100;__bbgQA.settings.controlsScale=100;document.getElementById('app').style.setProperty('--hud-scale','1');document.getElementById('app').style.setProperty('--control-scale','1');const g=__bbgQA.game,original=g.swing;globalThis.__bbgInputProbe=[];g.swing=function(input){const pitch=this.pitch,result=original.call(this,input);__bbgInputProbe.push({result,evaluation:pitch?.inputEvaluation,phase:this.phase,source:input?.source,rejected:input?.rejected});return result;};g.paused=false;g.prepare();});
- await page.waitForFunction(()=>__bbgQA.game.phase==='pitch'&&__bbgQA.game.pitch?.progress>.1,null,{timeout:30000});
+ // The full HUD matrix changes viewport/role immediately before this real
+ // delivery. Software WebGL can take several wall-clock seconds per frame;
+ // use the same bounded readiness budget as the real start, without advancing
+ // game time or replacing the native touch being verified below.
+ await page.waitForFunction(()=>__bbgQA.game.phase==='pitch'&&__bbgQA.game.pitch?.progress>.1,null,{timeout:90000});
  await page.locator('#game-canvas').tap({position:{x:160,y:400}});
  // A successful contact can clear game.pitch before Playwright reads it.
  // Observe the accepted production swing, retaining only its old pitch's
@@ -122,6 +127,11 @@ try{
  check('warmed renderer memory remains bounded',stable.every(x=>x.geometries<=stable[0].geometries+8&&x.textures<=stable[0].textures+4));
  report.performance=await page.evaluate(()=>NightPerformance.snapshot());
  check('no uncaught errors',errors.length===0);report.errors=errors;
+ report.status='passed';
  console.log('PASS',report.checks.length,'real UI/settings/layout/storage/lifecycle checks');
  await context.close();
+}catch(error){
+ report.status='failed';report.failure=String(error?.stack||error);
+ try{report.failureState=await activePage?.evaluate(()=>{const q=globalThis.__bbgQA,g=q?.game;return {screen:q?.screen,modal:q?.modalKind,phase:g?.phase,phaseTime:g?.phaseTime,paused:g?.paused,startBlocked:g?.startBlocked,half:g?.half,defending:g?.defending,broadcastIntro:g?.broadcastIntro,pitchProgress:g?.pitch?.progress,batStyleReady:g?._batStyleReady,render:q?.renderer?.getRenderStats?.(),metrics:globalThis.NightPerformance?.snapshot?.()};});}catch{}
+ console.error('FAIL_STATE',JSON.stringify(report.failureState));throw error;
 }finally{await writeFile(resolve(out,'report.json'),JSON.stringify(report,null,2));await browser.close();await new Promise(r=>server.close(r));}

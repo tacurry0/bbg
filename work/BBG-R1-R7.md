@@ -33,9 +33,11 @@
 - home-entriesは全13項目+7導線の実handlerとCanvas代替観戦開始/終了までPASS。practice等の実ゲーム開始は補足試験で確認。
 - 実Android/iOS、120Hz実パネル、音声の実機試聴、ブラウザバー/仮想keyboard実機操作は未確認。CSSサイズ・DPRのエミュレーションと混同しない。
 - Native RTCはlocal ICE timeout。入力担当の2page transport制御テストとGitHub既存RTC CIで切り分け。
-- PR作成/マージ/Pages公開は未実施。
+- PR #107は作成済み（draft）。最終headのCI、マージ、Pages公開と公開版確認はrootが継続。最新状態はBBG-progress.mdとPRの記録を参照。
 
 ## 最終同条件比較（継続作業で再測定）
+
+以下は最終ground/surface補正前の同条件計測。最終headの性能CI結果とは区別し、公開時点のCI記録はPR #107にも残す。
 
 `tests/performance-comparison-v383.mjs` / `work/performance-v383.json`。同じ390×844、DPR1、seed/球団/球場/天候、別の新規context、SW無効。資源量はload完了+800ms時点。各場面30frame準備後の直近24frame、Three.infoの全render passを合計。実機FPSや常に得られる改善率を示す測定ではない。
 
@@ -53,8 +55,8 @@
 
 描画呼び出しと三角形数は減った一方、追加姿勢処理を含むCPU描画の中央値はこの測定では少し増えている。ソフトウェア描画の画面間隔は非常に遅く、端末60fps達成と解釈しない。詳細p95/p99、33/50ms超率、geometry/texture、errorsはJSON参照。両版で未処理例外0。
 
-最終quality-integrationでは5再戦の全てが181geometry/39texture、旧replay0、home動画blob0。54検査/15原寸画像、投打2側・3言語・320〜960幅をPASS。実touchはsegment時刻264.8msで1回だけ評価。投球カード下のmetadataは測定した下端を基準に置く。320px最大倍率でも球種/打撃ボタンの中心と内側4点が実ボタンへ当たる。
+最終ローカルquality-integrationでは5回の試合開始→home復帰の全てが181geometry/39texture、旧replay0、home動画blob0。54検査/15原寸画像、投打2側・3言語・320〜960幅をPASS。実touchはsegment時刻264.8msで1回だけ評価。投球カード下のmetadataは測定した下端を基準に置く。320px最大倍率でも球種/打撃ボタンの中心と内側4点が実ボタンへ当たる。
 
 結果画面の繁体字・韓国語に残っていた混成文を修正。「試合の流れ」と得点文の表裏テンプレートを明示登録し、成績表の安打列は文脈が曖昧な「安」から「安打」に変更。汎用辞書全体の「安」は変更していない。actual renderer→i18nの3言語テストPASS、最終画面再取得はR6担当。
 
-最終全CJS: 扫引138PASS/81FAIL/online-pregame別実行。別実行のCanvas online-pregameと新results-localeを含め140PASS/81FAIL（追加T20前）。81失敗は全て基点でも失敗、新規失敗0。`work/node-regression-v383.json`に例外も含め記録。
+最終全CJS: R2/R3/R9の最終細目補完後に231本を実行し150PASS/81FAIL。careerの固定球fixtureとonline-pregameの共有skip/遅延ACK確認を修正して対象再実行済み。81失敗は全て基点でも失敗、新規失敗0。修正前の失敗、対象再実行、除外した既存3本を`work/node-regression-v383.json`へ記録。

@@ -3,6 +3,12 @@ import * as T from './vendor/three.module.min.js';
 import './match-polish.js?v=383';
 import './broadcast-visuals.js?v=383';
 const P=globalThis.NightMatchPolish,V=globalThis.NightBroadcastVisuals,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+// THREE assigns UUIDs with Math.random while constructing textures/materials
+// and meshes. Keep these synchronous mark allocations off the game's RNG.
+// The override never spans a frame, promise, game method or external callback.
+let markResourceSeed=visualSeed('ballpark-mark-resources-v383');
+const markResourceRandom=()=>{markResourceSeed=(Math.imul(markResourceSeed,1664525)+1013904223)>>>0;return markResourceSeed/4294967296;};
+function markResources(create){const previous=Math.random;Math.random=markResourceRandom;try{return create();}finally{Math.random=previous;}}
 const reduced=()=>!!globalThis.nightSettings?.reduceMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const visible=(r,x,y,z,pad=.16)=>{
  const p=new T.Vector3(x,y,-z).project(r.camera);return p.z>=-1&&p.z<=1&&Math.abs(p.x)<1+pad&&Math.abs(p.y)<1+pad;
@@ -67,31 +73,65 @@ function simpleStaff(r,role){
 }
 export class BallparkLife{
  constructor(renderer){
-  this.r=renderer;this.owner=null;this.half='';this.play=null;this.marks=[];this.markCursor=0;this.stepKeys=new Map();this.dirt=new Map();this.staff=[];this.extra=[];this.markMats=null;
+  this.r=renderer;this.owner=null;this.half='';this.play=null;this.marks=[];this.markCursor=0;this.stepKeys=new Map();this.slideMarks=new Map();this.dirt=new Map();this.staff=[];this.extra=[];this.markMats=null;
+ }
+ clearSlideMarks(){
+  for(const mark of this.marks)mark._slideEvent=null;
+  this.slideMarks.clear();
  }
  reset(game){
-  if(this.owner!==game){this.owner=game;this.dirt.clear();this.half='';this.play=null;this.stepKeys.clear();}
+  if(this.owner!==game){this.owner=game;this.dirt.clear();this.half='';this.play=null;this.stepKeys.clear();this.clearSlideMarks();}
   const half=game?game.inning+'/'+game.half+'/'+game.park?.id:'';
-  if(this.half!==half){this.half=half;this.stepKeys.clear();this.markCursor=0;for(const m of this.marks)m.visible=false;}
+  if(this.half!==half){this.half=half;this.stepKeys.clear();this.clearSlideMarks();this.markCursor=0;for(const m of this.marks)m.visible=false;}
   // Times repeat each play; retain the half-inning wear but reset event deduplication.
-  const play=game?.field||null;if(this.play!==play){this.play=play;this.stepKeys.clear();}
+  const play=game?.field||null;if(this.play!==play){this.play=play;this.stepKeys.clear();this.clearSlideMarks();}
  }
- makeMark(kind,x,z,angle,surface='dirt',wet=false,park=null){
+ slideShape(mark,x,z,angle,surface,wet,park,age,span=.48){
+  span=Number.isFinite(span)&&span>0?clamp(span,.1,1):.48;
+  age=Number.isFinite(age)?clamp(age,0,span):0;
+  // Absolute action time, not the count or spacing of rendered frames.
+  const u=age/span,progress=u*(2-u),length=.42+((wet?1.72:2.35)-.42)*progress;
+  const base=this.markMats['slide/'+surface];
+  // Each pool slot owns at most one slide material. Shared base materials and
+  // textures stay immutable when another player's contact grows darker.
+  if(!mark._slideMaterial)mark._slideMaterial=markResources(()=>base.clone());
+  const material=mark._slideMaterial;material.map=base.map;material.color.copy(base.color);material.opacity=base.opacity*(.24+.76*progress)*(wet?1.08:1);mark.material=material;
+  const cx=x-Math.sin(angle)*length*.5,cz=z-Math.cos(angle)*length*.5;
+  mark.position.set(cx,(presentationGround(cx,cz,park)||0)+.004,cz);mark.rotation.set(-Math.PI/2,0,-angle);mark.scale.set(.84,length,1);
+  mark.userData.surface=surface;mark.userData.contactAge=age;mark.userData.contactSpan=span;
+ }
+ updateSlideMark(event,x,z,age,park,surface=event.surface){
+  if(event.mesh._slideEvent!==event)return;
+  age=Number.isFinite(age)?clamp(age,0,event.span):0;
+  if(age<=event.age)return;
+  event.age=age;event.x=x;event.z=z;event.surface=surface;
+  this.slideShape(event.mesh,x,z,event.angle,event.surface,event.wet,park,age,event.span);
+ }
+ makeMark(kind,x,z,angle,surface='dirt',wet=false,park=null,contact=null){
   if(this.r.gl.isSoftwareRenderer)return;
   if(!this.markMats){
-   const mats={};for(const k of ['foot','slide'])for(const surface of ['dirt','grass','artificial']){const alpha=surface==='dirt'?(k==='slide'?.67:.48):surface==='grass'?.16:.07;mats[k+'/'+surface]=new T.MeshBasicMaterial({map:texture(k),color:surface==='dirt'?0xffffff:0x718c63,transparent:true,opacity:alpha,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});}
-   this.markMats=mats;this.markGeo=new T.PlaneGeometry(1,1);
+   markResources(()=>{const mats={};for(const k of ['foot','slide'])for(const surface of ['dirt','grass','artificial']){const alpha=surface==='dirt'?(k==='slide'?.67:.48):surface==='grass'?.16:.07;mats[k+'/'+surface]=new T.MeshBasicMaterial({map:texture(k),color:surface==='dirt'?0xffffff:0x718c63,transparent:true,opacity:alpha,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});}
+    this.markMats=mats;this.markGeo=new T.PlaneGeometry(1,1);});
   }
   const i=this.markCursor++%32;let m=this.marks[i];
-  if(!m){m=mesh(this.r.scene,this.markGeo,this.markMats[kind+'/'+surface],0,.12,0);m.name='field-wear';m.userData.dynamic=true;m.renderOrder=1;this.marks[i]=m;}
-  m.material=this.markMats[kind+'/'+surface];m.visible=true;m.position.set(x,(presentationGround(x,z,park)||0)+.004,z);m.rotation.set(-Math.PI/2,0,-angle);m.scale.set(kind==='slide'?.84:.32,kind==='slide'?(wet?1.72:2.35):.55,1);m.userData.surface=surface;
+  if(!m){m=markResources(()=>mesh(this.r.scene,this.markGeo,this.markMats[kind+'/'+surface],0,.12,0));m.name='field-wear';m.userData.dynamic=true;m.renderOrder=1;this.marks[i]=m;}
+  const previous=m._slideEvent;if(previous&&this.slideMarks.get(previous.id)===previous)this.slideMarks.delete(previous.id);m._slideEvent=null;
+  m.material=this.markMats[kind+'/'+surface];m.visible=true;m.position.set(x,(presentationGround(x,z,park)||0)+.004,z);m.rotation.set(-Math.PI/2,0,-angle);m.scale.set(.32,.55,1);m.userData.surface=surface;m.userData.kind=kind;m.userData.contactAge=null;m.userData.contactSpan=null;
+  if(kind==='slide')this.slideShape(m,x,z,angle,surface,wet,park,contact?.age??.48,contact?.span??.48);
+  return m;
  }
- mark(actor,kind,x,z,key,g){
-  const id=actor?.profileId?actor.team+'/'+actor.profileId:null,surface=P.visualSurface(g.park,x,z);
-  if(!id||this.stepKeys.get(id+'/'+kind)===key||!['dirt','grass','artificial'].includes(surface))return;
-  this.stepKeys.set(id+'/'+kind,key);
-  this.makeMark(kind,x,z,actor.root.rotation.y,surface,g.weather==='rain',g.park);
-  if(kind==='slide'&&surface==='dirt')this.dirt.set(id,clamp((this.dirt.get(id)||0)+(g.weather==='rain'?.24:.19),0,.72));
+ mark(actor,kind,x,z,key,g,contact=null){
+  const id=actor?.profileId?actor.team+'/'+actor.profileId:null,fieldSurface=P.visualSurface(g.park,x,z),surface=fieldSurface==='natural'?'grass':fieldSurface;
+  if(!id||!['dirt','grass','artificial'].includes(surface))return;
+  // One slide may begin on grass and finish on the dirt around a base.
+  // Keep its mark event unique, but apply soil wear once on first dirt contact.
+  if(kind==='slide'&&surface==='dirt'&&this.stepKeys.get(id+'/wear')!==key){this.stepKeys.set(id+'/wear',key);this.dirt.set(id,clamp((this.dirt.get(id)||0)+(g.weather==='rain'?.24:.19),0,.72));}
+  const markId=id+'/'+kind;
+  if(this.stepKeys.get(markId)===key){const event=this.slideMarks.get(markId);if(kind==='slide'&&event?.key===key)this.updateSlideMark(event,x,z,contact?.age??event.span,g.park,surface);return;}
+  this.stepKeys.set(markId,key);
+  const angle=Number.isFinite(contact?.angle)?contact.angle:actor.root.rotation.y,wet=g.weather==='rain';
+  const m=this.makeMark(kind,x,z,angle,surface,wet,g.park,contact);
+  if(kind==='slide'&&m){const event={id:markId,key,time:Number.isFinite(key)?key:null,mesh:m,x,z,angle,surface,wet,age:m.userData.contactAge,span:m.userData.contactSpan};m._slideEvent=event;this.slideMarks.set(markId,event);}
  }
  uniformWear(actor){
   if(!actor?.torsoMat||!actor.legMat||actor.isMochi)return;
@@ -116,6 +156,11 @@ export class BallparkLife{
  }
  supportActor(index,g,side,profile,x,z,angle,time,kind){
   if(!profile||!visible(this.r,x,1.5,z,.08))return;
+  const profileId=String(profile.id??profile.no??'');
+  // A reserve must not duplicate a visible defender, runner, battery member
+  // or another support role. In particular the active catcher cannot also
+  // appear in the warm-up pocket during a field-result shot.
+  if(this.r.players?.some(a=>!this.extra.includes(a)&&a.root.visible&&a.team===side&&a.profileId===profileId)||this.extra.some((a,i)=>i!==index&&a?.root.visible&&a.team===side&&a.profileId===profileId))return;
   let a=this.extra[index];
   // At most one new full actor per frame; keep them out of the main
   // fielders' indices and avoid extra geometry on software rendering.
@@ -127,9 +172,13 @@ export class BallparkLife{
   if(kind==='ondeck'&&!reduced()){const u=(time+V.hash(profile.id)%1700)%4500;a.swingActive=u>3100&&u<3550;this.r.animatePlayer(a,x,z,angle,time,false,a.swingActive?(u-3100)/900:0);a.root.scale.setScalar(1.72);a.shadow.visible=false;}
   if(kind!=='ondeck'){a.body.rotation.x=.035;a.body.position.y=-.025;
    if(kind==='bench'&&index%2===1&&!a.isMochi&&g.phase!=='result'&&g.phase!=='cinematic'){a.body.position.y=-.08;a.body.rotation.x=.10;for(let i=0;i<2;i++){const s=i?1:-1;a.feet[i].position.set(s*.18,.11,.18);this.r.poseLeg(a,i,[s*.15,.46,0],a.feet[i].position.toArray());}}
-   const live=g.phase==='result'||g.phase==='cinematic',win=side===g.side&&['single','double','triple','hr','buntsingle'].includes(g.field?.outcome),goodDefense=side!==g.side&&['doubleplay','flyout','forceout'].includes(g.field?.outcome);
-   if(live&&!reduced()&&(win||goodDefense))this.r.posePlayReaction(a,'hit',(g.phaseTime/1000+(index%2)*.07)%1.3,1.3);
-   else if(live&&!reduced()&&side===g.side&&['groundout','doubleplay'].includes(g.field?.outcome))this.r.posePlayReaction(a,'error',g.phaseTime/1000,.9);
+   const live=(g.phase==='result'||g.phase==='cinematic')&&g.field?.resolved!==false,win=side===g.side&&['single','double','triple','hr','buntsingle'].includes(g.field?.outcome),goodDefense=side!==g.side&&['doubleplay','flyout','forceout'].includes(g.field?.outcome);
+   const other=side==='home'?'away':'home',lead=(Number(g[side+'Score'])||0)-(Number(g[other+'Score'])||0),close=1-clamp(Math.abs(lead)/6,0,1);
+   if(live&&!reduced()&&(win||goodDefense)){
+    const span=1.10+.20*close+(lead<0?.05*close:0);this.r.posePlayReaction(a,'hit',(g.phaseTime/1000+(index%2)*.07)%span,span);a.body.rotation.x+=.035*close;
+   }else if(live&&!reduced()&&side===g.side&&['groundout','doubleplay'].includes(g.field?.outcome)){
+    const span=.76+.14*close;this.r.posePlayReaction(a,'error',g.phaseTime/1000,span);a.body.rotation.x+=.025*close;
+   }
   }
  }
  update(g,time){
@@ -140,18 +189,28 @@ export class BallparkLife{
   const normal=g?.inMatch&&!g.derby&&!g.realBoard&&!g.variety&&!g.umpireMode&&!g.spectate&&!g.fastForward;
   if(!normal){this.hide();return;}
   for(const contact of this.r.foleyContacts||[]){const actor=this.r.players.find(a=>a.root.visible&&a.profileId===contact.id&&a.role===contact.role);if(actor)this.mark(actor,'foot',contact.x,contact.y,contact.key,g);}
-  if(g.phase==='field'&&g.field&&!g.field.foul){
-   const f=g.field;
+  if(['field','result','play-call','play-review'].includes(g.phase)&&g.field&&!g.field.foul){
+   const f=g.field,elapsed=f.elapsed+(g.phase==='result'?g.phaseTime/1000:0);
    for(const [i,r] of f.runners.entries()){
-    const a=this.r.runners[i];if(!a?.root.visible||r.out)continue;
-    if(r.slide&&f.elapsed-r.slide.time>=0&&f.elapsed-r.slide.time<.55)this.mark(a,'slide',r.x,r.y,r.slide.time,g);
+    const a=this.r.runners[i];if(!a?.root.visible)continue;
+    if(r.slide&&elapsed-r.slide.time>=0&&elapsed-r.slide.time<.55){
+     const bases=g.baseCoords||globalThis.NightGame?.BASES,to=bases?.[r.slide.base],from=bases?.[clamp(r.slide.base+(r.slide.returning?1:-1),0,4)],dx=to&&from?to.x-from.x:0,dz=to&&from?to.y-from.y:0;
+     const angle=Math.hypot(dx,dz)>.001?Math.atan2(dx,dz):a.root.rotation.y;
+     this.mark(a,'slide',r.x,r.y,r.slide.time,g,{age:elapsed-r.slide.time,span:.48,angle});
+    }
     // Footprints are emitted by support-phase transitions above, not render time.
    }
    for(const [i,p] of f.fielders.entries()){
     const a=this.r.fielders[i];if(!a?.root.visible)continue;
-    if(p.action&&['dive','stop','bobble'].includes(p.action.type)&&f.elapsed-p.action.time<.55)this.mark(a,'slide',p.x,p.y,p.action.time,g);
+    if(p.action&&['dive','stop','bobble'].includes(p.action.type)&&elapsed-p.action.time>=0&&elapsed-p.action.time<.55){
+     const dx=p.action.dx||0,dz=p.action.dy||0,angle=Math.hypot(dx,dz)>.001?Math.atan2(dx,dz):a.root.rotation.y;
+     this.mark(a,'slide',p.x,p.y,p.action.time,g,{age:elapsed-p.action.time,span:p.action.type==='bobble'?.43:.55,angle});
+    }
     // A chase changes neither the contact event count nor simulation RNG.
    }
+   // A skipped final contact frame still completes the same slot. Keep its
+   // last contact position: subsequent running must not drag the old trail.
+   for(const event of this.slideMarks.values())if(event.time!=null&&elapsed-event.time>=event.span)this.updateSlideMark(event,event.x,event.z,event.span,g.park);
   }
   for(const a of this.r.players)this.uniformWear(a);
   // Existing batting/pitching and close-up camera paths are unobstructed.
@@ -189,7 +248,8 @@ export class BallparkLife{
   // A compact warm-up battery in the existing foul-territory pocket;
   // keep it out of live play, custom venues and narrow parks.
   if(budget.extras>=6&&!g.park?.pro&&!g.park?.custom&&!globalThis.NightStadium?.mochi(g.park)&&['intro','change','result'].includes(g.phase)&&(g.park.foulWidth||18)>=18){
-   const sign=def==='home'?1:-1,pitcher=g.teams[def].pitchers.find(p=>p.id!==g.pitcher.id),catcher=g.fielder('C',def);
+   const active=new Set(g.lineups[def].map(p=>p.id));active.add(g.pitcher.id);
+   const sign=def==='home'?1:-1,pitcher=g.teams[def].pitchers.find(p=>!active.has(p.id)),catcher=g.teams[def].batters.find(p=>!active.has(p.id)&&(p.pos==='C'||p.positions?.includes('C')));
    this.supportActor(5,g,def,pitcher,sign*15.5,2.0,Math.PI/2*sign,time,'warmup-pitcher');
    this.supportActor(6,g,def,catcher,sign*18.0,2.0,-Math.PI/2*sign,time,'warmup-catcher');
   }

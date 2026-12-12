@@ -1,0 +1,316 @@
+{
+  "baseline": {
+    "passed": false,
+    "dist": "/workspace/scratch/9b0a689469a0/bbg-baseline/source/NIGHTBALL-v56/dist",
+    "error": "locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-extra=\"respond\"][data-accept=\"true\"]:not([disabled])') to be visible\u001b[22m\n",
+    "pages": [
+      {
+        "i": 0,
+        "version": 382,
+        "final": {
+          "phase": "ended",
+          "blocked": false,
+          "time": 0,
+          "ext": null
+        },
+        "pointerCount": 8,
+        "tapCalls": 8,
+        "accepted": 3,
+        "rejectedWithin45ms": 5,
+        "tapTimeline": [
+          {
+            "wall": 22333.599999999627,
+            "side": "away",
+            "round": 1,
+            "pt": 16.700000000000728,
+            "accepted": true,
+            "taps": 1,
+            "stage": "offer"
+          },
+          {
+            "wall": 22434,
+            "side": "away",
+            "round": 1,
+            "pt": 1166.5999999999985,
+            "accepted": true,
+            "taps": 2,
+            "stage": "offer"
+          },
+          {
+            "wall": 22534.39999999851,
+            "side": "away",
+            "round": 1,
+            "pt": 1166.5999999999985,
+            "accepted": false,
+            "taps": 2,
+            "stage": "offer"
+          },
+          {
+            "wall": 22634.799999998882,
+            "side": "away",
+            "round": 1,
+            "pt": 1166.5999999999985,
+            "accepted": false,
+            "taps": 2,
+            "stage": "offer"
+          },
+          {
+            "wall": 22735.299999998882,
+            "side": "away",
+            "round": 1,
+            "pt": 1166.5999999999985,
+            "accepted": false,
+            "taps": 2,
+            "stage": "offer"
+          },
+          {
+            "wall": 22835.699999999255,
+            "side": "away",
+            "round": 1,
+            "pt": 1166.5999999999985,
+            "accepted": false,
+            "taps": 2,
+            "stage": "offer"
+          },
+          {
+            "wall": 22936,
+            "side": "away",
+            "round": 1,
+            "pt": 1166.5999999999985,
+            "accepted": false,
+            "taps": 2,
+            "stage": "offer"
+          },
+          {
+            "wall": 23038.699999999255,
+            "side": "away",
+            "round": 1,
+            "pt": 1799.9000000000015,
+            "accepted": true,
+            "taps": 3,
+            "stage": "offer"
+          }
+        ],
+        "pointerTimeline": [
+          {
+            "wall": 22333.299999998882,
+            "phase": "board-extension",
+            "pt": 16.700000000000728,
+            "id": "3:3:0",
+            "round": 1,
+            "stage": "offer",
+            "taps": 0,
+            "paused": false,
+            "blocked": false,
+            "mirror": false
+          },
+          {
+            "wall": 22433.89999999851,
+            "phase": "board-extension",
+            "pt": 1166.5999999999985,
+            "id": "3:3:0",
+            "round": 1,
+            "stage": "offer",
+            "taps": 1,
+            "tapAt": 16.700000000000728,
+            "tapStart": 16.700000000000728,
+            "paused": false,
+            "blocked": false,
+            "mirror": false
+          },
+          {
+            "wall": 22534.39999999851,
+            "phase": "board-extension",
+            "pt": 1166.5999999999985,
+            "id": "3:3:0",
+            "round": 1,
+            "stage": "offer",
+            "taps": 2,
+            "tapAt": 1166.5999999999985,
+            "tapStart": 16.700000000000728,
+            "paused": false,
+            "blocked": false,
+            "mirror": false
+          },
+          {
+            "wall": 22634.799999998882,
+            "phase": "board-extension",
+            "pt": 1166.5999999999985,
+            "id": "3:3:0",
+            "round": 1,
+            "stage": "offer",
+            "taps": 2,
+            "tapAt": 1166.5999999999985,
+            "tapStart": 16.700000000000728,
+            "paused": false,
+            "blocked": false,
+            "mirror": false
+          },
+          {
+            "wall": 22735.299999998882,
+            "phase": "board-extension",
+            "pt": 1166.5999999999985,
+            "id": "3:3:0",
+            "round": 1,
+            "stage": "offer",
+            "taps": 2,
+            "tapAt": 1166.5999999999985,
+            "tapStart": 16.700000000000728,
+            "paused": false,
+            "blocked": false,
+            "mirror": false
+          },
+          {
+            "wall": 22835.699999999255,
+            "phase": "board-extension",
+            "pt": 1166.5999999999985,
+            "id": "3:3:0",
+            "round": 1,
+            "stage": "offer",
+            "taps": 2,
+            "tapAt": 1166.5999999999985,
+            "tapStart": 16.700000000000728,
+            "paused": false,
+            "blocked": false,
+            "mirror": false
+          },
+          {
+            "wall": 22936,
+            "phase": "board-extension",
+            "pt": 1166.5999999999985,
+            "id": "3:3:0",
+            "round": 1,
+            "stage": "offer",
+            "taps": 2,
+            "tapAt": 1166.5999999999985,
+            "tapStart": 16.700000000000728,
+            "paused": false,
+            "blocked": false,
+            "mirror": false
+          },
+          {
+            "wall": 23038.699999999255,
+            "phase": "board-extension",
+            "pt": 1799.9000000000015,
+            "id": "3:3:0",
+            "round": 1,
+            "stage": "offer",
+            "taps": 2,
+            "tapAt": 1166.5999999999985,
+            "tapStart": 16.700000000000728,
+            "paused": false,
+            "blocked": false,
+            "mirror": false
+          }
+        ],
+        "maxEngineDt": 1233.2999999999993,
+        "expirations": [
+          {
+            "wall": 25755.299999998882,
+            "dt": 16.700000000000728,
+            "before": {
+              "phase": "board-extension",
+              "pt": 4499.799999999999,
+              "id": "3:3:0",
+              "round": 1,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 1799.9000000000015,
+              "tapStart": 16.700000000000728,
+              "paused": false,
+              "blocked": false,
+              "mirror": false
+            },
+            "after": {
+              "phase": "ended",
+              "pt": 0,
+              "taps": 0,
+              "paused": false,
+              "blocked": false,
+              "mirror": false
+            }
+          }
+        ],
+        "renders": [
+          {
+            "wall": 22327,
+            "round": 1,
+            "stage": "offer",
+            "duration": 1119.5,
+            "pt": 16.700000000000728
+          },
+          {
+            "wall": 22998.699999999255,
+            "round": 1,
+            "stage": "offer",
+            "duration": 16,
+            "pt": 1799.9000000000015
+          },
+          {
+            "wall": 25068.299999998882,
+            "round": 1,
+            "stage": "offer",
+            "duration": 17.699999999254942,
+            "pt": 3866.5
+          }
+        ],
+        "maxRenderMs": 1119.5
+      },
+      {
+        "i": 1,
+        "version": 382,
+        "final": {
+          "phase": "ended",
+          "blocked": false,
+          "time": 0,
+          "ext": {
+            "id": "3:3:0",
+            "round": 1,
+            "stage": "offer",
+            "winner": "home",
+            "loser": "away",
+            "draw": false,
+            "tapStart": 16.700000000000728,
+            "taps": 3,
+            "tapAt": 1799.9000000000015
+          }
+        },
+        "pointerCount": 0,
+        "tapCalls": 0,
+        "accepted": 0,
+        "rejectedWithin45ms": 0,
+        "tapTimeline": [],
+        "pointerTimeline": [],
+        "maxEngineDt": 0,
+        "expirations": [],
+        "renders": [
+          {
+            "wall": 14650,
+            "round": 1,
+            "stage": "offer",
+            "duration": 1784.7999999988824,
+            "pt": 29.000000000745786
+          },
+          {
+            "wall": 14666,
+            "round": 1,
+            "stage": "offer",
+            "duration": 10.900000000372529,
+            "pt": 1800.1999999988839
+          },
+          {
+            "wall": 16131.099999999627,
+            "round": 1,
+            "stage": "offer",
+            "duration": 14.300000000745058,
+            "pt": 3284.5
+          }
+        ],
+        "maxRenderMs": 1784.7999999988824
+      }
+    ]
+  },
+  "current": {
+    "pending": true
+  }
+}

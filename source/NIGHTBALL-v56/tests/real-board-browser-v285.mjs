@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {readFile,mkdir} from 'node:fs/promises';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {extname,resolve,sep} from 'node:path';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const dir=fileURLToPath(new URL('../dist/',import.meta.url));
+const dir=process.env.BOARD_TEST_DIST?resolve(process.env.BOARD_TEST_DIST):fileURLToPath(new URL('../dist/',import.meta.url));
+const traceEnabled=process.env.BOARD_TRACE==='1';
+const diagnostic={dist:dir,traceEnabled,limits:'The original eight timer-driven pointerups, render cap and production deadlines are unchanged. Tracing reads real game/RAF state and does not advance its clock.',passed:false,pages:[]};
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.mp3':'audio/mpeg','.glb':'model/gltf-binary','.woff':'font/woff','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://localhost'),name=u.pathname==='/'?'index.html':decodeURIComponent(u.pathname).slice(1),f=resolve(dir,name);
@@ -15,7 +17,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port+'/',key='nightball.community.v1';
 let browser;
-const shots=resolve(fileURLToPath(new URL('./',import.meta.url)),'screenshots');await mkdir(shots,{recursive:true});
+const shots=process.env.BOARD_TEST_OUTPUT?resolve(process.env.BOARD_TEST_OUTPUT):resolve(fileURLToPath(new URL('./',import.meta.url)),'screenshots');await mkdir(shots,{recursive:true});
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'});
@@ -42,11 +44,20 @@ try{
    };
  });
  const host=await ctx.newPage(),guest=await ctx.newPage(),errors=[];
- const observe=async(page,hold=false)=>page.evaluate(async hold=>{
+ const observe=async(page,hold=false)=>page.evaluate(async ({hold,traceEnabled})=>{
    const source=await(await fetch(new URL('./app.js',location.href))).text();
    const modulePath=source.match(/from ['"](\.\/stadium3d\.js\?v=\d+)['"]/)?.[1];
    const {StadiumRenderer}=await import(modulePath),original=StadiumRenderer.prototype.prepareMatch;
    StadiumRenderer.prototype.prepareMatch=async function(g,retry){window.__boardGame=g;await original.call(this,g,retry);if(hold)await new Promise(r=>window.__releaseLoad=r);};
+   const state=g=>g?{phase:g.phase,pt:g.phaseTime,id:g.boardExtension?.id,round:g.boardExtension?.round,stage:g.boardExtension?.stage,taps:g.boardExtension?.taps||0,tapAt:g.boardExtension?.tapAt,tapStart:g.boardExtension?.tapStart,paused:g.paused,blocked:g.startBlocked,mirror:!!g.mirror}:null;
+   const trace=window.__boardTrace=[];
+   const note=item=>{if(traceEnabled){trace.push({wall:performance.now(),...item});if(trace.length>400)trace.shift();}};
+   if(traceEnabled){
+    const tap=NightGame.prototype.boardTap,update=NightGame.prototype.updateBoardExtension;
+    NightGame.prototype.boardTap=function(side){const before=state(this),accepted=tap.call(this,side);note({kind:'boardTap',side,before,accepted,after:state(this)});return accepted;};
+    NightGame.prototype.updateBoardExtension=function(dt){const before=state(this),result=update.call(this,dt);note({kind:'extensionUpdate',dt,before,after:state(this)});return result;};
+    document.querySelector('#board-extension-overlay').addEventListener('pointerup',()=>note({kind:'pointerup',state:state(window.__boardGame)}),true);
+   }
    // Two software-WebGL pages can starve the mock transport on CI. Keep the
    // actual preparation render and a real frame per ceremony stage, but cap
    // online redraws after loading so network heartbeat and input stay responsive.
@@ -57,9 +68,12 @@ try{
      if(this.__qaRenderKey===key&&now-(this.__qaRenderAt||0)<1200)return;
      this.__qaRenderKey=key;this.__qaRenderAt=now;
     }
-    return render.call(this,g,time);
+    if(!traceEnabled)return render.call(this,g,time);
+    const at=performance.now(),before=state(g),result=render.call(this,g,time);
+    if(g?.realBoard&&before?.phase==='board-extension')note({kind:'ceremonyRender',duration:performance.now()-at,before,after:state(g)});
+    return result;
    };
- },hold);
+ },{hold,traceEnabled});
  for(const p of [host,guest])p.on('pageerror',e=>{errors.push(e.message);console.error('page error:',e.message);});
  await host.goto(url,{waitUntil:'domcontentloaded'});
  await host.waitForFunction(()=>!!document.querySelector('#game-canvas')?.dataset.graphics,null,{timeout:30000});await observe(host);await host.locator('[data-mode="board"]').tap({timeout:30000});
@@ -129,6 +143,7 @@ try{
  await Promise.all([host,guest].map(p=>p.waitForFunction(n=>__boardGame.phase==='change'&&__boardGame.inning===n&&!__boardGame.boardEncorePending,firstExtra+1,{timeout:90000})));
  console.log('PASS v286 rare encore: guest requests, host approves, both enter the next inning.');
 
- assert.deepEqual(errors,[]);console.log('PASS v285 browser: mobile pregame, real load barrier, CPU, online two-peer preparation, dogeza accept and extra inning.');
+ assert.deepEqual(errors,[]);diagnostic.passed=true;console.log('PASS v285 browser: mobile pregame, real load barrier, CPU, online two-peer preparation, dogeza accept and extra inning.');
+ if(traceEnabled)for(const p of [host,guest])diagnostic.pages.push(await p.evaluate(()=>({version:NightballAppVersion,trace:window.__boardTrace,game:window.__boardGame&&{phase:__boardGame.phase,pt:__boardGame.phaseTime,ext:__boardGame.boardExtension}})));
  await ctx.close();
-}catch(e){for(const ctx of browser?.contexts()||[])for(const [i,p] of ctx.pages().entries()){try{console.error('browser diagnostics',i,await p.evaluate(()=>({status:document.querySelector('.pf-online-status')?.textContent,modal:document.querySelector('#modal-content')?.dataset.kind,load:document.querySelector('#loading-label')?.textContent,game:window.__boardGame&&{phase:__boardGame.phase,blocked:__boardGame.startBlocked,time:__boardGame.phaseTime,ext:__boardGame.boardExtension}})));await p.screenshot({path:resolve(shots,'real-board-v285-error-'+i+'.png')});}catch{}}throw e;}finally{await browser?.close();await new Promise(r=>server.close(r));}
+}catch(e){diagnostic.error=e.stack;for(const ctx of browser?.contexts()||[])for(const [i,p] of ctx.pages().entries()){try{const info=await p.evaluate(()=>({version:globalThis.NightballAppVersion,status:document.querySelector('.pf-online-status')?.textContent,modal:document.querySelector('#modal-content')?.dataset.kind,load:document.querySelector('#loading-label')?.textContent,game:window.__boardGame&&{phase:__boardGame.phase,blocked:__boardGame.startBlocked,time:__boardGame.phaseTime,ext:__boardGame.boardExtension},trace:window.__boardTrace}));diagnostic.pages.push(info);console.error('browser diagnostics',i,{...info,trace:undefined});await p.screenshot({path:resolve(shots,'real-board-v285-error-'+i+'.png')});}catch{}}throw e;}finally{if(traceEnabled)await writeFile(resolve(shots,'diagnostics.json'),JSON.stringify(diagnostic,null,2));await browser?.close();await new Promise(r=>server.close(r));}

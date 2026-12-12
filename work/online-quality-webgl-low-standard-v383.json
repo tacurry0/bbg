@@ -1,0 +1,102 @@
+{
+  "browser": "140.0.7339.0",
+  "transport": "test-only FakePeer/BroadcastChannel; production Session/codec/epoch handlers",
+  "status": "failed",
+  "qualityPair": [
+    "low",
+    "standard"
+  ],
+  "hardware": "headless software WebGL, no physical devices",
+  "runs": [
+    {
+      "hostHome": true,
+      "hostQuality": "low",
+      "guestQuality": "standard",
+      "hostViewport": [
+        390,
+        844
+      ],
+      "guestViewport": [
+        960,
+        540
+      ],
+      "pointerHz": [
+        30,
+        120
+      ],
+      "phases": [],
+      "errors": [],
+      "renderers": [
+        "webgl-3d",
+        "webgl-3d"
+      ]
+    }
+  ],
+  "checks": [
+    "ordinary online quality gate host-home",
+    "requested rendering path host-home",
+    "local quality and shared presentation policy host-home"
+  ],
+  "failure": {
+    "name": "TimeoutError",
+    "message": "page.waitForFunction: Timeout 30000ms exceeded."
+  },
+  "observedFailureState": {
+    "host": {
+      "phase": "result",
+      "phaseTime": 266.70000000000437,
+      "paused": false,
+      "walks": 2,
+      "pitches": 0
+    },
+    "guest": {
+      "phase": "result",
+      "phaseTime": 346.70000000000437,
+      "paused": false,
+      "recovering": false
+    },
+    "pongs": [
+      {
+        "ts": 34174,
+        "gt": 31070
+      },
+      {
+        "ts": 36174,
+        "gt": 33070
+      },
+      {
+        "ts": 38174,
+        "gt": 35070
+      },
+      {
+        "ts": 40174,
+        "gt": 37071
+      },
+      {
+        "ts": 42174,
+        "gt": 39070
+      },
+      {
+        "ts": 44175,
+        "gt": 41071
+      },
+      {
+        "ts": 46174,
+        "gt": 43076
+      },
+      {
+        "ts": 48174,
+        "gt": 45071
+      },
+      {
+        "ts": 50174,
+        "gt": 47070
+      },
+      {
+        "ts": 52174,
+        "gt": 49071
+      }
+    ]
+  },
+  "diagnosis": "No long heartbeat interruption was observed in this low/standard attempt: ping/pong stayed responsive at two-second intervals. The initial 30 s field wait included intro/cuts and four legal IBBs; only two IBBs completed before timeout, while render-driven simulation phase time was 266 ms in the second result. Slow presentation/simulation progress plus aggregate fixture setup scope is the leading interpretation, not a proven transport failure. Raw long-task subobjects were collapsed by console formatting in this attempt; future failures persist the complete JSON objects."
+}

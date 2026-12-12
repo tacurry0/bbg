@@ -67,7 +67,22 @@
    const extra=name==='bounce'?f?.throw?'throw:'+identity(f.throw):[f?.ball?.bounces,(game.playEvents||[]).length].join(':'):name==='catch'||name==='pickup'||name==='throw'?f?[f.manual?.holder,(game.playEvents||[]).length].join(':'):'pitch':name==='run-score'?[game.homeScore,game.awayScore].join(':'):'';
    const point=f?.ball||{x:(p?.targetX||0)*.68,y:0,z:1+(p?.targetY||0)*.5};
    const listener=this.listener?.position,wallDelay=name==='wall'&&listener?Math.min(.22,Math.hypot(point.x-listener.x,(point.z||0)-listener.y,-point.y-listener.z)/343):0;
-   return {...detail,metalBat:!!game.variantRules?.metalBat,eventId:detail.eventId||id+'/'+family+'/'+extra,ballPan:this.panAt(point,detail.ballPan),pan:this.panAt({x:(detail.side||game.side)==='home'?35:-35,y:20,z:4},detail.pan),wallDelay,wet:game.weather==='rain'&&game.park?.theme!=='dome'};
+   const standPan=this.panAt({x:(detail.side||game.side)==='home'?35:-35,y:20,z:4},detail.pan);
+   let crowdPan=standPan;
+   if(name==='flight'&&f?.ball&&Number.isFinite(point.x)&&Number.isFinite(point.y)){
+    const landing=Number.isFinite(f.landing?.x)&&Number.isFinite(f.landing?.y)?f.landing:point;
+    // Locate the nearby seating sector from the actual flight and the engine's
+    // existing landing forecast. This is an anticipating crowd, not an HR call.
+    const angle=Math.atan2(point.x*.35+landing.x*.65,point.y*.35+landing.y*.65);
+    const boundary=game.park&&globalThis.NightPlayers?.wallDistance?.(game.park,angle);
+    const fence=Number.isFinite(boundary)&&boundary>0?boundary:game.park?.center||122,radius=fence+8;
+    const sectorPan=this.panAt({x:Math.sin(angle)*radius,y:Math.cos(angle)*radius,z:6},this.panAt(point,detail.ballPan));
+    const depth=Math.max(0,Math.min(1,(Math.hypot(landing.x,landing.y)-48)/Math.max(25,fence-48)));
+    const localShare=.55+.30*depth;
+    crowdPan=standPan*(1-localShare)+sectorPan*localShare;
+   }
+   const flightSuppressed=name==='flight'&&!!(game.replayView||game.baseCall?.pending||['play-call','play-review','abs-call','abs-review'].includes(game.phase));
+   return {...detail,metalBat:!!game.variantRules?.metalBat,eventId:detail.eventId||id+'/'+family+'/'+extra,ballPan:this.panAt(point,detail.ballPan),pan:crowdPan,flightSuppressed,wallDelay,wet:game.weather==='rain'&&game.park?.theme!=='dome'};
   }
   setPark(park,parkId){
    const c=this.context;if(!c)return;this.park=park;this.parkId=parkId;
@@ -209,7 +224,7 @@
      if(detail.metalBat&&detail.contactType!=='bunt')this.noise('metal',Math.min(.075,f.gain*.065),pan);
      this.cheer(f.cheer*(detail.deepFlight?1.20:1),detail.deepFlight?2:1.1,detail.pan??this.atmosphere.pan,1.04);break;
     }
-    case'flight':this.cheer(detail.deepFlight?.75:.30,detail.deepFlight?3.4:1.8,detail.pan??this.atmosphere.pan,1.04);break;
+    case'flight':if(!detail.flightSuppressed)this.cheer(detail.deepFlight?.75:.30,detail.deepFlight?3.4:1.8,detail.pan??this.atmosphere.pan,1.04);break;
     case'catch':{
      const edge=Math.min(1,Math.abs(detail.ballPan||0)*1.4),hard=Math.min(1,(detail.catchKmh||95)/155),special=['dive','jump','wall','robbery'].includes(detail.action);
      this.sample(this.variant('mitt'),{gain:(.50+.35*hard)*(1-.20*edge),rate:(.90+.16*hard-.08*edge)*jitter(),lowpass:3600+4000*hard-950*edge,pan:detail.ballPan||0,duration:.12});

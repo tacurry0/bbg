@@ -16,6 +16,9 @@ const server=createServer(async(req,res)=>{
   // Advance extra simulation ticks during fast-forward. Results,
   // pitches and batting outcomes all come from the shipping game.
   if(path===resolve(dir,'game.js'))bytes=bytes.toString()+'\nconst tick=NightGame.prototype.update; NightGame.prototype.update=function(dt){if(!this.fastForward)return tick.call(this,dt);for(let i=0;i<12&&!this.paused&&this.phase!=="ended";i++)tick.call(this,dt);};';
+  // Test-server-only access to the real initialized renderer. A pose probe
+  // needs its actual glove/feet/IK rig, not the old incomplete object stub.
+  if(path===resolve(dir,'app.js'))bytes=bytes.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__campaignQA={renderer};');
   res.writeHead(200,{'Content-Type':mime[extname(path)]||'application/octet-stream'}).end(bytes);
  }catch{res.writeHead(404).end();}
 });
@@ -35,12 +38,12 @@ try{
  console.log('Browser ready');await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(v=>globalThis.NightballAppVersion===v,version);
  const poses=await page.evaluate(async()=>{
-  const source=await(await fetch('./app.js')).text(),modulePath=source.match(/from ['"](\.\/stadium3d\.js\?v=\d+)['"]/)?.[1];
-  const {StadiumRenderer}=await import(modulePath),{Group}=await import('./vendor/three.module.min.js');
-  const hands=[new Group(),new Group()],player={hands,body:new Group(),root:new Group(),motionStyle:{}};
-  const points=[],renderer={poseArm(_player,_index,_shoulder,point){points.push(point);}};
+  const renderer=__campaignQA.renderer,player=renderer.fielders[0],points=[];
+  const club=NightTeams.get('owls');renderer.stylePlayer(player,'home',7,club,null,null,club.batters[0]);
   for(const type of ['jump','dive','wall','robbery','stop','bobble']){
-   StadiumRenderer.prototype.poseFielder.call(renderer,player,0,{ball:{x:1,y:2},fielders:[{action:{type,time:0,dx:1,dy:0}}]},.2);
+   renderer.animatePlayer(player,0,0,0,200,false);
+   renderer.poseFielder(player,0,{ball:{x:1,y:2,z:.4},fielders:[{action:{type,time:0,dx:1,dy:0}}]},.2);
+   points.push(...player.hands.map(hand=>hand.position.toArray()));
   }
   return points;
  });
