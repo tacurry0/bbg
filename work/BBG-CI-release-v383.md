@@ -67,3 +67,23 @@ R2がfixtureを実actorへ変更し、左右shoe各2mesh・顔/服/rootの子数
 
 この時点の新規runtime変更は0。native診断とPremium契約修正はテスト専用追補へ進め、rootがそのcommit・PR・CI結果を本記録に追記する。元のFAIL、local修正版PASS、追補CI結果を混同しない。
 
+## PR #108の最終追補CI
+
+[PR #108](https://github.com/tacurry0/bbg/pull/108) の候補 `5f4749ee7744f615e100df7734fcfddf4a8cb105`、実test merge `dbe07dd49688b8b0112aced5aa7aea79a6c13eb7` で確認した。
+
+| 検証 | 確定結果 |
+|---|---|
+| [統合run 48986491828](https://github.com/tacurry0/bbg/actions/runs/48986491828) | 全13job完了。12 SUCCESS / 1 FAILURE（WebGL online） |
+| [native・HUD・保存再開](https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062807) | cleanupを含む最終fixture54項目PASS。実touch生成→判定12.4ms、受理1/拒否0、295.7msのtail評価。元99bの拒否理由は未確定のまま |
+| [engine / premium](https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062823) | SUCCESS。実actorと実shoeへ修正したpremiumもPASS |
+| [厳密PWA更新](https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062947) | 15項目PASS。新waiting installed、旧active activated、全276/276資産、欠落0、例外0 |
+| [Canvas online](https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062597) | pregame4群＋全試合28項目PASS。両役割の得点・入力時刻・送球前変更・切断復旧を確認 |
+| [画面・モデル・球場](https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062845) | 77項目PASS。モデル/球場/品質/復旧、72の実接触サンプル、描画・shader例外0 |
+| [Node全体](https://github.com/tacurry0/bbg/actions/runs/48986491780/job/150671062527) | 232本中150 PASS / 82 FAIL。mainの失敗集合に対し追加0/欠落0。全体SUCCESSとは扱わない |
+
+[WebGL online](https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062952) は3/28のsetup後、最初の投球前のaim/epoch0で再接続となり、field待機30秒timeout。実投球要求・swingとも0。hostの最大longtask6601ms/RAF6599.7ms、guest9152ms/RAF9699.7msを保存した。Canvas成功をこの未完走の代わりにはせず、native ICE・物理端末でのWebGL対戦は未確認のままとする。
+
+最新の[性能比較](https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062961)も、初期decoded bytes 12,719,880→10,245,122（19.46%減）、描画呼出493→238 / 467→259 / 400→251は同一。CPU中央値は投球9.0→11.5ms、打撃8.1→8.1ms、外野7.1→9.6ms。CPU高速化や実機FPS達成は主張しない。
+
+詳細は [ci-followup-v383.json](ci-followup-v383.json)。検証対象のsource treeは `7f62415fcaa7fd6603c7d3ac0f61abda98435585`、workflow treeは `d433b17491c41765080cb2f35e6162ffb067d678`。この結果を追記する最終コミットはwork内の記録だけを変更し、両treeと配信dist `fdd9727fd965b8743d99e6dc1ca9c48a2ca17946` を維持する。最終マージSHAと再配信結果はPR #108および主PR #107に確定記録する。
+

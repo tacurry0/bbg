@@ -39,3 +39,11 @@ CHROMIUM_PATH=/tmp/chromium FONTCONFIG_PATH=/tmp/nbfc FONTCONFIG_FILE=/tmp/nbfc/
 実行後レビューで、追加したcapture listenerが旧gameを後続の5周まで保持する点を指摘された。採取直後と例外経路で両listenerを解除し、cleanup用参照も破棄する限定修正を行った。入力処理・判定・待機は変えず、この解除を含む最終fixtureは追補CIで再確認する。上記の54PASSは解除追加前の実行結果である。
 
 この成功は元CIの失敗理由を確定したものではない。元FAILをPASSへ上書きせず、テストのみの追補PRで診断をCIへ載せて確認を継続する。ローカルブラウザーは終了し、GPUは親の公開確認へ返却済み。担当fixtureと本記録を凍結する。
+
+## PR #108の最終fixtureでのCI結果
+
+[run 48986491828 / job 150671062807](https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062807) は **SUCCESS / 54項目PASS**。候補 `5f4749ee7744f615e100df7734fcfddf4a8cb105` をmain `22797bb`へ統合した `dbe07dd49688b8b0112aced5aa7aea79a6c13eb7` をcheckoutし、listener cleanupを含む最終fixtureを実行した。判定条件・入力操作・待機上限・runtimeは変えていない。
+
+実touchのdown/upはともに `isTrusted=true`。down配送10.8ms、up配送12.0ms、up生成から判定まで12.4ms。upのstampは159827.9、受信159839.9、判定159840.3ms。正規化fallbackなし、受理1回・拒否0回、評価295.7ms/source=tailであった。イベント時刻は直近区間の末尾から12.5ms後で、既存の50ms tail範囲内にある。受信時刻へ置き換えてはいない。
+
+保存・再開、5回開始後の資源上限、動画blobの解放、未捕捉例外0もPASS。[artifact 16621423385](https://github.com/tacurry0/bbg/actions/runs/48986491828/artifacts/16621423385) に最終結果を保存した。**この54PASSから元99bの拒否理由を推定しない。元FAILの原因は理由ログがなく未確定のまま。**

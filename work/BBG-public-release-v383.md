@@ -49,4 +49,10 @@ PR #107 の squash merge は `22797bb069ee9fd9f7dd024bd5a46e3658a14cde`。Deploy
 
 ## 検証範囲の区別
 
+### 厳密なPWA待機をCIでも再確認
+
+[PR #108 / run 48986491828 / job 150671062947](https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062947) は **SUCCESS、15項目PASS**。実test merge `dbe07dd49688b8b0112aced5aa7aea79a6c13eb7`、Chromium141.0.7390.37で実行し、[artifact 16621851999](https://github.com/tacurry0/bbg/actions/runs/48986491828/artifacts/16621851999) の観測値を独立に照合した。新waitingはinstalled、旧activeはactivated、v383の宣言276/存在276/欠落0、errors=[]。新規起動時のaudio=[]、archive=falseも確認した。
+
+### 公開profileとlocal更新経路を混同しない
+
 実公開で **「install 済み v382 worker → オフライン旧版起動 → 更新バナー → v383」** を通したとは報告しない。元 prepare がその条件を満たしておらず、旧アプリや worker を人工的に作り直していない。今回追加する実公開確認は、実 v382 で作成したプロフィールの通常オンライン移行・設定保持・公開試合 UI・実 v383 worker での冷間オフライン起動である。local PWA の明示的な旧 worker 更新試験とは別の証拠として扱う。

@@ -30,3 +30,9 @@ main `22797bb` の [Verify graphics run 48984615161 / job 150665109215](https://
 今回も修正後に `node tests/graphics-v56.mjs` を実行し、先行の全球場・6club等がPASSした後、同じ96行・同じ数値でFAILすることを確認した。この後続失敗は残しており、premium修正によってVerify graphics全体がPASSしたとは報告しない。
 
 変更範囲はこの記録と上記テストの2ファイル。native入力の凍結済みfixture/記録、本番runtime、その他の判定は変更していない。
+
+## PR #108のCIで修正版を確認
+
+既存の統合engine jobへ同じ `node tests/premium-graphics.mjs` を追加した。[run 48986491828 / job 150671062823](https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062823) は **SUCCESS**。候補 `5f4749ee7744f615e100df7734fcfddf4a8cb105` のtest merge `dbe07dd49688b8b0112aced5aa7aea79a6c13eb7` で、premiumのPASS行とengineの正常終了を確認した。
+
+元mainの新しいfixture失敗は解消した。後続の既存 `graphics-v56.mjs:96` の不一致は別のままであり、旧Verify graphics workflow全体が成功したとは扱わない。

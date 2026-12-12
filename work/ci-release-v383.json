@@ -886,14 +886,13 @@
     }
   ],
   "followup": {
-    "status": "test-only followup CI pending",
-    "owners": {
-      "nativeDiagnostic": "R2",
-      "premiumContractFixture": "R2",
-      "integrationAndFinalCIAppend": "root"
-    },
-    "runtimeChanges": 0,
-    "notes": "Original failed runs remain failed. Root appends the final followup commit/PR/CI results after the new run completes."
+    "status": "complete: 12 integrated jobs successful; WebGL online failure retained; Node 150 PASS / 82 known failed files",
+    "pullRequest": 108,
+    "candidate": "5f4749ee7744f615e100df7734fcfddf4a8cb105",
+    "testedMerge": "dbe07dd49688b8b0112aced5aa7aea79a6c13eb7",
+    "details": "ci-followup-v383.json",
+    "sourceTree": "7f62415fcaa7fd6603c7d3ac0f61abda98435585",
+    "workflowTree": "d433b17491c41765080cb2f35e6162ffb067d678",
+    "distTree": "fdd9727fd965b8743d99e6dc1ca9c48a2ca17946"
   }
 }
-
