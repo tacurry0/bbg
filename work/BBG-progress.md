@@ -146,3 +146,19 @@
 R2のバント別握り・眉/口reset・胸郭/骨盤・圧縮側シワ・ヘルメット前縁・実記録の静的接地、R3の滑走時間/方向・砂ぼこりの地表/雨/重力・点差bench/待機捕手重複、R9の実飛球区画の歓声定位を追加した。418項目、432接触、6系列29録画時刻、砂ぼこり36条件、音有無16対32プレーがPASS。最終16画像と滑走36frame/18画像を確認。実機聴取/物理端末/2画面WebGL全試合の未確認範囲は変わらない。
 
 コードは凍結済み。最後の全CJSは231本、150 PASS / 81既存FAIL / 新規FAIL0。報告JSONに対象runtimeのblob SHAを記録した。全ての過去試験や異なるsource時点の画像を最終headの検証とみなさず、最終CI/公開確認はPR #107で追跡する。
+
+## 最終候補 738f80e のCI検収（継続中）
+
+- GitHub candidate: `738f80e461d234e92429c60fe70a6d3c0067c292`。153ファイルのtree `c0cfe9ab0651631bc78e174406f4962e5dbac8ef` はローカルと一致。PR #107はdraftで、公開はまだv382。
+- 統合 run `48982444821`: engine、PWA更新、player-presentation、broadcast-audio、mode-scope、home-entries、HUD、performance、action-scenes、visual-scenes、quality-integrationはSUCCESS。quality-integrationは54項目と実native touchの1回受理。Lineup run `48982444770` は6系統すべてSUCCESS（98レイアウト行×6、両向き・10スタイル、clipped/outside/modelTagOverlap=0）。
+- 新たに調査した失敗: Variety browserは25人演出の `group.visible` assertion（checkpointではPASS）。Canvas onlineはhost-home 14/14、host-away 11/14、両試合終了/得点同期済みだが後攻側の送球先変更 assertion に失敗。元のCI失敗は保持し、下記の修正・再検証とは区別する。
+- WebGL onlineは最初の投球で約50.9秒のイベント処理停止があり、入力/得点試験前に既存再接続が作動。全試合未完走。元のjobを残し、Canvasとの検証範囲の差を明示する。
+- Node CIは82本FAIL。ローカル基点でも失敗した81本に加えて、従来Node-only jobでPlaywrightをインストールしないonline-pregame 1本。これはcheckpointでも同じ依存不足。Playwright導入済みの独立online-canvas jobではpregame全4群PASS。失敗ファイル数の比較を、全81本の原因一致の証明とは扱わない。
+- 旧Yosistamp/Match feel/Match polish/Broadcast/Real boardの失敗は基点またはcheckpointで同じ箇所・同型状態を確認済み。Real boardのtap数等は同一ではなく、完全同一traceとは報告しない。
+- 最終runtimeの同条件性能比較: 初期decoded bytes `12,719,880→10,245,122`（19.46%減）、描画呼出は投球aim `493→238`、打撃aim `467→259`、外野飛球 `400→251`。CPU描画中央値はそれぞれ `7.1→8.0 / 5.6→6.6 / 6.1→6.6 ms`。ソフトウェアWebGLであり実機FPS改善とは報告しない。
+
+### 2件のfixture修正と再検証
+
+- Canvasはバント＋ファウルの2回で入力を止め、合法な送球先変更の機会を作れていなかった。実通常打球の機会が得られるまで最大8回の実pointer操作を許し、両側の送球前変更と全入力の時刻評価を引き続き要求する。修正後のローカル両役割28/28 PASS、両試合の両者score `[0,2]`、例外0。今回は2スイングで機会が得られたため追加retry枝は実ブラウザーでは未発火。実fixture driverの分離実行で `bunt→foul→fair` の3回目と8回上限を別検証した（BBG-online-verification.md）。
+- Varietyは2400msのreveal中、2200msで正常消灯した観測値に上書きされ得るfixtureだった。同一window/serialの有効期限内で実描画された最初の可視観測を保持し、期限後の消灯も追加確認する。既存フォント設定で実browser PASS、実観測99.9/1099.9/2116.6msは可視、3466.4msは消灯、25人/通常scale2/例外0。新規CJS1本で実rendererの境界・旧失敗・未表示/期限外/別eventの負例もPASS。従来231本の一括走査とこの追加1本は別の実行記録（BBG-variety-CI.md）。
+- この追補は試験と記録のみ。配信 `dist` tree `fdd9727fd965b8743d99e6dc1ca9c48a2ca17946` を維持し、既に成功した最終runtimeのCI/全CJS/画像/性能と同じ本体を公開する。新headのCI結果とマージ・公開確認はPR #107で確定する。

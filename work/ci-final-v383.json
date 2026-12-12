@@ -1,0 +1,403 @@
+{
+  "status": "runtime_verified; fixture_followup_local_pass; followup_ci_pending",
+  "candidate": "738f80e461d234e92429c60fe70a6d3c0067c292",
+  "tree": "c0cfe9ab0651631bc78e174406f4962e5dbac8ef",
+  "pullRequest": "https://github.com/tacurry0/bbg/pull/107",
+  "integratedRun": 48982444821,
+  "jobs": [
+    {
+      "id": 150658208906,
+      "name": "online-canvas",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 150658209210,
+      "name": "browser (broadcast-audio-browser-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150658209252,
+      "name": "engine",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150658209296,
+      "name": "browser (pwa-upgrade-browser-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150658209304,
+      "name": "browser (player-presentation-browser-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150658209323,
+      "name": "browser (mode-scope-browser-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150658209324,
+      "name": "browser (online-quality-browser-v383)",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 150658209328,
+      "name": "browser (action-scenes-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150658209341,
+      "name": "browser (performance-comparison-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150658209347,
+      "name": "browser (home-entries-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150658209348,
+      "name": "browser (hud-mutations-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150658209368,
+      "name": "browser (quality-integration-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150658209376,
+      "name": "browser (visual-scenes-v383)",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "nodeComparison": {
+    "ciCount": 82,
+    "localCount": 81,
+    "ciOnly": [
+      "tests/online-pregame-v217.cjs"
+    ],
+    "localOnly": []
+  },
+  "nodeNote": "82 CI failures = all 81 local baseline failures plus online-pregame-v217.cjs in the old Node-only workflow without Playwright. The independent online-canvas CI job installs the dependency and runs this exact test plus the full-flow test; no test is disabled.",
+  "performance": {
+    "source": "https://github.com/tacurry0/bbg/actions/runs/48982444821/job/150658209341",
+    "head": "738f80e461d234e92429c60fe70a6d3c0067c292",
+    "conditions": "390×844, DPR 1, same seed/teams/park/weather, service workers blocked; 30 warm frames then 24 sampled frames; software WebGL",
+    "before": {
+      "pitching-aim": {
+        "cadenceMs": {
+          "count": 23,
+          "median": 717,
+          "p95": 758.8000000000029,
+          "p99": 1436,
+          "over33": 0.6956521739130435,
+          "over50": 0.6956521739130435
+        },
+        "cpuRenderMs": {
+          "count": 24,
+          "median": 7.100000000005821,
+          "p95": 11.900000000008731,
+          "p99": 12.80000000000291,
+          "over33": 0,
+          "over50": 0
+        },
+        "render": {
+          "at": 35845.3,
+          "cpuMs": 7.30000000000291,
+          "frame": 102,
+          "calls": 493,
+          "triangles": 685644,
+          "points": 0,
+          "lines": 3901,
+          "geometries": 143,
+          "textures": 24
+        },
+        "renderer": "webgl-3d"
+      },
+      "batting-aim": {
+        "cadenceMs": {
+          "count": 23,
+          "median": 567.1000000000058,
+          "p95": 590.6000000000058,
+          "p99": 591.8999999999942,
+          "over33": 0.782608695652174,
+          "over50": 0.7391304347826086
+        },
+        "cpuRenderMs": {
+          "count": 24,
+          "median": 5.600000000005821,
+          "p95": 10.199999999982538,
+          "p99": 10.200000000011642,
+          "over33": 0,
+          "over50": 0
+        },
+        "render": {
+          "at": 56962.7,
+          "cpuMs": 4.399999999994179,
+          "frame": 132,
+          "calls": 467,
+          "triangles": 672946,
+          "points": 0,
+          "lines": 3901,
+          "geometries": 151,
+          "textures": 29
+        },
+        "renderer": "webgl-3d"
+      },
+      "outfield-flight": {
+        "cadenceMs": {
+          "count": 23,
+          "median": 506.29999999998836,
+          "p95": 604.3999999999942,
+          "p99": 979.5,
+          "over33": 0.9130434782608695,
+          "over50": 0.8695652173913043
+        },
+        "cpuRenderMs": {
+          "count": 24,
+          "median": 6.100000000005821,
+          "p95": 8.300000000017462,
+          "p99": 8.60000000000582,
+          "over33": 0,
+          "over50": 0
+        },
+        "render": {
+          "at": 75015.2,
+          "cpuMs": 6.7999999999883585,
+          "frame": 162,
+          "calls": 400,
+          "triangles": 658038,
+          "points": 0,
+          "lines": 3901,
+          "geometries": 173,
+          "textures": 34
+        },
+        "renderer": "webgl-3d"
+      }
+    },
+    "after": {
+      "pitching-aim": {
+        "cadenceMs": {
+          "count": 23,
+          "median": 71.5,
+          "p95": 721.5999999999767,
+          "p99": 879.5999999999767,
+          "over33": 0.5652173913043478,
+          "over50": 0.5217391304347826
+        },
+        "cpuRenderMs": {
+          "count": 24,
+          "median": 8,
+          "p95": 12.39999999999418,
+          "p99": 13.099999999976717,
+          "over33": 0,
+          "over50": 0
+        },
+        "render": {
+          "at": 28260.5,
+          "cpuMs": 6.600000000005821,
+          "frame": 85,
+          "calls": 238,
+          "triangles": 567812,
+          "points": 0,
+          "lines": 3901,
+          "geometries": 139,
+          "textures": 24
+        },
+        "renderer": "webgl-3d"
+      },
+      "batting-aim": {
+        "cadenceMs": {
+          "count": 23,
+          "median": 552.3999999999942,
+          "p95": 596,
+          "p99": 1096.5,
+          "over33": 0.8260869565217391,
+          "over50": 0.6956521739130435
+        },
+        "cpuRenderMs": {
+          "count": 24,
+          "median": 6.600000000005821,
+          "p95": 12.39999999999418,
+          "p99": 12.700000000011642,
+          "over33": 0,
+          "over50": 0
+        },
+        "render": {
+          "at": 51743.100000000006,
+          "cpuMs": 9.89999999999418,
+          "frame": 115,
+          "calls": 259,
+          "triangles": 576262,
+          "points": 0,
+          "lines": 3901,
+          "geometries": 154,
+          "textures": 30
+        },
+        "renderer": "webgl-3d"
+      },
+      "outfield-flight": {
+        "cadenceMs": {
+          "count": 23,
+          "median": 487.20000000001164,
+          "p95": 498.70000000001164,
+          "p99": 499.20000000001164,
+          "over33": 0.6086956521739131,
+          "over50": 0.6086956521739131
+        },
+        "cpuRenderMs": {
+          "count": 24,
+          "median": 6.600000000005821,
+          "p95": 11.5,
+          "p99": 11.699999999982538,
+          "over33": 0,
+          "over50": 0
+        },
+        "render": {
+          "at": 66201.6,
+          "cpuMs": 12,
+          "frame": 145,
+          "calls": 251,
+          "triangles": 585770,
+          "points": 0,
+          "lines": 3901,
+          "geometries": 173,
+          "textures": 35
+        },
+        "renderer": "webgl-3d"
+      }
+    },
+    "load": {
+      "before": {
+        "count": 230,
+        "decoded": 12719880,
+        "transfer": 12788880
+      },
+      "after": {
+        "count": 190,
+        "decoded": 10245122,
+        "transfer": 10302122
+      },
+      "reduction": 0.19455828199637104
+    }
+  },
+  "investigations": [
+    {
+      "test": "variety-browser-v289",
+      "job": 150658208816,
+      "status": "fixture corrected; local Node and browser pass; followup CI pending",
+      "observed": "All-card 25 model sizes and IDs pass; transient 3D pyro visibility false. Checkpoint passed."
+    },
+    {
+      "test": "online-quality-browser-v383 Canvas",
+      "job": 150658208906,
+      "status": "fixture corrected; local 28/28 pass; followup CI pending",
+      "observed": "25/28 checks; host-home 14/14, host-away 11/14. Both matches end with agreed scores. First bunt has no manual defense, second regular ball foul; fixture stopped at two swings without requiring an eligible defense opportunity."
+    },
+    {
+      "test": "online-quality-browser-v383 WebGL",
+      "job": 150658209324,
+      "status": "environment limited, not passed",
+      "observed": "Initial windup; around 50.9s event-loop gap triggers reconnection before input/result verification."
+    }
+  ],
+  "scopeLimits": [
+    "No physical Android/iOS test",
+    "No physical 120Hz panel",
+    "No physical audio listening",
+    "Online transport is controlled in-browser, not native ICE"
+  ],
+  "publication": {
+    "merged": false,
+    "pagesVersion": 382,
+    "publicPrepare": "work/public-prepare-v383.json",
+    "publicVerify": "pending"
+  },
+  "lineup": {
+    "run": 48982444770,
+    "status": "success",
+    "layoutLines": 588,
+    "findings": "six families, portrait/landscape, ten styles each; clipped=0, outside=0, modelTagOverlap=0, contained=true",
+    "jobs": [
+      {
+        "family": "human",
+        "job": 150658209091,
+        "artifact": 16620791378
+      },
+      {
+        "family": "mochi",
+        "job": 150658208917,
+        "artifact": 16619893778
+      },
+      {
+        "family": "momonga",
+        "job": 150658209066,
+        "artifact": 16620825725
+      },
+      {
+        "family": "mie",
+        "job": 150658209109,
+        "artifact": 16620538227
+      },
+      {
+        "family": "yosi",
+        "job": 150658209116,
+        "artifact": 16620915138
+      },
+      {
+        "family": "studioUG",
+        "job": 150658209174,
+        "artifact": 16620657445
+      }
+    ]
+  },
+  "runtimeTree": "fdd9727fd965b8743d99e6dc1ca9c48a2ca17946",
+  "fixtureFollowup": {
+    "runtimeTreeUnchanged": "fdd9727fd965b8743d99e6dc1ca9c48a2ca17946",
+    "runtimeFilesChanged": 0,
+    "online": {
+      "localChecks": 28,
+      "result": "PASS",
+      "scorePerMatch": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "errors": 0,
+      "eachSideBeforeReleaseTarget1": true,
+      "retryBranch": "No extra retry needed in the local browser; actual driver isolated tests verify bunt→foul→fair retries and 8-swing ceiling",
+      "record": "work/online-quality-canvas-opportunity-v383.json"
+    },
+    "variety": {
+      "node": "PASS, one added top-level CJS; separate from existing 231-file sweep",
+      "browser": "PASS, 320/360/390/430, actual 25 players and correct scales, errors 0",
+      "visibleAgesMs": [
+        99.9,
+        1099.9,
+        2116.6
+      ],
+      "hiddenAgeMs": 3466.4,
+      "record": "work/BBG-variety-CI.md"
+    },
+    "ci": "Pending updated feature branch"
+  }
+}

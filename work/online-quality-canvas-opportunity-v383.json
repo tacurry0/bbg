@@ -1,0 +1,536 @@
+{
+  "date": "2026-12-12",
+  "status": "passed",
+  "exitCode": 0,
+  "sourceHead": "738f80e461d234e92429c60fe70a6d3c0067c292 plus bounded normal-contact fixture correction",
+  "browser": "140.0.7339.0",
+  "renderer": "canvas-3d",
+  "qualityPair": [
+    "low",
+    "high"
+  ],
+  "transport": "test-only FakePeer/BroadcastChannel; production Session/codec/epoch handlers",
+  "passedChecks": 28,
+  "checks": [
+    "ordinary online quality gate host-home",
+    "requested rendering path host-home",
+    "local quality and shared presentation policy host-home",
+    "contact descriptor shared with mirror host-home",
+    "short disconnect pauses both views host-home",
+    "resume advances shared epoch and discards locks host-home",
+    "resume preserves authoritative score host-home",
+    "both halves and final result agree host-home",
+    "actual scoring event survives synchronization host-home",
+    "both role inputs used timestamp evaluation host-home",
+    "different-rate held gestures reach actual aim handler host-home",
+    "both defenders can change relay/base target before release host-home",
+    "unchanged protocol families host-home",
+    "no uncaught browser exceptions host-home",
+    "ordinary online quality gate host-away",
+    "requested rendering path host-away",
+    "local quality and shared presentation policy host-away",
+    "contact descriptor shared with mirror host-away",
+    "short disconnect pauses both views host-away",
+    "resume advances shared epoch and discards locks host-away",
+    "resume preserves authoritative score host-away",
+    "both halves and final result agree host-away",
+    "actual scoring event survives synchronization host-away",
+    "both role inputs used timestamp evaluation host-away",
+    "different-rate held gestures reach actual aim handler host-away",
+    "both defenders can change relay/base target before release host-away",
+    "unchanged protocol families host-away",
+    "no uncaught browser exceptions host-away"
+  ],
+  "runs": [
+    {
+      "hostHome": true,
+      "renderers": [
+        "canvas-3d",
+        "canvas-3d"
+      ],
+      "errors": [],
+      "results": [
+        {
+          "score": [
+            0,
+            2
+          ],
+          "hits": [
+            1,
+            1
+          ],
+          "line": [
+            [
+              0
+            ],
+            [
+              2
+            ]
+          ],
+          "phase": "ended",
+          "epoch": 3,
+          "roles": {
+            "mirror": false,
+            "home": true
+          },
+          "swings": 2,
+          "evaluations": [
+            {
+              "time": 649.5999999999767,
+              "source": "current"
+            },
+            {
+              "time": 761.5999999992564,
+              "source": "tail"
+            }
+          ],
+          "normalFieldOpportunity": true,
+          "defenseTargets": [
+            {
+              "key": "1/top/1/top/o7/0/0/0/2",
+              "beforeRelease": true,
+              "last": 1
+            }
+          ],
+          "fieldOpportunities": [
+            {
+              "key": "1/top/1/top/o4/0/0/0/1",
+              "defending": true,
+              "manual": false,
+              "foul": false,
+              "resolved": false,
+              "bunt": "sacrifice",
+              "contactKind": "bunt",
+              "eligible": false,
+              "canDirectDefense": false,
+              "throwReleased": false
+            },
+            {
+              "key": "1/top/1/top/o7/0/0/0/2",
+              "defending": true,
+              "manual": true,
+              "foul": false,
+              "resolved": false,
+              "bunt": null,
+              "contactKind": "sweet",
+              "eligible": true,
+              "canDirectDefense": true,
+              "throwReleased": false
+            },
+            {
+              "key": "1/bottom/1/bottom/o4/1/0/0/9",
+              "defending": false,
+              "manual": false,
+              "foul": false,
+              "resolved": false,
+              "bunt": "sacrifice",
+              "contactKind": "bunt",
+              "eligible": false,
+              "canDirectDefense": false,
+              "throwReleased": false
+            },
+            {
+              "key": "1/bottom/1/bottom/o3/1/0/0/10",
+              "defending": false,
+              "manual": true,
+              "foul": false,
+              "resolved": false,
+              "bunt": null,
+              "contactKind": "solid",
+              "eligible": true,
+              "canDirectDefense": false,
+              "throwReleased": false
+            }
+          ],
+          "swingAttempts": [
+            {
+              "key": "1/bottom/1/bottom/o4/1/0/0/9",
+              "kind": "bunt",
+              "progress": 0.9661645857825479,
+              "duration": 672.3492141598538,
+              "evaluation": {
+                "time": 649.5999999999767,
+                "source": "current"
+              }
+            },
+            {
+              "key": "1/bottom/1/bottom/o3/1/0/0/10",
+              "kind": "normal",
+              "progress": 1.10675744933946,
+              "duration": 688.136321516334,
+              "evaluation": {
+                "time": 761.5999999992564,
+                "source": "tail"
+              }
+            }
+          ]
+        },
+        {
+          "score": [
+            0,
+            2
+          ],
+          "hits": [
+            1,
+            1
+          ],
+          "line": [
+            [
+              0
+            ],
+            [
+              2
+            ]
+          ],
+          "phase": "ended",
+          "epoch": 3,
+          "roles": {
+            "mirror": true,
+            "home": false
+          },
+          "swings": 2,
+          "evaluations": [
+            {
+              "time": 578.4000000003725,
+              "source": "current"
+            },
+            {
+              "time": 668.6999999992586,
+              "source": "current"
+            }
+          ],
+          "normalFieldOpportunity": true,
+          "defenseTargets": [
+            {
+              "key": "1/bottom/1/bottom/o3/1/0/0/10",
+              "beforeRelease": true,
+              "last": 1
+            }
+          ],
+          "fieldOpportunities": [
+            {
+              "key": "1/top/1/top/o4/0/0/0/1",
+              "defending": false,
+              "manual": false,
+              "foul": false,
+              "resolved": false,
+              "bunt": "sacrifice",
+              "contactKind": "bunt",
+              "eligible": false,
+              "canDirectDefense": false,
+              "throwReleased": false
+            },
+            {
+              "key": "1/top/1/top/o7/0/0/0/2",
+              "defending": false,
+              "manual": true,
+              "foul": false,
+              "resolved": false,
+              "bunt": null,
+              "contactKind": "sweet",
+              "eligible": true,
+              "canDirectDefense": false,
+              "throwReleased": false
+            },
+            {
+              "key": "1/bottom/1/bottom/o4/1/0/0/9",
+              "defending": true,
+              "manual": false,
+              "foul": false,
+              "resolved": false,
+              "bunt": "sacrifice",
+              "contactKind": "bunt",
+              "eligible": false,
+              "canDirectDefense": false,
+              "throwReleased": false
+            },
+            {
+              "key": "1/bottom/1/bottom/o3/1/0/0/10",
+              "defending": true,
+              "manual": true,
+              "foul": false,
+              "resolved": false,
+              "bunt": null,
+              "contactKind": "solid",
+              "eligible": true,
+              "canDirectDefense": true,
+              "throwReleased": false
+            }
+          ],
+          "swingAttempts": [
+            {
+              "key": "1/top/1/top/o4/0/0/0/1",
+              "kind": "bunt",
+              "progress": 0.8405311301194603,
+              "duration": 688.136321516334,
+              "evaluation": {
+                "time": 578.4000000003725,
+                "source": "current"
+              }
+            },
+            {
+              "key": "1/top/1/top/o7/0/0/0/2",
+              "kind": "normal",
+              "progress": 0.9945724422907891,
+              "duration": 672.3492141598538,
+              "evaluation": {
+                "time": 668.6999999992586,
+                "source": "current"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "hostHome": false,
+      "renderers": [
+        "canvas-3d",
+        "canvas-3d"
+      ],
+      "errors": [],
+      "results": [
+        {
+          "score": [
+            0,
+            2
+          ],
+          "hits": [
+            0,
+            1
+          ],
+          "line": [
+            [
+              0
+            ],
+            [
+              2
+            ]
+          ],
+          "phase": "ended",
+          "epoch": 3,
+          "roles": {
+            "mirror": false,
+            "home": false
+          },
+          "swings": 2,
+          "evaluations": [
+            {
+              "time": 633.0999999999985,
+              "source": "current"
+            },
+            {
+              "time": 659.7999999999993,
+              "source": "current"
+            }
+          ],
+          "normalFieldOpportunity": true,
+          "defenseTargets": [
+            {
+              "key": "1/bottom/1/bottom/o3/1/0/0/10",
+              "beforeRelease": true,
+              "last": 1
+            }
+          ],
+          "fieldOpportunities": [
+            {
+              "key": "1/top/1/top/o4/0/0/0/1",
+              "defending": false,
+              "manual": false,
+              "foul": false,
+              "resolved": false,
+              "bunt": "sacrifice",
+              "contactKind": "bunt",
+              "eligible": false,
+              "canDirectDefense": false,
+              "throwReleased": false
+            },
+            {
+              "key": "1/top/1/top/o7/0/0/0/2",
+              "defending": false,
+              "manual": true,
+              "foul": false,
+              "resolved": false,
+              "bunt": null,
+              "contactKind": "sweet",
+              "eligible": true,
+              "canDirectDefense": false,
+              "throwReleased": false
+            },
+            {
+              "key": "1/bottom/1/bottom/o4/1/0/0/9",
+              "defending": true,
+              "manual": false,
+              "foul": false,
+              "resolved": false,
+              "bunt": "sacrifice",
+              "contactKind": "bunt",
+              "eligible": false,
+              "canDirectDefense": false,
+              "throwReleased": false
+            },
+            {
+              "key": "1/bottom/1/bottom/o3/1/0/0/10",
+              "defending": true,
+              "manual": true,
+              "foul": false,
+              "resolved": false,
+              "bunt": null,
+              "contactKind": "sweet",
+              "eligible": true,
+              "canDirectDefense": true,
+              "throwReleased": false
+            }
+          ],
+          "swingAttempts": [
+            {
+              "key": "1/top/1/top/o4/0/0/0/1",
+              "kind": "bunt",
+              "progress": 0.9416237673321299,
+              "duration": 672.3492141598538,
+              "evaluation": {
+                "time": 633.0999999999985,
+                "source": "current"
+              }
+            },
+            {
+              "key": "1/top/1/top/o7/0/0/0/2",
+              "kind": "normal",
+              "progress": 1.0040848288288278,
+              "duration": 657.1157944589154,
+              "evaluation": {
+                "time": 659.7999999999993,
+                "source": "current"
+              }
+            }
+          ]
+        },
+        {
+          "score": [
+            0,
+            2
+          ],
+          "hits": [
+            0,
+            1
+          ],
+          "line": [
+            [
+              0
+            ],
+            [
+              2
+            ]
+          ],
+          "phase": "ended",
+          "epoch": 3,
+          "roles": {
+            "mirror": true,
+            "home": true
+          },
+          "swings": 2,
+          "evaluations": [
+            {
+              "time": 650.2000000003682,
+              "source": "current"
+            },
+            {
+              "time": 633.3000000007523,
+              "source": "current"
+            }
+          ],
+          "normalFieldOpportunity": true,
+          "defenseTargets": [
+            {
+              "key": "1/top/1/top/o7/0/0/0/2",
+              "beforeRelease": true,
+              "last": 1
+            }
+          ],
+          "fieldOpportunities": [
+            {
+              "key": "1/top/1/top/o4/0/0/0/1",
+              "defending": true,
+              "manual": false,
+              "foul": false,
+              "resolved": false,
+              "bunt": "sacrifice",
+              "contactKind": "bunt",
+              "eligible": false,
+              "canDirectDefense": false,
+              "throwReleased": false
+            },
+            {
+              "key": "1/top/1/top/o7/0/0/0/2",
+              "defending": true,
+              "manual": true,
+              "foul": false,
+              "resolved": false,
+              "bunt": null,
+              "contactKind": "sweet",
+              "eligible": true,
+              "canDirectDefense": true,
+              "throwReleased": false
+            },
+            {
+              "key": "1/bottom/1/bottom/o4/1/0/0/9",
+              "defending": false,
+              "manual": false,
+              "foul": false,
+              "resolved": false,
+              "bunt": "sacrifice",
+              "contactKind": "bunt",
+              "eligible": false,
+              "canDirectDefense": false,
+              "throwReleased": false
+            },
+            {
+              "key": "1/bottom/1/bottom/o3/1/0/0/10",
+              "defending": false,
+              "manual": true,
+              "foul": false,
+              "resolved": false,
+              "bunt": null,
+              "contactKind": "sweet",
+              "eligible": true,
+              "canDirectDefense": false,
+              "throwReleased": false
+            }
+          ],
+          "swingAttempts": [
+            {
+              "key": "1/bottom/1/bottom/o4/1/0/0/9",
+              "kind": "bunt",
+              "progress": 0.9229173574924147,
+              "duration": 704.5051160019082,
+              "evaluation": {
+                "time": 650.2000000003682,
+                "source": "current"
+              }
+            },
+            {
+              "key": "1/bottom/1/bottom/o3/1/0/0/10",
+              "kind": "normal",
+              "progress": 0.9637570810822261,
+              "duration": 657.1157944589154,
+              "evaluation": {
+                "time": 633.3000000007523,
+                "source": "current"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "scope": "Actual app pages and production handlers with test-only FakePeer transport. Local Canvas pass; original CI 25/28 and WebGL 3/28 failures remain retained. No native ICE/mobile hardware certification.",
+  "retryBranchEvidence": {
+    "actualBrowserAdditionalSwings": 0,
+    "isolatedActualDriver": [
+      "bunt/foul/fair produces 1,2,3,3,3 accepted release totals; coverage becomes true only on third fair normal contact",
+      "repeated fouls stop at eight actual driver release dispatches and retain coverage=false"
+    ]
+  },
+  "fullReport": "source/NIGHTBALL-v56/work/online-quality-canvas-opportunity-v383/report.json",
+  "log": "source/NIGHTBALL-v56/work/online-quality-canvas-opportunity-v383.log"
+}

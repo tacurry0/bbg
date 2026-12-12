@@ -2,6 +2,21 @@
 
 Updated: 2026-12-12. This is a continuation checkpoint, not a release approval. Root owns the final CI and publication decisions.
 
+## Final-head CI checkpoint and follow-up
+
+CI run [48982444821](https://github.com/tacurry0/bbg/actions/runs/48982444821) tested final head `738f80e461d234e92429c60fe70a6d3c0067c292` through PR merge SHA `b2d5d7d6f6d5d6ff455ac061b0df2df7765174eb`. Its two online jobs both failed; the earlier local Canvas passes below do not supersede these results.
+
+- [WebGL job 150658209324](https://github.com/tacurry0/bbg/actions/runs/48982444821/job/150658209324): **3/28 checks passed**, then the first actual-field gate timed out after 30 s. Both actual renderers were `webgl-3d`, low/high. No swing had occurred; both views were still in windup at 50 ms, then entered disconnected/recovery states. The guest's last observed RAF was at 33,968 ms and the diagnostic clock at 84,844.8 ms (50,876.8 ms without a recorded frame); consecutive guest pong timestamps were 33,816 and 84,793 ms (50,977 ms). This matches the prior software-WebGL stall/heartbeat-loss pattern. It does not certify full WebGL play or establish an input/scoring regression. No uncaught browser exception was recorded. Original log and artifact [16620521223](https://github.com/tacurry0/bbg/actions/runs/48982444821/artifacts/16620521223) remain retained.
+- [Canvas job 150658208906](https://github.com/tacurry0/bbg/actions/runs/48982444821/job/150658208906): pregame completed **4/4 check groups**; full flow passed **25/28 checks** (host-home 14/14, host-away 11/14), then failed the host-away directed-defense assertion. The last two assertions were not reached. Both matches ended with equal host/guest official scores, hits and inning lines: home–away 0–2 and 0–3. No browser exception or comparable event-loop stall was recorded. Original log and artifact [16619683758](https://github.com/tacurry0/bbg/actions/runs/48982444821/artifacts/16619683758) remain retained.
+
+The Canvas failure has a concrete fixture cause: in the bottom half of the host-away match, swing 1 was a bunt (`buntBall` deliberately sets `field.manual=null`) and swing 2 was a foul (outs stayed at 1 while strikes became 1). The old two-swing ceiling then prevented any further contact. The host defender consequently never received a `canDirectDefense` opportunity, which requires an unresolved manual field with `!foul`. No defense command from that side was attempted or rejected. The missing opportunity must not be reported as a successful defense test.
+
+The authorized follow-up changes only `tests/online-quality-browser-v383.mjs`: retain the first bunt, continue actual normal pointer gestures until a normal, non-foul manual field with a contact descriptor is observed, and cap all swings at eight. Every accepted swing still requires a finite timestamp evaluation. The final assertion retains both defenders' relay/base choice and now also requires that the choice occurred before release. Per-swing and per-field diagnostics distinguish an absent opportunity from a rejected/ineffective input. Production rules, score, RNG, timing/heartbeat budgets and renderer paths are unchanged.
+
+The corrected **local Canvas rerun passed 28/28 checks, exit 0**, on Chromium `140.0.7339.0`, low/high with host-side and 30/120 Hz input-rate swaps. Both final scores were home–away 0–2; each pair's official hits, inning lines and epoch 3 matched. All four player views recorded a real normal manual/non-foul contact and an actual relay→2→1 choice before release. All eight accepted swings had finite timestamp evaluations, and no browser exception occurred. The guest landscape and host portrait final screenshots were inspected: the footer button text is visible after toast opacity reaches zero. Evidence: `work/online-quality-canvas-opportunity-v383.json`; full report/screenshots and log under `source/NIGHTBALL-v56/work/online-quality-canvas-opportunity-v383` (log has `.log` suffix).
+
+In that browser rerun, each player happened to receive a valid normal field on the second swing, so the additional-swing branch was not needed. A separate CPU-only isolation of the **actual fixture driver function** reproduced bunt→foul→fair: release totals became 1, 2, 3, 3, 3 and coverage became true only on the third contact. Repeated fouls stopped at eight releases and retained coverage=false for the strict final assertion. These two fixture-control checks are distinct from the 28 actual-app checks; they do not claim extra browser or production-engine coverage. Syntax and diff checks also passed. New-head CI remains to be run; neither this local pass nor the correction rewrites the retained original CI failures.
+
 ## Verified paths and incomplete paths
 
 The two-client fixture uses two actual app pages and independent JavaScript realms in one Playwright BrowserContext. BroadcastChannel replaces only the network transport. The production Session, codec, epoch/lock validation, game engine, canvas pointer handlers, scoring, fielding and result rendering execute normally. It is the existing-local-test option in specification §12.5; it is not native WebRTC ICE or two physical devices.
@@ -85,7 +100,7 @@ node tests/online-pregame-v217.cjs
 ONLINE_QUALITY_PAIR=low,standard ONLINE_QUALITY_OUT=work/online-quality-webgl-staged-v383 node tests/online-quality-browser-v383.mjs
 
 # Latest full flow using the actual app compatibility renderer.
-ONLINE_RENDERER=canvas ONLINE_QUALITY_OUT=work/online-quality-canvas-bounded-v383 node tests/online-quality-browser-v383.mjs
+ONLINE_RENDERER=canvas ONLINE_QUALITY_OUT=work/online-quality-canvas-opportunity-v383 node tests/online-quality-browser-v383.mjs
 ONLINE_RENDERER=canvas ONLINE_PREGAME_REPORT=work/online-pregame-canvas-final-v383.json node tests/online-pregame-v217.cjs
 
 # Production-protocol natural completion and reliable-open order.

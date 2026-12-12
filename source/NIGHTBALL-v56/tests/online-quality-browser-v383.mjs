@@ -60,8 +60,8 @@ const {chromium}=require('playwright'),fakePeer=require('./helpers/fake-peer.cjs
    // Production button handlers drive pitches/optional scene skips. No phase,
    // count, score, RNG or field outcome is assigned by the autoplay fixture.
    for(const [i,p] of [host,guest].entries())await p.evaluate(({hz,batOnce})=>{
-    window.__uiActions={pitches:0,pitchRequests:0,pitchRetries:[],walkRequests:0,walkRetries:[],swings:0,walks:0,moves:0,aimSamples:[],defenseTargets:[],skips:0,halves:new Set(),evaluations:[]};window.__drive=true;window.__scoreSetup=false;
-    let lastPitch='',lastPitchAt=-Infinity,pitchAttempts=0,lastWalk='',lastWalkAt=-Infinity,walkAttempts=0,lastSwing='',lastThrow='',pointer=383,held=null,interval=1000/hz;const observedPitches=new Set();window.__driverStatus={};
+    window.__uiActions={pitches:0,pitchRequests:0,pitchRetries:[],walkRequests:0,walkRetries:[],swings:0,swingAttempts:[],fieldOpportunities:[],normalFieldOpportunity:false,walks:0,moves:0,aimSamples:[],defenseTargets:[],skips:0,halves:new Set(),evaluations:[]};window.__drive=true;window.__scoreSetup=false;
+    let lastPitch='',lastPitchAt=-Infinity,pitchAttempts=0,lastWalk='',lastWalkAt=-Infinity,walkAttempts=0,lastSwing='',lastThrow='',pointer=383,held=null,interval=1000/hz;const observedPitches=new Set(),observedFields=new Set(),maxSwings=8;window.__driverStatus={};
     const visible=e=>e&&e.getClientRects().length&&!e.disabled;
     window.__driver=setInterval(()=>{
      if(!window.__drive)return;const q=__onlineQA,g=q.game,o=q.online;if(!g||!o||g.startBlocked)return;
@@ -72,6 +72,12 @@ const {chromium}=require('playwright'),fakePeer=require('./helpers/fake-peer.cjs
      for(const sel of ['#match-intro button','#live-cut button','#replay-skip','#half-continue']){const e=document.querySelector(sel);if(visible(e)){e.click();window.__uiActions.skips++;window.__driverStatus.skip=sel;return;}}
      if(g.paused||g.broadcastIntro||g.broadcastCut||o.sync?.recovering||o.sync?.lock||!document.querySelector('#modal').hidden){window.__driverStatus.blocked=true;return;}
      const key=[g.inning,g.half,g.plateAppearanceKey,g.balls,g.strikes,o.pitchSeq||o.remotePitchSeq].join('/');window.__driverStatus.key=key;
+     if(g.phase==='field'&&g.field&&!observedFields.has(key)){
+      const f=g.field,eligible=!!(f.manual&&!f.foul&&!f.resolved);
+      observedFields.add(key);window.__uiActions.fieldOpportunities.push({key,defending:g.defending,manual:!!f.manual,foul:!!f.foul,resolved:!!f.resolved,bunt:f.buntResult||null,contactKind:f.contact3D?.kind||null,eligible,canDirectDefense:g.canDirectDefense,throwReleased:!!(f.throw&&f.throw.t>=(f.throw.release||0))});
+      const lastAttempt=window.__uiActions.swingAttempts.at(-1);
+      if(!g.defending&&eligible&&f.contact3D&&lastAttempt?.kind==='normal'&&lastAttempt.key===key)window.__uiActions.normalFieldOpportunity=true;
+     }
      // After the first contact and reconnect, four legal intentional walks
      // force a real score without assigning bases or a synthetic outcome.
      if(window.__scoreSetup&&g.defending&&g.half==='top'&&g.phase==='aim'&&window.__uiActions.walks<4){
@@ -99,14 +105,18 @@ const {chromium}=require('playwright'),fakePeer=require('./helpers/fake-peer.cjs
      }
      if(g.phase==='field'&&g.canDirectDefense&&key!==lastThrow){
       const choices=['relay','2','1'].map(base=>document.querySelector('[data-defense-base="'+base+'"]'));
-      if(choices.every(visible)){for(const e of choices)e.click();lastThrow=key;window.__uiActions.defenseTargets.push({key,last:g._defensePreview?.base??g.field.manual?.defenseTarget??g.field.throw?.directedChoice});}
+      if(choices.every(visible)){const beforeRelease=!g.field.throw||!!(g.field.throw.pendingPrepare&&g.field.throw.t<g.field.throw.release);for(const e of choices)e.click();lastThrow=key;window.__uiActions.defenseTargets.push({key,beforeRelease,last:g._defensePreview?.base??g.field.manual?.defenseTarget??g.field.throw?.directedChoice});}
      }
      // A centered bunt followed by a normal contact per role uses real held
-     // gestures. The normal ball also exercises directed fielding controls.
+     // gestures. A bunt has no directed-defense field, and a normal swing
+     // can foul or miss, so two swings alone do not prove that the opposing
+     // defender received a legal opportunity. Retry normal real gestures
+     // until that field exists, with an eight-swing ceiling and no assigned
+     // pitch timing, field outcome, RNG, count, or simulation state.
      // Subsequent pointermoves therefore reach bindFieldAim; an unheld move
      // would be discarded and could not establish different input rates.
      const canvas=document.getElementById('game-canvas');
-     if(batOnce&&!g.defending&&window.__uiActions.swings<2&&key!==lastSwing&&canvas&&['windup','pitch'].includes(g.phase)&&g.pitch){
+     if(batOnce&&!g.defending&&!window.__uiActions.normalFieldOpportunity&&window.__uiActions.swings<maxSwings&&key!==lastSwing&&canvas&&['windup','pitch'].includes(g.phase)&&g.pitch){
       const b=canvas.getBoundingClientRect(),aim={x:g.pitch.targetX,y:g.pitch.targetY};
       const at=q.renderer.aimPoint?q.renderer.aimPoint(aim.x,aim.y):{x:(265+75*aim.x)*b.width/480,y:(400+64*aim.y)*b.height/540};
       const dispatch=type=>canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:held,pointerType:'touch',isPrimary:true,button:0,clientX:b.x+at.x,clientY:b.y+at.y}));
@@ -116,7 +126,7 @@ const {chromium}=require('playwright'),fakePeer=require('./helpers/fake-peer.cjs
       const first=window.__uiActions.swings===0;
       if(g.phase==='pitch'&&g.pitch.progress>(first?.82:.96)&&g.pitch.progress<1.24){
        const pitch=g.pitch;g.bunt=first;g.power=false;dispatch('pointerup');held=null;
-       if(pitch.swung||g._mirrorSwung){lastSwing=key;window.__uiActions.swings++;if(pitch.inputEvaluation)window.__uiActions.evaluations.push({...pitch.inputEvaluation});}
+       if(pitch.swung||g._mirrorSwung){lastSwing=key;window.__uiActions.swings++;window.__uiActions.swingAttempts.push({key,kind:first?'bunt':'normal',progress:pitch.progress,duration:pitch.duration,evaluation:pitch.inputEvaluation?{...pitch.inputEvaluation}:null});if(pitch.inputEvaluation)window.__uiActions.evaluations.push({...pitch.inputEvaluation});}
       }
      }
     },interval);
@@ -165,9 +175,10 @@ const {chromium}=require('playwright'),fakePeer=require('./helpers/fake-peer.cjs
    run.results=results;assert(results.every(r=>!r.driverError),'bounded UI driver did not exhaust retries');assert.deepEqual(results[0].score,results[1].score);assert.deepEqual(results[0].hits,results[1].hits);assert.deepEqual(results[0].line,results[1].line);
    check('both halves and final result agree '+roleName,results.every(x=>x.innings===1&&x.actions.halves.includes('1/top')&&x.actions.halves.includes('1/bottom')));
    check('actual scoring event survives synchronization '+roleName,results[0].score[1]>0&&results.reduce((n,x)=>n+x.actions.walks,0)===4);
-   check('both role inputs used timestamp evaluation '+roleName,results.every(x=>x.actions.swings===2&&x.actions.evaluations.length===2&&x.actions.evaluations.every(e=>Number.isFinite(e.time))));
+   check('both role inputs used timestamp evaluation '+roleName,results.every(x=>x.actions.swings>=2&&x.actions.swings<=8&&x.actions.evaluations.length===x.actions.swings&&x.actions.evaluations.every(e=>Number.isFinite(e.time))&&x.actions.swingAttempts[0]?.kind==='bunt'&&x.actions.swingAttempts.slice(1).every(s=>s.kind==='normal')));
    check('different-rate held gestures reach actual aim handler '+roleName,results.every(x=>x.actions.moves>0&&x.actions.aimSamples.some(s=>s.held&&Math.abs(s.x-s.wantX)<.01&&Math.abs(s.y-s.wantY)<.01)));
-   check('both defenders can change relay/base target before release '+roleName,results.every(x=>x.actions.defenseTargets.some(t=>t.last===1)));
+   if(!results.every(x=>x.actions.normalFieldOpportunity&&x.actions.defenseTargets.some(t=>t.beforeRelease&&t.last===1))){run.defenseFailure=results.map(x=>({roles:x.roles,swings:x.actions.swingAttempts,fields:x.actions.fieldOpportunities,targets:x.actions.defenseTargets,normalFieldOpportunity:x.actions.normalFieldOpportunity}));console.error('defense opportunity failure',JSON.stringify(run.defenseFailure));}
+   check('both defenders can change relay/base target before release '+roleName,results.every(x=>x.actions.normalFieldOpportunity&&x.actions.defenseTargets.some(t=>t.beforeRelease&&t.last===1)));
    check('unchanged protocol families '+roleName,results[0].packets.includes('state')&&results[0].packets.includes('end')&&results[1].packets.includes('pitch-decision')&&results[1].packets.includes('swing'));
    check('no uncaught browser exceptions '+roleName,errors.length===0);
    for(const [i,p] of [host,guest].entries()){await p.waitForFunction(()=>{const el=document.getElementById('toast');return !el||!el.classList.contains('show')&&Number(getComputedStyle(el).opacity)<.01;},null,{timeout:10000});await p.screenshot({path:path.join(out,(hostHome?'home':'away')+'-'+(i?'guest':'host')+'-result.png')});}

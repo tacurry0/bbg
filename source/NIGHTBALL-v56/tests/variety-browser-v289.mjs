@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {readFile,mkdir} from 'node:fs/promises';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright');
+const {recordVarietyReveal}=createRequire(import.meta.url)('./helpers/variety-reveal-observer-v383.cjs');
 const dir=fileURLToPath(new URL('../dist/',import.meta.url)),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.mp3':'audio/mpeg','.glb':'model/gltf-binary','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://localhost'),f=resolve(dir,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname).slice(1));
@@ -12,11 +13,12 @@ const server=createServer(async(req,res)=>{
  try{const data=await readFile(f);res.writeHead(200,{'Content-Type':mime[extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);}catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-let browser,page;
+let browser,page,passed=false;
 const shots=fileURLToPath(new URL('./screenshots/',import.meta.url));await mkdir(shots,{recursive:true});
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'});
+ await ctx.addInitScript({content:'globalThis.__qaRecordVarietyReveal='+recordVarietyReveal.toString()+';'});
  await ctx.addInitScript(()=>localStorage.setItem('nightball.varietyPrefs',JSON.stringify({own:'owls',opp:'foxes',park:'school-district-east',home:true,innings:1,local:false,preset:'custom',config:{mode:'free',enabled:['rewind'],bow:false}})));
  page=await ctx.newPage();const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR:',e.message);});page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('Match preparation'))console.error(m.text());});
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
@@ -31,7 +33,15 @@ try{
   // and let DOM/input testing run without a continuous GPU workload.
   StadiumRenderer.prototype.render=function(g,time){
    if(g?.variety&&!g.startBlocked){const key=[g.phase,g.variety.serial,innerWidth,innerHeight].join('/');if(this.__qaKey===key&&performance.now()-(this.__qaAt||0)<800)return;this.__qaKey=key;this.__qaAt=performance.now();}
-   const result=render.call(this,g,time);if(g?.variety&&g.variety.last?.id==='all'&&g.phase==='variety-window'&&g.phaseTime<g.variety.window?.revealUntil){const n=g.varietyFieldPositions.length;window.__qaAll={n,ordinary:this.fielders[2].root.scale.x,extra:this.fielders[9]?.root.scale.x,normal:!!this.fielders[9]?.jerseyPlaceholder,pyro:this.vfx?.derbyShow?.kind,visible:this.vfx?.derbyShow?.group?.visible};}return result;
+   const result=render.call(this,g,time);
+   if(g?.variety&&g.variety.last?.id==='all'&&g.phase==='variety-window'&&g.variety.last.window===g.variety.window?.id){
+    const w=g.variety.window,n=g.varietyFieldPositions.length,sample={n,ordinary:this.fielders[2].root.scale.x,extra:this.fielders[9]?.root.scale.x,normal:!!this.fielders[9]?.jerseyPlaceholder,pyro:this.vfx?.derbyShow?.kind,visible:this.vfx?.derbyShow?.group?.visible,phaseTime:g.phaseTime,age:g.phaseTime-(w.revealUntil-w.revealDuration),duration:w.revealDuration,window:w.id,serial:g.variety.last.serial,reduced:!!(window.nightSettings?.reduceMotion||matchMedia('(prefers-reduced-motion: reduce)').matches)};
+    // all's reveal lasts 2400 ms; its existing fireworks finish at 2200 ms.
+    // Keep the first observed real visible frame, not the last reveal frame.
+    window.__qaReveal=window.__qaRecordVarietyReveal(window.__qaReveal,sample);
+    window.__qaAll=window.__qaReveal.visible;
+   }
+   return result;
   };
  });
  await page.locator('[data-mode="variety"]').tap();
@@ -79,7 +89,12 @@ try{
  const model=await page.evaluate(()=>window.__qaAll);assert.equal(model.n,25);assert.equal(model.extra,model.ordinary);assert(model.normal);assert.equal(model.pyro,'variety-all');assert(model.visible);
  assert.equal(await page.evaluate(()=>__varietyGame.variety.hands.home.length),11);
  await page.screenshot({path:resolve(shots,'variety-v290-all-reveal.png')});
+ await page.waitForFunction(()=>!!window.__qaReveal?.expired,null,{timeout:60000});
+ const reveal=await page.evaluate(()=>window.__qaReveal);
+ assert.deepEqual(reveal.visible,model,'later expiration must retain the actual visible observation');
+ assert.equal(reveal.expired.visible,false);assert(reveal.expired.age>=reveal.expired.duration);
+ console.log('VARIETY REVEAL OBSERVATIONS',JSON.stringify(reveal));
  assert.deepEqual(errors,[]);
+ passed=true;
  console.log('PASS mobile 320/360/390/430: separate touch targets, reserve/cancel, intentional walk, 12-card hand, sticky exit, 25 full-size 3D players and card pyrotechnics.');
- await ctx.close();
-}catch(e){if(page){try{console.error('VARIETY DIAGNOSTICS',await page.evaluate(()=>({phase:window.__varietyGame?.phase,blocked:window.__varietyGame?.startBlocked,time:window.__varietyGame?.phaseTime,modal:document.querySelector('#modal')?.hidden,loading:document.querySelector('#loading-label')?.textContent,screen:document.querySelector('#game')?.hidden,graphics:document.querySelector('#game-canvas')?.dataset.graphics,bar:document.querySelector('#variety-bar')?.innerText,ibb:document.querySelector('#ibb')?.hidden})));await page.screenshot({path:resolve(shots,'variety-v289-error.png')});}catch{}}throw e;}finally{await browser?.close();await new Promise(r=>server.close(r));}
+}catch(e){if(page){try{console.error('VARIETY DIAGNOSTICS',await page.evaluate(()=>({phase:window.__varietyGame?.phase,blocked:window.__varietyGame?.startBlocked,time:window.__varietyGame?.phaseTime,modal:document.querySelector('#modal')?.hidden,loading:document.querySelector('#loading-label')?.textContent,screen:document.querySelector('#game')?.hidden,graphics:document.querySelector('#game-canvas')?.dataset.graphics,bar:document.querySelector('#variety-bar')?.innerText,ibb:document.querySelector('#ibb')?.hidden,panelText:document.querySelector('#variety-window .var-panel')?.textContent?.slice(0,180),reveal:window.__qaReveal})));await page.screenshot({path:resolve(shots,'variety-v289-error.png')});}catch{}}throw e;}finally{if(page&&!page.isClosed())try{await writeFile(resolve(shots,'variety-v383-report.json'),JSON.stringify({passed,...await page.evaluate(()=>window.__qaReveal||{})},null,2));}catch{}await browser?.close();await new Promise(r=>server.close(r));}
