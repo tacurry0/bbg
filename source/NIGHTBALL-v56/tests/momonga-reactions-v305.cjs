@@ -90,27 +90,34 @@ for(const bat of ['home','away']){
  const {g,events}=make({roll:.9});g.startField(26,6,0,false);g.finishBall('single');g.phase='result';
  const cfg=musicSettings(),tick=async()=>{for(let i=0;i<15;i++)await Promise.resolve();};
  mixer.update(g,cfg,true,true,true,80);
+ const find=id=>Object.values(mixer.slots).find(voice=>voice.id===id);
  // Simulate host events passing through JSON, exactly as a guest receives them.
- mixer.characterVoice(g,JSON.parse(JSON.stringify(events[0])));await tick();assert.equal(mixer.slots.character.id,profile.oi2);
- const first=mixer.slots.character.source;mixer.characterVoice(g,JSON.parse(JSON.stringify(events[1])));await tick();assert.equal(mixer.slots.character.source,first);
- mixer.update(g,cfg,true,false,true,80,{replay:true,announcing:true});assert(!first.stopped);
- first.onended();await tick();assert.equal(mixer.slots.character.id,profile.hitallowed);mixer.slots.character.source.onended();await tick();
+ mixer.characterVoice(g,JSON.parse(JSON.stringify(events[0])));await tick();
+ const first=find(profile.oi2);assert(first?.source);
+ mixer.characterVoice(g,JSON.parse(JSON.stringify(events[1])));await tick();
+ const hit=find(profile.hitallowed);assert(hit?.source);assert.equal(find(profile.oi2),first);
+ mixer.update(g,cfg,true,false,true,80,{replay:true,announcing:true});assert(!first.source.stopped);
+ first.source.onended();assert.equal(find(profile.hitallowed),hit);hit.source.onended();
  mixer.update(g,cfg,true,true,true,80);
- mixer.characterVoice(g,{side:'away',clubId:ID,kinds:['fly'],variants:{fly:'invalid'}});await tick();assert.equal(mixer.slots.character.id,profile.fly);mixer.slots.character.source.onended();await tick();
- mixer.characterVoice(g,{side:'away',clubId:ID,kinds:['out'],variants:{out:'gue'}});await tick();assert.equal(mixer.slots.character.id,profile.gue);mixer.slots.character.source.onended();await tick();
- mixer.characterVoice(g,{side:'away',clubId:ID,kinds:['gue']});await tick();assert.equal(mixer.slots.character.id,profile.gue);
- mixer.update(g,cfg,true,true,false,80);assert(!mixer.slots.character);
- // Menu voices honor the same settings, replace rather than pile up, and stop on departure.
+ for(const [kind,variant,expected] of [['fly','invalid','fly'],['out','gue','gue'],['gue',undefined,'gue']]){
+  mixer.characterVoice(g,{side:'away',clubId:ID,kinds:[kind],variants:{[kind]:variant}});await tick();
+  const voice=find(profile[expected]);assert(voice?.source);
+  if(variant||kind==='fly')voice.source.onended();
+ }
+ mixer.update(g,cfg,true,true,false,80);assert(!find(profile.gue));
+ // Menu previews replace each other and stop on departure.
  mixer.update(null,cfg,true,false,true,80,{menu:true});
- mixer.menuCharacterVoice('sparkle1');await tick();assert.equal(mixer.slots.character.id,profile.sparkle1);
- const menuFirst=mixer.slots.character.source;mixer.menuCharacterVoice('enboo');await tick();assert(menuFirst.stopped);assert.equal(mixer.slots.character.id,profile.enboo);assert.equal(mixer.voiceQueue.length,0);
- mixer.update(null,cfg,true,false,true,80,{menu:false});assert(!mixer.slots.character);
- mixer.menuCharacterVoice('conceded');await tick();assert(!mixer.slots.character);
- mixer.update(null,cfg,true,false,false,80,{menu:true});mixer.menuCharacterVoice('sparkle2');await tick();assert(!mixer.slots.character);
+ mixer.menuCharacterVoice('sparkle1');await tick();assert.equal(mixer.slots['voice:menu'].id,profile.sparkle1);
+ const menuFirst=mixer.slots['voice:menu'].source;mixer.menuCharacterVoice('enboo');await tick();
+ assert(menuFirst.stopped);assert.equal(mixer.slots['voice:menu'].id,profile.enboo);
+ mixer.update(null,cfg,true,false,true,80,{menu:false});assert(!mixer.slots['voice:menu']);
+ mixer.menuCharacterVoice('conceded');await tick();assert(!mixer.slots['voice:menu']);
+ mixer.update(null,cfg,true,false,false,80,{menu:true});mixer.menuCharacterVoice('sparkle2');await tick();assert(!mixer.slots['voice:menu']);
  mixer.update(g,cfg,true,true,true,80);
  for(const [kind,variant] of [['conceded','enboo'],['praise','sparkle1'],['success','sparkle2']]){
-  mixer.characterVoice(g,{side:'away',clubId:ID,kinds:[kind],variants:{[kind]:variant}});await tick();assert.equal(mixer.slots.character.id,profile[variant]);mixer.slots.character.source.onended();await tick();
+  mixer.characterVoice(g,{side:'away',clubId:ID,kinds:[kind],variants:{[kind]:variant}});await tick();
+  const voice=find(profile[variant]);assert(voice?.source);voice.source.onended();
  }
  const app=src('app.js');assert(app.includes("t:'character-voice'")&&app.includes("m.t==='character-voice'")&&app.includes('ONLINE_SYNC_VERSION='+fs.readFileSync(path.join(root,'../VERSION'),'utf8').trim()));
- console.log('PASS v305: 60/20/20 contact, 50/50 strikeout/DP, hit/error/foul, HBP/score order, independent RNG, mirror/simulation, audio queue/replay and assets');
+ console.log('PASS v305: 60/20/20 contact, 50/50 strikeout/DP, hit/error/foul, HBP/score order, independent RNG, mirror/simulation, parallel audio/replay and assets');
 })().catch(e=>{console.error(e);process.exitCode=1});
