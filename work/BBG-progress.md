@@ -1,12 +1,25 @@
 # BBG Web 7弾統合 進捗
 
 - BASE: 34eb1bce704ebc2aa8061bf808d1417c5d71635b (v382)
-- BRANCH: feat/web-seven-rounds-v383
-- TARGET: v383 (remote main=34eb1bcを再照合済み)
+- BRANCH: 主改修 feat/web-seven-rounds-v383（PR #107マージ済み）。検証追補 test/v383-native-input-diagnostics。
+- TARGET: v383。mainへの統合SHAは22797bb069ee9fd9f7dd024bd5a46e3658a14cde。
 - PUBLICATION: ユーザーがPR・マージ・GitHub Pages公開・公開版確認まで承認済み。途中確認不要。
 - 対象: R1/R2/R3/R4/R6/R7/R9。Android・新モード・守備走塁判断の変更は対象外。
 - BASELINE: ../bbg-baseline (同一基点の独立worktree)
 - 環境: Node v24.24.0、ffprobe、Chromium 140 /tmp/chromium (FONTCONFIG_PATH=/tmp/nbfc)、ソフトウェアWebGL。実機ではない。CI Node22で再検証。
+
+## 最新の到達点（公開確認・最終追補CIを完了）
+
+- [PR #107](https://github.com/tacurry0/bbg/pull/107) はmainへマージ済み。[Pages run 48984615269](https://github.com/tacurry0/bbg/actions/runs/48984615269) は成功。公開URLは https://tacurry0.github.io/bbg/ 、公開アプリはv383。
+- 公開先を新規ブラウザーで実操作し、初期化後のv383、お知らせ、版付きscript、1回制の通常対戦、明示skip、球種変更、4つのHUD、3D描画、ホーム復帰を確認。JavaScript・shader・主要配信エラー0。最終snapshotにはactive/controller=activatedとv383のHTMLキャッシュを実記録した。
+- 旧382で実保存したprofileは、準備用fixtureのasync待機がinstall完了前に成功扱いとなり、旧workerを有効化する前に終了していた。公開後のoffline初回起動はFAILとして保持。原本の複製から旧382のHTMLと5設定を読み取り、公開383への通常online移行・実対戦UI・設定保持・完全に閉じた別ブラウザープロセスでのoffline383起動まで39項目PASS。保存snapshotで待機workerなし・旧版cacheなしも独立2項目PASS。旧382のインストール済みworkerから公開更新bannerを経由する実証とは区別する。
+- local PWAの同型の非同期待機2箇所も修正して全15項目PASS。旧workerを動かした実382から新workerのinstalled待機、手動反映、保存移行、中断試合再開、全宣言276資産のcache充足（欠落0）、実383のoffline起動を確認。過去の279件という記録と最新の宣言276件を混同しない。
+- candidate99bのquality CIは47項目後に入力を拒否しFAIL、元ログに拒否理由がなく原因未確定。PR #108の追加診断・listener cleanup込みの最終fixtureは54項目PASS（job150671062807）。実native touchは生成から判定12.4ms、受理1回/拒否0、評価295.7ms/tail。元FAILを今回の成功へ置き換えない。
+- main統合CIは13件中12件SUCCESS。WebGL2画面の全試合は未完走。Canvasの28項目とpregame4群はPASS。Node CIは232本中150PASS/82FAILで、過去の基点失敗81本＋旧Node-only jobのPlaywright未導入1本と同じ失敗ファイル集合。各失敗の原因を一括同一と断定しない。
+- PR #108の最終統合CI（run48986491828）も全13jobを完了し12 SUCCESS、WebGL onlineは投球前の再接続でFAIL。画面・モデル・球場77項目、PWA15項目、Canvas全試合28項目＋pregame4群、engine/premiumはPASS。Nodeは同じ150PASS/82FAIL。`ci-followup-v383.json`に実測・job URL・未確認範囲を保存した。
+- main専用graphics CIで新たに見つかったpremium fixtureのfeet欠落は、実makePlayer・靴への追従を検査する形へ修正しlocal PASS。PR #108のengine CI（job150671062823）でもPASS。後続graphics-v56の既存FAILとは分けて記録する。実配信distは変更していない。
+- 最新の同条件性能比較（PR #108 / job150671062961）は初期decoded bytes 12,719,880→10,245,122（19.46%減）。描画呼出は493→238 / 467→259 / 400→251。CPU中央値は9.0→11.5 / 8.1→8.1 / 7.1→9.6msで、投球・外野では増加している。CPUや実機FPSが改善したとは報告しない。
+- 公開後の細目・CI結果は `BBG-public-release-v383.md`、`BBG-native-input-CI.md`、`BBG-CI-release-v383.md` に確定記録した。PR #108の最終マージSHAと再配信は主PR #107/追補PR #108を正本とする。最終記録追記はwork内だけで、検証済みsource/workflow treeを変えない。以下の過去checkpoint・当時の未公開記録は時系列の証拠として保持する。
 
 ## 2026-12-12 続きのチャットから再開
 
@@ -37,9 +50,9 @@
 |R1-02|イベントを入口から最後まで通す|実装済み|本番入力入口・取消・別指・epoch・1操作1回。実タッチもPASS|
 |R1-03|時間軸の計算|実装済み|同一離指30/60/90/120Hz、補助境界・不規則更新・guest/host時刻 PASS|
 |R1-04|基準計測と描画負荷|実装済み|ローカルopt-in計測、全renderパス集計。終盤の接地補正前の同条件比較で初期bytes20.35%減（performance-v383.json）、最終headはCIで再測定|
-|R1-05|初回アクセスを軽くする|実装済み|画像/音/履歴/SW分割。旧版→新版更新、全offline資産279件 PASS|
+|R1-05|初回アクセスを軽くする|実装済み|画像/音/履歴/SW分割。旧版→新版更新、厳密な待機へ修正後の最新宣言276資産/欠落0 PASS|
 |R1-06|描画品質の4段階|実装済み|4品質・旧設定既定値・DPR・失効復旧 PASS。実機FPS未確認|
-|R1-07|CPU負荷、メモリ、ライフサイクル|実装済み|HUD同状態100回でDOM更新0、試合開始→homeの5周で181geometry/39texture一定|
+|R1-07|CPU負荷、メモリ、ライフサイクル|実装済み|HUD同状態100回でDOM更新0。最終quality CIで試合開始→home5周のGPU資源上限・replay/blob解放を検査PASS|
 |R2-01|役割別のリグを確認する|実装済み|役割/6モデル系統/全フォームの識別・混成交代 PASS|
 |R2-02|体格と材質|実装済み|眉/口の状態追従とreset、胸郭/骨盤の独立、圧縮側の短いシワを接続。専用Node418項目PASS。最終12姿勢/表情＋録画2系列/16画像、眉と実GLBのシワの遮蔽・可視性もPASS|
 |R2-03|人型の二関節IKと接地|実装済み|2,000 IKケース・支持足・432実表面接触。最大表面差1.011mm/両手gap0、自然動作の腰支点と実頂点接地PASS|

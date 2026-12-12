@@ -30,6 +30,7 @@ jobs:
           node tests/visual-foundation-v383.cjs
           node tests/player-rig-v383.cjs
           node tests/player-presentation-v383.cjs
+          node tests/premium-graphics.mjs
           node tests/replay-contact-pose-v383.cjs
           node tests/replay-grounding-v383.cjs
           node tests/action-poses-v383.cjs

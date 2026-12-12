@@ -97,7 +97,11 @@ try{
   }
  }
  await page.setViewportSize({width:390,height:844});
- await page.evaluate(()=>{NightI18n.setLanguage('ja');__bbgQA.settings.hudScale=100;__bbgQA.settings.controlsScale=100;document.getElementById('app').style.setProperty('--hud-scale','1');document.getElementById('app').style.setProperty('--control-scale','1');const g=__bbgQA.game,original=g.swing;globalThis.__bbgInputProbe=[];g.swing=function(input){const pitch=this.pitch,result=original.call(this,input);__bbgInputProbe.push({result,evaluation:pitch?.inputEvaluation,phase:this.phase,source:input?.source,rejected:input?.rejected});return result;};g.paused=false;g.prepare();});
+ await page.evaluate(()=>{NightI18n.setLanguage('ja');__bbgQA.settings.hudScale=100;__bbgQA.settings.controlsScale=100;document.getElementById('app').style.setProperty('--hud-scale','1');document.getElementById('app').style.setProperty('--control-scale','1');const g=__bbgQA.game,original=g.swing;globalThis.__bbgInputProbe=[];globalThis.__bbgNativeEvents=[];
+  const observe=e=>{if(__bbgNativeEvents.length<12)__bbgNativeEvents.push({type:e.type,trusted:e.isTrusted,pointerType:e.pointerType,timeStamp:e.timeStamp,receivedAt:performance.now(),normalized:NightInputTiming.normalizeEventTime(e),phase:g.phase,phaseTime:g.phaseTime,pitchProgress:g.pitch?.progress,generation:NightInputTiming.generation(g),timing:NightInputTiming.inspect(g)});};
+  const canvas=document.getElementById('game-canvas');canvas.addEventListener('pointerdown',observe,true);canvas.addEventListener('pointerup',observe,true);
+  globalThis.__bbgInputProbeCleanup=()=>{canvas.removeEventListener('pointerdown',observe,true);canvas.removeEventListener('pointerup',observe,true);globalThis.__bbgInputProbeCleanup=null;};
+  g.swing=function(input){const pitch=this.pitch,before={at:performance.now(),phase:this.phase,phaseTime:this.phaseTime,progress:pitch?.progress,timing:NightInputTiming.inspect(this)},result=original.call(this,input);__bbgInputProbe.push({result,evaluation:pitch?.inputEvaluation,phase:this.phase,source:input?.source,rejected:input?.rejected,reason:input?.reason,before});return result;};g.paused=false;g.prepare();});
  // The full HUD matrix changes viewport/role immediately before this real
  // delivery. Software WebGL can take several wall-clock seconds per frame;
  // use the same bounded readiness budget as the real start, without advancing
@@ -109,6 +113,8 @@ try{
  // evaluation. This keeps contact and whiff equally valid for the UI test.
  const inputProbe=await page.evaluate(()=>globalThis.__bbgInputProbe),inputEvaluation=inputProbe.find(x=>x.result)?.evaluation;
  report.inputProbe=inputProbe;
+ report.nativeEvents=await page.evaluate(()=>{const events=globalThis.__bbgNativeEvents;globalThis.__bbgInputProbeCleanup?.();return events;});
+ console.log('NATIVE_INPUT_TRACE',JSON.stringify({events:report.nativeEvents,attempts:inputProbe}));
  check('real pointer release reaches event-time evaluation '+JSON.stringify(inputProbe),inputEvaluation&&Number.isFinite(inputEvaluation.time)&&['tail','segment'].includes(inputEvaluation.source));
  check('one native touch release produces exactly one swing',inputProbe.filter(x=>x.result).length===1);
  report.inputEvaluation=inputEvaluation;
@@ -132,6 +138,7 @@ try{
  await context.close();
 }catch(error){
  report.status='failed';report.failure=String(error?.stack||error);
+ try{await activePage?.evaluate(()=>globalThis.__bbgInputProbeCleanup?.());}catch{}
  try{report.failureState=await activePage?.evaluate(()=>{const q=globalThis.__bbgQA,g=q?.game;return {screen:q?.screen,modal:q?.modalKind,phase:g?.phase,phaseTime:g?.phaseTime,paused:g?.paused,startBlocked:g?.startBlocked,half:g?.half,defending:g?.defending,broadcastIntro:g?.broadcastIntro,pitchProgress:g?.pitch?.progress,batStyleReady:g?._batStyleReady,render:q?.renderer?.getRenderStats?.(),metrics:globalThis.NightPerformance?.snapshot?.()};});}catch{}
  console.error('FAIL_STATE',JSON.stringify(report.failureState));throw error;
 }finally{await writeFile(resolve(out,'report.json'),JSON.stringify(report,null,2));await browser.close();await new Promise(r=>server.close(r));}

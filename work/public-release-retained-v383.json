@@ -1,0 +1,301 @@
+{
+  "date": "2026-12-12",
+  "url": "https://tacurry0.github.io/bbg/",
+  "build": 383,
+  "deploymentSha": "22797bb069ee9fd9f7dd024bd5a46e3658a14cde",
+  "status": "passed for the explicitly verified scopes",
+  "freshPublic": {
+    "status": "PASS",
+    "checks": 20,
+    "source": "source/NIGHTBALL-v56/work/public-release-v383-verified/verify-report.json",
+    "worker": {
+      "controller": {
+        "scriptURL": "https://tacurry0.github.io/bbg/sw.js",
+        "state": "activated"
+      },
+      "registration": {
+        "scope": "https://tacurry0.github.io/bbg/",
+        "active": {
+          "scriptURL": "https://tacurry0.github.io/bbg/sw.js",
+          "state": "activated"
+        },
+        "waiting": null,
+        "installing": null
+      }
+    }
+  },
+  "retainedPublic": {
+    "status": "PASS",
+    "liveChecks": 39,
+    "source": "source/NIGHTBALL-v56/work/public-release-v383-verified/verify-retained-report.json",
+    "scope": "Actual public v382-created profile -> normal online public v383 -> actual match UI -> closed Chromium process -> actual offline v383 startup. No response override, app/version injection, or storage/game writes.",
+    "runs": [
+      {
+        "name": "retained-online-v383",
+        "status": "PASS",
+        "checks": 25,
+        "browser": "140.0.7339.0",
+        "offline": false,
+        "initializedVersion": 383,
+        "renderer": "webgl-3d",
+        "navigations": [
+          {
+            "label": "normal-online-update",
+            "url": "https://tacurry0.github.io/bbg/",
+            "status": 200,
+            "fromServiceWorker": false
+          }
+        ],
+        "worker": {
+          "controller": {
+            "scriptURL": "https://tacurry0.github.io/bbg/sw.js",
+            "state": "activated"
+          },
+          "registration": {
+            "scope": "https://tacurry0.github.io/bbg/",
+            "active": {
+              "scriptURL": "https://tacurry0.github.io/bbg/sw.js",
+              "state": "activated"
+            },
+            "waiting": null,
+            "installing": null
+          }
+        },
+        "caches": [
+          {
+            "name": "nightball-v383-integrated-quality",
+            "count": 207
+          }
+        ],
+        "preparedSettings": {
+          "hudScale": 110,
+          "controlsScale": 95,
+          "sound": false,
+          "stadiumDJ": false,
+          "tts": false
+        },
+        "errors": [],
+        "criticalDeliveryErrors": [],
+        "checksPassed": [
+          "storage inspection uses the real public origin without initializing an app",
+          "real retained cache still contains public v382 application HTML before opening v383",
+          "retained profile before online navigation: all prepared settings are preserved",
+          "normal-online-update: public HTML returns HTTP 200",
+          "updated-online: initialized app and latest metadata are v383",
+          "updated-online: public app.js references v383",
+          "updated-online: public release-notes.js references v383",
+          "updated-online: public pwa-update.js references v383",
+          "after normal public online update: all prepared settings are preserved",
+          "latest notice list identifies v383",
+          "opened latest notice identifies v383",
+          "full introduction selected in actual settings UI",
+          "normal match setup selects one inning and home side",
+          "pitch selection buttons exist after explicit intro skip",
+          "actual pitch button tap selects that pitch",
+          "home side is pitching and all four HUD sections are visible",
+          "published match uses a 3D renderer",
+          "pause panel offers a home return and identifies the one-inning match",
+          "leave action returns to visible home and hides the game",
+          "after actual public match UI: all prepared settings are preserved",
+          "active public worker and v383 cached HTML are available",
+          "no uncaught JavaScript errors",
+          "no renderer initialization or shader errors",
+          "no online critical HTML/JS/CSS delivery failures",
+          "no unexpected confirm or alert dialog"
+        ]
+      },
+      {
+        "name": "retained-v383-cold-offline",
+        "status": "PASS",
+        "checks": 14,
+        "browser": "140.0.7339.0",
+        "offline": true,
+        "initializedVersion": 383,
+        "renderer": null,
+        "navigations": [
+          {
+            "label": "cold-offline",
+            "url": "https://tacurry0.github.io/bbg/",
+            "status": 200,
+            "fromServiceWorker": true
+          }
+        ],
+        "worker": {
+          "controller": {
+            "scriptURL": "https://tacurry0.github.io/bbg/sw.js",
+            "state": "activated"
+          },
+          "registration": {
+            "scope": "https://tacurry0.github.io/bbg/",
+            "active": {
+              "scriptURL": "https://tacurry0.github.io/bbg/sw.js",
+              "state": "activated"
+            },
+            "waiting": null,
+            "installing": null
+          }
+        },
+        "caches": [
+          {
+            "name": "nightball-v383-integrated-quality",
+            "count": 226
+          },
+          {
+            "name": "nightball-models-v1",
+            "count": 1
+          }
+        ],
+        "preparedSettings": {
+          "hudScale": 110,
+          "controlsScale": 95,
+          "sound": false,
+          "stadiumDJ": false,
+          "tts": false
+        },
+        "errors": [],
+        "criticalDeliveryErrors": [],
+        "checksPassed": [
+          "cold-offline: public HTML returns HTTP 200",
+          "cold-offline: initialized app and latest metadata are v383",
+          "cold-offline: public app.js references v383",
+          "cold-offline: public release-notes.js references v383",
+          "cold-offline: public pwa-update.js references v383",
+          "fresh browser process opens actual public v383 from its persisted worker while offline",
+          "after cold offline restart: all prepared settings are preserved",
+          "latest notice list identifies v383",
+          "opened latest notice identifies v383",
+          "active public worker and v383 cached HTML are available",
+          "no uncaught JavaScript errors",
+          "no renderer initialization or shader errors",
+          "no online critical HTML/JS/CSS delivery failures",
+          "no unexpected confirm or alert dialog"
+        ]
+      }
+    ]
+  },
+  "independentSavedSnapshotAssertions": {
+    "scope": "Independent read-only assertions of saved actual browser snapshots after fixture was tightened; not counted in the original 39 live checks.",
+    "checks": [
+      {
+        "name": "retained-online-v383 actual final activation and absence of obsolete app caches",
+        "pass": true,
+        "source": "work/public-release-v383-verified/verify-retained-report.json",
+        "snapshot": "final-online",
+        "worker": {
+          "controller": {
+            "scriptURL": "https://tacurry0.github.io/bbg/sw.js",
+            "state": "activated"
+          },
+          "registration": {
+            "scope": "https://tacurry0.github.io/bbg/",
+            "active": {
+              "scriptURL": "https://tacurry0.github.io/bbg/sw.js",
+              "state": "activated"
+            },
+            "waiting": null,
+            "installing": null
+          }
+        },
+        "appCaches": [
+          {
+            "name": "nightball-v383-integrated-quality",
+            "count": 207
+          }
+        ]
+      },
+      {
+        "name": "retained-v383-cold-offline actual final activation and absence of obsolete app caches",
+        "pass": true,
+        "source": "work/public-release-v383-verified/verify-retained-report.json",
+        "snapshot": "final-offline",
+        "worker": {
+          "controller": {
+            "scriptURL": "https://tacurry0.github.io/bbg/sw.js",
+            "state": "activated"
+          },
+          "registration": {
+            "scope": "https://tacurry0.github.io/bbg/",
+            "active": {
+              "scriptURL": "https://tacurry0.github.io/bbg/sw.js",
+              "state": "activated"
+            },
+            "waiting": null,
+            "installing": null
+          }
+        },
+        "appCaches": [
+          {
+            "name": "nightball-v383-integrated-quality",
+            "count": 226
+          }
+        ]
+      }
+    ]
+  },
+  "originalProfileManifest": {
+    "profile": "/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/work/public-release-v383-verified/profiles/old-v382-preverify-backup",
+    "files": 721,
+    "sha256": "7fa0d87fc0decc1a08a6b879e6cd5094c2161a921d5e6c9e6aefd0dfded747d4"
+  },
+  "originalProfileUnchangedAfterRun": true,
+  "originalFailure": {
+    "status": "failed",
+    "source": "source/NIGHTBALL-v56/work/public-release-v383-verified/verify-report.json",
+    "reason": "Original old-profile cold offline navigation ERR_INTERNET_DISCONNECTED. Prepare had no controller/active worker and was closed during installation after an async predicate was incorrectly treated as ready.",
+    "notVerified": "Installed public v382 worker -> cold old offline startup -> public v383 update banner."
+  },
+  "localPwa": {
+    "status": "passed",
+    "exitCode": 0,
+    "checks": 15,
+    "test": "source/NIGHTBALL-v56/tests/pwa-upgrade-browser-v383.mjs",
+    "report": "source/NIGHTBALL-v56/work/pwa-upgrade-observed-v383/report.json",
+    "log": "source/NIGHTBALL-v56/work/pwa-upgrade-observed-v383.log",
+    "browser": "140.0.7339.0",
+    "observations": {
+      "waitingWorker": {
+        "ready": true,
+        "waiting": {
+          "state": "installed",
+          "scriptURL": "http://127.0.0.1:35883/bbg/sw.js"
+        },
+        "active": {
+          "state": "activated",
+          "scriptURL": "http://127.0.0.1:35883/bbg/sw.js"
+        }
+      },
+      "completeOfflineCache": {
+        "ready": true,
+        "name": "nightball-v383-integrated-quality",
+        "declared": 276,
+        "present": 276,
+        "missing": []
+      }
+    },
+    "errors": [],
+    "checksPassed": [
+      "new worker waits while old match remains on v382",
+      "preserved nightball.customTeams",
+      "preserved nightball.uniforms",
+      "preserved nightball.matchPresets",
+      "registered roster IDs and counts preserved",
+      "dream team membership preserved",
+      "user song survives IndexedDB update",
+      "legacy settings migrate without changing voice or custom values",
+      "old match resumes with same inning, score and custom team",
+      "complete offline cache contains every declared entry",
+      "offline /bbg/ reload runs actual current build",
+      "offline setup retains all nine inning choices",
+      "offline latest notice identifies current release",
+      "upgrade and offline flow have no uncaught errors",
+      "fresh page and worker avoid eager audio and archive"
+    ],
+    "fresh": {
+      "requests": 360,
+      "bytes": 17860772,
+      "audio": [],
+      "archive": false
+    },
+    "scope": "Both previously weak async waits now await real booleans. The waiting installed worker and all 276 cache entries were actually observed; existing migration/preservation/offline checks also passed."
+  }
+}

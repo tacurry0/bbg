@@ -1,0 +1,479 @@
+{
+  "schemaVersion": 1,
+  "pullRequest": 108,
+  "candidate": "5f4749ee7744f615e100df7734fcfddf4a8cb105",
+  "testedMerge": "dbe07dd49688b8b0112aced5aa7aea79a6c13eb7",
+  "base": "22797bb069ee9fd9f7dd024bd5a46e3658a14cde",
+  "tree": "17bb74534d4f692f04de83e14d310391cc8442aa",
+  "sourceTree": "7f62415fcaa7fd6603c7d3ac0f61abda98435585",
+  "workflowTree": "d433b17491c41765080cb2f35e6162ffb067d678",
+  "distTree": "fdd9727fd965b8743d99e6dc1ca9c48a2ca17946",
+  "engine": {
+    "run": 48986491828,
+    "job": 150671062823,
+    "conclusion": "success",
+    "premiumGraphics": "PASS"
+  },
+  "node": {
+    "run": 48986491780,
+    "job": 150671062527,
+    "conclusion": "failure",
+    "executed": 232,
+    "passed": 150,
+    "failed": 82,
+    "addedFailures": [],
+    "missingFailures": [],
+    "comparison": "same failed file set as main; 81 baseline failures plus old Node-only Playwright dependency missing",
+    "varietyReveal": "PASS"
+  },
+  "pwa": {
+    "run": 48986491828,
+    "job": 150671062947,
+    "artifact": 16621851999,
+    "conclusion": "success",
+    "checks": 15,
+    "waitingState": "installed",
+    "oldActiveState": "activated",
+    "cache": {
+      "declared": 276,
+      "present": 276,
+      "missing": []
+    },
+    "errors": [],
+    "browser": "Chromium 141.0.7390.37"
+  },
+  "webgl": {
+    "run": 48986491828,
+    "job": 150671062952,
+    "conclusion": "failure",
+    "checksPassed": 3,
+    "checksTotal": 28,
+    "failure": "30-second field wait timed out before the first pitch; both clients in aim and reconnecting",
+    "summary": [
+      {
+        "phase": "aim",
+        "phaseTime": 0,
+        "paused": true,
+        "seq": [
+          0,
+          null
+        ],
+        "pitchRequests": 0,
+        "swings": 0,
+        "epoch": 0,
+        "sync": {
+          "lastRx": 58854.5,
+          "recovering": true,
+          "awaitResume": false,
+          "lock": null,
+          "epoch": 0,
+          "disconnected": true
+        },
+        "session": {
+          "open": false,
+          "recovering": false,
+          "dead": true
+        },
+        "modal": "online-gone",
+        "longTaskMax": 6601,
+        "timerGapMax": 6677,
+        "frameGapMax": 6599.7
+      },
+      {
+        "phase": "aim",
+        "phaseTime": 0,
+        "paused": true,
+        "seq": [
+          null,
+          0
+        ],
+        "pitchRequests": 0,
+        "swings": 0,
+        "epoch": 0,
+        "sync": {
+          "lastRx": 127289.20000000001,
+          "recovering": true,
+          "awaitResume": true,
+          "lock": null,
+          "epoch": 0
+        },
+        "session": {
+          "open": false,
+          "recovering": true,
+          "dead": false,
+          "connOpen": false
+        },
+        "modal": "online-reconnecting",
+        "longTaskMax": 9152,
+        "timerGapMax": 9322,
+        "frameGapMax": 9699.7
+      }
+    ]
+  },
+  "public": {
+    "version": 383,
+    "newProfileChecks": 20,
+    "retainedOnlineChecks": 25,
+    "coldOfflineChecks": 14,
+    "independentPostRunSnapshotAssertions": 2,
+    "reference": "work/public-release-retained-v383.json",
+    "installed382ToPublicUpdateBanner": "not verified"
+  },
+  "quality": {
+    "run": 48986491828,
+    "job": 150671062807,
+    "artifact": 16621423385,
+    "conclusion": "success",
+    "checks": 54,
+    "native": {
+      "pointerType": "touch",
+      "trusted": true,
+      "downDeliveryMs": 10.8,
+      "upDeliveryMs": 12,
+      "upToEvaluationMs": 12.4,
+      "eventTimeStamp": 159827.9,
+      "receivedAt": 159839.9,
+      "evaluatedAt": 159840.3,
+      "accepted": 1,
+      "rejected": 0,
+      "evaluationTimeMs": 295.7,
+      "source": "tail",
+      "fallback": false
+    },
+    "cleanupIncluded": true,
+    "original99bRejectionReason": "unknown; no retroactive inference from the new PASS"
+  },
+  "status": "complete: 12 integrated jobs successful; WebGL online failure retained; Node 150 PASS / 82 known failed files",
+  "canvas": {
+    "run": 48986491828,
+    "job": 150671062597,
+    "artifact": 16621707748,
+    "conclusion": "success",
+    "pregameGroups": 4,
+    "fullMatchChecks": 28,
+    "scope": "Two actual app clients; Canvas renderer; controlled transport; host-side swaps, different local quality/aspect/input rates and short reconnect. Does not certify native ICE."
+  },
+  "performance": {
+    "run": 48986491828,
+    "job": 150671062961,
+    "artifact": 16621662796,
+    "conclusion": "success",
+    "load": {
+      "before": {
+        "count": 230,
+        "decoded": 12719880,
+        "transfer": 12788880
+      },
+      "after": {
+        "count": 190,
+        "decoded": 10245122,
+        "transfer": 10302122
+      },
+      "reduction": 0.19455828199637104
+    },
+    "measures": [
+      {
+        "stage": "before",
+        "scene": "pitching-aim",
+        "cadenceMs": {
+          "count": 23,
+          "median": 778.3000000000029,
+          "p95": 884.4000000000087,
+          "p99": 1685.6000000000058,
+          "over33": 0.6956521739130435,
+          "over50": 0.6521739130434783
+        },
+        "cpuRenderMs": {
+          "count": 24,
+          "median": 9,
+          "p95": 13,
+          "p99": 14.400000000008731,
+          "over33": 0,
+          "over50": 0
+        },
+        "render": {
+          "at": 39698,
+          "cpuMs": 8.69999999999709,
+          "frame": 105,
+          "calls": 493,
+          "triangles": 685644,
+          "points": 0,
+          "lines": 3901,
+          "geometries": 140,
+          "textures": 23
+        },
+        "renderer": "webgl-3d"
+      },
+      {
+        "stage": "before",
+        "scene": "batting-aim",
+        "cadenceMs": {
+          "count": 23,
+          "median": 641.7000000000116,
+          "p95": 698.3000000000029,
+          "p99": 1226.5,
+          "over33": 0.8695652173913043,
+          "over50": 0.8260869565217391
+        },
+        "cpuRenderMs": {
+          "count": 24,
+          "median": 8.099999999991269,
+          "p95": 11.89999999999418,
+          "p99": 12,
+          "over33": 0,
+          "over50": 0
+        },
+        "render": {
+          "at": 65527.5,
+          "cpuMs": 12.10000000000582,
+          "frame": 135,
+          "calls": 467,
+          "triangles": 672946,
+          "points": 0,
+          "lines": 3901,
+          "geometries": 155,
+          "textures": 29
+        },
+        "renderer": "webgl-3d"
+      },
+      {
+        "stage": "before",
+        "scene": "outfield-flight",
+        "cadenceMs": {
+          "count": 23,
+          "median": 559.5,
+          "p95": 644.1000000000058,
+          "p99": 936.5,
+          "over33": 0.9130434782608695,
+          "over50": 0.8260869565217391
+        },
+        "cpuRenderMs": {
+          "count": 24,
+          "median": 7.100000000005821,
+          "p95": 9.700000000011642,
+          "p99": 9.800000000017462,
+          "over33": 0,
+          "over50": 0
+        },
+        "render": {
+          "at": 84800.1,
+          "cpuMs": 7,
+          "frame": 165,
+          "calls": 400,
+          "triangles": 658038,
+          "points": 0,
+          "lines": 3901,
+          "geometries": 177,
+          "textures": 34
+        },
+        "renderer": "webgl-3d"
+      },
+      {
+        "stage": "after",
+        "scene": "pitching-aim",
+        "cadenceMs": {
+          "count": 23,
+          "median": 27.199999999982538,
+          "p95": 881,
+          "p99": 884.8999999999942,
+          "over33": 0.4782608695652174,
+          "over50": 0.43478260869565216
+        },
+        "cpuRenderMs": {
+          "count": 24,
+          "median": 11.5,
+          "p95": 18.599999999976717,
+          "p99": 18.89999999999418,
+          "over33": 0,
+          "over50": 0
+        },
+        "render": {
+          "at": 33587.5,
+          "cpuMs": 13.699999999982538,
+          "frame": 87,
+          "calls": 238,
+          "triangles": 567812,
+          "points": 0,
+          "lines": 3901,
+          "geometries": 142,
+          "textures": 25
+        },
+        "renderer": "webgl-3d"
+      },
+      {
+        "stage": "after",
+        "scene": "batting-aim",
+        "cadenceMs": {
+          "count": 23,
+          "median": 646.8999999999942,
+          "p95": 662.8999999999942,
+          "p99": 668.6000000000058,
+          "over33": 0.7391304347826086,
+          "over50": 0.7391304347826086
+        },
+        "cpuRenderMs": {
+          "count": 24,
+          "median": 8.10000000000582,
+          "p95": 12.799999999988358,
+          "p99": 13.39999999999418,
+          "over33": 0,
+          "over50": 0
+        },
+        "render": {
+          "at": 60716.80000000002,
+          "cpuMs": 12.5,
+          "frame": 117,
+          "calls": 259,
+          "triangles": 576262,
+          "points": 0,
+          "lines": 3901,
+          "geometries": 150,
+          "textures": 30
+        },
+        "renderer": "webgl-3d"
+      },
+      {
+        "stage": "after",
+        "scene": "outfield-flight",
+        "cadenceMs": {
+          "count": 23,
+          "median": 566.7000000000116,
+          "p95": 580.9000000000233,
+          "p99": 582.1999999999825,
+          "over33": 0.6521739130434783,
+          "over50": 0.6521739130434783
+        },
+        "cpuRenderMs": {
+          "count": 24,
+          "median": 9.60000000000582,
+          "p95": 12.5,
+          "p99": 14.300000000017462,
+          "over33": 0,
+          "over50": 0
+        },
+        "render": {
+          "at": 78028,
+          "cpuMs": 11.5,
+          "frame": 147,
+          "calls": 251,
+          "triangles": 585770,
+          "points": 0,
+          "lines": 3901,
+          "geometries": 169,
+          "textures": 35
+        },
+        "renderer": "webgl-3d"
+      }
+    ],
+    "qualification": "Software WebGL; not physical device FPS. CPU medians 9.0→11.5, 8.1→8.1, 7.1→9.6 ms; only transfer/call reductions are claimed."
+  },
+  "visual": {
+    "run": 48986491828,
+    "job": 150671062845,
+    "conclusion": "success",
+    "checks": 77,
+    "source": "Completed CI log: 77 real model/venue/quality/lifecycle checks; no runtime/shader errors; 72 real contact samples.",
+    "artifact": 16621634798
+  },
+  "jobs": [
+    {
+      "id": 150671062597,
+      "name": "online-canvas",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062597"
+    },
+    {
+      "id": 150671062756,
+      "name": "browser (home-entries-v383)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062756"
+    },
+    {
+      "id": 150671062807,
+      "name": "browser (quality-integration-v383)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062807"
+    },
+    {
+      "id": 150671062823,
+      "name": "engine",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062823"
+    },
+    {
+      "id": 150671062845,
+      "name": "browser (visual-scenes-v383)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062845"
+    },
+    {
+      "id": 150671062864,
+      "name": "browser (broadcast-audio-browser-v383)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062864"
+    },
+    {
+      "id": 150671062882,
+      "name": "browser (mode-scope-browser-v383)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062882"
+    },
+    {
+      "id": 150671062947,
+      "name": "browser (pwa-upgrade-browser-v383)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062947"
+    },
+    {
+      "id": 150671062952,
+      "name": "browser (online-quality-browser-v383)",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062952"
+    },
+    {
+      "id": 150671062961,
+      "name": "browser (performance-comparison-v383)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062961"
+    },
+    {
+      "id": 150671062962,
+      "name": "browser (hud-mutations-v383)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671062962"
+    },
+    {
+      "id": 150671063175,
+      "name": "browser (player-presentation-browser-v383)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671063175"
+    },
+    {
+      "id": 150671063179,
+      "name": "browser (action-scenes-v383)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/tacurry0/bbg/actions/runs/48986491828/job/150671063179"
+    }
+  ],
+  "recordedAtUTC": "2026-12-12 14:45:51 UTC",
+  "finalRecordPolicy": {
+    "sourceAndWorkflowUnchangedAfterTests": true,
+    "sourceTree": "7f62415fcaa7fd6603c7d3ac0f61abda98435585",
+    "workflowTree": "d433b17491c41765080cb2f35e6162ffb067d678",
+    "publicationVersion": 383,
+    "latestResultsPR": "https://github.com/tacurry0/bbg/pull/108"
+  }
+}
