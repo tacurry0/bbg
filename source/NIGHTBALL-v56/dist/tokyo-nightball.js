@@ -6,7 +6,10 @@ import { venueVision } from './venue-vision.js?v=383';
 // Instances are per renderer. A title-screen preview and a live game can coexist.
 const instances = new WeakMap();
 const assets = new Map();
-const labels = new Map([['tokyo-dome','東京ドーム'],['dome','樂天桃園棒球場'],['taipei-dome','臺北大巨蛋']]);
+const labels = new Map([['tokyo-dome','東京ドーム'],['dome','樂天桃園棒球場'],['taipei-dome','臺北大巨蛋'],
+  ['night','臺中洲際棒球場'],['yokohama','横浜スタジアム'],['zozo-marine','ZOZOマリンスタジアム'],
+  ['belluna-dome','ベルーナドーム'],['niigata-eco','HARD OFF ECOスタジアム新潟'],['daegu-lions','大邱サムスンライオンズパーク']
+]);
 // Loading progress (v169, checker item loading-progress-display): the app
 // shell listens for 'nightball-loading' events and shows the shared loading
 // overlay, so this ~9 MB on-demand download no longer looks like a freeze.
@@ -67,19 +70,23 @@ function attachScoreboard(renderer, model, id) {
   model.getObjectByName('Vision').traverse(mesh => {
     const range = mesh.isMesh && (id==='tokyo-dome' ? ranges[mesh.name] : /^(Live scoreboard|Aux scoreboard )/.test(mesh.name) && [0,1]);
     if (!range) return;
-    const uv = mesh.geometry.attributes.uv;
+    mesh.material = board;
+    if (mesh.userData.visionMapped) return;
+    mesh.userData.visionMapped = true;
+    // Decoded geometries share the downloaded buffer across renderers.
+    const uv = mesh.geometry.attributes.uv.clone();
+    mesh.geometry.setAttribute("uv", uv);
     for (let i = 0; i < uv.count; i++) {
       uv.setXY(i, range[0] + (range[1]-range[0])*uv.getX(i), 1-uv.getY(i));
     }
     uv.needsUpdate = true;
-    mesh.material = board;
   });
 }
 
 export async function showTokyoDome(renderer) {
   const state = instances.get(renderer);
   const id=renderer.parkKey;
-  if (!state || !labels.has(id) || (id==='tokyo-dome' && renderer.gl.isSoftwareRenderer)) return {ok:true};
+  if (!state || !labels.has(id) || (renderer.gl.isSoftwareRenderer && !['dome','taipei-dome'].includes(id))) return {ok:true};
   const serial = state.serial;
   try {
     if (!state.models.has(id)) {
@@ -88,7 +95,6 @@ export async function showTokyoDome(renderer) {
         .then(model => {
           // NIGHTBALL mirrors its scene Z axis; centre field is +Z in its local frame.
           model.scale.z = -1;
-          attachScoreboard(renderer, model, id);
           model.visible = false;
           renderer.scene.add(model);
           model.name=labels.get(id);
@@ -98,6 +104,7 @@ export async function showTokyoDome(renderer) {
     }
     const model = await state.models.get(id);
     if (state.serial !== serial || renderer.parkKey !== id) return;
+    attachScoreboard(renderer, model, id);
     state.model=model;
     for (const mesh of [...state.ground, renderer.parkDecor, renderer.wallGroup]) {
       if (!state.hidden.has(mesh)) state.hidden.set(mesh, mesh.visible);

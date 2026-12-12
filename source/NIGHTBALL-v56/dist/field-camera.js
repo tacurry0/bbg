@@ -238,7 +238,10 @@ export function guardFieldCamera(renderer,g,roof){
  * is reserved for frames where neither the interpolated nor previous safe
  * view can see the ball. The obstacle index and simulation are read-only. */
 export function stabilizeFieldCamera(renderer,g,previous,dt,roof){
- if(!previous||!(dt>0)||!g?.field||g.phase!=='field'||g.replayView||g.realBoard||g.variety||g.derby)return;
+ if(!previous||!g?.field||g.replayView||g.realBoard||g.variety||g.derby)return;
+ const throwing=(g.field.throw||g.field.manual?.secured)&&
+  (g.phase==='field'||g.phase==='result'&&g.field.outcome!=='hr');
+ if(!throwing&&(g.phase!=='field'||!(dt>0)))return;
  const c=renderer.camera,f=g.field,b=f.ball,park=g.park;
  const desired={p:c.position.clone(),t:renderer.cameraFocus.clone(),fov:c.fov};
  const obstacles=index(renderer),ball=new T.Vector3(b.x,b.z+.08,-b.y),ground=new T.Vector3(b.x,.12,-b.y);
@@ -252,13 +255,52 @@ export function stabilizeFieldCamera(renderer,g,previous,dt,roof){
   const needed=fit(scratch,points,40);return needed>84?null:Math.max(fov,needed);
  };
  const blend=(a,b,rate)=>{const v=b.clone().sub(a),d=v.length();return a.clone().addScaledVector(v,d>0?Math.min(1,rate*dt/d):0);};
+ const set=(p,t,fov)=>{c.position.copy(p);renderer.cameraFocus.copy(t);c.lookAt(t);c.fov=fov;c.updateProjectionMatrix();c.updateMatrixWorld(true);renderer.fieldCameraSafe={field:f,key:renderer.parkKey,p:p.clone(),t:t.clone()};renderer.canvas.dataset.cameraClear='true';};
+ // Keep one downfield angle through catches and relays. Track the ball
+ // with camera translation, independent of the selected throw destination.
+ if(throwing){
+  const dir=previous.t.clone().sub(previous.p).normalize();
+  // Leave ordinary headings alone. Ease extreme angles back towards centre
+  // without interpolating through straight down (which flips the horizon).
+  const yaw=Math.atan2(dir.x,-dir.z),pitch=Math.asin(clamp(-dir.y,-1,1));
+  const ease=(v,lo,hi)=>v+clamp(clamp(v,lo,hi)-v,-dt*.30,dt*.30);
+  const a=ease(yaw,-.32,.32),h=ease(pitch,.60,.90);
+  dir.set(Math.sin(a)*Math.cos(h),-Math.sin(h),-Math.cos(a)*Math.cos(h));
+  const goal=fieldward(new T.Vector3(b.x-dir.x*36,Math.max(23,1-dir.y*36),-b.y-dir.z*36),park,roof);
+  const pos=fieldward(blend(previous.p,goal,Math.min(42,previous.p.distanceTo(goal)*6)),park,roof);
+  const aim=pos.clone().addScaledVector(dir,32);
+  const zoom=previous.fov+clamp((c.aspect<.95?62:52)-previous.fov,-dt*8,dt*16);
+  if(obstacles.clearCamera(pos,ball)&&(!showGround||!obstacles.blocked(pos,ground))){
+   scratch.position.copy(pos);scratch.lookAt(aim);scratch.fov=zoom;scratch.updateProjectionMatrix();scratch.updateMatrixWorld(true);
+   const ndc=ball.clone().project(scratch);
+   if(Math.abs(ndc.z)<1){
+    set(pos,aim,zoom);
+    // A constrained camera near foul territory can pan the frame without
+    // turning across the diamond. The renderer clears the offset next frame.
+    let dx=ndc.x-clamp(ndc.x,-.32,.32),dy=ndc.y-clamp(ndc.y,-.32,.32);
+    const th=f.throw;
+    // Bring the receiver into view only as the released ball approaches.
+    if(th?.to&&th.t>=(th.release||0)){
+     const to=new T.Vector3(th.to.x,1.3,-th.to.y).project(scratch);
+     const w=clamp((18-Math.hypot(th.to.x-b.x,th.to.y-b.y))/8,0,1);
+     if(w&&Math.abs(to.z)<1){
+      const nudge=(shift,ball,receiver,edge,limit)=>
+       shift+w*clamp(receiver-shift-clamp(receiver-shift,-edge,edge),ball-shift-limit,ball-shift+limit);
+      dx=nudge(dx,ndc.x,to.x,.81,.75);
+      dy=nudge(dy,ndc.y,to.y,.78,.72);
+     }
+    }
+    if(dx||dy)c.setViewOffset(c.aspect,1,dx*c.aspect*.5,-dy*.5,c.aspect,1);
+    return;
+   }
+  }
+ }
  const p=fieldward(blend(previous.p,desired.p,42),park,roof);
  const from=previous.t.clone().sub(previous.p).normalize(),to=desired.t.clone().sub(p).normalize();
  const angle=from.angleTo(to),alpha=angle>1e-6?Math.min(1,dt*1.25/angle):1;
  const rot=new T.Quaternion().setFromUnitVectors(from,to),dir=from.clone().applyQuaternion(new T.Quaternion().slerp(rot,alpha));
  const t=p.clone().addScaledVector(dir,Math.max(1,p.distanceTo(desired.t)));
  const fov=clamp(desired.fov,previous.fov-dt*16,previous.fov+dt*52);
- const set=(p,t,fov)=>{c.position.copy(p);renderer.cameraFocus.copy(t);c.lookAt(t);c.fov=fov;c.updateProjectionMatrix();c.updateMatrixWorld(true);renderer.fieldCameraSafe={field:f,key:renderer.parkKey,p:p.clone(),t:t.clone()};renderer.canvas.dataset.cameraClear='true';};
  const safe=legal(p,t,fov);if(safe!=null){set(p,t,safe);return;}
  const hold=previous.p.clone(),holdTarget=hold.clone().addScaledVector(dir,Math.max(1,hold.distanceTo(desired.t))),held=legal(hold,holdTarget,fov);
  if(held!=null){set(hold,holdTarget,held);return;}
