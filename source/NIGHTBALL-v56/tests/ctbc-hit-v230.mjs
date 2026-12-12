@@ -23,10 +23,10 @@ try{
  const g={teams:{home:{id:'owls'},away:{id:'foxes'}},side:'home',userSide:'home'};
  Object.assign(mixer,{game:g,settings,enabled:true,pageActive:true});
  mixer.result(g,'hit','b1','home');await new Promise(resolve=>setImmediate(resolve));
- assert.equal(mixer.slots.home.id,preset);assert.equal(mixer.slots.home.source.loop,false);
+ assert.equal(mixer.slots['result:home:hit'].id,preset);assert.equal(mixer.slots['result:home:hit'].source.loop,false);
  assert.equal(bytes,readFileSync(new URL('../dist/assets/audio/ctbc-brothers-hit.mp3',import.meta.url)).length);
- mixer.stop('home');mixer.result(g,'hit','f1','away');assert(!mixer.slots.away);
- settings.assignments['team:owls']={hit:'off'};mixer.result(g,'hit','b1','home');assert(!mixer.slots.home);
+ mixer.stop('result:home:hit');mixer.result(g,'hit','f1','away');assert(!mixer.slots['result:away:hit']);
+ settings.assignments['team:owls']={hit:'off'};mixer.result(g,'hit','b1','home');assert(!mixer.slots['result:home:hit']);
  settings.assignments['team:owls'].hit='preset:out';
  assert.equal(trackForEvent(settings,['hit'],['team:owls'],preset),'preset:out');
  assert(readFileSync(new URL('../dist/sw.js',import.meta.url),'utf8').includes("'./assets/audio/ctbc-brothers-hit.mp3'"));

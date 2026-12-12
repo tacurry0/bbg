@@ -1260,11 +1260,7 @@ window.NightGame=class NightGame{
    }
   }
   if(simulated)return;
-  if(['single','double','triple'].includes(kind)){
-   const f=this.field,batter=f?.runners.find(r=>r.batter);
-   if(f?.resolved&&batter&&!batter.out&&(batter.furthest??batter.progress)<1)f.hitMusicPending=true;
-   else this.playHitMusic();
-  }
+  if(['single','double','triple','hr'].includes(kind))this.playConfirmedHitAudio();
   if(this.career?.continuous&&this.defending&&this.outs>=3)this.next='career';
   if(this.career){
    const c=this.career,tracking=c.metrics||={};
@@ -1434,8 +1430,7 @@ window.NightGame=class NightGame{
    const voices=kinds.filter(kind=>kind.startsWith('miichan-'));
    if(!voices.length)return;
    const variants=voices.includes('miichan-pinch')&&this.characterVoiceRoll()<.5?{'miichan-pinch':'miichan-pinch-alt'}:{};
-   const moment=[this.plateAppearanceKey,this.pitcherRecord().pitches,this.outs].join('/');
-   this.emit('character-voice',{side,clubId:club.id,playerId:player?.id,kinds:voices,variants,moment});
+   this.emit('character-voice',{side,clubId:club.id,playerId:player?.id,kinds:voices,variants});
    return;
   }
   if(club?.id!=='custom-team-momonga'||kinds[0].startsWith('miichan-'))return;
@@ -1526,12 +1521,11 @@ window.NightGame=class NightGame{
   }
   if(defense.length)this.characterDefenseVoice(...defense);
   if(this.inMatch&&!this.derby){
-   if(hit){
-    this.characterDefenseVoice('miichan-hit-allowed');
-    this.characterVoice('miichan-hit');
-   }else if(['flyout','groundout','buntout','doubleplay','forceout','sacrifice','sacrificefly'].includes(f?.outcome)&&
-    (f.runners?.some(r=>r.batter&&r.out)||['flyout','sacrificefly','groundout','buntout','sacrifice'].includes(f.outcome))){
-    this.characterDefenseVoice('miichan-retired-batter');
+   const outcome=f?.plateOutcome??f?.outcome;
+   if(['flyout','groundout','buntout'].includes(outcome)||
+    (outcome==='doubleplay'||outcome==='forceout')&&f.runners?.some(r=>r.batter&&r.out)||
+    outcome==='doubleplay'&&f.boardResult?.kind==='doubleplay'){
+    this.characterVoice('miichan-retired-batter');
    }
    if(f&&(this.baseIds?.[1]&&this.baseIds[1]!==f.characterSecondBefore||
           this.baseIds?.[2]&&this.baseIds[2]!==f.characterThirdBefore))this.miichanPinch();
@@ -2818,22 +2812,29 @@ window.NightGame=class NightGame{
    r.progress+=Math.sign(delta)*Math.min(Math.abs(delta),dt*r.speed/legLength(r,delta>=0?Math.floor(r.progress):Math.ceil(r.progress)-1));
    r.progress=clamp(r.progress,0,4);ahead=r.progress>=4?Infinity:r.progress;
    const i=Math.min(3,Math.floor(r.progress)),u=r.progress-i;r.x=this.baseCoords[i].x+(this.baseCoords[i+1].x-this.baseCoords[i].x)*u;r.y=this.baseCoords[i].y+(this.baseCoords[i+1].y-this.baseCoords[i].y)*u;
-   if(f.hitMusicPending&&r.batter&&r.progress>=1)this.playHitMusic();
   }
  }
- playHitMusic(){
+ playConfirmedHitAudio(){
   const f=this.field;
   if(f?.hitMusicPlayed)return;
-  if(f){f.hitMusicPlayed=true;delete f.hitMusicPending;}
+  if(f)f.hitMusicPlayed=true;
   this.emit('music-result',{kind:'hit',player:this.batter.id,side:this.side});
+  this.characterDefenseVoice('miichan-hit-allowed');
+  this.characterVoice('miichan-hit');
  }
  updateLiveHitMusic(){
   const f=this.field,m=f.manual;
-  if(!this.inMatch||!m||f.pitchLoose||f.resolved||f.foul||f.fairStatus==='pending'||f.hitMusicPlayed||f.overFence||!f.ball.bounces||m.fly||this.outs>=this.outsNeeded)return;
-  if(f.runners.find(r=>r.batter).furthest<1||m.outs.some(o=>o.type==='force'))return;
-  // An outstanding force on another runner can still turn safe arrival into a fielder's choice.
-  if(f.runners.some(r=>!r.out&&!r.scored&&this.manualForceBase(r)))return;
-  this.playHitMusic();
+  if(!this.inMatch||!m||f.pitchLoose||f.resolved||f.foul||f.fairStatus!=='fair'||f.hitMusicPlayed||f.overFence||!f.ball.bounces||m.fly||this.outs>=this.outsNeeded)return;
+  const batter=f.runners.find(r=>r.batter);
+  if(!batter||batter.out||batter.furthest<1||f.misplay&&f.errorWouldOut||this.baseCall||m.closeCall&&!m.closeCall.done)return;
+  if(m.outs.some(o=>o.type==='force')||f.runners.some(r=>!r.out&&!r.scored&&this.manualForceBase(r)))return;
+  // A runner can touch the bag just before the throw creates a challenge.
+  const th=f.throw,base=th?.base;
+  const contested=base&&f.runners.find(r=>!r.out&&r.start+1===base&&
+   (r.batter||m.initialBases.slice(0,r.start).every(Boolean)));
+  const touched=contested?.touchedAt?.[base];
+  if(touched!=null&&f.elapsed+Math.max(0,th.duration-th.t)-touched<=BASE_REVIEW_WINDOW+.034)return;
+  this.playConfirmedHitAudio();
  }
  specialAttempt(index,type,difficulty=1){
   const f=this.field,p=f.fielders[index];f.specialAttempts ||= {};
@@ -3294,7 +3295,7 @@ window.NightGame=class NightGame{
     }
    }
   }
-  f.resolved=true;f.outcome=kind;
+  f.resolved=true;f.outcome=kind;f.plateOutcome=record;
   for(const r of f.runners){
    r.out=!hit&&((r.batter&&!force)||((dp||force)&&r.start===1));
    r.target=hit?Math.min(4,r.start+1):thirdOut?r.progress:(sac||force?Math.min(4,r.start+1):r.start);
@@ -3951,7 +3952,7 @@ window.NightGame=class NightGame{
   const catchPresented=!!m.catchNotice&&outs===1&&!sacFly&&label[0]===m.catchNotice.label;
   this.message(label[0],label[1],`${f.fieldingNote?f.fieldingNote+' · ':''}${this.contactType(kind)} · ${distance} m · ${this.outs}アウト${scorers.length?' · '+scorers.length+'点':''}`,reachedOnError?'neutral':hit?'hit':'out','',0,null,catchPresented?{catchPresented:true}:null);
   // At this point all close calls have been resolved. An accepted hit can
-  // coexist with a runner out; play each reaction once, in sequence.
+  // coexist with a runner out. Reactions are emitted once for each outcome.
   this.characterFieldResult(...(hit||reachedOnError?['success']:[]),...(outs||(!hit&&!reachedOnError)?['out']:[]));
   if(!catchPresented){this.emit('cue',hit||reachedOnError?'hit':'out');this.emit('sound',hit||reachedOnError?'safe':'out');}this.setPhase('result');this.emit('hit',this.hit);this.notify();
  }
@@ -4388,7 +4389,7 @@ window.NightGame=class NightGame{
   if(kind==='strikeout'||kind==='caughtstealing'){
    this.characterVoice(kind==='strikeout'?(this.bases[1]||this.bases[2]?'chanceOut':'strikeout'):'out');
    this.characterDefenseVoice(kind==='strikeout'?'strikeoutPraise':'praise');
-   if(kind==='strikeout')this.characterDefenseVoice('miichan-retired-batter');
+   if(kind==='strikeout')this.characterVoice('miichan-retired-batter');
    this.characterHalfEnd();
   }
  }
