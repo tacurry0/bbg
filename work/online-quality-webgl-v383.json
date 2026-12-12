@@ -1,0 +1,48 @@
+{
+  "browser": "140.0.7339.0",
+  "transport": "test-only FakePeer/BroadcastChannel; production Session/codec/epoch handlers",
+  "hardware": "headless software WebGL, no physical devices",
+  "runs": [
+    {
+      "hostHome": true,
+      "hostQuality": "low",
+      "guestQuality": "high",
+      "hostViewport": [
+        390,
+        844
+      ],
+      "guestViewport": [
+        960,
+        540
+      ],
+      "pointerHz": [
+        30,
+        120
+      ],
+      "phases": [],
+      "errors": [],
+      "renderers": [
+        "webgl-3d",
+        "webgl-3d"
+      ]
+    }
+  ],
+  "checks": [
+    "ordinary online quality gate host-home",
+    "requested rendering path host-home",
+    "local quality and shared presentation policy host-home"
+  ],
+  "status": "failed",
+  "execution": {
+    "exitCode": 1,
+    "qualityPair": [
+      "low",
+      "high"
+    ],
+    "failure": "Timeout waiting for actual field phase after 30000 ms; deliberate disconnect step was not reached"
+  },
+  "diagnosis": {
+    "observed": "Guest pong replies for host timestamps 33963,35068,37068,39068,41068 arrived in a batch at guest times 68377..68406 ms. Earlier 23068->19677 indicates approximately -3391 ms clock offset. Host entered the existing heartbeat recovery after two intentional walks.",
+    "inference": "Approximately 38 s guest main-thread/event-loop stall during software WebGL rendering; no browser exception. Hardware/GPU cause is inferred, not measured by a GPU trace."
+  }
+}

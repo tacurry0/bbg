@@ -69,23 +69,29 @@ function previewPlan(g,index=programIndex(g)){
  let at=0;const scenes=kinds.map((kind,i)=>{const start=at,end=at+=(kind==='lineup'?lineupDuration(lineupStyle):lengths[i]),h=hash(seed+'/'+i),side=kind==='away-pitcher'||kind==='batter'?'away':'home';return {kind,index:i,start,end,side,shot:shotGroups[kind][h%2],wipe:(h>>>5)%6};});
  return {id,index,seed,duration:at,lineupStyle,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes,preview:true};
 }
+function presentationMode(g){return !g?.onlineGame&&['standard','fast'].includes(g?.presentationMode)?g.presentationMode:'full';}
 function plan(g,index=programIndex(g)){
  if(Number.isInteger(g?._lineupPreviewStyle))return previewPlan(g,index);
  index=((Number(index)||0)%programs.length+programs.length)%programs.length;
  const [id,kinds]=programs[index],half=g?.half==='bottom'?'bottom':'top',bat=half==='top'?'away':'home',field=bat==='away'?'home':'away';
  const seed=hash([g?.conditionSeed,g?.park?.id,g?.teams?.away?.id,g?.teams?.home?.id,id,halfKey(g)].join('/'));
- const specs=[];
+ const specs=[],mode=presentationMode(g);
+ if(mode==='fast'){
+  if(half==='top')specs.push({kind:'versus',ms:800,side:field});
+  specs.push({kind:'playball',ms:half==='top'?400:650,side:field});
+ }else{
  if(half==='top'){
   const scenic=kinds.find(k=>['venue','field','crowd'].includes(k))||'venue';
   // The pitcher is introduced once, in the nine-player defensive lineup.
-  specs.push({kind:scenic,ms:2600,side:field},{kind:'versus',ms:2600,side:field});
+  specs.push({kind:scenic,ms:mode==='standard'?1200:2600,side:field},{kind:'versus',ms:mode==='standard'?1200:2600,side:field});
  }
  // Both teams use the same entrance when they first take the field.
- specs.push({kind:'lineup',ms:DEFENSE_ENTRY_MS,side:field,lineupSide:field,lineupStyle:8,lineupRole:'defense'});
- specs.push({kind:'lineup',ms:ATTACK_BOARD_MS,side:bat,lineupSide:bat,lineupStyle:3,lineupRole:'attack'});
- specs.push({kind:'playball',ms:READY_MS,side:field});
+ specs.push({kind:'lineup',ms:mode==='standard'?10800:DEFENSE_ENTRY_MS,side:field,lineupSide:field,lineupStyle:8,lineupRole:'defense',lineupRoleMotion:true});
+ specs.push({kind:'lineup',ms:mode==='standard'?4000:ATTACK_BOARD_MS,side:bat,lineupSide:bat,lineupStyle:3,lineupRole:'attack'});
+ specs.push({kind:'playball',ms:mode==='standard'?800:READY_MS,side:field});
+ }
  let at=0;const scenes=specs.map(({ms,...spec},i)=>{const start=at,end=at+=ms,h=hash(seed+'/'+i);return {...spec,index:i,start,end,shot:shotGroups[spec.kind][h%2],wipe:(h>>>5)%6};});
- return {id,index,seed,half,bat,field,duration:at,lineupStyle:8,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes};
+ return {id,index,seed,half,bat,field,mode,duration:at,lineupStyle:8,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes};
 }
 function frame(g,index){
  const p=plan(g,index),t=clamp(Number(g?.phaseTime)||0,0,p.duration),scene=p.scenes.find(s=>t<s.end)||p.scenes.at(-1);
@@ -122,5 +128,5 @@ function camera(frame,aspect=1,progress=frame.progress,still=false){
  const depth=portrait?(group?Math.max(1.22,.85/aspect):1.22):1;
  return {name,position:[target[0]+(x+(u-.5)*drift)*depth,y+(portrait?.18:0),-target[2]+z*depth],target:[target[0],target[1],-target[2]],fov:clamp(fov+(portrait?8:0),38,67)};
 }
-globalThis.NightIntro=Object.freeze({DURATION,LINEUP_DURATION,lineupDuration,DEFENSE_ENTRY_MS,HOME_ENTRY_MS,AWAY_DEFENSE_MS,ATTACK_BOARD_MS,READY_MS,programs,shotGroups,motions,enabled,canHalfIntro,halfKey,previewPlan,plan,frame,motion,camera,focus,smooth});
+globalThis.NightIntro=Object.freeze({DURATION,LINEUP_DURATION,lineupDuration,DEFENSE_ENTRY_MS,HOME_ENTRY_MS,AWAY_DEFENSE_MS,ATTACK_BOARD_MS,READY_MS,programs,shotGroups,motions,enabled,canHalfIntro,halfKey,presentationMode,previewPlan,plan,frame,motion,camera,focus,smooth});
 })();

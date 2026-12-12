@@ -1,0 +1,1073 @@
+{
+  "limits": "Source equality and real-engine timing counterexamples. These do not prove a particular browser timer/RAF schedule or exclude a renderer-performance regression; identical browser runs are separately required.",
+  "methods": {
+    "boardTap": {
+      "equal": true,
+      "hashes": [
+        "014e131e312dfe5efcbd459a5e8651cb2895fe656dcbaaa4563fdc1fca6f6281",
+        "014e131e312dfe5efcbd459a5e8651cb2895fe656dcbaaa4563fdc1fca6f6281"
+      ]
+    },
+    "boardRequest": {
+      "equal": true,
+      "hashes": [
+        "a78ecbfc9da8992b9a5aa596a2cdeefe4337f4728d14a662dc196b05c2a0f7c9",
+        "a78ecbfc9da8992b9a5aa596a2cdeefe4337f4728d14a662dc196b05c2a0f7c9"
+      ]
+    },
+    "boardRespond": {
+      "equal": true,
+      "hashes": [
+        "07d3980c9dec797b9e5486af3beaffc080e0f80f6157f3ada1d77d7b3a1e94fa",
+        "07d3980c9dec797b9e5486af3beaffc080e0f80f6157f3ada1d77d7b3a1e94fa"
+      ]
+    },
+    "updateBoardExtension": {
+      "equal": true,
+      "hashes": [
+        "5e612253925f13ead2bcca88a396c76981e70ef3ac1b4995e3ef4923845355f3",
+        "5e612253925f13ead2bcca88a396c76981e70ef3ac1b4995e3ef4923845355f3"
+      ]
+    },
+    "beginBoardExtraInning": {
+      "equal": true,
+      "hashes": [
+        "825f6a264dcd097d4ad5f78ecdaf75de0bbdce7834df2c7bcf020b8418b10883",
+        "825f6a264dcd097d4ad5f78ecdaf75de0bbdce7834df2c7bcf020b8418b10883"
+      ]
+    },
+    "finish": {
+      "equal": true,
+      "hashes": [
+        "d4f9b741d3ddb2bf7076cb10f6db0e5d965529d0d372b6a4ae056484f309538b",
+        "d4f9b741d3ddb2bf7076cb10f6db0e5d965529d0d372b6a4ae056484f309538b"
+      ]
+    }
+  },
+  "app": {
+    "offerUI": {
+      "equal": true,
+      "hashes": [
+        "47f3bdececdef20d2e32b8c7e4ed27f3413339aabf4b3531d535ac36c140983f",
+        "47f3bdececdef20d2e32b8c7e4ed27f3413339aabf4b3531d535ac36c140983f"
+      ]
+    },
+    "pointerInput": {
+      "equal": true,
+      "hashes": [
+        "60cdd9b7b0177c3356c96156394698d63fcb70daaf4cc8000d27cb26a957c97d",
+        "60cdd9b7b0177c3356c96156394698d63fcb70daaf4cc8000d27cb26a957c97d"
+      ]
+    },
+    "responseInput": {
+      "equal": true,
+      "hashes": [
+        "959f3d4ad35bae3bf87e142d0a05de94e195df3e7ba2de81c0d211b6359ba57d",
+        "959f3d4ad35bae3bf87e142d0a05de94e195df3e7ba2de81c0d211b6359ba57d"
+      ]
+    },
+    "sendInput": {
+      "equal": true,
+      "hashes": [
+        "a867accf069e3eb9c6460e1b096f638253097d251e4b2f7763a16b4160055b8a",
+        "a867accf069e3eb9c6460e1b096f638253097d251e4b2f7763a16b4160055b8a"
+      ]
+    },
+    "receiveExtra": {
+      "equal": true,
+      "hashes": [
+        "fba654f35f0c548536fd6b4c9a3d965257000327ab89603a45471a37917e69df",
+        "fba654f35f0c548536fd6b4c9a3d965257000327ab89603a45471a37917e69df"
+      ]
+    },
+    "receiveEnd": {
+      "equal": true,
+      "hashes": [
+        "de889f933c309fe8bf72546df4548caef151e2146254f256d65007a4f6664c30",
+        "de889f933c309fe8bf72546df4548caef151e2146254f256d65007a4f6664c30"
+      ]
+    }
+  },
+  "cases": {
+    "steadyEight": {
+      "baseline": {
+        "accepted": 8,
+        "beforeDeadline": {
+          "id": "3:3:0",
+          "round": 1,
+          "stage": "request",
+          "winner": "home",
+          "loser": "away",
+          "draw": false,
+          "tapStart": 0,
+          "taps": 8,
+          "tapAt": 700,
+          "reason": null
+        },
+        "final": {
+          "phase": "board-extension",
+          "extension": {
+            "id": "3:3:0",
+            "round": 1,
+            "stage": "request",
+            "winner": "home",
+            "loser": "away",
+            "draw": false,
+            "tapStart": 0,
+            "taps": 8,
+            "tapAt": 700,
+            "reason": null
+          }
+        },
+        "taps": [
+          {
+            "at": 0,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 0
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            }
+          },
+          {
+            "at": 100,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 100,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 100,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 100
+            }
+          },
+          {
+            "at": 200,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 200,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 100
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 200,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 200
+            }
+          },
+          {
+            "at": 300,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 300,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 200
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 300,
+              "stage": "offer",
+              "taps": 4,
+              "tapAt": 300
+            }
+          },
+          {
+            "at": 400,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 400,
+              "stage": "offer",
+              "taps": 4,
+              "tapAt": 300
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 400,
+              "stage": "offer",
+              "taps": 5,
+              "tapAt": 400
+            }
+          },
+          {
+            "at": 500,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 500,
+              "stage": "offer",
+              "taps": 5,
+              "tapAt": 400
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 500,
+              "stage": "offer",
+              "taps": 6,
+              "tapAt": 500
+            }
+          },
+          {
+            "at": 600,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 600,
+              "stage": "offer",
+              "taps": 6,
+              "tapAt": 500
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 600,
+              "stage": "offer",
+              "taps": 7,
+              "tapAt": 600
+            }
+          },
+          {
+            "at": 700,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 700,
+              "stage": "offer",
+              "taps": 7,
+              "tapAt": 600
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "request",
+              "taps": 8,
+              "tapAt": 700
+            }
+          }
+        ]
+      },
+      "current": {
+        "accepted": 8,
+        "beforeDeadline": {
+          "id": "3:3:0",
+          "round": 1,
+          "stage": "request",
+          "winner": "home",
+          "loser": "away",
+          "draw": false,
+          "tapStart": 0,
+          "taps": 8,
+          "tapAt": 700,
+          "reason": null
+        },
+        "final": {
+          "phase": "board-extension",
+          "extension": {
+            "id": "3:3:0",
+            "round": 1,
+            "stage": "request",
+            "winner": "home",
+            "loser": "away",
+            "draw": false,
+            "tapStart": 0,
+            "taps": 8,
+            "tapAt": 700,
+            "reason": null
+          }
+        },
+        "taps": [
+          {
+            "at": 0,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 0
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            }
+          },
+          {
+            "at": 100,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 100,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 100,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 100
+            }
+          },
+          {
+            "at": 200,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 200,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 100
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 200,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 200
+            }
+          },
+          {
+            "at": 300,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 300,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 200
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 300,
+              "stage": "offer",
+              "taps": 4,
+              "tapAt": 300
+            }
+          },
+          {
+            "at": 400,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 400,
+              "stage": "offer",
+              "taps": 4,
+              "tapAt": 300
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 400,
+              "stage": "offer",
+              "taps": 5,
+              "tapAt": 400
+            }
+          },
+          {
+            "at": 500,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 500,
+              "stage": "offer",
+              "taps": 5,
+              "tapAt": 400
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 500,
+              "stage": "offer",
+              "taps": 6,
+              "tapAt": 500
+            }
+          },
+          {
+            "at": 600,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 600,
+              "stage": "offer",
+              "taps": 6,
+              "tapAt": 500
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 600,
+              "stage": "offer",
+              "taps": 7,
+              "tapAt": 600
+            }
+          },
+          {
+            "at": 700,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 700,
+              "stage": "offer",
+              "taps": 7,
+              "tapAt": 600
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "request",
+              "taps": 8,
+              "tapAt": 700
+            }
+          }
+        ]
+      }
+    },
+    "threeFrameGroups": {
+      "baseline": {
+        "accepted": 3,
+        "beforeDeadline": {
+          "id": "3:3:0",
+          "round": 1,
+          "stage": "offer",
+          "winner": "home",
+          "loser": "away",
+          "draw": false,
+          "tapStart": 0,
+          "taps": 3,
+          "tapAt": 2233
+        },
+        "final": {
+          "phase": "ended",
+          "extension": null
+        },
+        "taps": [
+          {
+            "at": 0,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 0
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            }
+          },
+          {
+            "at": 0,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            },
+            "accepted": false,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            }
+          },
+          {
+            "at": 0,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            },
+            "accepted": false,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            }
+          },
+          {
+            "at": 1400,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 1400,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 1400,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 1400
+            }
+          },
+          {
+            "at": 1400,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 1400,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 1400
+            },
+            "accepted": false,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 1400,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 1400
+            }
+          },
+          {
+            "at": 2233,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 2233,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 1400
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 2233,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 2233
+            }
+          },
+          {
+            "at": 2233,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 2233,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 2233
+            },
+            "accepted": false,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 2233,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 2233
+            }
+          },
+          {
+            "at": 2233,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 2233,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 2233
+            },
+            "accepted": false,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 2233,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 2233
+            }
+          }
+        ]
+      },
+      "current": {
+        "accepted": 3,
+        "beforeDeadline": {
+          "id": "3:3:0",
+          "round": 1,
+          "stage": "offer",
+          "winner": "home",
+          "loser": "away",
+          "draw": false,
+          "tapStart": 0,
+          "taps": 3,
+          "tapAt": 2233
+        },
+        "final": {
+          "phase": "ended",
+          "extension": null
+        },
+        "taps": [
+          {
+            "at": 0,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 0
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            }
+          },
+          {
+            "at": 0,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            },
+            "accepted": false,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            }
+          },
+          {
+            "at": 0,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            },
+            "accepted": false,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            }
+          },
+          {
+            "at": 1400,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 1400,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 1400,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 1400
+            }
+          },
+          {
+            "at": 1400,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 1400,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 1400
+            },
+            "accepted": false,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 1400,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 1400
+            }
+          },
+          {
+            "at": 2233,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 2233,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 1400
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 2233,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 2233
+            }
+          },
+          {
+            "at": 2233,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 2233,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 2233
+            },
+            "accepted": false,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 2233,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 2233
+            }
+          },
+          {
+            "at": 2233,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 2233,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 2233
+            },
+            "accepted": false,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 2233,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 2233
+            }
+          }
+        ]
+      }
+    },
+    "slowBeyondWindow": {
+      "baseline": {
+        "accepted": 7,
+        "beforeDeadline": null,
+        "final": {
+          "phase": "ended",
+          "extension": null
+        },
+        "taps": [
+          {
+            "at": 0,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 0
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            }
+          },
+          {
+            "at": 700,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 700,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 700,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 700
+            }
+          },
+          {
+            "at": 1400,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 1400,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 700
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 1400,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 1400
+            }
+          },
+          {
+            "at": 2100,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 2100,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 1400
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 2100,
+              "stage": "offer",
+              "taps": 4,
+              "tapAt": 2100
+            }
+          },
+          {
+            "at": 2800,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 2800,
+              "stage": "offer",
+              "taps": 4,
+              "tapAt": 2100
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 2800,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 2800
+            }
+          },
+          {
+            "at": 3500,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 3500,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 2800
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 3500,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 3500
+            }
+          },
+          {
+            "at": 4200,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 4200,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 3500
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 4200,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 4200
+            }
+          },
+          {
+            "at": 4900,
+            "before": {
+              "phase": "ended",
+              "phaseTime": 0,
+              "taps": 0
+            },
+            "accepted": false,
+            "after": {
+              "phase": "ended",
+              "phaseTime": 0,
+              "taps": 0
+            }
+          }
+        ]
+      },
+      "current": {
+        "accepted": 7,
+        "beforeDeadline": null,
+        "final": {
+          "phase": "ended",
+          "extension": null
+        },
+        "taps": [
+          {
+            "at": 0,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 0
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 0,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            }
+          },
+          {
+            "at": 700,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 700,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 0
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 700,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 700
+            }
+          },
+          {
+            "at": 1400,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 1400,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 700
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 1400,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 1400
+            }
+          },
+          {
+            "at": 2100,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 2100,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 1400
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 2100,
+              "stage": "offer",
+              "taps": 4,
+              "tapAt": 2100
+            }
+          },
+          {
+            "at": 2800,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 2800,
+              "stage": "offer",
+              "taps": 4,
+              "tapAt": 2100
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 2800,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 2800
+            }
+          },
+          {
+            "at": 3500,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 3500,
+              "stage": "offer",
+              "taps": 1,
+              "tapAt": 2800
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 3500,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 3500
+            }
+          },
+          {
+            "at": 4200,
+            "before": {
+              "phase": "board-extension",
+              "phaseTime": 4200,
+              "stage": "offer",
+              "taps": 2,
+              "tapAt": 3500
+            },
+            "accepted": true,
+            "after": {
+              "phase": "board-extension",
+              "phaseTime": 4200,
+              "stage": "offer",
+              "taps": 3,
+              "tapAt": 4200
+            }
+          },
+          {
+            "at": 4900,
+            "before": {
+              "phase": "ended",
+              "phaseTime": 0,
+              "taps": 0
+            },
+            "accepted": false,
+            "after": {
+              "phase": "ended",
+              "phaseTime": 0,
+              "taps": 0
+            }
+          }
+        ]
+      }
+    }
+  }
+}

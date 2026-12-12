@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { bowlPoint, boxBatch, dugouts, flatVision, mesh, parkSign, standsSection, strip, varying } from './broadcast-dome.js?v=375';
+import { bowlPoint, boxBatch, dugouts, flatVision, mesh, parkSign, standsSection, strip, varying } from './broadcast-dome.js?v=383';
 
 export const OPEN_AIR_MODELS={
  night:'intercontinental',brick:'tianmu',sky:'tainan',

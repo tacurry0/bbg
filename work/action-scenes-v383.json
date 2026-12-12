@@ -1,0 +1,4549 @@
+{
+  "environment": "Chromium software WebGL, 960×540 DPR 1",
+  "limits": "Two representative families, five naturally generated actions each, clear outdoor conditions. Continuous full-renderer pose samples and three actual raster captures per action use an inspection camera; this is not an all-family/action/weather/speed matrix. Seeded simulation updates are scoped separately from initial renderer resource preparation.",
+  "cases": [
+    {
+      "family": "human",
+      "clubId": "owls",
+      "kind": "slide",
+      "speed": 25,
+      "launch": 6,
+      "spray": -0.6,
+      "seed": 383700,
+      "subject": {
+        "role": "runner",
+        "index": 1,
+        "at": 3.1499999999999915
+      },
+      "phase": "field",
+      "time": 3149.9999999999936,
+      "fieldTime": 3.1499999999999915,
+      "graphics": "webgl-3d",
+      "samples": [
+        {
+          "targetAge": 0,
+          "age": 0,
+          "phase": "field",
+          "visible": true,
+          "model": "human",
+          "root": [
+            1.89485682215701,
+            -0.019000000000000003,
+            36.90514317784299
+          ],
+          "body": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.007999999999999986,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.007999999999999986,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.5139999999999999,
+          "bodyGroundGap": 0.5139999999999999,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.5549999999999999
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.8410000143051147
+            },
+            {
+              "name": "",
+              "type": "BoxGeometry",
+              "y": 0.847
+            }
+          ],
+          "hands": [
+            [
+              1.3709501231979022,
+              1.381,
+              -37.23243780166955
+            ],
+            [
+              2.449529381459846,
+              1.381,
+              -37.177059253050835
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 1,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.1,
+          "age": 0.09999999999999964,
+          "phase": "field",
+          "visible": true,
+          "model": "human",
+          "root": [
+            1.3654574052473762,
+            0.06901620546036052,
+            37.43454259475262
+          ],
+          "body": [
+            -0.05014836477293259,
+            -0.03742447518516151,
+            0.26924409624666457
+          ],
+          "rotation": [
+            -0.6209366575888932,
+            0.07884298859972058,
+            -0.10957705722156938
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.10060774276929466,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.10060774276929466,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.10799796329546854,
+          "bodyGroundGap": 0.29487623991901873,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.14899796329546855
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.3068192985374389
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.3104123164209678
+            }
+          ],
+          "hands": [
+            [
+              1.150291923478329,
+              0.9454813765128625,
+              -36.886032752840194
+            ],
+            [
+              1.9139672471598004,
+              0.9454813765128625,
+              -37.64970807652166
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 1,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.2,
+          "age": 0.1999999999999993,
+          "phase": "field",
+          "visible": true,
+          "model": "human",
+          "root": [
+            1.0383397843511482,
+            0.04063700558749685,
+            37.761660215648845
+          ],
+          "body": [
+            -0.07957259397304928,
+            0.007406253055146111,
+            0.37801253648203215
+          ],
+          "rotation": [
+            -0.9852443428148484,
+            0.009668157358703765,
+            -0.17386664873203206
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.0756148078402347,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.0756148078402347,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.07296158068691658,
+          "bodyGroundGap": 0.0401010914682439,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": -0.03196158068691657
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.017735105968373577
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.04357656679774742
+            }
+          ],
+          "hands": [
+            [
+              1.045421265819605,
+              0.6099407949788991,
+              -36.99090341049892
+            ],
+            [
+              1.8090965895010722,
+              0.6099407949788991,
+              -37.7545787341804
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 2,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.3,
+          "age": 0.29999999999999893,
+          "phase": "field",
+          "visible": true,
+          "model": "human",
+          "root": [
+            1.0383397843511482,
+            0.03812144264706195,
+            37.761660215648845
+          ],
+          "body": [
+            -0.0761451224008013,
+            -0.0007100990206373725,
+            0.3669815873453228
+          ],
+          "rotation": [
+            -0.9423571231615152,
+            0,
+            -0.16629831585203209
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.07267156727579027,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.07267156727579027,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.057405741499485706,
+          "bodyGroundGap": 0.06670471832697925,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": -0.016405741499485704
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.04788676753526977
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.07266378842974812
+            }
+          ],
+          "hands": [
+            [
+              1.0192577927000595,
+              0.6435850446873529,
+              -37.01706688361847
+            ],
+            [
+              1.7829331163815265,
+              0.6435850446873529,
+              -37.780742207299944
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 3,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.42,
+          "age": 0.4333333333333318,
+          "phase": "field",
+          "visible": true,
+          "model": "human",
+          "root": [
+            1.0383397843511482,
+            -0.00004518068277244158,
+            37.761660215648845
+          ],
+          "body": [
+            -0.02488628433333762,
+            -0.04103735300106813,
+            0.1386858976569988
+          ],
+          "rotation": [
+            -0.3067199154943683,
+            0,
+            -0.05412704391077087
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.02904940596529982,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.02904940596529982,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.2722636299534205,
+          "bodyGroundGap": 0.3911649617773664,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.3132636299534205
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.5537261479398846
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.5568363289493535
+            }
+          ],
+          "hands": [
+            [
+              0.6314854649294588,
+              1.1413478317435448,
+              -37.40483921138906
+            ],
+            [
+              1.395160788610926,
+              1.1413478317435446,
+              -38.168514535070535
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 3,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.52,
+          "age": 0.5333333333333314,
+          "phase": "field",
+          "visible": false,
+          "model": "human",
+          "root": [
+            1.0383397843511482,
+            0,
+            37.761660215648845
+          ],
+          "body": [
+            0,
+            -0.00017408794797114534,
+            0
+          ],
+          "rotation": [
+            0.00018380219000757673,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.027000000000000003,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.027000000000000003,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.5325742704703651,
+          "bodyGroundGap": 0.5326518144082665,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.5735742704703651
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.8595567760953129
+            },
+            {
+              "name": "",
+              "type": "BoxGeometry",
+              "y": 0.8655467863755513
+            }
+          ],
+          "hands": [
+            [
+              0.3348669424506415,
+              1.3402980384746184,
+              -37.34816679782956
+            ],
+            [
+              1.451833202170425,
+              1.3402980384746184,
+              -38.46513305754936
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 5,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        }
+      ],
+      "captures": [
+        "human-slide-000.png",
+        "human-slide-200.png",
+        "human-slide-520.png"
+      ],
+      "repeatDeduplicated": true,
+      "markPool": 5,
+      "newMatchReset": true
+    },
+    {
+      "family": "human",
+      "clubId": "owls",
+      "kind": "tag",
+      "speed": 25,
+      "launch": 6,
+      "spray": 0.6,
+      "seed": 383706,
+      "subject": {
+        "role": "fielder",
+        "index": 1,
+        "at": 3.881593107854484
+      },
+      "phase": "result",
+      "time": 3883.3333333333203,
+      "fieldTime": 3.8833333333333226,
+      "graphics": "webgl-3d",
+      "samples": [
+        {
+          "targetAge": 0,
+          "age": 0.001740225478838564,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            0,
+            -0.019000000000000003,
+            0
+          ],
+          "body": [
+            0,
+            -0.0017179893431992987,
+            -0.0027794655531481797
+          ],
+          "rotation": [
+            0.006042353187571643,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.007999999999999986,
+              "grounded": true
+            },
+            {
+              "i": 1,
+              "gap": 0.007999999999999986,
+              "grounded": true
+            }
+          ],
+          "bodyBoundsGap": 0.45806410860129176,
+          "bodyGroundGap": 0.46055354296628537,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.5490641086012917
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.8344969665892105
+            },
+            {
+              "name": "",
+              "type": "BoxGeometry",
+              "y": 0.840176599955528
+            }
+          ],
+          "hands": [
+            [
+              -0.8633997327891761,
+              1.524265629303186,
+              -0.09285133119457147
+            ],
+            [
+              0.13499785921100688,
+              1.4417778724293744,
+              -0.6618389298239145
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.1,
+          "age": 0.10174022547883865,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            0,
+            -0.019000000000000003,
+            0
+          ],
+          "body": [
+            0,
+            -0.0670883448093199,
+            -0.14166876047894686
+          ],
+          "rotation": [
+            0.31306443754878255,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.007999999999999986,
+              "grounded": true
+            },
+            {
+              "i": 1,
+              "gap": 0.007999999999999986,
+              "grounded": true
+            }
+          ],
+          "bodyBoundsGap": 0.17503768613184525,
+          "bodyGroundGap": 0.2711110982217433,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.26603768613184525
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.29610157522814173
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.35550534673042405
+            }
+          ],
+          "hands": [
+            [
+              -1.2058806250541654,
+              0.6181251582407183,
+              -0.4440537951063681
+            ],
+            [
+              -0.8464392423534576,
+              1.343262999461,
+              -0.5413671723340739
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.2,
+          "age": 0.2017402254788383,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            0,
+            -0.019000000000000003,
+            0
+          ],
+          "body": [
+            0,
+            -0.07982607917642022,
+            -0.18673914317878754
+          ],
+          "rotation": [
+            0.4180231953787644,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.007999999999999986,
+              "grounded": true
+            },
+            {
+              "i": 1,
+              "gap": 0.007999999999999986,
+              "grounded": true
+            }
+          ],
+          "bodyBoundsGap": 0.007179738278963482,
+          "bodyGroundGap": 0.11650222075202146,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.09817973827896348
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.15147917923910098
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.1515107129051523
+            }
+          ],
+          "hands": [
+            [
+              -1.1785193295168446,
+              0.4262115055712641,
+              -0.42601066649423264
+            ],
+            [
+              -0.8171360125427113,
+              1.1634240876180508,
+              -0.5967849559430478
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.3,
+          "age": 0.30174022547883883,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            0,
+            -0.019000000000000003,
+            0
+          ],
+          "body": [
+            0,
+            -0.057671742533940945,
+            -0.1152200639365662
+          ],
+          "rotation": [
+            0.2531743759355044,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.007999999999999986,
+              "grounded": true
+            },
+            {
+              "i": 1,
+              "gap": 0.007999999999999986,
+              "grounded": true
+            }
+          ],
+          "bodyBoundsGap": 0.22716155019123577,
+          "bodyGroundGap": 0.3097324797383081,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.31816155019123576
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.4148496859850731
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.47744767187256815
+            }
+          ],
+          "hands": [
+            [
+              -1.2189730546057476,
+              0.7318509249574743,
+              -0.4502169872596119
+            ],
+            [
+              0.07172726880628538,
+              1.1889426856914524,
+              -0.7558987921656969
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.42,
+          "age": 0.4350735588121717,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            0,
+            -0.019000000000000003,
+            0
+          ],
+          "body": [
+            0,
+            -0.11900000000000001,
+            0
+          ],
+          "rotation": [
+            0.14,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.007999999999999986,
+              "grounded": true
+            },
+            {
+              "i": 1,
+              "gap": 0.007999999999999986,
+              "grounded": true
+            }
+          ],
+          "bodyBoundsGap": 0.16289221859262823,
+          "bodyGroundGap": 0.214141664806161,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.2538922185926282
+            },
+            {
+              "name": "",
+              "type": "BoxGeometry",
+              "y": 0.5226619947486598
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.5241164986780753
+            }
+          ],
+          "hands": [
+            [
+              -1.0173039184748929,
+              1.212651956057886,
+              -0.2467555168802883
+            ],
+            [
+              0.017684241367971754,
+              1.138479833198525,
+              -0.8099418196040105
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.52,
+          "age": 0.501740225478839,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            0,
+            -0.019000000000000003,
+            0
+          ],
+          "body": [
+            0,
+            -0.11900000000000001,
+            0
+          ],
+          "rotation": [
+            0.14,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.007999999999999986,
+              "grounded": true
+            },
+            {
+              "i": 1,
+              "gap": 0.007999999999999986,
+              "grounded": true
+            }
+          ],
+          "bodyBoundsGap": 0.16289221859262823,
+          "bodyGroundGap": 0.214141664806161,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.2538922185926282
+            },
+            {
+              "name": "",
+              "type": "BoxGeometry",
+              "y": 0.5226619947486598
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.5241164986780753
+            }
+          ],
+          "hands": [
+            [
+              -1.0173039184748929,
+              1.212651956057886,
+              -0.2467555168802883
+            ],
+            [
+              0.017684241367971754,
+              1.138479833198525,
+              -0.8099418196040105
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        }
+      ],
+      "captures": [
+        "human-tag-000.png",
+        "human-tag-200.png",
+        "human-tag-520.png"
+      ],
+      "repeatDeduplicated": true,
+      "markPool": 5,
+      "newMatchReset": true
+    },
+    {
+      "family": "human",
+      "clubId": "owls",
+      "kind": "dive",
+      "speed": 25,
+      "launch": 38,
+      "spray": -0.6,
+      "seed": 383735,
+      "subject": {
+        "role": "fielder",
+        "index": 4,
+        "at": 1.60833333333333
+      },
+      "phase": "field",
+      "time": 1616.6666666666683,
+      "fieldTime": 1.6166666666666634,
+      "graphics": "webgl-3d",
+      "samples": [
+        {
+          "targetAge": 0,
+          "age": 0.008333333333333304,
+          "phase": "field",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -22.57860620254674,
+            -0.007624429457227479,
+            34.65896891566822
+          ],
+          "body": [
+            0,
+            -0.006254838226790736,
+            -0.030186625337291648
+          ],
+          "rotation": [
+            0.06567028985507223,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.02269027911457528,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.02269027911457528,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.4843756160375538,
+          "bodyGroundGap": 0.5102567833380841,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.5253756160375538
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.6347020455408177
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.7057832958212888
+            }
+          ],
+          "hands": [
+            [
+              -23.331166494597724,
+              0.9288248459050915,
+              -33.83322155787067
+            ],
+            [
+              -23.03916391200178,
+              1.2898031067746574,
+              -35.13026829100991
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.1,
+          "age": 0.10833333333333295,
+          "phase": "field",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -22.57860620254674,
+            0.12195624805774509,
+            34.65896891566822
+          ],
+          "body": [
+            0,
+            0.06349038233166064,
+            -0.3467140717887629
+          ],
+          "rotation": [
+            0.8537137681159389,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.1945361674843036,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.1945361674843036,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.2721437292774251,
+          "bodyGroundGap": 0.35311839333250106,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.31314372927742506
+            },
+            {
+              "name": "",
+              "type": "BoxGeometry",
+              "y": 0.39411839333250104
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.41609052445366385
+            }
+          ],
+          "hands": [
+            [
+              -24.107845370182197,
+              0.7757968277678916,
+              -33.551815118789776
+            ],
+            [
+              -23.856720623143325,
+              0.9085142190722403,
+              -34.83405098671423
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.2,
+          "age": 0.1999999999999995,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -22.57860620254674,
+            0.2081359677165041,
+            34.65896891566822
+          ],
+          "body": [
+            0,
+            0.24456872609101135,
+            -0.4566479758772907
+          ],
+          "rotation": [
+            1.45,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.3163689678789439,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.3163689678789439,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.06859360019994412,
+          "bodyGroundGap": 0.07155489248125882,
+          "lowest": [
+            {
+              "name": "visor",
+              "type": "BufferGeometry",
+              "y": 0.10959360019994413
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.18344518483481573
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.1835229134931219
+            }
+          ],
+          "hands": [
+            [
+              -23.46411477562653,
+              0.4128843241750041,
+              -33.74786774636607
+            ],
+            [
+              -24.475338534573766,
+              0.6081359677165041,
+              -34.60991322646383
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.3,
+          "age": 0.2999999999999996,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -22.57860620254674,
+            0.21891095916267755,
+            34.65896891566822
+          ],
+          "body": [
+            0,
+            0.24456872609101135,
+            -0.4566479758772907
+          ],
+          "rotation": [
+            1.45,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.32714395932511736,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.32714395932511736,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.07936859164611756,
+          "bodyGroundGap": 0.08232988392743226,
+          "lowest": [
+            {
+              "name": "visor",
+              "type": "BufferGeometry",
+              "y": 0.12036859164611757
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.1856278011711001
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.18570552982940625
+            }
+          ],
+          "hands": [
+            [
+              -23.873208193156454,
+              0.41506694051128845,
+              -33.599644940908796
+            ],
+            [
+              -24.475338534573766,
+              0.6189109591626776,
+              -34.60991322646383
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.42,
+          "age": 0.4333333333333329,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -22.57860620254674,
+            0.1624202965936994,
+            34.65896891566822
+          ],
+          "body": [
+            0,
+            0.17944645204381382,
+            -0.4375978039402599
+          ],
+          "rotation": [
+            1.257424566405323,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.25874663675845705,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.25874663675845705,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.212201470567463,
+          "bodyGroundGap": 0.212201470567463,
+          "lowest": [
+            {
+              "name": "",
+              "type": "BoxGeometry",
+              "y": 0.253201470567463
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.2767636205804799
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.3021741003581087
+            }
+          ],
+          "hands": [
+            [
+              -24.239564006641025,
+              0.7701797203182246,
+              -33.46690683234148
+            ],
+            [
+              -24.275550905490437,
+              0.6872623018205936,
+              -34.68230031852997
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.52,
+          "age": 0.533333333333333,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -22.57860620254674,
+            0.08119252076205737,
+            34.65896891566822
+          ],
+          "body": [
+            0,
+            0.10085323343618384,
+            -0.38684028052281527
+          ],
+          "rotation": [
+            0.9990496555001198,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.16213995037432496,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.16213995037432496,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.20324525869428808,
+          "bodyGroundGap": 0.23748499028706285,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.2442452586942881
+            },
+            {
+              "name": "",
+              "type": "BoxGeometry",
+              "y": 0.27848499028706286
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.3014628582632515
+            }
+          ],
+          "hands": [
+            [
+              -24.205069855107865,
+              1.2589767445778177,
+              -33.47940475993704
+            ],
+            [
+              -24.007499524788287,
+              0.7735327440930142,
+              -34.779420746167894
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        }
+      ],
+      "captures": [
+        "human-dive-000.png",
+        "human-dive-200.png",
+        "human-dive-520.png"
+      ],
+      "repeatDeduplicated": true,
+      "markPool": 5,
+      "newMatchReset": true
+    },
+    {
+      "family": "human",
+      "clubId": "owls",
+      "kind": "jump",
+      "speed": 30,
+      "launch": 12,
+      "spray": -0.2,
+      "seed": 383765,
+      "subject": {
+        "role": "fielder",
+        "index": 0,
+        "at": 0.6416666666666668
+      },
+      "phase": "field",
+      "time": 649.9999999999999,
+      "fieldTime": 0.6500000000000001,
+      "graphics": "webgl-3d",
+      "samples": [
+        {
+          "targetAge": 0,
+          "age": 0.008333333333333304,
+          "phase": "field",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -2.477410269783856,
+            0.13879384860049535,
+            18.097853940485184
+          ],
+          "body": [
+            0,
+            -0.109,
+            0
+          ],
+          "rotation": [
+            -0.007246376811594178,
+            0,
+            0
+          ],
+          "airborne": true,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.04179384860049537,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.10559325862448699,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.32681718103372537,
+          "bodyGroundGap": 0.3297787783030717,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.49181718103372535
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.7773178493602872
+            },
+            {
+              "name": "",
+              "type": "BoxGeometry",
+              "y": 0.7903509066375999
+            }
+          ],
+          "hands": [
+            [
+              -2.7908066870025103,
+              2.2824856325406504,
+              -17.38341676996194
+            ],
+            [
+              -3.220858944709896,
+              1.0652206906344293,
+              -18.43430783254612
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.1,
+          "age": 0.10833333333333295,
+          "phase": "field",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -2.477410269783856,
+            0.5176952657753894,
+            18.097853940485184
+          ],
+          "body": [
+            0,
+            -0.109,
+            0
+          ],
+          "rotation": [
+            -0.09420289855072429,
+            0,
+            0
+          ],
+          "airborne": true,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.4206952657753893,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.48449467579938094,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.6677060748871896,
+          "bodyGroundGap": 0.7033126835294775,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.8327060748871896
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 1.1110535332748817
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 1.1198053505714687
+            }
+          ],
+          "hands": [
+            [
+              -2.60871280526216,
+              3.411385002884231,
+              -17.45642152551483
+            ],
+            [
+              -3.123944626748114,
+              1.4924936151014996,
+              -18.46508053757439
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.2,
+          "age": 0.1999999999999995,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -2.477410269783856,
+            0.7552138072736627,
+            18.097853940485184
+          ],
+          "body": [
+            0,
+            -0.109,
+            0
+          ],
+          "rotation": [
+            -0.16,
+            0,
+            0
+          ],
+          "airborne": true,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.6582138072736627,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.7220132172976543,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.8737682796152038,
+          "bodyGroundGap": 0.9306411033871111,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 1.0387682796152038
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 1.3103017150396492
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 1.3153390484703114
+            }
+          ],
+          "hands": [
+            [
+              -2.317392755574577,
+              3.6951775401957434,
+              -17.573496622652286
+            ],
+            [
+              -2.834781856371461,
+              2.601648562839566,
+              -18.578101250553786
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.3,
+          "age": 0.2999999999999995,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -2.477410269783856,
+            0.8198637559507034,
+            18.097853940485184
+          ],
+          "body": [
+            0,
+            -0.109,
+            0
+          ],
+          "rotation": [
+            -0.16,
+            0,
+            0
+          ],
+          "airborne": true,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.7228637559507034,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.786663165974695,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.9384182282922444,
+          "bodyGroundGap": 0.9952910520641518,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 1.1034182282922445
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 1.3749516637166899
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 1.379988997147352
+            }
+          ],
+          "hands": [
+            [
+              -2.317392755574577,
+              3.7598274888727836,
+              -17.573496622652286
+            ],
+            [
+              -2.8258003791409463,
+              3.101264495572881,
+              -18.580953092834118
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.42,
+          "age": 0.4333333333333329,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -2.477410269783856,
+            0.5688525931808194,
+            18.097853940485184
+          ],
+          "body": [
+            0,
+            -0.109,
+            0
+          ],
+          "rotation": [
+            -0.13875029698265634,
+            0,
+            0
+          ],
+          "airborne": true,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.4718525931808193,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.5356520032048109,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.6978102061724263,
+          "bodyGroundGap": 0.7483453788228169,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.8628102061724263
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 1.1366742839183783
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 1.142914400721792
+            }
+          ],
+          "hands": [
+            [
+              -2.4051901965288893,
+              3.5003386684670157,
+              -17.53946584740103
+            ],
+            [
+              -2.876241571811287,
+              3.192339471420354,
+              -18.564936760304896
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.52,
+          "age": 0.533333333333333,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -2.477410269783856,
+            0.20303998734929915,
+            18.097853940485184
+          ],
+          "body": [
+            0,
+            -0.109,
+            0
+          ],
+          "rotation": [
+            -0.11023996198622012,
+            0,
+            0
+          ],
+          "airborne": true,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.10603998734929918,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.1698393973732908,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.3455913404370188,
+          "bodyGroundGap": 0.38686344532478445,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.5105913404370188
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.7873879632961998
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.7952373092223269
+            }
+          ],
+          "hands": [
+            [
+              -2.5316132153780075,
+              3.114309003021301,
+              -17.48863916514666
+            ],
+            [
+              -2.9539334064339684,
+              2.840289974091299,
+              -18.54026767156517
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        }
+      ],
+      "captures": [
+        "human-jump-000.png",
+        "human-jump-200.png",
+        "human-jump-520.png"
+      ],
+      "repeatDeduplicated": true,
+      "markPool": 5,
+      "newMatchReset": true
+    },
+    {
+      "family": "human",
+      "clubId": "owls",
+      "kind": "return",
+      "speed": 40,
+      "launch": 18,
+      "spray": -0.6,
+      "seed": 383882,
+      "subject": {
+        "role": "runner",
+        "index": 1,
+        "at": 8.21666666666684
+      },
+      "phase": "field",
+      "time": 8216.666666666726,
+      "fieldTime": 8.21666666666684,
+      "graphics": "webgl-3d",
+      "samples": [
+        {
+          "targetAge": 0,
+          "age": 0,
+          "phase": "field",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -1.9033360326911533,
+            -0.019000000000000003,
+            36.89666396730885
+          ],
+          "body": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.007999999999999986,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.007999999999999986,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.5139999999999999,
+          "bodyGroundGap": 0.5139999999999999,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.5549999999999999
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.8410000143051147
+            },
+            {
+              "name": "",
+              "type": "BoxGeometry",
+              "y": 0.847
+            }
+          ],
+          "hands": [
+            [
+              -2.477897268237324,
+              1.381,
+              -36.6697732742259
+            ],
+            [
+              -1.7924372891711458,
+              1.381,
+              -37.504365759873
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 1,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.1,
+          "age": 0.09999999999999432,
+          "phase": "field",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -1.3739366157815185,
+            0.1057204247255325,
+            37.42606338421848
+          ],
+          "body": [
+            0.027898074021706982,
+            0.02776879761981678,
+            -0.31418304847264955
+          ],
+          "rotation": [
+            0.74877655768069,
+            0.0791695008708588,
+            0.0608761429008691
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.17995377040087032,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.17995377040087032,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.20670354492172696,
+          "bodyGroundGap": 0.35567074971145646,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.24770354492172697
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.3729103021238622
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.37383185827514986
+            }
+          ],
+          "hands": [
+            [
+              -0.6568960140379605,
+              0.8726085385564936,
+              -38.906779309643504
+            ],
+            [
+              0.10677930964351012,
+              0.8726085385564936,
+              -38.143103985962036
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 1,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.2,
+          "age": 0.19999999999998863,
+          "phase": "field",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -0.8445371988718838,
+            0.13981893361980427,
+            37.955462801128114
+          ],
+          "body": [
+            0.04419484739785562,
+            0.13088782452251477,
+            -0.4232897474074677
+          ],
+          "rotation": [
+            1.1880887663355302,
+            -0.08723092213048989,
+            0.09659258262890491
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.24495959363456146,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.24495959363456146,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.1579419035390735,
+          "bodyGroundGap": 0.1579419035390735,
+          "lowest": [
+            {
+              "name": "",
+              "type": "BoxGeometry",
+              "y": 0.1989419035390735
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.20251797028494822
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.20917447728185967
+            }
+          ],
+          "hands": [
+            [
+              0.23933076534206266,
+              0.6223712324150179,
+              -39.80961678776982
+            ],
+            [
+              1.0750416247635024,
+              0.5781089840411634,
+              -39.12788868939796
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 1,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.3,
+          "age": 0.29999999999998295,
+          "phase": "field",
+          "visible": true,
+          "model": "human",
+          "root": [
+            -0.3151377819622492,
+            0.1038034486552899,
+            38.48486221803775
+          ],
+          "body": [
+            0.042423634405596544,
+            0.120398772028676,
+            -0.4159572982906945
+          ],
+          "rotation": [
+            1.1363718249889352,
+            0.026044197407558888,
+            0.09238795325113296
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.20516424967725524,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.20516424967725524,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.13175580676927826,
+          "bodyGroundGap": 0.032949005950154236,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.17275580676927826
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.17825216624740414
+            },
+            {
+              "name": "",
+              "type": "BoxGeometry",
+              "y": 0.18294900595015423
+            }
+          ],
+          "hands": [
+            [
+              0.7791618318764708,
+              0.5887983799022928,
+              -40.346388986304696
+            ],
+            [
+              1.56272206328946,
+              0.5802060731990094,
+              -39.61159111284148
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 1,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.42,
+          "age": 0.4333333333333087,
+          "phase": "field",
+          "visible": true,
+          "model": "human",
+          "root": [
+            0,
+            0.018571257485933065,
+            38.8
+          ],
+          "body": [
+            0.013830298538596257,
+            -0.016794149494314077,
+            -0.16625622728936923
+          ],
+          "rotation": [
+            0.3698681333904448,
+            0.0034788105307951055,
+            0.03007057995044267
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.06814115990088532,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.06814115990088532,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.2039667575002986,
+          "bodyGroundGap": 0.32561073948266206,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.3539667575002986
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.5808780633326377
+            },
+            {
+              "name": "",
+              "type": "BoxGeometry",
+              "y": 0.5833278515112501
+            }
+          ],
+          "hands": [
+            [
+              0.26831445905693496,
+              1.1058372260013294,
+              -39.831989782738404
+            ],
+            [
+              1.0319897827384068,
+              1.1058372260013292,
+              -39.06831445905693
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 2,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.52,
+          "age": 0.5269403063208973,
+          "phase": "result",
+          "visible": true,
+          "model": "human",
+          "root": [
+            0,
+            -0.019000000000000003,
+            38.8
+          ],
+          "body": [
+            0,
+            -0.010883816464361134,
+            0
+          ],
+          "rotation": [
+            0.0035263523539058434,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.007999999999999986,
+              "grounded": true
+            },
+            {
+              "i": 1,
+              "gap": 0.007999999999999986,
+              "grounded": true
+            }
+          ],
+          "bodyBoundsGap": 0.3817410755252558,
+          "bodyGroundGap": 0.38322879818379085,
+          "lowest": [
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.5317410755252558
+            },
+            {
+              "name": "Uniform",
+              "type": "BufferGeometry",
+              "y": 0.8174034907299624
+            },
+            {
+              "name": "",
+              "type": "BoxGeometry",
+              "y": 0.8232120573039674
+            }
+          ],
+          "hands": [
+            [
+              -0.40276444722385607,
+              1.3116223900011132,
+              -39.499141603336035
+            ],
+            [
+              0.6991416033360387,
+              1.3116223900011132,
+              -38.397235552776145
+            ]
+          ],
+          "heldBallGap": 0,
+          "finite": true,
+          "marks": 2,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        }
+      ],
+      "captures": [
+        "human-return-000.png",
+        "human-return-200.png",
+        "human-return-520.png"
+      ],
+      "repeatDeduplicated": true,
+      "markPool": 5,
+      "newMatchReset": true
+    },
+    {
+      "family": "mochi",
+      "clubId": "custom-team-mochinyami",
+      "kind": "slide",
+      "speed": 25,
+      "launch": 6,
+      "spray": -0.6,
+      "seed": 383700,
+      "subject": {
+        "role": "runner",
+        "index": 3,
+        "at": 3.408333333333324
+      },
+      "phase": "field",
+      "time": 3416.666666666658,
+      "fieldTime": 3.416666666666657,
+      "graphics": "webgl-3d",
+      "samples": [
+        {
+          "targetAge": 0,
+          "age": 0.008333333333333304,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -1.8840652186602647,
+            0.02718628301964128,
+            1.8840652186602647
+          ],
+          "body": [
+            -0.004476837957022645,
+            -0.010682975013567169,
+            0.026138808183945126
+          ],
+          "rotation": [
+            -0.055604791670766256,
+            0.12793809030239278,
+            -0.009812610294841104
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.07155722107482951,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.07155722107482951,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.182138192281978,
+          "bodyGroundGap": 0.26616966772877254,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": 0.223138192281978
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": 0.26006989381754175
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 1.0050491210562749
+            }
+          ],
+          "hands": [
+            [
+              -2.444113049929474,
+              1.3803038116109558,
+              -1.6804377262480026
+            ],
+            [
+              -1.6804377262480028,
+              1.3803038116109558,
+              -2.444113049929474
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.1,
+          "age": 0.10833333333333295,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -1.3843596793017063,
+            0.032043226228040386,
+            1.3843596793017063
+          ],
+          "body": [
+            -0.05355991731152974,
+            -0.007681536732503921,
+            0.28548441793471574
+          ],
+          "rotation": [
+            -0.6641275589101862,
+            0.09216370041169743,
+            -0.11719898098415049
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.09661359217458584,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.09661359217458584,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.6741775366865946,
+          "bodyGroundGap": 0.008,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.6331775366865946
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.49945675174101584
+            },
+            {
+              "name": "mochinyami-rear",
+              "type": "BufferGeometry",
+              "y": 0.145658007342981
+            }
+          ],
+          "hands": [
+            [
+              -1.1955429325372315,
+              0.9235799962560349,
+              -1.959218256218703
+            ],
+            [
+              -1.9592182562187028,
+              0.9235799962560349,
+              -1.1955429325372313
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 1,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.2,
+          "age": 0.2083333333333326,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -0.884654139943148,
+            0.0860044555336773,
+            0.884654139943148
+          ],
+          "body": [
+            -0.08037237610023992,
+            0.1252986204934386,
+            0.38398733133997276
+          ],
+          "rotation": [
+            -0.9981708428109561,
+            0.07673944260306749,
+            -0.1761477957901687
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.11233571203046352,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.1623357120304635,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.6952768352567184,
+          "bodyGroundGap": 0.007999999999999986,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.6542768352567183
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.5000697004314073
+            },
+            {
+              "name": "mochinyami-rear",
+              "type": "BufferGeometry",
+              "y": -0.11736546859900471
+            }
+          ],
+          "hands": [
+            [
+              -0.8996214703407622,
+              0.866409746543441,
+              -1.6632967940222332
+            ],
+            [
+              -1.6632967940222336,
+              0.866409746543441,
+              -0.8996214703407617
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 2,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.3,
+          "age": 0.30833333333333224,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -0.3849486005845897,
+            0.0677465340792871,
+            0.3849486005845897
+          ],
+          "body": [
+            -0.07425958382899443,
+            0.07401664422317825,
+            0.3591347247948423
+          ],
+          "rotation": [
+            -0.9196767857405956,
+            -0.04316145273981378,
+            -0.16229590336598745
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.14126948752610166,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.09126948752610167,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.6127283361468782,
+          "bodyGroundGap": 0.007999999999999986,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.5717283361468781
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.45144005843629414
+            },
+            {
+              "name": "mochinyami-rear",
+              "type": "BufferGeometry",
+              "y": 0.04344121684769625
+            }
+          ],
+          "hands": [
+            [
+              -0.3520304031068897,
+              0.8544221976837203,
+              -1.1157057267883612
+            ],
+            [
+              -1.115705726788361,
+              0.8544221976837203,
+              -0.35203040310688966
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 3,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.42,
+          "age": 0.4249999999999985,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            0,
+            0.02839710829275241,
+            0
+          ],
+          "body": [
+            -0.02914676552356931,
+            -0.04373386492638902,
+            0.16141760723630633
+          ],
+          "rotation": [
+            -0.35929504887966746,
+            0,
+            -0.06340500862582367
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.08265750335448699,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.032657503354487,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.3307367662666979,
+          "bodyGroundGap": 0.08186082732823308,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.2397367662666979
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.15925915042233063
+            },
+            {
+              "name": "mochinyami-rear",
+              "type": "BufferGeometry",
+              "y": 0.69803495386488
+            }
+          ],
+          "hands": [
+            [
+              0.37478070634531047,
+              1.125462067080484,
+              -0.3888946173361609
+            ],
+            [
+              -0.3888946173361608,
+              1.125462067080484,
+              0.37478070634531063
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 4,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.52,
+          "age": 0.5249999999999986,
+          "phase": "field",
+          "visible": false,
+          "model": "mochi",
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "body": [
+            0,
+            -0.01135580317045094,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": -0.007400000000000018,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": -0.007400000000000018,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.19382040492340505,
+          "bodyGroundGap": 0.19382040492340505,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": 0.28482040492340505
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": 0.3108058701714818
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.8577883936590981
+            }
+          ],
+          "hands": [
+            [
+              0.8626702730475879,
+              1.137288393659098,
+              -0.6646803743153549
+            ],
+            [
+              -0.6646803743153546,
+              1.137288393659098,
+              0.8626702730475881
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 4,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        }
+      ],
+      "captures": [
+        "mochi-slide-000.png",
+        "mochi-slide-200.png",
+        "mochi-slide-520.png"
+      ],
+      "repeatDeduplicated": true,
+      "markPool": 5,
+      "newMatchReset": true
+    },
+    {
+      "family": "mochi",
+      "clubId": "custom-team-mochinyami",
+      "kind": "dive",
+      "speed": 25,
+      "launch": 18,
+      "spray": 0.4,
+      "seed": 383719,
+      "subject": {
+        "role": "fielder",
+        "index": 3,
+        "at": 1.1833333333333316
+      },
+      "phase": "field",
+      "time": 1183.333333333333,
+      "fieldTime": 1.1833333333333316,
+      "graphics": "webgl-3d",
+      "samples": [
+        {
+          "targetAge": 0,
+          "age": 0,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            11.559633810684517,
+            0.031537615962132906,
+            28.334711159608503
+          ],
+          "body": [
+            -0.034471166917873386,
+            0.001308133344917306,
+            0.00367561094186258
+          ],
+          "rotation": [
+            0,
+            0.10622718625302575,
+            -0.0754336397157419
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.1534325079979419,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.07413761596213286,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.19337130177887443,
+          "bodyGroundGap": 0.2885695783282078,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": 0.23437130177887444
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": 0.28486884469114193
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.6275774474914033
+            }
+          ],
+          "hands": [
+            [
+              12.062902674979748,
+              0.9915376159621331,
+              -27.40545314902641
+            ],
+            [
+              10.956113332916212,
+              1.3715376159621333,
+              -28.145599994114985
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 1,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.1,
+          "age": 0.09999999999999964,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            11.559633810684517,
+            0.06784538849934083,
+            28.334711159608503
+          ],
+          "body": [
+            0,
+            0.04863593521324669,
+            -0.3261284195126277
+          ],
+          "rotation": [
+            0.7880434782608667,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.18078714310822772,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.18078714310822772,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.44986494031941787,
+          "bodyGroundGap": 0.0872566972017157,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.4088649403194179
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.31618388409364473
+            },
+            {
+              "name": "mochinyami-face",
+              "type": "BufferGeometry",
+              "y": 0.3030256661505133
+            }
+          ],
+          "hands": [
+            [
+              12.047955878360897,
+              0.7452366928471678,
+              -26.579501423435755
+            ],
+            [
+              10.940379862791108,
+              0.8969758232819515,
+              -27.276177125072188
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 2,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.2,
+          "age": 0.20833333333333282,
+          "phase": "result",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            11.559633810684517,
+            0.14230094089081052,
+            28.334711159608503
+          ],
+          "body": [
+            0,
+            0.401737087627552,
+            -0.4566479758772907
+          ],
+          "rotation": [
+            1.45,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.3186685178718618,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.3186685178718618,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.16051502921863822,
+          "bodyGroundGap": 0.00799999999999993,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.11951502921863821
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.012303916499586287
+            },
+            {
+              "name": "mochinyami-face",
+              "type": "BufferGeometry",
+              "y": 0.025283602589862397
+            }
+          ],
+          "hands": [
+            [
+              12.174808915956229,
+              0.6986653240074197,
+              -26.957110797510918
+            ],
+            [
+              10.862017637174063,
+              0.6571615417290677,
+              -27.367403431751026
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 2,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.3,
+          "age": 0.3083333333333327,
+          "phase": "result",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            11.559633810684517,
+            0.14997351843923845,
+            28.334711159608503
+          ],
+          "body": [
+            0,
+            0.39668931900486504,
+            -0.4566479758772907
+          ],
+          "rotation": [
+            1.45,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.3263410954202898,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.3263410954202898,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.16092791004199844,
+          "bodyGroundGap": 0.00799999999999993,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.11992791004199843
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.012889304186348038
+            },
+            {
+              "name": "mochinyami-face",
+              "type": "BufferGeometry",
+              "y": 0.025138293020550595
+            }
+          ],
+          "hands": [
+            [
+              12.1691715203819,
+              0.7340630564698667,
+              -26.645591431777234
+            ],
+            [
+              10.856525249710502,
+              0.6283541655854573,
+              -27.06389713412615
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 2,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.42,
+          "age": 0.4249999999999994,
+          "phase": "result",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            11.559633810684517,
+            0.10636929199590328,
+            28.334711159608503
+          ],
+          "body": [
+            0,
+            0.2778171034994359,
+            -0.44054933820411585
+          ],
+          "rotation": [
+            1.2789558089807571,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.2659389839390789,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.2659389839390789,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.3504662340444517,
+          "bodyGroundGap": 0.008000000000000042,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.3094662340444517
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.2018868817895938
+            },
+            {
+              "name": "mochinyami-face",
+              "type": "BufferGeometry",
+              "y": 0.0006826782091665651
+            }
+          ],
+          "hands": [
+            [
+              12.164338643832359,
+              0.9680328723500717,
+              -26.378529342993144
+            ],
+            [
+              10.851219406190408,
+              0.7457398257555033,
+              -26.77069915178321
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 2,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.52,
+          "age": 0.5249999999999995,
+          "phase": "result",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            11.559633810684517,
+            0.035928986430732196,
+            28.334711159608503
+          ],
+          "body": [
+            0,
+            0.13753020033965532,
+            -0.3921094742012035
+          ],
+          "rotation": [
+            1.0205808980755537,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.17067161715716342,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.17067161715716342,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.5119566499609557,
+          "bodyGroundGap": 0.008000000000000042,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.47095664996095565
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.368317167978361
+            },
+            {
+              "name": "mochinyami-face",
+              "type": "BufferGeometry",
+              "y": 0.07002537778237061
+            }
+          ],
+          "hands": [
+            [
+              12.164693944180685,
+              1.3629689411879236,
+              -26.398163043998586
+            ],
+            [
+              10.850252846068877,
+              1.0411402916722823,
+              -26.717287573327646
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 2,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        }
+      ],
+      "captures": [
+        "mochi-dive-000.png",
+        "mochi-dive-200.png",
+        "mochi-dive-520.png"
+      ],
+      "repeatDeduplicated": true,
+      "markPool": 5,
+      "newMatchReset": true
+    },
+    {
+      "family": "mochi",
+      "clubId": "custom-team-mochinyami",
+      "kind": "jump",
+      "speed": 30,
+      "launch": 12,
+      "spray": -0.2,
+      "seed": 383765,
+      "subject": {
+        "role": "fielder",
+        "index": 0,
+        "at": 0.6416666666666668
+      },
+      "phase": "field",
+      "time": 649.9999999999999,
+      "fieldTime": 0.6500000000000001,
+      "graphics": "webgl-3d",
+      "samples": [
+        {
+          "targetAge": 0,
+          "age": 0.008333333333333304,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -2.477410269783856,
+            0.12319384860049537,
+            18.097853940485184
+          ],
+          "body": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            -0.007246376811594178,
+            0,
+            0
+          ],
+          "airborne": true,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.04179384860049534,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.04179384860049534,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.25471720963632916,
+          "bodyGroundGap": 0.2627851423445018,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": 0.41971720963632914
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": 0.44621619477496277
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.9870190530697847
+            }
+          ],
+          "hands": [
+            [
+              -2.7967388682617127,
+              2.484916722375681,
+              -17.38792278700074
+            ],
+            [
+              -3.434179743850114,
+              1.2683812636882543,
+              -18.75932046104355
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.1,
+          "age": 0.10833333333333295,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -2.477410269783856,
+            0.5020952657753894,
+            18.097853940485184
+          ],
+          "body": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            -0.09420289855072429,
+            0,
+            0
+          ],
+          "airborne": true,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.4206952657753894,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.4206952657753894,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.5367572162963119,
+          "bodyGroundGap": 0.6390049185647028,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": 0.7017572162963119
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": 0.7373309928089297
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 1.4022373676145896
+            }
+          ],
+          "hands": [
+            [
+              -2.701223699568535,
+              3.849027782016773,
+              -17.418251227356475
+            ],
+            [
+              -3.336824502348232,
+              1.7047665338480478,
+              -18.790233170256187
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 3,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.2,
+          "age": 0.20833333333333282,
+          "phase": "result",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -2.477410269783856,
+            0.753411107231171,
+            18.097853940485184
+          ],
+          "body": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            -0.16,
+            0,
+            0
+          ],
+          "airborne": true,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.6720111072311709,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.6720111072311709,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.714201067923997,
+          "bodyGroundGap": 0.8804205311692737,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": 0.879201067923997
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": 0.9214486474414576
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 1.6765251960316796
+            }
+          ],
+          "hands": [
+            [
+              -2.463280714552032,
+              2.7375325308329264,
+              -17.38888397334101
+            ],
+            [
+              -3.2602002403753776,
+              1.9935593190416427,
+              -18.8145632781421
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 5,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.3,
+          "age": 0.3083333333333328,
+          "phase": "result",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -2.477410269783856,
+            0.7994465725217387,
+            18.097853940485184
+          ],
+          "body": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            -0.16,
+            0,
+            0
+          ],
+          "airborne": true,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.7180465725217385,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.7180465725217385,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.7611863868579576,
+          "bodyGroundGap": 0.927192344370751,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": 0.9261863868579576
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": 0.9684668241381954
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 1.7225606613222473
+            }
+          ],
+          "hands": [
+            [
+              -2.4544312718574717,
+              3.2351029490616487,
+              -17.39169389137409
+            ],
+            [
+              -3.2602002403753776,
+              2.0395947843322104,
+              -18.8145632781421
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 5,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.42,
+          "age": 0.4249999999999994,
+          "phase": "result",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -2.477410269783856,
+            0.5785877168917769,
+            18.097853940485184
+          ],
+          "body": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            -0.1411261582323594,
+            0,
+            0
+          ],
+          "airborne": true,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.49718771689177677,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.49718771689177677,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.5625112047501313,
+          "bodyGroundGap": 0.710082876643862,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": 0.7275112047501313
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": 0.7679387765301512
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 1.4955168884177
+            }
+          ],
+          "hands": [
+            [
+              -2.4976381185481773,
+              3.3664258239207268,
+              -17.377974643523228
+            ],
+            [
+              -3.2824178410356026,
+              1.8085279678862247,
+              -18.80750863765211
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 5,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.52,
+          "age": 0.5249999999999995,
+          "phase": "result",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -2.477410269783856,
+            0.22081102867355668,
+            18.097853940485184
+          ],
+          "body": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            -0.11261582323592319,
+            0,
+            0
+          ],
+          "airborne": true,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.13941102867355662,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.13941102867355662,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.23724341798982498,
+          "bodyGroundGap": 0.35707996368334305,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": 0.402243417989825
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": 0.4398152895964921
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 1.1277788296363396
+            }
+          ],
+          "hands": [
+            [
+              -2.5756852739162412,
+              3.09438289350726,
+              -17.353192731614357
+            ],
+            [
+              -3.3156209557724226,
+              1.4345018546699004,
+              -18.796965823367238
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 5,
+          "dirt": 0,
+          "officialUnchanged": true
+        }
+      ],
+      "captures": [
+        "mochi-jump-000.png",
+        "mochi-jump-200.png",
+        "mochi-jump-520.png"
+      ],
+      "repeatDeduplicated": true,
+      "markPool": 5,
+      "newMatchReset": true
+    },
+    {
+      "family": "mochi",
+      "clubId": "custom-team-mochinyami",
+      "kind": "tag",
+      "speed": 30,
+      "launch": 62,
+      "spray": -0.6,
+      "seed": 383805,
+      "subject": {
+        "role": "fielder",
+        "index": 5,
+        "at": 7.225000000000149
+      },
+      "phase": "field",
+      "time": 7233.333333333376,
+      "fieldTime": 7.233333333333483,
+      "graphics": "webgl-3d",
+      "samples": [
+        {
+          "targetAge": 0,
+          "age": 0.008333333333333748,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -19.401013073835458,
+            -0.03459999999999998,
+            19.4012944832342
+          ],
+          "body": [
+            0,
+            -0.008068554932400033,
+            -0.01329805201650894
+          ],
+          "rotation": [
+            0.028912836854454355,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.008000000000000014,
+              "grounded": true
+            },
+            {
+              "i": 1,
+              "gap": 0.008000000000000014,
+              "grounded": true
+            }
+          ],
+          "bodyBoundsGap": 0.06932249731300949,
+          "bodyGroundGap": 0.10165337135300481,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": 0.21932249731300948
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": 0.2479271111280212
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.9673748560756228
+            }
+          ],
+          "hands": [
+            [
+              -19.26119947493835,
+              1.4437803636931479,
+              -20.303480352878903
+            ],
+            [
+              -18.83311884262817,
+              1.4867490500475031,
+              -19.54007249041367
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.1,
+          "age": 0.10833333333333872,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -19.401013073835458,
+            -0.03459999999999998,
+            19.4012944832342
+          ],
+          "body": [
+            0,
+            -0.024308861949848076,
+            -0.14812517477031845
+          ],
+          "rotation": [
+            0.32785312602506933,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.008000000000000014,
+              "grounded": true
+            },
+            {
+              "i": 1,
+              "gap": 0.008000000000000014,
+              "grounded": true
+            }
+          ],
+          "bodyBoundsGap": -0.3075046767756705,
+          "bodyGroundGap": 0.00799999999999998,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.15750467677567054
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.09929328569550346
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.09537311111326419
+            }
+          ],
+          "hands": [
+            [
+              -18.85800442053505,
+              0.49201501555782684,
+              -20.705667789325283
+            ],
+            [
+              -18.85649941732758,
+              1.421480285085818,
+              -20.314930519691664
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.2,
+          "age": 0.2083333333333437,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -19.39865850120685,
+            -0.03459999999999998,
+            19.403432688411115
+          ],
+          "body": [
+            0,
+            0.08751849078819415,
+            -0.18554520923692763
+          ],
+          "rotation": [
+            0.4151849240588681,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.008000000000000014,
+              "grounded": true
+            },
+            {
+              "i": 1,
+              "gap": 0.008000000000000014,
+              "grounded": true
+            }
+          ],
+          "bodyBoundsGap": -0.18449716583379314,
+          "bodyGroundGap": 0.007999999999999986,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.03449716583379314
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": -0.021910258233739488
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.020039443570539606
+            }
+          ],
+          "hands": [
+            [
+              -18.799747319731072,
+              0.37986027222303737,
+              -20.763792849733203
+            ],
+            [
+              -18.780145286270425,
+              1.4463131557776825,
+              -20.069891516915504
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.3,
+          "age": 0.30833333333334867,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -19.377567266515086,
+            -0.03459999999999998,
+            19.422785923238543
+          ],
+          "body": [
+            0,
+            -0.0401400319932116,
+            -0.10690245658360527
+          ],
+          "rotation": [
+            0.23454106973871375,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.008000000000000014,
+              "grounded": true
+            },
+            {
+              "i": 1,
+              "gap": 0.008000000000000014,
+              "grounded": true
+            }
+          ],
+          "bodyBoundsGap": -0.23061893085967095,
+          "bodyGroundGap": 0.00799999999999998,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.08061893085967096
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.031210681824274236
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.4019848958474697
+            }
+          ],
+          "hands": [
+            [
+              -18.928522833040155,
+              0.7898075891592016,
+              -20.63517959894113
+            ],
+            [
+              -18.631133129886557,
+              1.221483946410968,
+              -19.348844185498816
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 0,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.42,
+          "age": 0.4333333333333522,
+          "phase": "result",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -19.377567266515086,
+            -0.03459999999999998,
+            19.422785923238543
+          ],
+          "body": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0.14,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.008000000000000014,
+              "grounded": true
+            },
+            {
+              "i": 1,
+              "gap": 0.008000000000000014,
+              "grounded": true
+            }
+          ],
+          "bodyBoundsGap": -0.04007439294808489,
+          "bodyGroundGap": 0.10754338874929495,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": 0.1099256070519151
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": 0.1500174332922264
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.938095423165665
+            }
+          ],
+          "hands": [
+            [
+              -19.127176220268737,
+              1.435051956057886,
+              -20.43660417717506
+            ],
+            [
+              -18.57131930632094,
+              1.360879833198525,
+              -19.408634533942845
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 1,
+          "dirt": 0,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.52,
+          "age": 0.5333333333333528,
+          "phase": "result",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            -19.377567266515086,
+            -0.03459999999999998,
+            19.422785923238543
+          ],
+          "body": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0.14,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.008000000000000014,
+              "grounded": true
+            },
+            {
+              "i": 1,
+              "gap": 0.008000000000000014,
+              "grounded": true
+            }
+          ],
+          "bodyBoundsGap": -0.03895876330310964,
+          "bodyGroundGap": 0.10843532777562528,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": 0.11104123669689035
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": 0.15117693126960097
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.938095423165665
+            }
+          ],
+          "hands": [
+            [
+              -19.127176220268737,
+              1.435051956057886,
+              -20.43660417717506
+            ],
+            [
+              -18.57131930632094,
+              1.360879833198525,
+              -19.408634533942845
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 1,
+          "dirt": 0,
+          "officialUnchanged": true
+        }
+      ],
+      "captures": [
+        "mochi-tag-000.png",
+        "mochi-tag-200.png",
+        "mochi-tag-520.png"
+      ],
+      "repeatDeduplicated": true,
+      "markPool": 5,
+      "newMatchReset": true
+    },
+    {
+      "family": "mochi",
+      "clubId": "custom-team-mochinyami",
+      "kind": "return",
+      "speed": 45,
+      "launch": 6,
+      "spray": 0.4,
+      "seed": 383929,
+      "subject": {
+        "role": "runner",
+        "index": 1,
+        "at": 1.5166666666666637
+      },
+      "phase": "field",
+      "time": 1516.6666666666679,
+      "fieldTime": 1.5166666666666637,
+      "graphics": "webgl-3d",
+      "samples": [
+        {
+          "targetAge": 0,
+          "age": 0,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            17.48663965014576,
+            0.020181902890523774,
+            21.313360349854236
+          ],
+          "body": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0.10113582072096686,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.06278190289052377,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.06278190289052377,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": 0.2825716207580161,
+          "bodyGroundGap": 0.2825716207580161,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": 0.3235716207580161
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": 0.3492070755448477
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 1.0302452713206225
+            }
+          ],
+          "hands": [
+            [
+              17.771651526722067,
+              1.4201819028905236,
+              -21.861418950927565
+            ],
+            [
+              17.801400112488466,
+              1.4201819028905236,
+              -20.78182874087335
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 1,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.1,
+          "age": 0.09999999999999964,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            18.059590087463558,
+            0.017237182289179424,
+            20.74040991253644
+          ],
+          "body": [
+            0.0279816606716135,
+            0.02593712157976298,
+            -0.31221205010035524
+          ],
+          "rotation": [
+            0.748776557680724,
+            -0.01705945709584133,
+            0.06087614290087188
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.13899282506199115,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.13899282506199115,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.5455149347109298,
+          "bodyGroundGap": 0.025666800384335893,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.5045149347109298
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.40329927113288
+            },
+            {
+              "name": "mochinyami-face",
+              "type": "BufferGeometry",
+              "y": 0.23841055495556826
+            }
+          ],
+          "hands": [
+            [
+              19.540306012888628,
+              0.7841252961201116,
+              -20.02336931079284
+            ],
+            [
+              18.776630689207156,
+              0.7841252961201117,
+              -19.25969398711137
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 2,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.2,
+          "age": 0.1999999999999993,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            18.632540524781355,
+            0.03769818711163161,
+            20.167459475218642
+          ],
+          "body": [
+            0.04435869041607815,
+            0.28882567506801676,
+            -0.42448844078626796
+          ],
+          "rotation": [
+            1.1880887663355526,
+            -0.014765841551200773,
+            0.09659258262890671
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.20918332943138054,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.20918332943138054,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.36905202641341867,
+          "bodyGroundGap": 0.008000000000000035,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.3280520264134187
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.21382327864545625
+            },
+            {
+              "name": "mochinyami-face",
+              "type": "BufferGeometry",
+              "y": 0.06575307229293825
+            }
+          ],
+          "hands": [
+            [
+              20.633516386876025,
+              0.7430556115309037,
+              -18.930158936805444
+            ],
+            [
+              19.869841063194553,
+              0.7430556115309037,
+              -18.166483613123972
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 3,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.3,
+          "age": 0.29999999999999893,
+          "phase": "field",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            19.20549096209915,
+            0.02859602953629833,
+            19.594509037900846
+          ],
+          "body": [
+            0.042437901497524924,
+            0.27034786721544457,
+            -0.4155355027605357
+          ],
+          "rotation": [
+            1.136371824988886,
+            0.0024266983611032074,
+            0.09238795325112895
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.19409036811452215,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.19409036811452215,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.510428979984885,
+          "bodyGroundGap": 0.008000000000000146,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.360428979984885
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.24106247807004433
+            },
+            {
+              "name": "mochinyami-face",
+              "type": "BufferGeometry",
+              "y": 0.07962130567692854
+            }
+          ],
+          "hands": [
+            [
+              21.145220512118524,
+              0.769477640949585,
+              -18.418454811562945
+            ],
+            [
+              20.38154518843705,
+              0.7694776409495852,
+              -17.654779487881477
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 6,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.42,
+          "age": 0.4328214090076832,
+          "phase": "result",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            19.4,
+            -0.01250592643287439,
+            19.4
+          ],
+          "body": [
+            0.013977228519808206,
+            -0.016662170923314797,
+            -0.1678925321270728
+          ],
+          "rotation": [
+            0.37379647044059555,
+            0,
+            0.030389956946389886
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.06877991389277974,
+              "grounded": false
+            },
+            {
+              "i": 1,
+              "gap": 0.06877991389277974,
+              "grounded": false
+            }
+          ],
+          "bodyBoundsGap": -0.3614372513857791,
+          "bodyGroundGap": 0.02770823643220352,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": -0.21143725138577912
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": -0.13953695322283882
+            },
+            {
+              "name": "",
+              "type": "CylinderGeometry",
+              "y": 0.666236653861293
+            }
+          ],
+          "hands": [
+            [
+              20.436641955713945,
+              1.0714385213246707,
+              -19.127033367967528
+            ],
+            [
+              19.672966632032477,
+              1.0714385213246707,
+              -18.363358044286056
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 6,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        },
+        {
+          "targetAge": 0.52,
+          "age": 0.5328214090076833,
+          "phase": "result",
+          "visible": true,
+          "model": "mochi",
+          "root": [
+            19.4,
+            -0.03459999999999998,
+            19.4
+          ],
+          "body": [
+            0,
+            0.011957522303647937,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "airborne": false,
+          "soles": [
+            {
+              "i": 0,
+              "gap": 0.008000000000000014,
+              "grounded": true
+            },
+            {
+              "i": 1,
+              "gap": 0.008000000000000014,
+              "grounded": true
+            }
+          ],
+          "bodyBoundsGap": 0.14146726123238337,
+          "bodyGroundGap": 0.14146726123238337,
+          "lowest": [
+            {
+              "name": "mochinyami-silhouette",
+              "type": "BufferGeometry",
+              "y": 0.29146726123238337
+            },
+            {
+              "name": "mochinyami-jersey",
+              "type": "BufferGeometry",
+              "y": 0.3169981511467754
+            },
+            {
+              "name": "",
+              "type": "SphereGeometry",
+              "y": 0.8698150446072958
+            }
+          ],
+          "hands": [
+            [
+              20.262670273047586,
+              1.1493150446072957,
+              -20.064680374315355
+            ],
+            [
+              18.735319625684642,
+              1.1493150446072957,
+              -18.53732972695241
+            ]
+          ],
+          "heldBallGap": null,
+          "finite": true,
+          "marks": 6,
+          "dirt": 0.19,
+          "officialUnchanged": true
+        }
+      ],
+      "captures": [
+        "mochi-return-000.png",
+        "mochi-return-200.png",
+        "mochi-return-520.png"
+      ],
+      "repeatDeduplicated": true,
+      "markPool": 6,
+      "newMatchReset": true
+    }
+  ],
+  "errors": [],
+  "failures": [],
+  "passed": true
+}

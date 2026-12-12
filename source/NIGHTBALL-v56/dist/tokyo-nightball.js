@@ -1,6 +1,7 @@
+import {enhanceCrowdMaterial} from './stadium-fx.js?v=383';
 import { decodeTokyoDome } from './tokyo-model.js';
 import * as T from './vendor/three.module.min.js';
-import { venueVision } from './venue-vision.js?v=380';
+import { venueVision } from './venue-vision.js?v=383';
 
 // Instances are per renderer. A title-screen preview and a live game can coexist.
 const instances = new WeakMap();
@@ -143,6 +144,9 @@ export function tokyoDerbyCrowd(renderer,model){
   if(!rows.length)return null;
   rows.sort((a,b)=>a.seed-b.seed);
   const geometry=renderer.supporterGeometry(false),material=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:T.DoubleSide});
+  material.userData.fanModel=true;material.userData.crowdZSign=-1;
+  const sides=new T.InstancedBufferAttribute(new Float32Array(rows.length),1),seeds=new T.InstancedBufferAttribute(new Float32Array(rows.length),1);geometry.setAttribute('fanSide',sides);geometry.setAttribute('fanSeed',seeds);
+  rows.forEach((f,i)=>{sides.setX(i,f.seed<.48?1:f.seed>.70?-1:0);seeds.setX(i,f.seed);});if(renderer.vfx?.crowdUniforms)enhanceCrowdMaterial(material,renderer.gl,renderer.vfx.crowdUniforms);
   const mesh=new T.InstancedMesh(geometry,material,rows.length);mesh.name='Tokyo Dome live audience';mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=false;model.add(mesh);
   const dummy=new T.Object3D();
   for(let i=0;i<rows.length;i++){

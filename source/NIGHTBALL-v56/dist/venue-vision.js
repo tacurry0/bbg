@@ -213,7 +213,7 @@ function tokyo(c,g,images){
  count(c,g,'tokyo-dome',750,148,807,42);
  rect(c,pal.line,750,191,807,2);
  text(c,'投手  '+(g?.teams?.[pitcherSide]?g.pitcher?.name??'—':'—'),902,228,25,pal.label,270);
- text(c,g?.derby?'HOME RUN DERBY':g?.hit?.kind==='hr'?'HOME RUN!':g?.pitch?.speed?g.pitch.speed+' km/h':'NIGHTBALL',1160,228,30,'#fff5da',285);
+ text(c,g?.derby?'HOME RUN DERBY':g?.phase==='result'&&g?.field?.resolved&&g?.hit?.kind==='hr'?'HOME RUN!':g?.pitch?.speed?g.pitch.speed+' km/h':'NIGHTBALL',1160,228,30,'#fff5da',285);
  text(c,'打者  '+(g?.batter?.name??'—'),1420,228,25,pal.label,255);
 }
 

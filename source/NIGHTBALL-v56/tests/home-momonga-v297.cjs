@@ -14,7 +14,10 @@ for(const f of ['momonga-v297','momonga-v309-peace','momonga-v309-smile','momong
  assert.equal(img.toString('ascii',0,4),'RIFF');assert.equal(img.toString('ascii',8,12),'WEBP');
  assert(img.length>1000&&img.length<(f.includes("turntable")?260000:160000));assert(sw.includes("'./"+file+"'"),file);
 }
-for(const file of ['home-motion.css','home-motion.js'])assert(markup.includes(file+'?v=314')&&sw.includes(file+'?v=314'));
+for(const file of ['home-motion.css','home-motion.js']){
+ const liveURL=markup.match(new RegExp(file.replaceAll('.','\\.')+'\\?v=\\d+'))?.[0];
+ assert(liveURL&&sw.includes(liveURL),'home controller and worker use the same live asset: '+file);
+}
 assert(markup.includes('app.js?v='+fs.readFileSync(path.resolve(root,'../VERSION'),'utf8').trim()));
 // Execute the real home controller using a minimal DOM and deterministic clock.
 const events={},imgEvents={},docEvents={},winEvents={},timers=new Map(),voices=[],preloads=[];let token=0,observer;

@@ -9,12 +9,17 @@
   const key=video.dataset.homeClip,host=video.parentElement;
   video.muted=true;video.defaultMuted=true;video.playsInline=true;
   const fallback=document.createElement('img');fallback.className='nb-home-clip nb-home-clip-fallback';fallback.alt='';fallback.setAttribute('aria-hidden','true');fallback.decoding='async';host.insertBefore(fallback,video.nextSibling);
-  return {video,key,host,fallback,visible:false,enabled:false,mode:'video',loading:false,playing:false,failed:false,url:null,playToken:0,playPending:false};
+  return {video,key,host,fallback,visible:false,enabled:false,mode:'video',loading:false,playing:false,failed:false,url:null,playToken:0,playPending:false,loadEpoch:0,controller:null};
  });
  let disposed=false;
- const reducedNow=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reducedNow=()=>globalThis.nightSettings?.reduceMotion===true||matchMedia('(prefers-reduced-motion: reduce)').matches;
  const active=()=>!disposed&&!reducedNow()&&!document.hidden&&!home.hidden&&(!modal||modal.hidden);
  function stopVideo(s){s.playToken++;s.playPending=false;s.playing=false;s.video.pause();}
+ function releaseVideo(s){
+  ++s.loadEpoch;s.controller?.abort();s.controller=null;s.loading=false;stopVideo(s);
+  if(s.url){URL.revokeObjectURL(s.url);s.url=null;s.video.removeAttribute('src');s.video.load();}
+  s.video.classList.remove('nb-home-clip-show');s.host.classList.remove('nb-home-motion-ready');
+ }
  function fallback(s){
   if(s.mode==='image')return;
   s.mode='image';stopVideo(s);s.video.classList.remove('nb-home-clip-show');s.playing=false;
@@ -48,15 +53,16 @@
   if(s.loading||s.url||s.mode!=='video')return;
   if(!s.video.canPlayType('video/mp4; codecs="avc1.4D401E"')){fallback(s);return;}
   s.loading=true;
+  const epoch=++s.loadEpoch,controller=s.controller=new AbortController();
   try{
    // Fetch a whole small clip, not a Range request. This uses the normal
    // service-worker cache offline and does not create a second 3D context.
-   const response=await fetch(root+s.key+'.mp4');if(!response.ok)throw Error('clip');
+   const response=await fetch(root+s.key+'.mp4',{signal:controller.signal});if(!response.ok)throw Error('clip');
    const blob=await response.blob();
-   if(disposed||s.mode!=='video')return;
+   if(disposed||s.mode!=='video'||epoch!==s.loadEpoch||!active()||!s.enabled)return;
    s.url=URL.createObjectURL(blob);s.video.src=s.url;
-  }catch{if(!disposed)fallback(s);}
-  finally{s.loading=false;}
+  }catch(error){if(!disposed&&epoch===s.loadEpoch&&error?.name!=='AbortError')fallback(s);}
+  finally{if(epoch===s.loadEpoch){s.loading=false;s.controller=null;}}
   if(s.enabled&&s.mode==='video')play(s);
  }
  function updateOne(s){
@@ -66,7 +72,7 @@
    s.fallback.classList.remove('nb-home-clip-show');s.host.classList.remove('nb-home-motion-ready');stopImage(s);return;
   }
   if(!s.enabled){
-   stopVideo(s);stopImage(s);return;
+   if(home.hidden||document.hidden)releaseVideo(s);else stopVideo(s);stopImage(s);return;
   }
   if(s.mode==='image'){showImage(s);return;}
   if(s.url)play(s);else load(s);
@@ -163,10 +169,11 @@
   videoStates.forEach(s=>observer.observe(s.host));
  }else videoStates.forEach(s=>s.visible=true);
  document.addEventListener('visibilitychange',sync);
+ window.addEventListener('nightball-display-policy',sync);
  if(reduced.addEventListener)reduced.addEventListener('change',sync);else reduced.addListener?.(sync);
  window.addEventListener('pagehide',e=>{
   resetMomonga();resetTurn();emit('nightball-momonga-menu-stop');
-  for(const s of videoStates){stopVideo(s);stopImage(s);if(!e.persisted&&s.url)URL.revokeObjectURL(s.url);}
+  for(const s of videoStates){releaseVideo(s);stopImage(s);}
   if(!e.persisted)disposed=true;
  });
  window.addEventListener('pageshow',sync);

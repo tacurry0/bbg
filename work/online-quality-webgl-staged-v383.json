@@ -1,0 +1,500 @@
+{
+  "browser": "140.0.7339.0",
+  "transport": "test-only FakePeer/BroadcastChannel; production Session/codec/epoch handlers",
+  "status": "failed",
+  "qualityPair": [
+    "low",
+    "standard"
+  ],
+  "hardware": "headless software WebGL, no physical devices",
+  "runs": [
+    {
+      "hostHome": true,
+      "hostQuality": "low",
+      "guestQuality": "standard",
+      "hostViewport": [
+        390,
+        844
+      ],
+      "guestViewport": [
+        960,
+        540
+      ],
+      "pointerHz": [
+        30,
+        120
+      ],
+      "phases": [],
+      "errors": [],
+      "renderers": [
+        "webgl-3d",
+        "webgl-3d"
+      ],
+      "fieldFailure": [
+        {
+          "now": 53399.90000000037,
+          "phase": "windup",
+          "pt": 566.6000000000058,
+          "mirror": false,
+          "plate": "1/top/o4/0",
+          "defending": true,
+          "remotePitching": false,
+          "paused": false,
+          "broadcastIntro": false,
+          "broadcastCut": null,
+          "mirrorThrew": false,
+          "seq": [
+            1,
+            null
+          ],
+          "driver": {
+            "phase": "windup",
+            "defending": true,
+            "lastPitch": "1/top/1/top/o4/0/0/0/",
+            "lastWalk": "",
+            "lastSwing": "",
+            "lastThrow": "",
+            "held": null,
+            "at": 53399.300000000745,
+            "key": "1/top/1/top/o4/0/0/0/1"
+          },
+          "actions": {
+            "pitches": 1,
+            "swings": 0,
+            "walks": 0,
+            "moves": 0,
+            "aimSamples": [],
+            "defenseTargets": [],
+            "skips": 31,
+            "halves": {},
+            "evaluations": []
+          },
+          "packets": [
+            {
+              "t": "lobby-mode"
+            },
+            {
+              "t": "lobby-config"
+            },
+            {
+              "t": "lobby-mode"
+            },
+            {
+              "t": "lobby-config"
+            },
+            {
+              "t": "start"
+            },
+            {
+              "t": "msg"
+            },
+            {
+              "t": "match-load"
+            },
+            {
+              "t": "match-load"
+            },
+            {
+              "t": "match-load"
+            },
+            {
+              "t": "clear"
+            },
+            {
+              "t": "clear"
+            },
+            {
+              "t": "sync-resume",
+              "epoch": 1
+            }
+          ],
+          "recentPackets": [
+            {
+              "t": "sync-resume",
+              "epoch": 1
+            },
+            {
+              "t": "state"
+            },
+            {
+              "t": "state"
+            },
+            {
+              "t": "ping",
+              "ts": 42355
+            },
+            {
+              "t": "ping",
+              "ts": 44356
+            },
+            {
+              "t": "ping",
+              "ts": 46355
+            },
+            {
+              "t": "state"
+            },
+            {
+              "t": "ping",
+              "ts": 48355
+            },
+            {
+              "t": "state"
+            },
+            {
+              "t": "state"
+            },
+            {
+              "t": "ping",
+              "ts": 50355
+            },
+            {
+              "t": "state"
+            },
+            {
+              "t": "state"
+            },
+            {
+              "t": "ping",
+              "ts": 52355
+            },
+            {
+              "t": "state"
+            },
+            {
+              "t": "state"
+            }
+          ],
+          "sync": {
+            "lastRx": 52356.40000000037,
+            "recovering": false,
+            "awaitResume": false,
+            "resumeEpoch": null,
+            "lock": null,
+            "epoch": 1
+          },
+          "session": {
+            "open": true,
+            "recovering": false,
+            "dead": false,
+            "connOpen": true
+          },
+          "modal": "",
+          "timing": {
+            "longTasks": [
+              {
+                "at": 374,
+                "ms": 2246
+              },
+              {
+                "at": 11683,
+                "ms": 4976
+              },
+              {
+                "at": 24362,
+                "ms": 1453
+              },
+              {
+                "at": 25862,
+                "ms": 1895
+              }
+            ],
+            "timerGaps": [
+              {
+                "at": 2701,
+                "ms": 2360
+              },
+              {
+                "at": 16679,
+                "ms": 5065
+              },
+              {
+                "at": 25861,
+                "ms": 1548
+              },
+              {
+                "at": 27836,
+                "ms": 1974
+              }
+            ]
+          }
+        },
+        {
+          "now": 50669.20000000112,
+          "phase": "windup",
+          "pt": 1059.3999999988882,
+          "mirror": true,
+          "plate": "1/top/o4/0",
+          "defending": false,
+          "remotePitching": false,
+          "paused": false,
+          "broadcastIntro": false,
+          "broadcastCut": null,
+          "mirrorThrew": false,
+          "mirrorIbbPending": false,
+          "seq": [
+            null,
+            1
+          ],
+          "driver": {
+            "phase": "windup",
+            "defending": false,
+            "lastPitch": "",
+            "lastWalk": "",
+            "lastSwing": "",
+            "lastThrow": "",
+            "held": 383,
+            "at": 50666.40000000037,
+            "key": "1/top/1/top/o4/0/0/0/1"
+          },
+          "actions": {
+            "pitches": 0,
+            "swings": 0,
+            "walks": 0,
+            "moves": 2320,
+            "aimSamples": [
+              {
+                "x": -0.07423857010702714,
+                "y": -0.0025391767763361904,
+                "wantX": -0.07423857010702645,
+                "wantY": -0.0025391767763354956,
+                "held": true
+              },
+              {
+                "x": -0.07423857010702714,
+                "y": -0.0025391767763361904,
+                "wantX": -0.07423857010702645,
+                "wantY": -0.0025391767763354956,
+                "held": true
+              },
+              {
+                "x": -0.07423857010702714,
+                "y": -0.0025391767763361904,
+                "wantX": -0.07423857010702645,
+                "wantY": -0.0025391767763354956,
+                "held": true
+              },
+              {
+                "x": -0.07423857010702714,
+                "y": -0.0025391767763361904,
+                "wantX": -0.07423857010702645,
+                "wantY": -0.0025391767763354956,
+                "held": true
+              },
+              {
+                "x": -0.07423857010702714,
+                "y": -0.0025391767763361904,
+                "wantX": -0.07423857010702645,
+                "wantY": -0.0025391767763354956,
+                "held": true
+              },
+              {
+                "x": -0.07423857010702714,
+                "y": -0.0025391767763361904,
+                "wantX": -0.07423857010702645,
+                "wantY": -0.0025391767763354956,
+                "held": true
+              },
+              {
+                "x": -0.07423857010702714,
+                "y": -0.0025391767763361904,
+                "wantX": -0.07423857010702645,
+                "wantY": -0.0025391767763354956,
+                "held": true
+              },
+              {
+                "x": -0.07423857010702714,
+                "y": -0.0025391767763361904,
+                "wantX": -0.07423857010702645,
+                "wantY": -0.0025391767763354956,
+                "held": true
+              }
+            ],
+            "defenseTargets": [],
+            "skips": 1,
+            "halves": {},
+            "evaluations": []
+          },
+          "packets": [
+            {
+              "t": "club"
+            },
+            {
+              "t": "club"
+            },
+            {
+              "t": "running-mode",
+              "seq": 0,
+              "epoch": 0
+            },
+            {
+              "t": "match-load"
+            },
+            {
+              "t": "match-load"
+            },
+            {
+              "t": "match-load"
+            },
+            {
+              "t": "intro-skip",
+              "epoch": 0
+            },
+            {
+              "t": "sync-resume-request",
+              "epoch": 0
+            },
+            {
+              "t": "sync-resume-ack",
+              "epoch": 1
+            }
+          ],
+          "recentPackets": [
+            {
+              "t": "pong",
+              "ts": 18355,
+              "gt": 15633
+            },
+            {
+              "t": "pong",
+              "ts": 20355,
+              "gt": 17625
+            },
+            {
+              "t": "pong",
+              "ts": 22355,
+              "gt": 19624
+            },
+            {
+              "t": "intro-skip",
+              "epoch": 0
+            },
+            {
+              "t": "pong",
+              "ts": 24355,
+              "gt": 30158
+            },
+            {
+              "t": "pong",
+              "ts": 27836,
+              "gt": 30175
+            },
+            {
+              "t": "pong",
+              "ts": 28355,
+              "gt": 30175
+            },
+            {
+              "t": "pong",
+              "ts": 30355,
+              "gt": 30184
+            },
+            {
+              "t": "sync-resume-request",
+              "epoch": 0
+            },
+            {
+              "t": "sync-resume-ack",
+              "epoch": 1
+            },
+            {
+              "t": "pong",
+              "ts": 42355,
+              "gt": 39625
+            },
+            {
+              "t": "pong",
+              "ts": 44356,
+              "gt": 41625
+            },
+            {
+              "t": "pong",
+              "ts": 46355,
+              "gt": 43624
+            },
+            {
+              "t": "pong",
+              "ts": 48355,
+              "gt": 45625
+            },
+            {
+              "t": "pong",
+              "ts": 50355,
+              "gt": 47625
+            },
+            {
+              "t": "pong",
+              "ts": 52355,
+              "gt": 49625
+            }
+          ],
+          "sync": {
+            "lastRx": 50236.300000000745,
+            "recovering": false,
+            "awaitResume": false,
+            "lock": null,
+            "epoch": 1
+          },
+          "session": {
+            "open": true,
+            "recovering": false,
+            "dead": false,
+            "connOpen": true
+          },
+          "modal": "",
+          "timing": {
+            "longTasks": [
+              {
+                "at": 78,
+                "ms": 230
+              },
+              {
+                "at": 533,
+                "ms": 3329
+              },
+              {
+                "at": 8956,
+                "ms": 2157
+              },
+              {
+                "at": 20762,
+                "ms": 9395
+              }
+            ],
+            "timerGaps": [
+              {
+                "at": 3952,
+                "ms": 3439
+              },
+              {
+                "at": 11132,
+                "ms": 2221
+              },
+              {
+                "at": 30213,
+                "ms": 9498
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "checks": [
+    "ordinary online quality gate host-home",
+    "requested rendering path host-home",
+    "local quality and shared presentation policy host-home"
+  ],
+  "failure": {
+    "name": "TimeoutError",
+    "message": "page.waitForFunction: Timeout 30000ms exceeded."
+  },
+  "execution": {
+    "exitCode": 1,
+    "scope": "Stage-scoped low/standard actual WebGL; no scoring IBB yet"
+  },
+  "diagnosis": {
+    "observed": "Guest long task 9395 ms and timer gap 9498 ms during first warm scene. Production Session interrupted and recovered to shared epoch 1. At 30 s field timeout host windup pt=566.6 ms, guest pt=1059.4 ms; both unpaused/open/recovering=false. Guest delivered 2320 held pointer moves; no swing/field or intentional cut test was reached.",
+    "limitations": "This fixture did not retain requestAnimationFrame count/cadence or pitch-start wall time in this run. Exact active FPS and a justified whole-match WebGL wall-time budget cannot be calculated from this snapshot alone. No full WebGL online completion is claimed."
+  }
+}

@@ -29,6 +29,19 @@ function primary(group,remember,selected,readOnly){
  return (!readOnly&&group.items.find(p=>p.id===selected))||group.items.find(p=>p.id===remember)||group.items[0];
 }
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Word boundaries are preferred to a trailing single character. The measured
+// width includes the current locale/font and the arrow's reserved space.
+function fitName(full,short,width,measure){
+ if(measure(full)<=width)return [full];
+ const compounds={'チェンジアップ':['チェンジ','アップ'],'サークルチェンジ':['サークル','チェンジ'],'ナックルカーブ':['ナックル','カーブ'],'パワーカーブ':['パワー','カーブ'],'スローカーブ':['スロー','カーブ'],'カットボール':['カット','ボール'],'スローボール':['スロー','ボール'],'高速スライダー':['高速','スライダー'],'縦スライダー':['縦','スライダー'],'서클체인지업':['서클','체인지업'],'체인지업':['체인지','업']};
+ const words=compounds[full]||full.split(/[\s・／]+/u);
+ if(words.length===2&&words.every(part=>Array.from(part).length>1&&measure(part)<=width))return words;
+ if(short&&short!==full&&measure(short)<=width)return [short];
+ const chars=Array.from(full),cuts=[];
+ for(let i=2;i<=chars.length-2;i++){const a=chars.slice(0,i).join(''),b=chars.slice(i).join('');if(measure(a)<=width&&measure(b)<=width)cuts.push([a,b]);}
+ if(cuts.length)return cuts.sort((a,b)=>Math.abs(measure(a[0])-measure(a[1]))-Math.abs(measure(b[0])-measure(b[1])))[0];
+ return [short||full];
+}
 function arrow(p){if(p.id==='knuckle')return '<span class="pt-arrow-mark pt-wobble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L7 7l10 5-10 5 5 5m-4-3 4 3 4-3"/></svg></span>';return '<span class="pt-arrow-mark" aria-hidden="true"><span class="pt-arrow-shape" style="transform:rotate('+p.angle.toFixed(1)+'deg)"></span>'+(p.level?'<span class="pt-arrow-num">'+p.level+'</span>':'')+'</span>';}
 // Reserve one size-dependent lane, not a per-pitch collision search. In a
 // short wide viewport the deck sits slightly left of center, with the plate
@@ -49,10 +62,25 @@ function defenseDeckLayout(w,h,zone){
 }
 function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,getAimBounds,translate=s=>s}){
  const doc=deck.ownerDocument,win=doc.defaultView;
+ const measureCanvas=doc.createElement('canvas'),measureContext=measureCanvas.getContext?.('2d');
+ let textFitKey='',lastBoundsKey='';
+ const boundsKey=b=>b?[b.left,b.top,b.right,b.bottom].map(v=>Math.round((Number(v)||0)*4)).join('/'):'none';
  let lastAimBounds=null,lastCenterZone=null;let game=null,context='',phase='',readOnly=false,enabled=false,visible=false,model=[],memory=new Map(),selected='',signature='',press=null,suppress=null,menu=null,anchor=null,eatClick=null,suppressClick=false;
  const tr=s=>escape(translate(s)),find=slot=>model.find(g=>g.slot===slot);
- const units=s=>Array.from(String(s)).reduce((n,c)=>n+(/[\u0000-\u007f]/.test(c)?.57:1),0);
- function displayName(p){const full=translate(p.name),short=translate(p.short||p.name);return units(full)>11&&units(short)<units(full)?short:full;}
+ function displayName(p){return translate(p.name);}
+ function fitLabels(){
+  if(!measureContext)return;
+  const readings=[...types.querySelectorAll('[data-pitch]')].map(button=>{
+   const p=model.flatMap(g=>g.items).find(p=>p.id===button.dataset.pitch),el=button.querySelector('.pt-name');
+   if(!p||!el)return null;const css=win.getComputedStyle(el);
+   return {el,p,width:el.clientWidth,font:`${css.fontWeight} ${css.fontSize} ${css.fontFamily}`};
+  }).filter(Boolean);
+  const key=readings.map(r=>[r.p.id,translate(r.p.name),r.width,r.font].join(':')).join('/');if(key===textFitKey)return;textFitKey=key;
+  for(const {el,p,width,font} of readings){
+   measureContext.font=font;const parts=fitName(translate(p.name),translate(p.short||p.name),Math.max(1,width-1),s=>measureContext.measureText(s).width);
+   el.innerHTML=parts.map(escape).join('<br>');el.dataset.lines=String(parts.length);
+  }
+ }
  const keyFor=slot=>context+'/'+slot;
  function close(restore=false){
   if(!menu)return;
@@ -70,14 +98,15 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
  function render(){
   const sig=JSON.stringify([context,readOnly,enabled,model.map(g=>{const p=primary(g,memory.get(keyFor(g.slot)),selected,readOnly);return [g.slot,p.id,displayName(p),translate(p.name),p.speed,p.angle,p.level,g.items.length,!readOnly&&p.id===selected];})]);
   if(sig===signature)return;
-  close();clearPress();signature=sig;
+  close();clearPress();signature=sig;textFitKey='';
   types.innerHTML='<div class="pitch-ball" aria-hidden="true"></div>'+model.map(g=>itemButton(primary(g,memory.get(keyFor(g.slot)),selected,readOnly),g)).join('');
  }
  function layout(){
-  if(deck.hidden||!visible)return;
   const r=stage.getBoundingClientRect();if(!r.width||!r.height)return;
   const score=stage.querySelector('.scoreboard'),pitcher=stage.querySelector('.hud-pitcher'),batter=stage.querySelector('.hud-batter');
   const sr=score?.getBoundingClientRect(),pr=pitcher?.getBoundingClientRect(),br=batter?.getBoundingClientRect();
+  if(pr?.height){const bottom=Math.ceil(pr.bottom-r.top)+'px';if(stage.style.getPropertyValue('--hud-pitcher-bottom')!==bottom)stage.style.setProperty('--hud-pitcher-bottom',bottom);}
+  if(deck.hidden||!visible)return;
   const pad=Math.max(8,Math.min(16,r.width*.024)),max=readOnly?218:276;
   let left=pad,top=Math.max(98,(sr?.height?sr.bottom-r.top:90)+7),width=Math.min(max,r.width-2*pad);
   if(r.width>r.height&&r.height<480&&sr?.width){
@@ -96,7 +125,7 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
   // on screen even when adjacent HUD cards do not leave a full-width lane.
   top=Math.max(5,Math.min(top,r.height-(deck.offsetHeight||(readOnly?165:202))-5));
   const center=!!(!readOnly&&game?.centerFieldView),bounds=center?getAimBounds?.(game):null;
-  lastAimBounds=bounds;lastCenterZone=null;
+  lastAimBounds=bounds;lastBoundsKey=boundsKey(bounds);lastCenterZone=null;
   deck.classList.toggle('center-field-deck',center);
   let row=44;
   const fixed=center?fixedDefenseDeck(r.width,r.height):null;
@@ -112,6 +141,7 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
    }else delete deck.dataset.zoneClear;
   }else delete deck.dataset.zoneClear;
   for(const [name,v] of [['--pitch-left',left],['--pitch-top',top],['--pitch-width',width],['--pitch-row',row]]){const value=Math.round(v)+'px';if(deck.style.getPropertyValue(name)!==value)deck.style.setProperty(name,value);}
+  fitLabels();
  }
  function update(g,{show,readOnly:ro,enabled:can}){
   if(game!==g){close();clearPress();memory.clear();game=g;context='';signature='';}
@@ -228,7 +258,8 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
  win.addEventListener('resize',()=>{close();clearPress();layout();});
  if(win.ResizeObserver){const observer=new win.ResizeObserver(layout);for(const el of [stage,stage.querySelector('.scoreboard'),stage.querySelector('.hud-pitcher'),stage.querySelector('.hud-batter')])if(el)observer.observe(el);}win.addEventListener('blur',()=>{close();clearPress();});
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){close();clearPress();}});
- return {update,close,refreshLayout(){if(visible&&!readOnly&&game?.centerFieldView&&getAimBounds?.(game)!==lastAimBounds&&!menu)layout();},isOpen:()=>!!menu,dismiss(){clearPress();close();}};
+ doc.fonts?.ready?.then(()=>{textFitKey='';layout();});
+ return {update,close,refreshLayout(){if(visible&&!readOnly&&game?.centerFieldView&&boundsKey(getAimBounds?.(game))!==lastBoundsKey&&!menu)layout();},isOpen:()=>!!menu,dismiss(){clearPress();close();}};
 }
-globalThis.NightPitchPicker=Object.freeze({direction,groups,primary,create,fixedDefenseDeck,defenseDeckLayout});
+globalThis.NightPitchPicker=Object.freeze({direction,groups,primary,create,fixedDefenseDeck,defenseDeckLayout,fitName});
 })();

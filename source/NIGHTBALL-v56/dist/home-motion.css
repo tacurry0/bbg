@@ -9,9 +9,9 @@
 #home .menu-card.nb-home-motion-ready :is(.menu-trophy,.menu-online-art) {visibility:hidden;}
 #home .nb-mini-action {display:none;}
 #home .nb-home-notice-art {
- position:absolute;right:0;top:0;bottom:0;width:45%;pointer-events:none;
+ position:absolute;right:0;top:0;bottom:0;width:22%;pointer-events:none;
  background-size:cover;background-position:center right;mask-image:linear-gradient(90deg,transparent,#000 50%);
- opacity:.78;z-index:0;
+ opacity:.18;z-index:0;
 }
 #home .notice-card {position:relative;isolation:isolate;}
 #home .notice-card-copy {position:relative;z-index:1;}

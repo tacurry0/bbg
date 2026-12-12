@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {addCrowdRow} from './crowd-layout.js?v=375';
-import { venueVision } from './venue-vision.js?v=380';
+import { venueVision } from './venue-vision.js?v=383';
 
 const TAU = 2 * Math.PI;
 const CENTER_Z = 48;

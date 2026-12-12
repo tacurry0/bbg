@@ -18,9 +18,10 @@ const gameSrc=fs.readFileSync('dist/game.js','utf8');
 // --- static wiring: arrival emission + guarded resolution fallbacks ---
 {
  const pitchBranch=gameSrc.slice(gameSrc.indexOf("else if(this.phase==='pitch'){"));
- assert(pitchBranch.slice(0,1300).includes('this.pitch.progress>=1)this.catchPitchSound()'),
+ const arrival=gameSrc.slice(gameSrc.indexOf(' updatePitchFlight(){'),gameSrc.indexOf(' update(dt,'));
+ assert(pitchBranch.slice(0,1300).includes('this.updatePitchFlight()')&&arrival.includes('this.pitch.progress>=1)this.catchPitchSound()'),
   'update() fires the mitt sound at the arrival frame (progress>=1) in the pitch phase');
- assert(pitchBranch.indexOf('catchPitchSound()')<pitchBranch.indexOf('this.take()'),
+ assert(arrival.indexOf('catchPitchSound()')<arrival.indexOf('this.take()'),
   'arrival emission precedes the take() resolution (progress 1.24) in the pitch phase');
  const missBranch=gameSrc.slice(gameSrc.indexOf("else if(this.phase==='miss'){"));
  assert(missBranch.slice(0,700).includes('catchPitchSound()')&&missBranch.indexOf('catchPitchSound()')<missBranch.indexOf('this.strike(true)'),

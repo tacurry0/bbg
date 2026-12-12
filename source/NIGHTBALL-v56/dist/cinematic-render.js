@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
-import './broadcast-visuals.js?v=353';
+import './broadcast-visuals.js?v=383';
 const V=globalThis.NightBroadcastVisuals;
-const reduced=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reduced=()=>!!globalThis.nightSettings?.reduceMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 // Shared procedural bump textures. No extra model downloads and no
 // player-specific draw calls. UVs and official actor scale stay untouched.
 function makeBump(kind,gl){
@@ -9,7 +9,7 @@ function makeBump(kind,gl){
  const image=ctx.createImageData(128,128),d=image.data;
  for(let y=0;y<128;y++)for(let x=0;x<128;x++){
   const hash=V.hash(kind+'/'+x+'/'+y),n=(hash%257)/256-.5;
-  const weave=kind==='cloth'?Math.sin(x*Math.PI/2)*Math.cos(y*Math.PI/2)*.24:kind==='wood'?Math.sin(x*.53+Math.sin(y*.069)*1.9)*.19:Math.sin(x*.85+Math.sin(y*.72))*.08;
+  const weave=kind==='cap'?Math.max(0,Math.cos(x*Math.PI/16))**22*.21:kind==='cloth'?Math.sin(x*Math.PI/2)*Math.cos(y*Math.PI/2)*.24:kind==='wood'?Math.sin(x*.53+Math.sin(y*.069)*1.9)*.19:Math.sin(x*.85+Math.sin(y*.72))*.08;
   const fold=kind==='cloth'?Math.sin(x*.13+Math.cos(y*.083)*1.5)*.10:0;
   const v=Math.round(V.clamp(.5+n*(kind==='leather'?.48:.20)+weave+fold)*255),i=(y*128+x)*4;
   d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;
@@ -21,7 +21,7 @@ export function applyPlayerFinish(renderer,actor){
  const key=actor.polishKey+'/'+actor.styleKey;
  if(actor.finishKey===key&&actor.finishJersey===actor.normalJersey)return;
  actor.finishKey=key;actor.finishJersey=actor.normalJersey;
- const maps=renderer.finishMaps??=(Object.fromEntries(['cloth','wood','leather'].map(k=>[k,makeBump(k,renderer.gl)])));
+ const maps=renderer.finishMaps??=(Object.fromEntries(['cloth','wood','leather','cap'].map(k=>[k,makeBump(k,renderer.gl)])));
  const apply=(material,kind,scale)=>{
   if(!material?.isMeshStandardMaterial||material.bumpMap||!maps[kind])return;
   material.bumpMap=maps[kind];material.bumpScale=scale;material.needsUpdate=true;
@@ -30,13 +30,63 @@ export function applyPlayerFinish(renderer,actor){
  const jersey=actor.normalJersey||actor.jerseyPlaceholder;
  jersey?.traverse?.(o=>{if(o.isMesh)for(const m of [].concat(o.material||[]))apply(m,'cloth',.006);});
  for(const o of actor.glove?.children||[])apply(o.material,'leather',.009);
- for(const o of actor.bat?.children?.slice(0,3)||[])apply(o.material,'wood',.004);
+ for(const i of [0,1,3])apply(actor.bat?.children?.[i]?.material,'wood',.004);
+ apply(actor.bat?.children?.[4]?.material,'leather',.005);
+ if(actor.capMat?.clearcoat===0)apply(actor.capMat,'cap',.004);
+}
+// Prepare only this match's visible park and selected actors. THREE's normal
+// scene compiler also traverses hidden children, including parked stadiums
+// and old mascot rigs; a traversal view keeps that cache out of the work.
+// Selected actors use their ordinary styleGamePlayer preparation. The compile
+// traversal itself does not clone, reparent, draw or rebuild the live scene.
+export async function warmMatchMaterials(r,g,serial){
+ const gl=r.gl,now=()=>globalThis.performance?.now?.()??Date.now(),started=now();
+ if(!g?.regularPlay||typeof gl.compile!=='function'||gl.getContext?.()?.isContextLost?.())return {status:'unavailable',objects:0};
+ const current=()=>r._prepareWarmSerial===serial&&!gl.getContext?.()?.isContextLost?.();
+ const selected=[],objects=new Set(),excluded=new Set([...(r.players||[]),...(r.life?.extra||[])].filter(Boolean).map(a=>a.root));
+ const visit=(o,root=false)=>{
+  if(!o||!root&&(o.visible===false||excluded.has(o)))return;
+  if((o.isMesh||o.isPoints||o.isLine||o.isSprite)&&[].concat(o.material||[]).some(m=>m.visible!==false))objects.add(o);
+  for(const child of o.children||[])visit(child);
+ };
+ const stage=(actor,side,profile)=>{if(!actor||!profile)return;r.styleGamePlayer(actor,g,side,profile);selected.push(actor);};
+ const attack=g.side,defense=attack==='home'?'away':'home';
+ stage(r.batter,attack,g.batter);stage(r.pitcher,defense,g.pitcher);stage(r.catcher,defense,g.fielder('C',defense));
+ (g.defensiveFieldPositions||globalThis.NightGame?.positions(g.park)||[]).forEach(([pos],i)=>stage(r.fielders?.[i],defense,g.fielder(pos,defense)));
+ // The batter's equipment is also used by the first batter-runner. This
+ // prepares that model without inventing a base runner or simulating a pitch.
+ stage(r.runners?.[0],attack,g.batter);
+ visit(r.scene,true);for(const a of selected){visit(a.root,true);visit(a.shadow,true);}for(const o of [r.ball,r.ballShadow,r.trail])visit(o,true);
+ const view={traverse:fn=>objects.forEach(fn),traverseVisible(){}};
+ let status='ready',materials;
+ try{
+  materials=gl.compile(view,r.camera,r.scene);
+  if(gl.extensions?.has?.('KHR_parallel_shader_compile')&&gl.properties?.get&&materials?.size){
+   // Match the vendored compiler's readiness test, but stop polling after
+   // cancellation, context loss or eight seconds. Its compileAsync helper
+   // has an unbounded timer, which cannot be used during scene replacement.
+   await new Promise(resolve=>{
+    const check=()=>{
+     if(!current()){status='cancelled';resolve();return;}
+     if(now()-started>8000){status='fallback';resolve();return;}
+     try{for(const m of materials){const program=gl.properties.get(m)?.currentProgram;if(program?.isReady&&!program.isReady()){setTimeout(check,16);return;}}}
+     catch{status='fallback';}
+     resolve();
+    };check();
+   });
+  }
+ }catch{status='fallback';}
+ if(!current())status='cancelled';
+ const stats={status,objects:objects.size,materials:materials?.size||0,duration:Math.round(now()-started)};
+ if(r._prepareWarmSerial===serial){r.materialWarmStats=stats;if(r.canvas?.dataset)r.canvas.dataset.materialWarm=status;}
+ return stats;
 }
 // True scene-depth background defocus, restricted to noninteractive cuts.
 // Render at reduced size, then present once with a five-tap depth-aware blur.
 // If a device cannot allocate the target, the normal renderer remains active.
 export class CinematicRender{
  constructor(renderer){this.r=renderer;this.failed=false;}
+ dispose(){this.target?.dispose();this.material?.dispose();this.quad?.geometry.dispose();this.target=null;this.material=null;this.quad=null;this.scene=null;this.camera=null;}
  init(w,h){
   const depth=new T.DepthTexture(w,h,T.UnsignedIntType);depth.format=T.DepthFormat;
   this.target=new T.WebGLRenderTarget(w,h,{depthBuffer:true,depthTexture:depth,type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,stencilBuffer:false});
@@ -66,7 +116,7 @@ export class CinematicRender{
   // Exclude the original special mascot/board/variety views and active play.
   const lineup=!!(r._lineupReadyCandidate&&Number.isFinite(r._lineupFocusDepth)&&g?.broadcastIntro);
   const cutEnabled=g?.regularPlay&&!g.replayView&&g.phase==='cinematic'&&!!cut&&!!r._cutFocus&&!r.players.some(a=>a.root.visible&&a.isMochi)&&!['last','walkoff','walkoff-party','doubleplay','inning-end'].includes(cut.kind);
-  const enabled=!this.failed&&!reduced()&&budget.dof&&(lineup||cutEnabled)&&gl.capabilities?.isWebGL2!==false&&gl.extensions?.has?.('EXT_color_buffer_float')&&typeof gl.setRenderTarget==='function';
+  const enabled=!this.failed&&!reduced()&&r.qualityBudget?.dof!==false&&budget.dof&&(lineup||cutEnabled)&&gl.capabilities?.isWebGL2!==false&&gl.extensions?.has?.('EXT_color_buffer_float')&&typeof gl.setRenderTarget==='function';
   if(!enabled){r.canvas.dataset.cinematicDof='off';return false;}
   const w=Math.max(1,Math.round(r.width*r.graphicsRatio*.8)),h=Math.max(1,Math.round(r.height*r.graphicsRatio*.8));
   try{
@@ -78,6 +128,6 @@ export class CinematicRender{
    try{gl.setRenderTarget(this.target);gl.render(r.scene,r.camera);gl.setRenderTarget(prior);gl.render(this.scene,this.camera);}
    finally{gl.setRenderTarget(prior);}
    r.canvas.dataset.cinematicDof='on';return true;
-  }catch(e){this.failed=true;r.canvas.dataset.cinematicDof='fallback';return false;}
+  }catch(e){this.dispose();this.failed=true;r.canvas.dataset.cinematicDof='fallback';return false;}
  }
 }

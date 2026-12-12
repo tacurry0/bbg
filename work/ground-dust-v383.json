@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-12",
+  "requirement": "R3-03 body dust follows movement, surface, wetness, gravity and short lifetime",
+  "status": "PASS_NODE",
+  "classification": "New final-audit coverage; not part of the earlier v382 baseline run",
+  "runtime": "source/NIGHTBALL-v56/dist/stadium-fx.js",
+  "test": "source/NIGHTBALL-v56/tests/ground-dust-v383.cjs",
+  "command": "cd source/NIGHTBALL-v56 && node tests/ground-dust-v383.cjs",
+  "implementation": [
+    "Runner advance/return uses the recorded slide base and direction; a turn uses the current base-path direction.",
+    "Fielder dive uses the recorded action direction; stop/wall uses incoming movement with recorded-action fallback.",
+    "The actual fieldSurface query controls dry soil, natural grass and artificial turf strength and color.",
+    "Rain or recorded wetField reduces plume size, lift and lifetime and darkens its tone.",
+    "The existing update applies gravity and time-based drag, removes particles below the visual ground and keeps the short age limit.",
+    "Existing emission gates, pool caps and five runner/two fielder cosmetic RNG samples are retained."
+  ],
+  "verification": {
+    "actual_StadiumVFX_update_cases": 36,
+    "actions": [
+      "advance",
+      "return",
+      "turn",
+      "dive",
+      "stop",
+      "wall"
+    ],
+    "surfaces": [
+      "dirt",
+      "natural",
+      "artificial"
+    ],
+    "weather": [
+      "clear",
+      "rain"
+    ],
+    "recorded_wet_ground_with_clear_sky": "PASS",
+    "particle_budgets": [
+      0,
+      2,
+      12,
+      32,
+      60,
+      96
+    ],
+    "frame_rates_hz": [
+      30,
+      60,
+      120
+    ],
+    "gravity_ground_lifetime_same_time_pause": "PASS",
+    "official_state": "Deep-frozen and compared before/after actual update",
+    "official_rng": "Math.random throws during actual update; no calls",
+    "cosmetic_rng": "Five runner / two fielder calls asserted per emission",
+    "git_diff_check": "PASS"
+  },
+  "related_existing_tests": {
+    "match-read-v340.cjs": "PASS",
+    "match-life-v348.cjs": "PASS",
+    "crowd-v375.cjs": "PASS",
+    "presentation-equivalence-v383.cjs": "PASS"
+  },
+  "limits": [
+    "Node uses real Three.js objects and actual particle update/pool methods, with only texture painting replaced by a stub.",
+    "No WebGL screenshot or device performance claim is made by this test.",
+    "The separate two-client WebGL full-flow timeout remains unverified and is not changed by these results."
+  ],
+  "separate_actual_renderer_complement": {
+    "owner": "players_venues",
+    "artifact": "source/NIGHTBALL-v56/work/action-marks-duration-v383/",
+    "reported_result": "PASS: human/mochi slide/dive/return, 36 renders / 18 PNGs, clear weather and standard quality, with the updated stadium-fx.js loaded",
+    "scope": "Actual rendering/no-runtime-error complement. Dust direction, rain and pool assertions are the separate Node evidence above."
+  }
+}

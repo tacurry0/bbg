@@ -124,6 +124,78 @@ function index(renderer){
  return renderer.fieldCameraIndex.obstacles;
 }
 export function prepareFieldCamera(renderer){return index(renderer);}
+// Optional archive angles use only recorded coordinates. A missing segment or
+// obstructed/poorly framed proposal falls back to the ordinary replay camera.
+function replayContactPlan(g,contact,ball){
+ const point=contact?.point;if(!point||![point.x,point.y,point.z].every(Number.isFinite))return null;
+ const side=(g.battingHand||g.batter?.hand)==='L'?-1:1,batterX=-side*1.65;
+ // Frame the recorded batter's box, not both possible boxes at once. Look
+ // across the recorded bat axis so its barrel cannot collapse into a dot.
+ const grip=contact.grip,tip=contact.tip,axis=grip&&tip&&[grip.x,grip.z,tip.x,tip.z].every(Number.isFinite)?[tip.x-grip.x,-(tip.z-grip.z)]:[-side,0];
+ let nx=axis[1],nz=-axis[0],length=Math.hypot(nx,nz);if(length<.001){nx=0;nz=-1;length=1;}nx/=length;nz/=length;if(nz>0){nx=-nx;nz=-nz;}nz=Math.min(-.18,nz);length=Math.hypot(nx,nz);nx/=length;nz/=length;
+ const target=[batterX*.6+point.x*.4,1.55,-point.z*.3],position=[target[0]+nx*6.4,target[1]+2.6,target[2]+nz*6.4];
+ const bounds=[batterX-1.3,batterX+1.3].flatMap(x=>[.06,3.75].flatMap(y=>[-.95,1.45].map(z=>[x,y,z]))),points=[ball,[point.x,point.y,-point.z],...bounds];
+ for(const p of [grip,tip])if(p&&[p.x,p.y,p.z].every(Number.isFinite))points.push([p.x,p.y,-p.z]);
+ return {kind:'contact',position,target,fov:43,points};
+}
+export function replayCameraPlan(g){
+ if(!g?.replayView||g.replayChallenge)return null;
+ const view=g.replayView,f=g.field,field=!!f&&g.phase==='field',pitch=!!g.pitch&&!field&&['windup','pitch','miss','result'].includes(g.phase);
+ const side=(g.battingHand||g.batter?.hand)==='L'?-1:1;
+ if(view==='overhead'&&field){
+  const b=f.ball;if(!b||!Number.isFinite(b.x+b.y+b.z))return null;
+  const points=[[b.x,b.z+.08,-b.y],[b.x,.12,-b.y],...liveCameraSubjects(g).map(p=>[p.x,p.z,-p.y])];
+  return {kind:view,position:[b.x+7,Math.max(24,b.z+18),-b.y+12],target:[b.x,Math.max(.8,b.z*.45),-b.y],fov:48,points};
+ }
+ const contact=g.replayContact3D||f?.contact3D||g.pitch?.swingContact3D;
+ if(view==='contact'&&field){
+  const b=f.ball;if(!contact?.point||f.elapsed>.23||!b)return null;
+  return replayContactPlan(g,contact,[b.x,b.z+.08,-b.y]);
+ }
+ if(!pitch||!['pitcher','catcher','batter','contact'].includes(view))return null;
+ if(view==='contact'&&!contact?.point)return null;
+ let ball;
+ try{
+  const p=g.pitch,u=clamp((p.progress||0)+(g.phase==='miss'?(g.phaseTime||0)/Math.max(1,p.duration||1):0),0,1.24),q=g.pitchAt?.(u)||{x:(p.targetX||0)*u,y:(p.targetY||0)*u};
+  ball=[q.x*.68,g.pitchVisualHeight?.(u)??2.10-.85*u-q.y*.62,-(17.2*(1-u)+.6)];
+ }catch{return null;}
+ if(!ball.every(Number.isFinite))return null;
+ const close=view==='contact'&&g.phase!=='windup'&&(g.pitch.progress||0)>.86;
+ if(close)return replayContactPlan(g,contact,ball);
+ const points=[ball,[-3.4,.1,1.8],[3.4,3.8,-1.4],[-2.8,.1,-20],[2.8,3.8,-17]];
+ const position=view==='pitcher'?[-6.4,7.8,-36]:view==='catcher'?[.18,4.6,10]:[side*13,6.3,7];
+ const target=view==='pitcher'?[0,1.5,-8]:view==='catcher'?[0,1.5,-11]:[0,1.5,-7];
+ return {kind:view,position,target,fov:view==='pitcher'?38:45,points};
+}
+export function applyReplayCamera(renderer,g,roof=()=>Infinity){
+ const plan=replayCameraPlan(g);if(renderer.canvas?.dataset?.replayAngle)delete renderer.canvas.dataset.replayAngle;if(!plan||!renderer.scene||!renderer.camera||!renderer.cameraFocus)return false;
+ const camera=renderer.camera,target=new T.Vector3(...plan.target),points=plan.points.map(p=>new T.Vector3(...p)),obstacles=index(renderer);
+ const scratch=renderer.replayCameraScratch??=new T.PerspectiveCamera();scratch.aspect=camera.aspect;scratch.near=camera.near;scratch.far=camera.far;
+ const origin=new T.Vector3(...plan.position),offset=origin.clone().sub(target);
+ for(const scale of [1,1.25,1.55]){
+  const position=target.clone().addScaledVector(offset,scale),ceiling=roof(position);
+  if(Number.isFinite(ceiling))position.y=Math.min(position.y,ceiling);if(position.y<.9)continue;
+  if(g.field&&plan.kind==='overhead')fieldward(position,g.park||{},roof);
+  scratch.position.copy(position);scratch.lookAt(target);scratch.updateMatrixWorld(true);
+  const fov=fit(scratch,points,plan.fov);if(!Number.isFinite(fov)||fov>86||!obstacles.clearCamera(position,target)||points.some(p=>obstacles.blocked(position,p)))continue;
+  if(camera.view?.enabled)camera.clearViewOffset();camera.position.copy(position);renderer.cameraFocus.copy(target);camera.fov=fov;camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+  renderer.cameraPlay=g.field||null;renderer.closeReplay=false;if(renderer.canvas?.dataset)renderer.canvas.dataset.replayAngle=plan.kind;return true;
+ }
+ return false;
+}
+// The same framing subjects are used before and after smoothing. A retarget
+// still in the thrower's hands must not whip the view toward an unthrown ball.
+export function liveCameraSubjects(g){
+ const f=g?.field,b=f?.ball;if(!f||!b||f.resolved||f.overFence)return [];
+ const released=f.throw&&f.throw.t>=Math.max(0,f.throw.release||0),limit=released?40:f.trajectory==='ground'?28:34;
+ const out=(globalThis.NightMatchQuality?.subjects(f,b,true)||[]).filter(p=>Number.isFinite(p.x+p.y+p.z)&&Math.hypot(p.x-b.x,p.y-b.y)<=limit);
+ if(!f.throw&&!f.manual?.secured&&f.trajectory==='ground'){
+  const near=(f.fielders||[]).map(p=>({p,d:Math.hypot(p.x-b.x,p.y-b.y)})).filter(x=>x.d<17).sort((a,b)=>a.d-b.d).slice(0,2);
+  for(const {p} of near)if(!out.some(q=>q.x===p.x&&q.y===p.y))out.push({x:p.x,y:p.y,z:1.35});
+ }
+ if(f.throw&&!released)return out.filter(p=>!f.throw.to||Math.hypot(p.x-f.throw.to.x,p.y-f.throw.to.y)>.2);
+ return out;
+}
 export function guardFieldCamera(renderer,g,roof){
  if(!renderer.scene||!g?.field||g.realBoard||g.variety||g.derby)return null;
  const c=renderer.camera,f=g.field,b=f.ball,park=g.park;
@@ -134,7 +206,7 @@ export function guardFieldCamera(renderer,g,roof){
  const ball=new T.Vector3(base?.x??runner?.x??b.x,base?1:runner?1.1:b.z+.08,-(base?.y??runner?.y??b.y));
  const ground=new T.Vector3(ball.x,.12,ball.z),obstacles=index(renderer),focus=renderer.cameraFocus.clone(),original=c.position.clone(),baseFov=c.fov;
  const points=[ball],showGround=!base&&!runner&&b.z>1&&!f.overFence;if(showGround)points.push(ground);
- if(!base&&!runner&&!f.resolved&&!f.overFence)for(const p of globalThis.NightMatchQuality?.subjects(f,b,true)||[])if(Math.hypot(p.x-b.x,p.y-b.y)<26)points.push(new T.Vector3(p.x,p.z,-p.y));
+ if(!base&&!runner)for(const p of liveCameraSubjects(g))points.push(new T.Vector3(p.x,p.z,-p.y));
  const scratch=renderer.guardCameraScratch??=new T.PerspectiveCamera();scratch.aspect=c.aspect;scratch.near=c.near;scratch.far=c.far;
  const set=(p,t,fov)=>{scratch.position.copy(p);scratch.lookAt(t);scratch.fov=fov;scratch.updateProjectionMatrix();scratch.updateMatrixWorld(true);};
  const requested=fieldward(original.clone(),park,roof);
@@ -170,7 +242,7 @@ export function stabilizeFieldCamera(renderer,g,previous,dt,roof){
  const c=renderer.camera,f=g.field,b=f.ball,park=g.park;
  const desired={p:c.position.clone(),t:renderer.cameraFocus.clone(),fov:c.fov};
  const obstacles=index(renderer),ball=new T.Vector3(b.x,b.z+.08,-b.y),ground=new T.Vector3(b.x,.12,-b.y);
- const points=[ball];const showGround=b.z>1&&!f.overFence;if(showGround)points.push(ground);
+ const points=[ball];const showGround=b.z>1&&!f.overFence;if(showGround)points.push(ground);for(const p of liveCameraSubjects(g))points.push(new T.Vector3(p.x,p.z,-p.y));
  const scratch=renderer.guardCameraScratch??=new T.PerspectiveCamera();
  scratch.aspect=c.aspect;scratch.near=c.near;scratch.far=c.far;
  const legal=(p,t,fov)=>{

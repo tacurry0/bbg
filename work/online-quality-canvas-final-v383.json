@@ -1,0 +1,7426 @@
+{
+  "browser": "140.0.7339.0",
+  "transport": "test-only FakePeer/BroadcastChannel; production Session/codec/epoch handlers",
+  "status": "passed",
+  "qualityPair": [
+    "low",
+    "high"
+  ],
+  "hardware": "headless Canvas compatibility renderer, no physical devices",
+  "runs": [
+    {
+      "hostHome": true,
+      "hostQuality": "low",
+      "guestQuality": "high",
+      "hostViewport": [
+        390,
+        844
+      ],
+      "guestViewport": [
+        960,
+        540
+      ],
+      "pointerHz": [
+        30,
+        120
+      ],
+      "phases": [
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "top",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 1
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "top",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 2
+        },
+        {
+          "phase": "field",
+          "inning": 1,
+          "half": "top",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 2
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "top",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 2
+        },
+        {
+          "phase": "windup",
+          "inning": 1,
+          "half": "top",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 2
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "top",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 3
+        },
+        {
+          "phase": "windup",
+          "inning": 1,
+          "half": "top",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 3
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "top",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 4
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "top",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "top",
+          "outs": 3,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "cinematic",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "aim",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "field",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "field",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "windup",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "windup",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "windup",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "windup",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "windup",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "windup",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 3,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "board-extension",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 3,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "ended",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 3,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "result",
+          "pitches": 5
+        }
+      ],
+      "errors": [],
+      "renderers": [
+        "canvas-3d",
+        "canvas-3d"
+      ],
+      "stalePacket": {
+        "t": "swing",
+        "delta": 0,
+        "aim": {
+          "x": 0,
+          "y": 0
+        },
+        "power": true,
+        "epoch": 0,
+        "pitchSeq": 1,
+        "atBat": "1/top/o4/0"
+      },
+      "resume": [
+        {
+          "epoch": 1,
+          "lock": null,
+          "score": [
+            0,
+            0
+          ]
+        },
+        {
+          "epoch": 1,
+          "lock": null,
+          "score": [
+            0,
+            0
+          ]
+        }
+      ],
+      "scoring": [
+        {
+          "walk": 1,
+          "scores": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "walk": 2,
+          "scores": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "walk": 3,
+          "scores": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "walk": 4,
+          "scores": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "results": [
+        {
+          "score": [
+            0,
+            1
+          ],
+          "hits": [
+            2,
+            0
+          ],
+          "line": [
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ],
+          "phase": "ended",
+          "innings": 1,
+          "quality": "low",
+          "roles": {
+            "mirror": false,
+            "home": true
+          },
+          "epoch": 1,
+          "decisionTrace": [
+            {
+              "at": 34241.60000000149,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 5,
+                "ibb": false
+              },
+              "before": {
+                "phase": "cinematic",
+                "plate": "1/bottom/o4/1",
+                "intro": false,
+                "cut": 6,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 5,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "cinematic",
+                "seq": 5,
+                "plate": "1/bottom/o4/1"
+              }
+            },
+            {
+              "at": 35027.300000000745,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 5,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/bottom/o4/1",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 5,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 5,
+                "plate": "1/bottom/o4/1"
+              }
+            },
+            {
+              "at": 41162.90000000037,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 6,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/bottom/o3/1",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 6,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 6,
+                "plate": "1/bottom/o3/1"
+              }
+            },
+            {
+              "at": 51340.800000000745,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 7,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/bottom/o5/1",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 7,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 7,
+                "plate": "1/bottom/o5/1"
+              }
+            },
+            {
+              "at": 54347.10000000149,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 8,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/bottom/o5/1",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 8,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 8,
+                "plate": "1/bottom/o5/1"
+              }
+            },
+            {
+              "at": 57335.5,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 9,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/bottom/o5/1",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 9,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 9,
+                "plate": "1/bottom/o5/1"
+              }
+            },
+            {
+              "at": 60987.5,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 10,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/bottom/o12/1",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 10,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 10,
+                "plate": "1/bottom/o12/1"
+              }
+            },
+            {
+              "at": 64218.70000000112,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 11,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/bottom/o12/1",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 11,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 11,
+                "plate": "1/bottom/o12/1"
+              }
+            },
+            {
+              "at": 67446,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 12,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/bottom/o12/1",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 12,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 12,
+                "plate": "1/bottom/o12/1"
+              }
+            },
+            {
+              "at": 71247.30000000075,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 13,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/bottom/o6/1",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 13,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 13,
+                "plate": "1/bottom/o6/1"
+              }
+            },
+            {
+              "at": 74238.80000000075,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 14,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/bottom/o6/1",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 14,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 14,
+                "plate": "1/bottom/o6/1"
+              }
+            },
+            {
+              "at": 77140.90000000037,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 15,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/bottom/o6/1",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 15,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 15,
+                "plate": "1/bottom/o6/1"
+              }
+            }
+          ],
+          "timing": {
+            "longTasks": [
+              {
+                "at": 3104,
+                "ms": 297
+              },
+              {
+                "at": 32514,
+                "ms": 217
+              },
+              {
+                "at": 38627,
+                "ms": 235
+              },
+              {
+                "at": 47950,
+                "ms": 216
+              }
+            ],
+            "timerGaps": [],
+            "frameCount": 1424,
+            "frames": [
+              {
+                "at": 79264,
+                "ms": 83.3,
+                "phase": "result",
+                "pt": 200
+              },
+              {
+                "at": 79331,
+                "ms": 66.7,
+                "phase": "result",
+                "pt": 250
+              },
+              {
+                "at": 79414,
+                "ms": 83.3,
+                "phase": "result",
+                "pt": 300
+              },
+              {
+                "at": 79481,
+                "ms": 66.7,
+                "phase": "result",
+                "pt": 350
+              },
+              {
+                "at": 79531,
+                "ms": 49.9,
+                "phase": "result",
+                "pt": 400
+              },
+              {
+                "at": 79614,
+                "ms": 83.4,
+                "phase": "result",
+                "pt": 450
+              },
+              {
+                "at": 79681,
+                "ms": 66.6,
+                "phase": "result",
+                "pt": 500
+              },
+              {
+                "at": 79748,
+                "ms": 66.7,
+                "phase": "result",
+                "pt": 550
+              },
+              {
+                "at": 79831,
+                "ms": 83.3,
+                "phase": "result",
+                "pt": 600
+              },
+              {
+                "at": 79914,
+                "ms": 83.3,
+                "phase": "result",
+                "pt": 650
+              },
+              {
+                "at": 79981,
+                "ms": 66.8,
+                "phase": "result",
+                "pt": 700
+              },
+              {
+                "at": 80064,
+                "ms": 83.3,
+                "phase": "result",
+                "pt": 750
+              },
+              {
+                "at": 80131,
+                "ms": 66.6,
+                "phase": "result",
+                "pt": 800
+              },
+              {
+                "at": 80198,
+                "ms": 66.7,
+                "phase": "result",
+                "pt": 850
+              },
+              {
+                "at": 80298,
+                "ms": 99.9,
+                "phase": "result",
+                "pt": 900
+              },
+              {
+                "at": 80381,
+                "ms": 83.4,
+                "phase": "result",
+                "pt": 950
+              },
+              {
+                "at": 80514,
+                "ms": 133.3,
+                "phase": "board-extension",
+                "pt": 0
+              },
+              {
+                "at": 80614,
+                "ms": 100.1,
+                "phase": "board-extension",
+                "pt": 133
+              },
+              {
+                "at": 80698,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 233
+              },
+              {
+                "at": 80764,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 317
+              },
+              {
+                "at": 80848,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 383
+              },
+              {
+                "at": 80931,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 467
+              },
+              {
+                "at": 80998,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 550
+              },
+              {
+                "at": 81081,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 617
+              },
+              {
+                "at": 81164,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 700
+              },
+              {
+                "at": 81231,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 783
+              },
+              {
+                "at": 81314,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 850
+              },
+              {
+                "at": 81381,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 933
+              },
+              {
+                "at": 81481,
+                "ms": 100,
+                "phase": "board-extension",
+                "pt": 1000
+              },
+              {
+                "at": 81564,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1100
+              },
+              {
+                "at": 81648,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1183
+              },
+              {
+                "at": 81731,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 1267
+              },
+              {
+                "at": 81798,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 1350
+              },
+              {
+                "at": 81881,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1417
+              },
+              {
+                "at": 81948,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 1500
+              },
+              {
+                "at": 82031,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 1567
+              },
+              {
+                "at": 82114,
+                "ms": 83.2,
+                "phase": "board-extension",
+                "pt": 1650
+              },
+              {
+                "at": 82198,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 1733
+              },
+              {
+                "at": 82298,
+                "ms": 100,
+                "phase": "board-extension",
+                "pt": 1817
+              },
+              {
+                "at": 82381,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1917
+              },
+              {
+                "at": 82464,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2000
+              },
+              {
+                "at": 82548,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 2083
+              },
+              {
+                "at": 82631,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2167
+              },
+              {
+                "at": 82714,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2250
+              },
+              {
+                "at": 82781,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 2333
+              },
+              {
+                "at": 82864,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2400
+              },
+              {
+                "at": 82931,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 2483
+              },
+              {
+                "at": 83014,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2550
+              },
+              {
+                "at": 83097,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2633
+              },
+              {
+                "at": 83164,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 2717
+              },
+              {
+                "at": 83247,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2783
+              },
+              {
+                "at": 83314,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 2867
+              },
+              {
+                "at": 83331,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 2933
+              },
+              {
+                "at": 83348,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 2950
+              },
+              {
+                "at": 83381,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 2967
+              },
+              {
+                "at": 83397,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3000
+              },
+              {
+                "at": 83414,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3017
+              },
+              {
+                "at": 83448,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3033
+              },
+              {
+                "at": 83481,
+                "ms": 33.2,
+                "phase": "board-extension",
+                "pt": 3067
+              },
+              {
+                "at": 83514,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3100
+              },
+              {
+                "at": 83548,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3133
+              },
+              {
+                "at": 83581,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3167
+              },
+              {
+                "at": 83597,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3200
+              },
+              {
+                "at": 83631,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3217
+              },
+              {
+                "at": 83664,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3250
+              },
+              {
+                "at": 83698,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3283
+              },
+              {
+                "at": 83731,
+                "ms": 33.2,
+                "phase": "board-extension",
+                "pt": 3317
+              },
+              {
+                "at": 83764,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3350
+              },
+              {
+                "at": 83797,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3383
+              },
+              {
+                "at": 83814,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3417
+              },
+              {
+                "at": 83847,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3433
+              },
+              {
+                "at": 83881,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3467
+              },
+              {
+                "at": 83914,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3500
+              },
+              {
+                "at": 83947,
+                "ms": 33.2,
+                "phase": "board-extension",
+                "pt": 3533
+              },
+              {
+                "at": 83981,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3567
+              },
+              {
+                "at": 83997,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3600
+              },
+              {
+                "at": 84031,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3617
+              },
+              {
+                "at": 84047,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3650
+              },
+              {
+                "at": 84081,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3667
+              },
+              {
+                "at": 84097,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3700
+              },
+              {
+                "at": 84131,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3717
+              },
+              {
+                "at": 84147,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3750
+              },
+              {
+                "at": 84181,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3767
+              },
+              {
+                "at": 84214,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3800
+              },
+              {
+                "at": 84231,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3833
+              },
+              {
+                "at": 84281,
+                "ms": 50,
+                "phase": "board-extension",
+                "pt": 3850
+              },
+              {
+                "at": 84297,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3900
+              },
+              {
+                "at": 84331,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3917
+              },
+              {
+                "at": 84348,
+                "ms": 16.8,
+                "phase": "board-extension",
+                "pt": 3950
+              },
+              {
+                "at": 84381,
+                "ms": 33.2,
+                "phase": "board-extension",
+                "pt": 3967
+              },
+              {
+                "at": 84414,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 4000
+              },
+              {
+                "at": 84447,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 4033
+              },
+              {
+                "at": 84481,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 4067
+              },
+              {
+                "at": 84514,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 4100
+              },
+              {
+                "at": 84547,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 4133
+              },
+              {
+                "at": 84564,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4167
+              },
+              {
+                "at": 84581,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4183
+              },
+              {
+                "at": 84597,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4200
+              },
+              {
+                "at": 84614,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4217
+              },
+              {
+                "at": 84647,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 4233
+              },
+              {
+                "at": 84664,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4267
+              },
+              {
+                "at": 84697,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 4283
+              },
+              {
+                "at": 84714,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4317
+              },
+              {
+                "at": 84731,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4333
+              },
+              {
+                "at": 84764,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 4350
+              },
+              {
+                "at": 84781,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4383
+              },
+              {
+                "at": 84797,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4400
+              },
+              {
+                "at": 84831,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 4417
+              },
+              {
+                "at": 84847,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4450
+              },
+              {
+                "at": 84881,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 4467
+              },
+              {
+                "at": 84897,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4500
+              },
+              {
+                "at": 84964,
+                "ms": 66.7,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 84981,
+                "ms": 16.7,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 84997,
+                "ms": 16.6,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 85014,
+                "ms": 16.6,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 85031,
+                "ms": 16.7,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 85064,
+                "ms": 33.4,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 85097,
+                "ms": 33.3,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 85114,
+                "ms": 16.7,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 85147,
+                "ms": 33.3,
+                "phase": "ended",
+                "pt": 0
+              }
+            ]
+          },
+          "packets": [
+            "lobby-mode",
+            "lobby-config",
+            "ping",
+            "latency",
+            "lobby-mode",
+            "lobby-config",
+            "lobby-mode",
+            "lobby-config",
+            "start",
+            "msg",
+            "match-load",
+            "match-load",
+            "match-load",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "clear",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "sync-resume",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "snd",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "play-call",
+            "music",
+            "msg",
+            "cue",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "msg",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "snd",
+            "clear",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "snd",
+            "music",
+            "snd",
+            "play-call",
+            "cue",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "cue",
+            "music",
+            "msg",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "msg",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "snd",
+            "music",
+            "msg",
+            "cue",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "clear",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "music",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "snd",
+            "play-call",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "msg",
+            "cue",
+            "snd",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "snd",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "snd",
+            "state",
+            "cue",
+            "music",
+            "msg",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "cue",
+            "music",
+            "msg",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "ping",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "cue",
+            "music",
+            "msg",
+            "snd",
+            "snd",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "end",
+            "state",
+            "state"
+          ],
+          "actions": {
+            "pitches": 5,
+            "pitchRequests": 5,
+            "pitchRetries": [],
+            "walkRequests": 4,
+            "walkRetries": [],
+            "swings": 2,
+            "walks": 4,
+            "moves": 29,
+            "aimSamples": [
+              {
+                "x": 0.1004958713981924,
+                "y": -0.11097529530493201,
+                "wantX": 0.1004958713981926,
+                "wantY": -0.11097529530493157,
+                "held": true
+              },
+              {
+                "x": 0.1004958713981924,
+                "y": -0.11097529530493201,
+                "wantX": 0.1004958713981926,
+                "wantY": -0.11097529530493157,
+                "held": true
+              },
+              {
+                "x": 0.1004958713981924,
+                "y": -0.11097529530493201,
+                "wantX": 0.1004958713981926,
+                "wantY": -0.11097529530493157,
+                "held": true
+              },
+              {
+                "x": 0.1004958713981924,
+                "y": -0.11097529530493201,
+                "wantX": 0.1004958713981926,
+                "wantY": -0.11097529530493157,
+                "held": true
+              },
+              {
+                "x": 0.1004958713981924,
+                "y": -0.11097529530493201,
+                "wantX": 0.1004958713981926,
+                "wantY": -0.11097529530493157,
+                "held": true
+              },
+              {
+                "x": 0.1004958713981924,
+                "y": -0.11097529530493201,
+                "wantX": 0.1004958713981926,
+                "wantY": -0.11097529530493157,
+                "held": true
+              },
+              {
+                "x": 0.1004958713981924,
+                "y": -0.11097529530493201,
+                "wantX": 0.1004958713981926,
+                "wantY": -0.11097529530493157,
+                "held": true
+              },
+              {
+                "x": 0.1004958713981924,
+                "y": -0.11097529530493201,
+                "wantX": 0.1004958713981926,
+                "wantY": -0.11097529530493157,
+                "held": true
+              }
+            ],
+            "defenseTargets": [
+              {
+                "key": "1/top/1/top/o7/0/0/0/2",
+                "last": 1
+              }
+            ],
+            "skips": 12,
+            "halves": [
+              "1/top",
+              "1/bottom"
+            ],
+            "evaluations": [
+              {
+                "time": 599.5999999999913,
+                "source": "current"
+              },
+              {
+                "time": 676.2999999999884,
+                "source": "current"
+              }
+            ]
+          }
+        },
+        {
+          "score": [
+            0,
+            1
+          ],
+          "hits": [
+            2,
+            0
+          ],
+          "line": [
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ],
+          "phase": "ended",
+          "innings": 1,
+          "quality": "high",
+          "roles": {
+            "mirror": true,
+            "home": false
+          },
+          "epoch": 1,
+          "timing": {
+            "longTasks": [
+              {
+                "at": 2448,
+                "ms": 384
+              },
+              {
+                "at": 4444,
+                "ms": 208
+              },
+              {
+                "at": 15603,
+                "ms": 216
+              },
+              {
+                "at": 18483,
+                "ms": 206
+              },
+              {
+                "at": 47152,
+                "ms": 213
+              },
+              {
+                "at": 47366,
+                "ms": 202
+              },
+              {
+                "at": 47570,
+                "ms": 229
+              },
+              {
+                "at": 47801,
+                "ms": 217
+              },
+              {
+                "at": 48199,
+                "ms": 238
+              }
+            ],
+            "timerGaps": [],
+            "frameCount": 1312,
+            "frames": [
+              {
+                "at": 78439,
+                "ms": 116.6,
+                "phase": "result",
+                "pt": 12
+              },
+              {
+                "at": 78523,
+                "ms": 83.4,
+                "phase": "result",
+                "pt": 150
+              },
+              {
+                "at": 78606,
+                "ms": 83.3,
+                "phase": "result",
+                "pt": 250
+              },
+              {
+                "at": 78723,
+                "ms": 116.7,
+                "phase": "result",
+                "pt": 250
+              },
+              {
+                "at": 78806,
+                "ms": 83.3,
+                "phase": "result",
+                "pt": 367
+              },
+              {
+                "at": 78906,
+                "ms": 100,
+                "phase": "result",
+                "pt": 455
+              },
+              {
+                "at": 78923,
+                "ms": 16.7,
+                "phase": "result",
+                "pt": 455
+              },
+              {
+                "at": 79006,
+                "ms": 83.3,
+                "phase": "result",
+                "pt": 479
+              },
+              {
+                "at": 79106,
+                "ms": 100,
+                "phase": "result",
+                "pt": 568
+              },
+              {
+                "at": 79189,
+                "ms": 83.4,
+                "phase": "result",
+                "pt": 650
+              },
+              {
+                "at": 79289,
+                "ms": 99.9,
+                "phase": "result",
+                "pt": 650
+              },
+              {
+                "at": 79372,
+                "ms": 83.3,
+                "phase": "result",
+                "pt": 751
+              },
+              {
+                "at": 79389,
+                "ms": 16.7,
+                "phase": "result",
+                "pt": 751
+              },
+              {
+                "at": 79473,
+                "ms": 83.4,
+                "phase": "result",
+                "pt": 774
+              },
+              {
+                "at": 79539,
+                "ms": 66.6,
+                "phase": "result",
+                "pt": 851
+              },
+              {
+                "at": 79639,
+                "ms": 100,
+                "phase": "result",
+                "pt": 925
+              },
+              {
+                "at": 79672,
+                "ms": 33.3,
+                "phase": "result",
+                "pt": 926
+              },
+              {
+                "at": 79739,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 0
+              },
+              {
+                "at": 79889,
+                "ms": 150,
+                "phase": "board-extension",
+                "pt": 13
+              },
+              {
+                "at": 80006,
+                "ms": 116.6,
+                "phase": "board-extension",
+                "pt": 233
+              },
+              {
+                "at": 80089,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 234
+              },
+              {
+                "at": 80172,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 383
+              },
+              {
+                "at": 80239,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 383
+              },
+              {
+                "at": 80322,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 550
+              },
+              {
+                "at": 80406,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 550
+              },
+              {
+                "at": 80489,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 700
+              },
+              {
+                "at": 80556,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 700
+              },
+              {
+                "at": 80639,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 850
+              },
+              {
+                "at": 80722,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 850
+              },
+              {
+                "at": 80806,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1000
+              },
+              {
+                "at": 80906,
+                "ms": 100,
+                "phase": "board-extension",
+                "pt": 1000
+              },
+              {
+                "at": 80989,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 1183
+              },
+              {
+                "at": 81089,
+                "ms": 100,
+                "phase": "board-extension",
+                "pt": 1350
+              },
+              {
+                "at": 81172,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1350
+              },
+              {
+                "at": 81239,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 1429
+              },
+              {
+                "at": 81339,
+                "ms": 99.9,
+                "phase": "board-extension",
+                "pt": 1567
+              },
+              {
+                "at": 81406,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 1567
+              },
+              {
+                "at": 81489,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 1733
+              },
+              {
+                "at": 81589,
+                "ms": 99.9,
+                "phase": "board-extension",
+                "pt": 1734
+              },
+              {
+                "at": 81689,
+                "ms": 100,
+                "phase": "board-extension",
+                "pt": 1917
+              },
+              {
+                "at": 81806,
+                "ms": 116.7,
+                "phase": "board-extension",
+                "pt": 1917
+              },
+              {
+                "at": 81889,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2083
+              },
+              {
+                "at": 81972,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2084
+              },
+              {
+                "at": 82056,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 2250
+              },
+              {
+                "at": 82122,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 2250
+              },
+              {
+                "at": 82222,
+                "ms": 100,
+                "phase": "board-extension",
+                "pt": 2483
+              },
+              {
+                "at": 82289,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 2484
+              },
+              {
+                "at": 82389,
+                "ms": 100,
+                "phase": "board-extension",
+                "pt": 2633
+              },
+              {
+                "at": 82472,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2633
+              },
+              {
+                "at": 82556,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 2717
+              },
+              {
+                "at": 82639,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2867
+              },
+              {
+                "at": 82756,
+                "ms": 116.7,
+                "phase": "board-extension",
+                "pt": 3017
+              },
+              {
+                "at": 82789,
+                "ms": 33.2,
+                "phase": "board-extension",
+                "pt": 3017
+              },
+              {
+                "at": 82806,
+                "ms": 16.8,
+                "phase": "board-extension",
+                "pt": 3042
+              },
+              {
+                "at": 82839,
+                "ms": 33.2,
+                "phase": "board-extension",
+                "pt": 3071
+              },
+              {
+                "at": 82872,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3098
+              },
+              {
+                "at": 82889,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3125
+              },
+              {
+                "at": 82922,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3200
+              },
+              {
+                "at": 82939,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3200
+              },
+              {
+                "at": 82972,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3226
+              },
+              {
+                "at": 83006,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3258
+              },
+              {
+                "at": 83039,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3285
+              },
+              {
+                "at": 83056,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3313
+              },
+              {
+                "at": 83089,
+                "ms": 33.2,
+                "phase": "board-extension",
+                "pt": 3350
+              },
+              {
+                "at": 83122,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3350
+              },
+              {
+                "at": 83139,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3377
+              },
+              {
+                "at": 83172,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3404
+              },
+              {
+                "at": 83189,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3431
+              },
+              {
+                "at": 83222,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3458
+              },
+              {
+                "at": 83256,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3500
+              },
+              {
+                "at": 83289,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3500
+              },
+              {
+                "at": 83322,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3539
+              },
+              {
+                "at": 83339,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3567
+              },
+              {
+                "at": 83356,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3585
+              },
+              {
+                "at": 83372,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3607
+              },
+              {
+                "at": 83389,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3625
+              },
+              {
+                "at": 83406,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3667
+              },
+              {
+                "at": 83439,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3667
+              },
+              {
+                "at": 83456,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3686
+              },
+              {
+                "at": 83472,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3705
+              },
+              {
+                "at": 83506,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3725
+              },
+              {
+                "at": 83539,
+                "ms": 33.2,
+                "phase": "board-extension",
+                "pt": 3754
+              },
+              {
+                "at": 83556,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3833
+              },
+              {
+                "at": 83589,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3834
+              },
+              {
+                "at": 83606,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3864
+              },
+              {
+                "at": 83639,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3889
+              },
+              {
+                "at": 83656,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3917
+              },
+              {
+                "at": 83672,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3936
+              },
+              {
+                "at": 83706,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3955
+              },
+              {
+                "at": 83722,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4000
+              },
+              {
+                "at": 83756,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 4000
+              },
+              {
+                "at": 83789,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 4026
+              },
+              {
+                "at": 83806,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4054
+              },
+              {
+                "at": 83856,
+                "ms": 50,
+                "phase": "board-extension",
+                "pt": 4083
+              },
+              {
+                "at": 83889,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 4122
+              },
+              {
+                "at": 83906,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4167
+              },
+              {
+                "at": 83922,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4167
+              },
+              {
+                "at": 83939,
+                "ms": 16.8,
+                "phase": "board-extension",
+                "pt": 4188
+              },
+              {
+                "at": 83972,
+                "ms": 33.2,
+                "phase": "board-extension",
+                "pt": 4214
+              },
+              {
+                "at": 83989,
+                "ms": 16.8,
+                "phase": "board-extension",
+                "pt": 4235
+              },
+              {
+                "at": 84022,
+                "ms": 33.2,
+                "phase": "board-extension",
+                "pt": 4261
+              },
+              {
+                "at": 84039,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4317
+              },
+              {
+                "at": 84056,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4317
+              },
+              {
+                "at": 84089,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 4336
+              },
+              {
+                "at": 84106,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4363
+              },
+              {
+                "at": 84122,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4381
+              },
+              {
+                "at": 84156,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 4402
+              },
+              {
+                "at": 84172,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4422
+              },
+              {
+                "at": 84189,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4441
+              },
+              {
+                "at": 84206,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4467
+              },
+              {
+                "at": 84222,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4467
+              },
+              {
+                "at": 84256,
+                "ms": 33.4,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 84306,
+                "ms": 50,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 84322,
+                "ms": 16.6,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 84356,
+                "ms": 33.4,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 84372,
+                "ms": 16.6,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 84406,
+                "ms": 33.3,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 84422,
+                "ms": 16.8,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 84439,
+                "ms": 16.6,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 84472,
+                "ms": 33.4,
+                "phase": "ended",
+                "pt": 0
+              }
+            ]
+          },
+          "packets": [
+            "pong",
+            "club",
+            "club",
+            "running-mode",
+            "match-load",
+            "match-load",
+            "intro-skip",
+            "cut-skip",
+            "pong",
+            "cut-skip",
+            "pong",
+            "swing",
+            "sync-resume-request",
+            "sync-resume-ack",
+            "swing",
+            "swing",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "swing",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "intro-skip",
+            "pong",
+            "pitch-decision",
+            "cut-skip",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "pong",
+            "pong",
+            "cut-skip",
+            "pitch-decision",
+            "defense-relay",
+            "defense-base",
+            "defense-base",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "cut-skip",
+            "pong",
+            "pong",
+            "pong"
+          ],
+          "actions": {
+            "pitches": 11,
+            "pitchRequests": 12,
+            "pitchRetries": [
+              {
+                "key": "1/bottom/1/bottom/o4/1/0/0/5",
+                "at": 34333.5
+              }
+            ],
+            "walkRequests": 0,
+            "walkRetries": [],
+            "swings": 2,
+            "walks": 0,
+            "moves": 18,
+            "aimSamples": [
+              {
+                "x": 0.012186886929677962,
+                "y": -0.0022402115993301205,
+                "wantX": 0.012186886929678174,
+                "wantY": -0.002240211599330226,
+                "held": true
+              },
+              {
+                "x": 0.012186886929677962,
+                "y": -0.0022402115993301205,
+                "wantX": 0.012186886929678174,
+                "wantY": -0.002240211599330226,
+                "held": true
+              },
+              {
+                "x": 0.012186886929677962,
+                "y": -0.0022402115993301205,
+                "wantX": 0.012186886929678174,
+                "wantY": -0.002240211599330226,
+                "held": true
+              },
+              {
+                "x": 0.012186886929677962,
+                "y": -0.0022402115993301205,
+                "wantX": 0.012186886929678174,
+                "wantY": -0.002240211599330226,
+                "held": true
+              },
+              {
+                "x": 0.012186886929677962,
+                "y": -0.0022402115993301205,
+                "wantX": 0.012186886929678174,
+                "wantY": -0.002240211599330226,
+                "held": true
+              },
+              {
+                "x": 0.012186886929677962,
+                "y": -0.0022402115993301205,
+                "wantX": 0.012186886929678174,
+                "wantY": -0.002240211599330226,
+                "held": true
+              },
+              {
+                "x": 0.012186886929677962,
+                "y": -0.0022402115993301205,
+                "wantX": 0.012186886929678174,
+                "wantY": -0.002240211599330226,
+                "held": true
+              },
+              {
+                "x": 0.012186886929677962,
+                "y": -0.0022402115993301205,
+                "wantX": 0.012186886929678174,
+                "wantY": -0.002240211599330226,
+                "held": true
+              }
+            ],
+            "defenseTargets": [
+              {
+                "key": "1/bottom/1/bottom/o3/1/0/0/7",
+                "last": 1
+              }
+            ],
+            "skips": 9,
+            "halves": [
+              "1/top",
+              "1/bottom"
+            ],
+            "evaluations": [
+              {
+                "time": 566.6000000007443,
+                "source": "current"
+              },
+              {
+                "time": 693.4000000007472,
+                "source": "current"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "hostHome": false,
+      "hostQuality": "high",
+      "guestQuality": "low",
+      "hostViewport": [
+        390,
+        844
+      ],
+      "guestViewport": [
+        960,
+        540
+      ],
+      "pointerHz": [
+        120,
+        30
+      ],
+      "phases": [
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "top",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "top",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "field",
+          "inning": 1,
+          "half": "top",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            1
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "top",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "top",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "aim",
+          "inning": 1,
+          "half": "top",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "top",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "aim",
+          "inning": 1,
+          "half": "top",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "top",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "windup",
+          "inning": 1,
+          "half": "top",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "top",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "windup",
+          "inning": 1,
+          "half": "top",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "top",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "windup",
+          "inning": 1,
+          "half": "top",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "cinematic",
+          "inning": 1,
+          "half": "top",
+          "outs": 3,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "top",
+          "outs": 3,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "cinematic",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 0
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 1
+        },
+        {
+          "phase": "field",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 0,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 1
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 1
+        },
+        {
+          "phase": "windup",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 1
+        },
+        {
+          "phase": "field",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 2
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 3
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 3
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 4
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 4
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 1,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "windup",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 5
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 6
+        },
+        {
+          "phase": "windup",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 1,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 6
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 7
+        },
+        {
+          "phase": "pitch",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 2,
+          "balls": 0,
+          "strikes": 2,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 8
+        },
+        {
+          "phase": "result",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 3,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 8
+        },
+        {
+          "phase": "board-extension",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 3,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "",
+          "pitches": 8
+        },
+        {
+          "phase": "ended",
+          "inning": 1,
+          "half": "bottom",
+          "outs": 3,
+          "balls": 0,
+          "strikes": 0,
+          "score": [
+            0,
+            2
+          ],
+          "paused": false,
+          "modal": "result",
+          "pitches": 8
+        }
+      ],
+      "errors": [],
+      "renderers": [
+        "canvas-3d",
+        "canvas-3d"
+      ],
+      "stalePacket": {
+        "t": "swing",
+        "delta": 0,
+        "aim": {
+          "x": 0,
+          "y": 0
+        },
+        "power": true,
+        "epoch": 0,
+        "pitchSeq": 1,
+        "atBat": "1/top/o4/0"
+      },
+      "resume": [
+        {
+          "epoch": 1,
+          "lock": null,
+          "score": [
+            0,
+            0
+          ]
+        },
+        {
+          "epoch": 1,
+          "lock": null,
+          "score": [
+            0,
+            0
+          ]
+        }
+      ],
+      "scoring": [
+        {
+          "walk": 1,
+          "scores": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "walk": 2,
+          "scores": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "walk": 3,
+          "scores": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "walk": 4,
+          "scores": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "results": [
+        {
+          "score": [
+            0,
+            2
+          ],
+          "hits": [
+            1,
+            1
+          ],
+          "line": [
+            [
+              0
+            ],
+            [
+              2
+            ]
+          ],
+          "phase": "ended",
+          "innings": 1,
+          "quality": "high",
+          "roles": {
+            "mirror": false,
+            "home": false
+          },
+          "epoch": 3,
+          "decisionTrace": [
+            {
+              "at": 4874.0999999996275,
+              "packet": {
+                "epoch": 0,
+                "pitchSeq": 0,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/top/o4/0",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 0,
+                "epoch": 0
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 0,
+                "plate": "1/top/o4/0"
+              }
+            },
+            {
+              "at": 13923.900000000373,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 1,
+                "atBat": "1/top/o3/0",
+                "ibb": true
+              },
+              "before": {
+                "phase": "cinematic",
+                "plate": "1/top/o3/0",
+                "intro": false,
+                "cut": 3,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 1,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "cinematic",
+                "seq": 1,
+                "plate": "1/top/o3/0"
+              }
+            },
+            {
+              "at": 14664.800000000745,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 1,
+                "atBat": "1/top/o3/0",
+                "ibb": true
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/top/o3/0",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 1,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "result",
+                "seq": 1,
+                "plate": "1/top/o3/1"
+              }
+            },
+            {
+              "at": 15717.800000000745,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 1,
+                "atBat": "1/top/o5/0",
+                "ibb": true
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/top/o5/0",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 1,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "result",
+                "seq": 1,
+                "plate": "1/top/o5/1"
+              }
+            },
+            {
+              "at": 16828.300000000745,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 1,
+                "atBat": "1/top/o12/0",
+                "ibb": true
+              },
+              "before": {
+                "phase": "cinematic",
+                "plate": "1/top/o12/0",
+                "intro": false,
+                "cut": 5,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 1,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "cinematic",
+                "seq": 1,
+                "plate": "1/top/o12/0"
+              }
+            },
+            {
+              "at": 17604,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 1,
+                "atBat": "1/top/o12/0",
+                "ibb": true
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/top/o12/0",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 1,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "result",
+                "seq": 1,
+                "plate": "1/top/o12/1"
+              }
+            },
+            {
+              "at": 18719.200000001118,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 1,
+                "atBat": "1/top/o6/0",
+                "ibb": true
+              },
+              "before": {
+                "phase": "cinematic",
+                "plate": "1/top/o6/0",
+                "intro": false,
+                "cut": 6,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 1,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "cinematic",
+                "seq": 1,
+                "plate": "1/top/o6/0"
+              }
+            },
+            {
+              "at": 19511.800000000745,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 1,
+                "atBat": "1/top/o6/0",
+                "ibb": true
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/top/o6/0",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 1,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "result",
+                "seq": 1,
+                "plate": "1/top/o6/1"
+              }
+            },
+            {
+              "at": 20710.900000000373,
+              "packet": {
+                "epoch": 1,
+                "pitchSeq": 1,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/top/o7/0",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 1,
+                "epoch": 1,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 1,
+                "plate": "1/top/o7/0"
+              }
+            },
+            {
+              "at": 31099.099999999627,
+              "packet": {
+                "epoch": 3,
+                "pitchSeq": 2,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/top/o8/0",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 2,
+                "epoch": 3,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 2,
+                "plate": "1/top/o8/0"
+              }
+            },
+            {
+              "at": 33935.09999999963,
+              "packet": {
+                "epoch": 3,
+                "pitchSeq": 3,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/top/o8/0",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 3,
+                "epoch": 3,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 3,
+                "plate": "1/top/o8/0"
+              }
+            },
+            {
+              "at": 36964.09999999963,
+              "packet": {
+                "epoch": 3,
+                "pitchSeq": 4,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/top/o8/0",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 4,
+                "epoch": 3,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 4,
+                "plate": "1/top/o8/0"
+              }
+            },
+            {
+              "at": 39829.20000000112,
+              "packet": {
+                "epoch": 3,
+                "pitchSeq": 5,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/top/o2/0",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 5,
+                "epoch": 3,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 5,
+                "plate": "1/top/o2/0"
+              }
+            },
+            {
+              "at": 42626.90000000037,
+              "packet": {
+                "epoch": 3,
+                "pitchSeq": 6,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/top/o2/0",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 6,
+                "epoch": 3,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 6,
+                "plate": "1/top/o2/0"
+              }
+            },
+            {
+              "at": 45742,
+              "packet": {
+                "epoch": 3,
+                "pitchSeq": 7,
+                "ibb": false
+              },
+              "before": {
+                "phase": "aim",
+                "plate": "1/top/o2/0",
+                "intro": false,
+                "paused": false,
+                "remotePitching": true,
+                "seq": 7,
+                "epoch": 3,
+                "recovering": false
+              },
+              "after": {
+                "phase": "windup",
+                "seq": 7,
+                "plate": "1/top/o2/0"
+              }
+            }
+          ],
+          "timing": {
+            "longTasks": [
+              {
+                "at": 181,
+                "ms": 217
+              },
+              {
+                "at": 2854,
+                "ms": 303
+              },
+              {
+                "at": 55588,
+                "ms": 246
+              }
+            ],
+            "timerGaps": [],
+            "frameCount": 1522,
+            "frames": [
+              {
+                "at": 88616,
+                "ms": 83.2,
+                "phase": "result",
+                "pt": 533
+              },
+              {
+                "at": 88683,
+                "ms": 66.8,
+                "phase": "result",
+                "pt": 583
+              },
+              {
+                "at": 88749,
+                "ms": 66.6,
+                "phase": "result",
+                "pt": 633
+              },
+              {
+                "at": 88833,
+                "ms": 83.3,
+                "phase": "result",
+                "pt": 683
+              },
+              {
+                "at": 88899,
+                "ms": 66.7,
+                "phase": "result",
+                "pt": 733
+              },
+              {
+                "at": 88999,
+                "ms": 100,
+                "phase": "result",
+                "pt": 783
+              },
+              {
+                "at": 89066,
+                "ms": 66.6,
+                "phase": "result",
+                "pt": 833
+              },
+              {
+                "at": 89149,
+                "ms": 83.3,
+                "phase": "result",
+                "pt": 883
+              },
+              {
+                "at": 89216,
+                "ms": 66.7,
+                "phase": "result",
+                "pt": 933
+              },
+              {
+                "at": 89399,
+                "ms": 183.4,
+                "phase": "board-extension",
+                "pt": 0
+              },
+              {
+                "at": 89466,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 183
+              },
+              {
+                "at": 89533,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 250
+              },
+              {
+                "at": 89633,
+                "ms": 100,
+                "phase": "board-extension",
+                "pt": 317
+              },
+              {
+                "at": 89716,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 417
+              },
+              {
+                "at": 89799,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 500
+              },
+              {
+                "at": 89866,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 583
+              },
+              {
+                "at": 89949,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 650
+              },
+              {
+                "at": 90016,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 733
+              },
+              {
+                "at": 90099,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 800
+              },
+              {
+                "at": 90199,
+                "ms": 100,
+                "phase": "board-extension",
+                "pt": 883
+              },
+              {
+                "at": 90266,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 983
+              },
+              {
+                "at": 90349,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1050
+              },
+              {
+                "at": 90433,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1133
+              },
+              {
+                "at": 90516,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 1217
+              },
+              {
+                "at": 90583,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 1300
+              },
+              {
+                "at": 90666,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1367
+              },
+              {
+                "at": 90749,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1450
+              },
+              {
+                "at": 90849,
+                "ms": 100.1,
+                "phase": "board-extension",
+                "pt": 1533
+              },
+              {
+                "at": 90916,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 1633
+              },
+              {
+                "at": 90983,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 1700
+              },
+              {
+                "at": 91049,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 1767
+              },
+              {
+                "at": 91133,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1833
+              },
+              {
+                "at": 91199,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 1917
+              },
+              {
+                "at": 91299,
+                "ms": 100,
+                "phase": "board-extension",
+                "pt": 1983
+              },
+              {
+                "at": 91383,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2083
+              },
+              {
+                "at": 91466,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2167
+              },
+              {
+                "at": 91533,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 2250
+              },
+              {
+                "at": 91616,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 2317
+              },
+              {
+                "at": 91699,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2400
+              },
+              {
+                "at": 91799,
+                "ms": 100,
+                "phase": "board-extension",
+                "pt": 2483
+              },
+              {
+                "at": 91866,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 2583
+              },
+              {
+                "at": 91949,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2650
+              },
+              {
+                "at": 92049,
+                "ms": 100.1,
+                "phase": "board-extension",
+                "pt": 2733
+              },
+              {
+                "at": 92149,
+                "ms": 100,
+                "phase": "board-extension",
+                "pt": 2833
+              },
+              {
+                "at": 92216,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 2933
+              },
+              {
+                "at": 92249,
+                "ms": 33.2,
+                "phase": "board-extension",
+                "pt": 3000
+              },
+              {
+                "at": 92283,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3033
+              },
+              {
+                "at": 92299,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3067
+              },
+              {
+                "at": 92316,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3083
+              },
+              {
+                "at": 92349,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3100
+              },
+              {
+                "at": 92366,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3133
+              },
+              {
+                "at": 92383,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3150
+              },
+              {
+                "at": 92416,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3167
+              },
+              {
+                "at": 92449,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3200
+              },
+              {
+                "at": 92466,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3233
+              },
+              {
+                "at": 92483,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3250
+              },
+              {
+                "at": 92499,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3267
+              },
+              {
+                "at": 92533,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3283
+              },
+              {
+                "at": 92549,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3317
+              },
+              {
+                "at": 92566,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3333
+              },
+              {
+                "at": 92599,
+                "ms": 33.2,
+                "phase": "board-extension",
+                "pt": 3350
+              },
+              {
+                "at": 92616,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3383
+              },
+              {
+                "at": 92633,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3400
+              },
+              {
+                "at": 92666,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3417
+              },
+              {
+                "at": 92683,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3450
+              },
+              {
+                "at": 92699,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3467
+              },
+              {
+                "at": 92716,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3483
+              },
+              {
+                "at": 92732,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3500
+              },
+              {
+                "at": 92766,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3517
+              },
+              {
+                "at": 92799,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3550
+              },
+              {
+                "at": 92816,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3583
+              },
+              {
+                "at": 92833,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3600
+              },
+              {
+                "at": 92849,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3617
+              },
+              {
+                "at": 92866,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3633
+              },
+              {
+                "at": 92899,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3650
+              },
+              {
+                "at": 92916,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3683
+              },
+              {
+                "at": 92933,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3700
+              },
+              {
+                "at": 92966,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3717
+              },
+              {
+                "at": 92983,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3750
+              },
+              {
+                "at": 92999,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3767
+              },
+              {
+                "at": 93016,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3783
+              },
+              {
+                "at": 93033,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3800
+              },
+              {
+                "at": 93066,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3817
+              },
+              {
+                "at": 93082,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3850
+              },
+              {
+                "at": 93099,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3867
+              },
+              {
+                "at": 93116,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3883
+              },
+              {
+                "at": 93149,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3900
+              },
+              {
+                "at": 93166,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3933
+              },
+              {
+                "at": 93183,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3950
+              },
+              {
+                "at": 93216,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3967
+              },
+              {
+                "at": 93233,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4000
+              },
+              {
+                "at": 93249,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4017
+              },
+              {
+                "at": 93266,
+                "ms": 16.5,
+                "phase": "board-extension",
+                "pt": 4033
+              },
+              {
+                "at": 93316,
+                "ms": 50.1,
+                "phase": "board-extension",
+                "pt": 4050
+              },
+              {
+                "at": 93332,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4100
+              },
+              {
+                "at": 93366,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 4117
+              },
+              {
+                "at": 93382,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4150
+              },
+              {
+                "at": 93399,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4167
+              },
+              {
+                "at": 93416,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4183
+              },
+              {
+                "at": 93432,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4200
+              },
+              {
+                "at": 93466,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 4217
+              },
+              {
+                "at": 93482,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4250
+              },
+              {
+                "at": 93499,
+                "ms": 16.8,
+                "phase": "board-extension",
+                "pt": 4267
+              },
+              {
+                "at": 93532,
+                "ms": 33.2,
+                "phase": "board-extension",
+                "pt": 4283
+              },
+              {
+                "at": 93549,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4317
+              },
+              {
+                "at": 93566,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4333
+              },
+              {
+                "at": 93599,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 4350
+              },
+              {
+                "at": 93616,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4383
+              },
+              {
+                "at": 93649,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 4400
+              },
+              {
+                "at": 93666,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4433
+              },
+              {
+                "at": 93682,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4450
+              },
+              {
+                "at": 93716,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 4467
+              },
+              {
+                "at": 93732,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4500
+              },
+              {
+                "at": 93816,
+                "ms": 83.4,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 93833,
+                "ms": 16.7,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 93849,
+                "ms": 16.6,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 93866,
+                "ms": 16.7,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 93882,
+                "ms": 16.6,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 93899,
+                "ms": 16.7,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 93916,
+                "ms": 16.7,
+                "phase": "ended",
+                "pt": 0
+              }
+            ]
+          },
+          "packets": [
+            "lobby-mode",
+            "lobby-config",
+            "ping",
+            "latency",
+            "lobby-mode",
+            "lobby-config",
+            "lobby-mode",
+            "lobby-config",
+            "start",
+            "msg",
+            "match-load",
+            "match-load",
+            "match-load",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "sync-resume",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "play-call",
+            "music",
+            "msg",
+            "cue",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "snd",
+            "clear",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "music",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "snd",
+            "play-call",
+            "snd",
+            "msg",
+            "cue",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "sync-replay-part",
+            "sync-replay-part",
+            "state",
+            "sync-replay-part",
+            "sync-replay-part",
+            "ping",
+            "sync-replay-part",
+            "state",
+            "sync-replay-skip",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "ping",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "cue",
+            "music",
+            "msg",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "cue",
+            "music",
+            "msg",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "msg",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "clear",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "snd",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "play-call",
+            "music",
+            "msg",
+            "cue",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "snd",
+            "clear",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "music",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "msg",
+            "cue",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "cue",
+            "music",
+            "msg",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "cue",
+            "snd",
+            "msg",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "cue",
+            "music",
+            "msg",
+            "snd",
+            "snd",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "clear",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "ping",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "state",
+            "end",
+            "state"
+          ],
+          "actions": {
+            "pitches": 8,
+            "pitchRequests": 8,
+            "pitchRetries": [],
+            "walkRequests": 0,
+            "walkRetries": [],
+            "swings": 2,
+            "walks": 0,
+            "moves": 29,
+            "aimSamples": [
+              {
+                "x": 0.006469355251989713,
+                "y": 0.010760499305219374,
+                "wantX": 0.006469355251989934,
+                "wantY": 0.010760499305219235,
+                "held": true
+              },
+              {
+                "x": 0.006469355251989713,
+                "y": 0.010760499305219374,
+                "wantX": 0.006469355251989934,
+                "wantY": 0.010760499305219235,
+                "held": true
+              },
+              {
+                "x": 0.006469355251989713,
+                "y": 0.010760499305219374,
+                "wantX": 0.006469355251989934,
+                "wantY": 0.010760499305219235,
+                "held": true
+              },
+              {
+                "x": 0.006469355251989713,
+                "y": 0.010760499305219374,
+                "wantX": 0.006469355251989934,
+                "wantY": 0.010760499305219235,
+                "held": true
+              },
+              {
+                "x": 0.006469355251989713,
+                "y": 0.010760499305219374,
+                "wantX": 0.006469355251989934,
+                "wantY": 0.010760499305219235,
+                "held": true
+              },
+              {
+                "x": 0.006469355251989713,
+                "y": 0.010760499305219374,
+                "wantX": 0.006469355251989934,
+                "wantY": 0.010760499305219235,
+                "held": true
+              },
+              {
+                "x": 0.006469355251989713,
+                "y": 0.010760499305219374,
+                "wantX": 0.006469355251989934,
+                "wantY": 0.010760499305219235,
+                "held": true
+              },
+              {
+                "x": 0.006469355251989713,
+                "y": 0.010760499305219374,
+                "wantX": 0.006469355251989934,
+                "wantY": 0.010760499305219235,
+                "held": true
+              }
+            ],
+            "defenseTargets": [
+              {
+                "key": "1/bottom/1/bottom/o3/1/0/0/10",
+                "last": 1
+              }
+            ],
+            "skips": 16,
+            "halves": [
+              "1/top",
+              "1/bottom"
+            ],
+            "evaluations": [
+              {
+                "time": 649.800000000002,
+                "source": "current"
+              },
+              {
+                "time": 709.6999999999971,
+                "source": "current"
+              }
+            ]
+          }
+        },
+        {
+          "score": [
+            0,
+            2
+          ],
+          "hits": [
+            1,
+            1
+          ],
+          "line": [
+            [
+              0
+            ],
+            [
+              2
+            ]
+          ],
+          "phase": "ended",
+          "innings": 1,
+          "quality": "low",
+          "roles": {
+            "mirror": true,
+            "home": true
+          },
+          "epoch": 3,
+          "timing": {
+            "longTasks": [
+              {
+                "at": 2179,
+                "ms": 300
+              },
+              {
+                "at": 54926,
+                "ms": 254
+              },
+              {
+                "at": 55181,
+                "ms": 202
+              },
+              {
+                "at": 55396,
+                "ms": 210
+              },
+              {
+                "at": 69456,
+                "ms": 214
+              },
+              {
+                "at": 75762,
+                "ms": 226
+              }
+            ],
+            "timerGaps": [],
+            "frameCount": 1411,
+            "frames": [
+              {
+                "at": 88504,
+                "ms": 83.4,
+                "phase": "result",
+                "pt": 883
+              },
+              {
+                "at": 88604,
+                "ms": 99.9,
+                "phase": "board-extension",
+                "pt": 0
+              },
+              {
+                "at": 88771,
+                "ms": 166.7,
+                "phase": "board-extension",
+                "pt": 183
+              },
+              {
+                "at": 88854,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 184
+              },
+              {
+                "at": 88937,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 260
+              },
+              {
+                "at": 89004,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 417
+              },
+              {
+                "at": 89087,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 417
+              },
+              {
+                "at": 89171,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 583
+              },
+              {
+                "at": 89237,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 583
+              },
+              {
+                "at": 89337,
+                "ms": 100,
+                "phase": "board-extension",
+                "pt": 733
+              },
+              {
+                "at": 89404,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 734
+              },
+              {
+                "at": 89504,
+                "ms": 100,
+                "phase": "board-extension",
+                "pt": 883
+              },
+              {
+                "at": 89570,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 884
+              },
+              {
+                "at": 89671,
+                "ms": 100.1,
+                "phase": "board-extension",
+                "pt": 1050
+              },
+              {
+                "at": 89754,
+                "ms": 83.2,
+                "phase": "board-extension",
+                "pt": 1050
+              },
+              {
+                "at": 89821,
+                "ms": 66.8,
+                "phase": "board-extension",
+                "pt": 1217
+              },
+              {
+                "at": 89904,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1217
+              },
+              {
+                "at": 89987,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1295
+              },
+              {
+                "at": 90070,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1450
+              },
+              {
+                "at": 90154,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 1450
+              },
+              {
+                "at": 90237,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1633
+              },
+              {
+                "at": 90304,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 1634
+              },
+              {
+                "at": 90387,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 1833
+              },
+              {
+                "at": 90454,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 1833
+              },
+              {
+                "at": 90537,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 1911
+              },
+              {
+                "at": 90621,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 1984
+              },
+              {
+                "at": 90687,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 2083
+              },
+              {
+                "at": 90771,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 2084
+              },
+              {
+                "at": 90837,
+                "ms": 66.6,
+                "phase": "board-extension",
+                "pt": 2250
+              },
+              {
+                "at": 90920,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2250
+              },
+              {
+                "at": 90987,
+                "ms": 66.7,
+                "phase": "board-extension",
+                "pt": 2400
+              },
+              {
+                "at": 91070,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2400
+              },
+              {
+                "at": 91154,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2583
+              },
+              {
+                "at": 91237,
+                "ms": 83.4,
+                "phase": "board-extension",
+                "pt": 2583
+              },
+              {
+                "at": 91320,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2733
+              },
+              {
+                "at": 91437,
+                "ms": 116.6,
+                "phase": "board-extension",
+                "pt": 2733
+              },
+              {
+                "at": 91537,
+                "ms": 100.1,
+                "phase": "board-extension",
+                "pt": 2933
+              },
+              {
+                "at": 91620,
+                "ms": 83.3,
+                "phase": "board-extension",
+                "pt": 2933
+              },
+              {
+                "at": 91654,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3083
+              },
+              {
+                "at": 91670,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3084
+              },
+              {
+                "at": 91687,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3108
+              },
+              {
+                "at": 91704,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3129
+              },
+              {
+                "at": 91737,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3150
+              },
+              {
+                "at": 91754,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3170
+              },
+              {
+                "at": 91770,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3189
+              },
+              {
+                "at": 91787,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3250
+              },
+              {
+                "at": 91804,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3250
+              },
+              {
+                "at": 91820,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3267
+              },
+              {
+                "at": 91837,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3285
+              },
+              {
+                "at": 91870,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 3302
+              },
+              {
+                "at": 91887,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3321
+              },
+              {
+                "at": 91904,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3338
+              },
+              {
+                "at": 91920,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3358
+              },
+              {
+                "at": 91937,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3375
+              },
+              {
+                "at": 91954,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3393
+              },
+              {
+                "at": 91970,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3417
+              },
+              {
+                "at": 91987,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3417
+              },
+              {
+                "at": 92020,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3439
+              },
+              {
+                "at": 92037,
+                "ms": 16.8,
+                "phase": "board-extension",
+                "pt": 3456
+              },
+              {
+                "at": 92054,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3474
+              },
+              {
+                "at": 92070,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3491
+              },
+              {
+                "at": 92087,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3509
+              },
+              {
+                "at": 92104,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3527
+              },
+              {
+                "at": 92120,
+                "ms": 16.8,
+                "phase": "board-extension",
+                "pt": 3583
+              },
+              {
+                "at": 92137,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3584
+              },
+              {
+                "at": 92154,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3601
+              },
+              {
+                "at": 92170,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3619
+              },
+              {
+                "at": 92187,
+                "ms": 16.8,
+                "phase": "board-extension",
+                "pt": 3637
+              },
+              {
+                "at": 92220,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3654
+              },
+              {
+                "at": 92237,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3675
+              },
+              {
+                "at": 92254,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3692
+              },
+              {
+                "at": 92270,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3709
+              },
+              {
+                "at": 92287,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3750
+              },
+              {
+                "at": 92304,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3750
+              },
+              {
+                "at": 92320,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3769
+              },
+              {
+                "at": 92337,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3788
+              },
+              {
+                "at": 92354,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3806
+              },
+              {
+                "at": 92387,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3823
+              },
+              {
+                "at": 92404,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3841
+              },
+              {
+                "at": 92420,
+                "ms": 16.8,
+                "phase": "board-extension",
+                "pt": 3859
+              },
+              {
+                "at": 92437,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3882
+              },
+              {
+                "at": 92454,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3900
+              },
+              {
+                "at": 92470,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3900
+              },
+              {
+                "at": 92487,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 3918
+              },
+              {
+                "at": 92504,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3935
+              },
+              {
+                "at": 92520,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3953
+              },
+              {
+                "at": 92554,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 3970
+              },
+              {
+                "at": 92570,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 3989
+              },
+              {
+                "at": 92587,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4007
+              },
+              {
+                "at": 92604,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4050
+              },
+              {
+                "at": 92637,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 4050
+              },
+              {
+                "at": 92654,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4081
+              },
+              {
+                "at": 92670,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4099
+              },
+              {
+                "at": 92687,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4117
+              },
+              {
+                "at": 92704,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4134
+              },
+              {
+                "at": 92720,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4152
+              },
+              {
+                "at": 92754,
+                "ms": 33.3,
+                "phase": "board-extension",
+                "pt": 4170
+              },
+              {
+                "at": 92770,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4217
+              },
+              {
+                "at": 92787,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4217
+              },
+              {
+                "at": 92804,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4238
+              },
+              {
+                "at": 92820,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4256
+              },
+              {
+                "at": 92837,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4273
+              },
+              {
+                "at": 92854,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4293
+              },
+              {
+                "at": 92870,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4309
+              },
+              {
+                "at": 92887,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4327
+              },
+              {
+                "at": 92904,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4344
+              },
+              {
+                "at": 92920,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4383
+              },
+              {
+                "at": 92937,
+                "ms": 16.5,
+                "phase": "board-extension",
+                "pt": 4383
+              },
+              {
+                "at": 92970,
+                "ms": 33.4,
+                "phase": "board-extension",
+                "pt": 4402
+              },
+              {
+                "at": 92987,
+                "ms": 16.7,
+                "phase": "board-extension",
+                "pt": 4421
+              },
+              {
+                "at": 93004,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4439
+              },
+              {
+                "at": 93020,
+                "ms": 16.8,
+                "phase": "board-extension",
+                "pt": 4460
+              },
+              {
+                "at": 93037,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4479
+              },
+              {
+                "at": 93054,
+                "ms": 16.6,
+                "phase": "board-extension",
+                "pt": 4497
+              },
+              {
+                "at": 93070,
+                "ms": 16.8,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 93137,
+                "ms": 66.6,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 93154,
+                "ms": 16.7,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 93170,
+                "ms": 16.6,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 93187,
+                "ms": 16.7,
+                "phase": "ended",
+                "pt": 0
+              },
+              {
+                "at": 93237,
+                "ms": 50,
+                "phase": "ended",
+                "pt": 0
+              }
+            ]
+          },
+          "packets": [
+            "pong",
+            "club",
+            "club",
+            "running-mode",
+            "match-load",
+            "match-load",
+            "intro-skip",
+            "cut-skip",
+            "pitch-decision",
+            "pong",
+            "pong",
+            "sync-resume-request",
+            "sync-resume-ack",
+            "swing",
+            "swing",
+            "pong",
+            "pong",
+            "pitch-decision",
+            "cut-skip",
+            "pitch-decision",
+            "pong",
+            "pitch-decision",
+            "cut-skip",
+            "pong",
+            "pitch-decision",
+            "pitch-decision",
+            "pitch-decision",
+            "pong",
+            "cut-skip",
+            "pitch-decision",
+            "pitch-decision",
+            "pong",
+            "defense-relay",
+            "defense-base",
+            "defense-base",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "sync-replay-skip",
+            "sync-release-ack",
+            "pitch-decision",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "pong",
+            "pitch-decision",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "swing",
+            "pong",
+            "pong",
+            "pong",
+            "swing",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "cut-skip",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pong",
+            "pong"
+          ],
+          "actions": {
+            "pitches": 8,
+            "pitchRequests": 8,
+            "pitchRetries": [],
+            "walkRequests": 7,
+            "walkRetries": [
+              {
+                "key": "1/top/1/top/o3/0/0/0/1",
+                "at": 13968
+              },
+              {
+                "key": "1/top/1/top/o12/0/0/0/1",
+                "at": 16903.599999999627
+              },
+              {
+                "key": "1/top/1/top/o6/0/0/0/1",
+                "at": 18797.199999999255
+              }
+            ],
+            "swings": 2,
+            "walks": 4,
+            "moves": 21,
+            "aimSamples": [
+              {
+                "x": 0.03931191543314122,
+                "y": -0.007319129104506552,
+                "wantX": 0.03931191543314075,
+                "wantY": -0.007319129104504353,
+                "held": true
+              },
+              {
+                "x": 0.03931191543314122,
+                "y": -0.007319129104506552,
+                "wantX": 0.03931191543314075,
+                "wantY": -0.007319129104504353,
+                "held": true
+              },
+              {
+                "x": 0.03931191543314122,
+                "y": -0.007319129104506552,
+                "wantX": 0.03931191543314075,
+                "wantY": -0.007319129104504353,
+                "held": true
+              },
+              {
+                "x": 0.03931191543314122,
+                "y": -0.007319129104506552,
+                "wantX": 0.03931191543314075,
+                "wantY": -0.007319129104504353,
+                "held": true
+              },
+              {
+                "x": 0.03931191543314122,
+                "y": -0.007319129104506552,
+                "wantX": 0.03931191543314075,
+                "wantY": -0.007319129104504353,
+                "held": true
+              },
+              {
+                "x": 0.03931191543314122,
+                "y": -0.007319129104506552,
+                "wantX": 0.03931191543314075,
+                "wantY": -0.007319129104504353,
+                "held": true
+              },
+              {
+                "x": 0.03931191543314122,
+                "y": -0.007319129104506552,
+                "wantX": 0.03931191543314075,
+                "wantY": -0.007319129104504353,
+                "held": true
+              },
+              {
+                "x": 0.03931191543314122,
+                "y": -0.007319129104506552,
+                "wantX": 0.03931191543314075,
+                "wantY": -0.007319129104504353,
+                "held": true
+              }
+            ],
+            "defenseTargets": [
+              {
+                "key": "1/top/1/top/o7/0/0/0/2",
+                "last": 1
+              }
+            ],
+            "skips": 8,
+            "halves": [
+              "1/top",
+              "1/bottom"
+            ],
+            "evaluations": [
+              {
+                "time": 633.6999999985128,
+                "source": "current"
+              },
+              {
+                "time": 650.5999999992637,
+                "source": "current"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "checks": [
+    "ordinary online quality gate host-home",
+    "requested rendering path host-home",
+    "local quality and shared presentation policy host-home",
+    "contact descriptor shared with mirror host-home",
+    "short disconnect pauses both views host-home",
+    "resume advances shared epoch and discards locks host-home",
+    "resume preserves authoritative score host-home",
+    "both halves and final result agree host-home",
+    "actual scoring event survives synchronization host-home",
+    "both role inputs used timestamp evaluation host-home",
+    "different-rate held gestures reach actual aim handler host-home",
+    "both defenders can change relay/base target before release host-home",
+    "unchanged protocol families host-home",
+    "no uncaught browser exceptions host-home",
+    "ordinary online quality gate host-away",
+    "requested rendering path host-away",
+    "local quality and shared presentation policy host-away",
+    "contact descriptor shared with mirror host-away",
+    "short disconnect pauses both views host-away",
+    "resume advances shared epoch and discards locks host-away",
+    "resume preserves authoritative score host-away",
+    "both halves and final result agree host-away",
+    "actual scoring event survives synchronization host-away",
+    "both role inputs used timestamp evaluation host-away",
+    "different-rate held gestures reach actual aim handler host-away",
+    "both defenders can change relay/base target before release host-away",
+    "unchanged protocol families host-away",
+    "no uncaught browser exceptions host-away"
+  ],
+  "execution": {
+    "cwd": "source/NIGHTBALL-v56",
+    "command": "ONLINE_RENDERER=canvas ONLINE_QUALITY_OUT=work/online-quality-canvas-bounded-v383 CHROMIUM_PATH=/tmp/chromium FONTCONFIG_PATH=/tmp/nbfc FONTCONFIG_FILE=/tmp/nbfc/fonts.conf node tests/online-quality-browser-v383.mjs",
+    "exitCode": 0,
+    "testSha256": "e03dcc9cfa20b5ce084efcd4ab479eb53c5d21a0f5ba0382344a9b0da1421466",
+    "rawReport": "source/NIGHTBALL-v56/work/online-quality-canvas-bounded-v383/report.json",
+    "rawLog": "source/NIGHTBALL-v56/work/online-quality-canvas-bounded-v383.log"
+  },
+  "scope": {
+    "twoActualPages": true,
+    "oneBrowserContext": true,
+    "realSessionCodecAndEngine": true,
+    "mockedTransportOnly": true,
+    "physicalDevices": false,
+    "nativeICE": false,
+    "webglCompletion": false,
+    "scoringSetup": "Four authoritative intentional walks after actual contact and reconnect",
+    "decisionTrace": "Read-only host before/after handler observations; no condition is replaced"
+  },
+  "diagnosis": {
+    "resolvedFixtureRace": "Host-home guest first bottom pitch arrived during authority cinematic cut 6 with matching epoch/pitchSeq. Authority correctly rejected it. Mirror cleared its pending flag via state, then the driver retried one real touch after >=750ms and the host accepted. Prior fixture froze lastPitch on send and never retried.",
+    "productionChangesForFixture": false,
+    "latestScoresHomeAway": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ]
+    ],
+    "matchedFinalScoreHitsLine": true,
+    "checks": 28,
+    "limitations": [
+      "Full dual-WebGL and native ICE are not certified.",
+      "Pointer rates are nominal timer settings, not physical device refresh rates."
+    ]
+  }
+}

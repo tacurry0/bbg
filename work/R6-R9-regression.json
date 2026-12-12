@@ -1,0 +1,230 @@
+[
+  {
+    "tree": "bbg-baseline",
+    "test": "broadcast-visuals-v341.cjs",
+    "exit": 0,
+    "output": "PASS v341: new cuts, skippable phase restoration, RNG isolation, character styles, framing plans, adaptive budget, update pins and rain RNG\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "match-intro-v350.cjs",
+    "exit": 0,
+    "output": "PASS v350: ten programs, thirty named shots, gesture library, deterministic host/guest plans, scene timing and cache wiring\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "homer-lineup-v353.cjs",
+    "exit": 0,
+    "output": "PASS v353: 10 lineup types, 4 real model styles, deterministic HR plan, six camera families, selection reset and home arrival hold\nPASS actual runner selection and HR hold / skip\nPASS v358: all model formations, current-scene key, overlay transparency and guarded frame confirmation\nPASS v359: all ten preview seeds, complete grouped roster, shared canvas restore and projected-size camera selection\nPASS v360: complete paged rosters, adaptive timing, projected labels, high-resolution silhouettes and scoped presentation lighting\nPASS v361: all solo and pair rosters, asymmetric measured width packing, hard screen gap and distinct direction metadata\nPASS v362: accurate field positions, front-facing models, fixed separated name lane and signed mesh extents\nPASS v371: 12 approach, camera and position-specific motion profiles, continuous arrivals, equal durations and no overview\nPASS v372: continuous distance-driven gait, eased landing at all twelve arrival styles and no stride phase reversals\nPASS v373: eighteen arrival profiles, continuous full-body facing and raised mound/base ground correction\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "match-polish-v329.mjs",
+    "exit": 1,
+    "output": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(read('app.js').includes(\"NightOnlineDraft.source(view,data.side,data.playerId)\"))\n\n    at file:///workspace/scratch/9b0a689469a0/bbg-baseline/source/NIGHTBALL-v56/tests/match-polish-v329.mjs:42:1\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v24.24.0\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "field-play-v338.cjs",
+    "exit": 0,
+    "output": "PASS v338: charged throw timing and retargeting, online power, rundown eligibility, map projection, hold gesture, contact and crowd, close-play multi-angle replay.\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "online-sync-v236.mjs",
+    "exit": 0,
+    "output": "PASS: reliable state delta, deterministic replay clock, shared skip from either role\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "online-results-v313.cjs",
+    "exit": 0,
+    "output": "PASS v313: authoritative results, host/guest sides and win/loss/draw, extra innings, pinch hitter/reliever, local interview, tabs, rematch, stale/duplicate end, safe wire reports, special modes\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "audio-v14.cjs",
+    "exit": 0,
+    "output": "PASS: local recordings, gesture unlock, gain/mute, bounded voices, protected ambience and foul warning, dome reverb, crowd-only mute, synchronized catches and no duplicate bat crack.\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "audio-cues-v131.cjs",
+    "exit": 0,
+    "output": "PASS: audio cues are off by default, fire the documented pitch/pattern set when on, follow the master sound switch, and never leak the call in umpire mode (post-call feedback only).\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "music-v49.mjs",
+    "exit": 0,
+    "output": "PASS: per-team music, result cues, fair-ball and first-base timing, force plays and one hit cue per play.\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "miichan-v381.cjs",
+    "exit": 0,
+    "output": "PASS: Miichan own batting outcomes, confirmed hits and reviews, parallel Momonga/Miichan voices, result music and cheers, assets and forms\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "momonga-audio-v376.cjs",
+    "exit": 0,
+    "output": "PASS v376: scoring-position outs, mixed-roster player voices, pre-landing warning geometry and one-shot guard\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "abs.cjs",
+    "exit": 0,
+    "output": "PASS: Statcast distance bins, strike/ball reversals, full counts, walk-off, third out, challenge budgets, CPU leverage and replay save.\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "abs-online-v111.cjs",
+    "exit": 0,
+    "output": "abs-online-v111: all assertions passed\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "abs-called-k-v255.cjs",
+    "exit": 0,
+    "output": "Called strikeout ABS presentation passed\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "steal-challenge-v106.cjs",
+    "exit": 0,
+    "output": "steal-challenge-v106: all assertions passed\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "touch-review-v351.cjs",
+    "exit": 0,
+    "output": "PASS: first/home, both sides, overturn/uphold, timeout, no double debit, 1000 calibrated calls.\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "contact-foul-v242.cjs",
+    "exit": 0,
+    "output": "PASS v242 foul visual follow-through\n"
+  },
+  {
+    "tree": "bbg-baseline",
+    "test": "momonga-cuts-v307.cjs",
+    "exit": 1,
+    "output": "TypeError: this.styleGamePlayer is not a function\n    at place (evalmachine.<anonymous>:9:56)\n    at Cut.renderLiveCut (evalmachine.<anonymous>:48:127)\n    at /workspace/scratch/9b0a689469a0/bbg-baseline/source/NIGHTBALL-v56/tests/momonga-cuts-v307.cjs:75:14\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "broadcast-visuals-v341.cjs",
+    "exit": 0,
+    "output": "PASS v341: new cuts, skippable phase restoration, RNG isolation, character styles, framing plans, adaptive budget, update pins and rain RNG\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "match-intro-v350.cjs",
+    "exit": 0,
+    "output": "PASS v350: ten programs, thirty named shots, gesture library, deterministic host/guest plans, scene timing and cache wiring\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "homer-lineup-v353.cjs",
+    "exit": 0,
+    "output": "PASS v353: 10 lineup types, 4 real model styles, deterministic HR plan, six camera families, selection reset and home arrival hold\nPASS actual runner selection and HR hold / skip\nPASS v358: all model formations, current-scene key, overlay transparency and guarded frame confirmation\nPASS v359: all ten preview seeds, complete grouped roster, shared canvas restore and projected-size camera selection\nPASS v360: complete paged rosters, adaptive timing, projected labels, high-resolution silhouettes and scoped presentation lighting\nPASS v361: all solo and pair rosters, asymmetric measured width packing, hard screen gap and distinct direction metadata\nPASS v362: accurate field positions, front-facing models, fixed separated name lane and signed mesh extents\nPASS v371: 12 approach, camera and position-specific motion profiles, continuous arrivals, equal durations and no overview\nPASS v372: continuous distance-driven gait, eased landing at all twelve arrival styles and no stride phase reversals\nPASS v373: eighteen arrival profiles, continuous full-body facing and raised mound/base ground correction\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "match-polish-v329.mjs",
+    "exit": 0,
+    "output": "PASS v329: deterministic personality, weather, surface foley, pose, adaptive resolution, synchronized replay selection, tempo, input and source identity\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "field-play-v338.cjs",
+    "exit": 0,
+    "output": "PASS v338: charged throw timing and retargeting, online power, rundown eligibility, map projection, hold gesture, contact and crowd, close-play multi-angle replay.\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "online-sync-v236.mjs",
+    "exit": 0,
+    "output": "PASS: reliable state delta, deterministic replay clock, shared skip from either role\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "online-results-v313.cjs",
+    "exit": 0,
+    "output": "PASS v313: authoritative results, host/guest sides and win/loss/draw, extra innings, pinch hitter/reliever, local interview, tabs, rematch, stale/duplicate end, safe wire reports, special modes\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "audio-v14.cjs",
+    "exit": 0,
+    "output": "PASS: local recordings, gesture unlock, gain/mute, bounded voices, protected ambience and foul warning, dome reverb, crowd-only mute, synchronized catches and no duplicate bat crack.\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "audio-cues-v131.cjs",
+    "exit": 0,
+    "output": "PASS: audio cues are off by default, fire the documented pitch/pattern set when on, follow the master sound switch, and never leak the call in umpire mode (post-call feedback only).\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "music-v49.mjs",
+    "exit": 0,
+    "output": "PASS: per-team music, result cues, fair-ball and first-base timing, force plays and one hit cue per play.\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "miichan-v381.cjs",
+    "exit": 0,
+    "output": "PASS: Miichan own batting outcomes, confirmed hits and reviews, parallel Momonga/Miichan voices, result music and cheers, assets and forms\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "momonga-audio-v376.cjs",
+    "exit": 0,
+    "output": "PASS v376: scoring-position outs, mixed-roster player voices, pre-landing warning geometry and one-shot guard\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "abs.cjs",
+    "exit": 0,
+    "output": "PASS: Statcast distance bins, strike/ball reversals, full counts, walk-off, third out, challenge budgets, CPU leverage and replay save.\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "abs-online-v111.cjs",
+    "exit": 0,
+    "output": "abs-online-v111: all assertions passed\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "abs-called-k-v255.cjs",
+    "exit": 0,
+    "output": "Called strikeout ABS presentation passed\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "steal-challenge-v106.cjs",
+    "exit": 0,
+    "output": "steal-challenge-v106: all assertions passed\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "touch-review-v351.cjs",
+    "exit": 0,
+    "output": "PASS: first/home, both sides, overturn/uphold, timeout, no double debit, 1000 calibrated calls.\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "contact-foul-v242.cjs",
+    "exit": 0,
+    "output": "PASS v242 foul visual follow-through\n"
+  },
+  {
+    "tree": "bbg",
+    "test": "momonga-cuts-v307.cjs",
+    "exit": 0,
+    "output": "PASS v308: live conceded-run cuts (hit/HR/IBB, batching, no duplicate), non-Momonga/simulation guards, solid 3D gesture, two stable strikeout faces, crying eyes/ears, portrait/landscape framing, expression reset and online wiring\n"
+  }
+]

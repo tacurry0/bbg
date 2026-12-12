@@ -11,6 +11,7 @@
   let checking = false, applying = false, reloading = false, awaitingControl = false;
   let prepared = false, pendingReload = false, manualTarget = 0, activationTimer;
   let hasController = Boolean(sw?.controller), autoChecking = false, lastProbe = -Infinity;
+  let offlineTimer=null;
   let status = '', statusMessage = '', statusParams = [];
   const tr = (message, ...params) => (globalThis.NightI18n?.text(message) || message)
     .replace(/\{(\d+)\}/g, (_, index) => params[Number(index)] ?? '');
@@ -20,6 +21,16 @@
   };
   const busy = () => checking || applying || prepared || pendingReload || reloading;
   const currentText = () => current ? 'v' + current : '—';
+  function scheduleOffline(){
+    clearTimeout(offlineTimer);offlineTimer=null;
+    if(document.hidden||inGame()){
+      sw?.controller?.postMessage?.({type:'PAUSE_OFFLINE'});return;
+    }
+    offlineTimer=setTimeout(()=>{
+      offlineTimer=null;
+      if(!document.hidden&&!inGame()&&navigator.onLine!==false)sw?.controller?.postMessage?.({type:'WARM_OFFLINE'});
+    },15000);
+  }
 
   function refresh() {
     for (const el of document.querySelectorAll('[data-pwa-current]')) el.textContent = currentText();
@@ -208,6 +219,7 @@
   }
 
   function onScreenChanged() {
+    scheduleOffline();
     if (!inGame()) {
       if (pendingReload) reloadWhenSafe();
       else if (prepared && !checking) applyPrepared();
@@ -265,18 +277,21 @@
       new MutationObserver(onScreenChanged).observe(game, {attributes: true, attributeFilter: ['hidden']});
     }
     sw?.addEventListener('controllerchange', () => {
+      scheduleOffline();
       const first = !hasController;hasController = true;
       if (awaitingControl) {awaitingControl = false;reloadWhenSafe();}
       else if (first) return;
       else updateReady();
     });
     document.addEventListener('visibilitychange', () => {
+      scheduleOffline();
       if (!document.hidden) {onScreenChanged();checkForUpdates();}
     });
     window.addEventListener('focus', checkForUpdates);
     window.addEventListener('online', checkForUpdates);
     window.setInterval(checkForUpdates, CHECK_INTERVAL);
     showNotice();
+    scheduleOffline();
     checkForUpdates();
   }
   globalThis.NightballUpdater = {refresh, check: manualCheck};

@@ -36,7 +36,7 @@ try {
  assert(before.vids.every(v=>v.events==='none'&&(v.show||v.fallback?.endsWith('-animated.webp'))));
  assert.deepEqual(before.featured,['match','pennant-mode','online','career']);
  assert.deepEqual(before.training,['practice','derby','pitching','bullpen']);
- assert.deepEqual(before.other,['tournament','apbc','timeattack','survival','draft','conquest','variety','board','scrimmage','franchise','lab','expedition','menu-team-edit']);
+ assert.deepEqual(before.other,['tournament','apbc','conquest','draft','timeattack','survival','variety','board','scrimmage','franchise','lab','expedition','menu-team-edit']);
  assert.deepEqual(before.nav,['menu-home','clubhouse','records','menu-trophies','menu-settings']);
  assert.equal(before.overflow,false);assert.equal(before.icon,'nb-mini-swing');
  await page.waitForTimeout(1150);

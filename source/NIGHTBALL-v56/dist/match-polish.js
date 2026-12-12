@@ -50,6 +50,10 @@ function replayView(clip){
 }
 function resultHold(data,g){
  if(g?.fastForward)return 0;
+ const mode=!g?.onlineGame&&['standard','fast'].includes(g?.presentationMode)?g.presentationMode:'full';
+ // Decision clocks (ABS/base challenges) are owned by the engine and untouched.
+ if(mode==='fast')return data?.en==='HOME RUN'?350:data?.lastCount?500:0;
+ if(mode==='standard')return data?.en==='HOME RUN'?850:data?.lastCount?900:['STRIKEOUT','DOUBLE PLAY','ROBBERY','LASER BEAM'].includes(data?.en)?650:/OUT/.test(data?.en||'')||data?.kind==='out'?350:0;
  if(data?.en==='HOME RUN')return g?.derby?0:1500;
  if(data?.lastCount)return 1250;
  if(['JUMPING CATCH','DIVING CATCH'].includes(data?.en))return 0;
@@ -78,18 +82,35 @@ function currentCall(game){
 }
 // Bounded local foley, sampled from real running/slide state. No sound
 // decision is fed back into the host's simulation or network inputs.
+function foleySpace(point,camera){
+ const m=camera?.matrixWorld?.elements,p=camera?.position;if(!m||!p)return {pan:clamp(point.x/75,-.65,.65),attenuation:1};
+ const dx=point.x-p.x,dz=-point.y-p.z,distance=Math.hypot(dx,p.y,dz),side=(dx*m[0]-p.y*m[1]+dz*m[2])/Math.max(6,distance);
+ return {pan:clamp(side,-.72,.72),attenuation:clamp(1/(1+Math.max(0,distance-9)/28),.08,1)};
+}
 const footStates=new WeakMap();
-function foley(game){
- if(!game?.field||game.phase!=='field'||game.fastForward||game.spectate||game.replayView||game.paused||game.derby||game.realBoard)return null;
- const f=game.field,elapsed=number(f.elapsed);
- let s=footStates.get(game);if(!s||s.field!==f||elapsed<s.elapsed-.15){s={field:f,elapsed,last:-1,slides:new Set()};footStates.set(game,s);}
+function foley(game,contacts,camera){
+ if(!game||!['field','windup','pitch','miss'].includes(game.phase)||game.fastForward||game.spectate||game.replayView||game.paused||game.derby||game.realBoard)return null;
+ const f=game.phase==='field'?game.field:null,source=f||game.pitch;if(!source)return null;
+ const elapsed=f?number(f.elapsed):number(game.time)/1000;
+ let s=footStates.get(game);if(!s||s.source!==source||elapsed<s.elapsed-.15){s={source,elapsed,last:-1,slides:new Set(),contacts:new Set(),serial:hash([game.conditionSeed,game.inning,game.half,game.time].join('/'))};footStates.set(game,s);}
  s.elapsed=elapsed;
- for(const r of f.runners||[]){
+ for(const r of f?.runners||[]){
   const slide=r.slide;
   if(!slide||elapsed-slide.time<0||elapsed-slide.time>.30)continue;
   const id=r.id+'/'+slide.time;if(s.slides.has(id))continue;s.slides.add(id);s.last=elapsed;
-  return {kind:'slide',surface:visualSurface(game.park,r.x,r.y),pan:clamp(r.x/75,-.65,.65),gain:.20};
+  const v=foleySpace(r,camera);return {id:'slide/'+s.serial+'/'+id,kind:'slide',surface:visualSurface(game.park,r.x,r.y),wet:game.weather==='rain'&&game.park?.theme!=='dome',...v,gain:.20*v.attenuation};
  }
+ // Renderer contacts come from support-foot transitions, after the pose is
+ // applied. An empty contact list is a planted frame, not a timer fallback.
+ if(Array.isArray(contacts)){
+  const ready=contacts.filter(e=>e&&e.key&&!s.contacts.has(e.key)).map(e=>({...e,space:foleySpace(e,camera)})).sort((a,b)=>b.space.attenuation-a.space.attenuation);
+  const events=[];
+  for(const e of ready){s.contacts.add(e.key);if(s.contacts.size>128)s.contacts.delete(s.contacts.values().next().value);if(events.length<2&&e.space.attenuation>.16)events.push({id:'step/'+s.serial+'/'+e.key,kind:'step',surface:e.surface||visualSurface(game.park,e.x,e.y),wet:game.weather==='rain'&&game.park?.theme!=='dome',pan:e.space.pan,gain:.16*e.space.attenuation});}
+  return events.length?events:null;
+ }
+ // Pitching and batting steps require an actual rendered support transition;
+ // they never receive an elapsed-time fallback from an idle or missing pose.
+ if(!f)return null;
  const runner=(f.runners||[]).find(r=>r.running&&!r.out&&!r.scored);
  const player=f.fielders?.[f.chaser],actor=game.defending?(player?.running?player:runner):(runner|| (player?.running?player:null));
  if(!actor)return null;
@@ -98,7 +119,7 @@ function foley(game){
  if(elapsed-s.last<clamp(.42-.023*speed,.19,.42))return null;
  s.last=elapsed;
  const gain=(game.defending?.075:.095)*clamp(.65+speed*.055,.65,1.15);
- return {kind:'step',surface:visualSurface(game.park,actor.x,actor.y),pan:clamp(actor.x/75,-.65,.65),gain};
+ const v=foleySpace(actor,camera);return {kind:'step',surface:visualSurface(game.park,actor.x,actor.y),wet:game.weather==='rain'&&game.park?.theme!=='dome',pan:v.pan,gain:gain*v.attenuation};
 }
 globalThis.NightMatchPolish=Object.freeze({hash,personality,surfaceAt,visualSurface,weatherProfile,idlePose,replayView,resultHold,qualityStep,noteCall,currentCall,foley});
 })();

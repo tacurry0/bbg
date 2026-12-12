@@ -20,7 +20,7 @@ for(const form of Object.keys(G.PITCH_FORMS)){
 }
 const legacy={pitcher:{hand:'R'},pitch:{id:'fast',targetX:.2,targetY:.1,bx:0,by:0}};
 near(G.prototype.pitchAt.call(legacy,0).y,0);
-assert.equal(G.delivery({hand:'L',pitchingForm:'submarine'},true,true).windupMs,270);
+assert.equal(G.delivery({hand:'L',pitchingForm:'submarine'},true,true).windupMs,380);
 assert.equal(G.delivery({hand:'L',pitchingForm:'submarine'},true,true).form,'overhand');
 const forms=Array.from({length:500},(_,i)=>G.pitchingForm({id:'p'+i}));
 assert.equal(new Set(forms).size,4);

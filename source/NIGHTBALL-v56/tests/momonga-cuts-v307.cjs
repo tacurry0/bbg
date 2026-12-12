@@ -44,7 +44,7 @@ for(const bat of ['away','home']){
 // Build the real Three.js meshes with a minimal canvas implementation. The
 // paths are collected to check both new textures without needing GPU CI.
 (async()=>{
- const T=await import('../dist/vendor/three.module.min.js'),{buildMomonga,momongaExpression,momongaAssets}=await import('../dist/momonga-model.js');
+ const T=await import('../dist/vendor/three.module.min.js'),{buildMomonga,momongaExpression,momongaAssets,animateMomongaForm}=await import('../dist/momonga-model.js');
  const paths=[];global.Path2D=class{constructor(d){this.d=d||'';}};
  global.document={createElement:()=>({width:0,height:0,getContext:()=>({save(){},restore(){},fillRect(){},beginPath(){},ellipse(){},fill(p){if(p?.d)paths.push(p.d);},stroke(p){if(p?.d)paths.push(p.d);}})})};
  const sphere=new T.SphereGeometry(1,12,8);
@@ -68,9 +68,9 @@ for(const bat of ['away','home']){
  const stadium=source('stadium3d.js'),app=source('app.js');
  // Invoke the actual live-cut renderer against Three.js actors and camera.
  const method=stadium.slice(stadium.indexOf(' renderLiveCut(g,time,cut='),stadium.indexOf(' broadcastCamera(g)'));
- const SceneCut=vm.runInNewContext('class Cut{'+method+'};Cut',{T,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),matchMedia:()=>({matches:false}),window:global,mochiExpression:(r,a,e)=>momongaExpression(renderer,a,e)});
+ const SceneCut=vm.runInNewContext('class Cut{'+method+'};Cut',{T,animateMomongaForm,motionReduced:()=>false,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),matchMedia:()=>({matches:false}),window:global,mochiExpression:(r,a,e)=>momongaExpression(renderer,a,e)});
  const cutRenderer=new SceneCut(),actor=Object.assign(p,{root,shadow:new T.Group(),body,head:new T.Group(),glove:{visible:true},isMomonga:true,role:'pitcher'});
- Object.assign(cutRenderer,{pitcher:actor,players:[actor],camera:new T.PerspectiveCamera(43,.56,.1,200),stylePlayer(){},animatePlayer(a,x,z){a.root.visible=true;a.root.position.set(x,0,z);a.root.rotation.y=Math.PI;a.body.rotation.set(0,0,0);if(a._reactionGlove!==undefined){a.glove.visible=a._reactionGlove;delete a._reactionGlove;}momongaExpression(renderer,a,'neutral');},poseArm(){},ball:{},ballHalo:{},ballShadow:{},trail:{},landing:{},landingInner:{}});
+ Object.assign(cutRenderer,{pitcher:actor,players:[actor],camera:new T.PerspectiveCamera(43,.56,.1,200),stylePlayer(){},styleGamePlayer(){},animatePlayer(a,x,z){a.root.visible=true;a.root.position.set(x,0,z);a.root.rotation.y=Math.PI;a.body.rotation.set(0,0,0);if(a._reactionGlove!==undefined){a.glove.visible=a._reactionGlove;delete a._reactionGlove;}momongaExpression(renderer,a,'neutral');},poseArm(){},ball:{},ballHalo:{},ballShadow:{},trail:{},landing:{},landingInner:{}});
  const gameView=game(),def=gameView.side==='home'?'away':'home';gameView.phaseTime=400;
  cutRenderer.renderLiveCut(gameView,0,{kind:'strikeout',side:def,playerId:gameView.pitcher.id,duration:1500});
  assert.equal(parts.face.material,a.face.peace);assert(actor.hands.every(h=>h.position.y>.65&&!h.visible));assert(!actor.glove.visible);assert(parts.peace.every((h,i)=>h.visible&&h.position.equals(actor.hands[i].position)));

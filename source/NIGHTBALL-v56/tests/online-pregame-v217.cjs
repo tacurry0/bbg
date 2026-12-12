@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
   try { ({ chromium } = require('playwright')); }
   catch(e) { throw new Error('Playwright required', {cause:e}); }
   const { createServer } = require('node:http');
-  const { readFile } = require('node:fs/promises');
-  const { extname, resolve, sep } = require('node:path');
+  const { readFile,writeFile,mkdir } = require('node:fs/promises');
+  const { extname, resolve, sep, dirname } = require('node:path');
   const dir = resolve(__dirname, '../dist');
   const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
   const server = createServer(async (req, res) => {
@@ -13,79 +13,33 @@ const assert = require('node:assert/strict');
     const name = decodeURIComponent(u.pathname) === '/' ? '/index.html' : decodeURIComponent(u.pathname);
     const f = resolve(dir, '.' + name);
     if (!f.startsWith(dir + sep)) { res.writeHead(403); res.end(); return; }
-    try { const data = await readFile(f); res.writeHead(200, { 'Content-Type': mime[extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(data); }
+    try { let data = await readFile(f); if(f.endsWith('/app.js'))data=Buffer.from(data.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;', 'globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__onlinePregame={get game(){return game},get online(){return online}};Object.defineProperty(window,"__game",{get(){return game}});')); res.writeHead(200, { 'Content-Type': mime[extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(data); }
     catch { res.writeHead(404); res.end(); }
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   const CHAN = 'nightball-v217-test-' + Math.random().toString(36).slice(2, 9);
-  const initScript = `
-    window.__bcLog = []; window.__delay = {};
-    Object.defineProperty(document,'hidden',{get:()=>false});
-    const CHAN = ${JSON.stringify(CHAN)};
-    let connSeq = 0;
-    class FakeConn {
-      constructor(localPeer, remoteId, cid) { this.localPeer = localPeer; this.remoteId = remoteId; this.cid = cid; this._h = {}; }
-      on(ev, fn) { (this._h[ev] ??= []).push(fn); return this; }
-      _emit(ev, ...args) { for (const f of this._h[ev] || []) f(...args); }
-      send(data) { window.__bcLog.push(data); const send=()=>this.localPeer._post({ kind: 'data', cid: this.cid, to: this.remoteId, data }); const delay=window.__delay[data.t]||0; if(delay)setTimeout(send,delay);else send(); }
-      close() { this._emit('close'); this.localPeer._post({ kind: 'conn-close', cid: this.cid, to: this.remoteId }); }
-    }
-    class FakePeer {
-      constructor(id) {
-        this.id = typeof id === 'string' ? id : 'guest-' + Math.random().toString(36).slice(2, 10);
-        this._h = {}; this._conns = new Map(); this._known = new Set(); this.destroyed = false;
-        this._bc = new BroadcastChannel(CHAN);
-        this._bc.onmessage = e => this._onMsg(e.data);
-        this._post({ kind: 'hello' }); this._post({ kind: 'register' });
-        setTimeout(() => this._emit('open', this.id), 25);
-      }
-      on(ev, fn) { (this._h[ev] ??= []).push(fn); return this; }
-      _emit(ev, ...args) { for (const f of this._h[ev] || []) f(...args); }
-      _post(msg) { if (!this.destroyed) try { this._bc.postMessage({ ...msg, from: this.id }); } catch {} }
-      _onMsg(m) {
-        if (!m || m.from === this.id) return;
-        if (m.kind === 'hello') { this._known.add(m.from); this._post({ kind: 'register' }); }
-        else if (m.kind === 'register') this._known.add(m.from);
-        else if (m.kind === 'unregister') this._known.delete(m.from);
-        else if (m.kind === 'connect' && m.to === this.id) {
-          const conn = new FakeConn(this, m.from, m.cid); this._conns.set(m.cid, conn);
-          this._emit('connection', conn);
-          this._post({ kind: 'conn-accept', cid: m.cid, to: m.from });
-          setTimeout(() => conn._emit('open'), 5);
-        }
-        else if (m.kind === 'conn-accept' && m.to === this.id) { const c = this._conns.get(m.cid); if (c) setTimeout(() => c._emit('open'), 5); }
-        else if (m.kind === 'data' && m.to === this.id) { const c = this._conns.get(m.cid); if (c) c._emit('data', m.data); }
-        else if (m.kind === 'conn-close' && m.to === this.id) { const c = this._conns.get(m.cid); if (c) c._emit('close'); }
-      }
-      connect(remoteId) {
-        const cid = 'c' + (++connSeq);
-        const conn = new FakeConn(this, remoteId, cid); this._conns.set(cid, conn);
-        this._post({ kind: 'hello' });
-        setTimeout(() => {
-          if (this.destroyed) return;
-          if (this._known.has(remoteId)) this._post({ kind: 'connect', cid, to: remoteId });
-          else { this._emit('error', { type: 'peer-unavailable' }); conn._emit('error', new Error('peer-unavailable')); }
-        }, 15);
-        return conn;
-      }
-      destroy() { if (this.destroyed) return; this.destroyed = true; this._post({ kind: 'unregister' }); try { this._bc.close(); } catch {} }
-    }
-    window.Peer = FakePeer;
-  `;
+  const initScript = require('./helpers/fake-peer.cjs')(CHAN);
 
-  const browser = await chromium.launch({headless:true, ...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  const browser = await chromium.launch({headless:true, ...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--disable-dev-shm-usage',...(process.env.ONLINE_RENDERER==='canvas'?['--disable-webgl']:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']),'--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']});
+  const report={status:'running',browser:await browser.version(),renderer:process.env.ONLINE_RENDERER==='canvas'?'canvas':'webgl',checks:[]};let pages=[];
   try{
     const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'});
-    const host=await ctx.newPage(),guest=await ctx.newPage(),errors=[];
+    const host=await ctx.newPage(),guest=await ctx.newPage(),errors=[];pages=[host,guest];report.errors=errors;
     const url='http://127.0.0.1:'+port+'/';
     for(const p of [host,guest]){
       p.on('pageerror',e=>errors.push(e.message));
       await p.addInitScript(initScript);
+      await p.addInitScript(()=>{
+        window.__browserTiming={longTasks:[],timerGaps:[],frameCount:0,frames:[]};
+     let frameLast=null;requestAnimationFrame(function observeFrame(now){const d=__browserTiming;d.frameCount++;if(frameLast!==null){const g=window.__onlineQA?.game||window.__onlinePregame?.game;d.frames.push({at:Math.round(now),ms:Math.round((now-frameLast)*100)/100,phase:g?.phase,pt:g?Math.round(g.phaseTime):null});if(d.frames.length>120)d.frames.shift();}frameLast=now;requestAnimationFrame(observeFrame);});
+        try{new PerformanceObserver(list=>{for(const e of list.getEntries())if(e.duration>200){__browserTiming.longTasks.push({at:Math.round(e.startTime),ms:Math.round(e.duration)});if(__browserTiming.longTasks.length>30)__browserTiming.longTasks.shift();}}).observe({type:'longtask',buffered:true});}catch{}
+        let last=performance.now();setInterval(()=>{const now=performance.now();if(now-last>500){__browserTiming.timerGaps.push({at:Math.round(now),ms:Math.round(now-last)});if(__browserTiming.timerGaps.length>30)__browserTiming.timerGaps.shift();}last=now;},100);
+      });
       await p.goto(url,{waitUntil:'domcontentloaded'});
       await p.waitForFunction(()=>document.querySelector('[data-mode="online"]')?.onclick);
       await p.evaluate(()=>NightCommunity.setName('Regression '+(document.title||'Nightball').slice(0,10)));
-      await p.evaluate(()=>{const old=NightGame.prototype.conditionFor;NightGame.prototype.conditionFor=function(p){if(this.onlineGame)window.__game=this;return old.call(this,p);};});
+      await p.waitForFunction(()=>!!window.__onlinePregame);
     }
     const tap=async(p,s)=>p.locator(s).first().tap();
     const kind=async(p,k)=>p.locator('#modal-content[data-kind="'+k+'"]').waitFor({state:'visible'});
@@ -124,7 +78,7 @@ const assert = require('node:assert/strict');
     await tap(host,'[data-online-side="away"]');await tap(host,'[data-online-innings="9"]');
     await tap(host,'[data-action="online-park-open"]');await kind(host,'online-park');
     await tap(host,'[data-online-park-group="custom"]');
-    const park=await host.locator('[data-online-park]').first().getAttribute('data-online-park');
+    const park=custom.id;assert(await host.locator('[data-online-park="'+park+'"]').count(),'the newly saved custom park is available');
     await tap(host,'[data-online-park="'+park+'"]');
     await tap(host,'[data-action="online-options-open"]');await kind(host,'online-options');
     await tap(host,'[data-toggle="variantMetalBat"]');await tap(host,'[data-online-handicap="userRuns:2"]');
@@ -177,18 +131,20 @@ const assert = require('node:assert/strict');
       const state=await p.evaluate(()=>{const g=window.__game;return {home:g.userHome,seed:g.conditionSeed,forms:Object.fromEntries(g.teams[g.userSide].batters.map(b=>[b.id,g.conditionFor(b)])),own:g.lineups[g.userSide].map(b=>b.id),other:g.lineups[g.opponentSide].map(b=>b.id),fielding:Object.fromEntries(g.lineups[g.userSide].map(b=>[b.fieldPos,b.id])),pitcher:g.homePitcherIndex,oppPitcher:g.awayPitcherIndex,metal:g.variantRules.metalBat,score:g.awayScore};});
       assert.equal(state.home,i===1);assert.equal(state.seed,wire.conditionSeed);assert.deepEqual(state.forms,edited[i].forms);assert.deepEqual(state.own,edited[i].order);assert.deepEqual(state.other,edited[1-i].order);assert.deepEqual(state.fielding,edited[i].fielding);assert.equal(state.pitcher,edited[i].pitcher);assert.equal(state.oppPitcher,edited[1-i].pitcher);assert.equal(state.metal,true);assert.equal(state.score,2);
     }
+    report.checks.push('pregame configuration/layout/lineup/readiness');console.log('PASS pregame configuration/layout/lineup/readiness');
     // v218: two browser clients share a pause/bench/replay lock.
     const gameWait=async(p,fn)=>{
       try{await p.waitForFunction(fn,null,{timeout:40000,polling:100});}
-      catch(e){console.error('online game state',await p.evaluate(()=>({phase:window.__game?.phase,pt:window.__game?.phaseTime,paused:window.__game?.paused,modal:document.querySelector('#modal-content')?.dataset.kind,hidden:document.hidden,last:window.__bcLog.slice(-4).map(x=>x.t)})),errors);throw e;}
+      catch(e){console.error('online game state',await p.evaluate(()=>({phase:window.__game?.phase,pt:window.__game?.phaseTime,paused:window.__game?.paused,modal:document.querySelector('#modal-content')?.dataset.kind,hidden:document.hidden,last:window.__bcLog.slice(-10).map(x=>x.t),timing:window.__browserTiming})),errors);throw e;}
     };
     const click=(p,s)=>p.evaluate(sel=>document.querySelector(sel).click(),s);
     // In a headless two-tab test Chromium can deprioritize the
     // host's animation loop while the guest's lineup is being edited.
     await host.bringToFront();
-    await host.evaluate(()=>{const g=window.__game;if(g.phase==='intro')g.beginHalf();});
-    await gameWait(host,()=>window.__game?.phase==='aim');
-    await gameWait(guest,()=>window.__game?.phase==='aim');
+    for(const p of [host,guest])await p.waitForFunction(()=>window.__game&&!window.__game.startBlocked,null,{timeout:90000});
+    await host.evaluate(()=>document.querySelector('#match-intro button')?.click());
+    await gameWait(host,()=>window.__game?.phase==='aim'&&!window.__game.broadcastIntro);
+    await gameWait(guest,()=>window.__game?.phase==='aim'&&!window.__game.broadcastIntro);
     await click(host,'#pause');await kind(host,'pause');await kind(guest,'online-hold');
     const phaseTime=await host.evaluate(()=>window.__game.phaseTime);
     await guest.evaluate(()=>{const g=window.__game;g.mirrorSend({t:'pitch-decision',pitchType:'fast',aim:{x:0,y:0}});});
@@ -207,11 +163,15 @@ const assert = require('node:assert/strict');
     assert.equal(await host.evaluate(()=>window.__game.awayPitcherIndex),Number(replacement));
     await click(guest,'#modal-content [data-action="close"]');
     for(const p of [host,guest])await gameWait(p,()=>!window.__game.paused&&document.querySelector('#modal').hidden);
+    report.checks.push('pause, ACK release and guest pitcher substitution');console.log('PASS pause, ACK release and guest pitcher substitution');
     // Put a genuine pitch into the guest-eligible ABS call state, then
     // delay the challenge packet past the old host-side countdown.
+    // A real relief cinematic runs after the synchronized bench lock. Wait
+    // for its legal pitch window and create the pitch atomically there.
+    await gameWait(host,()=>window.__game?.remoteThrowPitch()===true);
     await host.evaluate(()=>{
-      const g=window.__game;g.remoteThrowPitch();
-      if(!g.pitch)throw Error('expected pitch');
+      const g=window.__game;
+      if(!g.pitch)throw Error('expected pitch '+JSON.stringify({phase:g.phase,mirror:g.mirror,paused:g.paused,startBlocked:g.startBlocked,remotePitching:g.remotePitching,userHome:g.userHome,half:g.half,outs:g.outs,cut:g.broadcastCut,intro:g.broadcastIntro}));
       g.pitch.targetX=1.2;g.pitch.targetY=0;g.pitch.isStrike=false;g.pitch.progress=1.24;
       g.absCall={...NightGame.absLocation(1.2,0),strike:false,umpireStrike:false,cpu:true,remote:true};
       g.setPhase('abs-call');g.notify();
@@ -225,18 +185,41 @@ const assert = require('node:assert/strict');
     await gameWait(guest,()=>window.__game.phase==='abs-review');
     await host.evaluate(()=>{const g=window.__game;g.resolveAbsCall(true);g.prepare();});
     await gameWait(host,()=>window.__game.phase==='aim');
-    // Canonical pitch replay, with the host skipping first. Neither game
-    // resumes until the other endpoint completes the replay.
-    await host.evaluate(()=>{const g=window.__game;g.remoteThrowPitch();g.pitch.duration=8000;g.setPhase('result');g.emit('scoring-walk');});
-    await guest.locator('#replay-skip').waitFor({state:'visible'});
-    await host.locator('#replay-skip').waitFor({state:'visible'});
-    await click(host,'#replay-skip');await kind(host,'online-hold');
-    assert(await guest.evaluate(()=>window.__game.paused));
-    await click(guest,'#replay-skip');
-    for(const p of [host,guest])await gameWait(p,()=>!window.__game.paused&&document.querySelector('#modal').hidden);
+    report.checks.push('delayed ABS challenge');console.log('PASS delayed ABS challenge');
+    // Skip is a shared operation (already in v382): either endpoint stops
+    // both replays, then the host waits for the guest's release ACK. Delay
+    // only that transport packet so the paused assertion cannot race a
+    // correct, immediate ACK. Independent natural completion is covered by
+    // online-sync-v218; exercise each real skip button here.
+    report.replays=[];
+    for(const initiator of [host,guest]){
+      if(initiator===guest)await host.evaluate(()=>window.__game.prepare());
+      await gameWait(host,()=>window.__game?.remoteThrowPitch()===true);
+      await host.evaluate(()=>{const g=window.__game;g.pitch.duration=8000;g.setPhase('result');g.emit('scoring-walk');});
+      await guest.locator('#replay-skip').waitFor({state:'visible'});
+      await host.locator('#replay-skip').waitFor({state:'visible'});
+      const started=await Promise.all([host,guest].map(p=>p.evaluate(()=>{const s=__onlinePregame.online.sync;return {epoch:s.epoch,id:s.lock?.id,paused:__game.paused};})));
+      assert.deepEqual(started[0],started[1]);assert(started[0].paused&&Number.isInteger(started[0].id));
+      await guest.evaluate(()=>{window.__delay['sync-release-ack']=2000;});
+      await click(initiator,'#replay-skip');
+      for(const p of [host,guest])await gameWait(p,()=>__onlinePregame.online.sync.lock?.releasing===true&&__game.paused);
+      const heldTime=await host.evaluate(()=>__game.phaseTime);
+      await host.waitForTimeout(250);
+      assert.equal(await host.evaluate(()=>__game.phaseTime),heldTime,'simulation remains paused while ACK is in transit');
+      assert(await guest.evaluate(()=>__game.paused),'guest also remains paused before ACK');
+      for(const p of [host,guest])await gameWait(p,()=>!__game.paused&&!__onlinePregame.online.sync.lock&&document.querySelector('#modal').hidden);
+      const released=await Promise.all([host,guest].map(p=>p.evaluate(()=>__onlinePregame.online.sync.epoch)));
+      assert.equal(released[0],started[0].epoch+1);assert.equal(released[0],released[1]);
+      await guest.evaluate(()=>{delete window.__delay['sync-release-ack'];});
+      report.replays.push({initiator:initiator===host?'host':'guest',started:started[0],heldWhileAckInTransit:true,releasedEpoch:released[0]});
+    }
     for(const p of [host,guest]){const spec=await p.evaluate(()=>window.__game.park.customSpec);const {id,...expected}=custom;assert.deepEqual(spec,expected);}
     assert.equal(await guest.evaluate(id=>NightPlayers.parks.some(p=>p.id===id),custom.id),false,'guest uses a transient park');
     assert.deepEqual(errors,[]);
-    console.log('PASS: online pregame layout, same-club sides, both lineups, form, pitchers, readiness, rules, synchronized pause/bench/replay and delayed ABS');
-  }finally{await browser.close();server.close();}
+    report.status='passed';report.checks.push('canonical replay, both-side skip/release and transient custom park');console.log('PASS: online pregame layout, same-club sides, both lineups, form, pitchers, readiness, rules, synchronized pause/bench/replay and delayed ABS');
+  }catch(error){
+    report.status='failed';report.failure={name:error.name,message:error.message};report.states=[];
+    for(const p of pages)try{report.states.push(await p.evaluate(()=>{const g=window.__game,o=window.__onlinePregame?.online;return {now:performance.now(),phase:g?.phase,pt:g?.phaseTime,paused:g?.paused,cut:g?.broadcastCut,intro:g?.broadcastIntro,modal:document.querySelector('#modal-content')?.dataset.kind,sync:o?.sync,session:{open:o?.session?.open,recovering:o?.session?.recovering,dead:o?.session?.dead},timing:window.__browserTiming,last:window.__bcLog?.slice(-16).map(x=>({t:x.t,ts:x.ts,gt:x.gt,epoch:x.epoch}))};}));}catch(e){report.states.push({unavailable:e.message});}
+    console.error('pregame failure states',JSON.stringify(report.states));throw error;
+  }finally{const output=resolve(process.env.ONLINE_PREGAME_REPORT||'work/online-pregame-v217-report.json');await mkdir(dirname(output),{recursive:true});await writeFile(output,JSON.stringify(report,null,2));await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

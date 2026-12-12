@@ -102,7 +102,7 @@ export function lineScoreHTML(report){
  const {teams,highlight,changes=[],hideHits=false}=report;
  const n=Math.max(report.innings,teams.away.line.length,teams.home.line.length);
  return `<div class="scoreline-scroll"><table class="scoreline-table"><caption>イニング別スコア</caption>
- <thead><tr><th scope="col">チーム</th>${Array.from({length:n},(_,i)=>`<th scope="col"${i+1===highlight?' class="scoreline-current" aria-current="true"':''}>${i+1}</th>`).join('')}<th scope="col">計</th>${hideHits?'':'<th scope="col">安</th>'}</tr></thead>
+ <thead><tr><th scope="col">チーム</th>${Array.from({length:n},(_,i)=>`<th scope="col"${i+1===highlight?' class="scoreline-current" aria-current="true"':''}>${i+1}</th>`).join('')}<th scope="col">計</th>${hideHits?'':'<th scope="col">安打</th>'}</tr></thead>
  <tbody>${['away','home'].map(side=>{
   const t=teams[side];
   return `<tr><th scope="row">${t.logo?`<img src="${escape(reportLogo(t.logo))}" alt="">`:''}${escape(t.name)}</th>
@@ -137,6 +137,13 @@ export function playerBoxHTML(report,side){
   const {teams}=report,draw=teams.home.score===teams.away.score,winner=draw?null:teams.home.score>teams.away.score?'home':'away';
   const team=side=>{const t=teams[side];return `<div class="ui-final-team ${winner===side?'is-winner':''}">${t.logo?`<img src="${escape(reportLogo(t.logo))}" alt="">`:''}<strong>${escape(t.name)}</strong><small>${side==='away'?'先攻':'後攻'}</small></div>`;};
   return `<section class="ui-final-card" data-outcome="${draw?'draw':winner===userSide?'win':'loss'}"><div class="ui-final-status">${draw?'引き分け':winner===userSide?'勝利':'敗戦'}</div><div class="ui-final-grid">${team('away')}<div class="ui-final-score"><b class="${winner==='away'?'is-winner':''}">${teams.away.score}</b><i>–</i><b class="${winner==='home'?'is-winner':''}">${teams.home.score}</b></div>${team('home')}</div><div class="ui-final-hits"><span>${teams.away.hits??'—'}</span><small>安打</small><span>${teams.home.hits??'—'}</span></div></section>`;
+ }
+
+ export function replayHighlightsHTML(clips=[]){
+  if(!clips.length)return '';
+  const lang=globalThis.NightI18n?.language||'ja',col=lang==='zh-TW'?1:lang==='ko'?2:0,word=(...s)=>s[col];
+  const results={本塁打:['本塁打','全壘打','홈런'],安打:['安打','安打','안타'],バント安打:['バント安打','觸擊安打','번트 안타'],二塁打:['二塁打','二壘安打','2루타'],三塁打:['三塁打','三壘安打','3루타'],三振:['三振','三振','삼진'],併殺:['併殺','雙殺','병살'],フライアウト:['フライアウト','飛球出局','뜬공 아웃'],ゴロアウト:['ゴロアウト','滾地球出局','땅볼 아웃'],フォースアウト:['フォースアウト','封殺','포스 아웃'],バントアウト:['バントアウト','觸擊出局','번트 아웃'],四球:['四球','保送','볼넷'],犠牲フライ:['犠牲フライ','高飛犧牲打','희생 플라이'],犠打:['犠打','犧牲打','희생타'],失策:['失策','失誤','실책'],好プレー:['好プレー','精彩守備','호수비']};
+  return `<section class="ui-result-section replay-gallery" aria-label="${word('ハイライト','精彩回放','하이라이트')}"><div class="replay-gallery-heading"><h3>${word('ハイライト','精彩回放','하이라이트')}</h3><button type="button" class="secondary-button" data-highlight="all">${word('続けて再生','連續播放','연속 재생')}</button></div><div class="replay-gallery-list">${clips.map(c=>`<button type="button" class="replay-gallery-row" data-highlight="${escape(c.id)}"><span class="replay-gallery-inning">${c.inning}${word('回','局','회')}${c.half==='top'?word('表','上','초'):word('裏','下','말')}</span><span><b>${escape(c.batter)}</b><small>${escape((results[c.result]||[c.result,c.result,c.result])[col])}${c.walkoff?' · '+word('サヨナラ','再見','끝내기'):c.lead?' · '+word('逆転','逆轉','역전'):c.tie?' · '+word('同点','追平','동점'):''}</small></span><span class="replay-gallery-score">${c.away}–${c.home}${c.runs>0?`<small>+${c.runs}</small>`:''}</span><span aria-hidden="true">▶</span></button>`).join('')}</div></section>`;
  }
  export function resultHighlightsHTML(report){
   const d=report.decision,heroes=report.heroes||[];

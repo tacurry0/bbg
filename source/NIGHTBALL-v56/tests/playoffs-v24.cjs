@@ -26,7 +26,10 @@ const win=(l,id)=>{const f=l.activeFixture;return l.completeActiveGame({leagueFi
  // Sweeps stop immediately; any seed can win both stages.
  for(const lowerWins of [false,true]){const q=readySeason();assert(q.startPlayoffs());const ss=q.postseason.seeds.map(s=>s.clubId),winner=ss[lowerWins?2:1];for(let i=0;i<2;i++){assert(win(q,winner));if(i===0)assert(q.nextPlayoff());}assert.equal(q.activeSeries.games.length,2);assert(q.nextPlayoff());for(let i=0;i<4;i++){assert(win(q,winner));if(i<3)assert(q.nextPlayoff());}assert.equal(q.postseason.champion,winner);assert.equal(q.activeSeries.games.length,4);assert(clone(q));}
  // First-place team waits through CPU qualifiers; nonqualifiers can follow the full tournament.
- for(const rank of [0,3]){const q=readySeason();q.clubId=q.standings()[rank].id;q.startPlayoffs();assert(!q.userInActiveFixture);assert(q.simulatePlayoffGame());assert(q.activeRoundDone);assert(q.nextPlayoff());assert(clone(q));}
+ // Half-season champions can make playoff seeding differ from the overall
+ // standings. Exercise the actual first seed and an actual nonqualifier;
+ // random regular-season results must not silently change this fixture's role.
+ for(const role of ['first-seed','nonqualifier']){const q=readySeason();assert(q.startPlayoffs());const seeded=q.postseason.seeds.map(s=>s.clubId);q.clubId=role==='first-seed'?seeded[0]:q.standings().find(s=>!seeded.includes(s.id))?.id;assert(q.clubId);assert(!q.userInActiveFixture);assert(q.simulatePlayoffGame());assert(q.activeRoundDone);assert(q.nextPlayoff());assert(clone(q));}
  const q=readySeason();q.startPlayoffs();q.clubId=q.activeFixture.home;assert(q.userInActiveFixture);assert(!q.simulatePlayoffGame(),'own fixtures must be played');q.currentGame={fixture:q.activeFixture.id};assert.deepEqual(clone(q).currentGame,q.currentGame);
  const damaged=JSON.parse(JSON.stringify(legacy));damaged.postseason.final.wins[seeds[0]]=99;assert.equal(NightPennant.restore(damaged),null);
  const {playoffHTML}=await import('../dist/playoff-view.js');assert(playoffHTML(legacy).includes('4勝先取'));assert(playoffHTML(legacy).includes('PLAYOFF CHAMPION'));

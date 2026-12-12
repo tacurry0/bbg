@@ -4,12 +4,14 @@ on:
     paths:
       - 'source/NIGHTBALL-v56/dist/**'
       - 'source/NIGHTBALL-v56/tests/variety*'
+      - 'source/NIGHTBALL-v56/tests/helpers/variety-reveal-observer-v383.cjs'
       - '.github/workflows/variety-v289.yml'
   push:
     branches: [main]
     paths:
       - 'source/NIGHTBALL-v56/dist/**'
       - 'source/NIGHTBALL-v56/tests/variety*'
+      - 'source/NIGHTBALL-v56/tests/helpers/variety-reveal-observer-v383.cjs'
       - '.github/workflows/variety-v289.yml'
   workflow_dispatch:
 permissions:
@@ -31,6 +33,7 @@ jobs:
           node tests/variety-v288.cjs
           node tests/variety-v289.cjs
           node tests/variety-v290.cjs
+          node tests/variety-reveal-v383.cjs
           node tests/release-notes.cjs
           node tests/variety-stage-v288.mjs
           node tests/real-board-v285.cjs
@@ -42,5 +45,7 @@ jobs:
         if: always()
         with:
           name: variety-mobile-v290
-          path: source/NIGHTBALL-v56/tests/screenshots/variety-v*.png
+          path: |
+            source/NIGHTBALL-v56/tests/screenshots/variety-v*.png
+            source/NIGHTBALL-v56/tests/screenshots/variety-v383-report.json
           if-no-files-found: ignore

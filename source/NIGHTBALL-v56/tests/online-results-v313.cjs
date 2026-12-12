@@ -27,6 +27,7 @@ function pair(hostHome,hs,as,opts={}){
 }
 (async()=>{
  const R=await import('../dist/results.js');
+ const {PlayReview}=await import('../dist/play-review.js');
  for(const hostHome of [true,false])for(const [hs,as] of [[4,2],[2,4],[2,2]]){
   const {host,guest}=pair(hostHome,hs,as);
   const orig=R.buildMatchReport(host),packet=JSON.parse(JSON.stringify(R.buildOnlineMatchEnd(host,'round1')));
@@ -50,12 +51,13 @@ function pair(hostHome,hs,as,opts={}){
   // without ever applying the final streamed game-state packet.
   let rendered='',recorded=0,history=0,ui=0;
   const online={role:'guest',started:true,ended:false,conditionSeed:'round1',mySide:guest.userSide,homeClub:guest.teams.home.id,awayClub:guest.teams.away.id,sync:{},session:{open:true}};
-  const ctx=vm.createContext({...R,online,game:guest,saved:false,modalKind:'',performance:{now:()=>0},review:{playback:false},playFeedback:{pendingReplay:true},$:()=>({}),NightTeams,NightRecordRoom:{recordResult(){history++;}},recordOnlineResult(){recorded++;},djFinal(){},updateUI(){ui++;},loadOnlineRecord:()=>({byOpponent:{}}),uiEscape:v=>v,modalTitle:()=>'<h2>試合終了</h2>',modal(html,kind){rendered=html;ctx.modalKind=kind;}});
+  const ctx=vm.createContext({...R,online,game:guest,saved:false,modalKind:'',performance:{now:()=>0},review:new PlayReview(),playFeedback:{pendingReplay:true},$:()=>({}),NightTeams,NightRecordRoom:{recordResult(){history++;}},recordOnlineResult(){recorded++;},djFinal(){},updateUI(){ui++;},loadOnlineRecord:()=>({byOpponent:{}}),uiEscape:v=>v,modalTitle:()=>'<h2>試合終了</h2>',modal(html,kind){rendered=html;ctx.modalKind=kind;}});
   vm.runInContext(resultCode,ctx);
   ctx.onlineGuestData({...packet,matchId:'previous'});assert.equal(recorded,0);
   ctx.onlineGuestData(packet);
   assert.equal(recorded,1);assert.equal(history,1);assert.equal(ui,1);assert.equal(guest.phase,'ended');assert(ctx.saved);assert.equal(guest.homeScore,hs);assert.equal(guest.awayScore,as);
   assert.equal(ctx.modalKind,'result');assert(rendered.includes('ui-final-card')&&rendered.includes('イニング別スコア')&&rendered.includes('勝利投手')&&rendered.includes('本塁打'));
+  assert(!rendered.includes('replay-gallery'),'a guest without local recorded clips keeps the ordinary authoritative result');
   // The same tabs as ordinary versus mode, with the original guest actions.
   vm.runInContext("finalResultState.tab='away';showFinalResult()",ctx);
   assert(rendered.includes('打撃成績')&&rendered.includes('投手成績')&&rendered.includes('交代')&&rendered.includes('data-action="online-exit"'));

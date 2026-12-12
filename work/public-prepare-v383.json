@@ -1,0 +1,139 @@
+{
+  "mode": "prepare",
+  "url": "https://tacurry0.github.io/bbg/",
+  "oldVersion": 382,
+  "expectedVersion": 383,
+  "startedAt": "2026-12-12T13:30:41.472Z",
+  "endedAt": "2026-12-12T13:30:56.241Z",
+  "result": "PASS",
+  "scope": "Real public delivery; UI actions only; read-only page observations.",
+  "network": "provided executor HTTP proxy",
+  "certificate": "public-origin key pinned after CA-verified fetch",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 1
+  },
+  "checks": [
+    {
+      "name": "prepare-old-v382",
+      "checks": [
+        {
+          "name": "initial: public HTML returns HTTP 200",
+          "pass": true
+        },
+        {
+          "name": "initial: initialized app and latest metadata are v382",
+          "pass": true
+        },
+        {
+          "name": "initial: public app.js references v382",
+          "pass": true
+        },
+        {
+          "name": "initial: public release-notes.js references v382",
+          "pass": true
+        },
+        {
+          "name": "initial: public pwa-update.js references v382",
+          "pass": true
+        },
+        {
+          "name": "latest notice list identifies v382",
+          "pass": true,
+          "detail": "v382 みーちゃんの凡退ボイスと試合音声を調整"
+        },
+        {
+          "name": "opened latest notice identifies v382",
+          "pass": true
+        },
+        {
+          "name": "#hudScale=110 through its native input",
+          "pass": true
+        },
+        {
+          "name": "#controlsScale=95 through its native input",
+          "pass": true
+        },
+        {
+          "name": "UI sound=false",
+          "pass": true
+        },
+        {
+          "name": "UI stadiumDJ=false",
+          "pass": true
+        },
+        {
+          "name": "UI tts=false",
+          "pass": true
+        },
+        {
+          "name": "settings changed through UI are persisted",
+          "pass": true,
+          "detail": {
+            "hudScale": 110,
+            "controlsScale": 95,
+            "sound": false,
+            "stadiumDJ": false,
+            "tts": false
+          }
+        },
+        {
+          "name": "active public worker and v382 cached HTML are available",
+          "pass": true
+        },
+        {
+          "name": "v382 initialized app remains loaded before closing the retained profile",
+          "pass": true
+        },
+        {
+          "name": "no uncaught JavaScript errors",
+          "pass": true,
+          "detail": []
+        },
+        {
+          "name": "no renderer initialization or shader errors",
+          "pass": true,
+          "detail": []
+        },
+        {
+          "name": "no online critical HTML/JS/CSS delivery failures",
+          "pass": true,
+          "detail": {
+            "criticalFailures": [],
+            "badHTTP": []
+          }
+        },
+        {
+          "name": "no unexpected confirm or alert dialog",
+          "pass": true
+        }
+      ],
+      "screenshots": [
+        {
+          "name": "home-v382",
+          "path": "prepare-2026-12-12T13-30-41-472Z-6/prepare-old-v382-home-v382.png",
+          "width": 390,
+          "height": 844,
+          "dpr": 1
+        },
+        {
+          "name": "notice-v382",
+          "path": "prepare-2026-12-12T13-30-41-472Z-6/prepare-old-v382-notice-v382.png",
+          "width": 390,
+          "height": 844,
+          "dpr": 1
+        },
+        {
+          "name": "saved-display-settings",
+          "path": "prepare-2026-12-12T13-30-41-472Z-6/prepare-old-v382-saved-display-settings.png",
+          "width": 390,
+          "height": 844,
+          "dpr": 1
+        }
+      ]
+    }
+  ],
+  "profilePurpose": "Synthetic isolated profile, created only through public v382 UI; retain locally until post-deployment verify. Profile and raw HTML are not committed.",
+  "postDeployment": "Pending; run public-release-v383.mjs verify with the same PUBLIC_RELEASE_OUT=work/public-release-v383-verified."
+}

@@ -1,0 +1,760 @@
+{
+  "homeAudioRequests": 0,
+  "audioUnlocked": "running",
+  "clips": [
+    {
+      "id": "3/1",
+      "inning": 1,
+      "half": "top",
+      "batter": "李凱威",
+      "result": "本塁打",
+      "runs": 1,
+      "home": 0,
+      "away": 1,
+      "importance": 63,
+      "walkoff": false,
+      "tie": false,
+      "lead": false,
+      "deciding": false
+    },
+    {
+      "id": "3/2",
+      "inning": 1,
+      "half": "top",
+      "batter": "劉基鴻",
+      "result": "本塁打",
+      "runs": 1,
+      "home": 0,
+      "away": 2,
+      "importance": 128,
+      "walkoff": false,
+      "tie": false,
+      "lead": false,
+      "deciding": true
+    }
+  ],
+  "contactInputs": [
+    {
+      "batter": "李凱威",
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "power": true,
+      "exitKmh": 164,
+      "launchAngle": 26,
+      "outcome": "hr"
+    },
+    {
+      "batter": "劉基鴻",
+      "quality": 0.9426086956521739,
+      "core": 1,
+      "power": true,
+      "exitKmh": 169,
+      "launchAngle": 28,
+      "outcome": "hr"
+    }
+  ],
+  "archive": {
+    "bytes": 1712265,
+    "frames": 124
+  },
+  "cameraAngles": [
+    {
+      "angle": "contact",
+      "applied": "contact",
+      "phase": "field",
+      "position": [
+        2.9381981098433143,
+        4.15,
+        -6.337144960972493
+      ],
+      "fov": 79.93850208331236,
+      "lighting": {
+        "mode": "auto",
+        "dusk": 0
+      }
+    }
+  ],
+  "contactFrames": [
+    {
+      "ms": 0,
+      "phase": "field",
+      "elapsed": 0,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 1,
+      "graphics": "low",
+      "ratio": 1,
+      "projectedBatPixels": 130.1143584111155,
+      "projectedBatterHeight": 223.33892434988996,
+      "contactAxisGap": 0.18532552994554843,
+      "ballRadius": 0.06510527909103285,
+      "ballBatSurfaceGap": -0.0009757520047672663,
+      "officialBallContactGap": 0,
+      "gripPixel": [
+        180.72449225700245,
+        471.2169195336794
+      ],
+      "tipPixel": [
+        309.9853395087247,
+        486.09575122515156
+      ],
+      "ballPixel": [
+        273.4164302934027,
+        470.10052544406625
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 40,
+      "phase": "field",
+      "elapsed": 0.040000000000000036,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 1,
+      "graphics": "low",
+      "ratio": 1,
+      "projectedBatPixels": 131.45744861689278,
+      "projectedBatterHeight": 223.60046994235176,
+      "contactAxisGap": 0.2939787923822006,
+      "ballRadius": 0.06393294902657506,
+      "ballBatSurfaceGap": 1.2607680869486377,
+      "officialBallContactGap": 1.7449648949953003,
+      "gripPixel": [
+        187.4121399603105,
+        479.5464850081423
+      ],
+      "tipPixel": [
+        318.79595469206834,
+        483.94580579596163
+      ],
+      "ballPixel": [
+        265.9036327720131,
+        470.4947996125282
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 0,
+      "phase": "field",
+      "elapsed": 0,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 1,
+      "graphics": "standard",
+      "ratio": 1,
+      "projectedBatPixels": 130.1143584111155,
+      "projectedBatterHeight": 223.33892434988996,
+      "contactAxisGap": 0.18532552994554843,
+      "ballRadius": 0.06510527909103285,
+      "ballBatSurfaceGap": -0.0009757520047672663,
+      "officialBallContactGap": 0,
+      "gripPixel": [
+        180.72449225700245,
+        471.2169195336794
+      ],
+      "tipPixel": [
+        309.9853395087247,
+        486.09575122515156
+      ],
+      "ballPixel": [
+        273.4164302934027,
+        470.10052544406625
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 40,
+      "phase": "field",
+      "elapsed": 0.040000000000000036,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 1,
+      "graphics": "standard",
+      "ratio": 1,
+      "projectedBatPixels": 131.45744861689278,
+      "projectedBatterHeight": 223.60046994235176,
+      "contactAxisGap": 0.2939787923822006,
+      "ballRadius": 0.06393294902657506,
+      "ballBatSurfaceGap": 1.2607680869486377,
+      "officialBallContactGap": 1.7449648949953003,
+      "gripPixel": [
+        187.4121399603105,
+        479.5464850081423
+      ],
+      "tipPixel": [
+        318.79595469206834,
+        483.94580579596163
+      ],
+      "ballPixel": [
+        265.9036327720131,
+        470.4947996125282
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 0,
+      "phase": "field",
+      "elapsed": 0,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 1,
+      "graphics": "high",
+      "ratio": 1,
+      "projectedBatPixels": 130.1143584111155,
+      "projectedBatterHeight": 223.33892434988996,
+      "contactAxisGap": 0.18532552994554843,
+      "ballRadius": 0.06510527909103285,
+      "ballBatSurfaceGap": -0.0009757520047672663,
+      "officialBallContactGap": 0,
+      "gripPixel": [
+        180.72449225700245,
+        471.2169195336794
+      ],
+      "tipPixel": [
+        309.9853395087247,
+        486.09575122515156
+      ],
+      "ballPixel": [
+        273.4164302934027,
+        470.10052544406625
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 40,
+      "phase": "field",
+      "elapsed": 0.040000000000000036,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 1,
+      "graphics": "high",
+      "ratio": 1,
+      "projectedBatPixels": 131.45744861689278,
+      "projectedBatterHeight": 223.60046994235176,
+      "contactAxisGap": 0.2939787923822006,
+      "ballRadius": 0.06393294902657506,
+      "ballBatSurfaceGap": 1.2607680869486377,
+      "officialBallContactGap": 1.7449648949953003,
+      "gripPixel": [
+        187.4121399603105,
+        479.5464850081423
+      ],
+      "tipPixel": [
+        318.79595469206834,
+        483.94580579596163
+      ],
+      "ballPixel": [
+        265.9036327720131,
+        470.4947996125282
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 0,
+      "phase": "field",
+      "elapsed": 0,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 1,
+      "graphics": "ultra",
+      "ratio": 1,
+      "projectedBatPixels": 130.1143584111155,
+      "projectedBatterHeight": 223.33892434988996,
+      "contactAxisGap": 0.18532552994554843,
+      "ballRadius": 0.06510527909103285,
+      "ballBatSurfaceGap": -0.0009757520047672663,
+      "officialBallContactGap": 0,
+      "gripPixel": [
+        180.72449225700245,
+        471.2169195336794
+      ],
+      "tipPixel": [
+        309.9853395087247,
+        486.09575122515156
+      ],
+      "ballPixel": [
+        273.4164302934027,
+        470.10052544406625
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 40,
+      "phase": "field",
+      "elapsed": 0.040000000000000036,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 1,
+      "graphics": "ultra",
+      "ratio": 1,
+      "projectedBatPixels": 131.45744861689278,
+      "projectedBatterHeight": 223.60046994235176,
+      "contactAxisGap": 0.2939787923822006,
+      "ballRadius": 0.06393294902657506,
+      "ballBatSurfaceGap": 1.2607680869486377,
+      "officialBallContactGap": 1.7449648949953003,
+      "gripPixel": [
+        187.4121399603105,
+        479.5464850081423
+      ],
+      "tipPixel": [
+        318.79595469206834,
+        483.94580579596163
+      ],
+      "ballPixel": [
+        265.9036327720131,
+        470.4947996125282
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 0,
+      "phase": "field",
+      "elapsed": 0,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 2,
+      "graphics": "low",
+      "ratio": 1,
+      "projectedBatPixels": 130.1143584111155,
+      "projectedBatterHeight": 223.33892434988996,
+      "contactAxisGap": 0.18532552994554843,
+      "ballRadius": 0.06510527909103285,
+      "ballBatSurfaceGap": -0.0009757520047672663,
+      "officialBallContactGap": 0,
+      "gripPixel": [
+        180.72449225700245,
+        471.2169195336794
+      ],
+      "tipPixel": [
+        309.9853395087247,
+        486.09575122515156
+      ],
+      "ballPixel": [
+        273.4164302934027,
+        470.10052544406625
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 40,
+      "phase": "field",
+      "elapsed": 0.040000000000000036,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 2,
+      "graphics": "low",
+      "ratio": 1,
+      "projectedBatPixels": 131.45744861689278,
+      "projectedBatterHeight": 223.60046994235176,
+      "contactAxisGap": 0.2939787923822006,
+      "ballRadius": 0.06393294902657506,
+      "ballBatSurfaceGap": 1.2607680869486377,
+      "officialBallContactGap": 1.7449648949953003,
+      "gripPixel": [
+        187.4121399603105,
+        479.5464850081423
+      ],
+      "tipPixel": [
+        318.79595469206834,
+        483.94580579596163
+      ],
+      "ballPixel": [
+        265.9036327720131,
+        470.4947996125282
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 0,
+      "phase": "field",
+      "elapsed": 0,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 2,
+      "graphics": "standard",
+      "ratio": 1.65,
+      "projectedBatPixels": 130.1143584111155,
+      "projectedBatterHeight": 223.33892434988996,
+      "contactAxisGap": 0.18532552994554843,
+      "ballRadius": 0.06510527909103285,
+      "ballBatSurfaceGap": -0.0009757520047672663,
+      "officialBallContactGap": 0,
+      "gripPixel": [
+        180.72449225700245,
+        471.2169195336794
+      ],
+      "tipPixel": [
+        309.9853395087247,
+        486.09575122515156
+      ],
+      "ballPixel": [
+        273.4164302934027,
+        470.10052544406625
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 40,
+      "phase": "field",
+      "elapsed": 0.040000000000000036,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 2,
+      "graphics": "standard",
+      "ratio": 1.65,
+      "projectedBatPixels": 131.45744861689278,
+      "projectedBatterHeight": 223.60046994235176,
+      "contactAxisGap": 0.2939787923822006,
+      "ballRadius": 0.06393294902657506,
+      "ballBatSurfaceGap": 1.2607680869486377,
+      "officialBallContactGap": 1.7449648949953003,
+      "gripPixel": [
+        187.4121399603105,
+        479.5464850081423
+      ],
+      "tipPixel": [
+        318.79595469206834,
+        483.94580579596163
+      ],
+      "ballPixel": [
+        265.9036327720131,
+        470.4947996125282
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 0,
+      "phase": "field",
+      "elapsed": 0,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 2,
+      "graphics": "high",
+      "ratio": 2,
+      "projectedBatPixels": 130.1143584111155,
+      "projectedBatterHeight": 223.33892434988996,
+      "contactAxisGap": 0.18532552994554843,
+      "ballRadius": 0.06510527909103285,
+      "ballBatSurfaceGap": -0.0009757520047672663,
+      "officialBallContactGap": 0,
+      "gripPixel": [
+        180.72449225700245,
+        471.2169195336794
+      ],
+      "tipPixel": [
+        309.9853395087247,
+        486.09575122515156
+      ],
+      "ballPixel": [
+        273.4164302934027,
+        470.10052544406625
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 40,
+      "phase": "field",
+      "elapsed": 0.040000000000000036,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 2,
+      "graphics": "high",
+      "ratio": 2,
+      "projectedBatPixels": 131.45744861689278,
+      "projectedBatterHeight": 223.60046994235176,
+      "contactAxisGap": 0.2939787923822006,
+      "ballRadius": 0.06393294902657506,
+      "ballBatSurfaceGap": 1.2607680869486377,
+      "officialBallContactGap": 1.7449648949953003,
+      "gripPixel": [
+        187.4121399603105,
+        479.5464850081423
+      ],
+      "tipPixel": [
+        318.79595469206834,
+        483.94580579596163
+      ],
+      "ballPixel": [
+        265.9036327720131,
+        470.4947996125282
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 0,
+      "phase": "field",
+      "elapsed": 0,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 2,
+      "graphics": "ultra",
+      "ratio": 2,
+      "projectedBatPixels": 130.1143584111155,
+      "projectedBatterHeight": 223.33892434988996,
+      "contactAxisGap": 0.18532552994554843,
+      "ballRadius": 0.06510527909103285,
+      "ballBatSurfaceGap": -0.0009757520047672663,
+      "officialBallContactGap": 0,
+      "gripPixel": [
+        180.72449225700245,
+        471.2169195336794
+      ],
+      "tipPixel": [
+        309.9853395087247,
+        486.09575122515156
+      ],
+      "ballPixel": [
+        273.4164302934027,
+        470.10052544406625
+      ],
+      "fov": 79.93850208331236
+    },
+    {
+      "ms": 40,
+      "phase": "field",
+      "elapsed": 0.040000000000000036,
+      "applied": "contact",
+      "rootVisible": true,
+      "batVisible": true,
+      "batMeshes": 6,
+      "ballVisible": true,
+      "power": true,
+      "quality": 0.9442096365173287,
+      "core": 1,
+      "devicePixelRatio": 2,
+      "graphics": "ultra",
+      "ratio": 2,
+      "projectedBatPixels": 131.45744861689278,
+      "projectedBatterHeight": 223.60046994235176,
+      "contactAxisGap": 0.2939787923822006,
+      "ballRadius": 0.06393294902657506,
+      "ballBatSurfaceGap": 1.2607680869486377,
+      "officialBallContactGap": 1.7449648949953003,
+      "gripPixel": [
+        187.4121399603105,
+        479.5464850081423
+      ],
+      "tipPixel": [
+        318.79595469206834,
+        483.94580579596163
+      ],
+      "ballPixel": [
+        265.9036327720131,
+        470.4947996125282
+      ],
+      "fov": 79.93850208331236
+    }
+  ],
+  "mochiFinish": {
+    "phase": "ended",
+    "score": [
+      1,
+      0
+    ],
+    "number": "—",
+    "unchanged": true,
+    "actors": [
+      {
+        "role": "pitcher",
+        "team": "away",
+        "no": "75",
+        "mochi": true,
+        "root": [
+          0,
+          0.13940000000000002,
+          18.4
+        ],
+        "finite": true
+      },
+      {
+        "role": "batter",
+        "team": "home",
+        "no": "—",
+        "mochi": true,
+        "root": [
+          -1.65,
+          0.015400000000000011,
+          -0.25
+        ],
+        "finite": true
+      },
+      {
+        "role": "fielder",
+        "team": "away",
+        "no": "—",
+        "mochi": true,
+        "root": [
+          23,
+          -0.03459999999999998,
+          24
+        ],
+        "finite": true
+      },
+      {
+        "role": "fielder",
+        "team": "away",
+        "no": "16",
+        "mochi": true,
+        "root": [
+          12,
+          -0.03459999999999998,
+          36
+        ],
+        "finite": true
+      },
+      {
+        "role": "fielder",
+        "team": "away",
+        "no": "—",
+        "mochi": true,
+        "root": [
+          -13,
+          -0.03459999999999998,
+          36
+        ],
+        "finite": true
+      },
+      {
+        "role": "fielder",
+        "team": "away",
+        "no": "30",
+        "mochi": true,
+        "root": [
+          -23,
+          -0.03459999999999998,
+          24
+        ],
+        "finite": true
+      },
+      {
+        "role": "fielder",
+        "team": "away",
+        "no": "5",
+        "mochi": true,
+        "root": [
+          -34.80844272419162,
+          -0.06759999999999998,
+          57.24055025755955
+        ],
+        "finite": true
+      },
+      {
+        "role": "fielder",
+        "team": "away",
+        "no": "58",
+        "mochi": true,
+        "root": [
+          0,
+          -0.06759999999999998,
+          77.38
+        ],
+        "finite": true
+      },
+      {
+        "role": "fielder",
+        "team": "away",
+        "no": "39",
+        "mochi": true,
+        "root": [
+          34.247178060989995,
+          -0.06759999999999998,
+          56.31758170029466
+        ],
+        "finite": true
+      }
+    ]
+  },
+  "browser": "140.0.7339.0",
+  "scope": "Focused actual-attempt contact geometry and image rerun plus one actual Mochi ended-match render with a nonnumeric jersey number; other full-browser evidence remains in v383-broadcast."
+}

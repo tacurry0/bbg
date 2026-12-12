@@ -1,0 +1,129 @@
+name: Seven-round integrated match verification
+on:
+  pull_request:
+    paths: ['source/NIGHTBALL-v56/**', '.github/workflows/seven-rounds-v383.yml']
+  push:
+    branches: [main]
+    paths: ['source/NIGHTBALL-v56/**', '.github/workflows/seven-rounds-v383.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: source/NIGHTBALL-v56
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Input, physics, complete games, actors, audio and cache
+        run: |
+          node tests/input-timing-v383.cjs
+          node tests/ballplay-quality-v383.cjs
+          node tests/contact-rules-v383.cjs
+          node tests/match-completion-v383.cjs
+          node tests/presentation-equivalence-v383.cjs
+          node tests/visual-foundation-v383.cjs
+          node tests/player-rig-v383.cjs
+          node tests/player-presentation-v383.cjs
+          node tests/replay-contact-pose-v383.cjs
+          node tests/replay-grounding-v383.cjs
+          node tests/action-poses-v383.cjs
+          node tests/campaign-pose-fixture-v383.cjs
+          node tests/material-warm-v383.cjs
+          node tests/mark-resources-v383.cjs
+          node tests/ballpark-contact-v383.cjs
+          node tests/ground-dust-v383.cjs
+          node tests/fake-peer-order-v383.cjs
+          node tests/broadcast-audio-v383.cjs
+          node tests/flight-crowd-spatial-v383.cjs
+          node tests/replay-audio-lifecycle-v383.cjs
+          node tests/results-locale-v383.cjs
+          node tests/offline-history-v383.cjs
+          node tests/release-notes.cjs
+          node tests/cache-wiring-v330.cjs
+          node tests/pwa-update.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-match-engine-results
+          path: |
+            work/*v383.json
+            source/NIGHTBALL-v56/work/
+          if-no-files-found: ignore
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [quality-integration-v383, home-entries-v383, broadcast-audio-browser-v383, hud-mutations-v383, visual-scenes-v383, online-quality-browser-v383, pwa-upgrade-browser-v383, performance-comparison-v383, mode-scope-browser-v383, action-scenes-v383, player-presentation-browser-v383]
+    defaults:
+      run:
+        working-directory: source/NIGHTBALL-v56
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser and Japanese fonts
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - name: Prepare original v382 for real update test
+        if: matrix.test == 'pwa-upgrade-browser-v383' || matrix.test == 'performance-comparison-v383'
+        run: |
+          git fetch --depth=1 origin 34eb1bce704ebc2aa8061bf808d1417c5d71635b
+          git worktree add --detach ../../../bbg-baseline 34eb1bce704ebc2aa8061bf808d1417c5d71635b
+      - name: Run integrated browser flow
+        run: node tests/${{ matrix.test }}.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-match-${{ matrix.test }}
+          path: |
+            source/NIGHTBALL-v56/work/
+            source/NIGHTBALL-v56/tests/screenshots/v383-broadcast/
+            source/NIGHTBALL-v56/tests/screenshots/v383-broadcast-contact/
+            work/visual-scenes-v383/
+          if-no-files-found: warn
+  online-canvas:
+    # Keep the full WebGL lane above visible. This independent compatibility
+    # renderer lane verifies the production online protocol and full match
+    # when two software-GL pages cannot sustain the heartbeat/frame budget.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: source/NIGHTBALL-v56
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser and Japanese fonts
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - name: Full online match with the compatibility renderer
+        env:
+          ONLINE_RENDERER: canvas
+          ONLINE_QUALITY_OUT: work/online-quality-canvas-v383
+          ONLINE_PREGAME_REPORT: work/online-quality-canvas-v383/pregame-report.json
+        run: |
+          node tests/online-pregame-v217.cjs
+          node tests/online-quality-browser-v383.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-match-online-canvas
+          path: source/NIGHTBALL-v56/work/online-quality-canvas-v383/
+          if-no-files-found: warn
