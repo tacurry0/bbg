@@ -1,5 +1,5 @@
 import {twoBoneIK,deliveryPose,contactHandoff,humanRig,visualSeed,graphicsQuality,qualityBudget,advanceQuality,presentationGround,plantFoot,venueKind} from './visual-foundation.js?v=383';
-import {guardFieldCamera,prepareFieldCamera,stabilizeFieldCamera,applyReplayCamera} from './field-camera.js?v=383';
+import {guardFieldCamera,prepareFieldCamera,stabilizeFieldCamera,applyReplayCamera} from './field-camera.js?v=384';
 import {CinematicRender,applyPlayerFinish,warmMatchMaterials} from './cinematic-render.js?v=383';
 import './match-quality.js?v=331';
 import './field-visuals.js?v=348';
