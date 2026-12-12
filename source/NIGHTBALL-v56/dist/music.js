@@ -131,9 +131,10 @@ export class SongVault{
 }
 
 export class BallparkMusic{
- constructor(audio,vault){this.audio=audio;this.vault=vault;this.buffers=new Map();this.slots={};this.voiceSerial=0;this.characterEnabled=true;this.characterVolume=80;this.preloadedCharacter=new Set();}
+ constructor(audio,vault){this.audio=audio;this.vault=vault;this.buffers=new Map();this.slots={};this.voiceSerial=0;this.characterEnabled=true;this.characterVolume=80;this.preloadedCharacter=new Set();this.retryAt=new Map();this.generation=0;}
  async buffer(id){
   const c=this.audio.context;if(!c)return null;
+  if((this.retryAt.get(id)||0)>c.currentTime)return null;
   if(!this.buffers.has(id)){
    const task=(async()=>{
     if(Object.hasOwn(recordings,id)){
@@ -145,8 +146,8 @@ export class BallparkMusic{
     const track=await this.vault.get(id);
     return track?await c.decodeAudioData(await track.file.arrayBuffer()):null;
    })();
-   this.buffers.set(id,task.catch(()=>{this.buffers.delete(id);return null;}));
-   if(this.buffers.size>16){const oldest=[...this.buffers.keys()].find(key=>!CHARACTER_TRACKS.has(key)&&key!==id);if(oldest)this.buffers.delete(oldest);}
+   this.buffers.set(id,task.then(buffer=>{if(!buffer){this.buffers.delete(id);this.retryAt.set(id,c.currentTime+2);}else this.retryAt.delete(id);return buffer;}).catch(()=>{this.buffers.delete(id);this.retryAt.set(id,c.currentTime+2);return null;}));
+   if(this.buffers.size>32){const playing=new Set(Object.values(this.slots).map(s=>s.id)),oldest=[...this.buffers.keys()].find(key=>key!==id&&!playing.has(key));if(oldest)this.buffers.delete(oldest);}
   }
   return this.buffers.get(id);
  }
@@ -158,20 +159,20 @@ export class BallparkMusic{
   try{old.source.stop(now+.12);}catch{}
  }
  reset(){
-  this.game=null;this.atBat=null;this.atBatSide=null;this.pageActive=false;this.menuActive=false;
+  this.generation++;this.game=null;this.atBat=null;this.atBatSide=null;this.pageActive=false;this.menuActive=false;
   for(const slot of Object.keys(this.slots))if(slot!=='preview')this.stop(slot);
   this.mix();
  }
  async start(slot,id,loop=false,atBat=null,resultKind=null){
   this.stop(slot);
   if(!id||!this.audio.context)return false;
-  const request={id,loop,atBat,resultKind};this.slots[slot]=request;
+  const request={id,loop,atBat,resultKind,generation:this.generation};this.slots[slot]=request;
   let buffer=await this.buffer(id);
   // A missing optional recording must not silence the existing Momonga sounds.
   if(!buffer&&id===MOMONGA_CHANCE)buffer=await this.buffer(MOMONGA_CHEER);
   if(!buffer&&id===CHARACTER_SOUNDS[MOMONGA_ID].chanceOut)buffer=await this.buffer(CHARACTER_SOUNDS[MOMONGA_ID].out);
-  if(this.slots[slot]!==request)return false;
-  if(!buffer){if(!loop)delete this.slots[slot];return false;}
+  if(this.slots[slot]!==request||slot!=='preview'&&request.generation!==this.generation)return false;
+  if(!buffer){delete this.slots[slot];return false;}
   const c=this.audio.context,source=c.createBufferSource(),gain=c.createGain();
   Object.assign(request,{source,gain,factor:balance(buffer)});
   source.buffer=buffer;source.loop=loop;source.connect(gain);gain.connect(this.audio.master);
@@ -215,7 +216,7 @@ export class BallparkMusic{
  }
  preloadCharacter(game){
   if(!this.audio.context||!game)return;
-  const ids=Object.values(game.teams||{}).flatMap(t=>t?.onlineDraft?Object.values(t.draftSources||{}).map(c=>c.id):t?.id==='dream-custom'?[...(t.batters||[]),...(t.pitchers||[])].map(p=>p.teamId):[t?.id]);
+  const ids=[...Object.values(game.teams||{}).flatMap(t=>[t?.id,...Object.values(t?.draftSources||{}).map(c=>c.id),...[...(t?.batters||[]),...(t?.pitchers||[])].map(p=>p.teamId)]),game.batter?.teamId,game.pitcher?.teamId];
   for(const id of ids)if(CHARACTER_SOUNDS[id]&&!this.preloadedCharacter.has(id)){
    this.preloadedCharacter.add(id);for(const track of [defaultTeamCheer(id),defaultTeamCheer(id,true),...Object.values(CHARACTER_SOUNDS[id])])if(track&&!this.buffers.has(track))void this.buffer(track);
   }
@@ -242,6 +243,9 @@ export class BallparkMusic{
   if(this.game!==game){this.reset();this.game=game;}
   this.settings=settings;this.enabled=enabled;this.pageActive=active;this.replayActive=!!game&&replay;this.menuActive=!!menu&&!game;this.announcing=announcing;
   this.characterEnabled=characterEnabled!==false;this.characterVolume=level(characterVolume,80);
+  // Keep already playing music nodes for smooth pause/replay restoration, but
+  // never turn a late finite result cue into a backlog after a muted menu.
+  if(!enabled||(!active&&!this.replayActive&&!this.menuActive))for(const [slot,request] of Object.entries(this.slots))if(slot!=='preview'&&!request.source)this.stop(slot);
   if(!enabled||(!active&&!this.replayActive&&!this.menuActive)||!this.characterEnabled||!this.characterVolume)this.clearCharacterVoice();
   if(enabled&&active)this.preloadCharacter(game);
   // The replay renders a snapshot while the live match is paused (including

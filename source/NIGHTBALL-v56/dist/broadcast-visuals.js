@@ -5,6 +5,19 @@
  const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
  const hash=value=>{let h=2166136261;for(const c of String(value??''))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
  const beat=(u,a=0,b=1)=>Math.sin(Math.PI*smooth((u-a)/Math.max(.001,b-a)));
+ const presentationMode=g=>!g?.onlineGame&&['standard','fast'].includes(g?.presentationMode)?g.presentationMode:'full';
+ function cutPolicy(g,kind,data={},duration=1400){
+  // Live inputs and pending official decisions always outrank optional TV cuts.
+  if(g?.paused||g?.startBlocked||g?.touch||g?.replayView||['pitch','miss','field','play-call','play-review','abs-call','abs-review'].includes(g?.phase)||g?.phase==='windup')return {allowed:false,duration:0};
+  const mode=presentationMode(g);
+  if(mode==='fast')return {allowed:false,duration:0};
+  if(mode==='standard'){
+   if(['momonga-conceded','inning-end','steal','steal-out'].includes(kind))return {allowed:false,duration:0};
+   if(kind==='strikeout'&&(data.level||1)<2)return {allowed:false,duration:0};
+   return {allowed:true,duration:Math.min(duration,kind==='homer'||kind==='walkoff'||kind==='walkoff-party'?1150:kind==='batter-intro'?650:850)};
+  }
+  return {allowed:true,duration};
+ }
  const regular=g=>!!g?.regularPlay&&!g.replayView&&!g.fastForward&&!g.spectate&&!g.autoDefense&&!g.autoBatting;
  function celebration(player,g,tag=''){
   if(g?.walkoffWin||/WALK-OFF/.test(tag))return 'walkoff';
@@ -18,11 +31,17 @@
  function homerPlan(g,h={}){
   const seed=mix(hash([g?.conditionSeed,g?.side,g?.batter?.id,g?.inning,g?.half,g?.homeScore,g?.awayScore,g?.log?.length,h.distance].join('/')));
   const ordinary=['watch','flip','fist','quiet','sprint','edge'];
-  const style=h.walkoff?'walkoff':h.runs===4?'grand-slam':h.tag?'team':h.variant==='deep'?'deep':h.variant==='tower'?'tower':h.variant==='liner'?'liner':h.distance<103?'edge':ordinary[seed%ordinary.length];
-  const first=seed%trotShots.length,step=(seed&16)?1:5;
+  // The confirmed log already travels with ordinary snapshots. Read its last
+  // directors instead of a local random/history counter, so reconnects and the
+  // other peer choose the same plan without consuming simulation randomness.
+  const recent=(g?.log||[]).filter(row=>row?.en==='HOME RUN'&&row.celebration?.director).slice(-3).map(row=>row.celebration.director);
+  const repeated=new Set(recent.slice(-2).map(p=>p.style)),choices=ordinary.filter(style=>!repeated.has(style));
+  const style=h.walkoff?'walkoff':h.runs===4?'grand-slam':h.tag?'team':h.variant==='deep'?'deep':h.variant==='tower'?'tower':h.variant==='liner'?'liner':h.distance<103?'edge':choices[seed%choices.length];
+  let first=seed%trotShots.length;const step=(seed&16)?1:5,openings=new Set(recent.slice(-2).map(p=>p.shots?.[0]));
+  while(openings.has(trotShots[first]))first=(first+1)%trotShots.length;
   const shots=Array.from({length:4},(_,n)=>trotShots[(first+n*step)%trotShots.length]);
   const gestures=['fist','wave','clap','point','quiet','salute'];
-  return {seed,style,shots,gestures:Array.from({length:4},(_,n)=>gestures[((seed>>>(n*5))>>>0)%gestures.length]),cutMs:h.level===3?2700:h.level===2?2200:1650,holdMs:h.walkoff?2100:h.level===3?1600:950};
+  return {seed,style,shots,gestures:Array.from({length:4},(_,n)=>{let i=((seed>>>(n*5))>>>0)%gestures.length;if(recent.at(-1)?.gestures?.[n]===gestures[i])i=(i+1)%gestures.length;return gestures[i];}),cutMs:h.level===3?2700:h.level===2?2200:1650,holdMs:h.walkoff?2100:h.level===3?1600:950};
  }
  // Deliberately different silhouettes, pace and staging for each confirmed HR.
  const cutProfiles={
@@ -60,7 +79,7 @@
  }
  function detail(r={}){
   const software=!!r.gl?.isSoftwareRenderer,avg=r.frameAvg||16.7,ratio=r.graphicsRatio||1,low=software||r.onlineQuality?.level===2||avg>33||ratio<.85;
-  return {low,extras:low?0:avg>25?2:6,particles:low?0:avg>25?18:42,dof:!low&&avg<25&&ratio>=1&&!r.hero};
+  const b=r.qualityBudget;return {low:low||b?.level===0,extras:Math.min(low?0:avg>25?2:6,b?.extras??6),particles:Math.min(low?0:avg>25?18:42,b?.particles??42),dof:!low&&b?.dof!==false&&avg<25&&ratio>=1&&!r.hero};
  }
  function shot(kind,seed,progress,aspect=1){
   const n=hash(seed)%4,p=smooth(progress),portrait=aspect<.85;
@@ -85,11 +104,18 @@
   return null;
  }
  function batterIntro(g){
-  if(!regular(g)||!g.liveCutsEnabled||g.phase!=='aim'||g.inning!==1||g.balls||g.strikes||g.pitch||g.touch||g.batFinished||!g.batter)return null;
-  if((g.box?.[g.batter.id]?.pa||0)>0)return null;
-  const key=g.side+'/'+g.batter.id;
-  if(g._visualBatterIntro?.[key])return null;
-  return {key,kind:'batter-intro',side:g.side,playerId:g.batter.id,name:g.batter.name,no:g.batter.no,duration:950};
+  if(!regular(g)||!g.liveCutsEnabled||g.phase!=='aim'||g.balls||g.strikes||g.pitch||g.touch||g.batFinished||!g.batter||presentationMode(g)==='fast')return null;
+  const record=g.box?.[g.batter.id]||{},pa=record.pa||0,important=!!(g.bases?.every(Boolean)||g.inning>=g.totalInnings&&Math.abs(g.homeScore-g.awayScore)<=1);
+  if(presentationMode(g)==='standard'&&pa>0&&!important)return null;
+  const legacyKey=g.side+'/'+g.batter.id,key=legacyKey+'/'+pa;
+  if(g._visualBatterIntro?.[key]||pa===0&&g._visualBatterIntro?.[legacyKey])return null;
+  const row=globalThis.NightStartingLineup?.roster?.(g,g.side,'attack')?.find(r=>r.player?.id===g.batter.id),order=(g.lineups?.[g.side]?.findIndex(p=>p.id===g.batter.id)??-1)+1;
+  return {key,kind:'batter-intro',side:g.side,playerId:g.batter.id,name:g.batter.name,no:g.batter.no,pos:row?.pos||g.batter.fieldPos||g.batter.pos||'',order,first:pa===0,record:{ab:record.ab||0,h:record.h||0,hr:record.hr||0,rbi:record.rbi||0},duration:pa===0?950:650};
  }
- root.NightBroadcastVisuals=Object.freeze({clamp,smooth,hash,beat,celebration,homerStyles,trotShots,homerPlan,homerCutPose,trotPlan,idle,motion,detail,shot,resultCut,batterIntro,regular});
+ function batterIntroDetail(cut,language='ja'){
+  const n=cut.record||{},ab=n.ab||0,h=n.h||0,stat=language==='zh-TW'?ab+'打數 '+h+'安打':language==='ko'?ab+'타수 '+h+'안타':ab+'打数 '+h+'安打';
+  if(cut.first===false)return stat;
+  return [cut.order?(language==='zh-TW'?'第'+cut.order+'棒':language==='ko'?cut.order+'번':cut.order+'番'):'',cut.pos,stat].filter(Boolean).join(' · ');
+ }
+ root.NightBroadcastVisuals=Object.freeze({presentationMode,cutPolicy,clamp,smooth,hash,beat,celebration,homerStyles,trotShots,homerPlan,homerCutPose,trotPlan,idle,motion,detail,shot,resultCut,batterIntro,batterIntroDetail,regular});
 })(globalThis);

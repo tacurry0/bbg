@@ -102,7 +102,7 @@
 [data-hud-grade=F]{color:#1bddff}[data-hud-grade=G]{color:#c5d1e2}
 
 .pitch-meta-hud{
- position:absolute;z-index:6;top:calc(13px + 70 * var(--hud-u));right:var(--hud-edge);
+ position:absolute;z-index:6;top:calc(var(--hud-pitcher-bottom,calc(7px + 94 * var(--hud-u))) + 8px);right:var(--hud-edge);
  display:flex;align-items:stretch;gap:calc(5 * var(--hud-u));pointer-events:none;
 }
 .wind-hud,.abs-count{
@@ -176,13 +176,13 @@
 .game-stage .bench-chip,.game-stage .running-mode-chip{display:none}
 /* The legacy bench-chip selector hid the intentional walk action as well. */
 .game-stage #ibb:not([hidden]){
- display:flex;align-items:center;justify-content:center;top:calc(41px + 70 * var(--hud-u));right:var(--hud-edge);
+ display:flex;align-items:center;justify-content:center;top:calc(var(--hud-pitcher-bottom,calc(7px + 94 * var(--hud-u))) + 36px);right:var(--hud-edge);
  min-height:calc(25 * var(--btn-u));padding:.35em .75em;font-size:calc(12 * var(--btn-u));font-weight:850;
  color:#fff;border-color:#a2dcff;border-radius:999px;background:linear-gradient(#176ab1,#072044);box-shadow:0 2px 4px #001b3d80;
 }
-.game-stage .speed-chip{right:var(--hud-edge);top:calc(41px + 70 * var(--hud-u));min-height:calc(23 * var(--btn-u));padding:.26em .56em;font-size:calc(10 * var(--btn-u))}
+.game-stage .speed-chip{right:var(--hud-edge);top:calc(var(--hud-pitcher-bottom,calc(7px + 94 * var(--hud-u))) + 36px);min-height:calc(23 * var(--btn-u));padding:.26em .56em;font-size:calc(10 * var(--btn-u))}
 .game-screen:not(.in-play):not(.auto-defense) .speed-chip{display:none}
-.game-stage .auto-defense-chip{right:var(--hud-edge);top:calc(68px + 70 * var(--hud-u));font-size:calc(10 * var(--btn-u));min-height:calc(27 * var(--btn-u));padding:.36em .55em}
+.game-stage .auto-defense-chip{right:var(--hud-edge);top:calc(var(--hud-pitcher-bottom,calc(7px + 94 * var(--hud-u))) + 63px);font-size:calc(10 * var(--btn-u));min-height:calc(27 * var(--btn-u));padding:.36em .55em}
 .game-stage .pitch-deck{top:max(113px,calc(18px + 115 * var(--hud-u)))!important;transform:scale(var(--control-scale,1));transform-origin:left top;width:min(272px,80%)}
 .game-stage .run-actions>button{min-height:max(34px,calc(40 * var(--btn-u)));padding:.35em .7em;font-size:calc(12 * var(--btn-u))}
 .game-stage .run-actions{z-index:20}
@@ -369,7 +369,7 @@
 #stage .pitch-slot[data-direction=up]{grid-row:1}#stage .pitch-slot[data-direction=left]{grid-column:1;grid-row:2}#stage .pitch-slot[data-direction=right]{grid-column:3;grid-row:2}#stage .pitch-slot[data-direction=down-left]{grid-column:1;grid-row:3}#stage .pitch-slot[data-direction=down-right]{grid-column:3;grid-row:3}#stage .pitch-slot[data-direction=down]{grid-row:4}
 #stage .pitch-slot:is([data-direction=right],[data-direction=down-right]) .pt-arrow-mark{order:-1}
 #stage .pitch-slot .pt-pill{position:relative;display:flex;align-items:center;justify-content:center;flex:1 1 auto;min-width:0;height:42px;padding:3px 4px;border-radius:24px;border:1.5px solid #b2e0ffe6;background:linear-gradient(#3f9bf0,#1668c4 60%,#0d4f9e);box-shadow:0 2px 4px #00142a88,inset 0 1px 0 #fff5;pointer-events:none}
-#stage .pitch-slot .pt-name{display:block;width:100%;white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,3.15cqw,12px);font-weight:800;line-height:1.13;text-align:center;letter-spacing:0}
+#stage .pitch-slot .pt-name{display:block;width:100%;white-space:nowrap;overflow-wrap:normal;font-size:clamp(11px,3.15cqw,12px);font-weight:800;line-height:1.13;text-align:center;letter-spacing:0}
 #stage .pitch-slot:has(.pt-extra) .pt-pill{padding-top:10px}
 #stage .pitch-slot .pt-extra{position:absolute;right:7px;top:0;line-height:12px;font:800 9px/12px system-ui,sans-serif;color:#fff7d5;letter-spacing:0}
 #stage .pitch-slot .pt-arrow-mark,#stage .pitch-choice .pt-arrow-mark{position:relative;left:auto;top:auto;transform:none;flex:none;width:21px;height:21px;pointer-events:none}
@@ -387,7 +387,7 @@
 #stage .pitch-deck.opponent-repertoire .pitch-slot{height:36px;min-height:36px;max-width:none;opacity:1;filter:none;background:none;border:0;box-shadow:none;cursor:default;pointer-events:auto}
 #stage .pitch-deck.opponent-repertoire .pitch-slot[aria-haspopup]{cursor:pointer}
 #stage .pitch-deck.opponent-repertoire .pt-pill{height:34px}
-#stage .pitch-deck.opponent-repertoire .pt-name{font-size:10px}
+#stage .pitch-deck.opponent-repertoire .pt-name{font-size:11px;white-space:nowrap}
 #stage .pitch-deck.opponent-repertoire .pt-arrow-mark{width:18px;height:18px}
 #stage .pitch-deck.opponent-repertoire .pitch-ball{width:24px;height:24px}
 #stage .pitch-deck.opponent-repertoire .pitch-ball::before,#stage .pitch-deck.opponent-repertoire .pitch-ball::after{height:17px}
@@ -414,7 +414,7 @@
 #stage .pitch-slot .pt-extra{right:3px;top:2px;padding:0 2px;border-radius:4px;font-size:9px;line-height:12px;background:#062a57bb;color:#fff}
 #stage .pitch-slot.active .pt-extra{background:#104b78;color:#fff}
 #stage .pitch-slot .pt-name{font-size:clamp(10px,3.3cqw,13px)}
-#stage .pitch-deck.opponent-repertoire .pt-name{font-size:10px}
+#stage .pitch-deck.opponent-repertoire .pt-name{font-size:11px;white-space:nowrap}
 #stage .pitch-choice-menu{max-width:calc(100vw - 16px)}
 #stage .pitch-deck-label>span:last-child{font-size:10px;letter-spacing:0}
 .game-stage .pitch-info{pointer-events:none}
@@ -490,7 +490,7 @@
 #stage .pitch-deck.center-field-deck .pitch-slot{box-sizing:border-box;height:var(--pitch-row,38px);min-height:var(--pitch-row,38px);gap:0;overflow:visible}
 #stage .pitch-deck.center-field-deck .pitch-slot:is([data-direction=up],[data-direction=down]){width:calc((100% - 28px)/2);max-width:none}
 #stage .pitch-deck.center-field-deck .pt-pill{box-sizing:border-box;width:100%;flex:0 0 100%;height:calc(var(--pitch-row,38px) - 3px);padding:2px 4px;overflow:hidden}
-#stage .pitch-deck.center-field-deck .pt-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;box-sizing:border-box;width:100%;min-width:0;max-height:2.2em;overflow:hidden;writing-mode:horizontal-tb;white-space:normal;word-break:normal;overflow-wrap:anywhere;font-size:clamp(10px,3cqw,12px);line-height:1.1;letter-spacing:0}
+#stage .pitch-deck.center-field-deck .pt-name{display:block;box-sizing:border-box;width:100%;min-width:0;writing-mode:horizontal-tb;white-space:nowrap;word-break:normal;overflow-wrap:normal;font-size:clamp(10px,3cqw,12px);line-height:1.1;letter-spacing:0}
 #stage .pitch-deck.center-field-deck .pt-arrow-mark{position:absolute;width:14px;height:14px;top:50%;transform:translateY(-50%);left:auto;right:-15px;z-index:2}
 #stage .pitch-deck.center-field-deck .pitch-slot:is([data-direction=right],[data-direction=down-right]) .pt-arrow-mark{right:auto;left:-15px}
 #stage .pitch-deck.center-field-deck .pitch-slot:is([data-direction=up],[data-direction=down]) .pt-arrow-mark{right:-17px;width:16px;height:16px}
@@ -522,15 +522,16 @@
    score data, control mapping or the six directional pitch slots. */
 #stage :is(.hud-player-card,.pitch-meta-hud,.pitch-info,.defense-shifts,.run-actions,.lc-caption){box-sizing:border-box;min-width:0}
 #stage .hud-player-ratings{grid-auto-columns:minmax(0,1fr);min-width:0}
-#stage .hud-player-ratings>span{min-width:0;overflow:hidden;gap:2px;padding-inline:2px}
-#stage .hud-rating-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:inherit;font-weight:inherit}
+#stage .hud-player-ratings>span{min-width:0;display:grid;grid-template-rows:auto auto;justify-items:center;align-content:center;gap:2px;padding:3px 2px}
+#stage .hud-rating-label{min-width:0;white-space:nowrap;font-size:inherit;font-weight:inherit;line-height:1.15}
+#stage .hud-rating-short{display:none}
 #stage .hud-player-ratings b{flex:none}
 #stage .hud-name-text{font-size:clamp(10px,calc(100cqw / var(--hud-name-units,1)),1em)}
 #stage .pitch-info{max-width:min(48%,230px);min-width:0;overflow-wrap:anywhere}
 #stage .pitch-info .pitch-detail{white-space:normal;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
 #stage .pitch-meta-hud{max-width:calc(100% - 2 * var(--hud-edge));flex-wrap:wrap;justify-content:flex-end}
 #stage .pitch-deck .pitch-slot .pt-name{writing-mode:horizontal-tb;word-break:normal;overflow-wrap:normal;line-break:strict;min-width:0;max-width:100%;text-align:center}
-#stage .pitch-deck.center-field-deck .pt-name{font-size:clamp(10px,2.9cqw,12px);max-height:2.2em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#stage .pitch-deck.center-field-deck .pt-name{font-size:clamp(11px,2.9cqw,12px);display:block;white-space:nowrap}
 #stage .pitch-choice-menu{min-width:0}
 #stage .pitch-choice-list{min-width:0;overflow-y:auto;overflow-x:hidden}
 #stage .pitch-choice>span{min-width:0;overflow-wrap:anywhere}
@@ -554,6 +555,8 @@
  #stage .hud-player-card{padding:2px;gap:2px}
  #stage .hud-player-main{gap:2px}
  #stage .hud-player-ratings>span{font-size:max(9px,calc(10 * var(--hud-u)))}
+ #stage .hud-pitcher .hud-rating-full{display:none}
+ #stage .hud-pitcher .hud-rating-short{display:inline}
  #stage .pitch-meta-hud{gap:3px}
 }
 

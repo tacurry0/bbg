@@ -1,8 +1,9 @@
+import {humanRig,visualSeed,presentationGround} from './visual-foundation.js?v=383';
 import * as T from './vendor/three.module.min.js';
-import './match-polish.js?v=335';
-import './broadcast-visuals.js?v=341';
+import './match-polish.js?v=383';
+import './broadcast-visuals.js?v=383';
 const P=globalThis.NightMatchPolish,V=globalThis.NightBroadcastVisuals,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const reduced=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reduced=()=>!!globalThis.nightSettings?.reduceMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const visible=(r,x,y,z,pad=.16)=>{
  const p=new T.Vector3(x,y,-z).project(r.camera);return p.z>=-1&&p.z<=1&&Math.abs(p.x)<1+pad&&Math.abs(p.y)<1+pad;
 };
@@ -16,16 +17,22 @@ export function polishPlayer(r,actor,profile){
  const changed=actor.polishKey!==key;
  if(changed){
   const identity=P.personality(profile);actor.polishKey=key;actor.polishIdentity=identity;actor.profileId=String(profile.id??profile.no??'');
-  actor.motionStyle=globalThis.NightGame?.movementStyle(profile);
+  actor.motionStyle=globalThis.NightGame?.movementStyle(profile);actor.bodyBuild=humanRig(actor)?clamp(identity.build,.94,1.06):1;actor.bodyDepth=humanRig(actor)?1+(visualSeed(profile.id??profile.no)%7-3)*.008:1;
   actor.polishHeadBase??=actor.head.scale.clone();
   // Ordinary players deliberately have no separate hair geometry.
   if(actor.polishHair){actor.polishHair.removeFromParent();actor.polishHair=null;}
   actor.head.scale.copy(actor.polishHeadBase);
-  if(!actor.isMochi){
+  if(humanRig(actor)){
    actor.head.scale.x*=identity.headWidth;actor.head.scale.y*=identity.headHeight;
    const leather=actor.glove?.children[0];if(leather?.isMesh)leather.material=r.mat('player-glove-'+identity.glove,identity.glove,.76);
    const barrel=actor.bat?.children[0];if(barrel?.isMesh)barrel.material=r.mat('player-bat-'+identity.bat,identity.bat,.34,.02);
+   const seed=visualSeed(profile.id??profile.no),gear=profile.equipment||{};
+   actor.presentationEquipment={synthetic:!profile.equipment,wrist:gear.wristband??seed%4,necklace:gear.necklace??seed%13===0};
+   actor.wristbands?.forEach((band,i)=>{band.visible=actor.role==='batter'||actor.presentationEquipment.wrist===i||actor.presentationEquipment.wrist===3;});
+   if(actor.presentationEquipment.necklace&&!actor.necklace){const pts=[];for(let i=0;i<=18;i++){const a=(i/18-.5)*Math.PI*1.6;pts.push(new T.Vector3(Math.sin(a)*.125,1.035-Math.cos(a)*.095,.105+Math.cos(a)*.14));}actor.necklace=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),18,.006,4,false),r.mat('subtle-necklace',0xccc3a5,.46,.45));actor.necklace.name='presentation-necklace';actor.necklace.castShadow=false;actor.body.add(actor.necklace);}
+   if(actor.necklace)actor.necklace.visible=!!actor.presentationEquipment.necklace;
   }
+  if(!humanRig(actor)){if(actor.necklace)actor.necklace.visible=false;actor.wristbands?.forEach(b=>b.visible=false);}
  }
  // The GLB uniform may finish loading after a player has been styled.
  const jersey=actor.normalJersey||actor.jerseyPlaceholder;
@@ -69,27 +76,27 @@ export class BallparkLife{
   // Times repeat each play; retain the half-inning wear but reset event deduplication.
   const play=game?.field||null;if(this.play!==play){this.play=play;this.stepKeys.clear();}
  }
- makeMark(kind,x,z,angle){
+ makeMark(kind,x,z,angle,surface='dirt',wet=false,park=null){
   if(this.r.gl.isSoftwareRenderer)return;
   if(!this.markMats){
-   const mats={};for(const k of ['foot','slide'])mats[k]=new T.MeshBasicMaterial({map:texture(k),transparent:true,opacity:k==='slide'?.67:.48,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+   const mats={};for(const k of ['foot','slide'])for(const surface of ['dirt','grass','artificial']){const alpha=surface==='dirt'?(k==='slide'?.67:.48):surface==='grass'?.16:.07;mats[k+'/'+surface]=new T.MeshBasicMaterial({map:texture(k),color:surface==='dirt'?0xffffff:0x718c63,transparent:true,opacity:alpha,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});}
    this.markMats=mats;this.markGeo=new T.PlaneGeometry(1,1);
   }
   const i=this.markCursor++%32;let m=this.marks[i];
-  if(!m){m=mesh(this.r.scene,this.markGeo,this.markMats[kind],0,.12,0);m.name='field-wear';m.userData.dynamic=true;m.renderOrder=1;this.marks[i]=m;}
-  m.material=this.markMats[kind];m.visible=true;m.position.set(x,.125,z);m.rotation.set(-Math.PI/2,0,-angle);m.scale.set(kind==='slide'?.84:.32,kind==='slide'?2.35:.55,1);
+  if(!m){m=mesh(this.r.scene,this.markGeo,this.markMats[kind+'/'+surface],0,.12,0);m.name='field-wear';m.userData.dynamic=true;m.renderOrder=1;this.marks[i]=m;}
+  m.material=this.markMats[kind+'/'+surface];m.visible=true;m.position.set(x,(presentationGround(x,z,park)||0)+.004,z);m.rotation.set(-Math.PI/2,0,-angle);m.scale.set(kind==='slide'?.84:.32,kind==='slide'?(wet?1.72:2.35):.55,1);m.userData.surface=surface;
  }
  mark(actor,kind,x,z,key,g){
-  const id=actor?.profileId;
-  if(!id||this.stepKeys.get(id+'/'+kind)===key||P.visualSurface(g.park,x,z)!=='dirt')return;
+  const id=actor?.profileId?actor.team+'/'+actor.profileId:null,surface=P.visualSurface(g.park,x,z);
+  if(!id||this.stepKeys.get(id+'/'+kind)===key||!['dirt','grass','artificial'].includes(surface))return;
   this.stepKeys.set(id+'/'+kind,key);
-  this.makeMark(kind,x,z,actor.root.rotation.y);
-  if(kind==='slide')this.dirt.set(id,clamp((this.dirt.get(id)||0)+(g.weather==='rain'?.24:.19),0,.72));
+  this.makeMark(kind,x,z,actor.root.rotation.y,surface,g.weather==='rain',g.park);
+  if(kind==='slide'&&surface==='dirt')this.dirt.set(id,clamp((this.dirt.get(id)||0)+(g.weather==='rain'?.24:.19),0,.72));
  }
  uniformWear(actor){
   if(!actor?.torsoMat||!actor.legMat||actor.isMochi)return;
-  const d=this.dirt.get(actor.profileId)||0,key=actor.styleKey+'/'+actor.pantsKey;
-  if(actor.wearKey!==key){actor.wearKey=key;actor.wearLeg=actor.legMat.color.clone();actor.wearPants=actor.pantsMat.color.clone();}
+  const d=this.dirt.get(actor.team+'/'+actor.profileId)||0,key=actor.profileId+'/'+actor.styleKey+'/'+actor.pantsKey;
+  if(actor.wearKey!==key){actor.wearKey=key;actor.wearLeg=new T.Color(actor.legMat.map?0xffffff:actor.uniformBasePants||0xffffff);actor.wearPants=new T.Color(actor.uniformBasePants||0xffffff);}
   if(!actor.wearLeg)return;
   if(actor.wearApplied===d&&actor.wearAppliedKey===key)return;
   actor.wearApplied=d;actor.wearAppliedKey=key;
@@ -132,17 +139,18 @@ export class BallparkLife{
   for(const a of this.extra)if(a)a.root.visible=a.shadow.visible=false;
   const normal=g?.inMatch&&!g.derby&&!g.realBoard&&!g.variety&&!g.umpireMode&&!g.spectate&&!g.fastForward;
   if(!normal){this.hide();return;}
+  for(const contact of this.r.foleyContacts||[]){const actor=this.r.players.find(a=>a.root.visible&&a.profileId===contact.id&&a.role===contact.role);if(actor)this.mark(actor,'foot',contact.x,contact.y,contact.key,g);}
   if(g.phase==='field'&&g.field&&!g.field.foul){
    const f=g.field;
    for(const [i,r] of f.runners.entries()){
     const a=this.r.runners[i];if(!a?.root.visible||r.out)continue;
     if(r.slide&&f.elapsed-r.slide.time>=0&&f.elapsed-r.slide.time<.55)this.mark(a,'slide',r.x,r.y,r.slide.time,g);
-    else if(r.running&&this.r.graphicsRatio>.9)this.mark(a,'foot',a.root.position.x,a.root.position.z,Math.floor(f.elapsed*3.1),g);
+    // Footprints are emitted by support-phase transitions above, not render time.
    }
    for(const [i,p] of f.fielders.entries()){
     const a=this.r.fielders[i];if(!a?.root.visible)continue;
     if(p.action&&['dive','stop','bobble'].includes(p.action.type)&&f.elapsed-p.action.time<.55)this.mark(a,'slide',p.x,p.y,p.action.time,g);
-    else if(p.running&&i===f.chaser&&this.r.graphicsRatio>1)this.mark(a,'foot',p.x,p.y,Math.floor(f.elapsed*2.8),g);
+    // A chase changes neither the contact event count nor simulation RNG.
    }
   }
   for(const a of this.r.players)this.uniformWear(a);
@@ -172,7 +180,7 @@ export class BallparkLife{
   // only in a safe foul-territory pocket beside the on-deck circle.
   if(!g.park?.custom&&!globalThis.NightStadium?.mochi(g.park)){
    for(const [i,side] of ['home','away'].entries()){
-    const used=new Set(g.lineups[side].map(p=>p.id)),reserve=g.teams[side].batters.find(p=>!used.has(p.id));
+    const used=new Set([...g.lineups[side].map(p=>p.id),g.pitcher?.id,...(g.field?.runners||[]).filter(r=>!r.out&&!r.scored).map(r=>r.id)]),reserve=g.teams[side].batters.find(p=>!used.has(p.id));
     const sign=side==='home'?1:-1;
     this.supportActor(i+1,g,side,reserve,sign*12,-5.4,sign*-.55,time,'bench');
     if(budget.extras>=6){const second=g.teams[side].batters.filter(p=>!used.has(p.id))[1];this.supportActor(i+3,g,side,second,sign*15.1,-5.4,sign*-.55,time,'bench');}

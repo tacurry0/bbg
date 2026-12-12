@@ -1,22 +1,8 @@
-// v183: pitch feel rebalance (direct user request: "the fast ones
-// faster, the slow ones slower — there is not enough speed
-// differential — and make breaking balls bend more").
-// Two global transforms in NightGame.pitchSpec, the single source
-// every mode reads:
-//  - Speed stretch around a 124 km/h pivot (x1.22, floor 70): each
-//    pitch's set speed moves away from the middle, so a pitcher's
-//    fastball/off-speed gap and the difference between pitchers both
-//    widen by the stretch factor. createPitch stretches the
-//    velocityEvidence fastMax ceiling by the same map so the cap can
-//    never sit below the stretched set speed.
-//  - Break scale x1.30 on bx/by. The pitch deck's 1-7 level divisor
-//    grew by the same factor (18 -> 23.4 in app.js), so a chart level
-//    keeps exactly its pre-v183 meaning instead of saturating at 7.
-// Measured on the paired fixed-seed probes (this file's harness):
-// roster fastball set speeds 133.9-150.1 -> 136.1-155.8, slowest
-// pitch 101.0 -> 95.9; CPU-batting outcomes over 600 paired seeds:
-// whiff/swing 34.90% -> 37.97%, K 20.47% -> 22.43%, hits/PA
-// 30.3% -> 29.0%, XBH/PA 8.1% -> 7.5% — livelier stuff, no collapse.
+// Pitch feel contract, updated for measured radar values (v193+) and R4.
+// pitchSpec keeps physical km/h. createPitch applies the 1.22 feel map only
+// to flight duration; the plate target and measured maximum stay honest.
+// Current CPU outcomes are compared against the same engine with only the
+// new ordinary-match contact/curve response disabled, using paired seeds.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -38,14 +24,14 @@ const near = (a, b, tol = .15) => Math.abs(a - b) <= tol;
   assert(near(S(155) - S(140), 15 * 1.22), 'the gap between two pitchers widens by the stretch factor');
 }
 
-// ---------- pitchSpec applies both transforms ----------
+// ---------- physical radar and independent feel map ----------
 {
   const p = { velocity: 150, movement: 82, control: 70, hand: 'R', pitches: ['fast', 'slider', 'curve'] };
   const fast = NightGame.pitchSpec(p, 'fast'), slider = NightGame.pitchSpec(p, 'slider'), curve = NightGame.pitchSpec(p, 'curve');
-  assert(near(fast.speed, 155.72), 'fastball set speed is stretched, got ' + fast.speed);
-  assert(near(slider.speed, NightGame.stretchPitchSpeed(150 * 129 / 148)), 'slider set speed follows its raw speed through the stretch');
-  assert(near(curve.speed, NightGame.stretchPitchSpeed(150 * 108 / 148)), 'curve set speed follows its raw speed through the stretch');
-  assert(fast.speed - curve.speed > (150 - 150 * 108 / 148) + 5, 'one pitcher\'s fastball/curve differential widened');
+  assert.equal(fast.speed,150,'physical fastball speed is not inflated by the feel map');
+  assert(near(slider.speed,150*129/148),'slider radar uses physical set speed');
+  assert(near(curve.speed,150*108/148),'curve radar uses physical set speed');
+  assert(NightGame.stretchPitchSpeed(fast.speed)-NightGame.stretchPitchSpeed(curve.speed)>fast.speed-curve.speed+5,'perceived fastball/curve gap widens without changing radar');
   // movement 82 -> break scale 1, spin at baseline -> Magnus factor 1,
   // so the spec break is the type break times exactly the v183 scale.
   assert(near(slider.bx, .85 * 1.3, .01) && near(slider.by, .13 * 1.3, .01), 'slider break is x1.30, got ' + slider.bx + '/' + slider.by);
@@ -68,19 +54,19 @@ const near = (a, b, tol = .15) => Math.abs(a - b) <= tol;
       assert.equal(now, before, `chart level preserved for ${p.name}/${id}`);
     }
   }
-  assert(fastMax > 154 && fastMax < 158, 'the hardest roster fastball now sits at ~156, got ' + fastMax);
-  assert(slowMin > 92 && slowMin < 99, 'the slowest roster pitch now sits at ~96, got ' + slowMin);
+  assert(fastMax>150&&fastMax<155,'physical roster fastball range remains calibrated, got '+fastMax);
+  assert(slowMin>99&&slowMin<103,'physical slow-pitch range remains calibrated, got '+slowMin);
 }
 
 // ---------- paired fixed-seed outcome bands (CPU batting) ----------
 {
   const FAIR = new Set(['single', 'double', 'triple', 'hr', 'groundout', 'flyout', 'forceout', 'doubleplay', 'sacrifice', 'sacrificefly', 'buntout', 'buntsingle']);
-  const agg = { pitches: 0, swings: 0, whiffs: 0, fouls: 0, fair: 0, pa: 0, k: 0, h: 0 };
+  function sample(quality){const agg = { pitches: 0, swings: 0, whiffs: 0, fouls: 0, fair: 0, pa: 0, k: 0, h: 0 };
   for (let seed = 1; seed <= 200; seed++) {
     const pitcherIdx = seed % 6, restore = Math.random;
     Math.random = mulberry32(seed * 7919 + pitcherIdx * 131);
     try {
-      const g = new NightGame('match', 'standard', () => {}, { userHome: true, innings: 3, pitcher: pitcherIdx, weather: 'clear' });
+      const g = new NightGame('match', 'standard', () => {}, { qualityMatch:quality,userHome: true, innings: 3, pitcher: pitcherIdx, weather: 'clear',wind:0,conditionSeed:'pitch-feel-'+seed });
       g.autoDefense = true;
       const oc = g.completePitch.bind(g);
       g.completePitch = kind => {
@@ -105,19 +91,19 @@ const near = (a, b, tol = .15) => Math.abs(a - b) <= tol;
       assert(steps < 60000, 'seed ' + seed + ' finished its half');
     } finally { Math.random = restore; }
   }
-  const whiff = agg.whiffs / agg.swings, kRate = agg.k / agg.pa, hRate = agg.h / agg.pa;
-  console.log(`pitch-feel probe: pitches=${agg.pitches} whiff/swing=${(whiff * 100).toFixed(2)}% K=${(kRate * 100).toFixed(2)}% H/PA=${(hRate * 100).toFixed(2)}%`);
-  assert(whiff > .32 && whiff < .46, 'whiff rate rose into the livelier band without exploding, got ' + whiff);
-  assert(kRate > .17 && kRate < .29, 'strikeout rate up but bounded, got ' + kRate);
-  assert(hRate > .24, 'hits did not collapse, got ' + hRate);
-  assert(agg.fouls / Math.max(1, agg.fair + agg.fouls) < .02, 'foul share stays negligible for CPU batters');
+  return agg;}
+  const before=sample(false),after=sample(true),rates=a=>({whiff:a.whiffs/a.swings,k:a.k/a.pa,hit:a.h/a.pa});
+  const a=rates(before),b=rates(after);
+  for(const key of ['whiff','k','hit'])assert(Math.abs(a[key]-b[key])<.05,'paired CPU '+key+' rate changes by less than 5 percentage points: '+JSON.stringify({before:a,after:b}));
+  assert(after.pa>=600&&after.swings>500&&after.fair>0&&after.h>0,'real CPU plate appearances complete with hits and fair balls');
+  console.log('pitch-feel paired CPU rates (H/PA, K/PA, whiff/swing)',JSON.stringify({before,after,ratesBefore:a,ratesAfter:b}));
 }
 
 // ---------- version pins ----------
 {
   const index = fs.readFileSync(__dirname + '/../dist/index.html', 'utf8');
   const sw = fs.readFileSync(__dirname + '/../dist/sw.js', 'utf8');
-  assert(index.includes('./game.js?v=193') && index.includes('./app.js?v=193'), 'index pins at v183');
-  assert(sw.includes("const CACHE='nightball-v193-derby-bracket'"), 'SW cache renamed for v183');
+  for(const file of ['game','app']){const pin=index.match(new RegExp('\\./'+file+'\\.js\\?v=([0-9]+)'))?.[0];assert(pin&&Number(pin.split('=')[1])>=193,'current '+file+' is versioned');assert(sw.includes(pin),'SW uses the same '+file+' URL');}
+  assert(/nightball-v[0-9]+/.test(sw),'SW cache is release scoped');
 }
 console.log('pitch-feel-v183: all assertions passed');

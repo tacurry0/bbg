@@ -146,10 +146,8 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
 {
   const index = fs.readFileSync(__dirname + '/../dist/index.html', 'utf8');
   const sw = fs.readFileSync(__dirname + '/../dist/sw.js', 'utf8');
-  assert(index.includes('./game.js?v=193') && index.includes('./app.js?v=193'), 'index pins at v184');
-  assert(index.includes('./renderer.js?v=64'), 'the changed renderer module pin moved in index');
-  assert(fs.readFileSync(__dirname + '/../dist/app.js', 'utf8').includes('stadium3d.js?v=81'), 'the changed stadium module pin moved in app.js');
-  assert(sw.includes("const CACHE='nightball-v193-derby-bracket'"), 'SW cache renamed for v184');
-  assert(sw.includes('./game.js?v=193') && sw.includes('./renderer.js?v=64') && sw.includes('./stadium3d.js?v=81'), 'SW precaches the v184 assets');
+  for(const file of ['game','app','renderer']){const pin=index.match(new RegExp('\\./'+file+'\\.js\\?v=([0-9]+)'))?.[0];assert(pin,'index references '+file);assert(sw.includes(pin),'SW caches the same '+file+' URL');}
+  const stadiumPin=fs.readFileSync(__dirname+'/../dist/app.js','utf8').match(/\.\/stadium3d\.js\?v=\d+/)?.[0];assert(stadiumPin&&sw.includes(stadiumPin),'live renderer and SW share the stadium module version');
+  assert(/nightball-v[0-9]+/.test(sw),'SW cache is release scoped');
 }
 console.log('pitch-guide-v184: all assertions passed');

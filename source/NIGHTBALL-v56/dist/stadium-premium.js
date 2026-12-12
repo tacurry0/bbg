@@ -225,7 +225,9 @@ export function decorateChibiPlayer(renderer,p){
   // No universal ear cover or plastic crown decoration: headgear
   // is now built by role in makePlayer. Sleeves use the actual kit.
   // Premium cleat stripe and tongue details.
-  ellipse(root,[.10,.024,.16],[side*.17,.103,.213],jerseyLight);
-  ellipse(root,[.062,.015,.08],[side*.17,.115,.276],accent);
+  // Child of the actual shoe: it follows every planted step and slide.
+  const shoe=p.feet[side===-1?0:1];
+  ellipse(shoe,[.80,.28,.70],[0,-.20,.50],jerseyLight);
+  ellipse(shoe,[.50,.18,.35],[0,-.06,.78],accent);
  }
 }

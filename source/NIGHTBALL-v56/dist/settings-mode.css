@@ -1,4 +1,11 @@
 /* v227 — edit entry and environment settings. Scoped to the two dialogs. */
+.display-choice{margin:8px 0 16px;min-width:0}
+.display-choice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px}
+.display-choice-grid button{min-height:44px;min-width:0;padding:8px 4px;border:1px solid #7cacc9;border-radius:8px;background:#edf6fc;color:#173d59;font-weight:750;font-size:13px;line-height:1.25}
+.display-choice-grid button.active{background:#126ba2;color:white;box-shadow:inset 0 -3px 0 #9cdafa;border-color:#075683;font-weight:900}
+.display-choice-grid button:focus-visible{outline:3px solid #dd8d17;outline-offset:2px}
+.app.reduce-motion :is(.menu-card,.notice-card,.score-cube,.hud-player-card,.match-intro,.lc-caption,.impact-flash){animation:none!important;transition:none!important}
+.app.reduce-motion .impact-flash{display:none}
 .modal .settings-page {
   margin: 4px 0 12px;
   border: 1px solid #bad5e6;

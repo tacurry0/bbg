@@ -507,11 +507,11 @@ body:has(.stadium-menu:not([hidden])) {
   align-content: center;
   min-width: 0;
   min-height: clamp(45px, 11vw, 67px);
-  padding: 4px 7% 4px 19%;
+  padding: 5px 10px;
   border: 1.5px solid #e5ffff;
   border-radius: 10px;
   background:
-    linear-gradient(111deg, transparent 0 14%, #edfbfff9 14% 59%, #ecfaffb3 71%, transparent 100%),
+    linear-gradient(111deg, #eefaff 0 78%, #e6f7fff2 100%),
     url('./assets/menu/home-card-art-v1.webp') left 31% / 162% auto no-repeat;
   color: #0a365f;
   box-shadow: 0 2px 3px #045e9659;
@@ -847,7 +847,16 @@ body:has(#home:not([hidden])) {
 
 .app #home .menu-other-grid .menu-mini {
   height: 100%;
+  border-inline-start:3px solid var(--mode-group,#36a9d8);
 }
+.app #home .menu-other-grid [data-menu-category=tournament]{--mode-group:#156eac}
+.app #home .menu-other-grid [data-menu-category=short]{--mode-group:#d29025}
+.app #home .menu-other-grid [data-menu-category=manage]{--mode-group:#249a83}
+.app #home .menu-other-grid .var-mode-button{color:#fff;text-shadow:0 1px 2px #172c57}
+.app #home .menu-other-grid .var-mode-button strong{color:#fff}
+.app #home .menu-card[data-mode=match]{outline:2px solid #d5f7ff;outline-offset:-3px}
+.app #home :is(button,a):focus-visible{outline:3px solid #f6ba46;outline-offset:-3px}
+
 
 .app #home .menu-notices {
   flex: .93 1 0;

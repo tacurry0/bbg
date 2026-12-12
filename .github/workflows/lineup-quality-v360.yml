@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: [human, mochi, mie, momonga, yosi]
+        family: [human, mochi, mie, momonga, yosi, studioUG]
     defaults:
       run:
         working-directory: source/NIGHTBALL-v56

@@ -1,0 +1,1207 @@
+{
+  "base": "34eb1bce704ebc2aa8061bf808d1417c5d71635b",
+  "node": "24.24.0",
+  "counts": {
+    "PASS": 140,
+    "FAIL": 81
+  },
+  "baselineCounts": {
+    "PASS": 122,
+    "FAIL": 87
+  },
+  "newFailures": [],
+  "legacyExclusions": [
+    "controls-v21.cjs",
+    "landing-v9.cjs",
+    "running-v17.cjs"
+  ],
+  "results": [
+    {
+      "test": "tests/abs-button-v110.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/abs-called-k-v255.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/abs-online-v111.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/abs.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/apbc-tournament-v26.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/apbc-v22.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/arm-balance-v339.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/atbat-chart-top-v150.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins at v150\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/atbat-chart-top-v150.cjs:41:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/atbat-chart-v113.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/audio-cues-v131.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/audio-v14.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/back-guard-v167.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: pause() guards checkpoint() with try/catch\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/back-guard-v167.cjs:55:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/back-nav-v174.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins at v174\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/back-nav-v174.cjs:30:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/ballplay-quality-v383.cjs",
+      "baseline": "NEW",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/banner-compact-v145.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: app.js still writes the same en/ja/sub wording\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/banner-compact-v145.cjs:53:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/batted-ball-curve-v303.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/batted-ball-v302.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/batting-balance-v296.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/batting-expansion-v197.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/batting-forms-v202.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/batting-reach-v334.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/bench-v15.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/broadcast-audio-v383.cjs",
+      "baseline": "NEW",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/broadcast-visuals-v341.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/bullpen-v157.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins at v157\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/bullpen-v157.cjs:111:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/cache-wiring-v330.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/call-banner-band-v161.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: app.js hides the detail element for pitch calls (v161) and compact results (v162) with an entirely empty detail\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/call-banner-band-v161.cjs:46:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/call-labels-v146.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: NightGame.message carries a separate speech field\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/call-labels-v146.cjs:30:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/campaign-v323.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/career-ability-v251.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/career-running-condition-v50.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/career-start-v126.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/career-story-v250.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/career-v29.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/career-world-direct-v248.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/career-world-freeze-v109.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: draft signing\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/career-world-freeze-v109.cjs:35:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/career-world.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(rosterCheck.people.filter(p=>p.real).every(p=>['domestic','foreign','asian'].includes(p.registration)))\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/career-world.cjs:166:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {"
+    },
+    {
+      "test": "tests/catch-sound-v160.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/center-field-v342.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/chart-labels-v158.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins at v158\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/chart-labels-v158.cjs:41:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/chibi-weather-v261.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/chip-hitarea-v152.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: v150 chart placement untouched\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/chip-hitarea-v152.cjs:81:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/community-name-v275.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/community-v274.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/conquest-v140.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins move to v140\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/conquest-v140.cjs:185:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/contact-foul-v242.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/contact-rules-v383.cjs",
+      "baseline": "NEW",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/contact-running-v41.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(runners.every(r=>r.progress>r.start&&!r.running&&r.base===r.start))\n\n    at /workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/contact-running-v41.cjs:26:3\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/contact-running-v41.cjs:67:3)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)"
+    },
+    {
+      "test": "tests/count-sentence-v147.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: STRIKE / SWING & MISS: display ja/sub empty, speech is only the call word\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/count-sentence-v147.cjs:31:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/cpbl-runners-v10.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(runners.every(r=>r.progress>r.start))\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/cpbl-runners-v10.cjs:18:149)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {"
+    },
+    {
+      "test": "tests/cpu-running-v309.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/cpu-tactics-v204.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/crowd-v119.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/crowd-v243.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(app.includes(\"t:'lobby-config',crowdAttendance:settings.crowdAttendance\"))\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/crowd-v243.cjs:15:115)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {"
+    },
+    {
+      "test": "tests/crowd-v375.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/custom-teams-v280.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/defense-control-v304.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/defense-weather-v260.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/derby-v25.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/derby-v262.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nReferenceError: NightOnlineDraft is not defined\n    at Object.setupOnlineDerby (evalmachine.<anonymous>:23:12)\n    at peer (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/derby-v262.cjs:88:5)\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/derby-v262.cjs:90:9)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47\n"
+    },
+    {
+      "test": "tests/derby-v263.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(g.field.ball.bounces)\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/derby-v263.cjs:14:137)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {"
+    },
+    {
+      "test": "tests/derby-v265-ui.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/draft-battle-v139.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins move to v139\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/draft-battle-v139.cjs:191:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/draft-event-v123.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/fake-peer-order-v383.cjs",
+      "baseline": "NEW",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/farm-games-v124.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/festival-v279.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nReferenceError: NightOnlineDraft is not defined\n    at Object.setupOnlineDerby (evalmachine.<anonymous>:23:12)\n    at peer (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/festival-v279.cjs:43:5)\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/festival-v279.cjs:46:12)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47\n"
+    },
+    {
+      "test": "tests/field-play-v338.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/field-v8.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n0 !== 1\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/field-v8.cjs:2:217)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)"
+    },
+    {
+      "test": "tests/fielding-pitching-v47.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n133 !== 135\n\n    at travelAt (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/fielding-pitching-v47.cjs:71:10)\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/fielding-pitching-v47.cjs:79:42)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)"
+    },
+    {
+      "test": "tests/fielding-v270.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: home run balance preserved\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/fielding-v270.cjs:88:2)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/ground-physics-v316.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-522 !== -549\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/ground-physics-v316.cjs:56:9)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)"
+    },
+    {
+      "test": "tests/half-lineup-v365.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/handicap-v173.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins at v173\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/handicap-v173.cjs:86:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/hardcore-v172.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins at v172\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/hardcore-v172.cjs:39:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/hero-interview-v155.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: app imports the interview renderer at results v77\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/hero-interview-v155.cjs:130:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/home-momonga-v297.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/home-motion-assets-v277.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/homer-lineup-v353.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/i18n.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(read('index.html').includes(file))\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/i18n.cjs:68:3)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {"
+    },
+    {
+      "test": "tests/inning-break-v222.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "ReferenceError: hideImpact is not defined\n    at Object.updateHalfBreak (evalmachine.<anonymous>:3:15)\n    at /workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/inning-break-v222.cjs:33:6"
+    },
+    {
+      "test": "tests/input-timing-v383.cjs",
+      "baseline": "NEW",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/interleague-v166.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: pennant pin bumped\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/interleague-v166.cjs:270:2)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/kbo-2026.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(sw.includes('kbo-data.js?v=76')&&sw.includes('kbo-rosters.js?v=74'))\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/kbo-2026.cjs:122:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {"
+    },
+    {
+      "test": "tests/last-cpu-v317.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/latency-v107.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: SW cache renamed for the latency build\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/latency-v107.cjs:111:2)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/leaders-sort-v170.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins at v170\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/leaders-sort-v170.cjs:24:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/league-v107.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/live-calls-v318.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'result'\n- 'abs-call'\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/live-calls-v318.cjs:20:10)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)"
+    },
+    {
+      "test": "tests/live-loose-v321.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/live-play-v23.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n0 !== 1\n\n    at /workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/live-play-v23.cjs:7:52 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 0,\n  expected: 1,\n  operator: 'strictEqual',\n  diff: 'simple'\n}"
+    },
+    {
+      "test": "tests/live-vision-v315.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "AssertionError [ERR_ASSERTION]: fixed dashed ring / altitude guide\n    at /workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/live-vision-v315.cjs:22:2 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}"
+    },
+    {
+      "test": "tests/loading-v169.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: match-prep indeterminate label exists\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/loading-v169.cjs:18:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/low-rebound-v180.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins at v180\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/low-rebound-v180.cjs:113:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/manager-tactics-v206.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/manager-v118.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: foxes (quick) relief decision\n\nfalse !== true\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/manager-v118.cjs:40:9)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)"
+    },
+    {
+      "test": "tests/mastery-v121.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/match-community-v322.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/match-completion-v383.cjs",
+      "baseline": "NEW",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/match-intro-v350.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/match-life-v348.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/match-presets-v130.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: the versus setup screen renders the preset UI\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/match-presets-v130.cjs:96:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/match-quality-v331.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/match-read-v340.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/material-warm-v383.cjs",
+      "baseline": "NEW",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/miichan-v283.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/miichan-v381.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/mochi-stadium-v282.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/mochinyami-v281.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/momonga-audio-v376.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/momonga-cuts-v307.cjs",
+      "baseline": "FAIL",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/momonga-random-v379.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/momonga-reactions-v299.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/momonga-reactions-v305.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/momonga-smile-v364.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(read('starting-lineup.js').includes(\"NightMomongaFace.drawBody(ctx,expr,kit,p.no)\"))\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/momonga-smile-v364.cjs:36:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {"
+    },
+    {
+      "test": "tests/momonga-stadium-v292.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/momonga-v291.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(m.momonga.paws.every(q=>q.visible))\n\n    at /workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/momonga-v291.cjs:60:59 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}"
+    },
+    {
+      "test": "tests/momonga-voices-v295.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: exactly once once batter moves\n+ actual - expected\n\n+ []\n- [\n-   'run'\n- ]\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/momonga-voices-v295.cjs:20:9)"
+    },
+    {
+      "test": "tests/multi-running-v271.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/negotiation-v165.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins at v165\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/negotiation-v165.cjs:219:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/new-pitch-v164.cjs",
+      "baseline": "FAIL",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/npb-2026.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(p.velocity>=130&&p.velocity<=160)\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/npb-2026.cjs:68:3)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {"
+    },
+    {
+      "test": "tests/npb-postseason.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/npb-taiko-v223.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/offline-history-v383.cjs",
+      "baseline": "NEW",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/online-derby-v141.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "AssertionError [ERR_ASSERTION]: host lobby offers a mode choice\n    at main (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/online-derby-v141.cjs:229:3) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}"
+    },
+    {
+      "test": "tests/online-draft-v324.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/online-play-v273.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/online-pregame-v217.cjs",
+      "baseline": "FAIL",
+      "current": "PASS",
+      "environment": "Chromium 140 Canvas, real app two-page controlled transport; separate browser command"
+    },
+    {
+      "test": "tests/online-reconnect-v272.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/online-results-v313.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/online-rules-v182.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: lobby offers a starting-pitcher select\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/online-rules-v182.cjs:42:3)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/online-running-v109.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/online-setup-ui-v151.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: mode is a segmented group\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/online-setup-ui-v151.cjs:32:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/online-stream-v272.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/online-sync-v218.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/opening-lineups-v198.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/pennant-abs-v128.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/pennant-preseason-v137.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pin for the changed pennant.js moves\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/pennant-preseason-v137.cjs:198:2)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/pennant-slots-v136.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pin for the changed pennant.js moves\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/pennant-slots-v136.cjs:149:2)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/pennant-v106.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/pennant.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n181 !== 180\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/pennant.cjs:11:8)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)"
+    },
+    {
+      "test": "tests/physics-v107.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n'field' !== 'miss'\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/physics-v107.cjs:65:12)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)"
+    },
+    {
+      "test": "tests/pitch-battery-v346.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/pitch-deck-v181.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: picker markup carries ball, arrow markers and numbers\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/pitch-deck-v181.cjs:36:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/pitch-directions-v187.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/pitch-feel-v183.cjs",
+      "baseline": "FAIL",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/pitch-guide-v184.cjs",
+      "baseline": "FAIL",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/pitch-picker-v332.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/pitching-expansion-v196.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/pitching-forms-v200.cjs",
+      "baseline": "FAIL",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/pitching-supplement-2026.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/play-feedback-v48.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ []\n- [\n-   {\n-     base: 1,\n-     verdict: 'safe'\n-   }"
+    },
+    {
+      "test": "tests/player-directory-v201.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(index.includes(file))\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/player-directory-v201.cjs:13:2)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {"
+    },
+    {
+      "test": "tests/player-motion-v203.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/player-rig-v383.cjs",
+      "baseline": "NEW",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/playoffs-v24.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/preset-variant-v153.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: setup screen renders the random roster toggle from settings\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/preset-variant-v153.cjs:90:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/pwa-update.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/quick-chat-v114.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/random-roster-v132.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins move to v133\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/random-roster-v132.cjs:108:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/ratings-v12.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n148 !== 153\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/ratings-v12.cjs:10:202)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)"
+    },
+    {
+      "test": "tests/real-board-v284.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/real-board-v285.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/real-field-v241.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: airtime remains near v240 baseline\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/real-field-v241.cjs:21:2)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/realistic-field-v58.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/record-room-v156.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins at v156\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/record-room-v156.cjs:127:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/release-notes.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/replay-audio-lifecycle-v383.cjs",
+      "baseline": "NEW",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/result-banner-compact-v162.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: duplicate-ja table exists\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/result-banner-compact-v162.cjs:45:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/result-banner-once-v159.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: updateUI runs the stale-result guard on every UI pass\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/result-banner-once-v159.cjs:49:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/results-locale-v383.cjs",
+      "baseline": "NEW",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/rooms-v112.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "AssertionError [ERR_ASSERTION]: guest joins wait for the host with a gentle cadence and budget\n    at main (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/rooms-v112.cjs:221:3) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}"
+    },
+    {
+      "test": "tests/rosters-v11.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n31 !== 30\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/rosters-v11.cjs:6:9)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)"
+    },
+    {
+      "test": "tests/rules-v16.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/running-relay-v337.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/sabermetrics-v115.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/score-cube-v354.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/scouting-v117.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: match picker action is wired\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/scouting-v117.cjs:43:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/scrimmage-v163.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins at v163\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/scrimmage-v163.cjs:124:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/season-graph-v116.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/season-v13.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/settings-edit-hub-v149.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/settings-entry-v142.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins move to v142\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/settings-entry-v142.cjs:38:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/settings-headings-v148.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins move to v148\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/settings-headings-v148.cjs:92:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/settings-hub-v143.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: gear/match/APBC/derby screens all render the shared lighting field\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/settings-hub-v143.cjs:34:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/settings-mode-v227.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nReferenceError: $ is not defined\n    at bindOnlineNameForm (evalmachine.<anonymous>:45:66)\n    at Object.settingsModal (evalmachine.<anonymous>:84:15)\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/settings-mode-v227.cjs:27:5)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47\n"
+    },
+    {
+      "test": "tests/settings-sections-v144.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/share-codes-v135.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/spin-rebalance-v108.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/squad-v19.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/stadium-atmosphere-v205.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/stadium-dj-v258.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/stadium-editor-v219.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/stadium-v107.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/starting-lineup-v352.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/steal-balance-v129.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/steal-challenge-v106.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/studio-ug-v380.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/survival-ladder-v138.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins move to v139\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/survival-ladder-v138.cjs:177:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/tab-swipe-v171.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins at v171\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/tab-swipe-v171.cjs:22:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/thumb-controls.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/time-attack-v134.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: index pins move to v134\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/time-attack-v134.cjs:182:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/touch-review-v351.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/training-plan-v122.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/umpire-cpu-v320.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'result'\n- 'abs-call'\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/umpire-cpu-v320.cjs:35:48)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)"
+    },
+    {
+      "test": "tests/umpire-progression-v109.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'result'\n- 'play-call'\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/umpire-progression-v109.cjs:29:10)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)"
+    },
+    {
+      "test": "tests/umpire-v107.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: close call registered\n    at closePlayGame (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/umpire-v107.cjs:111:2)\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/umpire-v107.cjs:118:10)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',"
+    },
+    {
+      "test": "tests/uniform-v120.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/uniform-v228.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "AssertionError [ERR_ASSERTION]: [amHost?'host':'guest']\n    at /workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/uniform-v228.cjs:53:187 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}"
+    },
+    {
+      "test": "tests/variant-rules-v133.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: pitch-type buttons are disabled under noBreaking\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/variant-rules-v133.cjs:177:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/variety-v287.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/variety-v288.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/variety-v289.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/variety-v290.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/verdict-vision-v220.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(handler.includes('function onEvent(')&&baseCall.includes(\"callTime=verdict==='out'?1800:1500\"))\n\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/verdict-vision-v220.cjs:12:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {"
+    },
+    {
+      "test": "tests/visual-foundation-v383.cjs",
+      "baseline": "NEW",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/weather-forecast-v154.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: roll >= .85 is rain; wind roll < .25 is calm\n+ actual - expected\n\n  {\n    park: 'night',\n    weather: 'rain',\n    weatherLabel: '雨',\n    wind: 0,\n+   windDirection: null"
+    },
+    {
+      "test": "tests/wind-v168.cjs",
+      "baseline": "FAIL",
+      "current": "FAIL",
+      "failureExcerpt": "\nAssertionError [ERR_ASSERTION]: wind term does not use the coupling\n    at Object.<anonymous> (/workspace/scratch/9b0a689469a0/bbg/source/NIGHTBALL-v56/tests/wind-v168.cjs:15:1)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Object..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "test": "tests/yosistamp-v300.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    },
+    {
+      "test": "tests/yosistamp-v301.cjs",
+      "baseline": "PASS",
+      "current": "PASS"
+    }
+  ]
+}

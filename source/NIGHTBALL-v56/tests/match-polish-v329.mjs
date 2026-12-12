@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import '../dist/match-polish.js';
 import {PlayReview} from '../dist/play-review.js';
 const P=globalThis.NightMatchPolish;
@@ -39,7 +40,19 @@ const fast=sample(9),slow=sample(2);P.foley(fast);P.foley(slow);fast.field.elaps
 assert(!/Math\.random\(\)/.test(read('audio.js')),'audio randomness is isolated from simulation');
 for(const name of ['match-polish.js','app.js','release-notes.js']){const url=read('index.html').match(new RegExp(name.replace('.','\\.')+'\\?v=\\d+'))?.[0];assert(url);assert(read('sw.js').includes(url));}
 const lifeUrl=read('stadium3d.js').match(/ballpark-life\.js\?v=\d+/)?.[0];assert(lifeUrl&&read('sw.js').includes(lifeUrl));
-assert(read('app.js').includes("NightOnlineDraft.source(view,data.side,data.playerId)"));
+// Exercise the current source resolver through the real app callback. Mixed
+// draft/dream players now use characterClub rather than the older draft-only
+// spelling, while the contract remains per-player origin and replay safety.
+{
+ const app=read('app.js'),start=app.indexOf(' function playCharacterVoice('),end=app.indexOf(' function unlockAudio()',start),calls=[],resolved=[];
+ assert(start>=0&&end>start);
+ const view={characterClub(side,player){resolved.push([side,player.id]);return {id:'source-club'};}},mixer={game:view,enabled:true,pageActive:true,characterVoice:(...args)=>calls.push(args)},review={playback:null};
+ const ctx=vm.createContext({settings:{characterVoice:true,characterVoiceVolume:80},review,ballparkMusic:mixer,CHARACTER_SOUNDS:{'source-club':{}},syncAudio(){}});
+ vm.runInContext(app.slice(start,end),ctx);const data={side:'home',playerId:'substituted-player',clubId:'source-club',kinds:['success']};
+ ctx.playCharacterVoice(view,data);assert.equal(calls.length,1);assert.deepEqual(resolved,[['home','substituted-player']]);
+ ctx.playCharacterVoice(view,{...data,clubId:'wrong-club'});assert.equal(calls.length,1);
+ review.playback={};ctx.playCharacterVoice(view,data);assert.equal(calls.length,1,'replay cannot re-trigger original player voice');
+}
 assert(read('app.js').includes("view:NightMatchPolish.replayView(clip)"));
 assert(read('index.html').includes('match-quality.js?v=331')&&read('sw.js').includes('match-quality.js?v=331'));
 assert(read('runner-map.js').includes("||!canCommand()"));

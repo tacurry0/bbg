@@ -1,0 +1,120 @@
+{
+  "tested_at": "2026-12-12T12:50:06.006408+00:00",
+  "node": "v24.24.0",
+  "head": "f3b5d4b8b2881cf01540bf2aeb005e0253ca1d2c",
+  "scope": "Current working tree including all resumed R6/R9 and result-locale fixes; final revised contact/locale/footer screenshots pending serial browser slot",
+  "tests": [
+    {
+      "test": "replay-audio-lifecycle-v383.cjs",
+      "exit": 0,
+      "output": "PASS v383: protected final out/strikeout/walk, immutable lighting/time, bounded final references, scoped gallery, all contextual angles with obstruction/roof fallback, support audio, tap identity and independent throw bounces.\n"
+    },
+    {
+      "test": "broadcast-audio-v383.cjs",
+      "exit": 0,
+      "output": "PASS v383: tempo/priority, nine role arrivals, pitch+field replay, immutable players, repeat playback, byte/frame limits, result controls, framing subjects, real foot contacts, lazy audio, event dedup, camera pan and empty stands.\n"
+    },
+    {
+      "test": "broadcast-visuals-v341.cjs",
+      "exit": 0,
+      "output": "PASS v341: new cuts, skippable phase restoration, RNG isolation, character styles, framing plans, adaptive budget, update pins and rain RNG\n"
+    },
+    {
+      "test": "match-intro-v350.cjs",
+      "exit": 0,
+      "output": "PASS v350: ten programs, thirty named shots, gesture library, deterministic host/guest plans, scene timing and cache wiring\n"
+    },
+    {
+      "test": "homer-lineup-v353.cjs",
+      "exit": 0,
+      "output": "PASS v353: 10 lineup types, 4 real model styles, deterministic HR plan, six camera families, selection reset and home arrival hold\nPASS actual runner selection and HR hold / skip\nPASS v358: all model formations, current-scene key, overlay transparency and guarded frame confirmation\nPASS v359: all ten preview seeds, complete grouped roster, shared canvas restore and projected-size camera selection\nPASS v360: complete paged rosters, adaptive timing, projected labels, high-resolution silhouettes and scoped presentation lighting\nPASS v361: all solo and pair rosters, asymmetric measured width packing, hard screen gap and distinct direction metadata\nPASS v362: accurate field positions, front-facing models, fixed separated name lane and signed mesh extents\nPASS v371: 12 approach, camera and position-specific motion profiles, continuous arrivals, equal durations and no overview\nPASS v372: continuous distance-driven gait, eased landing at all twelve arrival styles and no stride phase reversals\nPASS v373: eighteen arrival profiles, continuous full-body facing and raised mound/base ground correction\n"
+    },
+    {
+      "test": "match-polish-v329.mjs",
+      "exit": 0,
+      "output": "PASS v329: deterministic personality, weather, surface foley, pose, adaptive resolution, synchronized replay selection, tempo, input and source identity\n"
+    },
+    {
+      "test": "field-play-v338.cjs",
+      "exit": 0,
+      "output": "PASS v338: charged throw timing and retargeting, online power, rundown eligibility, map projection, hold gesture, contact and crowd, close-play multi-angle replay.\n"
+    },
+    {
+      "test": "online-sync-v236.mjs",
+      "exit": 0,
+      "output": "PASS: reliable state delta, deterministic replay clock, shared skip from either role\n"
+    },
+    {
+      "test": "online-results-v313.cjs",
+      "exit": 0,
+      "output": "PASS v313: authoritative results, host/guest sides and win/loss/draw, extra innings, pinch hitter/reliever, local interview, tabs, rematch, stale/duplicate end, safe wire reports, special modes\n"
+    },
+    {
+      "test": "audio-v14.cjs",
+      "exit": 0,
+      "output": "PASS: local recordings, gesture unlock, gain/mute, bounded voices, protected ambience and foul warning, dome reverb, crowd-only mute, synchronized catches and no duplicate bat crack.\n"
+    },
+    {
+      "test": "audio-cues-v131.cjs",
+      "exit": 0,
+      "output": "PASS: audio cues are off by default, fire the documented pitch/pattern set when on, follow the master sound switch, and never leak the call in umpire mode (post-call feedback only).\n"
+    },
+    {
+      "test": "music-v49.mjs",
+      "exit": 0,
+      "output": "PASS: per-team music, result cues, fair-ball and first-base timing, force plays and one hit cue per play.\n"
+    },
+    {
+      "test": "miichan-v381.cjs",
+      "exit": 0,
+      "output": "PASS: Miichan own batting outcomes, confirmed hits and reviews, parallel Momonga/Miichan voices, result music and cheers, assets and forms\n"
+    },
+    {
+      "test": "momonga-audio-v376.cjs",
+      "exit": 0,
+      "output": "PASS v376: scoring-position outs, mixed-roster player voices, pre-landing warning geometry and one-shot guard\n"
+    },
+    {
+      "test": "abs.cjs",
+      "exit": 0,
+      "output": "PASS: Statcast distance bins, strike/ball reversals, full counts, walk-off, third out, challenge budgets, CPU leverage and replay save.\n"
+    },
+    {
+      "test": "abs-online-v111.cjs",
+      "exit": 0,
+      "output": "abs-online-v111: all assertions passed\n"
+    },
+    {
+      "test": "abs-called-k-v255.cjs",
+      "exit": 0,
+      "output": "Called strikeout ABS presentation passed\n"
+    },
+    {
+      "test": "steal-challenge-v106.cjs",
+      "exit": 0,
+      "output": "steal-challenge-v106: all assertions passed\n"
+    },
+    {
+      "test": "touch-review-v351.cjs",
+      "exit": 0,
+      "output": "PASS: first/home, both sides, overturn/uphold, timeout, no double debit, 1000 calibrated calls.\n"
+    },
+    {
+      "test": "contact-foul-v242.cjs",
+      "exit": 0,
+      "output": "PASS v242 foul visual follow-through\n"
+    },
+    {
+      "test": "momonga-cuts-v307.cjs",
+      "exit": 0,
+      "output": "PASS v308: live conceded-run cuts (hit/HR/IBB, batching, no duplicate), non-Momonga/simulation guards, solid 3D gesture, two stable strikeout faces, crying eyes/ears, portrait/landscape framing, expression reset and online wiring\n"
+    },
+    {
+      "test": "results-locale-v383.cjs",
+      "exit": 0,
+      "output": "PASS v383: actual report hit column, top/bottom scoring story, 3-language switching, escaped custom names and immutable report data.\n"
+    }
+  ],
+  "pass": 22,
+  "fail": 0
+}

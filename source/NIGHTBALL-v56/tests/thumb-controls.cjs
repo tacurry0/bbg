@@ -10,7 +10,7 @@ let t=setup();t.emit('pointerdown');assert.equal(t.events.length,0);assert.equal
 t=setup(false);t.emit('pointerdown');assert.equal(t.game.cursor.x,126);assert.equal(t.game.cursor.y,300);t.emit('pointerup');assert.deepEqual(t.events,['bat']);
 for(const cancel of ['pointercancel','lostpointercapture']){t=setup();t.emit('pointerdown');t.emit(cancel);t.emit('pointerup');assert.equal(t.events.length,0);assert.equal(t.game.touch,null);}
 for(const change of [t=>t.game.paused=true,t=>t.game.half='bottom',t=>t.game.inning=2,t=>t.sandbox.game={...t.game},t=>t.sandbox.screen='home']){t=setup();t.emit('pointerdown');change(t);t.emit('pointerup');assert.equal(t.events.length,0);}
-t=setup();t.emit('pointerdown');t.emit('pointerdown',{pointerId:2});t.emit('pointerup',{pointerId:2});assert.equal(t.events.length,0);t.emit('pointerup');assert.equal(t.events.length,1);
+t=setup();t.emit('pointerdown');t.emit('pointerdown',{pointerId:2});t.emit('pointerup',{pointerId:2});assert.equal(t.events.length,0);t.emit('pointerup');assert.equal(t.events.length,0,'a second contact cancels the held gesture');
 t=setup();t.game.phase='windup';t.emit('pointerdown');t.emit('pointerup');assert.equal(t.events.length,0);
 t=setup();t.sandbox.settings.leftHanded=true;t.emit('pointerdown');assert.equal(t.game.cursor.x,222);t.emit('pointercancel');
 for(const change of [t=>t.game.balls=1,t=>t.game.strikes=1,t=>t.game.plateAppearanceKey='next',t=>t.modal.hidden=false,t=>{t.sandbox.online={sync:{epoch:2}};},t=>t.sandbox.onlineInputBlocked=()=>true]){t=setup();t.emit('pointerdown');change(t);t.emit('pointerup');assert.equal(t.events.length,0);}

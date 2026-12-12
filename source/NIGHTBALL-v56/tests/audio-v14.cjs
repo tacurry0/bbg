@@ -7,7 +7,7 @@ class Context{constructor(){this.currentTime=1;this.sampleRate=22050;this.state=
 global.AudioContext=Context;global.fetch=async url=>{fetches++;assert(fs.existsSync('dist/'+url.slice(2)));return {ok:true,arrayBuffer:async()=>new ArrayBuffer(8)};};
 vm.runInThisContext(fs.readFileSync('dist/audio.js','utf8'));
 (async()=>{
- const a=new NightAudio();assert.equal(a.context,null);await a.files;assert.equal(fetches,NightAudio.FILES.length);a.unlock();await a.ready;assert.equal(decoded,fetches);assert(a.buffers["strike-call"]);assert(a.buffers["strikeout-music"]);assert.equal(a.context.state,'running');
+ const a=new NightAudio();assert.equal(a.context,null);await a.files;assert.equal(fetches,0,'home performs no audio fetch');a.unlock();await a.ready;assert.equal(fetches,NightAudio.ESSENTIAL.length,'gesture warms frequent effects');await a.preload(NightAudio.FILES);assert.equal(decoded,fetches);assert(a.buffers["strike-call"]);assert(a.buffers["strikeout-music"]);assert.equal(a.context.state,'running');
  a.update({active:true,volume:50,crowd:35,enabled:true});assert(a.bed);assert(a.bed.source.loop);assert.equal(a.master.gain.value,.41);assert.equal(a.crowd.gain.value,.35);
  const checkVoice=(id,expected)=>{const before=starts.length;a.play('strike',{umpireId:id});const recorded=starts.slice(before).filter(v=>v.node.buffer===a.buffers['strike-call']);assert.equal(recorded.length,expected,id+' voice isolation');};
  for(const id of ['wide','standard','precise','narrow','player',undefined])checkVoice(id,0);

@@ -260,7 +260,7 @@ window.NightRenderer=class NightRenderer{
     this.path(c,[[290,316],[310,316],[310,323],[300,330],[290,323]],'#f4eee3');
   }
   drawCenterCatcher(c,g){
-    const k=this.uniformKit(g,g.side==='home'?'away':'home',g.fielder('C',g.side==='home'?'away':'home')),p=g.pitch?.progress??0,live=g.phase!=='aim'&&!!g.pitch,ease=live?Math.max(0,Math.min(1,(p-.48)/.52)):.32,final=live?g.pitchAt(1):g.cursor,aim={x:(final?.x||0)*ease,y:(final?.y||0)*ease};
+    const k=this.uniformKit(g,g.side==='home'?'away':'home',g.fielder('C',g.side==='home'?'away':'home')),p=g.pitch?.progress??0,live=g.phase!=='aim'&&!!g.pitch,ease=live?Math.max(0,Math.min(1,(p-.48)/.52)):.32,final=live?g.pitchAt(Math.max(0,Math.min(1.24,p))):g.cursor,aim={x:(final?.x||0)*ease,y:(final?.y||0)*ease};
     const low=Math.max(0,Math.min(.24,(aim.y-.35)*.15)),block=live&&g.pitch?.bounceAt?ease*.12:0;
     c.save();c.translate(300,326+(low+block)*16);c.scale(1.22,1.22*(1-low-block));this.ellipse(c,0,6,24,7,'#18271b55');
     c.strokeStyle=k.pants;c.lineWidth=12;c.lineCap='round';c.beginPath();c.moveTo(-9,-16);c.lineTo(-21,4);c.moveTo(9,-16);c.lineTo(21,4);c.stroke();

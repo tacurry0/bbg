@@ -3,9 +3,10 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 global.window=global;
 const read=f=>fs.readFileSync(__dirname+'/../dist/'+f,'utf8');
-for(const f of ['ratings-data','players','pennant','apbc-data','apbc-candidates','apbc-tournament','derby','game','online-codec'])
+for(const f of ['ratings-data','players','pennant','apbc-data','apbc-candidates','apbc-tournament','derby','game','online-codec','play-feel'])
  vm.runInThisContext(read(f+'.js'),{filename:f+'.js'});
 const app=read('app.js');
+vm.runInThisContext(read('play-review.js').slice(read('play-review.js').indexOf('export function hitReadout')).replace('export function','function'));
 const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);assert(i>=0&&j>i);return app.slice(i,j);};
 const protocol=cut(' function onlineSkipHomeRun(){',' function onlineDecisionVisible(kind){')+
  cut(' function onlineSendGameInput(msg){',' function onlineRequestSub(msg){')+
@@ -40,6 +41,41 @@ function withRandom(n,fn){const old=Math.random;Math.random=()=>n;try{return fn(
 function deliver(p){
  const g=p.home;g.phase='pitch';g.pitch={id:'fast',name:'Fastball',speed:145,targetX:.2,targetY:0,bx:0,by:0,duration:800,progress:1,logged:false,isStrike:true};
  p.hostOnline.pitchSeq++;p.sync();
+}
+// v383: a guest bunt uses the validated guest contact time and aim once,
+// rather than the host's newer frame sample or the host's local cursor.
+{
+ const p=pair(),g=p.home;withRandom(.5,()=>g.createPitch({id:'fast'},{x:.25,y:-.1}));g.setPhase('pitch');g.pitch.progress=.82;p.hostOnline.pitchSeq++;p.sync();
+ const local=NightGame.restore(JSON.parse(JSON.stringify(g.snapshot())),()=>{}),aim={x:.35,y:-.15},delta=.06;local.pitch.progress=1+delta;
+ withRandom(.5,()=>local.buntBall(aim,delta));
+ const input={t:'swing',bunt:true,aim,power:false,delta,epoch:3,pitchSeq:p.hostOnline.pitchSeq,atBat:g.plateAppearanceKey};
+ withRandom(.5,()=>p.h.onlineHostData(input));
+ assert.deepEqual(g.field.contact3D,local.field.contact3D,'host bunt shares the guest logical contact');
+ assert.equal(g.field.buntResult,local.field.buntResult);assert.equal(g.pitch.inputEvaluation.time,g.pitch.duration*(1+delta));
+ const swings=g.session.swings;p.h.onlineHostData(input);assert.equal(g.session.swings,swings,'duplicate bunt is ignored');
+}
+// Ordinary guest swings need the same event-time ball anchor as bunts.
+// A host that has already drawn a later sample must not start a whiff's
+// continuing flight from its later frame instead of the guest input.
+for(const miss of [false,true]){
+ const p=pair(),g=p.home;withRandom(.5,()=>g.createPitch({id:'fast'},{x:.25,y:-.1}));g.setPhase('pitch');g.pitch.progress=1.18;p.hostOnline.pitchSeq++;p.sync();
+ const local=NightGame.restore(JSON.parse(JSON.stringify(g.snapshot())),()=>{}),delta=.04,aim=miss?{x:-1.5,y:1.5}:{x:g.pitch.targetX,y:g.pitch.targetY};
+ local.pitch.progress=1+delta;
+ withRandom(.5,()=>local.attempt(aim,false,delta,false));
+ const input={t:'swing',aim,power:false,delta,epoch:3,pitchSeq:p.hostOnline.pitchSeq,atBat:g.plateAppearanceKey};
+ withRandom(.5,()=>p.h.onlineHostData(input));
+ assert.equal(g.phase,local.phase);assert.equal(g.pitch.progress,local.pitch.progress,'host ordinary swing uses the guest event-time ball anchor');
+ assert.equal(g.pitch.inputEvaluation.time,g.pitch.duration*(1+delta));
+ if(miss){assert.equal(g.phase,'miss');g.update(20);local.update(20);assert.equal(g.pitch.progress+g.phaseTime/g.pitch.duration,local.pitch.progress+local.phaseTime/local.pitch.duration,'whiff extension stays on the evaluated flight');}
+ else{
+  assert.deepEqual(g.field.contact3D,local.field.contact3D,'ordinary host/local contact geometry agrees');
+  p.sync();assert.deepEqual(p.guest.hit.contact3D,g.hit.contact3D,'mirror hit retains the confirmed contact descriptor');
+  for(const key of ['sprayAngle','spinBack','spinSide'])assert.equal(p.guest.hit[key],g.hit[key],'mirror hit keeps '+key);
+  assert.equal(hitReadout(p.guest.hit),hitReadout(g.hit),'guest readout shows the actual direction and spin');
+  assert.deepEqual(NightPlayFeel.swingVisual(p.guest.hit,.08),NightPlayFeel.swingVisual(g.hit,.08),'mirror swing response uses the same normal and timing');
+  assert.equal(NightPlayFeel.contactKind(p.guest.hit),NightPlayFeel.contactKind(g.hit),'mirror contact sound is result-independent');
+ }
+ const swings=g.session.swings;p.h.onlineHostData(input);assert.equal(g.session.swings,swings,'duplicate ordinary swing is ignored');
 }
 for(const guestBats of [true,false]){
  for(const reviewed of [false,true])for(const out of [false,true]){
@@ -120,4 +156,4 @@ for(const byGuest of [false,true]){
 }
 assert(read('game-hud.css').includes('#ibb:not([hidden])'));
 assert(app.includes("call&&call!==absShownCall"),'guard ABS render against absent call');
-console.log('PASS v273: host/guest HR skip, ABS steals (safe/out, review/pass), stale/duplicate commands, pitchless IBB and score synchronization');
+console.log('PASS v273/v383: timestamped guest normal/bunt swings, whiff continuation, contact/spin/readout mirror parity, HR skip, ABS steals, stale/duplicate commands, pitchless IBB and score synchronization');

@@ -1,3 +1,4 @@
+import {crowdMoment} from './visual-foundation.js?v=383';
 import * as T from './vendor/three.module.min.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -268,7 +269,9 @@ export function createSkyMaterial() {
 
 export function enhanceGrassMaterial(material, gl) {
   if (gl.isSoftwareRenderer) return null;
+  if(material.userData.fxUniforms)return material.userData.fxUniforms;
   const uniforms = {
+    uSurfaceDetail:{value:.65},uArtificial:{value:0},
     uFenceAnchors: { value: new T.Vector4(99.06, 112.7, 121.92, 112.7) },
     uFenceRight: { value: 99.06 },
     uStraightFence: { value: 0.0 },
@@ -281,9 +284,10 @@ export function enhanceGrassMaterial(material, gl) {
     uConcourseColor: { value: new T.Color(0x16212c) }
   };
   material.userData.fxUniforms = uniforms;
-  material.customProgramCacheKey = () => 'nb-photo-turf-v341';
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+  const before=material.onBeforeCompile,priorKey=material.customProgramCacheKey?.()||'';
+  material.customProgramCacheKey = () => priorKey+'/nb-photo-turf-v383';
+  material.onBeforeCompile = (shader,renderer) => {
+    before?.call(material,shader,renderer);Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vNbWorld;')
       .replace('#include <project_vertex>', 'vec4 nbWorldPos = modelMatrix * vec4(transformed, 1.0);\nvNbWorld = nbWorldPos.xyz;\n#include <project_vertex>');
@@ -296,7 +300,7 @@ export function enhanceGrassMaterial(material, gl) {
         uniform float uStraightFence;
         uniform float uIsSchool;
         uniform float uIsDome;
-        uniform float uWet;
+        uniform float uWet,uSurfaceDetail,uArtificial;
         uniform vec2 uVenueMow;
         uniform float uPhotoTurf;
         uniform vec3 uTurfNear;
@@ -373,9 +377,9 @@ export function enhanceGrassMaterial(material, gl) {
 
         // Fine grass blade micro-grain (gracefully filtered at distance)
         float fwBlade = fwidth(fp.x) + fwidth(fp.y);
-        float detailFade = 1.0 - smoothstep(0.06, 0.45, fwBlade);
+        float detailFade = (1.0 - smoothstep(0.06, 0.45, fwBlade))*uSurfaceDetail;
         float blade=(nbNoise(vec2(fp.x*39.0,fp.y*13.0))-.5)*.075*detailFade;
-        float micro = (nbNoise(fp * 14.0) - 0.5) * 0.11 * detailFade + (nbNoise(fp * 2.3) - 0.5) * 0.06+blade;
+        float micro = (nbNoise(fp * mix(14.0,23.0,uArtificial)) - 0.5) * 0.11 * detailFade + (nbNoise(fp * 2.3) - 0.5) * 0.06+blade;
 
         // Keep photographed turf shades separate from the older school-field palette.
         vec3 baseGrass = diffuseColor.rgb;
@@ -403,7 +407,7 @@ export function enhanceGrassMaterial(material, gl) {
         vec3 apronCol = uConcourseColor * (0.94 + grid + (nbNoise(fp * 0.8) - 0.5) * 0.05);
 
         diffuseColor.rgb = mix(turfCol, apronCol, apronMask) * (1.0 - uWet * 0.18);
-        float nbMowRough = mix(0.90, 0.74, mow)+blade*.30;
+        float nbMowRough = mix(mix(0.90, 0.74, mow),.84,uArtificial*.45)+blade*.30;
       `)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(nbMowRough, 0.92, apronMask) * (1.0 - uWet * 0.42);
@@ -424,10 +428,12 @@ export function enhanceGrassMaterial(material, gl) {
 
 export function enhanceDirtMaterial(material, gl) {
   if (gl.isSoftwareRenderer) return null;
-  const uniforms={uDirtWet:{value:0}};
-  material.customProgramCacheKey = () => 'nb-dirt-v341';
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uDirtWet=uniforms.uDirtWet;
+  if(material.userData.dirtUniforms)return material.userData.dirtUniforms;
+  const uniforms={uDirtWet:{value:0},uSurfaceDetail:{value:.65}};material.userData.dirtUniforms=uniforms;
+  const before=material.onBeforeCompile,priorKey=material.customProgramCacheKey?.()||'';
+  material.customProgramCacheKey = () => priorKey+'/nb-dirt-v383';
+  material.onBeforeCompile = (shader,renderer) => {
+    before?.call(material,shader,renderer);Object.assign(shader.uniforms,uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vNbDirtWorld;')
       .replace('#include <project_vertex>', 'vec4 nbDirtWp = modelMatrix * vec4(transformed, 1.0);\nvNbDirtWorld = nbDirtWp.xyz;\n#include <project_vertex>');
@@ -435,7 +441,7 @@ export function enhanceDirtMaterial(material, gl) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vNbDirtWorld;
-        uniform float uDirtWet;
+        uniform float uDirtWet,uSurfaceDetail;
         float nbDirtHash(vec2 p) {
           p = fract(p * vec2(234.13, 567.89));
           p += dot(p, p + 19.19);
@@ -451,7 +457,7 @@ export function enhanceDirtMaterial(material, gl) {
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec2 fp = vec2(vNbDirtWorld.x, -vNbDirtWorld.z);
         float fw = fwidth(fp.x) + fwidth(fp.y);
-        float detail = 1.0 - smoothstep(0.05, 0.35, fw);
+        float detail = (1.0 - smoothstep(0.05, 0.35, fw))*uSurfaceDetail;
 
         // Groundskeeping concentric rake rings on mound & home circle + arc raking on infield skin
         float dMound = distance(fp, vec2(0.0, 18.4));
@@ -480,11 +486,11 @@ export function enhanceCrowdMaterial(material, gl, crowdUniforms) {
   if (gl.isSoftwareRenderer || material.userData.crowdEnhanced) return;
   material.userData.crowdEnhanced = true;
   if(material.userData.fanModel){
-    material.customProgramCacheKey=()=> 'nb-fan-model-v341';
+    material.customProgramCacheKey=()=> 'nb-fan-model-v383/'+(material.userData.crowdZSign||1);
     material.onBeforeCompile=(shader)=>{
       for(const [name,uniform] of Object.entries(crowdUniforms))shader.uniforms[name]=uniform;
       shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
-        uniform float uCrowdTime,uCrowdHome,uCrowdAway,uCrowdHomeStyle,uCrowdAwayStyle,uCrowdReaction,uCrowdMotion,uCrowdBallX;
+        uniform float uCrowdTime,uCrowdHome,uCrowdAway,uCrowdHomeStyle,uCrowdAwayStyle,uCrowdReaction,uCrowdMotion,uCrowdBallX,uCrowdBallZ,uCrowdEventAge,uCrowdEventSide,uCrowdEventStrength;
         attribute float fanPart,fanSide,fanSeed;
       `).replace('#include <color_vertex>',`#include <color_vertex>
         #if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
@@ -494,6 +500,10 @@ export function enhanceCrowdMaterial(material, gl, crowdUniforms) {
       `).replace('#include <begin_vertex>',`#include <begin_vertex>
         #ifdef USE_INSTANCING
           float excite=fanSide>0.5?uCrowdHome:fanSide< -0.5?uCrowdAway:(uCrowdHome+uCrowdAway)*0.22;
+          float sectionDistance=length(vec2(instanceMatrix[3].x,instanceMatrix[3].z*${material.userData.crowdZSign===-1?'-1.0':'1.0'})-vec2(uCrowdBallX,uCrowdBallZ));
+          float reached=smoothstep(sectionDistance/90.0+fanSeed*.18,sectionDistance/90.0+fanSeed*.18+.24,uCrowdEventAge);
+          float supporting=abs(uCrowdEventSide)<.5?1.0:step(.5,fanSide*uCrowdEventSide);
+          excite=max(excite,uCrowdEventStrength*reached*supporting);
           float style=fanSide< -0.5?uCrowdAwayStyle:uCrowdHomeStyle;
           float phase=uCrowdTime*(style==1.0?5.8:style==2.0?7.0:style==3.0?6.4:4.7)+fanSeed*28.0;
           float stand=smoothstep(fanSeed*0.72+0.12,fanSeed*0.72+0.26,excite);
@@ -665,7 +675,7 @@ export class DerbyStadiumShow{
  }
  update(g){
   const f=g?.field,v=g?.derbyVictory,w=g?.phase==='variety-window'?g.variety?.window:null,l=g?.variety?.last,
-   card=w&&l?.window===w.id&&g.phaseTime<w.revealUntil&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?l:null,
+   card=w&&l?.window===w.id&&g.phaseTime<w.revealUntil&&!(globalThis.nightSettings?.reduceMotion||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)?l:null,
    show=!!card||!!g?.derby?.enhanced&&(v||g.phase==='result'&&f?.outcome==='hr')&&!g.replayView;
   if(!show){if(this.group)this.group.visible=false;this.last=null;return;}
   if(!this.group)this.init();
@@ -730,7 +740,7 @@ export class StadiumVFX {
       uCrowdTempo: { value: 1 },
       uCrowdAttendance: { value: 1 },
       uCrowdHome: { value: .15 }, uCrowdAway: { value: .15 },
-      uCrowdHomeStyle: { value: 1 }, uCrowdAwayStyle: { value: 1 },uCrowdReaction:{value:0},uCrowdMotion:{value:1},uCrowdBallX:{value:0}
+      uCrowdHomeStyle: { value: 1 }, uCrowdAwayStyle: { value: 1 },uCrowdReaction:{value:0},uCrowdMotion:{value:1},uCrowdBallX:{value:0},uCrowdBallZ:{value:70},uCrowdEventAge:{value:0},uCrowdEventSide:{value:0},uCrowdEventStrength:{value:0}
     };
     if (this.software) return;
 
@@ -851,12 +861,14 @@ export class StadiumVFX {
   cosmeticRandom(){let x=this.cosmeticSeed||0x726f7131;x^=x<<13;x^=x>>>17;x^=x<<5;this.cosmeticSeed=x>>>0;return this.cosmeticSeed/4294967296;}
 
   spawnSpark(x, y, z, vx, vy, vz, colorHex, size = 0.22, maxLife = 0.38, gravity = 9.0) {
-    if (this.sparks.length >= MAX_PARTICLES) this.sparks.shift();
+    const limit=Math.min(MAX_PARTICLES,this.r.qualityBudget?.particles??MAX_PARTICLES);if(limit<=0)return;
+    while (this.sparks.length >= limit) this.sparks.shift();
     this.sparks.push({ x, y, z, vx, vy, vz, colorHex, size, age: 0, maxLife, gravity });
   }
 
   spawnDust(x, y, z, vx, vy, vz, colorHex = 0xd7ad84, size = 0.45, maxLife = 0.55) {
-    if (this.dust.length >= MAX_PARTICLES) this.dust.shift();
+    const limit=Math.min(MAX_PARTICLES,this.r.qualityBudget?.particles??MAX_PARTICLES);if(limit<=0)return;
+    while (this.dust.length >= limit) this.dust.shift();
     this.dust.push({ x, y, z, vx, vy, vz, colorHex, size, age: 0, maxLife });
   }
 
@@ -1002,21 +1014,25 @@ export class StadiumVFX {
 
   update(g, timeMs, fieldMode) {
     const tSec = timeMs * 0.001;
-    const reduced=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reset=this.crowdOwner!==g||timeMs<(this.crowdLastTime??0);const crowdDt=reset?0:clamp((timeMs-(this.crowdLastTime??timeMs))/1000,0,.1);this.crowdOwner=g;this.crowdLastTime=timeMs;
+    const approach=(current,target,tau)=>reset?target:current+(target-current)*(1-Math.exp(-crowdDt/tau));
+    const moment=crowdMoment(g);this.r.crowdMoment=moment;
+    this.crowdUniforms.uCrowdEventAge.value=moment.age;this.crowdUniforms.uCrowdEventSide.value=moment.side;this.crowdUniforms.uCrowdEventStrength.value=moment.strength;this.crowdUniforms.uCrowdBallZ.value=moment.z;
+    const reduced=!!(globalThis.nightSettings?.reduceMotion||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     this.crowdUniforms.uCrowdTime.value = reduced?0:tSec;
     this.crowdUniforms.uCrowdMotion.value=reduced?0:1;
     const foul=g?.field?.foul&&g.field.elapsed<3?1:0;
-    this.crowdUniforms.uCrowdBallX.value+=(clamp(g?.field?.ball?.x||0,-110,110)-this.crowdUniforms.uCrowdBallX.value)*.14;
-    this.crowdUniforms.uCrowdReaction.value+=(foul-this.crowdUniforms.uCrowdReaction.value)*.12;
+    this.crowdUniforms.uCrowdBallX.value=approach(this.crowdUniforms.uCrowdBallX.value,clamp(g?.field?.ball?.x||0,-110,110),.11);
+    this.crowdUniforms.uCrowdReaction.value=approach(this.crowdUniforms.uCrowdReaction.value,foul,.13);
     const isHR = g?.hit?.kind === 'hr' || g?.field?.outcome === 'hr';
     const isHit = fieldMode && g?.field && !g.field.foul;
     const a=window.NightGame?.stadiumAtmosphere(g)||{attendance:1,excitement:0,tempo:1};
     this.crowdUniforms.uCrowdAttendance.value=a.attendance;this.crowdUniforms.uCrowdTempo.value=a.tempo;
     const styleCode={npb:0,cpbl:1,kbo:2,international:3,school:4};
     this.crowdUniforms.uCrowdHomeStyle.value=styleCode[a.homeLeague]??0;this.crowdUniforms.uCrowdAwayStyle.value=styleCode[a.awayLeague]??0;
-    for(const [key,v] of [['uCrowdHome',a.homeExcite],['uCrowdAway',a.awayExcite]]){const u=this.crowdUniforms[key];const target=v??.15;u.value+=(target-u.value)*(target>u.value?.16:.095);}
+    for(const [key,v] of [['uCrowdHome',a.homeExcite],['uCrowdAway',a.awayExcite]]){const u=this.crowdUniforms[key];const target=v??.15;u.value=approach(u.value,target,target>u.value?.10:.17);}
     const targetExcite=a.reaction==='review'?.035:a.reaction==='close'?.20:a.reaction==='great'?1:isHR?1:g?.pitch?.strikeCelebration&&(g.phase==='result'||g.phase==='cinematic')?(g.pitch.strikeCelebration.level>=2?.90:.60):Math.max(a.excitement*.72,(g?.phase==='result'&&['single','double','triple'].includes(g?.hit?.kind))?.82:isHit?.48:0);
-    this.crowdUniforms.uCrowdExcite.value += (targetExcite - this.crowdUniforms.uCrowdExcite.value) * 0.08;
+    this.crowdUniforms.uCrowdExcite.value=approach(this.crowdUniforms.uCrowdExcite.value,targetExcite,.20);
 
     if (this.r.sky?.material?.uniforms?.uTime) {
       this.r.sky.material.uniforms.uTime.value = tSec;

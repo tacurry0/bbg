@@ -1,10 +1,11 @@
-import {guardFieldCamera,prepareFieldCamera,stabilizeFieldCamera} from './field-camera.js?v=336';
-import {CinematicRender,applyPlayerFinish} from './cinematic-render.js?v=360';
+import {twoBoneIK,deliveryPose,contactHandoff,humanRig,visualSeed,graphicsQuality,qualityBudget,advanceQuality,presentationGround,plantFoot,venueKind} from './visual-foundation.js?v=383';
+import {guardFieldCamera,prepareFieldCamera,stabilizeFieldCamera,applyReplayCamera} from './field-camera.js?v=383';
+import {CinematicRender,applyPlayerFinish,warmMatchMaterials} from './cinematic-render.js?v=383';
 import './match-quality.js?v=331';
 import './field-visuals.js?v=348';
-import './play-feel.js?v=348';
-import {BallparkLife,polishPlayer} from './ballpark-life.js?v=349';
-import './match-polish.js?v=335';
+import './play-feel.js?v=383';
+import {BallparkLife,polishPlayer} from './ballpark-life.js?v=383';
+import './match-polish.js?v=383';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=341';
 import {syncYosiPose} from './yosi-model.js?v=303';
@@ -13,17 +14,17 @@ import {animateMomongaForm} from './momonga-model.js?v=378';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=335';
 import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=375';
-import { rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=375';
+import { rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=383';
 import * as T from './vendor/three.module.min.js';
 import {addCrowdRow,sampleCrowdRows,crowdSeed} from './crowd-layout.js?v=375';
 import { CanvasSceneRenderer } from './canvas3d.js?v=334';
-import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=375';
-import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=375';
-import { decorateProStadium, proOverview } from './pro-stadiums.js?v=375';
-import { applyParkLighting, applyMatchWeather, applyBroadcastDusk, gameLightingMode, usesDayLight } from './game-lighting.js?v=341';
-import { drawVenueVision } from './venue-vision.js?v=381';
+import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=383';
+import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=383';
+import { decorateProStadium, proOverview } from './pro-stadiums.js?v=383';
+import { applyParkLighting, applyMatchWeather, applyBroadcastDusk, replayLighting, gameLightingMode, usesDayLight } from './game-lighting.js?v=383';
+import { drawVenueVision } from './venue-vision.js?v=383';
 import { loadMatchModel } from './match-models.js?v=56';
-import { buildPremiumPark, decorateChibiPlayer } from './stadium-premium.js?v=261';
+import { buildPremiumPark, decorateChibiPlayer } from './stadium-premium.js?v=383';
 import {
  createStadiumEnvMap,
  createContactShadowTexture,
@@ -33,7 +34,7 @@ import {
  enhanceDirtMaterial,
  enhanceCrowdMaterial,
  StadiumVFX
-} from './stadium-fx.js?v=349';
+} from './stadium-fx.js?v=383';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const V=globalThis.NightBroadcastVisuals;
 const Y=new T.Vector3(0,1,0);
@@ -91,6 +92,7 @@ const OVERVIEW_FRAMES={
 };
 const DEFAULT_OVERVIEW={height:21.4,behind:36.5,target:51,portrait:68,landscape:60};
 const skinColors=[0xd3a383,0xba896a,0xe0ae8d,0xb78367];
+const motionReduced=()=>!!globalThis.nightSettings?.reduceMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export class StadiumRenderer {
  constructor(canvas,hero=false){
@@ -107,7 +109,7 @@ export class StadiumRenderer {
   const shadowRes=hero?512:2048;key.shadow.mapSize.set(shadowRes,shadowRes);Object.assign(key.shadow.camera,{left:-34,right:34,top:44,bottom:-22,near:1,far:145});key.shadow.normalBias=.045;key.shadow.bias=-.00035;this.scene.add(key);this.scene.add(key.target);
   const fill=new T.DirectionalLight(0xbadfff,1.18);fill.position.set(32,30,55);this.scene.add(fill);
   this.rimLight=new T.DirectionalLight(0x94d0ff,1.10);this.rimLight.position.set(0,32,96);this.scene.add(this.rimLight);
-  this.clubImages=new Map();if(typeof Image==='function')for(const club of (NightTeams.playable||NightTeams.all)){const img=new Image();img.onload=()=>{this.boardKey=null;};img.src=club.logo;this.clubImages.set(club.id,img);}
+  this.clubImages=new Map();this.clubImageReady=new Map();
   this.cameraFocus=new T.Vector3();this.fieldPosition=new T.Vector3();this.fieldFocus=new T.Vector3();
   this.materials=new Map();this.geometries={sphere:new T.SphereGeometry(1,32,24),lowSphere:new T.SphereGeometry(1,10,7),box:new T.BoxGeometry(1,1,1),cylinder:new T.CylinderGeometry(1,1,1,12)};
   this.contactShadowTex=this.gl.isSoftwareRenderer?null:createContactShadowTexture();
@@ -149,7 +151,11 @@ export class StadiumRenderer {
   for(const m of [this.landing,this.landingInner,this.ballShadow]){m.userData.fieldGroundMarker=true;m.material.depthTest=true;m.material.polygonOffset=true;m.material.polygonOffsetFactor=-2;m.material.polygonOffsetUnits=-2;}
   this.fieldMarkers=Array.from({length:6},()=>{const m=this.mesh(new T.RingGeometry(.76,.98,40),new T.MeshBasicMaterial({color:0xb4f4ff,transparent:true,opacity:.88,side:T.DoubleSide,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.rotation.x=-Math.PI/2;m.userData.dynamic=true;m.userData.fieldGroundMarker=true;m.visible=false;return m;});
   if(!hero){this.hud=document.createElement('canvas');this.hud.className='stadium-hud';this.hud.setAttribute('aria-hidden','true');canvas.parentElement.appendChild(this.hud);this.ctx=this.hud.getContext('2d');}
-  this.resetCamera();this.resize();
+  this.resetCamera();this.resize();this.setGraphicsQuality(globalThis.nightSettings?.graphicsQuality);
+  this.foleyContacts=[];
+  this._contextLost=()=>{this.qualityState=null;this.canvas.dataset.graphicsState='recovering';};
+  this._contextRestored=()=>{this.qualityState=null;this.cinematic?.dispose?.();this.cinematic=new CinematicRender(this);this.setGraphicsQuality(this.graphicsQuality,true);delete this.canvas.dataset.graphicsState;};
+  canvas.addEventListener?.('webglcontextlost',this._contextLost);canvas.addEventListener?.('webglcontextrestored',this._contextRestored);
  }
  mat(key,color,roughness=.75,metalness=0){if(!this.materials.has(key))this.materials.set(key,new T.MeshStandardMaterial({color,roughness,metalness}));return this.materials.get(key);}
  mesh(geometry,material,parent=this.scene){const m=new T.Mesh(geometry,material);parent.add(m);return m;}
@@ -162,6 +168,13 @@ export class StadiumRenderer {
   if(kind==='grass')for(let i=0;i<16;i++){x.fillStyle=i%2?dark:light;x.fillRect(i*32,0,32,512);}
   for(let i=0;i<18000;i++){const k=(i*7919)%512,j=(i*3571+Math.floor(i/512)*31)%512;x.fillStyle=i%2?'#ffffff22':'#09150524';x.fillRect(k,j,1+(i%2),kind==='grass'?4:1);}
   const tex=new T.CanvasTexture(c);tex.userData.kind=kind;tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(kind==='grass'?3:1,kind==='grass'?3:1);tex.anisotropy=Math.min(8,this.gl.capabilities.getMaxAnisotropy());return tex;}
+ fixtureTexture(kind){
+  this.fixtureTextures??=new Map();if(this.fixtureTextures.has(kind))return this.fixtureTextures.get(kind);
+  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle=kind==='base'?'#f6f0df':'#f4efda';x.fillRect(0,0,128,128);
+  for(let i=0;i<350;i++){const seed=visualSeed(kind+'/'+i),px=seed%128,py=(seed>>>8)%128;x.fillStyle=i%4?'#a0927626':'#fffdf744';x.fillRect(px,py,1+(i%3),1);}
+  if(kind==='base'){x.strokeStyle='#bdb7a454';x.lineWidth=2;x.strokeRect(7,7,114,114);for(let i=11;i<119;i+=7){x.fillStyle='#938d7d55';x.fillRect(i,7,3,1);x.fillRect(i,120,3,1);x.fillRect(7,i,1,3);x.fillRect(120,i,1,3);}const shade=x.createLinearGradient(0,0,128,128);shade.addColorStop(0,'#ffffff00');shade.addColorStop(1,'#9a765c25');x.fillStyle=shade;x.fillRect(0,0,128,128);}
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(4,this.gl.capabilities.getMaxAnisotropy());this.fixtureTextures.set(kind,tex);return tex;
+ }
  flatShape(points,mat,y=.04){const shape=new T.Shape();points.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();const m=this.mesh(new T.ShapeGeometry(shape),mat);m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;return m;}
  chalk(points,r=.04,color=0xf4efda){return this.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),Math.max(2,points.length*2),r,5,false),this.mat('chalk'+color,color));}
  makeSky(){
@@ -202,9 +215,12 @@ export class StadiumRenderer {
   }
   const homeCircle=this.mesh(new T.CircleGeometry(3.65,48),dirt);homeCircle.rotation.x=-Math.PI/2;homeCircle.position.set(0,.03,-.1);homeCircle.receiveShadow=true;this.infieldSkin.push(homeCircle);
   const white=this.mat('base',0xfff7e6,.78),baseTrim=this.mat('baseTrim',0x1d252b,.85);
+  const basePadMat=this.mat('stitchedBase',0xffffff,.89);basePadMat.map=this.fixtureTexture('base');
+  const baseShape=new T.Shape();baseShape.moveTo(-.26,-.26);baseShape.lineTo(.26,-.26);baseShape.lineTo(.26,.26);baseShape.lineTo(-.26,.26);baseShape.closePath();
+  this.basePadGeometry=new T.ExtrudeGeometry(baseShape,{depth:.07,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.02,bevelThickness:.02});this.basePadGeometry.translate(0,0,-.035);this.basePadGeometry.rotateX(Math.PI/2);
   this.basePads=[];
   for(const [bx,bz] of [[19.4,19.4],[0,38.8],[-19.4,19.4]]){
-   const pad=this.box(this.scene,[.56,.11,.56],[bx,.095,bz],white);pad.rotation.y=Math.PI/4;
+   const pad=this.mesh(this.basePadGeometry,basePadMat);pad.position.set(bx,.095,bz);pad.castShadow=pad.receiveShadow=true;pad.rotation.y=Math.PI/4;
    const rim=this.box(this.scene,[.61,.04,.61],[bx,.052,bz],baseTrim);rim.rotation.y=Math.PI/4;this.basePads.push([pad,rim]);
   }
   this.varietyDirt=this.mesh(new T.CircleGeometry(3.1,48),dirt);this.varietyDirt.rotation.x=-Math.PI/2;this.varietyDirt.position.set(38.8,.18,38.8);this.varietyDirt.visible=false;
@@ -212,7 +228,8 @@ export class StadiumRenderer {
   this.box(this.scene,[.64,.04,.16],[0,.182,18.4],white);
   const plateRim=this.flatShape([[-.27,.27],[.27,.27],[.27,-.01],[0,-.285],[-.27,-.01]],baseTrim,.084);plateRim.scale.setScalar(2.2);
   this.homePlate=this.flatShape([[-.25,.25],[.25,.25],[.25,0],[0,-.26],[-.25,0]],white,.09);this.homePlate.scale.setScalar(2.2);
-  this.foulLines=[-1,1].map(sign=>this.mesh(this.geometries.box,white));
+  const chalkMat=this.mat('texturedChalk',0xffffff,.98);chalkMat.map=this.fixtureTexture('chalk');
+  this.foulLines=[-1,1].map(sign=>this.mesh(this.geometries.box,chalkMat));
   this.foulLineEdges=[-1,1].map(()=>this.mesh(this.geometries.box,this.mat('faceLineEdge',0x404b61,.9)));
   for(const sign of [-1,1]){
    const x=sign*1.65;
@@ -272,13 +289,14 @@ export class StadiumRenderer {
    return;
   }
   leaveTokyoDome(this);
-  this.parkKey=park.id;this.parkSig=parkSig;
+  this.parkKey=park.id;this.parkSig=parkSig;this.presentationPark=park;this.canvas.dataset.venueKind=venueKind(park);this.duskState=null;
   if(this.grassUniforms){
    const left=park.left??park.corner,right=park.right??park.corner;
    this.grassUniforms.uFenceAnchors.value.set(left,park.leftCenter??(left+park.center)/2,park.center,park.rightCenter??(right+park.center)/2);
    this.grassUniforms.uFenceRight.value=right;
    this.grassUniforms.uStraightFence.value=park.straightFence?1:0;
    this.grassUniforms.uIsSchool.value=park.school?1:0;
+   if(this.grassUniforms.uArtificial)this.grassUniforms.uArtificial.value=globalThis.NightGame?.fieldSurface?.(park,0,70)==='artificial'?1:0;
    this.grassUniforms.uIsDome.value=(park.theme==='dome'||park.id==='tokyo-dome')?1:0;
    this.grassUniforms.uConcourseColor.value.setHex(park.school?0x586552:park.id==='tokyo-dome'?0x1c2c3d:0x16222f);
    this.grassUniforms.uVenueMow.value.set(...(park.mowing??[0,1]));
@@ -316,7 +334,9 @@ export class StadiumRenderer {
   make(wall,pads);
   const tokyo=park.id==='tokyo-dome';
   const tianmu=park.id==='brick',taipei=park.id==='taipei-dome';
-  make(seams,this.mat(colorKey+'padSeam',new T.Color(park.wall).multiplyScalar(.62).getHex(),.92));make(rail,this.mat(colorKey+'rail',park.rail,.48,.18));
+  make(seams,this.mat(colorKey+'padSeam',new T.Color(park.wall).multiplyScalar(.62).getHex(),.92));
+  const railMat=this.mat(colorKey+'rail',park.rail,.48,.18),capCurve=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p.x,p.h+.075,p.z)));
+  const wallCap=this.mesh(new T.TubeGeometry(capCurve,FENCE_SEGMENTS,.085,5,false),railMat,this.wallGroup);wallCap.name='padded-wall-rounded-top';wallCap.receiveShadow=true;
   const trackColor=park.track??(tokyo?0x3c6247:tianmu?0x9c534c:taipei?0xc67543:0xa77959);
   const edgeColor=park.track?new T.Color(trackColor).multiplyScalar(1.21).getHex():tokyo?0x65825e:tianmu?0xa75951:0xcba684;
   make(track,this.mat(colorKey+'warningTrack',trackColor,.96));
@@ -341,13 +361,27 @@ export class StadiumRenderer {
   applyParkLighting(this,park,mode);
   this.parkReady=park.id==='tokyo-dome'?showTokyoDome(this):Promise.resolve({ok:true});
  }
+ loadClubLogo(club){
+  if(!club?.logo||typeof Image!=='function')return null;
+  const existing=this.clubImages.get(club.id);if(existing)return existing;
+  const img=new Image(),url=club.logo.endsWith('monkeys.png')?'./assets/clubs/monkeys-thumb-v383.webp':club.logo;
+  this.clubImages.set(club.id,img);
+  const ready=new Promise(resolve=>{let fallback=false;img.onload=()=>{this.boardKey=null;resolve(true);};img.onerror=()=>{if(!fallback&&url!==club.logo){fallback=true;img.src=club.logo;return;}this.clubImages.delete(club.id);this.clubImageReady.delete(club.id);resolve(false);};});
+  this.clubImageReady.set(club.id,ready);img.src=url;return img;
+ }
  async prepareMatch(g,retry=false){
+  const serial=this._prepareWarmSerial=(this._prepareWarmSerial||0)+1;
+  for(const club of Object.values(g.teams||{}))this.loadClubLogo(club);
   if(retry)this.parkKey=null;
   this.setPark(g.park,window.nightSettings?.gameLighting);
   const status=await this.parkReady;
   if(status?.ok===false)throw Error("stadium load failed");
   if(!g.realBoard&&!g.variety&&!g.derby)prepareFieldCamera(this);
   await this.uniformReady;
+  if(serial===this._prepareWarmSerial){
+   try{await warmMatchMaterials(this,g,serial);}
+   catch{if(serial===this._prepareWarmSerial){this.materialWarmStats={status:'fallback',objects:0};this.canvas.dataset.materialWarm='fallback';}}
+  }
  }
  loadUniforms(){
   if(typeof location==='undefined')return;
@@ -459,7 +493,7 @@ export class StadiumRenderer {
    // The main crowd uses a normal Three.js material, so a custom shader
    // failure can never erase the whole stadium. Keep GPU arm/prop animation
    // on the detailed fans only.
-   if(rich)enhanceCrowdMaterial(material,this.gl,this.vfx.crowdUniforms);
+   if(!software)enhanceCrowdMaterial(material,this.gl,this.vfx.crowdUniforms);
    const simpleGeometry=rich?this.supporterGeometry(false):null;
    if(simpleGeometry){simpleGeometry.setAttribute('fanSide',sideAttr);simpleGeometry.setAttribute('fanSeed',seedAttr);}
    park.add(mesh);this.supporterMeshes.push({mesh,list,sideAttr,seedAttr,detailGeometry:rich?geometry:null,simpleGeometry});
@@ -738,7 +772,7 @@ export class StadiumRenderer {
     c.fillStyle=index?'#091826':'#102940';c.fillRect(26,y-58,972,78);
     c.fillStyle=team?.color||(index?'#2c8f78':'#d96c45');c.fillRect(26,y-58,12,78);
     let logo=this.clubImages.get(team?.id);
-    if(!logo&&team?.logo&&typeof Image==='function'){logo=new Image();logo.onload=()=>{this.boardKey=null;};logo.src=team.logo;this.clubImages.set(team.id,logo);}
+    if(!logo)logo=this.loadClubLogo(team);
     if(logo?.complete&&logo.naturalWidth&&(!team.scoreMark||team.custom)){
      const scale=64/Math.max(logo.naturalWidth,logo.naturalHeight);
      const w=logo.naturalWidth*scale,h=logo.naturalHeight*scale;
@@ -818,7 +852,7 @@ export class StadiumRenderer {
    const blush=this.ellipsoid(head,[.071,.026,.012],[side*.227,-.112,.326],cheekMat,true);blush.rotation.y=side*.42;blush.castShadow=false;
   }
   const nose=this.ellipsoid(head,[.027,.021,.025],[0,-.090,.399],skin,true);nose.castShadow=false;
-  this.chalkFace(head);
+  const mouth=this.chalkFace(head);
   const helmetRole=helmetOrCap(role)==='helmet';
   const capMat=new T.MeshPhysicalMaterial({color:capColor,roughness:helmetRole?.30:.96,metalness:helmetRole?.03:0,clearcoat:helmetRole?.72:0,clearcoatRoughness:.26});
   const visorMat=capMat.clone();visorMat.side=T.DoubleSide;
@@ -830,7 +864,7 @@ export class StadiumRenderer {
    const button=this.ellipsoid(head,[.034,.017,.034],[0,.438,0],visorMat,true);button.name='cap-button';
   }
   if(role==='batter'||role==='runner')for(const side of [-1,1]){
-   const ear=this.ellipsoid(head,[.058,.125,.098],[side*.419,-.075,.040],capMat,true);ear.name='helmet-ear-cover';
+   const ear=this.ellipsoid(head,[.058,.125,.098],[side*.419,-.075,.040],capMat,true);ear.name='helmet-ear-cover';ear.userData.side=side;
   }
   if(role==='catcher'){
    const cageMat=this.mat('catcherCage',0x2a353d,.32,.72);
@@ -840,8 +874,9 @@ export class StadiumRenderer {
   const logoCanvas=document.createElement('canvas');logoCanvas.width=logoCanvas.height=64;const lc=logoCanvas.getContext('2d');lc.fillStyle='#edf6d6';lc.font='italic 900 43px Arial';lc.textAlign='center';lc.fillText(team==='home'?'N':'F',32,49);const logoTex=new T.CanvasTexture(logoCanvas);logoTex.colorSpace=T.SRGBColorSpace;
   const logo=this.mesh(new T.PlaneGeometry(.17,.17),new T.MeshBasicMaterial({map:logoTex,transparent:true,depthWrite:false}),head);logo.renderOrder=10;logo.position.set(0,.218,helmetRole?.425:.409);logo.scale.x=-1;
   const hands=[this.ellipsoid(body,[.095,.105,.102],[-.40,.68,.08],role==='batter'?pants:skin),this.ellipsoid(body,[.095,.105,.102],[.40,.68,.08],role==='batter'?pants:skin)];
+  const wristbands=[];
   for(const h of hands){
-   const wb=this.mesh(new T.CylinderGeometry(.76,.76,.42,10),accentMat,h);wb.position.set(0,.52,-.12);
+   const wb=this.mesh(new T.CylinderGeometry(.76,.76,.42,10),accentMat,h);wb.position.set(0,.52,-.12);wb.name='wristband';wristbands.push(wb);
    if(role==='batter')this.ellipsoid(h,[.78,.68,.42],[0,.05,.55],accentMat,true);
   }
   const arms=[this.limb(body,[-.23,.88,0],[-.40,.68,.08],.08,jersey),this.limb(body,[.23,.88,0],[.40,.68,.08],.08,jersey)];
@@ -886,13 +921,15 @@ export class StadiumRenderer {
    ?this.mesh(new T.PlaneGeometry(2.35,2.35),new T.MeshBasicMaterial({map:this.contactShadowTex,transparent:true,opacity:.66,depthWrite:false}))
    :this.mesh(new T.CircleGeometry(.92,24),new T.MeshBasicMaterial({color:0x021a14,transparent:true,opacity:.24,depthWrite:false}));
   shadow.userData.dynamic=true;shadow.rotation.x=-Math.PI/2;shadow.position.y=.04;
-  return {root,body,head,hands,arms,cuffs,forearms,feet,legs,shins,socks,elbowGuard,eyes,brows,bat,glove,shadow,role,team,no,lastX:0,lastZ:0,jerseyPlaceholder,torsoMat,pantsMat,legMat,socksMat,gearMat,capMat,visorMat,accentMat,trimMat,logoCanvas,logoTex};
+  return {root,body,head,mouth,hands,wristbands,arms,cuffs,forearms,feet,legs,shins,socks,elbowGuard,eyes,brows,bat,glove,shadow,role,team,no,lastX:0,lastZ:0,jerseyPlaceholder,torsoMat,pantsMat,legMat,socksMat,gearMat,capMat,visorMat,accentMat,trimMat,logoCanvas,logoTex};
 
  }
  styleGamePlayer(actor,g,side,profile,no=profile?.no||1){
   const base=g.teams[side],D=globalThis.NightOnlineDraft,club=base.onlineDraft?D.appearance(base,profile):(globalThis.NightDream?.appearance(base,profile)||base);
   const wire=base.onlineDraft?D.uniform(base,profile,side,g.uniformKits?.[side]):g.uniformKits?.[side];
   const form=globalThis.NightCustomTeams?.characterFormFor(club,profile||{no},g.conditionSeed,side);
+  const identity=[g.conditionSeed,side,profile?.id??no,actor.role,profile?.hand,profile?.throwHand,form].join('/');
+  if(actor.presentationOwner!==g||actor.presentationIdentity!==identity){actor.presentationOwner=g;actor.presentationIdentity=identity;actor.ikState=null;actor.footAnchors=null;actor.contactVisual=null;actor.wearApplied=undefined;actor.wearAppliedKey=null;actor.wearKey=null;actor._footState=null;this.resetActorPresentation(actor);}
   this.stylePlayer(actor,side,no,club,wire,form,profile);polishPlayer(this,actor,profile);applyPlayerFinish(this,actor);
  }
  stylePlayer(p,team,no,club=NightTeams.get(team==='home'?'owls':'foxes'),wire=null,formOverride=null,profile=null){
@@ -900,8 +937,8 @@ export class StadiumRenderer {
   if(p.simpleVariety){const key=team+'/'+no+'/'+club?.id;if(key!==p.styleKey){p.styleKey=key;p.no=no;p.team=team;p.kit.color.set(team==='home'?0xf4f4ed:club?.color||0x8db4e3);p.capMat.color.set(club?.color||0x3a5190);}return;}
   const model=club.customModel==='studio-ug'?'ug-'+NightCustomTeams.studioUGTypeFor(club,profile||{no}):club.customModel==='yosi'?'yosi-'+(club.yosiModels?.[no]||'rabbit'):club.customModel;
   const uniforms=globalThis.NightUniforms,rev=uniforms?.revision()||0;
-  if(p.styleClub===club&&p.styleSide===team&&p.styleNo===no&&p.styleRev===rev&&p.styleWire===wire&&p.styleForm===form&&p.styleModel===model)return;
-  p.styleClub=club;p.styleSide=team;p.styleNo=no;p.styleRev=rev;p.styleWire=wire;p.styleForm=form;p.styleModel=model;p.styleKey=club.id+'/'+team+'/'+no+'/'+rev+'/'+form;
+  if(p.styleClub===club&&p.styleSide===team&&p.styleNo===no&&p.styleRev===rev&&p.styleWire===wire&&p.styleForm===form&&p.styleModel===model&&p.styleProfile===String(profile?.id??no)&&p.styleHand===(profile?.hand||'R'))return;
+  p.styleProfile=String(profile?.id??no);p.styleHand=profile?.hand||'R';p.styleClub=club;p.styleSide=team;p.styleNo=no;p.styleRev=rev;p.styleWire=wire;p.styleForm=form;p.styleModel=model;p.styleKey=club.id+'/'+team+'/'+p.styleProfile+'/'+p.role+'/'+p.styleHand+'/'+no+'/'+rev+'/'+form;
   const k=uniforms?.resolvedKit(club,team,wire)||{shirt:team==='home'?'#f5f5f3':club.color,pants:'#f5f5f3',cap:club.color,helmet:club.color,visor:club.color,trim:club.accent||club.color,letters:club.color,outline:'#ffffff',number:club.color,stripe:club.color,socks:club.color,wordmark:club.short||club.mark||'TEAM',capMark:club.mark||'T',pattern:'plain',frontNumber:true,font:'block'};
   this.uniformTextures??=new Map();
   const textureKey=JSON.stringify([k,String(no)]);
@@ -917,11 +954,12 @@ export class StadiumRenderer {
   p.root.traverse(m=>{if(m.material===oldJ)m.material=newJ;});
   p.jerseyMat=newJ;p.capMat.color.set(helmetOrCap(p.role)==='helmet'?k.helmet:k.cap);p.visorMat.color.set(k.visor);
   p.accentMat.color.set(k.trim);p.trimMat.color.set(k.outline);p.gearMat?.color.set(k.cap);
-  p.pantsMat.color.set(k.pants);p.socksMat.color.set(k.socks);
+  p.pantsMat.color.set(k.pants);p.socksMat.color.set(k.socks);p.uniformBasePants=k.pants;
   const shoe=this.mat('kit-cleats-'+k.cap,k.cap,.5);for(const f of p.feet)f.material=shoe;
   const pantsKey=k.pants+'/'+k.stripe+'/'+k.pattern;
   if(p.pantsKey!==pantsKey){p.pantsKey=pantsKey;p.legMat.map?.dispose();p.legMat.map=this.gl.isSoftwareRenderer?null:pantsTexture(k);p.legMat.color.set(this.gl.isSoftwareRenderer?k.pants:0xffffff);p.legMat.needsUpdate=true;}
-  p.team=team;
+  p.team=team;p.no=no;
+  for(const ear of p.head.children)if(ear.name==='helmet-ear-cover')ear.visible=ear.userData.side===(p.styleHand==='L'?1:-1);
   const c=p.logoCanvas.getContext('2d');c.clearRect(0,0,64,64);
   // Actual cap lettering rather than the full club badge. Plane already mirrored.
   c.font='900 40px Arial';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3;
@@ -929,7 +967,7 @@ export class StadiumRenderer {
   styleMochi(this,p,model,form);
  }
 
- chalkFace(head){const pts=[new T.Vector3(-.051,-.151,.374),new T.Vector3(-.026,-.173,.373),new T.Vector3(0,-.181,.365),new T.Vector3(.026,-.173,.373),new T.Vector3(.051,-.151,.374)];const mouth=this.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.008,6,false),this.mat('mouth',0x70463f),head);mouth.castShadow=false;}
+ chalkFace(head){const pts=[new T.Vector3(-.051,-.151,.374),new T.Vector3(-.026,-.173,.373),new T.Vector3(0,-.181,.365),new T.Vector3(.026,-.173,.373),new T.Vector3(.051,-.151,.374)];const mouth=this.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.008,6,false),this.mat('mouth',0x70463f),head);mouth.castShadow=false;return mouth;}
  poseArm(player,index,shoulder,hand){
   const side=index?1:-1;
   if(player.mascotRig){const a=player.mascotRig.arm,anchor=[side*a[0],a[1],hand[2]>.25?.18:.025];this.moveLimb(player.arms[index],anchor,hand,a[2]);player.arms[index].scale.y*=.60;if(player.yosiType==='chick')player.arms[index].scale.z*=.55;if(player.isYosi)syncYosiPose(player);return anchor;}
@@ -952,12 +990,21 @@ export class StadiumRenderer {
    this.moveLimb(player.arms[index],anchor,hand,player.isMomonga?.079:player.isMie?.133:.112);if(player.isMie||player.isMomonga)player.arms[index].scale.y*=.65;
    return anchor;
   }
-  const bend=player.role==='batter'?.075:.094;
-  const elbow=[(shoulder[0]+hand[0])*.5+side*bend,(shoulder[1]+hand[1])*.5-.035,(shoulder[2]+hand[2])*.5-.06];
-  this.moveLimb(player.arms[index],shoulder,elbow,player.isMochi?.103:.085);
-  const cuffStart=[elbow[0]+(shoulder[0]-elbow[0])*.22,elbow[1]+(shoulder[1]-elbow[1])*.22,elbow[2]+(shoulder[2]-elbow[2])*.22];
+  player.ikState??={arms:[],legs:[]};
+  const upper=.29,lower=.28,origin=shoulder.slice(),distance=Math.hypot(...hand.map((v,i)=>v-origin[i]));
+  // A small clavicle reach precedes elbow solving; a limb never lengthens.
+  if(distance>upper+lower-.012){const shift=Math.min(.10,distance-upper-lower+.012);for(let i=0;i<3;i++)origin[i]+=(hand[i]-origin[i])*shift/distance;}
+  const solved=twoBoneIK(origin,hand,[side*.62,-.24,-.62],upper,lower,player.ikState.arms[index]);
+  if(!solved.valid){player.ikInvalid=(player.ikInvalid||0)+1;return shoulder;}
+  player.ikState.arms[index]=solved.pole;player.ikResidual=Math.max(player.ikResidual||0,solved.residual);
+  const elbow=solved.joint,end=solved.end;
+  // Equipment grips stay attached. An unreachable pose is clamped here and
+  // recorded, rather than silently stretching the forearm.
+  if(solved.residual>.002)player.hands[index].position.set(...end);
+  this.moveLimb(player.arms[index],origin,elbow,.085);
+  const cuffStart=elbow.map((v,i)=>v+(origin[i]-v)*.22);
   this.moveLimb(player.cuffs[index],cuffStart,elbow,.089);
-  this.moveLimb(player.forearms[index],elbow,hand,player.isMochi?.092:.063);
+  this.moveLimb(player.forearms[index],elbow,end,.063);
   return elbow;
  }
  // Visual contact correction in scene coordinates. Preserve every official
@@ -969,44 +1016,78 @@ export class StadiumRenderer {
   hand.position.addScaledVector(offset,weight*Math.min(1,maxShift/Math.max(.001,length)));
   this.poseArm(actor,index,[index?.245:-.245,.94,0],hand.position.toArray());
  }
- alignBatContact(actor,elapsed){
+ alignBatContact(actor,elapsed,contact3D=null){
   if(actor.isMochi||actor.simpleVariety||elapsed>.13||!actor.bat.visible)return;
   const weight=1-NightMatchQuality.ease(elapsed/.13);
-  const target=actor.body.worldToLocal(this.scene.localToWorld(new T.Vector3(0,1.08,0))),dir=target.clone().sub(actor.bat.position),length=dir.length();
-  if(length<.06||length>1.7)return;dir.normalize();
-  const anchor=target.addScaledVector(dir,-.72),delta=anchor.sub(actor.bat.position),distance=delta.length();
+  const point=contact3D?.point,valid=point&&Number.isFinite(point.x+point.y+point.z);actor.root.updateWorldMatrix(true,true);
+  const target=actor.body.worldToLocal(this.scene.localToWorld(new T.Vector3(valid?point.x:0,valid?point.y:1.08,valid?point.z:0))),dir=target.clone().sub(actor.bat.position),length=dir.length();
+  const recordedGrip=contact3D?.grip,recordedTip=contact3D?.tip;
+  if(length<.06&&recordedGrip&&recordedTip&&[...Object.values(recordedGrip),...Object.values(recordedTip)].every(Number.isFinite)){
+   // The contact solver's bat axis also handles an inner pitch that would
+   // otherwise be almost coincident with the uncorrected visual grip.
+   const from=actor.body.worldToLocal(this.scene.localToWorld(new T.Vector3(recordedGrip.x,recordedGrip.y,recordedGrip.z))),to=actor.body.worldToLocal(this.scene.localToWorld(new T.Vector3(recordedTip.x,recordedTip.y,recordedTip.z)));
+   dir.copy(to).sub(from);
+  }else if(length<.06||length>1.7)return;
+  if(dir.lengthSq()<1e-8)return;dir.normalize();
+  // Jammed inside contact can use the near end of the barrel; forcing every
+  // ball onto one sweet-spot point would need a discontinuous wrist jump.
+  const barrelAt=valid?clamp(length+.44,.42,.72):.72;
+  const anchor=target.addScaledVector(dir,-barrelAt),delta=anchor.sub(actor.bat.position),distance=delta.length();
   actor.bat.position.addScaledVector(delta,weight*Math.min(1,.46/Math.max(.001,distance)));
   const rotation=new T.Quaternion().setFromUnitVectors(Y,dir);actor.bat.quaternion.slerp(rotation,weight);
   const grip=new T.Vector3(0,1,0).applyQuaternion(actor.bat.quaternion),front=actor.batHand==='L'?1:0;
+  // Keep both grips within the arms' bounded reach before solving elbows.
+  // Move the chest slightly towards an outside/low contact while retaining
+  // the bat's world-space transform. Clamping each hand independently would
+  // detach it from the handle, most visibly on an opposite-field bunt.
+  const reach=new T.Vector3(),targets=[0,1].map(i=>actor.bat.position.clone().addScaledVector(grip,i===front?.015:-.135));
+  for(let pass=0;pass<3;pass++)for(let i=0;i<2;i++){
+   const offset=targets[i].clone().sub(reach).sub(new T.Vector3(i?.245:-.245,.94,0)),length=offset.length();
+   if(length>.662)reach.addScaledVector(offset,(length-.662)/length).clampLength(0,.16);
+  }
+  if(reach.lengthSq()>1e-10){actor.body.position.add(reach.clone().multiply(actor.body.scale).applyQuaternion(actor.body.quaternion));actor.bat.position.sub(reach);}
   for(let i=0;i<2;i++){actor.hands[i].position.copy(actor.bat.position).addScaledVector(grip,i===front?.015:-.135);this.poseArm(actor,i,[i?.245:-.245,.94,0],actor.hands[i].position.toArray());}
  }
  poseLeg(player,index,hip,foot){
   if(player.isYosi)syncYosiPose(player);
-  const knee=[(hip[0]+foot[0])*.5,(hip[1]+foot[1])*.5,(hip[2]+foot[2])*.5+.065];
+  let knee,end=foot;
+  if(humanRig(player)){
+   player.ikState??={arms:[],legs:[]};
+   const origin=hip.slice();origin[1]+=Math.max(-.20,Math.min(.08,player.body.position.y));
+   const solved=twoBoneIK(origin,foot,[0,.08,1],.245,.24,player.ikState.legs[index]);
+   if(!solved.valid){player.ikInvalid=(player.ikInvalid||0)+1;return;}
+   knee=solved.joint;end=solved.end;player.ikState.legs[index]=solved.pole;player.ikResidual=Math.max(player.ikResidual||0,solved.residual);
+   // Foot targets remain the ground contacts. Hip settles towards a remote
+   // target up to a small visual allowance before the leg is rendered.
+   if(solved.residual>.002){const d=Math.hypot(...foot.map((v,i)=>v-origin[i])),shift=Math.min(.13,solved.residual+.002);for(let i=0;i<3;i++)origin[i]+=(foot[i]-origin[i])*shift/Math.max(.001,d);const adjusted=twoBoneIK(origin,foot,[0,.08,1],.245,.24,solved.pole);knee=adjusted.joint;end=adjusted.end;}
+   hip=origin;
+  }else knee=[(hip[0]+foot[0])*.5,(hip[1]+foot[1])*.5,(hip[2]+foot[2])*.5+.065];
   this.moveLimb(player.legs[index],hip,knee,player.isMochi?.116:.104);
-  this.moveLimb(player.shins[index],knee,foot,.079);
-  const sockTop=[knee[0]+(foot[0]-knee[0])*.42,knee[1]+(foot[1]-knee[1])*.42,knee[2]+(foot[2]-knee[2])*.42];
-  this.moveLimb(player.socks[index],sockTop,foot,.083);
+  this.moveLimb(player.shins[index],knee,end,.079);
+  const sockTop=knee.map((v,i)=>v+(end[i]-v)*.42);
+  this.moveLimb(player.socks[index],sockTop,end,.083);
  }
+
  resetActorPresentation(p){
   if(!p)return;
   if(p._batPresentation){for(const m of p._batPresentation)m.visible=true;p.bat.visible=p.role==='batter';delete p._batPresentation;}
   if(p._reactionGlove!==undefined){p.glove.visible=p._reactionGlove;delete p._reactionGlove;}
-  if(!p.simpleVariety){p.body.scale.set(1,p.role==='catcher'?.83:1,1);p.head.rotation.z=0;p.bat?.scale.setScalar(1);}
+  if(!p.simpleVariety){p.body.scale.set(p.bodyBuild||1,p.role==='catcher'?.83:1,p.bodyDepth||1);p.head.rotation.z=0;for(const hand of p.hands||[])hand.rotation.z=0;p.bat?.scale.setScalar(1);p.glove?.scale.set(1,1,1);}
  }
  animatePlayer(p,x,z,angle,time,running=false,pose=0,pace=1,introMotion=null){
   if(p.simpleVariety){const weight=introMotion?introMotion.gaitWeight:running?1:0,k=introMotion?Math.sin(introMotion.gaitPhase+p.no)*weight:running?Math.sin(time*.014*pace+p.no):0;p.root.position.set(x,Math.abs(k)*.06,z);p.root.rotation.y=angle;p.root.visible=p.shadow.visible=true;p.shadow.position.set(x,.04,z);p.body.rotation.x=.06+.08*weight;p.head.rotation.y=0;if(introMotion)p.head.rotation.x=0;for(let i=0;i<2;i++){p.legs[i].rotation.x=k*(i?1:-1)*.8;p.arms[i].rotation.x=k*(i?-1:1)*.65;if(introMotion)p.arms[i].rotation.z=0;}return;}
   if(p._reactionGlove!==undefined){p.glove.visible=p._reactionGlove;delete p._reactionGlove;}
-  this.resetActorPresentation(p);
+  this.resetActorPresentation(p);p.ikResidual=0;p._airborne=false;p._braceFoot=null;p._renderTime=time;
   const m=p.motionStyle||window.NightGame.movementStyle({no:p.no}),Q=NightMatchQuality;
   const tracked=p.liveGait&&!p.isMochi&&!p.simpleVariety?Q.gait(p,{x,z,time,running,pace,angle,play:p.liveGait,id:p.profileId}):null;
+  p._plantPlay=p.liveGait||this._renderGame?.pitch||this._renderGame?.field||null;
   const cycle=introMotion?introMotion.gaitPhase*(p.isMochi?1.4:1)+m.phase:tracked?tracked.phase:time*.012*(p.isMochi?1.6:1)*(.74+.26*pace)*m.cadence+m.phase;
   const blend=introMotion?introMotion.gaitWeight:tracked?tracked.weight:running?1:0,moving=introMotion?blend>0:running||!!tracked&&blend>.06,sprint=moving?Math.sin(cycle)*pace*blend:0;
-  if(tracked)angle=tracked.angle;
+  if(tracked)angle=tracked.angle;p._gaitPhase=cycle;p._running=moving;p._footGrounded=[false,false];
   p.root.position.set(x,introMotion?Math.abs(Math.sin(cycle))*.065*pace*blend:running?Math.abs(Math.sin(cycle))*.065*pace:0,z);p.root.rotation.y=angle;p.root.visible=true;p.shadow.visible=true;p.shadow.position.set(x,.04,z);
   const idle=!introMotion&&!running&&time>0?Math.sin(time*.0034+p.no*1.1):0;
   p.body.rotation.set(m.lean*pace*blend,sprint*.12*m.arm,sprint*.09);
-  p.body.position.z=0;p.body.position.y=(-.045-Math.abs(sprint)*.025)*blend+(1-blend)*(p.role!=='pitcher'&&p.role!=='batter'&&time>0?-.010+idle*.010:0);
+  p.body.position.x=0;p.body.position.z=0;p.body.position.y=(-.045-Math.abs(sprint)*.025)*blend+(1-blend)*(p.role!=='pitcher'&&p.role!=='batter'&&time>0?-.010+idle*.010:0);
   p.head.rotation.y=0;p.head.rotation.x=0;
   if(p.isMochi){
    const bounce=introMotion?.gaitWeight!=null?.5+(Math.abs(Math.sin(cycle))-.5)*blend:running?Math.abs(Math.sin(cycle)):.5+.5*idle;
@@ -1029,6 +1110,7 @@ export class StadiumRenderer {
    foot.rotation.x=planted?planted.roll:running?-side*sprint*.30:0;
    if(p.mascotRig){const a=p.mascotRig.foot;foot.position.set(side*a[0],a[1]+kick*.072,.03+side*sprint*.10);}
    else if(p.isMochi)foot.position.set(side*(p.isMomonga?.135:p.isMie?.16:.20),(p.isMomonga?.12:.145)+kick*.072,.03+side*sprint*.10);
+   p._footGrounded[i]=planted?planted.lift<.003:kick<.025;
    this.poseLeg(p,i,[side*.15,.46,0],[foot.position.x,foot.position.y+.035,foot.position.z]);
    hand.position.set(side*(.40-.13*blend),.67+.15*blend-side*sprint*.12*m.arm,.10-side*sprint*.26*m.arm);
    if(p.mascotRig){const a=p.mascotRig.arm;hand.position.set(side*a[3],a[4]+(introMotion?.gaitWeight!=null?.04*blend-side*sprint*.07:running?.04-side*sprint*.07:0),.04-side*sprint*.09);}
@@ -1060,9 +1142,9 @@ export class StadiumRenderer {
    const side=p.throwHand==='L'?-1:1,arm=side===1?1:0,glove=1-arm,lead=glove;
    if(p.glove.parent!==p.hands[glove])p.hands[glove].add(p.glove);
    const form=window.NightGame?.PITCH_FORMS?.[p.pitchForm]||window.NightGame?.PITCH_FORMS?.overhand||{x:.76,h:2.10,lift:.48,cockX:.38,cockY:1.35,lean:.03};
-   const rawWind=clamp(pose,0,1),wind=p.deliveryRhythm==='double'&&p.releaseProgress==null?clamp(rawWind+.052*Math.sin(rawWind*Math.PI*4),0,1):rawWind,release=p.releaseProgress!=null,d=Q.delivery(wind,release,p.releaseProgress==null?0:p.releaseProgress/.26),lift=d.lift,reach=d.stride,follow=d.follow;
+   const rawWind=clamp(pose,0,1),wind=p.deliveryRhythm==='double'&&p.releaseProgress==null?clamp(rawWind+.052*Math.sin(rawWind*Math.PI*4),0,1):rawWind,release=p.releaseProgress!=null,d=deliveryPose(wind,release,p.releaseProgress==null?0:p.releaseProgress/.26),lift=d.lift,reach=d.arm,follow=d.follow;
    const mix=(a,b,t)=>a+(b-a)*t,quick=p.deliveryLeg??(p.fromSet?.42:1);
-   const step=release?.30:reach*.30;
+   const step=release?.30:d.stride*.30;
    if(p.isMochi)p.body.position.y=0;
    if(wind===0&&!release&&time>0)p.body.position.y=idle*.011;
    p.feet[lead].position.y=(p.mascotRig?p.mascotRig.foot[1]:.12)+lift*form.lift*quick*(p.isMochi?.40:1);p.feet[lead].position.z=-lift*.18*quick+step;this.poseLeg(p,lead,[side*-.15,.46,0],p.feet[lead].position.toArray());
@@ -1074,9 +1156,11 @@ export class StadiumRenderer {
    const throwing=[side*handX,handY,handZ];
    p.hands[arm].position.set(...throwing);this.poseArm(p,arm,[side*.245,.94,0],throwing);
    p.hands[glove].position.set(-side*(p.isMochi?.36:.22),.88+lift*.08,p.isMomonga?.56:p.isMochi?.49:.30);this.poseArm(p,glove,[-side*.245,.94,0],p.hands[glove].position.toArray());
-   p.body.rotation.y=side*(release?-.25*follow:lift*.30);
+   // Pelvis settles before the chest; the arm reaches only at release.
+   p.body.rotation.y=side*(release?-.25*follow:lift*.30+(d.hip-d.chest)*.16);
    p.body.rotation.z=side*(release?-form.lean*follow:form.lean*lift);
    p.body.rotation.x=release?(.29+.06*(p.fatigueVisual||0))*follow:.055*d.brace;
+   p.hands[arm].rotation.z=side*(release?-.18*follow:(d.wrist-d.arm)*.14);
    if(!p.isMochi&&!release){p.body.position.y-=.035*d.brace;p.body.position.z=.055*d.brace;}
    if(release){p.body.position.z=.11*follow;p.feet[arm].position.y+=.12*Math.sin(Math.PI*follow);p.feet[arm].position.z-=.15*follow;this.poseLeg(p,arm,[side*.15,.46,0],p.feet[arm].position.toArray());}
   }
@@ -1090,6 +1174,7 @@ export class StadiumRenderer {
    p.body.rotation.y=side*(m.stance*(1-swing)+(sw?-m.turn*swing*turn:m.load*.17));
    p.body.rotation.x=m.crouch*.9+(sw?(finish?.brace||0)+.07*Math.sin(swing*Math.PI)+swingShape.lean:0);
    if(!p.isMochi&&!p.bunting){p.body.rotation.z=side*(sw?-.06*swingShape.weight:.035*m.load);p.body.position.z=sw?.06*swingShape.weight:-.04*m.load;}
+   if(sw&&finish){const effort=Math.sin(Math.PI*swing);p.body.rotation.z+=side*(finish.bend||0)*effort*.13;p.body.rotation.y+=side*(finish.slice||0)*effort*.10;p.body.position.x+=side*(finish.reach||0)*effort*.025;p.head.rotation.x-=(finish.lift||0)*effort*.10;}
    for(let i=0;i<2;i++){
     const foot=p.feet[i],sign=i?1:-1,isFront=i===front;
     foot.position.x=sign*.17*m.width-(isFront?side*m.step*.10:0);
@@ -1097,6 +1182,7 @@ export class StadiumRenderer {
     foot.position.y=.12+(isFront?m.lift*(p.isMochi?.45:1):0);
     if(p.mascotRig)foot.position.y+=p.mascotRig.foot[1]-.12;
     if(p.isMochi){foot.position.x=sign*(p.mascotRig?p.mascotRig.foot[0]:p.isMomonga?.135:.20)-(isFront?side*m.step*.06:0);foot.position.z*=.55;}
+    if(!isFront&&sw&&p.powerSwing)foot.rotation.x=-.20*Math.sin(Math.PI*swing);
     this.poseLeg(p,i,[sign*.15,.46,0],[foot.position.x,foot.position.y+.035,foot.position.z]);
    }
    // All styles share the same swing clock. Only the visible stance, load,
@@ -1166,7 +1252,7 @@ export class StadiumRenderer {
   const tagAge=elapsed-(runner.taggedAt??-10);if(tagAge>=0&&tagAge<.32){const w=Math.sin(Math.PI*tagAge/.32);player.body.rotation.z+=.26*w;player.body.rotation.x-=.18*w;player.head.rotation.y+=.25*w;}
  }
  poseIdleMatch(g,time){
-  if(!g||!this.pitcher||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  if(!g||!this.pitcher||motionReduced())return;
   const fatigue=g.pitchFatigue(),pressure=g.crowdExcitement?.()||0,P=NightMatchPolish;
   const pitcher=this.pitcher,p=P.idlePose(g.pitcher,'pitcher',time,g.phaseTime,pressure,fatigue),batter=this.batter,b=P.idlePose(g.batter,'batter',time,g.phaseTime,pressure,0);
   if(!pitcher.isMochi&&!pitcher.simpleVariety){
@@ -1215,6 +1301,7 @@ export class StadiumRenderer {
   const chasing=!th&&!m?.secured&&f.chaser===index;
   const distance=Math.hypot(player.root.position.x-b.x,player.root.position.z-b.y);
   const model=f.fielders[index],action=model.action,age=action?elapsed-action.time:-1,glove=player.hands[0];
+  const closed=holding||action&&['catch','pickup'].includes(action.type)&&age>=0&&age<.25;player.glove.scale.x=closed?.70:1;
   const motion=player.motionStyle||window.NightGame.movementStyle({no:player.no});
   
   if(action&&age>=0&&age<.92&&['jump','dive','wall','robbery','stop','bobble'].includes(action.type)){
@@ -1223,7 +1310,7 @@ export class StadiumRenderer {
    if(jump||dive){
     const t=clamp(age/.92,0,1),launch=Math.min(1,t*5),land=clamp((t-.39)/.61,0,1),extend=launch*(1-land),reach=Math.sin(Math.PI*clamp(t*1.65,0,1));
     if(Math.hypot(action.dx||0,action.dy||0)>.03)player.root.rotation.y=Math.atan2(action.dx,action.dy);
-    if(jump){player.root.position.y+=(kind==='robbery'?1.0:.72)*reach;player.body.rotation.x=-.16*extend;glove.position.set(-.29,1.14+.86*extend,.26+.18*extend);if(kind==='wall'||kind==='robbery'){const h=player.hands[1];h.position.set(.35,.84+.34*extend,.46+.23*extend);this.poseArm(player,1,[.245,.94,0],h.toArray());player.body.rotation.z=.18*extend;}}
+    if(jump){player._airborne=true;player.root.position.y+=(kind==='robbery'?1.0:.72)*reach;player.body.rotation.x=-.16*extend;glove.position.set(-.29,1.14+.86*extend,.26+.18*extend);if(kind==='wall'||kind==='robbery'){const h=player.hands[1];h.position.set(.35,.84+.34*extend,.46+.23*extend);this.poseArm(player,1,[.245,.94,0],h.position.toArray());player.body.rotation.z=.18*extend;}}
     else{player.body.rotation.x=1.45*extend;player.body.position.y=-.55*extend;player.root.position.y+=.16*reach;glove.position.set(-.26,.28+.20*(1-extend),.46+.76*extend);const support=player.hands[1];support.position.set(.30,.37,.52*extend);this.poseArm(player,1,[.245,.94,0],support.position.toArray());}
     this.poseArm(player,0,[-.245,.94,0],glove.position.toArray());return;
    }
@@ -1246,7 +1333,7 @@ export class StadiumRenderer {
     const ready=clamp(1-near/6,0,1);
     const overShoulder=model.running&&Math.abs(player.head.rotation.y)>.56;
     const basket=!overShoulder&&b.z<2.6&&near<2.2;
-    glove.position.set(basket?-.08:-.30,basket?.62+ready*.24:.89+ready*.68,.33+(overShoulder?.22:basket?.16:0));if(basket){const h=player.hands[1];h.position.set(.13,.64+ready*.19,.46);this.poseArm(player,1,[.245,.94,0],h.toArray());}
+    glove.position.set(basket?-.08:-.30,basket?.62+ready*.24:.89+ready*.68,.33+(overShoulder?.22:basket?.16:0));if(basket){const h=player.hands[1];h.position.set(.13,.64+ready*.19,.46);this.poseArm(player,1,[.245,.94,0],h.position.toArray());}
     player.body.rotation.x=overShoulder?-.18*ready:.07*ready;
     this.poseArm(player,0,[-.245,.94,0],glove.position.toArray());
     if(!action||age>.30)return;
@@ -1256,10 +1343,12 @@ export class StadiumRenderer {
   const release=holding&&th?clamp(th.t/Math.max(.07,th.release||.28),0,1):0;
   const ready=receiving?clamp(1-(th.duration-th.t)*3.1,0,1):0;
   if(holding&&th&&release<1){
+   player._braceFoot=0;
    const hand=player.hands[1],plant=player.feet[0],weight=Math.sin(release*Math.PI),style=th.throwStyle||'overhand',sidearm=style==='sidearm',running=style==='running',crow=style==='crow-hop'||style==='bounce';
    const charge=th.power?1.28:1,transfer=1-clamp(release/.30,0,1),stride=motion.stride||1;
    glove.position.set(-.27+.18*transfer,.85+.11*transfer,.33);this.poseArm(player,0,[-.245,.94,0],glove.position.toArray());
    hand.position.set(.27+.10*weight*motion.arm*charge+(sidearm?.34*weight:0)-.33*transfer,.81+weight*(sidearm?.12:.41)*charge,.05+release*.48+.20*transfer);
+   if(crow||style==='jump-throw'){player._airborne=true;}
    if(crow||style==='jump-throw')player.root.position.y+=(style==='jump-throw'?.42:model.pickupStyle==='backhand'?.22:.13)*weight;
    if(style==='jump-throw')player.body.rotation.z=-.28*weight;
    if(running)player.body.rotation.x=.22*weight;
@@ -1290,7 +1379,7 @@ export class StadiumRenderer {
   }else if(ready||holding||action?.type==='catch'){
    const catchBeat=action?.type==='catch'?window.NightGame.actionEnvelope(age,.30):0;
    glove.position.set(-.27,.79+ready*.26+catchBeat*.22,.34+catchBeat*.10);
-   if(catchBeat>0){player.body.position.z-=catchBeat*.085;player.body.rotation.x-=catchBeat*.10;const hand=player.hands[1];hand.position.lerp(glove.position,catchBeat*.45);this.poseArm(player,1,[.245,.94,0],hand.toArray());}
+   if(catchBeat>0){player.body.position.z-=catchBeat*.085;player.body.rotation.x-=catchBeat*.10;const hand=player.hands[1];hand.position.lerp(glove.position,catchBeat*.45);this.poseArm(player,1,[.245,.94,0],hand.position.toArray());}
   }
   const tag=model.tagPose,tagAge=tag?elapsed-tag.time:-1;
   if(tagAge>=0&&tagAge<.38){
@@ -1299,14 +1388,73 @@ export class StadiumRenderer {
    player.body.rotation.x=.42*beat;player.body.position.y=-.24*beat;
    glove.position.set(-.27,.78-.32*beat,.33+.43*beat);
   }
+  if(receiving&&model.name==='1B'&&ready>0){
+   // The base-side sole remains on the bag while the other leg and mitt
+   // extend toward the actual incoming throw. No catch/base time is changed.
+   player._braceFoot=0;player.body.rotation.x+=.18*ready;player.body.position.z+=.055*ready;player.body.position.y-=.065*ready;
+   player.feet[0].position.x*=1-ready;player.feet[0].position.z*=1-ready;
+   player.feet[1].position.z+=.27*ready;player.feet[1].position.x+=.055*ready;
+   for(let i=0;i<2;i++)this.poseLeg(player,i,[i?.15:-.15,.46,0],player.feet[i].position.toArray());
+   glove.position.z+=.22*ready;glove.position.y-=.06*ready;
+  }
   this.poseArm(player,0,[-.245,.94,0],glove.position.toArray());
  }
+ finishPlayerPresentation(g,time){
+  const normal=g?.regularPlay&&!g.variety&&!g.realBoard&&!g.derby;
+  if(!normal||g.replayView||g.phase==='intro'||g.phase==='cinematic')return;
+  const scenePoint=this._presentationPoint??=new T.Vector3(),local=this._presentationLocal??=new T.Vector3();
+  for(const actor of this.players){
+   if(!actor.root.visible||actor.simpleVariety)continue;
+   actor.root.updateWorldMatrix(true,true);
+   const playing=actor._plantPlay,changed=actor._lastPlantPlay!==playing||actor._lastPlantId!==actor.presentationIdentity||time<(actor._lastPlantTime??-1);
+   if(changed){actor.footAnchors=[];actor._footState=[];actor._footSerial=0;actor._lastPlantPlay=playing;actor._lastPlantId=actor.presentationIdentity;}
+   actor._lastPlantTime=time;
+   const baseY=actor.mascotRig?.foot?.[1]??(actor.isMomonga?.12:actor.isMochi?.145:.12);
+   const contact=actor.feet.map((foot,i)=>!actor._airborne&&foot.position.y<=baseY+.035&&(!actor._running||actor._footGrounded?.[i]));
+   if(contact.some(Boolean)){
+    // Only soles set the floor, never a swinging bat, shadow or glove.
+    let correction=-Infinity;
+    for(let i=0;i<2;i++)if(contact[i]){const foot=actor.feet[i];scenePoint.copy(foot.position).applyMatrix4(actor.root.matrix);const floor=presentationGround(scenePoint.x,scenePoint.z,g.park);const sole=scenePoint.y-Math.abs(foot.scale.y*Math.cos(foot.rotation.x))*actor.root.scale.y-Math.abs(foot.scale.z*Math.sin(foot.rotation.x))*actor.root.scale.y;correction=Math.max(correction,floor+.008-sole);}
+    if(Number.isFinite(correction)&&Math.abs(correction)<.38){actor.root.position.y+=correction;actor.root.updateMatrix();actor.root.updateWorldMatrix(false,true);}
+   }
+   actor.footAnchors??=[];actor._footState??=[];
+   for(let i=0;i<2;i++){
+    const foot=actor.feet[i];scenePoint.copy(foot.position).applyMatrix4(actor.root.matrix);
+    const pitchBrace=actor.role==='pitcher'&&i===(actor.throwHand==='L'?0:1)&&['windup','pitch'].includes(g.phase),batBrace=actor.role==='batter'&&i===(actor.batHand==='L'?0:1)&&['windup','pitch','field'].includes(g.phase),brace=pitchBrace||batBrace||actor._braceFoot===i;
+    const sample=plantFoot(actor.footAnchors[i],{world:scenePoint.toArray(),grounded:contact[i],time,key:actor.presentationIdentity+'/'+(brace?'brace':'step'),maxTravel:actor.isMochi?.32:.52});actor.footAnchors[i]=sample;
+    if(sample.valid&&sample.locked&&humanRig(actor)&&(actor._running||brace)){
+     local.fromArray(sample.anchor);const inverse=this._presentationInverse??=new T.Matrix4();inverse.copy(actor.root.matrix).invert();local.applyMatrix4(inverse);
+     foot.position.x=local.x;foot.position.z=local.z;
+     this.poseLeg(actor,i,[i?.15:-.15,.46,0],[foot.position.x,foot.position.y+.035,foot.position.z]);
+    }
+    if(contact[i]&&!actor._footState[i]&&(actor._running||actor.role==='pitcher'&&['windup','pitch'].includes(g.phase)||actor.role==='batter'&&g.swingAge>=0&&g.swingAge<300)&&!changed&&this.foleyContacts.length<16){
+     const serial=++actor._footSerial,point=sample.anchor;this.foleyContacts.push({id:actor.profileId,role:actor.role,foot:i,x:point[0],y:point[2],surface:globalThis.NightMatchPolish?.visualSurface(g.park,point[0],point[2])||'grass',time,key:actor.presentationIdentity+'/'+serial+'/'+time});
+    }
+    actor._footState[i]=contact[i];
+   }
+   const shadowLift=Math.max(0,actor.root.position.y-(presentationGround(actor.root.position.x,actor.root.position.z,g.park)||0));
+   actor.shadow.position.y=(presentationGround(actor.root.position.x,actor.root.position.z,g.park)||0)+.008;actor.shadow.material.opacity=(this.contactShadowTex?.66:.24)*(1-clamp(shadowLift*.55,0,.65));
+   if(humanRig(actor)){
+    const gaze=clamp(actor.head.rotation.y,-.5,.5)*.018;
+    for(let i=0;i<(actor.eyes?.length||0);i++)actor.eyes[i].position.x=(i?1:-1)*.143+gaze;
+    if(actor.mouth)actor.mouth.scale.y=actor===this.batter&&actor.contactVisual?.kind==='jammed'?.62:1;
+   }
+  }
+ }
+ renderScene(g){
+  const info=this.gl.info,prior=info?.autoReset;
+  if(info){info.autoReset=false;info.reset();}
+  try{if(this._lineupReadyCandidate)this.renderLineupPresentation(g);else if(!this.cinematic?.render(g))this.gl.render(this.scene,this.camera);}
+  finally{if(info){this.renderStats={calls:info.render.calls,triangles:info.render.triangles,lines:info.render.lines,points:info.render.points,geometries:info.memory.geometries,textures:info.memory.textures,programs:info.programs?.length||0,passes:this.canvas.dataset.cinematicDof==='on'?2:1,quality:this.qualityBudget?.name,ratio:this.graphicsRatio};info.autoReset=prior;}}
+ }
+ getRenderStats(){return this.renderStats?{...this.renderStats}:null;}
+ replayLighting(g){return replayLighting(this,g);}
  homeRunCamera(g,time){
   const f=g.field,r=f.runners.find(r=>r.batter&&!r.out),p=V.trotPlan(g,r);
   if(!p||!r)return false;
   const bases=g.baseCoords||NightGame.BASES,a=bases[p.leg],b=bases[p.leg+1],dx=b.x-a.x,dz=-(b.y-a.y),len=Math.hypot(dx,dz)||1,fx=dx/len,fz=dz/len;
   const profile=g.lineups[g.side].find(q=>q.id===r.id)||g.batter,model=g.characterClub(g.side,profile)?.customModel;
-  const wide=!!model&&model!=='human',scale=wide?1.45:1,portrait=this.camera.aspect<.85,still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const wide=!!model&&model!=='human',scale=wide?1.45:1,portrait=this.camera.aspect<.85,still=motionReduced();
   const shot=p.home?'home':still?'broadcast':p.shot;
   const presets={side:[-10,0,3.6,45],front:[-2,9,3.3,44],rear:[3,-10,3.5,43],base:[-7,5,4.5,49],broadcast:[-12,6,7,48],wide:[-14,5,13,54],home:[-7,8,4.3,49]};
   const [side,forward,height,fov]=presets[shot],target=this.fieldFocus.set(r.x,wide?1.6:1.12,-r.y);
@@ -1490,36 +1638,41 @@ export class StadiumRenderer {
   const required=clamp(fit,baseFov,84);
   if(required>c.fov){c.fov=required;c.updateProjectionMatrix();}
  }
- adaptResolution(frameMs){
-  if(this.gl.isSoftwareRenderer||!this.width||frameMs<=0||frameMs>240)return;
-  const maxRatio=Math.min(devicePixelRatio||1,this.hero?1.25:1.65);
-  this.resolutionState=NightMatchPolish.qualityStep({...this.resolutionState,ratio:this.graphicsRatio},frameMs,maxRatio);
-  const q=this.resolutionState;this.frameAvg=q.avg;
-  if(!this.onlineQuality&&!this.supporterDerby){const detail=NightMatchQuality.crowdDetail(this.offlineCrowdDetail,q.avg,q.ratio,frameMs);this.offlineCrowdDetail=detail;if(detail.level!==(this.crowdQuality??1)){this.setSupporterDetail(detail.level);}}
-  if(Math.abs(q.ratio-this.graphicsRatio)<.025)return;
-  this.graphicsRatio=q.ratio;this.gl.setPixelRatio(q.ratio);this.gl.setSize(this.width,this.height,false);
-  this.canvas.dataset.renderRatio=q.ratio.toFixed(2);
+ setGraphicsQuality(value,force=false){
+  const name=graphicsQuality(value);if(!force&&this.graphicsQuality===name)return;
+  this.graphicsQuality=name;this.qualityState=null;this.applyQualityBudget(qualityBudget(name,null,!!this.onlineQuality),true);
  }
- // Online rendering may be made cheaper without changing simulation,
- // weather, attendance rules, stadium choice or opponent presentation.
+ applyQualityBudget(budget,force=false){
+  const previous=this.qualityBudget;this.qualityBudget=budget;
+  this.canvas.dataset.graphicsQuality=budget.requested;this.canvas.dataset.graphicsLevel=budget.name;
+  const max=Math.min(globalThis.devicePixelRatio||1,this.hero?1.25:budget.maxRatio),ratio=clamp(this.qualityState?.ratio??max,Math.min(max,budget.minRatio),max);
+  if(force||Math.abs(ratio-this.graphicsRatio)>.025){this.graphicsRatio=ratio;this.gl.setPixelRatio(ratio);if(this.width&&this.height)this.gl.setSize(this.width,this.height,false);this.canvas.dataset.renderRatio=ratio.toFixed(2);}
+  if(this.crowdQuality!==budget.crowd)this.setSupporterDetail(budget.crowd);
+  if(this.keyLight?.shadow){
+   const shadow=this.keyLight.shadow,size=this.hero?512:Math.min(budget.shadowSize,this.gl.capabilities?.maxTextureSize||2048);
+   if(shadow.mapSize.x!==size){shadow.map?.dispose();shadow.map=null;shadow.mapSize.set(size,size);shadow.needsUpdate=true;}
+   this.gl.shadowMap.enabled=!this.hero&&!this.gl.isSoftwareRenderer;
+   this.gl.shadowMap.autoUpdate=false;this._shadowNext=0;
+  }
+  if(this.grassUniforms?.uSurfaceDetail)this.grassUniforms.uSurfaceDetail.value=budget.detail;
+  if(this.dirtUniforms?.uSurfaceDetail)this.dirtUniforms.uSurfaceDetail.value=budget.detail;
+  if(previous?.dof&&!budget.dof)this.cinematic?.dispose?.();
+ }
+ adaptResolution(frameMs){
+  if(this.gl.isSoftwareRenderer||!this.width)return;
+  this.qualityState=advanceQuality(this.qualityState,frameMs,this.graphicsQuality,{online:!!this.onlineQuality,active:!globalThis.document?.hidden&&!this._presentationPaused,dpr:globalThis.devicePixelRatio||1});
+  this.frameAvg=this.qualityState.avg;
+  const budget=qualityBudget(this.graphicsQuality,this.qualityState.level,!!this.onlineQuality);
+  // A single policy owns resolution, crowd LOD, shadows, and effect ceilings.
+  // Attendance and all simulation/update frequencies remain untouched.
+  const changed=this.qualityBudget?.name!==budget.name||this.qualityBudget?.maxRatio!==budget.maxRatio;
+  if(changed||Math.abs(this.qualityState.ratio-this.graphicsRatio)>.025)this.applyQualityBudget(budget);
+ }
  adaptOnlineQuality(ms,active){
-  if(!active){
-   if(this.onlineQuality){this.gl.shadowMap.enabled=this.onlineQuality.shadow;this.graphicsRatio=this.onlineQuality.ratio;this.gl.setPixelRatio(this.graphicsRatio);if(this.width&&this.height)this.gl.setSize(this.width,this.height,false);this.onlineQuality=null;this.resolutionState=null;this.offlineCrowdDetail=null;this.canvas.dataset.renderRatio=this.graphicsRatio.toFixed(2);this.setSupporterDetail(1);}
-   return;
-  }
-  if(this.hero||this.gl.isSoftwareRenderer||!this.width||ms<=0||ms>240)return;
-  if(!this.onlineQuality)this.onlineQuality={avg:16.7,slow:0,good:0,level:0,shadow:this.gl.shadowMap.enabled,ratio:this.graphicsRatio};
-  const q=this.onlineQuality;q.avg=q.avg*.94+ms*.06;
-  this.adaptResolution(ms);
-  if(q.avg>30){q.slow+=ms;q.good=0;}else if(q.avg<20){q.good+=ms;q.slow=0;}else{q.slow=Math.max(0,q.slow-ms);q.good=0;}
-  if(q.slow>2200&&q.level<2){
-   q.slow=0;q.level++;
-   this.setSupporterDetail(q.level===1?.78:.58);
-   if(q.level===2)this.gl.shadowMap.enabled=false;
-  }else if(q.good>9000&&q.level>0){
-   q.good=0;q.level--;this.setSupporterDetail(q.level?.78:1);
-   this.gl.shadowMap.enabled=q.shadow;
-  }
+  const changed=!!this.onlineQuality!==!!active;
+  this.onlineQuality=active?{level:this.qualityState?.level===0?2:0}:null;
+  if(changed){this.qualityState=null;this.applyQualityBudget(qualityBudget(this.graphicsQuality,null,active));}
+  if(active)this.adaptResolution(ms);
  }
  // Long-lens center-field shot: compose the plate on the right and the
  // pitcher in the lower-left. The optical axis stays on the plate; a view
@@ -1612,7 +1765,7 @@ export class StadiumRenderer {
  poseCenterCatcher(g){
   const a=this.catcher;a.body.scale.y=.83;a.body.position.y-=a.isMochi?.16:.27;a.body.rotation.x=.16;
   const p=g.pitch,u=p?.progress??0,live=['pitch','miss','result','abs-call'].includes(g.phase)&&!!p;
-  const t=live?clamp((u-.48)/.52,0,1):0,ease=t*t*(3-2*t),aim=live?g.pitchAt(1):g.cursor;
+  const t=live?clamp((u-.48)/.52,0,1):0,ease=t*t*(3-2*t),aim=live?g.pitchAt(clamp(u,0,1.24)):g.cursor;
   const tx=live?(aim?.x||0)*ease:(aim?.x||0)*.32,ty=live?(aim?.y||0)*ease:(aim?.y||0)*.32;
   const low=clamp((ty-.45)*.55,0,.68),reach=clamp((Math.abs(tx)-.45)*.53,0,.55);
   const block=p?.bounceAt&&live?clamp((u-.60)/.34,0,1):0;
@@ -1620,6 +1773,8 @@ export class StadiumRenderer {
   a.head.rotation.y+=clamp(tx*.15,-.30,.30);
   const x=clamp(tx*(a.isMochi?.31:.39),-.62,.62),y=clamp(.59-ty*.28-block*.15,.16,1.02);
   for(let i=0;i<2;i++){const s=i?1:-1;a.feet[i].position.x=s*((a.isMochi?.24:.29)+block*.09);this.poseLeg(a,i,[s*.15,.32,0],[a.feet[i].position.x,.15,.15]);}
+  const received=live&&u>=1&&!g.field&&!p.hitBatter&&!p.hitByPitch&&!p.foulTip,impact=received?Math.sin(Math.PI*clamp((u-1)/.18,0,1)):0;
+  a.glove.scale.x=received?.72+.10*(1-impact):1;a.body.position.z-=impact*.035;
   const mitt=a.hands[0],off=a.hands[1];mitt.position.set(x,y,(a.isMochi?.40:.44)+reach*.11+block*.09);off.position.set(.28,.37-block*.12,.10+block*.24);
   this.poseArm(a,0,[-.245,.94,0],mitt.position.toArray());this.poseArm(a,1,[.245,.94,0],off.position.toArray());
  }
@@ -1675,7 +1830,7 @@ export class StadiumRenderer {
  renderLiveCut(g,time,cut=g.broadcastCut){
   if(!cut)return;
   this._cutFocus=null;
-  const u=clamp((cut.preview?0:g.phaseTime-(cut.startAt||0))/cut.duration,0,1),still=matchMedia('(prefers-reduced-motion: reduce)').matches,p=still?.5:u,club=g.teams[cut.side],kit=g.uniformKits?.[cut.side];
+  const u=clamp((cut.preview?0:g.phaseTime-(cut.startAt||0))/cut.duration,0,1),still=motionReduced(),p=still?.5:u,club=g.teams[cut.side],kit=g.uniformKits?.[cut.side];
   for(const a of this.players){a.root.visible=false;a.shadow.visible=false;}
   this.ball.visible=this.ballHalo.visible=this.ballShadow.visible=this.trail.visible=this.landing.visible=this.landingInner.visible=false;
   let x=0,z=18.4,tx=0,tz=18.4,wide=false;
@@ -1715,7 +1870,7 @@ export class StadiumRenderer {
    x=cut.kind==='relief'?7*(1-entrance):0;z=cut.kind==='relief'?26-7.6*entrance:18.4;
    this.pitcher.throwHand=pitcher.hand||'R';this.pitcher.releaseProgress=null;this.pitcher.fromSet=false;place(this.pitcher,pitcher,x,z,cut.kind==='relief'&&entrance<1?Math.atan2(-7,-7.6):Math.PI,cut.kind==='relief'&&entrance<1);
    tx=x;tz=z;
-   if(cut.kind==='relief'&&p>.68){const a=this.pitcher,w=V.beat(p,.68,1),i=a.throwHand==='L'?0:1,s=i?1:-1,h=a.hands[i];h.position.set(s*.26,.68+.34*w,.30+.25*w);this.poseArm(a,i,[s*.245,.94,0],h.toArray());}
+   if(cut.kind==='relief'&&p>.68){const a=this.pitcher,w=V.beat(p,.68,1),i=a.throwHand==='L'?0:1,s=i?1:-1,h=a.hands[i];h.position.set(s*.26,.68+.34*w,.30+.25*w);this.poseArm(a,i,[s*.245,.94,0],h.position.toArray());}
    if(cut.kind==='pressure'&&cut.base){const b=(g.baseCoords||NightGame.BASES)[cut.base],s=g.side,profile=g.lineups[s].find(a=>a.id===g.baseIds[cut.base-1]),a=this.runners[0];this.styleGamePlayer(a,g,s,profile);this.animatePlayer(a,b.x,b.y,Math.PI,time,false);
     if(p>.58){tx=b.x;tz=b.y;}}
   }else if(cut.kind==='strikeout'||cut.kind==='momonga-conceded'){
@@ -1783,7 +1938,7 @@ export class StadiumRenderer {
     this.canvas.dataset.homerStyle=style;
     const mascot=a.isMochi||a.isMomonga||a.isMie||a.isYosi,raise=hrPose?.raise??(.44*beat);
     const hand=[sign*(mascot?.34:.32+.14*beat),mascot?.78+Math.min(.28,raise):.87+raise,.20+.08*beat];a.hands[i].position.set(...hand);this.poseArm(a,i,[sign*.245,.94,0],hand);a.head.rotation.y=sign*(hrPose?.look??.35*beat);a.body.rotation.y+=sign*.12*beat;
-    if(hrPose&&!still){a.body.rotation.x+=hrPose.lean*.22;a.root.position.y+=hrPose.jump*(mascot?.5:1);if(hrPose.celebrateBoth){const j=1-i,h=a.hands[j];h.position.set(-sign*.31,mascot?.85:.89+raise,.22);this.poseArm(a,j,[-sign*.245,.94,0],h.toArray());}}
+    if(hrPose&&!still){a.body.rotation.x+=hrPose.lean*.22;a.root.position.y+=hrPose.jump*(mascot?.5:1);if(hrPose.celebrateBoth){const j=1-i,h=a.hands[j];h.position.set(-sign*.31,mascot?.85:.89+raise,.22);this.poseArm(a,j,[-sign*.245,.94,0],h.position.toArray());}}
     if(['team','walkoff','grand-slam'].includes(style)){
      const mates=g.lineups[cut.side].filter(b=>b.id!==batter.id).slice(0,2);
      mates.forEach((b,i)=>{const mate=this.fielders[i],side=i?1:-1;place(mate,b,x+side*4.2,z+2.5,Math.PI+side*.6,true);this.posePlayReaction(mate,'hit',p*.72,.76);});wide=true;
@@ -1826,7 +1981,7 @@ export class StadiumRenderer {
  broadcastCamera(g){
   this.overviewCamera(g.park);
   if(globalThis.NightIntro?.enabled(g)){
-   const f=NightIntro.frame(g),still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+   const f=NightIntro.frame(g),still=motionReduced();
    this.canvas.dataset.introVariant=String(f.programIndex);this.canvas.dataset.introProgram=f.program;this.canvas.dataset.introShot=f.shot[0];
    const key=[this.parkKey,this.parkSig,this.width,this.height,f.seed,f.index,!!still].join('/');
    if(this.introRoute?.key!==key){
@@ -1846,7 +2001,7 @@ export class StadiumRenderer {
    }else this.canvas.dataset.introShot='safe-overview';
    return;
   }
-  const t=g.phaseTime,still=matchMedia('(prefers-reduced-motion: reduce)').matches;if(still&&(t<4000||t>=7000))return;
+  const t=g.phaseTime,still=motionReduced();if(still&&(t<4000||t>=7000))return;
   const variant=NightMatchPolish.hash([g.conditionSeed,g.park.id,g.teams.away.id,g.teams.home.id].join('/'))%6;
   this.canvas.dataset.introVariant=String(variant);
   const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
@@ -1870,7 +2025,7 @@ export class StadiumRenderer {
  // Opening-only poses reuse the existing rigs; official simulation is read-only.
  renderIntroActors(g,time){
   if(!globalThis.NightIntro?.enabled(g))return;
-  const f=NightIntro.frame(g),still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,u=still?.5:f.progress,t=still?0:f.elapsed,focus=NightIntro.focus(f.kind);
+  const f=NightIntro.frame(g),still=motionReduced(),u=still?.5:f.progress,t=still?0:f.elapsed,focus=NightIntro.focus(f.kind);
   for(const a of this.players){this.resetActorPresentation(a);a.root.visible=a.shadow.visible=false;}
   this.ball.visible=this.ballHalo.visible=this.ballShadow.visible=this.trail.visible=this.landing.visible=this.landingInner.visible=false;
   // Stadium and matchup shots precede the defensive entrance. The ground
@@ -2042,6 +2197,10 @@ export class StadiumRenderer {
      foot(0,-.13,0,.46,hold);foot(1,.14,0,-.38,hold);a.body.rotation.x+=.25*hold;
      hand(0,-.11,.22,.64,hold);a.body.position.y-=.12*(small?.5:1)*hold;break;
     case'quick-throw':throwPose(w,true);break;
+    case'backhand':
+     a.body.rotation.x+=.28*hold;a.body.rotation.z-=.21*hold;a.body.rotation.y+=.26*hold;hand(0,.42,-.18,.24,hold);hand(1,-.05,-.06,.10,hold);foot(0,-.10,0,-.12,hold);foot(1,.14,0,.20,hold);a.head.rotation.y=-.22*hold;break;
+    case'relay-throw':
+     throwPose(w,true);a.body.rotation.y+=.26*w;a.body.rotation.z-=.10*w;foot(0,-.12,0,.19,w);foot(1,.11,0,-.15,w);a.head.rotation.y=.25*hold;break;
     case'ground-ball':
      crouch(.23,w);hand(0,-.08,-.23,.23,w);a.body.rotation.x+=.20*w;a.head.rotation.x+=.12*w;break;
     case'fly-catch':
@@ -2155,7 +2314,7 @@ export class StadiumRenderer {
  }
  renderHomerCompanions(g,time){
   const f=g.field,r=f.runners.find(r=>r.batter&&!r.out);
-  if(!r||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  if(!r||motionReduced())return;
   const p=V.trotPlan(g,r),bases=g.baseCoords||NightGame.BASES,used=new Set(f.runners.map(r=>r.id));
   const mates=g.lineups[g.side].filter(q=>!used.has(q.id));
   if(!p||!mates.length)return;
@@ -2306,7 +2465,7 @@ export class StadiumRenderer {
    this._lineupCamera=shot||{key,rejected:{candidates:candidates.length,minimum,wide}};
   }
   const shot=this._lineupCamera;if(!shot?.pos)return false;
-  const still=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,u=still?.5:progress*progress*(3-2*progress);
+  const still=!!motionReduced(),u=still?.5:progress*progress*(3-2*progress);
   this.camera.position.copy(shot.pos);this.camera.position.x+=(shot.sweep||0)*(u*2-1);
   this.cameraFocus.copy(shot.target);
   if(tracking&&shot.origin){const delta=origin.clone().sub(shot.origin);delta.y=0;this.camera.position.add(delta);this.cameraFocus.add(delta);}
@@ -2372,7 +2531,17 @@ export class StadiumRenderer {
   this.camera.updateProjectionMatrix();
   this.camera.updateMatrixWorld();
  }
- resize(){const r=this.canvas.getBoundingClientRect();if(!r.width||!r.height)return;if(this.width===r.width&&this.height===r.height)return;this.width=r.width;this.height=r.height;this.heroRendered=false;this.gl.setSize(r.width,r.height,false);this.camera.aspect=r.width/r.height;this.camera.updateProjectionMatrix();if(this.hud){const d=Math.min(devicePixelRatio||1,2);this.hud.width=r.width*d;this.hud.height=r.height*d;this.hud.style.width=r.width+'px';this.hud.style.height=r.height+'px';}}
+ resize(){
+  const r=this.canvas.getBoundingClientRect();if(!r.width||!r.height)return;
+  const dpr=globalThis.devicePixelRatio||1,changedDpr=this._displayDpr!==dpr,previousDpr=this._displayDpr||dpr;this._displayDpr=dpr;
+  if(changedDpr&&this.qualityBudget){
+   if(this.qualityState)this.qualityState.ratio*=dpr/previousDpr;
+   this.applyQualityBudget(this.qualityBudget,true);
+  }
+  if(this.width===r.width&&this.height===r.height&&!changedDpr)return;
+  this.width=r.width;this.height=r.height;this.heroRendered=false;this.gl.setSize(r.width,r.height,false);this.camera.aspect=r.width/r.height;this.camera.updateProjectionMatrix();
+  if(this.hud){const d=Math.min(dpr,2);this.hud.width=r.width*d;this.hud.height=r.height*d;this.hud.style.width=r.width+'px';this.hud.style.height=r.height+'px';}
+ }
  screenToAim(x,y,g){if(g?.phase==='aim'){if(g.centerFieldView)this.centerPitchCamera(g);else if(this.canvas.dataset.cameraView==='center-field'){this.camera.fov=g.park.id==='dome'?54:49;this.camera.updateProjectionMatrix();this.resetCamera();}}this.camera.updateMatrixWorld();this.raycaster.setFromCamera(new T.Vector2(x/this.width*2-1,1-y/this.height*2),this.camera);const point=new T.Vector3();if(!this.raycaster.ray.intersectPlane(this.aimPlane,point))return{x:0,y:0};return{x:point.x/.68,y:(1.25-point.y)/.62};}
  project(x,y,z){const p=new T.Vector3(x,y,-z).project(this.camera);return{x:(p.x*.5+.5)*this.width,y:(-.5*p.y+.5)*this.height};}
  fieldBallRadius(ball,throwing){
@@ -2511,7 +2680,9 @@ export class StadiumRenderer {
   c.restore();
  }
  render(g,time){
-  this.resize();delete this.canvas.dataset.lineupReadyKey;delete this.canvas.dataset.lineupModelHeight;delete this.canvas.dataset.lineupTags;delete this.canvas.dataset.lineupLighting;delete this.canvas.dataset.lineupModelGap;delete this.canvas.dataset.lineupDirection;this._lineupReadyCandidate=null;this._lineupFocusDepth=null;if(!this.width||this.hero&&this.heroRendered)return;const introFrame=globalThis.NightIntro?.enabled(g)?NightIntro.frame(g):null,lineupFrame=introFrame?.kind==='lineup';if(this.batFragment)this.batFragment.visible=false;if(this.rosinBag)this.rosinBag.visible=!!g?.inMatch&&!g.realBoard&&!g.derby&&!g.variety;const field=!!g?.field&&['field','result','play-call','play-review'].includes(g.phase);if(g){this.derbyCrowdWanted=!!g.derby||!!g.realBoard;this.setPark(g.park,window.nightSettings?.gameLighting);applyMatchWeather(this,g.park,g.weather);applyBroadcastDusk(this,g);if(this.supporterDerby!==this.derbyCrowdWanted)this.prepareSupporters(this.derbyCrowdWanted);this.updateSupporters(g);if(!lineupFrame){const atk=g.side,def=atk==='home'?'away':'home';this.styleGamePlayer(this.batter,g,atk,g.batter);const introSide=g.broadcastIntro&&!globalThis.NightIntro?.enabled(g)&&g.phaseTime>=4000&&g.phaseTime<7000?(g.phaseTime<5500?'away':'home'):null;const shownSide=introSide||def,shownPitcher=introSide?g.introStarter(introSide)||g.pitcher:g.pitcher;this.styleGamePlayer(this.pitcher,g,shownSide,shownPitcher);this.styleGamePlayer(this.catcher,g,def,g.fielder('C',def));const far=!!g.variety?.effects.far;for(const pad of this.basePads?.[0]||[]){pad.position.x=far?38.8:19.4;pad.position.z=far?38.8:19.4;}if(this.varietyDirt)this.varietyDirt.visible=far;if(this.varietyPath)this.varietyPath.visible=far;
+  this.foleyContacts=[];this._renderGame=g;this._presentationPaused=!!g?.paused||!!g?.replayView||!!g?.fastForward;this.setGraphicsQuality(globalThis.nightSettings?.graphicsQuality??this.graphicsQuality);
+  const shadowTime=Number.isFinite(time)?time:0;if(this.gl.shadowMap&&!this._presentationPaused&&(shadowTime<this._shadowLast||shadowTime>=(this._shadowNext||0))){this.gl.shadowMap.needsUpdate=true;this._shadowNext=shadowTime+1000/(this.qualityBudget?.shadowHz||30);}this._shadowLast=shadowTime;
+  this.resize();delete this.canvas.dataset.lineupReadyKey;delete this.canvas.dataset.lineupModelHeight;delete this.canvas.dataset.lineupTags;delete this.canvas.dataset.lineupLighting;delete this.canvas.dataset.lineupModelGap;delete this.canvas.dataset.lineupDirection;this._lineupReadyCandidate=null;this._lineupFocusDepth=null;if(!this.width||this.hero&&this.heroRendered)return;const introFrame=globalThis.NightIntro?.enabled(g)?NightIntro.frame(g):null,lineupFrame=introFrame?.kind==='lineup';if(this.batFragment)this.batFragment.visible=false;if(this.rosinBag)this.rosinBag.visible=!!g?.inMatch&&!g.realBoard&&!g.derby&&!g.variety;const field=!!g?.field&&['field','result','play-call','play-review'].includes(g.phase);if(g){this.derbyCrowdWanted=!!g.derby||!!g.realBoard;this.setPark(g.park,g.replayView&&g.replayLighting?gameLightingMode(g.replayLighting.mode):window.nightSettings?.gameLighting);applyMatchWeather(this,g.park,g.weather);if(this.supporterDerby!==this.derbyCrowdWanted)this.prepareSupporters(this.derbyCrowdWanted);this.updateSupporters(g);if(!lineupFrame){const atk=g.side,def=atk==='home'?'away':'home';this.styleGamePlayer(this.batter,g,atk,g.batter);const introSide=g.broadcastIntro&&!globalThis.NightIntro?.enabled(g)&&g.phaseTime>=4000&&g.phaseTime<7000?(g.phaseTime<5500?'away':'home'):null;const shownSide=introSide||def,shownPitcher=introSide?g.introStarter(introSide)||g.pitcher:g.pitcher;this.styleGamePlayer(this.pitcher,g,shownSide,shownPitcher);this.styleGamePlayer(this.catcher,g,def,g.fielder('C',def));const far=!!g.variety?.effects.far;for(const pad of this.basePads?.[0]||[]){pad.position.x=far?38.8:19.4;pad.position.z=far?38.8:19.4;}if(this.varietyDirt)this.varietyDirt.visible=far;if(this.varietyPath)this.varietyPath.visible=far;
    const positions=field?g.field.fielders.map(p=>[p.name]):g.defensiveFieldPositions||g.varietyFieldPositions||NightGame.positions(g.park);
    while(this.fielders.length<positions.length){const actor=this.makeVarietyFielder(this.fielders.length+1);this.fielders.push(actor);this.players.push(actor);}
    for(let i=0;i<positions.length;i++){const profile=g.fielder(positions[i][0],def);this.styleGamePlayer(this.fielders[i],g,def,profile);if(!this.fielders[i].motionStyle)this.fielders[i].motionStyle=window.NightGame.movementStyle(profile);}}}
@@ -2538,14 +2709,17 @@ export class StadiumRenderer {
   if(!g?.broadcastIntro){delete this.canvas.dataset.introProgram;delete this.canvas.dataset.introShot;delete this.canvas.dataset.introVariant;this.introRoute=null;this._lineupCamera=null;this._lineupFailedKey=null;this._lineupPack=null;this._lineupArrivalBounds=null;}
   if(!centerPitch&&this.camera.view?.enabled)this.camera.clearViewOffset();
   if(victory)this.derbyCamera(g);
-  else if(activeCard){this.overviewCamera(g.park);if(!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){const age=Math.max(0,g.phaseTime-(g.variety.window.revealUntil-g.variety.window.revealDuration)),p=Math.min(1,age/1600),a=(activeCard.serial%2?1:-1)*Math.sin(p*Math.PI)*5.5;this.camera.position.x+=a;this.camera.updateMatrixWorld(true);}}
+  else if(activeCard){this.overviewCamera(g.park);if(!motionReduced()){const age=Math.max(0,g.phaseTime-(g.variety.window.revealUntil-g.variety.window.revealDuration)),p=Math.min(1,age/1600),a=(activeCard.serial%2?1:-1)*Math.sin(p*Math.PI)*5.5;this.camera.position.x+=a;this.camera.updateMatrixWorld(true);}}
   else if(field){
    const stable=this.cameraPlay===g.field&&this.fieldMode&&!this.closeReplay;
    const previous=stable?{p:this.camera.position.clone(),t:this.cameraFocus.clone(),fov:this.camera.fov}:null;
    const roof=p=>domeCameraLimit(this,p,NightPlayers.roofSurface(g.park,p.x,-p.z)-3.5);
-   this.followPlay(g,time);guardFieldCamera(this,g,roof);
-   stabilizeFieldCamera(this,g,previous,clamp((time-this.lastTime)/1000,0,.07),roof);
+   if(!applyReplayCamera(this,g,roof)){
+    this.followPlay(g,time);guardFieldCamera(this,g,roof);
+    stabilizeFieldCamera(this,g,previous,clamp((time-this.lastTime)/1000,0,.07),roof);
+   }
   }
+  else if(g?.replayView&&applyReplayCamera(this,g,p=>domeCameraLimit(this,p,NightPlayers.roofSurface(g.park,p.x,-p.z)-3.5))){}
   else if(g?.broadcastIntro)this.broadcastCamera(g);
   else if(this.overviewMode||g?.phase==='variety-window'&&(g.variety?.window?.kind==='half'||['four','repeat','rewind'].includes(g.variety?.last?.id)&&g.variety?.last?.window===g.variety?.window?.id))this.overviewCamera(g.park);
   else if(centerPitch)this.centerPitchCamera(g);
@@ -2561,7 +2735,7 @@ export class StadiumRenderer {
   for(const p of this.players){this.resetActorPresentation(p);p.root.visible=false;p.shadow.visible=false;}
   if(field){
    const f=g.field,elapsed=f.elapsed+(g.phase==='result'?g.phaseTime/1000:0);
-   const contact=!g.replayView&&g.phase==='field'&&f.elapsed<.23&&!f.pitchLoose;
+   const contact=(!g.replayView||!!f.contact3D)&&g.phase==='field'&&f.elapsed<.23&&!f.pitchLoose;
    const feel=NightPlayFeel;
    f.fielders.forEach((p,i)=>{
     const actor=this.fielders[i],dx=p.x-actor.lastX,dz=p.y-actor.lastZ;
@@ -2596,7 +2770,6 @@ export class StadiumRenderer {
    if(contact||f.pitchLoose||f.noDoubt&&f.elapsed<.8&&!g.replayView&&!f.resolved){
     const left=g.battingHand==='L';this.batter.batHand=g.battingHand;this.batter.pitchProgress=0;this.batter.batForm=window.NightGame.battingForm(g.batter);this.batter.swingActive=!f.pitchLoose;this.batter.bunting=!f.pitchLoose&&(!!g.hit?.buntContact||!!g.bunt);this.batter.powerSwing=!!g.hit?.powerContact;this.batter.contactVisual=feel.swingVisual(g.hit,f.elapsed);this.batter.missedSwing=false;this.batter.swingTiming=0;
     this.animatePlayer(this.batter,left?1.65:-1.65,f.pitchLoose?1.2:-.25,left?-.65:.65,time,false,f.pitchLoose?0:.13+f.elapsed*1.5);
-    if(!f.pitchLoose&&g.isFixture&&!g.realBoard&&!g.variety)this.alignBatContact(this.batter,f.elapsed);
     if(f.brokenBat&&f.elapsed<.23){const a=this.batter;a._batPresentation=a.bat.children.slice(0,2);for(const m of a._batPresentation)m.visible=false;}
     if(f.noDoubt&&f.elapsed>.20&&!g.replayView){const a=this.batter,v=f.noDoubt.variant,style=f.noDoubt.style||'watch',p=clamp((f.elapsed-.20)/.60,0,1);a.swingActive=false;a.head.rotation.y=(left?-1:1)*.45*p;a.body.rotation.x=-.06*p;if(!a.simpleVariety){const i=left?0:1,sign=i?1:-1,hand=[sign*(.34+.10*p),.82+(v===1?.38:.12)*Math.sin(p*Math.PI),.20];if(style==='fist'){a.hands[i].position.set(...hand);this.poseArm(a,i,[sign*.245,.94,0],hand);}else if(a.bat&&style==='flip'&&!a.isMochi){a.bat.position.x+=(left?-1:1)*p*.40;a.bat.position.y+=Math.sin(p*Math.PI)*.30;a.bat.rotation.z+=(left?-1:1)*p*Math.PI*.70;}else if(a.bat){const grip=new T.Vector3(0,1,0).applyEuler(a.bat.rotation),front=left?1:0;for(let j=0;j<2;j++){a.hands[j].position.copy(a.bat.position).addScaledVector(grip,j===front?.015:a.isMomonga?-.095:-.135);this.poseArm(a,j,[j?.245:-.245,.94,0],a.hands[j].position.toArray());}}}}
    }
@@ -2619,7 +2792,7 @@ export class StadiumRenderer {
     const sliding=r.slide&&elapsed-r.slide.time>=0&&elapsed-r.slide.time<.48;
     const tagged=r.taggedAt!=null&&elapsed-r.taggedAt>=0&&elapsed-r.taggedAt<.32;
     const homeParty=hr&&g.regularPlay&&!f.hrSkipped&&r.batter&&!r.out&&r.progress>=3.999&&(g.homeRunCelebrationPending||g.mirror&&f.hrHomeAt!=null&&g.phaseTime<f.hrHomeAt+(f.homerCelebration?.director?.holdMs??950));
-    if(homeParty){const age=Math.max(0,(g.phaseTime-(f.hrHomeAt??g.phaseTime))/1000);this.posePlayReaction(actor,'hit',age,1.3);if(!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){const leap=V.beat(age/1.1,.05,.8);actor.root.position.y+=(actor.isMomonga||actor.isMochi?.15:.30)*leap;}}
+    if(homeParty){const age=Math.max(0,(g.phaseTime-(f.hrHomeAt??g.phaseTime))/1000);this.posePlayReaction(actor,'hit',age,1.3);if(!motionReduced()){const leap=V.beat(age/1.1,.05,.8);actor.root.position.y+=(actor.isMomonga||actor.isMochi?.15:.30)*leap;}}
     if((r.out||r.progress>=3.999&&!homeParty)&&!sliding&&!tagged){actor.root.visible=false;actor.shadow.visible=false;}
     actor.lastX=drawn.x;actor.lastZ=drawn.y;
    });
@@ -2627,7 +2800,9 @@ export class StadiumRenderer {
    const held=f.manual?.secured&&!f.throw?f.manual.holder:f.throw&&f.throw.t<(f.throw.release||0)?f.throw.fromIndex:null;
    const holder=held==null?null:this.fielders[held],showBall=!(g.phase==='result'&&f.outcome==='hr'&&!g.derby)&&(!f.resolved||!!holder);
    const ballSize=NightFieldVisuals.BALL_MESH_SCALE;
-   this.ball.position.set(f.ball.x,f.ball.z+.08,f.ball.y);this.ball.scale.setScalar(ballSize);
+   this.ball.position.set(f.ball.x,f.ball.z+.08,f.ball.y);
+   const contactPoint=f.contact3D?.point;if(contactPoint&&f.elapsed>=0&&f.elapsed<.07){const p=contactHandoff(this.ball.position,contactPoint,f.elapsed,{x:f.ball.vx,y:f.ball.vz,z:f.ball.vy});this.ball.position.set(p.x,p.y,p.z);}
+   this.ball.scale.setScalar(ballSize);
    if(holder&&!holder.isMochi&&!holder.simpleVariety){const hand=holder.hands[f.throw?1:0],position=hand.getWorldPosition(this.heldBallScratch??=new T.Vector3());this.ball.position.copy(this.scene.worldToLocal(position));}
    // Use elapsed flight time so pausing, replaying and seeking preserve seam phase.
    const rotation=f.elapsed*Math.PI*2/60;this.ball.rotation.set(rotation*(f.ball.spinSide||0),0,rotation*(f.ball.spinBack||600));
@@ -2662,9 +2837,9 @@ export class StadiumRenderer {
    this.batter.batHand=left?'L':'R';this.batter.pitchProgress=g&&['pitch','miss'].includes(g.phase)?g.pitch?.progress??0:0;this.batter.batForm=window.NightGame.battingForm(g?.batter);this.batter.swingActive=!!g&&g.swingAge<380;this.batter.contactVisual=null;this.batter.missedSwing=g?.phase==='miss';this.batter.swingTiming=g?.pitch?.swingTiming||0;this.batter.powerSwing=!!(g?.pitch?.swingPower??g?.power);this.batter.bunting=!!g?.bunt;this.animatePlayer(this.batter,(left?1:-1)*(1.65+(centerPitch&&this.batter.isMomonga?.24:0)),-.25,left?-.65:.65,time,false,swing);
    if(g&&!g.derby&&!g.realBoard&&!g.replayView)this.posePitchReaction(g);
    this.animatePlayer(this.catcher,0,-1.45,0,time,false);this.catcher.body.scale.y=.83;
-   if(g?.inMatch&&!g.replayView&&!g.derby&&!g.realBoard&&!g.variety&&g.phase==='aim')this.poseIdleMatch(g,time);if(centerPitch)this.poseCenterCatcher(g);else if(!this.hero&&!(activeCard&&g.variety?.effects.all)){this.catcher.root.visible=false;this.catcher.shadow.visible=false;}const k=g?.phase==='result'&&g.pitch?.strikeCelebration;if(k){const p=clamp(g.phaseTime/800,0,1),beat=Math.sin(Math.PI*p);this.batter.head.rotation.y=(k.swung?-.22:.48)*beat;this.batter.body.rotation.x=(k.swung?.18:.06)*beat;const i=this.pitcher.throwHand==='L'?0:1,sign=i?1:-1,hand=[sign*.30,.86+.26*beat,.18];this.pitcher.hands[i].position.set(...hand);this.poseArm(this.pitcher,i,[sign*.245,.94,0],hand);}
+   if(g?.inMatch&&!g.replayView&&!g.derby&&!g.realBoard&&!g.variety&&g.phase==='aim')this.poseIdleMatch(g,time);if(centerPitch||g?.replayView&&['pitcher','batter','contact'].includes(g.replayView))this.poseCenterCatcher(g);else if(!this.hero&&!(activeCard&&g.variety?.effects.all)){this.catcher.root.visible=false;this.catcher.shadow.visible=false;}const k=g?.phase==='result'&&g.pitch?.strikeCelebration;if(k){const p=clamp(g.phaseTime/800,0,1),beat=Math.sin(Math.PI*p);this.batter.head.rotation.y=(k.swung?-.22:.48)*beat;this.batter.body.rotation.x=(k.swung?.18:.06)*beat;const i=this.pitcher.throwHand==='L'?0:1,sign=i?1:-1,hand=[sign*.30,.86+.26*beat,.18];this.pitcher.hands[i].position.set(...hand);this.poseArm(this.pitcher,i,[sign*.245,.94,0],hand);}
    if(g?.phase==='miss'&&!g.replayView&&g.swingAge<380&&!this.batter.simpleVariety){const w=V.beat(g.swingAge/380);this.batter.head.rotation.x=.22*w;this.batter.body.rotation.x+=.10*w;}
-   const positions=g?.derby||g?.realBoard?[]:(g?.defensiveFieldPositions||g?.varietyFieldPositions||window.NightGame?.positions(g?.park)||[]);positions.forEach(([name,x,z],i)=>{if(i<2)return;const actor=this.fielders[i];this.animatePlayer(actor,x,z,Math.PI,time);if(g?.phase==='aim'&&!g.derby&&!g.realBoard&&!g.variety&&!actor.simpleVariety&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){const p=NightMatchPolish.idlePose(actor.polishIdentity,'fielder',time,g.phaseTime,0,0);actor.head.rotation.y=p.look;actor.body.rotation.x+=.022*p.breath;}});
+   const positions=g?.derby||g?.realBoard?[]:(g?.defensiveFieldPositions||g?.varietyFieldPositions||window.NightGame?.positions(g?.park)||[]);positions.forEach(([name,x,z],i)=>{if(i<2)return;const actor=this.fielders[i];this.animatePlayer(actor,x,z,Math.PI,time);if(g?.phase==='aim'&&!g.derby&&!g.realBoard&&!g.variety&&!actor.simpleVariety&&!motionReduced()){const p=NightMatchPolish.idlePose(actor.polishIdentity,'fielder',time,g.phaseTime,0,0);actor.head.rotation.y=p.look;actor.body.rotation.x+=.022*p.breath;}});
    if(g&&g.inMatch)g.bases.forEach((occupied,i)=>{if(!occupied)return;const p=this.runners[i],base=(g.baseCoords||NightGame.BASES)[i+1],profile=g.lineups[g.side].find(b=>b.id===g.baseIds[i]);this.styleGamePlayer(p,g,g.side,profile);if(!p.motionStyle)p.motionStyle=window.NightGame.movementStyle(profile||{no:p.no});const next=(g.baseCoords||NightGame.BASES)[i+2],length=Math.hypot(next.x-base.x,next.y-base.y)||1,lead=['aim','windup','pitch'].includes(g.phase)?Math.min(.15,(g.runnerLeadMeters?.(i+1)||0)/length):0,x=base.x+(next.x-base.x)*lead,y=base.y+(next.y-base.y)*lead;this.animatePlayer(p,x,y,lead>0?Math.atan2(next.x-base.x,next.y-base.y):Math.PI,time,false);
     if(lead>0&&!p.isMochi&&!p.simpleVariety){p.body.position.y-=.065;p.body.rotation.x=.17;p.head.rotation.y=-.38;for(let j=0;j<2;j++){const sign=j?1:-1;p.feet[j].position.x=sign*.24;this.poseLeg(p,j,[sign*.15,.46,0],p.feet[j].position.toArray());}}
     p.lastX=x;p.lastZ=y;});
@@ -2685,7 +2860,7 @@ export class StadiumRenderer {
      a.bat.visible=false;a._batPresentation=[];a.shadow.position.set(a.root.position.x,.04,a.root.position.z);
     }else if(centerPitch&&this.catcher.root.visible&&!g.batFinished&&p.catchSound&&age>=180&&age<730&&!p.bounceAt&&!p.foulTip){
      const t=clamp((age-180)/550,0,1),a=this.catcher,h=a.hands[1],w=Math.sin(Math.PI*t);
-     h.position.set(.28,.55+.48*w,.12+.36*w);this.poseArm(a,1,[.245,.94,0],h.toArray());
+     h.position.set(.28,.55+.48*w,.12+.36*w);this.poseArm(a,1,[.245,.94,0],h.position.toArray());
      this.ball.visible=true;this.ball.position.set(.36*(1-t),1.10+.40*t+Math.sin(Math.PI*t)*1.7,-.92+19.3*t);
      this.ballShadow.visible=false;
     }
@@ -2713,6 +2888,7 @@ export class StadiumRenderer {
    else if(derbyCut){this.renderLiveCut(g,time,{kind:'homer',side:g.side,playerId:g.batter.id,level:celebration.level,variant:'standard',startAt:derbyCutAt,duration:1150});}
   else if(g?.phase==='cinematic'&&!g.replayView)this.renderLiveCut(g,time);
   else if(g&&!g.replayView&&(g.absCalledStrikeout||g.phase==='result'&&g.pitch?.strikeCelebration)&&!g.fastForward&&!g.spectate&&!g.autoDefense&&!g.autoBatting){const k=g.pitch?.strikeCelebration,side=g.side==='home'?'away':'home';this.renderLiveCut(g,time,{kind:'strikeout',side,playerId:g.pitcher.id,level:k?.level||1,momongaReaction:k?.momongaReaction,duration:1500,preview:g.phase==='abs-call'});}
+  if(g)applyBroadcastDusk(this,g);
   const wet=window.NightGame.rainLevel(g)/3;
   if(this.grassUniforms?.uWet)this.grassUniforms.uWet.value=wet;
   if(this.dirtUniforms?.uDirtWet)this.dirtUniforms.uDirtWet.value=wet;
@@ -2720,7 +2896,7 @@ export class StadiumRenderer {
   this.vfx?.update(g,time,field);
   if(this.lightGlows?.length&&this.lightsLit){
    const hrShow=g&&g.phase==='result'&&g.field?.outcome==='hr'&&(g.derby||(g.field.homerCelebration?.level||1)>=3);
-   const card=varietyVisionCard(g);const reduced=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+   const card=varietyVisionCard(g);const reduced=!!motionReduced();
    const pulse=card?.id? .67+(reduced?0:.20*Math.sin(time*.018)):hrShow&&time>0?.50+(reduced?0:.16*Math.sin(time*.018)):.48;
    for(const lg of this.lightGlows)lg.material.opacity=pulse;
   }
@@ -2728,8 +2904,8 @@ export class StadiumRenderer {
   if(g?.phase==='result'&&(g.field?.outcome==='hr'||g.hit?.kind==='hr')){mochiExpression(this,this.batter,'happy');for(const a of this.runners)if(a.root.visible)mochiExpression(this,a,'happy');}
   if(g?.phase==='result'&&['single','double','triple'].includes(g.hit?.kind)&&(this.batter.isMie||this.batter.isMomonga||this.batter.isYosi))mochiExpression(this,this.batter,'happy');
   if(victory)mochiExpression(this,this.batter,'happy');
-  if(g?.phase==='ended'&&!g.derby&&g.homeScore!==g.awayScore)for(const a of this.players)if(a.root.visible&&a.isMochi){const won=a.team===(g.homeScore>g.awayScore?'home':'away');mochiExpression(this,a,won?'happy':'sad');if(won&&!matchMedia('(prefers-reduced-motion: reduce)').matches)a.root.position.y+=Math.max(0,Math.sin(time*.008+a.no))*.14;}
-  if(g?.realBoard){this.pitcher.root.visible=this.pitcher.shadow.visible=this.catcher.root.visible=this.catcher.shadow.visible=false;for(const p of this.fielders){p.root.visible=p.shadow.visible=false;}if(g.phase==='result'&&g.field?.boardResult){this.landing.visible=this.landingInner.visible=false;}}renderRealBoard(this,g);if(this.interviewMic)this.interviewMic.visible=false;if(g?.phase==='board-extension')renderBoardCeremony(this,g,mochiExpression);renderFestivalStage(this,g);renderVarietyStage(this,g,time);if(this.ball.visible){const q=this.ball.position,raw=this.fieldBallRadius({x:q.x,y:q.z,z:q.y-.08});this.ball.scale.setScalar(NightFieldVisuals.meshBallScale(raw));}this.ballHalo.visible=false;this.life?.update(g,time);if(this._lineupReadyCandidate)this.renderLineupPresentation(g);else if(!this.cinematic?.render(g))this.gl.render(this.scene,this.camera);if(this._lineupReadyCandidate&&!this.gl.getContext?.()?.isContextLost?.())this.canvas.dataset.lineupReadyKey=this._lineupReadyCandidate;if(this.hero)this.heroRendered=true;if(this.hud)this.drawHUD(g);
+  if(g?.phase==='ended'&&!g.derby&&g.homeScore!==g.awayScore)for(const a of this.players)if(a.root.visible&&a.isMochi){const won=a.team===(g.homeScore>g.awayScore?'home':'away');mochiExpression(this,a,won?'happy':'sad');if(won&&!motionReduced())a.root.position.y+=Math.max(0,Math.sin(time*.008+a.no))*.14;}
+  if(g?.realBoard){this.pitcher.root.visible=this.pitcher.shadow.visible=this.catcher.root.visible=this.catcher.shadow.visible=false;for(const p of this.fielders){p.root.visible=p.shadow.visible=false;}if(g.phase==='result'&&g.field?.boardResult){this.landing.visible=this.landingInner.visible=false;}}renderRealBoard(this,g);if(this.interviewMic)this.interviewMic.visible=false;if(g?.phase==='board-extension')renderBoardCeremony(this,g,mochiExpression);renderFestivalStage(this,g);renderVarietyStage(this,g,time);if(this.ball.visible){const q=this.ball.position,raw=this.fieldBallRadius({x:q.x,y:q.z,z:q.y-.08});this.ball.scale.setScalar(NightFieldVisuals.meshBallScale(raw));}this.ballHalo.visible=false;this.finishPlayerPresentation(g,time);if(g?.phase==='field'&&g.isFixture&&!g.realBoard&&!g.variety&&!g.field?.pitchLoose&&this.batter.root.visible)this.alignBatContact(this.batter,g.field.elapsed,g.field.contact3D);this.life?.update(g,time);this.renderScene(g);if(this._lineupReadyCandidate&&!this.gl.getContext?.()?.isContextLost?.())this.canvas.dataset.lineupReadyKey=this._lineupReadyCandidate;if(this.hero)this.heroRendered=true;if(this.hud)this.drawHUD(g);
  }
 }
 

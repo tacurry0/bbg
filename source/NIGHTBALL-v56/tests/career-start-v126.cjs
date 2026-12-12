@@ -33,7 +33,7 @@ assert(app.includes('試合を開始できませんでした'),'a failed start t
 assert(app.includes('function restoreCareerGame(data,options)'),'restore is guarded');
 assert((app.match(/beginCareerLive\(/g)||[]).length>=3,'both playCareer and playWorld use beginCareerLive (plus its definition)');
 assert(app.includes('function handleGameError(g,error)'),'frame has an error route');
-assert(app.includes('}catch(error){handleGameError(current,error);return;}'),'frame guards update/mirrorTick');
+assert(/catch\(error\)\{[^}]*handleGameError\(current,error\);return;\}/.test(app),'frame guards update/mirrorTick after optional input-clock cleanup');
 assert(app.includes('試合の処理でエラーが発生しました'),'a mid-match failure surfaces instead of freezing');
 
 // ---------- shared driver ----------

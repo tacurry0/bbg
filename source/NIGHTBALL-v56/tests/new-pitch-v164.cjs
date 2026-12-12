@@ -126,9 +126,7 @@ assert(app.includes('data-learn-pitch'),'pennant roster UI offers new-pitch trai
 assert(app.includes('league.trainNewPitch('),'UI calls the pennant learning action');
 assert(app.includes('learnPitchHTML(selected'),'roster shows the learning section');
 const index=fs.readFileSync(__dirname+'/../dist/index.html','utf8'),sw=fs.readFileSync(__dirname+'/../dist/sw.js','utf8');
-assert(index.includes('./game.js?v=193')&&index.includes('./app.js?v=193'),'index pins at v164');
-assert(index.includes('./pennant.js?v=86'),'index pin for the changed pennant.js moves');
-assert(sw.includes('nightball-v193-derby-bracket'),'SW cache renamed for v164');
-assert(sw.includes('./pennant.js?v=86')&&sw.includes('./app.js?v=193'),'SW precaches the v164 scripts');
+for(const file of ['game','app','pennant']){const pin=index.match(new RegExp('\\./'+file+'\\.js\\?v=([0-9]+)'))?.[0];assert(pin,'current '+file+' script is wired');assert(sw.includes(pin),'SW caches the matching '+file+' URL');}
+assert(/nightball-v[0-9]+/.test(sw),'SW cache is release scoped');
 
 console.log('new-pitch-v164: all assertions passed');

@@ -1,0 +1,1681 @@
+{
+  "browser": "140.0.7339.0",
+  "hardware": "headless software WebGL; not a physical device",
+  "checks": [
+    "unknown quality migrates to standard; unrelated settings survive",
+    "all 13 additional destinations retained",
+    "quality low persists and remains selected",
+    "quality standard persists and remains selected",
+    "quality high persists and remains selected",
+    "quality ultra persists and remains selected",
+    "reduced motion applies immediately",
+    "pregame presentation selection uses persisted setting",
+    "return from child restores setup scroll",
+    "setup geometry 320x568 ja",
+    "setup geometry 390x844 ja",
+    "setup geometry 390x844 zh-TW",
+    "setup geometry 390x844 ko",
+    "setup geometry 960x540 ja",
+    "setup geometry 768x1024 ko",
+    "real start uses stored sides, inning and mode",
+    "real pitch selection reaches engine",
+    "HUD labels top 390 ja scale100",
+    "HUD metadata clears player card top 390 100",
+    "controls fit and receive taps top 390 ja scale100 [{\"id\":\"\",\"text\":\"ストレート\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"スライダー\\n3\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"カーブ\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"チェンジアップ\\n2\",\"inside\":true,\"hit\":true}]",
+    "HUD labels top 320 ja scale120",
+    "HUD metadata clears player card top 320 120",
+    "controls fit and receive taps top 320 ja scale120 [{\"id\":\"\",\"text\":\"ストレート\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"スライダー\\n3\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"カーブ\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"チェンジ\\nアップ\\n2\",\"inside\":true,\"hit\":true}]",
+    "HUD labels top 390 zh-TW scale100",
+    "HUD metadata clears player card top 390 100",
+    "controls fit and receive taps top 390 zh-TW scale120 [{\"id\":\"\",\"text\":\"直球\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"滑球\\n3\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"曲球\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"變速球\\n2\",\"inside\":true,\"hit\":true}]",
+    "HUD labels top 390 ko scale100",
+    "HUD metadata clears player card top 390 100",
+    "controls fit and receive taps top 390 ko scale75 [{\"id\":\"\",\"text\":\"직구\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"슬라이더\\n3\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"커브\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"체인지업\\n2\",\"inside\":true,\"hit\":true}]",
+    "HUD labels top 960 ja scale75",
+    "HUD metadata clears player card top 960 75",
+    "controls fit and receive taps top 960 ja scale75 [{\"id\":\"\",\"text\":\"ストレート\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"スライダー\\n3\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"カーブ\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"チェンジアップ\\n2\",\"inside\":true,\"hit\":true}]",
+    "HUD labels bottom 390 ja scale100",
+    "HUD metadata clears player card bottom 390 100",
+    "controls fit and receive taps bottom 390 ja scale100 [{\"id\":\"contact\",\"text\":\"ミート\",\"inside\":true,\"hit\":true},{\"id\":\"power\",\"text\":\"強振\",\"inside\":true,\"hit\":true},{\"id\":\"bunt\",\"text\":\"バント\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"ストレート\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"スライダー\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"カーブ\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"チェンジ\\nアップ\\n2\",\"inside\":true,\"hit\":true}]",
+    "HUD labels bottom 320 ja scale120",
+    "HUD metadata clears player card bottom 320 120",
+    "controls fit and receive taps bottom 320 ja scale120 [{\"id\":\"contact\",\"text\":\"ミート\",\"inside\":true,\"hit\":true},{\"id\":\"power\",\"text\":\"強振\",\"inside\":true,\"hit\":true},{\"id\":\"bunt\",\"text\":\"バント\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"ストレート\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"スライダー\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"カーブ\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"チェンジ\\nアップ\\n2\",\"inside\":true,\"hit\":true}]",
+    "HUD labels bottom 390 zh-TW scale100",
+    "HUD metadata clears player card bottom 390 100",
+    "controls fit and receive taps bottom 390 zh-TW scale120 [{\"id\":\"contact\",\"text\":\"巧打\",\"inside\":true,\"hit\":true},{\"id\":\"power\",\"text\":\"強力揮棒\",\"inside\":true,\"hit\":true},{\"id\":\"bunt\",\"text\":\"觸擊\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"直球\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"滑球\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"曲球\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"變速球\\n2\",\"inside\":true,\"hit\":true}]",
+    "HUD labels bottom 390 ko scale100",
+    "HUD metadata clears player card bottom 390 100",
+    "controls fit and receive taps bottom 390 ko scale75 [{\"id\":\"contact\",\"text\":\"컨택\",\"inside\":true,\"hit\":true},{\"id\":\"power\",\"text\":\"강진\",\"inside\":true,\"hit\":true},{\"id\":\"bunt\",\"text\":\"번트\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"직구\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"슬라이더\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"커브\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"체인지업\\n2\",\"inside\":true,\"hit\":true}]",
+    "HUD labels bottom 960 ja scale75",
+    "HUD metadata clears player card bottom 960 75",
+    "controls fit and receive taps bottom 960 ja scale75 [{\"id\":\"contact\",\"text\":\"ミート\",\"inside\":true,\"hit\":true},{\"id\":\"power\",\"text\":\"強振\",\"inside\":true,\"hit\":true},{\"id\":\"bunt\",\"text\":\"バント\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"ストレート\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"スライダー\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"カーブ\\n4\",\"inside\":true,\"hit\":true},{\"id\":\"\",\"text\":\"チェンジ\\nアップ\\n2\",\"inside\":true,\"hit\":true}]",
+    "real pointer release reaches event-time evaluation [{\"result\":true,\"evaluation\":{\"time\":264.80000000001746,\"source\":\"segment\"},\"phase\":\"miss\",\"source\":\"segment\"}]",
+    "one native touch release produces exactly one swing",
+    "checkpoint retains valid old-compatible match",
+    "resume preserves clubs and innings",
+    "home video blob URLs released during play",
+    "warmed renderer memory remains bounded",
+    "no uncaught errors"
+  ],
+  "captures": [
+    "home-ja-390x844",
+    "display-settings",
+    "setup-ja",
+    "setup-zh-TW",
+    "setup-ko",
+    "top-390-ja-100",
+    "top-320-ja-120",
+    "top-390-zh-TW-100",
+    "top-390-ko-100",
+    "top-960-ja-75",
+    "bottom-390-ja-100",
+    "bottom-320-ja-120",
+    "bottom-390-zh-TW-100",
+    "bottom-390-ko-100",
+    "bottom-960-ja-75"
+  ],
+  "memory": [
+    {
+      "render": {
+        "calls": 235,
+        "triangles": 567772,
+        "lines": 3901,
+        "points": 0,
+        "geometries": 181,
+        "textures": 39,
+        "programs": 36,
+        "passes": 1,
+        "quality": "standard",
+        "ratio": 1
+      },
+      "replays": 0,
+      "videoURLs": 0
+    },
+    {
+      "render": {
+        "calls": 235,
+        "triangles": 567772,
+        "lines": 3901,
+        "points": 0,
+        "geometries": 181,
+        "textures": 39,
+        "programs": 36,
+        "passes": 1,
+        "quality": "standard",
+        "ratio": 1
+      },
+      "replays": 0,
+      "videoURLs": 0
+    },
+    {
+      "render": {
+        "calls": 235,
+        "triangles": 567772,
+        "lines": 3901,
+        "points": 0,
+        "geometries": 181,
+        "textures": 39,
+        "programs": 36,
+        "passes": 1,
+        "quality": "standard",
+        "ratio": 1
+      },
+      "replays": 0,
+      "videoURLs": 0
+    },
+    {
+      "render": {
+        "calls": 235,
+        "triangles": 567772,
+        "lines": 3901,
+        "points": 0,
+        "geometries": 181,
+        "textures": 39,
+        "programs": 36,
+        "passes": 1,
+        "quality": "standard",
+        "ratio": 1
+      },
+      "replays": 0,
+      "videoURLs": 0
+    },
+    {
+      "render": {
+        "calls": 235,
+        "triangles": 567772,
+        "lines": 3901,
+        "points": 0,
+        "geometries": 181,
+        "textures": 39,
+        "programs": 36,
+        "passes": 1,
+        "quality": "standard",
+        "ratio": 1
+      },
+      "replays": 0,
+      "videoURLs": 0
+    }
+  ],
+  "hudGeometry": [
+    {
+      "side": "top",
+      "width": 390,
+      "height": 844,
+      "lang": "ja",
+      "scale": 100,
+      "errors": [],
+      "controls": [
+        {
+          "id": "",
+          "text": "ストレート",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "スライダー\n3",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "カーブ\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "チェンジアップ\n2",
+          "inside": true,
+          "hit": true
+        }
+      ],
+      "metaClear": true,
+      "pitch": {
+        "x": 212.953125,
+        "y": 53,
+        "width": 167.6875,
+        "height": 81.296875,
+        "top": 53,
+        "right": 380.640625,
+        "bottom": 134.296875,
+        "left": 212.953125
+      },
+      "meta": {
+        "x": 251.78125,
+        "y": 143,
+        "width": 128.859375,
+        "height": 23.453125,
+        "top": 143,
+        "right": 380.640625,
+        "bottom": 166.453125,
+        "left": 251.78125
+      }
+    },
+    {
+      "side": "top",
+      "width": 320,
+      "height": 568,
+      "lang": "ja",
+      "scale": 120,
+      "errors": [],
+      "controls": [
+        {
+          "id": "",
+          "text": "ストレート",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "スライダー\n3",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "カーブ\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "チェンジ\nアップ\n2",
+          "inside": true,
+          "hit": true
+        }
+      ],
+      "metaClear": true,
+      "pitch": {
+        "x": 174.40625,
+        "y": 53,
+        "width": 137.59375,
+        "height": 66.3125,
+        "top": 53,
+        "right": 312,
+        "bottom": 119.3125,
+        "left": 174.40625
+      },
+      "meta": {
+        "x": 204.40625,
+        "y": 128,
+        "width": 107.59375,
+        "height": 19.734375,
+        "top": 128,
+        "right": 312,
+        "bottom": 147.734375,
+        "left": 204.40625
+      }
+    },
+    {
+      "side": "top",
+      "width": 390,
+      "height": 844,
+      "lang": "zh-TW",
+      "scale": 100,
+      "errors": [],
+      "controls": [
+        {
+          "id": "",
+          "text": "直球",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "滑球\n3",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "曲球\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "變速球\n2",
+          "inside": true,
+          "hit": true
+        }
+      ],
+      "metaClear": true,
+      "pitch": {
+        "x": 212.953125,
+        "y": 53,
+        "width": 167.6875,
+        "height": 81.296875,
+        "top": 53,
+        "right": 380.640625,
+        "bottom": 134.296875,
+        "left": 212.953125
+      },
+      "meta": {
+        "x": 251.78125,
+        "y": 143,
+        "width": 128.859375,
+        "height": 23.453125,
+        "top": 143,
+        "right": 380.640625,
+        "bottom": 166.453125,
+        "left": 251.78125
+      }
+    },
+    {
+      "side": "top",
+      "width": 390,
+      "height": 844,
+      "lang": "ko",
+      "scale": 100,
+      "errors": [],
+      "controls": [
+        {
+          "id": "",
+          "text": "직구",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "슬라이더\n3",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "커브\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "체인지업\n2",
+          "inside": true,
+          "hit": true
+        }
+      ],
+      "metaClear": true,
+      "pitch": {
+        "x": 212.953125,
+        "y": 53,
+        "width": 167.6875,
+        "height": 81.296875,
+        "top": 53,
+        "right": 380.640625,
+        "bottom": 134.296875,
+        "left": 212.953125
+      },
+      "meta": {
+        "x": 251.78125,
+        "y": 143,
+        "width": 128.859375,
+        "height": 23.453125,
+        "top": 143,
+        "right": 380.640625,
+        "bottom": 166.453125,
+        "left": 251.78125
+      }
+    },
+    {
+      "side": "top",
+      "width": 960,
+      "height": 540,
+      "lang": "ja",
+      "scale": 75,
+      "errors": [],
+      "controls": [
+        {
+          "id": "",
+          "text": "ストレート",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "スライダー\n3",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "カーブ\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "チェンジアップ\n2",
+          "inside": true,
+          "hit": true
+        }
+      ],
+      "metaClear": true,
+      "pitch": {
+        "x": 609.6875,
+        "y": 54,
+        "width": 126.40625,
+        "height": 63.6875,
+        "top": 54,
+        "right": 736.09375,
+        "bottom": 117.6875,
+        "left": 609.6875
+      },
+      "meta": {
+        "x": 640.515625,
+        "y": 126,
+        "width": 95.578125,
+        "height": 18.15625,
+        "top": 126,
+        "right": 736.09375,
+        "bottom": 144.15625,
+        "left": 640.515625
+      }
+    },
+    {
+      "side": "bottom",
+      "width": 390,
+      "height": 844,
+      "lang": "ja",
+      "scale": 100,
+      "errors": [],
+      "controls": [
+        {
+          "id": "contact",
+          "text": "ミート",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "power",
+          "text": "強振",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "bunt",
+          "text": "バント",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "ストレート",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "スライダー\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "カーブ\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "チェンジ\nアップ\n2",
+          "inside": true,
+          "hit": true
+        }
+      ],
+      "metaClear": true,
+      "pitch": {
+        "x": 171.015625,
+        "y": 53,
+        "width": 209.625,
+        "height": 91.3125,
+        "top": 53,
+        "right": 380.640625,
+        "bottom": 144.3125,
+        "left": 171.015625
+      },
+      "meta": {
+        "x": 251.78125,
+        "y": 153,
+        "width": 128.859375,
+        "height": 23.453125,
+        "top": 153,
+        "right": 380.640625,
+        "bottom": 176.453125,
+        "left": 251.78125
+      }
+    },
+    {
+      "side": "bottom",
+      "width": 320,
+      "height": 568,
+      "lang": "ja",
+      "scale": 120,
+      "errors": [],
+      "controls": [
+        {
+          "id": "contact",
+          "text": "ミート",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "power",
+          "text": "強振",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "bunt",
+          "text": "バント",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "ストレート",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "スライダー\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "カーブ\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "チェンジ\nアップ\n2",
+          "inside": true,
+          "hit": true
+        }
+      ],
+      "metaClear": true,
+      "pitch": {
+        "x": 138.625,
+        "y": 53,
+        "width": 173.375,
+        "height": 74.25,
+        "top": 53,
+        "right": 312,
+        "bottom": 127.25,
+        "left": 138.625
+      },
+      "meta": {
+        "x": 204.40625,
+        "y": 136,
+        "width": 107.59375,
+        "height": 19.734375,
+        "top": 136,
+        "right": 312,
+        "bottom": 155.734375,
+        "left": 204.40625
+      }
+    },
+    {
+      "side": "bottom",
+      "width": 390,
+      "height": 844,
+      "lang": "zh-TW",
+      "scale": 100,
+      "errors": [],
+      "controls": [
+        {
+          "id": "contact",
+          "text": "巧打",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "power",
+          "text": "強力揮棒",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "bunt",
+          "text": "觸擊",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "直球",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "滑球\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "曲球\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "變速球\n2",
+          "inside": true,
+          "hit": true
+        }
+      ],
+      "metaClear": true,
+      "pitch": {
+        "x": 171.015625,
+        "y": 53,
+        "width": 209.625,
+        "height": 91.3125,
+        "top": 53,
+        "right": 380.640625,
+        "bottom": 144.3125,
+        "left": 171.015625
+      },
+      "meta": {
+        "x": 251.78125,
+        "y": 153,
+        "width": 128.859375,
+        "height": 23.453125,
+        "top": 153,
+        "right": 380.640625,
+        "bottom": 176.453125,
+        "left": 251.78125
+      }
+    },
+    {
+      "side": "bottom",
+      "width": 390,
+      "height": 844,
+      "lang": "ko",
+      "scale": 100,
+      "errors": [],
+      "controls": [
+        {
+          "id": "contact",
+          "text": "컨택",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "power",
+          "text": "강진",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "bunt",
+          "text": "번트",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "직구",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "슬라이더\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "커브\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "체인지업\n2",
+          "inside": true,
+          "hit": true
+        }
+      ],
+      "metaClear": true,
+      "pitch": {
+        "x": 171.015625,
+        "y": 53,
+        "width": 209.625,
+        "height": 91.3125,
+        "top": 53,
+        "right": 380.640625,
+        "bottom": 144.3125,
+        "left": 171.015625
+      },
+      "meta": {
+        "x": 251.78125,
+        "y": 153,
+        "width": 128.859375,
+        "height": 23.453125,
+        "top": 153,
+        "right": 380.640625,
+        "bottom": 176.453125,
+        "left": 251.78125
+      }
+    },
+    {
+      "side": "bottom",
+      "width": 960,
+      "height": 540,
+      "lang": "ja",
+      "scale": 75,
+      "errors": [],
+      "controls": [
+        {
+          "id": "contact",
+          "text": "ミート",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "power",
+          "text": "強振",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "bunt",
+          "text": "バント",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "ストレート",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "スライダー\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "カーブ\n4",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "id": "",
+          "text": "チェンジ\nアップ\n2",
+          "inside": true,
+          "hit": true
+        }
+      ],
+      "metaClear": true,
+      "pitch": {
+        "x": 578.078125,
+        "y": 54,
+        "width": 158.015625,
+        "height": 71.234375,
+        "top": 54,
+        "right": 736.09375,
+        "bottom": 125.234375,
+        "left": 578.078125
+      },
+      "meta": {
+        "x": 640.515625,
+        "y": 134,
+        "width": 95.578125,
+        "height": 18.15625,
+        "top": 134,
+        "right": 736.09375,
+        "bottom": 152.15625,
+        "left": 640.515625
+      }
+    }
+  ],
+  "inputProbe": [
+    {
+      "result": true,
+      "evaluation": {
+        "time": 264.80000000001746,
+        "source": "segment"
+      },
+      "phase": "miss",
+      "source": "segment"
+    }
+  ],
+  "inputEvaluation": {
+    "time": 264.80000000001746,
+    "source": "segment"
+  },
+  "performance": {
+    "version": 383,
+    "renderer": "webgl-3d",
+    "viewport": [
+      390,
+      844
+    ],
+    "dpr": 1,
+    "marks": [
+      {
+        "name": "boot",
+        "at": 306.59999999962747
+      },
+      {
+        "name": "home-interactive",
+        "at": 3430.4000000003725
+      },
+      {
+        "name": "home",
+        "at": 3553.5999999996275
+      },
+      {
+        "name": "settings",
+        "at": 6585.299999998882
+      },
+      {
+        "name": "home",
+        "at": 7495.199999999255
+      },
+      {
+        "name": "setup",
+        "at": 7726.799999998882
+      },
+      {
+        "name": "match-presentation",
+        "at": 8765.400000000373
+      },
+      {
+        "name": "setup",
+        "at": 8886.699999999255
+      },
+      {
+        "name": "match-presets",
+        "at": 9019.799999998882
+      },
+      {
+        "name": "setup",
+        "at": 9080.400000000373
+      },
+      {
+        "name": "match-preparation",
+        "at": 12520.599999999627
+      },
+      {
+        "name": "match-ready",
+        "at": 13488
+      },
+      {
+        "name": "intro",
+        "at": 13545.5
+      },
+      {
+        "name": "aim",
+        "at": 22685.400000000373
+      },
+      {
+        "name": "paused",
+        "at": 31721.400000000373
+      },
+      {
+        "name": "aim",
+        "at": 130711.79999999888
+      },
+      {
+        "name": "windup",
+        "at": 142824.69999999925
+      },
+      {
+        "name": "pitch",
+        "at": 152724.5
+      },
+      {
+        "name": "miss",
+        "at": 156322.69999999925
+      },
+      {
+        "name": "home",
+        "at": 160301.5
+      },
+      {
+        "name": "match-preparation",
+        "at": 161650.79999999888
+      },
+      {
+        "name": "match-ready",
+        "at": 161945.69999999925
+      },
+      {
+        "name": "setup",
+        "at": 162043.40000000037
+      },
+      {
+        "name": "match-preparation",
+        "at": 162578.09999999963
+      },
+      {
+        "name": "match-ready",
+        "at": 162757
+      },
+      {
+        "name": "intro",
+        "at": 162902.5
+      },
+      {
+        "name": "aim",
+        "at": 169884.90000000037
+      },
+      {
+        "name": "setup",
+        "at": 169962.59999999963
+      },
+      {
+        "name": "match-preparation",
+        "at": 174350.19999999925
+      },
+      {
+        "name": "match-ready",
+        "at": 175871.09999999963
+      },
+      {
+        "name": "intro",
+        "at": 175899.40000000037
+      },
+      {
+        "name": "aim",
+        "at": 182643.69999999925
+      },
+      {
+        "name": "setup",
+        "at": 182973
+      },
+      {
+        "name": "match-preparation",
+        "at": 188150
+      },
+      {
+        "name": "match-ready",
+        "at": 189261.40000000037
+      },
+      {
+        "name": "intro",
+        "at": 189386.19999999925
+      },
+      {
+        "name": "aim",
+        "at": 196067.09999999963
+      },
+      {
+        "name": "setup",
+        "at": 196394
+      },
+      {
+        "name": "match-preparation",
+        "at": 201486.09999999963
+      },
+      {
+        "name": "match-ready",
+        "at": 202583
+      },
+      {
+        "name": "intro",
+        "at": 203116.40000000037
+      },
+      {
+        "name": "aim",
+        "at": 209086.40000000037
+      },
+      {
+        "name": "setup",
+        "at": 209403.40000000037
+      },
+      {
+        "name": "match-preparation",
+        "at": 214460.19999999925
+      },
+      {
+        "name": "match-ready",
+        "at": 215805.90000000037
+      },
+      {
+        "name": "intro",
+        "at": 215850.59999999963
+      },
+      {
+        "name": "aim",
+        "at": 222776.40000000037
+      }
+    ],
+    "phases": {
+      "home": {
+        "count": 36,
+        "median": 33.30000000000018,
+        "p95": 116.59999999999945,
+        "p99": 116.69999999999982,
+        "over33": 0.75,
+        "over50": 0.19444444444444445,
+        "input": {
+          "count": 6,
+          "median": 86.30000000074506,
+          "p95": 129.2999999988824,
+          "p99": 129.2999999988824,
+          "over33": 0.8333333333333334,
+          "over50": 0.6666666666666666
+        },
+        "eventToNextFrame": {
+          "count": 4,
+          "median": 76.30000000074506,
+          "p95": 230.7999999988824,
+          "p99": 230.7999999988824,
+          "over33": 1,
+          "over50": 1
+        },
+        "invalidInputClocks": 2,
+        "render": {
+          "phase": "home",
+          "dt": 50,
+          "at": 161620.4
+        }
+      },
+      "settings": {
+        "count": 52,
+        "median": 16.699999999999818,
+        "p95": 33.19999999999982,
+        "p99": 33.400000000000546,
+        "over33": 0.07692307692307693,
+        "over50": 0.019230769230769232,
+        "input": {
+          "count": 16,
+          "median": 15.800000000745058,
+          "p95": 57.399999998509884,
+          "p99": 57.399999998509884,
+          "over33": 0.125,
+          "over50": 0.125
+        },
+        "eventToNextFrame": {
+          "count": 16,
+          "median": 30.40000000037253,
+          "p95": 72.5,
+          "p99": 72.5,
+          "over33": 0.125,
+          "over50": 0.125
+        },
+        "invalidInputClocks": 0,
+        "render": {
+          "phase": "settings",
+          "dt": 16.699999999999818,
+          "at": 7443.2
+        }
+      },
+      "setup": {
+        "count": 97,
+        "median": 16.700000000000728,
+        "p95": 266.7000000000007,
+        "p99": 449.89999999999964,
+        "over33": 0.23711340206185566,
+        "over50": 0.20618556701030927,
+        "input": {
+          "count": 24,
+          "median": 69.60000000149012,
+          "p95": 1336.4000000003725,
+          "p99": 1510.300000000745,
+          "over33": 0.75,
+          "over50": 0.5833333333333334
+        },
+        "eventToNextFrame": {
+          "count": 20,
+          "median": 60.69999999925494,
+          "p95": 1522.4000000003725,
+          "p99": 1522.4000000003725,
+          "over33": 0.8,
+          "over50": 0.7
+        },
+        "invalidInputClocks": 4,
+        "render": {
+          "phase": "setup",
+          "dt": 16.70000000001164,
+          "at": 214435
+        }
+      },
+      "match-presentation": {
+        "count": 7,
+        "median": 16.69999999999891,
+        "p95": 16.700000000000728,
+        "p99": 16.700000000000728,
+        "over33": 0.14285714285714285,
+        "over50": 0,
+        "input": {
+          "count": 4,
+          "median": 15.900000000372529,
+          "p95": 35.20000000111759,
+          "p99": 35.20000000111759,
+          "over33": 0.5,
+          "over50": 0
+        },
+        "eventToNextFrame": {
+          "count": 4,
+          "median": 27,
+          "p95": 69.40000000037253,
+          "p99": 69.40000000037253,
+          "over33": 0.5,
+          "over50": 0.5
+        },
+        "invalidInputClocks": 0,
+        "render": {
+          "phase": "match-presentation",
+          "dt": 33.399999999999636,
+          "at": 8876.5
+        }
+      },
+      "match-presets": {
+        "count": 5,
+        "median": 16.69999999999891,
+        "p95": 16.700000000000728,
+        "p99": 16.700000000000728,
+        "over33": 0,
+        "over50": 0,
+        "input": {
+          "count": 2,
+          "median": 35.399999998509884,
+          "p95": 35.399999998509884,
+          "p99": 35.399999998509884,
+          "over33": 1,
+          "over50": 0
+        },
+        "eventToNextFrame": {
+          "count": 2,
+          "median": 46.69999999925494,
+          "p95": 46.69999999925494,
+          "p99": 46.69999999925494,
+          "over33": 1,
+          "over50": 0
+        },
+        "invalidInputClocks": 0,
+        "render": {
+          "phase": "match-presets",
+          "dt": 16.700000000000728,
+          "at": 9076.5
+        }
+      },
+      "match-preparation": {
+        "count": 9,
+        "median": 50,
+        "p95": 166.60000000000582,
+        "p99": 166.60000000000582,
+        "over33": 0.7777777777777778,
+        "over50": 0.2222222222222222,
+        "input": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "p99": null,
+          "over33": 0,
+          "over50": 0
+        },
+        "eventToNextFrame": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "p99": null,
+          "over33": 0,
+          "over50": 0
+        },
+        "invalidInputClocks": 0,
+        "render": {
+          "phase": "match-preparation",
+          "dt": 50,
+          "at": 215801.6
+        }
+      },
+      "intro": {
+        "count": 179,
+        "median": 283.29999999998836,
+        "p95": 516.5999999999767,
+        "p99": 616.6000000000058,
+        "over33": 0.6927374301675978,
+        "over50": 0.6480446927374302,
+        "input": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "p99": null,
+          "over33": 0,
+          "over50": 0
+        },
+        "eventToNextFrame": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "p99": null,
+          "over33": 0,
+          "over50": 0
+        },
+        "invalidInputClocks": 0,
+        "render": {
+          "phase": "intro",
+          "dt": 516.5999999999767,
+          "at": 222651.3,
+          "calls": 570,
+          "triangles": 717754,
+          "lines": 3901,
+          "points": 0,
+          "geometries": 181,
+          "textures": 39,
+          "programs": 36,
+          "passes": 1,
+          "quality": "standard",
+          "ratio": 1
+        }
+      },
+      "aim": {
+        "count": 42,
+        "median": 33.40000000000873,
+        "p95": 516.6999999999825,
+        "p99": 566.6000000000058,
+        "over33": 0.5476190476190477,
+        "over50": 0.47619047619047616,
+        "input": {
+          "count": 2,
+          "median": 66.29999999888241,
+          "p95": 66.29999999888241,
+          "p99": 66.29999999888241,
+          "over33": 1,
+          "over50": 1
+        },
+        "eventToNextFrame": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "p99": null,
+          "over33": 0,
+          "over50": 0
+        },
+        "invalidInputClocks": 2,
+        "render": {
+          "phase": "aim",
+          "dt": 16.60000000000582,
+          "at": 222984.6,
+          "calls": 235,
+          "triangles": 567772,
+          "lines": 3901,
+          "points": 0,
+          "geometries": 181,
+          "textures": 39,
+          "programs": 36,
+          "passes": 1,
+          "quality": "standard",
+          "ratio": 1
+        }
+      },
+      "paused": {
+        "count": 172,
+        "median": 16.700000000004366,
+        "p95": 650.0999999999913,
+        "p99": 850,
+        "over33": 0.38953488372093026,
+        "over50": 0.3546511627906977,
+        "input": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "p99": null,
+          "over33": 0,
+          "over50": 0
+        },
+        "eventToNextFrame": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "p99": null,
+          "over33": 0,
+          "over50": 0
+        },
+        "invalidInputClocks": 0,
+        "render": {
+          "phase": "paused",
+          "dt": 583.3000000000029,
+          "at": 129121.7,
+          "calls": 392,
+          "triangles": 634310,
+          "lines": 3901,
+          "points": 0,
+          "geometries": 162,
+          "textures": 36,
+          "programs": 36,
+          "passes": 1,
+          "quality": "standard",
+          "ratio": 1
+        }
+      },
+      "windup": {
+        "count": 18,
+        "median": 366.70000000001164,
+        "p95": 500.1000000000058,
+        "p99": 500.1000000000058,
+        "over33": 0.6111111111111112,
+        "over50": 0.6111111111111112,
+        "input": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "p99": null,
+          "over33": 0,
+          "over50": 0
+        },
+        "eventToNextFrame": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "p99": null,
+          "over33": 0,
+          "over50": 0
+        },
+        "invalidInputClocks": 0,
+        "render": {
+          "phase": "windup",
+          "dt": 383.29999999998836,
+          "at": 150720.8,
+          "calls": 465,
+          "triangles": 673564,
+          "lines": 3901,
+          "points": 0,
+          "geometries": 163,
+          "textures": 37,
+          "programs": 36,
+          "passes": 1,
+          "quality": "standard",
+          "ratio": 1
+        }
+      },
+      "pitch": {
+        "count": 7,
+        "median": 16.70000000001164,
+        "p95": 633.3999999999942,
+        "p99": 633.3999999999942,
+        "over33": 0.42857142857142855,
+        "over50": 0.42857142857142855,
+        "input": {
+          "count": 2,
+          "median": 58.90000000037253,
+          "p95": 58.90000000037253,
+          "p99": 58.90000000037253,
+          "over33": 1,
+          "over50": 1
+        },
+        "eventToNextFrame": {
+          "count": 2,
+          "median": 87.40000000037253,
+          "p95": 87.40000000037253,
+          "p99": 87.40000000037253,
+          "over33": 1,
+          "over50": 1
+        },
+        "invalidInputClocks": 0,
+        "render": {
+          "phase": "pitch",
+          "dt": 16.699999999982538,
+          "at": 156253.9,
+          "calls": 472,
+          "triangles": 678800,
+          "lines": 3901,
+          "points": 0,
+          "geometries": 168,
+          "textures": 37,
+          "programs": 36,
+          "passes": 1,
+          "quality": "standard",
+          "ratio": 1
+        }
+      },
+      "miss": {
+        "count": 3,
+        "median": 16.70000000001164,
+        "p95": 16.70000000001164,
+        "p99": 16.70000000001164,
+        "over33": 0.3333333333333333,
+        "over50": 0,
+        "input": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "p99": null,
+          "over33": 0,
+          "over50": 0
+        },
+        "eventToNextFrame": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "p99": null,
+          "over33": 0,
+          "over50": 0
+        },
+        "invalidInputClocks": 0,
+        "render": {
+          "phase": "miss",
+          "dt": 16.60000000000582,
+          "at": 156337.2,
+          "calls": 262,
+          "triangles": 580820,
+          "lines": 3901,
+          "points": 0,
+          "geometries": 168,
+          "textures": 37,
+          "programs": 36,
+          "passes": 1,
+          "quality": "standard",
+          "ratio": 1
+        }
+      }
+    },
+    "longTasks": [
+      {
+        "at": 86.69999999925494,
+        "duration": 190
+      },
+      {
+        "at": 306.19999999925494,
+        "duration": 90
+      },
+      {
+        "at": 679.4000000003725,
+        "duration": 2762
+      },
+      {
+        "at": 3490.199999999255,
+        "duration": 65
+      },
+      {
+        "at": 6516,
+        "duration": 68
+      },
+      {
+        "at": 6896.5,
+        "duration": 56
+      },
+      {
+        "at": 7724.699999999255,
+        "duration": 128
+      },
+      {
+        "at": 8344.900000000373,
+        "duration": 66
+      },
+      {
+        "at": 9128.099999999627,
+        "duration": 73
+      },
+      {
+        "at": 9509.900000000373,
+        "duration": 68
+      },
+      {
+        "at": 9956.900000000373,
+        "duration": 89
+      },
+      {
+        "at": 10290.199999999255,
+        "duration": 66
+      },
+      {
+        "at": 10690.900000000373,
+        "duration": 60
+      },
+      {
+        "at": 10761.900000000373,
+        "duration": 153
+      },
+      {
+        "at": 11216.699999999255,
+        "duration": 83
+      },
+      {
+        "at": 11308.599999999627,
+        "duration": 71
+      },
+      {
+        "at": 11465.699999999255,
+        "duration": 145
+      },
+      {
+        "at": 11618.799999998882,
+        "duration": 163
+      },
+      {
+        "at": 12287.900000000373,
+        "duration": 1171
+      },
+      {
+        "at": 19901.199999999255,
+        "duration": 848
+      },
+      {
+        "at": 22580.199999999255,
+        "duration": 108
+      },
+      {
+        "at": 29289.199999999255,
+        "duration": 50
+      },
+      {
+        "at": 35986.5,
+        "duration": 65
+      },
+      {
+        "at": 36777.5,
+        "duration": 54
+      },
+      {
+        "at": 36833.40000000037,
+        "duration": 64
+      },
+      {
+        "at": 37392.5,
+        "duration": 966
+      },
+      {
+        "at": 49406.09999999963,
+        "duration": 105
+      },
+      {
+        "at": 49513.699999999255,
+        "duration": 147
+      },
+      {
+        "at": 50013.09999999963,
+        "duration": 1138
+      },
+      {
+        "at": 70201.09999999963,
+        "duration": 63
+      },
+      {
+        "at": 70557.90000000037,
+        "duration": 655
+      },
+      {
+        "at": 81561.19999999925,
+        "duration": 65
+      },
+      {
+        "at": 81785,
+        "duration": 1086
+      },
+      {
+        "at": 92001.69999999925,
+        "duration": 1226
+      },
+      {
+        "at": 101013,
+        "duration": 847
+      },
+      {
+        "at": 109849.79999999888,
+        "duration": 97
+      },
+      {
+        "at": 119182.79999999888,
+        "duration": 66
+      },
+      {
+        "at": 119556.79999999888,
+        "duration": 1136
+      },
+      {
+        "at": 129704,
+        "duration": 1015
+      },
+      {
+        "at": 142249.59999999963,
+        "duration": 145
+      },
+      {
+        "at": 142768.69999999925,
+        "duration": 61
+      },
+      {
+        "at": 151454.29999999888,
+        "duration": 1271
+      },
+      {
+        "at": 161626.19999999925,
+        "duration": 84
+      },
+      {
+        "at": 161988.29999999888,
+        "duration": 135
+      },
+      {
+        "at": 162550.90000000037,
+        "duration": 78
+      },
+      {
+        "at": 169813.69999999925,
+        "duration": 74
+      },
+      {
+        "at": 169921.19999999925,
+        "duration": 76
+      },
+      {
+        "at": 174322.19999999925,
+        "duration": 135
+      },
+      {
+        "at": 180637.69999999925,
+        "duration": 55
+      },
+      {
+        "at": 182559.19999999925,
+        "duration": 87
+      },
+      {
+        "at": 182903.09999999963,
+        "duration": 103
+      },
+      {
+        "at": 188122.5,
+        "duration": 112
+      },
+      {
+        "at": 195997.59999999963,
+        "duration": 74
+      },
+      {
+        "at": 196348.5,
+        "duration": 81
+      },
+      {
+        "at": 201454,
+        "duration": 82
+      },
+      {
+        "at": 209002,
+        "duration": 86
+      },
+      {
+        "at": 209333.29999999888,
+        "duration": 93
+      },
+      {
+        "at": 214437,
+        "duration": 64
+      },
+      {
+        "at": 222687.5,
+        "duration": 91
+      }
+    ],
+    "resources": {
+      "count": 269,
+      "decoded": 14703825,
+      "transfer": 14784525
+    }
+  },
+  "errors": []
+}

@@ -115,9 +115,9 @@ for(const side of ['home','away'])for(const park of [{id:'standard'},{id:'toyama
  assert.equal(S.entryOverview({style:'3d-entrance',side,elapsed:.01},sample),'');
  assert.equal(S.entryOverview({style:'3d-entrance',side,elapsed:.99},sample),'');assert.deepEqual(S.membersFor(sample,{style:'3d-entrance',side,elapsed:.99}),[n-1]);
 }
-assert.equal(S.arrivalMotions.length,18);
+assert.equal(S.arrivalMotions.length,20);
 assert.equal(new Set(Object.values(S.arrivalProfiles).map(p=>p.gait)).size,9);
-assert.equal(new Set(Object.values(S.arrivalProfiles).map(p=>p.yaw+'/'+p.tilt+'/'+p.fov)).size,18);
+assert.equal(new Set(Object.values(S.arrivalProfiles).map(p=>p.yaw+'/'+p.tilt+'/'+p.fov)).size,20);
 for(const side of ['home','away'])for(const large of [false,true]){
  const actual=NightGame.positions(game.park),rows=sample.filter(r=>r.pos!=='DH'),sel={style:'3d-entrance',side,role:'defense',seed:42},bounds=S.groupBounds(sel,rows);
  const poses=new Set();for(let i=0;i<rows.length;i++){

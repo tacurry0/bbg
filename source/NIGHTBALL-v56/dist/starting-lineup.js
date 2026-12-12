@@ -25,7 +25,7 @@ function selection(frame){
  const progress=clamp(Number(frame?.progress)||0,0,1),explicit=frame?.lineupSide==='home'||frame?.lineupSide==='away',side=explicit?frame.lineupSide:progress<.5?'away':'home';
  const elapsed=explicit?progress:clamp(progress*2-(side==='home'?1:0),0,1);
  const style=styles[Number.isInteger(frame?.lineupStyle)?((frame.lineupStyle%styles.length)+styles.length)%styles.length:hash(frame?.seed)%styles.length];
- return {style,side,elapsed,role:frame?.lineupRole||'',seed:frame?.seed??0,motionOverride:frame?.lineupPreviewMotion||''};
+ return {style,side,elapsed,role:frame?.lineupRole||'',roleMotions:frame?.lineupRoleMotion===true,seed:frame?.seed??0,motionOverride:frame?.lineupPreviewMotion||''};
 }
 // Distinct shot grammars: pair portrait, solo hero, continuous bench entry and solo defense.
 const shotTypes=Object.freeze({'3d-team':'pair-portrait','3d-hero':'solo-hero','3d-entrance':'tracking-entry','3d-defense':'position-feature'});
@@ -113,6 +113,8 @@ const arrivalProfiles=Object.freeze({
  'first-stretch':{label:'一塁手・伸びて捕球',distance:2.2,stop:.55,pace:.67,curve:'brake',gait:'shuffle',yaw:1.05,tilt:.30,fov:49,zoom:0},
  'quick-throw': {label:'二遊間・素早い送球',distance:2.7,stop:.58,pace:.78,curve:'brake',gait:'shuffle',yaw:.80,tilt:.48,fov:48,zoom:0},
  'ground-ball': {label:'三塁手・ゴロ捕球',distance:2.5,stop:.56,pace:.80,curve:'brake',gait:'shuffle',yaw:.64,tilt:.62,fov:50,zoom:0},
+ 'backhand':    {label:'遊撃手・逆シングル捕球',distance:2.8,stop:.57,pace:.76,curve:'brake',gait:'shuffle',yaw:-.72,tilt:.58,fov:49,zoom:0},
+ 'relay-throw': {label:'右翼手・中継へ返球',distance:2.9,stop:.60,pace:.81,curve:'brake',gait:'jog',yaw:-1.05,tilt:.22,fov:50,zoom:0},
  'fly-catch':   {label:'外野手・後退してフライ捕球',distance:3.2,stop:.67,pace:.82,curve:'ease',gait:'retreat',yaw:Math.PI-.50,tilt:.16,fov:51,zoom:0}
 });
 const arrivalMotions=Object.freeze(Object.keys(arrivalProfiles));
@@ -121,6 +123,10 @@ const infield=new Set(['1B','2B','3B','SS']),outfield=new Set(['LF','CF','RF']);
 const specialFor=pos=>pos==='P'?'pitch-windup':pos==='C'?'catcher-set':pos==='1B'?'first-stretch':pos==='3B'?'ground-ball':infield.has(pos)?'quick-throw':outfield.has(pos)?'fly-catch':'';
 function arrivalMotion(sel,i,rows=[]){
  if(arrivalMotions.includes(sel.motionOverride))return sel.motionOverride;
+ if(sel.roleMotions&&sel.role==='defense'){
+  const byPosition={P:'pitch-windup',C:'catcher-set','1B':'first-stretch','2B':'quick-throw','3B':'ground-ball',SS:'backhand',LF:'back-turn',CF:'fly-catch',RF:'relay-throw'};
+  if(byPosition[rows[i]?.pos])return byPosition[rows[i].pos];
+ }
  const seed=String(sel.seed??0)+'/'+(sel.side||'home')+'/arrival',pos=rows[i]?.pos;
  const fixed=new Map();
  for(let j=0;j<rows.length;j++)if(['P','C'].includes(rows[j].pos))fixed.set(j,specialFor(rows[j].pos));

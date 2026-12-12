@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const root=path.resolve(__dirname,'..');global.window=global;
 for(const file of ['ratings-data','players','pennant','game','online-codec'])vm.runInThisContext(fs.readFileSync(path.join(root,'dist',file+'.js'),'utf8'),{filename:file+'.js'});
 function game(opts={}){
- const g=new NightGame('match','standard',()=>{},{userHome:true,controlDefenders:true,weather:'clear',...opts});
+ const g=new NightGame('match','standard',()=>{},{userHome:true,controlDefenders:true,weather:'clear',conditionSeed:'defense-control-v304',...opts});
  g.half='top';g.phase='aim';g.broadcastIntro=null;g.weather='clear';g.wind=0;return g;
 }
 function contact(g,first=false){
@@ -31,9 +31,15 @@ try{
  const plan=direct.directedThrowPlan(1);assert(!plan.run);assert.equal(plan.plan.receiver,2);
  tick(direct);assert.equal(direct.field.throw.base,1);
  // Queued second throw remains pending until the current ball reaches its receiver.
- const rel=game();contact(rel,true);secure(rel,5,-22,24);assert(rel.commandDefenseBase(2));tick(rel);
+ // Isolate the queued command from the roster's close first-base race: the
+ // default batter now arrives 14 ms before the second throw in both v382/v383.
+ const rel=game();contact(rel,true);rel.field.runners.find(r=>r.batter).speed=7.5;secure(rel,5,-22,24);assert(rel.commandDefenseBase(2));tick(rel);
  assert.equal(rel.field.throw.base,2);for(let i=0;i<300&&rel.field.throw?.pendingPrepare;i++)tick(rel);assert(rel.field.throw&&!rel.field.throw.pendingPrepare);assert(rel.commandDefenseBase(1));assert.equal(rel.field.manual.defenseTarget,1);
  tick(rel,500);assert(rel.field.resolved);const arrivals=rel.playEvents.filter(e=>e.type==='throw-arrival'&&e.caught).map(e=>e.base);assert.deepEqual(arrivals.slice(0,2),[2,1]);assert.equal(rel.outs,2);
+ // A faster runner must remain safe even though the same two commands arrive.
+ const race=game();contact(race,true);race.field.runners.find(r=>r.batter).speed=8.4;secure(race,5,-22,24);assert(race.commandDefenseBase(2));tick(race);
+ for(let i=0;i<300&&race.field.throw?.pendingPrepare;i++)tick(race);assert(race.commandDefenseBase(1));tick(race,500);assert(race.field.resolved);assert.equal(race.outs,1);assert(!race.field.runners.find(r=>r.batter).out);
+ assert.deepEqual(race.playEvents.filter(e=>e.type==='throw-arrival'&&e.caught).map(e=>e.base).slice(0,2),[2,1]);
  // Do not invent a force out at an empty base, or allow a command after the play.
  const safe=game();contact(safe);secure(safe,4,-13,36);assert(safe.commandDefenseBase(3));tick(safe,240);assert(!safe.field.manual.outs.some(o=>o.type==='force'));
  const auto=game();contact(auto);assert(auto.setAutoDefense(true));assert(!auto.canDirectDefense);assert(!auto.commandDefenseBase(1));tick(auto,3000);assert(auto.field.resolved);

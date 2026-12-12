@@ -1,3 +1,4 @@
+import {duskStep,duskProgress} from './visual-foundation.js?v=383';
 import * as T from './vendor/three.module.min.js';
 
 export const GAME_LIGHTING_OPTIONS=[
@@ -101,14 +102,43 @@ export function applyMatchWeather(renderer,park,weather){
   if(renderer.scene.userData.outdoorSky)renderer.scene.userData.outdoorSky=w.key==='rain'?['#4c586b','#76828e','#a7afb7']:['#647991','#a0b0bf','#d0d5d7'];}
  if(renderer.sky?.material.uniforms.uOvercast)renderer.sky.material.uniforms.uOvercast.value=w.overcast;
  renderer.canvas.dataset.weatherLighting=w.key;
+ renderer.weatherLightBase={key:renderer.keyLight.intensity,sky:renderer.skyLight.intensity,rim:renderer.rimLight.intensity,keyColor:renderer.keyLight.color.clone(),skyColor:renderer.skyLight.color.clone(),background:renderer.scene.background.clone(),fog:renderer.scene.fog.color.clone(),fogDensity:renderer.scene.fog.density,exposure:renderer.gl.toneMappingExposure,zenith:renderer.sky?.material.uniforms.zenith.value.clone(),horizon:renderer.sky?.material.uniforms.horizon.value.clone()};
 }
 
 // Only the auto evening profiles transition over innings; fixed day/night,
 // domes and custom stadiums retain the user's lighting selection.
-export function applyBroadcastDusk(renderer,g){
- const u=renderer.sky?.material?.uniforms?.uDusk;if(!u)return;
- const evening=g?.regularPlay&&renderer.lightingMode==='auto'&&!g.park?.custom&&!renderer.scene.userData.indoors&&['night','harbor'].includes(g.park?.id)&&g.weather!=='rain';
- const target=evening?Math.max(0,Math.min(1,(g.inning-2)/Math.max(2,g.totalInnings-2))):0;
- if(!evening){u.value=0;return;}u.value+=(target-u.value)*.008;
- renderer.canvas.dataset.dusk=String(Math.round(u.value*100));
+export function replayLighting(renderer,g){
+ const mode=gameLightingMode(renderer.lightingMode),state=renderer.duskState;
+ const evening=g?.regularPlay&&mode==='auto'&&!g.park?.custom&&!renderer.scene.userData.indoors&&['night','harbor'].includes(g.park?.id)&&g.weather!=='rain';
+ return {mode,dusk:evening?(state?.owner===g?state.value:duskProgress(g)):0};
 }
+export function applyBroadcastDusk(renderer,g){
+ const u=renderer.sky?.material?.uniforms?.uDusk;
+ const evening=g?.regularPlay&&renderer.lightingMode==='auto'&&!g.park?.custom&&!renderer.scene.userData.indoors&&['night','harbor'].includes(g.park?.id)&&g.weather!=='rain';
+ const base=renderer.weatherLightBase;
+ if(!evening){if(u)u.value=0;if(!g?.replayView)renderer.duskState=null;renderer.canvas.dataset.dusk='0';return;}
+ // A replay is a read-only view. Its historical light must neither adopt
+ // the end-of-match light nor replace a live transition paused mid-fade.
+ let t;
+ if(g.replayView)t=Number.isFinite(g.replayLighting?.dusk)?clampLight(g.replayLighting.dusk):duskProgress(g);
+ else{renderer.duskState=duskStep(renderer.duskState,g,Number.isFinite(g.time)?g.time:0);t=renderer.duskState.value;}
+ if(u)u.value=t;
+ if(!base)return;
+ // Compose from the weather-adjusted base, never darken last frame again.
+ renderer.keyLight.intensity=base.key*(1-.24*t);
+ renderer.skyLight.intensity=base.sky*(1-.22*t);
+ renderer.rimLight.intensity=base.rim+(1.26-base.rim)*t;
+ renderer.keyLight.color.copy(base.keyColor).lerp(new T.Color(0xe8efff),t);
+ renderer.skyLight.color.copy(base.skyColor).lerp(new T.Color(0xa8bce5),t*.60);
+ renderer.gl.toneMappingExposure=base.exposure*(1+.025*t);
+ renderer.scene.background.copy(base.background).lerp(new T.Color(NIGHT_SKY.horizon),t*.88);
+ renderer.scene.fog.color.copy(base.fog).lerp(new T.Color(NIGHT_SKY.fog),t*.68);
+ renderer.scene.fog.density=base.fogDensity*(1+.16*t);
+ if(renderer.sky){const s=renderer.sky.material.uniforms;s.zenith.value.copy(base.zenith).lerp(new T.Color(NIGHT_SKY.zenith),t);s.horizon.value.copy(base.horizon).lerp(new T.Color(NIGHT_SKY.horizon),t*.88);}
+ renderer.keyLight.position.set(-27+18*t,55-8*t,-20+12*t);
+ renderer.canvas.dataset.dusk=String(Math.round(t*100));
+ const enabled=t>.10;renderer.lightsLit=enabled;
+ for(const glow of renderer.lightGlows){glow.visible=enabled;glow.material.opacity=.48*clampLight((t-.10)/.55);}
+ for(const beam of renderer.lightBeams)beam.visible=enabled&&renderer.qualityBudget?.level!==0;
+}
+const clampLight=x=>Math.max(0,Math.min(1,x));

@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 const root=resolve(fileURLToPath(new URL('../dist/',import.meta.url)));
 const family=process.env.LINEUP_FAMILY||'human';
-const ids={human:'owls',mochi:'custom-team-mochinyami',mie:'custom-team-miichan',momonga:'custom-team-momonga',yosi:'custom-team-yosistamp'};
+const ids={human:'owls',mochi:'custom-team-mochinyami',mie:'custom-team-miichan',momonga:'custom-team-momonga',yosi:'custom-team-yosistamp',studioUG:'custom-team-studio-ug'};
 assert(ids[family],family);
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.glb':'model/gltf-binary','.woff':'font/woff','.woff2':'font/woff2','.mp3':'audio/mpeg'};
 const server=createServer(async(req,res)=>{
@@ -21,7 +21,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;const errors=[],metrics=[];
 try{
- browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--no-sandbox']});
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--no-sandbox']});
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('BROWSER',m.text());});
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:45000});
