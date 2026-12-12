@@ -390,7 +390,7 @@ export class StadiumRenderer {
   }
   if(!park.custom&&!park.pro&&!VENUE_VISION_PARKS.has(park.id))buildPremiumPark(this,park);
   applyParkLighting(this,park,mode);
-  this.parkReady=park.id==='tokyo-dome'?showTokyoDome(this):Promise.resolve({ok:true});
+  this.parkReady=showTokyoDome(this);
  }
  loadClubLogo(club){
   if(!club?.logo||typeof Image!=='function')return null;
