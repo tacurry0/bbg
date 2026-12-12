@@ -81,13 +81,17 @@ function assets(r,variant='mochi'){
  const key=variant==='mie'?'mieAssets':'mochiAssets';
  if(r[key])return r[key];
  const face={},software=r.gl.isSoftwareRenderer;
- function material(expression){
+ function material(expression,form){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=416;
-  (variant==='mie'?NightMieFace:NightMochiFace).draw(canvas.getContext('2d'),expression,false);
+  (variant==='mie'?NightMieFace:NightMochiFace).draw(canvas.getContext('2d'),expression,false,form);
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=2;
   const mat=new T.MeshStandardMaterial({map:texture,roughness:.88,metalness:0});mat.userData.textureSeams=true;mat.userData.mochiShade=true;mat.userData.mieSmooth=variant==='mie';return mat;
  }
- for(const e of ['neutral','blink','happy','sad','worried'])face[e]=material(e);
+ if(variant==='mie'){
+  for(const form of (globalThis.NightCustomTeams?.MIE_FORMS||['smile']))face[form]=material('neutral',form);
+ }else{
+  for(const e of ['neutral','blink','happy','sad','worried'])face[e]=material(e);
+ }
  const full=mochiHeadGeometry(software?(variant==='mie'&&r.isUniformPreview?72:56):(variant==='mie'?96:88),software?(variant==='mie'&&r.isUniformPreview?24:18):(variant==='mie'?32:28),variant),parts=surfaces(full);
  const outline=full.clone(),p=outline.attributes.position,n=outline.attributes.normal;
  for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+n.getX(i)*.013,p.getY(i)+n.getY(i)*.013,p.getZ(i)+n.getZ(i)*.013);
@@ -123,7 +127,7 @@ function build(r,p){
  });
  return p.mochiParts={model,face,rear,torso,mane,hat,tail,edge,pawEdges,headHidden,bodyHidden,rootHidden,footHidden,handHidden,armGeometries:p.arms.map(m=>m.geometry),handMats:p.hands.map(m=>m.material),forearmMats:p.forearms.map(m=>m.material),eyes:p.eyes,mode:'normal'};
 }
-export function styleMochi(r,p,model,momongaForm='normal'){
+export function styleMochi(r,p,model,form='normal'){
  const yosi=typeof model==='string'&&/^yosi-(rabbit|bear|cat|pig|dog|chick)$/.test(model),type=yosi?model.slice(5):null;
  const ug=typeof model==='string'&&model.startsWith('ug-');
  const mode=yosi||ug||['mochi','mochi-lion','mie','momonga'].includes(model)?model:'normal';
@@ -168,10 +172,10 @@ export function styleMochi(r,p,model,momongaForm='normal'){
   }
  }
  m.mode=mode;p.isMochi=on;p.isMie=mie;p.isMomonga=momo;p.isYosi=yosi;p.yosiType=type;p.isStudioUG=ug;p.mascotRig=rig;
- if(momo)applyMomongaForm(r,p,momongaForm);else{p.momongaForm='normal';for(const arm of p.arms)if(arm.userData.momongaCuff)arm.userData.momongaCuff.visible=false;}
- if(on){if(m.torso.material.map!==p.torsoMat.map){m.torso.material.map=p.torsoMat.map;m.torso.material.needsUpdate=true;}for(const f of p.feet)f.material=ug?ugMats.footMat:fur;if(yosi){yosiExpression(r,p,'neutral');syncYosiPose(p);}else if(momo)momongaExpression(r,p,'neutral');else m.face.material=a.face.neutral;m.expression='neutral';}
+ if(momo)applyMomongaForm(r,p,form);else{p.momongaForm='normal';for(const arm of p.arms)if(arm.userData.momongaCuff)arm.userData.momongaCuff.visible=false;}
+ if(on){if(m.torso.material.map!==p.torsoMat.map){m.torso.material.map=p.torsoMat.map;m.torso.material.needsUpdate=true;}for(const f of p.feet)f.material=ug?ugMats.footMat:fur;if(yosi){yosiExpression(r,p,'neutral');syncYosiPose(p);}else if(momo)momongaExpression(r,p,'neutral');else m.face.material=mie?(a.face[form]||a.face.smile):a.face.neutral;m.expression='neutral';}
 }
 export function mochiExpression(r,p,expression){
- const m=p.mochiParts;if(!p.isMochi||p.isStudioUG||m.expression===expression)return;
- m.expression=expression;if(p.isYosi){yosiExpression(r,p,expression);return;}if(p.isMomonga){momongaExpression(r,p,expression);return;}m.face.material=assets(r,p.isMie?'mie':'mochi').face[expression]||assets(r,p.isMie?'mie':'mochi').face.neutral;
+ const m=p.mochiParts;if(!p.isMochi||p.isMie||p.isStudioUG||m.expression===expression)return;
+ m.expression=expression;if(p.isYosi){yosiExpression(r,p,expression);return;}if(p.isMomonga){momongaExpression(r,p,expression);return;}m.face.material=assets(r).face[expression]||assets(r).face.neutral;
 }

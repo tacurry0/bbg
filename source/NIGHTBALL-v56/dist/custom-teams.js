@@ -34,15 +34,26 @@ const yosiOrder=['rabbit','chick','cat','bear','pig','dog','rabbit','cat','bear'
 const yosiType=p=>{const i=yosiBase.startingOrder.indexOf(p.id);return i>=0?yosiOrder[i%9]:p.id===yosiBase.startingPitcherId?'pig':YOSI_TYPES[Math.max(0,[...yosiBase.batters,...yosiBase.pitchers].findIndex(q=>q.id===p.id))%6];};
 const MOMONGA_NAME='モモンガ';
 const MOMONGA_FORMS=['normal','mushroom','crab','broccoli','doctor','random'],MOMONGA_FORM_NAMES=['通常モモンガ','キノコモモンガ','カニモモンガ','ブロッコリーモモンガ','医者ンガ','ランダム'];
+const MIE_FORMS=Object.freeze(['smile','round-eyes','brow-marks','blush','tears']);
+const MIE_FORM_NAMES=Object.freeze(['にっこり','黒い丸目','おでこの線','ピンクのほっぺ','涙']);
+function formHash(key){
+ let h=2166136261;
+ for(const c of key)h=Math.imul(h^c.charCodeAt(0),16777619);
+ return h>>>0;
+}
 function resolveMomongaForm(form,seed='',id=''){
  if(form!=='random')return MOMONGA_FORMS.includes(form)?form:'normal';
- let h=2166136261;for(const c of String(seed)+'/'+String(id))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;
- return MOMONGA_FORMS[h%5];
+ return MOMONGA_FORMS[formHash(seed+'/'+id)%5];
 }
 function momongaFormFor(club,profile,seed=''){
  if(club?.customModel!=='momonga')return 'normal';
  const form=profile?.momongaForm||club.momongaForms?.[profile?.no]||'random';
  return resolveMomongaForm(form,seed,profile?.id??(club.id+'/'+profile?.no));
+}
+function characterFormFor(club,profile,seed='',side=''){
+ if(club?.customModel!=='mie')return momongaFormFor(club,profile,seed);
+ const key=[seed,side,club.id,profile?.id??profile?.no].join('/');
+ return MIE_FORMS[formHash(key)%MIE_FORMS.length];
 }
 const MOCHI_NAME='もちにゃみ',MIE_NAME='みーちゃん';
 const baseFor=d=>originalGet(d.baseId||BASE);
@@ -124,7 +135,7 @@ function receive(id,def){
  return c;
 }
 NightTeams.get=id=>local.get(id)||remote.get(id)||originalGet(id);
-const api={KEY,DEFAULT_ID,MIE_ID,MOMONGA_ID,YOSI_ID,UG_ID,UG_BASE,UG_TYPES,UG_NAMES,studioUGTypeFor,YOSI_TYPES,YOSI_NAMES,MOMONGA_FORMS,MOMONGA_FORM_NAMES,resolveMomongaForm,momongaFormFor,fields,MODELS,validate,make,upsert,create,reset,refresh,wire,receive,clearRemote:()=>remote.clear(),get:id=>local.get(id),list:()=>[...local.values()],original:id=>byId.get(id)};
+const api={KEY,DEFAULT_ID,MIE_ID,MOMONGA_ID,YOSI_ID,UG_ID,UG_BASE,UG_TYPES,UG_NAMES,studioUGTypeFor,YOSI_TYPES,YOSI_NAMES,MOMONGA_FORMS,MOMONGA_FORM_NAMES,resolveMomongaForm,momongaFormFor,MIE_FORMS,MIE_FORM_NAMES,characterFormFor,fields,MODELS,validate,make,upsert,create,reset,refresh,wire,receive,clearRemote:()=>remote.clear(),get:id=>local.get(id),list:()=>[...local.values()],original:id=>byId.get(id)};
 globalThis.NightCustomTeams=window.NightCustomTeams=api;
 refresh();
 })();
