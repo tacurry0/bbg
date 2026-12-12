@@ -2816,15 +2816,19 @@ window.NightGame=class NightGame{
  }
  playConfirmedHitAudio(){
   const f=this.field;
-  if(f?.hitMusicPlayed)return;
-  if(f)f.hitMusicPlayed=true;
-  this.emit('music-result',{kind:'hit',player:this.batter.id,side:this.side});
+  if(f?.hitVoicePlayed)return;
+  if(f)f.hitVoicePlayed=true;
+  // Old in-progress saves may have played the result music before the voice.
+  if(!f?.hitMusicPlayed){
+   if(f)f.hitMusicPlayed=true;
+   this.emit('music-result',{kind:'hit',player:this.batter.id,side:this.side});
+  }
   this.characterDefenseVoice('miichan-hit-allowed');
   this.characterVoice('miichan-hit');
  }
  updateLiveHitMusic(){
   const f=this.field,m=f.manual;
-  if(!this.inMatch||!m||f.pitchLoose||f.resolved||f.foul||f.fairStatus!=='fair'||f.hitMusicPlayed||f.overFence||!f.ball.bounces||m.fly||this.outs>=this.outsNeeded)return;
+  if(!this.inMatch||!m||f.pitchLoose||f.resolved||f.foul||f.fairStatus!=='fair'||f.hitVoicePlayed||f.overFence||!f.ball.bounces||m.fly||this.outs>=this.outsNeeded)return;
   const batter=f.runners.find(r=>r.batter);
   if(!batter||batter.out||batter.furthest<1||f.misplay&&f.errorWouldOut||this.baseCall||m.closeCall&&!m.closeCall.done)return;
   if(m.outs.some(o=>o.type==='force')||f.runners.some(r=>!r.out&&!r.scored&&this.manualForceBase(r)))return;

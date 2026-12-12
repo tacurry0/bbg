@@ -127,6 +127,17 @@ for(const outcome of ['hit','force','error','review-safe','review-out']){
  assert.equal(music.filter(e=>e.kind==='hit').length,1);
 }
 
+{
+ const {g,voices,music}=match(ordinary,mie);
+ g.startField(28,15,0,false);
+ const f=g.field,batter=f.runners.find(r=>r.batter);
+ f.ball.bounces=1;f.fairStatus='fair';f.hitMusicPlayed=true;
+ Object.assign(batter,{furthest:1,base:1,progress:1,target:1,command:1});
+ g.updateLiveHitMusic();g.finishManualPlay();
+ assert.deepEqual(kinds(voices),['hit'],'an older save still gets the voice');
+ assert(!music.some(cue=>cue.kind==='hit'),'the saved result music is not repeated');
+}
+
 const choose=(p,seed='miichan-test',side='home')=>T.characterFormFor(mie,p,seed,side);
 const roster=[...mie.batters,...mie.pitchers];
 assert.equal(new Set(roster.map(p=>choose(p))).size,5);
