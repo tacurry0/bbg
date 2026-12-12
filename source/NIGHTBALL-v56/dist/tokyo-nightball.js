@@ -5,19 +5,21 @@ import { venueVision } from './venue-vision.js?v=383';
 
 // Instances are per renderer. A title-screen preview and a live game can coexist.
 const instances = new WeakMap();
-let asset;
+const assets = new Map();
+const labels = new Map([['tokyo-dome','東京ドーム'],['dome','樂天桃園棒球場'],['taipei-dome','臺北大巨蛋']]);
 // Loading progress (v169, checker item loading-progress-display): the app
 // shell listens for 'nightball-loading' events and shows the shared loading
 // overlay, so this ~9 MB on-demand download no longer looks like a freeze.
 function reportLoading(detail){
   try{window.dispatchEvent(new CustomEvent('nightball-loading',{detail:{source:'tokyo-dome',...detail}}));}catch{}
 }
-async function readAsset(){
+async function readAsset(id){
+  let asset=assets.get(id);
   if (!asset) {
     asset = (async () => {
-      reportLoading({phase:'start',label:'東京ドームを読み込んでいます',fraction:null});
-      const response = await fetch(new URL('./assets/3d/tokyo-dome-real.glb', import.meta.url));
-      if (!response.ok) throw new Error('Tokyo Dome GLB: HTTP ' + response.status);
+      reportLoading({phase:'start',label:labels.get(id)+'を読み込んでいます',fraction:null});
+      const response = await fetch(new URL('./assets/3d/'+id+'-real.glb', import.meta.url));
+      if (!response.ok) throw new Error('Stadium GLB: HTTP ' + response.status);
       const total = Number(response.headers.get('Content-Length')) || 0;
       if (!response.body || typeof response.body.getReader !== 'function') {
         const buffer = await response.arrayBuffer();
@@ -32,20 +34,21 @@ async function readAsset(){
         if (done) break;
         chunks.push(value);
         loaded += value.byteLength;
-        reportLoading({phase:'progress',label:'東京ドームを読み込んでいます',fraction:total ? loaded / total : null});
+        reportLoading({phase:'progress',label:labels.get(id)+'を読み込んでいます',fraction:total ? loaded / total : null});
       }
       reportLoading({phase:'decode',label:'球場を準備しています',fraction:null});
       const buffer = new Uint8Array(loaded);
       let offset = 0;
       for (const chunk of chunks) { buffer.set(chunk, offset); offset += chunk.byteLength; }
       return buffer.buffer;
-    })().catch(error => { asset = null; reportLoading({phase:'error'}); throw error; });
+    })().catch(error => { assets.delete(id); reportLoading({phase:'error'}); throw error; });
   }
+  assets.set(id,asset);
   return asset;
 }
 
 export function rememberOriginalGround(renderer, meshes) {
-  instances.set(renderer, {ground: meshes, hidden: new Map(), model: null, pending: null, serial: 0});
+  instances.set(renderer, {ground: meshes, hidden: new Map(), models: new Map(), model: null, serial: 0});
 }
 
 export function leaveTokyoDome(renderer) {
@@ -58,11 +61,11 @@ export function leaveTokyoDome(renderer) {
   state.hidden.clear();
 }
 
-function attachScoreboard(renderer, model) {
-  const board = venueVision(renderer, 'tokyo-dome').material;
+function attachScoreboard(renderer, model, id) {
+  const board = venueVision(renderer, id).material;
   const ranges = {'Left LED wing': [0, .387], 'Live scoreboard': [.387, .613], 'Right LED wing': [.613, 1]};
   model.getObjectByName('Vision').traverse(mesh => {
-    const range = mesh.isMesh && ranges[mesh.name];
+    const range = mesh.isMesh && (id==='tokyo-dome' ? ranges[mesh.name] : /^(Live scoreboard|Aux scoreboard )/.test(mesh.name) && [0,1]);
     if (!range) return;
     const uv = mesh.geometry.attributes.uv;
     for (let i = 0; i < uv.count; i++) {
@@ -75,45 +78,48 @@ function attachScoreboard(renderer, model) {
 
 export async function showTokyoDome(renderer) {
   const state = instances.get(renderer);
-  if (!state || renderer.gl.isSoftwareRenderer || renderer.parkKey !== 'tokyo-dome') return {ok:true};
+  const id=renderer.parkKey;
+  if (!state || !labels.has(id) || (id==='tokyo-dome' && renderer.gl.isSoftwareRenderer)) return {ok:true};
   const serial = state.serial;
   try {
-    if (!state.pending) {
-      state.pending = readAsset()
+    if (!state.models.has(id)) {
+      const pending = readAsset(id)
         .then(buffer => decodeTokyoDome(buffer, renderer.gl.capabilities.getMaxAnisotropy()))
         .then(model => {
           // NIGHTBALL mirrors its scene Z axis; centre field is +Z in its local frame.
           model.scale.z = -1;
-          attachScoreboard(renderer, model);
+          attachScoreboard(renderer, model, id);
           model.visible = false;
           renderer.scene.add(model);
-          state.model = model;
+          model.name=labels.get(id);
           return model;
-        }).catch(error => { state.pending = null; throw error; });
+        }).catch(error => { state.models.delete(id); throw error; });
+      state.models.set(id,pending);
     }
-    const model = await state.pending;
-    if (state.serial !== serial || renderer.parkKey !== 'tokyo-dome') return;
+    const model = await state.models.get(id);
+    if (state.serial !== serial || renderer.parkKey !== id) return;
+    state.model=model;
     for (const mesh of [...state.ground, renderer.parkDecor, renderer.wallGroup]) {
       if (!state.hidden.has(mesh)) state.hidden.set(mesh, mesh.visible);
       mesh.visible = false;
     }
     model.visible = true;
     reportLoading({phase:'done'});
-    renderer.canvas.dataset.parkModel = 'tokyo-dome-real';
+    renderer.canvas.dataset.parkModel = id+'-real';
     renderer.boardKey = null;
     renderer.heroRendered = false;
     renderer.scene.userData.staticRevision = (renderer.scene.userData.staticRevision || 0) + 1;
     return {ok:true};
   } catch (error) {
     reportLoading({phase:'error'});
-    console.warn('Tokyo Dome: load failed; retry available.', error);
+    console.warn('Stadium load failed; retry available.', error);
     return {ok:false};
   }
 }
 
 export function domeCameraLimit(renderer, position, defaultLimit) {
   const state = instances.get(renderer);
-  if (!state?.model?.visible) return defaultLimit;
+  if (renderer.parkKey!=='tokyo-dome'||!state?.model?.visible) return defaultLimit;
   const d = (-position.z - 51) / 112;
   const r2 = (position.x / 118) ** 2 + d ** 2;
   // Lower envelope of the quilted roof. Leave clearance for suspended equipment.
@@ -173,12 +179,12 @@ export function applyTokyoCrowd(crowd,g){
 }
 export function updateTokyoDerbyCrowd(renderer,g){
   const state=instances.get(renderer);
-  if(!state?.model?.visible||renderer.parkKey!=='tokyo-dome')return;
-  if(!g){if(state.derbyCrowd)state.derbyCrowd.mesh.visible=false;delete renderer.canvas.dataset.spectatorModel;return;}
-  state.derbyCrowd||=tokyoDerbyCrowd(renderer,state.model);const crowd=state.derbyCrowd;if(!crowd)return;
+  if(!state?.model?.visible||state.model.name!==labels.get(renderer.parkKey))return;
+  if(!g){if(state.model.derbyCrowd)state.model.derbyCrowd.mesh.visible=false;delete renderer.canvas.dataset.spectatorModel;return;}
+  state.model.derbyCrowd||=tokyoDerbyCrowd(renderer,state.model);const crowd=state.model.derbyCrowd;if(!crowd)return;
   crowd.mesh.visible=true;applyTokyoCrowd(crowd,g);
   renderer.canvas.dataset.spectators=String(crowd.mesh.count);
   renderer.canvas.dataset.crowdCapacity=String(crowd.rows.length);
   renderer.canvas.dataset.crowdOccupied=String(crowd.mesh.count);
-  renderer.canvas.dataset.spectatorModel='tokyo-dome-real';
+  renderer.canvas.dataset.spectatorModel=renderer.parkKey+'-real';
 }
