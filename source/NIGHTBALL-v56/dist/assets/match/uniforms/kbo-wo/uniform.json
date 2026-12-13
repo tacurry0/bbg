@@ -1,0 +1,92 @@
+{
+ "id": "kbo-wo",
+ "display": "キウム・ヒーローズ",
+ "league": "KBO",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#781433",
+    "visor": "#781433",
+    "helmet": "#781433",
+    "trim": "#781433",
+    "letters": "#781433",
+    "outline": "#f5f5f3",
+    "number": "#781433",
+    "stripe": "#781433",
+    "socks": "#781433",
+    "wordmark": "HEROES",
+    "capMark": "K",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "vneck",
+    "letterform": "arch",
+    "sleeve": "crest",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#781433",
+    "pants": "#f5f5f3",
+    "cap": "#781433",
+    "visor": "#781433",
+    "helmet": "#781433",
+    "trim": "#781433",
+    "letters": "#f5f5f3",
+    "outline": "#781433",
+    "number": "#f5f5f3",
+    "stripe": "#781433",
+    "socks": "#781433",
+    "wordmark": "KIWOOM",
+    "capMark": "K",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "rail",
+    "letterform": "speed",
+    "sleeve": "crest",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#94254f",
+    "pants": "#f5f5f3",
+    "cap": "#300c37",
+    "visor": "#94254f",
+    "helmet": "#300c37",
+    "trim": "#f29ea3",
+    "letters": "#ffe8db",
+    "outline": "#300c37",
+    "number": "#ffe8db",
+    "stripe": "#f29ea3",
+    "socks": "#300c37",
+    "wordmark": "HEROES",
+    "capMark": "K",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "crest",
+    "design": "Ruby Vault"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

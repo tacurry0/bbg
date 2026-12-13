@@ -1,0 +1,92 @@
+{
+ "id": "npb-db",
+ "display": "横浜DeNAベイスターズ",
+ "league": "NPB",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#0966a9",
+    "visor": "#0966a9",
+    "helmet": "#0966a9",
+    "trim": "#0966a9",
+    "letters": "#0757a2",
+    "outline": "#f5f5f3",
+    "number": "#0757a2",
+    "stripe": "#0966a9",
+    "socks": "#0966a9",
+    "wordmark": "BAYSTARS",
+    "capMark": "B",
+    "pattern": "pinstripe",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "spine",
+    "letterform": "block",
+    "sleeve": "star",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#0860b1",
+    "pants": "#f5f5f3",
+    "cap": "#0966a9",
+    "visor": "#0966a9",
+    "helmet": "#0966a9",
+    "trim": "#0966a9",
+    "letters": "#f5f5f3",
+    "outline": "#0966a9",
+    "number": "#f5f5f3",
+    "stripe": "#0966a9",
+    "socks": "#0966a9",
+    "wordmark": "YOKOHAMA",
+    "capMark": "B",
+    "pattern": "chevron",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "vector",
+    "letterform": "speed",
+    "sleeve": "star",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#125d89",
+    "pants": "#f5f5f3",
+    "cap": "#0a153f",
+    "visor": "#125d89",
+    "helmet": "#0a153f",
+    "trim": "#fab873",
+    "letters": "#a6e2ff",
+    "outline": "#0a153f",
+    "number": "#a6e2ff",
+    "stripe": "#fab873",
+    "socks": "#0a153f",
+    "wordmark": "BAYSTARS",
+    "capMark": "B",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "star",
+    "design": "Harbor Lights"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

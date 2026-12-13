@@ -1,0 +1,92 @@
+{
+ "id": "npb-s",
+ "display": "東京ヤクルトスワローズ",
+ "league": "NPB",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#14263e",
+    "visor": "#14263e",
+    "helmet": "#14263e",
+    "trim": "#8bc745",
+    "letters": "#14263e",
+    "outline": "#f5f5f3",
+    "number": "#14263e",
+    "stripe": "#8bc745",
+    "socks": "#14263e",
+    "wordmark": "Swallows",
+    "capMark": "YS",
+    "pattern": "pinstripe",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "rail",
+    "letterform": "sweep",
+    "sleeve": "wing",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#14263e",
+    "pants": "#c8cbd0",
+    "cap": "#14263e",
+    "visor": "#14263e",
+    "helmet": "#14263e",
+    "trim": "#8bc745",
+    "letters": "#f5f5f3",
+    "outline": "#8bc745",
+    "number": "#f5f5f3",
+    "stripe": "#8bc745",
+    "socks": "#14263e",
+    "wordmark": "Yakult",
+    "capMark": "YS",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "flight",
+    "letterform": "sweep",
+    "sleeve": "wing",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#124c56",
+    "pants": "#f5f5f3",
+    "cap": "#0a213a",
+    "visor": "#124c56",
+    "helmet": "#0a213a",
+    "trim": "#65d8ae",
+    "letters": "#cbff7a",
+    "outline": "#0a213a",
+    "number": "#cbff7a",
+    "stripe": "#65d8ae",
+    "socks": "#0a213a",
+    "wordmark": "Swallows",
+    "capMark": "YS",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "wing",
+    "design": "Green Flight"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

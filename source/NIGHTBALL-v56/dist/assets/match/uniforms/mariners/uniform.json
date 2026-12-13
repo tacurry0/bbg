@@ -1,0 +1,92 @@
+{
+ "id": "mariners",
+ "display": "富邦ガーディアンズ",
+ "league": "CPBL",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#063c78",
+    "visor": "#063c78",
+    "helmet": "#063c78",
+    "trim": "#1265b1",
+    "letters": "#09549f",
+    "outline": "#f5f5f3",
+    "number": "#09549f",
+    "stripe": "#1265b1",
+    "socks": "#063c78",
+    "wordmark": "Guardians",
+    "capMark": "G",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "harbour",
+    "letterform": "sweep",
+    "sleeve": "tide",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#075aa5",
+    "pants": "#f5f5f3",
+    "cap": "#063c78",
+    "visor": "#063c78",
+    "helmet": "#063c78",
+    "trim": "#1265b1",
+    "letters": "#f5f5f3",
+    "outline": "#1265b1",
+    "number": "#f5f5f3",
+    "stripe": "#1265b1",
+    "socks": "#063c78",
+    "wordmark": "Fubon",
+    "capMark": "G",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "double",
+    "letterform": "sweep",
+    "sleeve": "tide",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#42379d",
+    "pants": "#f5f5f3",
+    "cap": "#14183e",
+    "visor": "#42379d",
+    "helmet": "#14183e",
+    "trim": "#55a7fa",
+    "letters": "#adfefa",
+    "outline": "#14183e",
+    "number": "#adfefa",
+    "stripe": "#55a7fa",
+    "socks": "#14183e",
+    "wordmark": "Guardians",
+    "capMark": "G",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "tide",
+    "design": "Deep Current"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

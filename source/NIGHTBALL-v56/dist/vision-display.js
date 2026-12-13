@@ -1,3 +1,4 @@
+import {paintFrame} from './match-frames.js?v=391';
 import * as T from './vendor/three.module.min.js';
 import { logo, portrait } from './venue-vision.js?v=390';
 import { drawVarietyVision } from './variety-stage.js?v=290';
@@ -485,6 +486,7 @@ export function drawPanel(canvas, p, s, r) {
     block(0, w * 0.42, scoreLine);
     block(w * 0.42, w * 0.58, event);
   } else event(w);
+  paintFrame(c,w,h,p,s);
   c.restore();
 }
 

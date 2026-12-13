@@ -2,13 +2,15 @@ import {humanRig,visualSeed,presentationGround} from './visual-foundation.js?v=3
 import * as T from './vendor/three.module.min.js';
 import './match-polish.js?v=383';
 import './broadcast-visuals.js?v=383';
+import './match-sound.js?v=391';
+import {updateLife,trimStaff} from './match-stands.js?v=391';
 const P=globalThis.NightMatchPolish,V=globalThis.NightBroadcastVisuals,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 // THREE assigns UUIDs with Math.random while constructing textures/materials
 // and meshes. Keep these synchronous mark allocations off the game's RNG.
 // The override never spans a frame, promise, game method or external callback.
 let markResourceSeed=visualSeed('ballpark-mark-resources-v383');
 const markResourceRandom=()=>{markResourceSeed=(Math.imul(markResourceSeed,1664525)+1013904223)>>>0;return markResourceSeed/4294967296;};
-function markResources(create){const previous=Math.random;Math.random=markResourceRandom;try{return create();}finally{Math.random=previous;}}
+export function markResources(create){const previous=Math.random;Math.random=markResourceRandom;try{return create();}finally{Math.random=previous;}}
 const reduced=()=>!!globalThis.nightSettings?.reduceMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const visible=(r,x,y,z,pad=.16)=>{
  const p=new T.Vector3(x,y,-z).project(r.camera);return p.z>=-1&&p.z<=1&&Math.abs(p.x)<1+pad&&Math.abs(p.y)<1+pad;
@@ -144,6 +146,7 @@ export class BallparkLife{
   actor.pantsMat.color.copy(actor.wearPants).lerp(new T.Color(0x9a6d4d),d*.42);
  }
  hide(){
+  if(this.box)this.box.group.visible=false;
   for(const s of this.staff)s.group.visible=false;
   for(const a of this.extra)if(a)a.root.visible=a.shadow.visible=false;
   for(const m of this.marks)m.visible=false;
@@ -154,7 +157,7 @@ export class BallparkLife{
   this.staff=[simpleStaff(this.r,'coach'),simpleStaff(this.r,'coach'),simpleStaff(this.r,'umpire'),simpleStaff(this.r,'camera')];
   const op=this.staff[3],camMat=mat(0x27333d,.65),camera=mesh(op.group,this.r.geometries.box,camMat,.18,1.52,.38);camera.scale.set(.36,.29,.50);const lens=mesh(op.group,this.r.geometries.cylinder,camMat,.18,1.52,.71);lens.rotation.x=Math.PI/2;lens.scale.set(.12,.22,.12);
  }
- supportActor(index,g,side,profile,x,z,angle,time,kind){
+ supportActor(index,g,side,profile,x,z,angle,time,kind,station){
   if(!profile||!visible(this.r,x,1.5,z,.08))return;
   const profileId=String(profile.id??profile.no??'');
   // A reserve must not duplicate a visible defender, runner, battery member
@@ -164,12 +167,13 @@ export class BallparkLife{
   let a=this.extra[index];
   // At most one new full actor per frame; keep them out of the main
   // fielders' indices and avoid extra geometry on software rendering.
-  if(!a){if(this.allocated)return;this.allocated=true;a=this.r.makePlayer(kind==='ondeck'?'batter':kind==='warmup-pitcher'?'pitcher':kind==='warmup-catcher'?'catcher':'fielder',side,profile.no||1);if(this.r.uniformModel)this.r.attachUniformModel(a,this.r.uniformModel);this.extra[index]=a;}
+  if(!a){if(this.allocated)return;this.allocated=true;a=markResources(()=>this.r.makePlayer(kind==='ondeck'?'batter':kind==='warmup-pitcher'?'pitcher':kind==='warmup-catcher'?'catcher':'fielder',side,profile.no||1));if(this.r.uniformModel)markResources(()=>this.r.attachUniformModel(a,this.r.uniformModel));this.extra[index]=a;}
   this.r.styleGamePlayer(a,g,side,profile);a.batHand=profile.hand==='L'?'L':'R';a.batForm=globalThis.NightGame?.battingForm(profile);a.swingActive=false;a.pitchProgress=0;a.bunting=false;
-  this.r.animatePlayer(a,x,z,angle,time,false,0);a.root.scale.setScalar(1.72);a.shadow.visible=false;
-  if(kind==='warmup-pitcher'){a.throwHand=profile.hand||'R';a.pitchForm=globalThis.NightGame?.pitchingForm(profile);a.fromSet=true;const u=reduced()?0:(time%2100)/2100;a.releaseProgress=u>.52&&u<.82?(u-.52)/.30*.26:null;this.r.animatePlayer(a,x,z,angle,time,false,u<.52?u/.52:0);a.root.scale.setScalar(1.72);a.shadow.visible=false;return;}
+  const place=()=>{a.root.scale.setScalar(station?(station.size||1.18):1.72);if(station)a.root.position.y=station.y;a.shadow.visible=false;};
+  this.r.animatePlayer(a,x,z,angle,time,false,0);place();
+  if(kind==='warmup-pitcher'){a.throwHand=profile.hand||'R';a.pitchForm=globalThis.NightGame?.pitchingForm(profile);a.fromSet=true;const u=reduced()?0:(time%2100)/2100;a.releaseProgress=u>.52&&u<.82?(u-.52)/.30*.26:null;this.r.animatePlayer(a,x,z,angle,time,false,u<.52?u/.52:0);place();return;}
   if(kind==='warmup-catcher'){a.body.position.y=-.24;a.body.rotation.x=.22;return;}
-  if(kind==='ondeck'&&!reduced()){const u=(time+V.hash(profile.id)%1700)%4500;a.swingActive=u>3100&&u<3550;this.r.animatePlayer(a,x,z,angle,time,false,a.swingActive?(u-3100)/900:0);a.root.scale.setScalar(1.72);a.shadow.visible=false;}
+  if(kind==='ondeck'&&!reduced()){const u=(time+V.hash(profile.id)%1700)%4500;a.swingActive=u>3100&&u<3550;this.r.animatePlayer(a,x,z,angle,time,false,a.swingActive?(u-3100)/900:0);place();}
   if(kind!=='ondeck'){a.body.rotation.x=.035;a.body.position.y=-.025;
    if(kind==='bench'&&index%2===1&&!a.isMochi&&g.phase!=='result'&&g.phase!=='cinematic'){a.body.position.y=-.08;a.body.rotation.x=.10;for(let i=0;i<2;i++){const s=i?1:-1;a.feet[i].position.set(s*.18,.11,.18);this.r.poseLeg(a,i,[s*.15,.46,0],a.feet[i].position.toArray());}}
    const live=(g.phase==='result'||g.phase==='cinematic')&&g.field?.resolved!==false,win=side===g.side&&['single','double','triple','hr','buntsingle'].includes(g.field?.outcome),goodDefense=side!==g.side&&['doubleplay','flyout','forceout'].includes(g.field?.outcome);
@@ -182,6 +186,7 @@ export class BallparkLife{
   }
  }
  update(g,time){
+  updateLife(this,g,time,V.detail(this.r),markResources);
   if(g?.replayView){for(const s of this.staff)s.group.visible=false;for(const a of this.extra)if(a)a.root.visible=a.shadow.visible=false;return;}
   this.reset(g);this.allocated=false;
   for(const s of this.staff)s.group.visible=false;
@@ -217,10 +222,20 @@ export class BallparkLife{
   const budget=V.detail(this.r);
   // Background performers must never appear in live batting/pitching or
   // close-up result cuts; show them only in their own broad field shots.
-  if(budget.low||!['field','result','intro','change','ended'].includes(g.phase)||g.broadcastCut||g.broadcastIntro||g.phase==='result'&&!g.field||g.phase==='field'&&g.field?.elapsed<.85)return;
-  this.readyStaff();
+  if(budget.low||!['field','result','intro','change','ended'].includes(g.phase)||g.broadcastCut||g.broadcastIntro||g.phase==='result'&&!g.field&&(!g.regularPlay||!['STRIKEOUT','FOUL'].includes(g.log?.at(-1)?.en))||g.phase==='field'&&g.field?.elapsed<.85)return;
+  markResources(()=>this.readyStaff());
+  const service=this.box?.group.visible?this.box:null;
+  if(service)trimStaff(this,markResources);
+  const signFor=side=>(side==='home'?1:-1)*(service?.id==='belluna-dome'?-1:1);
+  const call=P.currentCall(g),ump=this.staff[2],last=g.phase==='result'?g.log?.at(-1):null;
+  for(const s of this.staff)if(s.venueTrim)s.venueTrim.visible=!!service&&(s!==ump||!call||call.base===4);
+  if(!call&&last&&['STRIKEOUT','FOUL'].includes(last.en)&&visible(this.r,2.5,1.5,-1.7,.08)){
+   ump.group.visible=true;ump.group.position.set(2.5,0,-1.7);ump.group.rotation.y=.35;const e=reduced()?1:V.smooth(g.phaseTime/180);ump.arms[0].rotation.z=last.en==='FOUL'?-1.65*e:0;ump.arms[1].rotation.z=(last.en==='FOUL'?1.65:2.35)*e;
+  }
+  if(!g.field&&g.phase==='result')return;
+
   const atk=g.side,def=atk==='home'?'away':'home',order=g.lineups[atk]||[],idx=(g.battingIndex[atk]+1)%Math.max(1,order.length);
-  const onDeckSign=atk==='home'?1:-1;
+  const onDeckSign=signFor(atk);
   this.supportActor(0,g,atk,order[idx],onDeckSign*7.4,-3.6,-onDeckSign*.6,time,'ondeck');
   if(budget.extras>=6&&!g.park?.custom&&!globalThis.NightStadium?.mochi(g.park)){
    const operator=this.staff[3],x=-onDeckSign*10.1,z=-3.7;
@@ -235,27 +250,33 @@ export class BallparkLife{
    const wave=runner&&!reduced()?(hr&&near?1.38:.48+.32*Math.sin(time*.012)):0;
    s.arms[0].rotation.z=-wave;s.arms[1].rotation.z=wave;
   }
-  // Dugout facade positions differ across pro parks. Stage reserve players
-  // only in a safe foul-territory pocket beside the on-deck circle.
+  // Place reserves only inside measured clearances. Keep the v390 fallback
+  // on simple fields. In a visible pen, reserve the battery before seating.
+  const active=new Set(g.lineups[def].map(p=>p.id));active.add(g.pitcher?.id);
+  const pen=service?.sides.find(q=>q.sign===signFor(def))?.pen;
+  const warm=budget.extras>=6&&['intro','change','result'].includes(g.phase)&&!call;
+  const receiver=warm&&pen&&g.teams[def].batters.find(p=>!active.has(p.id)&&(p.pos==='C'||p.positions?.includes('C')));
   if(!g.park?.custom&&!globalThis.NightStadium?.mochi(g.park)){
    for(const [i,side] of ['home','away'].entries()){
-    const used=new Set([...g.lineups[side].map(p=>p.id),g.pitcher?.id,...(g.field?.runners||[]).filter(r=>!r.out&&!r.scored).map(r=>r.id)]),reserve=g.teams[side].batters.find(p=>!used.has(p.id));
-    const sign=side==='home'?1:-1;
-    this.supportActor(i+1,g,side,reserve,sign*12,-5.4,sign*-.55,time,'bench');
-    if(budget.extras>=6){const second=g.teams[side].batters.filter(p=>!used.has(p.id))[1];this.supportActor(i+3,g,side,second,sign*15.1,-5.4,sign*-.55,time,'bench');}
+    const used=new Set([...g.lineups[side].map(p=>p.id),g.pitcher?.id,...(g.field?.runners||[]).filter(r=>!r.out&&!r.scored).map(r=>r.id)]);
+    if(receiver&&side===def)used.add(receiver.id);
+    const sign=signFor(side),lane=service?.sides.find(q=>q.sign===sign);
+    const list=g.teams[side].batters.filter(p=>!used.has(p.id));
+    for(let k=0;k<(budget.extras>=6?2:1);k++){
+     const seat=lane?.seats[k],x=seat?.x??sign*(12+3.1*k),z=seat?.z??-5.4;
+     this.supportActor(i+1+k*2,g,side,list[k],x,z,seat?.yaw??sign*-.55,time,'bench',seat);
+    }
    }
   }
-  // A compact warm-up battery in the existing foul-territory pocket;
-  // keep it out of live play, custom venues and narrow parks.
-  if(budget.extras>=6&&!g.park?.pro&&!g.park?.custom&&!globalThis.NightStadium?.mochi(g.park)&&['intro','change','result'].includes(g.phase)&&(g.park.foulWidth||18)>=18){
-   const active=new Set(g.lineups[def].map(p=>p.id));active.add(g.pitcher.id);
+  if(warm&&pen){
+   const a=pen.pitcher,b=pen.catcher;
+   const pitcher=g.teams[def].pitchers.find(p=>!active.has(p.id)&&p.id!==receiver?.id);
+   this.supportActor(5,g,def,pitcher,a.x,a.z,a.yaw,time,'warmup-pitcher',a);
+   this.supportActor(6,g,def,receiver,b.x,b.z,b.yaw,time,'warmup-catcher',b);
+  }else if(warm&&!service&&!g.park?.pro&&!g.park?.custom&&!globalThis.NightStadium?.mochi(g.park)&&(g.park.foulWidth||18)>=18){
    const sign=def==='home'?1:-1,pitcher=g.teams[def].pitchers.find(p=>!active.has(p.id)),catcher=g.teams[def].batters.find(p=>!active.has(p.id)&&(p.pos==='C'||p.positions?.includes('C')));
    this.supportActor(5,g,def,pitcher,sign*15.5,2.0,Math.PI/2*sign,time,'warmup-pitcher');
    this.supportActor(6,g,def,catcher,sign*18.0,2.0,-Math.PI/2*sign,time,'warmup-catcher');
-  }
-  const call=P.currentCall(g),ump=this.staff[2],last=g.phase==='result'?g.log?.at(-1):null;
-  if(!call&&last&&['STRIKEOUT','FOUL'].includes(last.en)&&visible(this.r,2.5,1.5,-1.7,.08)){
-   ump.group.visible=true;ump.group.position.set(2.5,0,-1.7);ump.group.rotation.y=.35;const e=reduced()?1:V.smooth(g.phaseTime/180);ump.arms[0].rotation.z=last.en==='FOUL'?-1.65*e:0;ump.arms[1].rotation.z=(last.en==='FOUL'?1.65:2.35)*e;
   }
   if(call){
    for(const s of this.staff.slice(0,2))s.group.visible=false;

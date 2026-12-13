@@ -1,0 +1,92 @@
+{
+ "id": "kbo-sk",
+ "display": "SSGランダース",
+ "league": "KBO",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#ba1730",
+    "visor": "#ba1730",
+    "helmet": "#ba1730",
+    "trim": "#ba1730",
+    "letters": "#ba1730",
+    "outline": "#f5f5f3",
+    "number": "#ba1730",
+    "stripe": "#ba1730",
+    "socks": "#ba1730",
+    "wordmark": "LANDERS",
+    "capMark": "L",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "flight",
+    "letterform": "speed",
+    "sleeve": "star",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#ba1730",
+    "pants": "#f5f5f3",
+    "cap": "#ba1730",
+    "visor": "#ba1730",
+    "helmet": "#ba1730",
+    "trim": "#ba1730",
+    "letters": "#f5f5f3",
+    "outline": "#ba1730",
+    "number": "#f5f5f3",
+    "stripe": "#ba1730",
+    "socks": "#ba1730",
+    "wordmark": "SSG",
+    "capMark": "L",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "rail",
+    "letterform": "block",
+    "sleeve": "star",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#8e1d34",
+    "pants": "#f5f5f3",
+    "cap": "#1a1437",
+    "visor": "#8e1d34",
+    "helmet": "#1a1437",
+    "trim": "#fdbb79",
+    "letters": "#c6f4ff",
+    "outline": "#1a1437",
+    "number": "#c6f4ff",
+    "stripe": "#fdbb79",
+    "socks": "#1a1437",
+    "wordmark": "LANDERS",
+    "capMark": "L",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "arch",
+    "sleeve": "star",
+    "design": "Launch Window"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

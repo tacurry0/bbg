@@ -1,0 +1,92 @@
+{
+ "id": "apbc-japan",
+ "display": "日本",
+ "league": "APBC",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#14263e",
+    "visor": "#14263e",
+    "helmet": "#14263e",
+    "trim": "#be172d",
+    "letters": "#14263e",
+    "outline": "#f5f5f3",
+    "number": "#14263e",
+    "stripe": "#be172d",
+    "socks": "#14263e",
+    "wordmark": "JAPAN",
+    "capMark": "J",
+    "pattern": "pinstripe",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "trim",
+    "letterform": "block",
+    "sleeve": "petal",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#14263e",
+    "pants": "#c8cbd0",
+    "cap": "#14263e",
+    "visor": "#14263e",
+    "helmet": "#14263e",
+    "trim": "#be172d",
+    "letters": "#f5f5f3",
+    "outline": "#be172d",
+    "number": "#f5f5f3",
+    "stripe": "#be172d",
+    "socks": "#14263e",
+    "wordmark": "JAPAN",
+    "capMark": "J",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "rail",
+    "letterform": "arch",
+    "sleeve": "petal",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#442257",
+    "pants": "#f5f5f3",
+    "cap": "#101833",
+    "visor": "#442257",
+    "helmet": "#101833",
+    "trim": "#f1657b",
+    "letters": "#ffdde1",
+    "outline": "#101833",
+    "number": "#ffdde1",
+    "stripe": "#f1657b",
+    "socks": "#101833",
+    "wordmark": "JAPAN",
+    "capMark": "J",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "petal",
+    "design": "Spring Petals"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

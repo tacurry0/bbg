@@ -860,10 +860,10 @@ export class StadiumVFX {
 
   cosmeticRandom(){let x=this.cosmeticSeed||0x726f7131;x^=x<<13;x^=x>>>17;x^=x<<5;this.cosmeticSeed=x>>>0;return this.cosmeticSeed/4294967296;}
 
-  spawnSpark(x, y, z, vx, vy, vz, colorHex, size = 0.22, maxLife = 0.38, gravity = 9.0) {
+  spawnSpark(x, y, z, vx, vy, vz, colorHex, size = 0.22, maxLife = 0.38, gravity = 9.0, trim = 0) {
     const limit=Math.min(MAX_PARTICLES,this.r.qualityBudget?.particles??MAX_PARTICLES);if(limit<=0)return;
     while (this.sparks.length >= limit) this.sparks.shift();
-    this.sparks.push({ x, y, z, vx, vy, vz, colorHex, size, age: 0, maxLife, gravity });
+    this.sparks.push({ x, y, z, vx, vy, vz, colorHex, size, age: 0, maxLife, gravity, trim });
   }
 
   spawnDust(x, y, z, vx, vy, vz, colorHex = 0xd7ad84, size = 0.45, maxLife = 0.55) {
@@ -1152,7 +1152,7 @@ export class StadiumVFX {
       }
 
       // Home Run Stadium Fireworks!
-      if (isHR && !g.derby && !g.replayView && g.phase==='result' && !g.park?.roofHeight && (f.homerCelebration?.level||1)>=3) {
+      if (isHR && (!g.regularPlay||(!reduced&&!g.fastForward&&!g.paused&&g.presentationMode!=='fast'&&!globalThis.NightBroadcastVisuals?.detail(this.r)?.low)) && !g.derby && !g.replayView && g.phase==='result' && !g.park?.roofHeight && (f.homerCelebration?.level||1)>=3) {
         const palettes = globalThis.NightStadium?.mie(g.park)||g.teams?.[g.side]?.uniformBaseId==='npb-l'&&g.teams?.[g.side]?.custom?[[0xff86bd,0xffffff,0xffc9df],[0xf3acd4,0xffffff,0xffe3ef],[0xff68a4,0xffffff,0xffb9d6]]:[
           [0xffdf59, 0xff7b39, 0xffffff],
           [0x6ce8ff, 0x4f9dff, 0xfff5c0],
@@ -1199,6 +1199,7 @@ export class StadiumVFX {
     let sCount = 0;
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const p = this.sparks[i];
+      if(p.trim&&(reduced||!g?.regularPlay||g.replayView||g.fastForward||g.paused||g.presentationMode==='fast'||g.phase!==(p.trim===2?'field':'result'))){this.sparks.splice(i,1);continue;}
       p.age += dt;
       if (p.age >= p.maxLife) { this.sparks.splice(i, 1); continue; }
       p.vy -= p.gravity * dt;
@@ -1207,6 +1208,11 @@ export class StadiumVFX {
       this._dummy.position.set(p.x, p.y, p.z);
       this._dummy.lookAt(this._camLocal);
       this._dummy.scale.setScalar(p.size * (0.35 + 0.65 * life));
+      if(p.trim===1){
+       this._dummy.rotateZ(p.x*4+p.age*8);
+       this._dummy.scale.x*=.27+.28*Math.abs(Math.sin(p.z*3+p.age*17));
+       this._dummy.scale.y*=1.88;
+      }
       this._dummy.updateMatrix();
       this.sparkMesh.setMatrixAt(sCount, this._dummy.matrix);
       this._color.setHex(p.colorHex).multiplyScalar(life);

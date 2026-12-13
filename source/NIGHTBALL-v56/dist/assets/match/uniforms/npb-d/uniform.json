@@ -1,0 +1,92 @@
+{
+ "id": "npb-d",
+ "display": "中日ドラゴンズ",
+ "league": "NPB",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#0753a5",
+    "visor": "#0753a5",
+    "helmet": "#0753a5",
+    "trim": "#0753a5",
+    "letters": "#0753a5",
+    "outline": "#f5f5f3",
+    "number": "#0753a5",
+    "stripe": "#0753a5",
+    "socks": "#0753a5",
+    "wordmark": "Dragons",
+    "capMark": "CD",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "double",
+    "letterform": "sweep",
+    "sleeve": "crest",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#1555aa",
+    "pants": "#c8cbd0",
+    "cap": "#0753a5",
+    "visor": "#0753a5",
+    "helmet": "#0753a5",
+    "trim": "#0753a5",
+    "letters": "#f5f5f3",
+    "outline": "#0753a5",
+    "number": "#f5f5f3",
+    "stripe": "#0753a5",
+    "socks": "#0753a5",
+    "wordmark": "DRAGONS",
+    "capMark": "D",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "steps",
+    "letterform": "block",
+    "sleeve": "crest",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#163c81",
+    "pants": "#f5f5f3",
+    "cap": "#001833",
+    "visor": "#163c81",
+    "helmet": "#001833",
+    "trim": "#e0545f",
+    "letters": "#efe8be",
+    "outline": "#001833",
+    "number": "#efe8be",
+    "stripe": "#e0545f",
+    "socks": "#001833",
+    "wordmark": "Dragons",
+    "capMark": "CD",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "crest",
+    "design": "Midnight Roar"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

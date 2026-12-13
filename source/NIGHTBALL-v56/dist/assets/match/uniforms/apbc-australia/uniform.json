@@ -1,0 +1,92 @@
+{
+ "id": "apbc-australia",
+ "display": "オーストラリア",
+ "league": "APBC",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#125347",
+    "visor": "#125347",
+    "helmet": "#125347",
+    "trim": "#d8b331",
+    "letters": "#125347",
+    "outline": "#f5f5f3",
+    "number": "#125347",
+    "stripe": "#d8b331",
+    "socks": "#125347",
+    "wordmark": "AUSTRALIA",
+    "capMark": "A",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "vneck",
+    "letterform": "arch",
+    "sleeve": "star",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#125347",
+    "pants": "#f5f5f3",
+    "cap": "#125347",
+    "visor": "#125347",
+    "helmet": "#125347",
+    "trim": "#d8b331",
+    "letters": "#f5f5f3",
+    "outline": "#d8b331",
+    "number": "#f5f5f3",
+    "stripe": "#d8b331",
+    "socks": "#125347",
+    "wordmark": "AUSTRALIA",
+    "capMark": "A",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "raglan",
+    "letterform": "block",
+    "sleeve": "star",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#136359",
+    "pants": "#f5f5f3",
+    "cap": "#0e282f",
+    "visor": "#136359",
+    "helmet": "#0e282f",
+    "trim": "#bee567",
+    "letters": "#ffeb87",
+    "outline": "#0e282f",
+    "number": "#ffeb87",
+    "stripe": "#bee567",
+    "socks": "#0e282f",
+    "wordmark": "AUSTRALIA",
+    "capMark": "A",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "star",
+    "design": "Southern Sky"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

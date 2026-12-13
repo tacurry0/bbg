@@ -1,0 +1,92 @@
+{
+ "id": "apbc-taipei",
+ "display": "チャイニーズタイペイ",
+ "league": "APBC",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#123c75",
+    "visor": "#123c75",
+    "helmet": "#123c75",
+    "trim": "#d5253b",
+    "letters": "#123c75",
+    "outline": "#f5f5f3",
+    "number": "#123c75",
+    "stripe": "#d5253b",
+    "socks": "#123c75",
+    "wordmark": "TAIWAN",
+    "capMark": "CT",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "double",
+    "letterform": "block",
+    "sleeve": "sun",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#172f50",
+    "pants": "#f5f5f3",
+    "cap": "#123c75",
+    "visor": "#123c75",
+    "helmet": "#123c75",
+    "trim": "#d5253b",
+    "letters": "#f5f5f3",
+    "outline": "#d5253b",
+    "number": "#f5f5f3",
+    "stripe": "#d5253b",
+    "socks": "#123c75",
+    "wordmark": "TAIWAN",
+    "capMark": "CT",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "sash",
+    "letterform": "arch",
+    "sleeve": "sun",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#164b7d",
+    "pants": "#f5f5f3",
+    "cap": "#121a40",
+    "visor": "#164b7d",
+    "helmet": "#121a40",
+    "trim": "#ff6651",
+    "letters": "#fff3d2",
+    "outline": "#121a40",
+    "number": "#fff3d2",
+    "stripe": "#ff6651",
+    "socks": "#121a40",
+    "wordmark": "TAIWAN",
+    "capMark": "CT",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "sun",
+    "design": "Island Sun"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

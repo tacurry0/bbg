@@ -1,0 +1,92 @@
+{
+ "id": "npb-a",
+ "display": "オイシックス新潟アルビレックスBC",
+ "league": "NPB",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#161922",
+    "visor": "#161922",
+    "helmet": "#161922",
+    "trim": "#e66a21",
+    "letters": "#161922",
+    "outline": "#e7b82c",
+    "number": "#161922",
+    "stripe": "#e66a21",
+    "socks": "#161922",
+    "wordmark": "Oisix",
+    "capMark": "O",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "reeds",
+    "letterform": "sweep",
+    "sleeve": "wing",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#161922",
+    "pants": "#f5f5f3",
+    "cap": "#161922",
+    "visor": "#161922",
+    "helmet": "#161922",
+    "trim": "#e66a21",
+    "letters": "#f5f5f3",
+    "outline": "#e66a21",
+    "number": "#f5f5f3",
+    "stripe": "#e66a21",
+    "socks": "#161922",
+    "wordmark": "NIIGATA",
+    "capMark": "O",
+    "pattern": "contrast",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "raglan",
+    "letterform": "block",
+    "sleeve": "wing",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#9d431d",
+    "pants": "#f5f5f3",
+    "cap": "#381e21",
+    "visor": "#9d431d",
+    "helmet": "#381e21",
+    "trim": "#fcbd47",
+    "letters": "#fff9db",
+    "outline": "#381e21",
+    "number": "#fff9db",
+    "stripe": "#fcbd47",
+    "socks": "#381e21",
+    "wordmark": "Oisix",
+    "capMark": "O",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "wing",
+    "design": "Rice Terrace"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

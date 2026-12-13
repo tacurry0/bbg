@@ -1,0 +1,92 @@
+{
+ "id": "npb-g",
+ "display": "読売ジャイアンツ",
+ "league": "NPB",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#161922",
+    "visor": "#161922",
+    "helmet": "#161922",
+    "trim": "#e86c21",
+    "letters": "#161922",
+    "outline": "#e7b82c",
+    "number": "#161922",
+    "stripe": "#e86c21",
+    "socks": "#161922",
+    "wordmark": "GIANTS",
+    "capMark": "YG",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "trim",
+    "letterform": "arch",
+    "sleeve": "orb",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#c8cbd0",
+    "pants": "#c8cbd0",
+    "cap": "#161922",
+    "visor": "#161922",
+    "helmet": "#161922",
+    "trim": "#e86c21",
+    "letters": "#161922",
+    "outline": "#e7b82c",
+    "number": "#161922",
+    "stripe": "#e86c21",
+    "socks": "#161922",
+    "wordmark": "TOKYO",
+    "capMark": "YG",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "welt",
+    "letterform": "arch",
+    "sleeve": "orb",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#383c50",
+    "pants": "#f5f5f3",
+    "cap": "#15161b",
+    "visor": "#383c50",
+    "helmet": "#15161b",
+    "trim": "#fd6e32",
+    "letters": "#ffa537",
+    "outline": "#15161b",
+    "number": "#ffa537",
+    "stripe": "#fd6e32",
+    "socks": "#15161b",
+    "wordmark": "GIANTS",
+    "capMark": "YG",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "orb",
+    "design": "City Eclipse"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

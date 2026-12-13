@@ -1,0 +1,92 @@
+{
+ "id": "kbo-ss",
+ "display": "サムスン・ライオンズ",
+ "league": "KBO",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#1259ab",
+    "visor": "#1259ab",
+    "helmet": "#1259ab",
+    "trim": "#1259ab",
+    "letters": "#1259ab",
+    "outline": "#f5f5f3",
+    "number": "#1259ab",
+    "stripe": "#1259ab",
+    "socks": "#1259ab",
+    "wordmark": "Lions",
+    "capMark": "SL",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "rail",
+    "letterform": "sweep",
+    "sleeve": "crest",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#135bb3",
+    "pants": "#f5f5f3",
+    "cap": "#1259ab",
+    "visor": "#1259ab",
+    "helmet": "#1259ab",
+    "trim": "#1259ab",
+    "letters": "#f5f5f3",
+    "outline": "#1259ab",
+    "number": "#f5f5f3",
+    "stripe": "#1259ab",
+    "socks": "#1259ab",
+    "wordmark": "SAMSUNG",
+    "capMark": "SL",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "welt",
+    "letterform": "arch",
+    "sleeve": "crest",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#2547a6",
+    "pants": "#f5f5f3",
+    "cap": "#101d4d",
+    "visor": "#2547a6",
+    "helmet": "#101d4d",
+    "trim": "#6596df",
+    "letters": "#c3edff",
+    "outline": "#101d4d",
+    "number": "#c3edff",
+    "stripe": "#6596df",
+    "socks": "#101d4d",
+    "wordmark": "Lions",
+    "capMark": "SL",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "crest",
+    "design": "Blue Gate"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

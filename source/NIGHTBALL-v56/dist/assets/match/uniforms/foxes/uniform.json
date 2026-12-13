@@ -1,0 +1,92 @@
+{
+ "id": "foxes",
+ "display": "味全ドラゴンズ",
+ "league": "CPBL",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#c51b30",
+    "visor": "#c51b30",
+    "helmet": "#c51b30",
+    "trim": "#c51b30",
+    "letters": "#c51b30",
+    "outline": "#f5f5f3",
+    "number": "#c51b30",
+    "stripe": "#c51b30",
+    "socks": "#c51b30",
+    "wordmark": "Dragons",
+    "capMark": "W",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "double",
+    "letterform": "sweep",
+    "sleeve": "talon",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#c51b30",
+    "pants": "#f5f5f3",
+    "cap": "#c51b30",
+    "visor": "#c51b30",
+    "helmet": "#c51b30",
+    "trim": "#c51b30",
+    "letters": "#f5f5f3",
+    "outline": "#c51b30",
+    "number": "#f5f5f3",
+    "stripe": "#c51b30",
+    "socks": "#c51b30",
+    "wordmark": "Dragons",
+    "capMark": "W",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "claw",
+    "letterform": "speed",
+    "sleeve": "talon",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#77213d",
+    "pants": "#f5f5f3",
+    "cap": "#1f142f",
+    "visor": "#77213d",
+    "helmet": "#1f142f",
+    "trim": "#fe6a4f",
+    "letters": "#ffda8c",
+    "outline": "#1f142f",
+    "number": "#ffda8c",
+    "stripe": "#fe6a4f",
+    "socks": "#1f142f",
+    "wordmark": "Dragons",
+    "capMark": "W",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "talon",
+    "design": "Cinnabar Wake"
+   },
+   "selection": "viewer only"
+  }
+ }
+}
