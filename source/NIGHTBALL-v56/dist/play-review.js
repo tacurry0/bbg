@@ -1,3 +1,4 @@
+import {closeFrame,closeFrameKey,closeReception,closePlayEnabled,closePlayMode,interpolateCloseThrow} from './close-play-state.js?v=393';
 // Recorded values only: playback never runs the game simulation or emits events.
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const copy=value=>value==null?value:JSON.parse(JSON.stringify(value));
@@ -21,9 +22,11 @@ function project(game,clip){
  for(const [key,value] of Object.entries({emit:()=>{},touch:null,paused:true,mirror:false,onlineGame:false,fastForward:false,spectate:false,autoDefense:false,autoBatting:false,resultCutsEnabled:false,liveCutsEnabled:false,centerFieldView:false,broadcastIntro:false,homeRunRunning:false}))Object.defineProperty(out,key,{value,writable:true,configurable:true,enumerable:true});
  return out;
 }
-const copyField=f=>({
+const copyField=(f,details=false)=>({
  ball:copy(f.ball),fielders:(f.fielders||[]).map(copy),runners:(f.runners||[]).map(copy),throw:copy(f.throw)||null,
- manual:f.manual?{secured:f.manual.secured,holder:f.manual.holder,bag:f.manual.bag,fly:f.manual.fly,selection:[],userControlled:false}:null,
+ manual:f.manual?{secured:f.manual.secured,holder:f.manual.holder,bag:f.manual.bag,fly:f.manual.fly,selection:[],userControlled:false,
+  ...(details?{pickupAt:f.manual.pickupAt,bagAt:f.manual.bagAt,defenseTarget:f.manual.defenseTarget,initialBases:copy(f.manual.initialBases),lastThrow:copy(f.manual.lastThrow),lastOut:copy(f.manual.lastOut)}:{})}:null,
+ ...(details&&closeFrame(f)?{closeVisual:copy(closeFrame(f))}:{}),
  trail:copy((f.trail||[]).slice(-14)),foul:f.foul,resolved:f.resolved,wallHit:f.wallHit,trajectory:f.trajectory,chaser:f.chaser,
  brokenBat:!!f.brokenBat,batFragmentSide:f.batFragmentSide,pitchLoose:f.pitchLoose,looseBall:copy(f.looseBall),maxTravel:f.maxTravel,landing:copy(f.landing),landingTime:f.landingTime,elapsed:f.elapsed,impact:copy(f.impact),outcome:f.outcome,overFence:!!f.overFence,greatPlay:copy(f.greatPlay)||null,reviewMoment:copy(f.reviewMoment)||null,contact3D:copy(f.contact3D),batterName:f.batterName
 });
@@ -96,9 +99,9 @@ export class PlayReview {
    this.record={field:f,key:p?.pitchRef===game.pitch?p.key:this.generation+'/'+(++this.serial),frames:[],score:game.homeScore+game.awayScore,scoreBefore:{home:game.homeScore,away:game.awayScore},context:p?.pitchRef===game.pitch?copy(p.context):context(game,this.lighting),leadIn:this.leadIn(game)};
    this.clip=null;
   }
-  const rec=this.record,frames=rec.frames,last=frames.at(-1),stamp=momentKey(f),moment=stamp!==rec.lastMoment;rec.lastMoment=stamp;
+  const rec=this.record,frames=rec.frames,last=frames.at(-1),details=closePlayEnabled(game),stamp=momentKey(f)+(details?'|'+closeFrameKey(f):''),moment=stamp!==rec.lastMoment;rec.lastMoment=stamp;
   if(last&&f.elapsed-last.elapsed<1/24&&!final&&!moment)return this.clip;
-  const frame=copyField(f);if(moment||final)frame._moment=true;
+  const frame=copyField(f,details);if(moment||final)frame._moment=true;
   if(final&&last&&frame.elapsed-last.elapsed<.001)frames[frames.length-1]=frame;else if(!last||frame.elapsed>=last.elapsed)frames.push(frame);
   thin(frames,FRAME_LIMIT);
   if(final&&game.baseCall?.pending)return null;
@@ -134,7 +137,7 @@ export class PlayReview {
  save(game,recording){this.clip={game,...this.makeClip(game,recording)};}
  saveCurrentPlay(game){
   const rec=this.record;if(!rec||rec.field!==game.field||!rec.frames.length)return false;
-  const pose=copyField(game.field),frames=rec.frames.slice(),last=frames.at(-1);
+  const pose=copyField(game.field,closePlayEnabled(game)),frames=rec.frames.slice(),last=frames.at(-1);
   if(last&&pose.elapsed-last.elapsed<.001)frames[frames.length-1]=pose;else frames.push(pose);
   const call=game.baseCall,closeMoment=call?.pending?{base:call.base,time:call.time,runnerId:call.runnerId}:game.field.reviewMoment;
   const near=closeMoment?frames.filter(f=>f.elapsed>=closeMoment.time-1.35&&f.elapsed<=closeMoment.time+.35):frames,clipFrames=near.length>=2?near:frames;
@@ -219,15 +222,17 @@ export class PlayReview {
   const {pitch,frames}=clip;if(!pitch&&!frames?.length)return false;
   view=view||clip.view||globalThis.NightMatchPolish?.replayView(clip)||'outfield';
   const useLead=!!(leadIn&&!clip.challenge&&clip.leadIn?.samples?.length),projected=project(game,clip);
-  Object.assign(projected,{phase:pitch?'pitch':'field',replayView:view,replayContact3D:copy(frames?.find(f=>f.contact3D?.point)?.contact3D)||null,replayCloseMoment:copy(clip.closeMoment)||null,replayChallenge:!!clip.challenge,replayHighlight:copy(clip.highlight)||null,hit:copy(clip.hit),field:pitch?null:copyField(frames[0]),pitch:pitch?copy(pitch):copy(clip.leadIn?.pitch)||null,phaseTime:0,inning:clip.inning,half:clip.half,outs:clip.outs,homeScore:clip.homeScore,awayScore:clip.awayScore,bases:clip.bases.slice()});
+  const details=closePlayMode(game);
+  projected.closePlayPresentationEnabled=details;
+  Object.assign(projected,{phase:pitch?'pitch':'field',replayView:view,replayContact3D:copy(frames?.find(f=>f.contact3D?.point)?.contact3D)||null,replayCloseMoment:copy(clip.closeMoment)||null,replayChallenge:!!clip.challenge,replayHighlight:copy(clip.highlight)||null,hit:copy(clip.hit),field:pitch?null:copyField(frames[0],details),pitch:pitch?copy(pitch):copy(clip.leadIn?.pitch)||null,phaseTime:0,inning:clip.inning,half:clip.half,outs:clip.outs,homeScore:clip.homeScore,awayScore:clip.awayScore,bases:clip.bases.slice()});
   const span=pitch?0:frames.at(-1).elapsed-frames[0].elapsed;
-  this.playback={clip,projected,clock:0,index:0,pitchIndex:0,wasPaused:game.paused,view,useLead,leadDuration:useLead?clip.leadIn.duration:0,rate:clip.challenge?.52:Math.max(.82,span/3.4)};
+  this.playback={clip,projected,details,clock:0,index:0,pitchIndex:0,wasPaused:game.paused,view,useLead,leadDuration:useLead?clip.leadIn.duration:0,rate:clip.challenge?.52:Math.max(.82,span/3.4)};
   this.clip=null;game.paused=true;return true;
  }
  close(){if(this.playback)this.playback.clip.game.paused=this.playback.wasPaused;this.playback=null;}
  frame(dt,now=performance.now()){
   const replay=this.playback;if(!replay)return null;
-  const {clip,projected}=replay,moment=clip.closeMoment||clip.highlight,leadDuration=replay.leadDuration||0;
+  const {clip,projected,details}=replay,moment=clip.closeMoment||clip.highlight,leadDuration=replay.leadDuration||0;
   const near=moment&&clip.frames&&Math.abs(clip.frames[0].elapsed+replay.clock-leadDuration-moment.time)<1.1;
   if(Number.isFinite(replay.syncStart)){
    const relative=moment&&clip.frames?moment.time-clip.frames[0].elapsed:NaN;
@@ -235,7 +240,7 @@ export class PlayReview {
   }else replay.clock+=Math.max(0,Math.min(200,dt))*.001*(replay.clock<leadDuration?1:near?Math.min(.52,replay.rate):replay.rate);
   projected.time=(Number(clip.context?.time)||0)+replay.clock*1000;
   if(replay.useLead&&replay.clock<leadDuration){
-   const samples=clip.leadIn.samples;while(replay.pitchIndex<samples.length-1&&samples[replay.pitchIndex+1].elapsed<=replay.clock)replay.pitchIndex++;
+   const samples=clip.leadIn.samples;while(details&&replay.pitchIndex>0&&samples[replay.pitchIndex].elapsed>replay.clock)replay.pitchIndex--;while(replay.pitchIndex<samples.length-1&&samples[replay.pitchIndex+1].elapsed<=replay.clock)replay.pitchIndex++;
    const a=samples[replay.pitchIndex],b=samples[replay.pitchIndex+1]||a,u=a===b||a.phase!==b.phase?0:clamp((replay.clock-a.elapsed)/Math.max(.000001,b.elapsed-a.elapsed),0,1);
    projected.phase=a.phase;projected.replayView=['pitcher','catcher','batter','contact'].includes(replay.view)?replay.view:'pitch';projected.field=null;projected.hit=null;projected.phaseTime=mix(a.phaseTime,b.phaseTime,u);projected.swingAge=mix(a.swingAge,b.swingAge,u);
    projected.pitch={...copy(clip.leadIn.pitch),progress:mix(a.progress,b.progress,u),swung:a.swung};return {game:projected,time:replay.clock*1000};
@@ -246,13 +251,37 @@ export class PlayReview {
    if(progress>1.24+.4/duration)return null;projected.pitch.progress=Math.min(1.24,progress);return {game:projected,time:replay.clock*1000};
   }
   const frames=clip.frames,last=frames.at(-1),time=frames[0].elapsed+Math.max(0,replay.clock-leadDuration);
-  projected.phase='field';projected.replayView=replay.view;projected.hit=copy(clip.hit);projected.field||=(copyField(frames[0]));projected.pitch=copy(clip.leadIn?.pitch)||null;
+  projected.phase='field';projected.replayView=replay.view;projected.hit=copy(clip.hit);projected.field||=(copyField(frames[0],details));projected.pitch=copy(clip.leadIn?.pitch)||null;
   projected.phaseTime=time*1000;projected.swingAge=(clip.leadIn?.samples?.at(-1)?.swingAge||0)+Math.max(0,replay.clock-leadDuration)*1000;
-  projected.replayAngle=clip.challenge?0:moment?time>=moment.time+.58&&last.elapsed>=moment.time+.63?2:time>=moment.time+.08?1:0:clip.hit?.kind==='hr'&&time>frames[0].elapsed+(last.elapsed-frames[0].elapsed)*.48?1:0;
+  projected.replayAngle=clip.challenge||details&&clip.closeMoment&&[1,2,4].includes(clip.closeMoment.base)?0:moment?time>=moment.time+.58&&last.elapsed>=moment.time+.63?2:time>=moment.time+.08?1:0:clip.hit?.kind==='hr'&&time>frames[0].elapsed+(last.elapsed-frames[0].elapsed)*.48?1:0;
   if(time>last.elapsed+.45*replay.rate)return null;
+  while(details&&replay.index>0&&frames[replay.index].elapsed>time)replay.index--;
   while(replay.index<frames.length-1&&frames[replay.index+1].elapsed<=time)replay.index++;
   const a=frames[replay.index],b=frames[replay.index+1]||a,u=a===b?0:clamp((time-a.elapsed)/(b.elapsed-a.elapsed),0,1);
-  Object.assign(projected.field,copyField(a),{elapsed:Math.min(time,last.elapsed),ball:position(a.ball,b.ball,u,true),runners:a.runners.map(p=>position(copy(p),b.runners.find(q=>q.id===p.id),u)),fielders:a.fielders.map((p,i)=>position(copy(p),b.fielders[i],u)),resolved:a===last});
+  if(details)delete projected.field.closeVisual; // seeking before an event must remove the later observation
+  Object.assign(projected.field,copyField(a,details),{elapsed:Math.min(time,last.elapsed),ball:position(a.ball,b.ball,u,true),runners:a.runners.map(p=>position(copy(p),b.runners.find(q=>q.id===p.id),u)),fielders:a.fielders.map((p,i)=>position(copy(p),b.fielders[i],u)),resolved:a===last});
+  if(details){
+   let th=interpolateCloseThrow(a.throw,b.throw,u);
+   const arrival=closeReception(b);
+   if(a.throw&&arrival&&arrival.fromIndex===a.throw.fromIndex&&arrival.receiver===a.throw.receiver&&
+      arrival.arrival>=a.elapsed-1e-6&&arrival.arrival<=b.elapsed+1e-6){
+    if(time>=arrival.arrival&&Number.isFinite(arrival.to?.x+arrival.to?.y+arrival.to?.z)){
+     th={...a.throw,t:a.throw.duration};
+     projected.field.closeVisual={...projected.field.closeVisual,reception:copy(arrival)};
+     // At sparse recorded boundaries, put the visible ball at the arrival
+     // point on the exact recorded clock. Do not pull a verdict forward.
+     Object.assign(projected.field.ball,arrival.to);
+    }else if(th===a.throw)th={...a.throw,t:Math.min(a.throw.duration,a.throw.t+(time-a.elapsed))};
+   }
+   projected.field.throw=th||null;
+   projected.closePlayClock=time; // can advance a catch/slide tail without changing clip duration
+   // Requested before any pose math, and independent of prior render traversal.
+   // All values are reconstructed from this clip, never from the live game.
+   for(let i=0;i<projected.field.runners.length;i++){
+    const r=projected.field.runners[i],next=b.runners.find(q=>q.id===r.id);
+    if(next&&r.running&&Number.isFinite(r.progress+next.progress))r.progress=mix(r.progress,next.progress,u);
+   }
+  }
   return {game:projected,time:replay.clock*1000};
  }
 }
