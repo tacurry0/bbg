@@ -9,7 +9,7 @@ import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboar
 import { BallparkMusic, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=383';
  import {audienceProbe} from './foul-warning.js?v=376';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=383';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=386';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=387';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=383';
 (()=>{
  'use strict';
@@ -4396,7 +4396,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=386;
+ const APP_BUILD_VERSION=387;
  // v383 peers must share the pitch curvature and event-time contact contract.
  // The transport codec remains v272; this is gameplay compatibility only.
  const ONLINE_SYNC_VERSION=383,ONLINE_CHALLENGE_MS=3000;

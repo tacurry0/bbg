@@ -7,6 +7,15 @@ import { venueVision } from './venue-vision.js?v=383';
 const instances = new WeakMap();
 const assets = new Map();
 const labels = new Map([['tokyo-dome','東京ドーム'],['dome','樂天桃園棒球場'],['taipei-dome','臺北大巨蛋'],
+  ['koshien','阪神甲子園球場'],
+  ['jingu','明治神宮野球場'],
+  ['paypay-dome','みずほPayPayドーム福岡'],
+  ['es-con','エスコンフィールドHOKKAIDO'],
+  ['miyagi','楽天モバイル 最強パーク宮城'],
+  ['kyocera-dome','京セラドーム大阪'],
+  ['shimizu-ihara','ちゅ〜るスタジアム清水'],
+  ['sajik','社稷野球場'],
+  ['gocheok','高尺スカイドーム'],
   ['toyama','富山市民球場（アルペンスタジアム）'],['mazda','MAZDA Zoom-Zoom スタジアム広島'],['nagoya-dome','バンテリンドーム ナゴヤ'],
   ['brick','天母棒球場'],['sky','臺南亞太成棒主球場'],['harbor','新莊棒球場'],['river','澄清湖棒球場'],
   ['gwangju-kia','光州起亜チャンピオンズフィールド'],
@@ -24,7 +33,7 @@ async function readAsset(id){
   if (!asset) {
     asset = (async () => {
       reportLoading({phase:'start',label:labels.get(id)+'を読み込んでいます',fraction:null});
-      const response = await fetch(new URL('./assets/3d/'+id+'-real.glb'+(id==='tokyo-dome'?'?v=386':''), import.meta.url));
+      const response = await fetch(new URL('./assets/3d/'+id+'-real.glb'+(id==='tokyo-dome'?'?v=386':id==='belluna-dome'?'?v=387':''), import.meta.url));
       if (!response.ok) throw new Error('Stadium GLB: HTTP ' + response.status);
       const total = Number(response.headers.get('Content-Length')) || 0;
       if (!response.body || typeof response.body.getReader !== 'function') {
