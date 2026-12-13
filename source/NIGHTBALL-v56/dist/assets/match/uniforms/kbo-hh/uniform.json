@@ -1,0 +1,92 @@
+{
+ "id": "kbo-hh",
+ "display": "ハンファ・イーグルス",
+ "league": "KBO",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#161922",
+    "visor": "#161922",
+    "helmet": "#161922",
+    "trim": "#f47721",
+    "letters": "#161922",
+    "outline": "#e7b82c",
+    "number": "#161922",
+    "stripe": "#f47721",
+    "socks": "#161922",
+    "wordmark": "Eagles",
+    "capMark": "H",
+    "pattern": "contrast",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "raglan",
+    "letterform": "sweep",
+    "sleeve": "wing",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#f47721",
+    "pants": "#f5f5f3",
+    "cap": "#161922",
+    "visor": "#161922",
+    "helmet": "#161922",
+    "trim": "#f47721",
+    "letters": "#161922",
+    "outline": "#e7b82c",
+    "number": "#161922",
+    "stripe": "#f47721",
+    "socks": "#161922",
+    "wordmark": "HANWHA",
+    "capMark": "H",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "flight",
+    "letterform": "speed",
+    "sleeve": "wing",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#ac4415",
+    "pants": "#f5f5f3",
+    "cap": "#331724",
+    "visor": "#ac4415",
+    "helmet": "#331724",
+    "trim": "#ee943b",
+    "letters": "#ffeb9c",
+    "outline": "#331724",
+    "number": "#ffeb9c",
+    "stripe": "#ee943b",
+    "socks": "#331724",
+    "wordmark": "Eagles",
+    "capMark": "H",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "wing",
+    "design": "Amber Rush"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

@@ -1,3 +1,4 @@
+import {paintSupport} from './match-frames.js?v=391';
 import * as T from './vendor/three.module.min.js';
 
 // The random stream belongs to the artwork only. All four frames use the
@@ -9,7 +10,7 @@ function palette(club, fallback) {
     (k) => '#' + base.clone().multiplyScalar(k).lerp(new T.Color(0x455469), 0.06).getHexString(),
   );
 }
-function paintAtlas(canvas, home, away) {
+export function paintAtlas(canvas, home, away, decorated=true) {
   const ctx = canvas.getContext?.('2d');
   if (!ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -186,6 +187,7 @@ function paintAtlas(canvas, home, away) {
           );
         }
       }
+      if(decorated)paintSupport(ctx,club,i%64,pose,prop,team,trim,frame,disk,trace);
       let grad = ctx.createLinearGradient(0, 66, 0, 115);
       grad.addColorStop(0, '#0b182004');
       grad.addColorStop(1, '#07111eb0');
@@ -363,9 +365,10 @@ export function buildSections(renderer, model, rows) {
 }
 export function syncSections(crowd, g, attendance, renderer) {
   const { home, away } = g?.teams || {};
-  const key = [home?.id, away?.id, home?.color, away?.color].join('/');
+  const decorated=!!g?.regularPlay;
+  const key = [home?.id, away?.id, home?.color, away?.color,decorated].join('/');
   if (key !== crowd.key) {
-    paintAtlas(crowd.mat.map.image, home, away);
+    paintAtlas(crowd.mat.map.image, home, away, decorated);
     crowd.mat.map.needsUpdate = true;
     crowd.key = key;
   }

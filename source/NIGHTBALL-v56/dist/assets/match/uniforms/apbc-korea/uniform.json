@@ -1,0 +1,92 @@
+{
+ "id": "apbc-korea",
+ "display": "韓国",
+ "league": "APBC",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#1359ab",
+    "visor": "#1359ab",
+    "helmet": "#1359ab",
+    "trim": "#1359ab",
+    "letters": "#1359ab",
+    "outline": "#f5f5f3",
+    "number": "#1359ab",
+    "stripe": "#1359ab",
+    "socks": "#1359ab",
+    "wordmark": "KOREA",
+    "capMark": "K",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "rail",
+    "letterform": "arch",
+    "sleeve": "tide",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#1459a6",
+    "pants": "#c8cbd0",
+    "cap": "#1359ab",
+    "visor": "#1359ab",
+    "helmet": "#1359ab",
+    "trim": "#1359ab",
+    "letters": "#f5f5f3",
+    "outline": "#1359ab",
+    "number": "#f5f5f3",
+    "stripe": "#1359ab",
+    "socks": "#1359ab",
+    "wordmark": "KOREA",
+    "capMark": "K",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "harbour",
+    "letterform": "speed",
+    "sleeve": "tide",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#175298",
+    "pants": "#f5f5f3",
+    "cap": "#152044",
+    "visor": "#175298",
+    "helmet": "#152044",
+    "trim": "#ff6965",
+    "letters": "#d8efff",
+    "outline": "#152044",
+    "number": "#d8efff",
+    "stripe": "#ff6965",
+    "socks": "#152044",
+    "wordmark": "KOREA",
+    "capMark": "K",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "tide",
+    "design": "Strait Current"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

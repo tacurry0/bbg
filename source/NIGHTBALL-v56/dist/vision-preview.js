@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import { panels, venues } from './vision-panels.js?v=390';
-import { drawPanel, scenes, visionState } from './vision-display.js?v=390';
+import { drawPanel, scenes, visionState } from './vision-display.js?v=391';
 
 const roles = {
   main: 'メイン',

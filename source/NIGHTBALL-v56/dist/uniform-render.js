@@ -85,3 +85,109 @@ export function pantsTexture(kit){
  ctx.fillStyle='rgba(255,255,255,.07)';for(const x of [30,94])ctx.fillRect(x,0,1,32);
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
 }
+
+// The lettering is authored upright. This sampler works on the shipped art in
+// both gameplay and the review sheet. Mirror the entire torso exactly once;
+// the cap uses its own plane (already reflected by the mesh).
+export function backName(v){
+ const s=String(v??'').normalize('NFC').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim();
+ const chars=Array.from(s);return chars.length>17?chars.slice(0,8).join('')+'…'+chars.slice(-7).join(''):s;
+}
+function sewName(ctx,k,name,x){
+ if(!name)return;
+ // Keep weight in CJK at 512px; condensed Latin for long family names.
+ ctx.save();ctx.translate(x,54);ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font='900 23px "Arial Narrow", "Noto Sans CJK JP", "Noto Sans CJK TC", "Malgun Gothic", sans-serif';
+ ctx.lineJoin='round';const w=ctx.measureText(name)?.width||128;
+ ctx.scale(Math.min(1,129/Math.max(1,w)),1);ctx.lineWidth=3;ctx.strokeStyle=k.outline;
+ ctx.strokeText(name,0,0);ctx.fillStyle=k.number;ctx.fillText(name,0,0);ctx.restore();
+}
+export function stitchTorso(ctx,image,k,no,name){
+ ctx.save();ctx.translate(512,0);ctx.scale(-1,1);
+ ctx.drawImage(image,0,0,512,256,0,0,512,256);
+ const n=String(no??''),valid=/^[0-9]{1,3}$/.test(n);
+ const number=(cx,y,max,height)=>{
+  if(!valid)return;
+  const w=Math.min(height*.57,max/n.length);
+  for(let i=0;i<n.length;i++)ctx.drawImage(image,6+50*Number(n[i]),324,50,88,cx+(i-n.length/2)*w,y,w,height);
+ };
+ if(k.frontNumber)number(220,133,48,51);
+ for(const x of [0,512]){sewName(ctx,k,backName(name),x);number(x,70,121,117);}
+ ctx.restore();
+}
+function trimCache(r,reset=false){
+ const cache=r.kitAtlases;if(!cache)return;
+ for(const [id,e]of cache){
+  // A failed read owns no GPU maps. Let the next setup retry even if a
+  // player still uses the untextured fallback from the previous game.
+  if(!reset&&e.refs&&e.state!=='failed')continue;
+  if(!reset&&cache.size<=5&&e.state!=='failed')continue;
+  e.sleeve?.map?.dispose();e.sleeve?.dispose();e.socks?.dispose();
+  cache.delete(id);
+ }
+}
+export function closeKitArt(r){
+ r.kitClosed=true;r.kitEpoch=(r.kitEpoch||0)+1;trimCache(r,true);
+}
+function atlas(r,id){
+ const map=r.kitAtlases??=new Map();let e=map.get(id);
+ if(e){map.delete(id);map.set(id,e);return e;}
+ const image=new Image();e={image,refs:0,state:'pending'};map.set(id,e);
+ e.ready=new Promise(resolve=>{
+  image.onload=()=>{e.state=image.naturalWidth===512&&image.naturalHeight===416?'ready':'failed';resolve(e.state==='ready');};
+  image.onerror=()=>{e.state='failed';resolve(false);};
+  image.decoding='async';image.src=new URL('./assets/match/uniforms/'+id+'.webp',import.meta.url).href;
+ });
+ return e;
+}
+export function uniformArtId(r,club,side,kit){
+ const u=globalThis.NightUniforms;
+ if(r.hero||r.gl?.isSoftwareRenderer||r.kitClosed||typeof Image==='undefined'||!club||club.custom||club.customModel||
+    !/^(home|away)$/.test(side)||!u?.hasPreset?.(club.id)||!/^[a-z0-9-]+$/.test(club.id))return '';
+ const factory=u.defaultKit(club,side);
+ // Wire and local user kits are authoritative, including historical overrides.
+ return Object.keys(factory).every(key=>factory[key]===kit[key])?club.id+'/'+side:'';
+}
+export function prepareKitArt(r,g){
+ r.kitEpoch=(r.kitEpoch||0)+1;trimCache(r);
+ for(const [side,club] of Object.entries(g.teams||{})){
+  if(!club||club.onlineDraft||club.custom||club.customModel)continue;
+  const kit=globalThis.NightUniforms?.resolvedKit?.(club,side,g.uniformKits?.[side]);
+  const id=kit&&uniformArtId(r,club,side,kit);
+  if(id)atlas(r,id);
+ }
+}
+function crop(image,x,y,w,h){
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ c.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map;
+}
+export function bindKitArt(r,p,id,k,no,name){
+ if(p.kitTicket){p.kitTicket.entry.refs--;p.kitTicket=null;}
+ p.kitArtApplied=null;p.kitEpoch=r.kitEpoch;
+ if(p.socksMat.map){p.socksMat.map=null;p.socksMat.needsUpdate=true;}
+ if(!id){trimCache(r);return;}
+ const entry=atlas(r,id);entry.refs++;trimCache(r);
+ const ticket=p.kitTicket={entry,epoch:r.kitEpoch};
+ const apply=()=>{
+  if(r.kitClosed||p.kitTicket!==ticket||r.kitEpoch!==ticket.epoch||entry.state!=='ready'||p.isMochi)return;
+  const image=entry.image,t=p.torsoMat.map;
+  if(!t||!p.legMat.map)return;
+  if(!entry.sleeve){
+   entry.sleeve=new T.MeshStandardMaterial({roughness:.92,map:crop(image,64,256,256,64)});
+   entry.socks=crop(image,320,288,128,32);
+  }
+  if(t.userData.kitImage!==id){
+   stitchTorso(t.image.getContext('2d'),image,k,no,name);t.needsUpdate=true;t.userData.kitImage=id;
+  }
+  const logo=p.logoCanvas.getContext('2d');logo.clearRect(0,0,64,64);logo.drawImage(image,0,256,64,64,0,0,64,64);
+  p.logoTex.needsUpdate=true;
+  p.legMat.map.image.getContext('2d').drawImage(image,320,256,128,32,0,0,128,32);
+  p.legMat.map.needsUpdate=true;p.socksMat.map=entry.socks;
+  p.socksMat.color.set(0xffffff);p.socksMat.needsUpdate=true;
+  for(const arm of p.arms)arm.material=entry.sleeve;
+  p.jerseyMat=entry.sleeve;p.kitArtApplied=id;
+ };
+ if(entry.state==='ready')apply();
+ else if(entry.state==='pending')entry.ready.then(ok=>{if(ok&&p.kitTicket===ticket){apply();if(p.kitArtApplied)r.refreshKit?.();}});
+}

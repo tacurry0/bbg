@@ -1,0 +1,92 @@
+{
+ "id": "npb-l",
+ "display": "埼玉西武ライオンズ",
+ "league": "NPB",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#132c4e",
+    "visor": "#132c4e",
+    "helmet": "#132c4e",
+    "trim": "#132c4e",
+    "letters": "#132c4e",
+    "outline": "#f5f5f3",
+    "number": "#132c4e",
+    "stripe": "#132c4e",
+    "socks": "#132c4e",
+    "wordmark": "Lions",
+    "capMark": "L",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "welt",
+    "letterform": "sweep",
+    "sleeve": "star",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#182e53",
+    "pants": "#c8cbd0",
+    "cap": "#132c4e",
+    "visor": "#132c4e",
+    "helmet": "#132c4e",
+    "trim": "#132c4e",
+    "letters": "#f5f5f3",
+    "outline": "#132c4e",
+    "number": "#f5f5f3",
+    "stripe": "#132c4e",
+    "socks": "#132c4e",
+    "wordmark": "SEIBU",
+    "capMark": "L",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "vneck",
+    "letterform": "arch",
+    "sleeve": "star",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#11506a",
+    "pants": "#f5f5f3",
+    "cap": "#101d46",
+    "visor": "#11506a",
+    "helmet": "#101d46",
+    "trim": "#b2d263",
+    "letters": "#abedec",
+    "outline": "#101d46",
+    "number": "#abedec",
+    "stripe": "#b2d263",
+    "socks": "#101d46",
+    "wordmark": "Lions",
+    "capMark": "L",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "star",
+    "design": "Reservoir Night"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

@@ -9,8 +9,8 @@ import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboar
 import { BallparkMusic, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=383';
  import {audienceProbe} from './foul-warning.js?v=389';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=383';
-import {openVisionPreview,summaryPanel} from './vision-preview.js?v=390';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=390';
+import {openVisionPreview,summaryPanel} from './vision-preview.js?v=391';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=391';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=383';
 (()=>{
  'use strict';
@@ -138,7 +138,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
   if(screen!=='game')stadiumAudio.stopStrikeoutMusic();
   if(view&&active)stadiumAudio.setAtmosphere(NightGame.stadiumAtmosphere(view));
   syncRainAudio(view,enabled&&active);
-  stadiumAudio.update({enabled,active,volume:settings.soundVolume,crowd:settings.crowdVolume,cues:!!settings.audioCues,park:view?.park?.theme||NightPlayers.parks.find(p=>p.id===settings.park)?.theme||'night',parkId:view?.park?.id||settings.park,umpireId:view?.umpireId});
+  stadiumAudio.update({enabled,active,fullMatch:!!view?.regularPlay&&!!playing&&!view.spectate&&!view.fastForward&&!view.replayView&&!review.playback,rain:view?.weather==='rain',volume:settings.soundVolume,crowd:settings.crowdVolume,cues:!!settings.audioCues,park:view?.park?.theme||NightPlayers.parks.find(p=>p.id===settings.park)?.theme||'night',parkId:view?.park?.id||settings.park,umpireId:view?.umpireId});
   const results=screen==='game'&&game?.phase==='ended'&&['result','career-result'].includes(modalKind);
   if(!enabled||(!settings.stadiumDJ&&!settings.tts))stopDJ();
   const replay=!!review.playback||!!playing&&(playFeedback.pendingReplay||online?.sync?.lock?.kind==='replay');
@@ -4406,7 +4406,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=390;
+ const APP_BUILD_VERSION=391;
  // v383 peers must share the pitch curvature and event-time contact contract.
  // The transport codec remains v272; this is gameplay compatibility only.
  const ONLINE_SYNC_VERSION=383,ONLINE_CHALLENGE_MS=3000;
@@ -6455,7 +6455,7 @@ window.addEventListener('popstate',()=>{if(screen==='game'&&game?.phase!=='ended
  var rainState,rainAudio,rainSeed=0x3411beef;
  const rainRandom=()=>{rainSeed=(Math.imul(rainSeed,1664525)+1013904223)>>>0;return rainSeed/4294967296;};
  function rainFrame(g,now){
-  const el=$('rain-overlay'),level=NightGame.rainLevel(g);
+  const el=$('rain-overlay'),level=g?.park?.roofProfile?0:NightGame.rainLevel(g),sprite=renderer.matchRainSprite;
   if(!level||screen!=='game'||document.hidden){if(el)el.hidden=true;rainState=null;return;}
   el.hidden=false;const ctx=el.getContext('2d'),w=el.clientWidth,h=el.clientHeight;if(!ctx||!w||!h)return;
   const dpr=Math.min(1.5,devicePixelRatio||1),rw=Math.round(w*dpr),rh=Math.round(h*dpr);
@@ -6465,7 +6465,14 @@ window.addEventListener('popstate',()=>{if(screen==='game'&&game?.phase!=='ended
   const wind=g.windVector?.()??0,dx=typeof wind==='number'?wind:wind.x;
   const slant=.08+Math.max(-.4,Math.min(.4,(dx||0)*.045)),count=Math.min(rs.drops.length,Math.round((22+level*35)*((renderer.frameAvg||netFrameMs||0)>31?.58:1)));
   for(let i=0;i<count;i++){const p=rs.drops[i],speed=(350+570*p.z)*(1+level*.14);p.y+=speed*dt;p.x+=speed*slant*dt;if(p.y>h+30||p.x<-35||p.x>w+35){p.y=-rainRandom()*h*.5;p.x=rainRandom()*w;}
-   const len=5+21*p.z;ctx.strokeStyle='rgba(200,225,245,'+(.07+p.z*.22)+')';ctx.lineWidth=.45+p.z*.8;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-len*slant,p.y-len);ctx.stroke();
+   const len=5+21*p.z;
+   if(sprite&&!settings.reduceMotion){
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-Math.atan(slant));ctx.globalAlpha=.12+p.z*.26;ctx.drawImage(sprite,0,128,128,128,-3,-len,6,len);
+    const t=(now*.0012+p.phase)%1;ctx.restore();
+    if(i<level*8&&t<.23){const x=((i*91.7)%w),y=h*(.66+((i*.137)% .30));ctx.globalAlpha=.28*(1-t/.23);ctx.drawImage(sprite,128,128,128,128,x-3-t*10,y-3,6+t*20,5);ctx.globalAlpha=1;}
+    continue;
+   }
+   ctx.strokeStyle='rgba(200,225,245,'+(.07+p.z*.22)+')';ctx.lineWidth=.45+p.z*.8;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-len*slant,p.y-len);ctx.stroke();
    const t=(now*.0012+p.phase)%1;if(i<level*8&&t<.23){const x=((i*91.7)%w),y=h*(.66+((i*.137)% .30));ctx.strokeStyle='rgba(205,230,246,'+(.19*(1-t/.23))+')';ctx.lineWidth=.7;ctx.beginPath();ctx.ellipse(x,y,1+t*10,.55+t*3,0,0,Math.PI*2);ctx.stroke();}
   }
  }

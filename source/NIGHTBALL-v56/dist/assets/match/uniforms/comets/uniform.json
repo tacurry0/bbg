@@ -1,0 +1,92 @@
+{
+ "id": "comets",
+ "display": "台鋼ホークス",
+ "league": "CPBL",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#145c45",
+    "visor": "#145c45",
+    "helmet": "#145c45",
+    "trim": "#145c45",
+    "letters": "#145c45",
+    "outline": "#f5f5f3",
+    "number": "#145c45",
+    "stripe": "#145c45",
+    "socks": "#145c45",
+    "wordmark": "Hawks",
+    "capMark": "H",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "vneck",
+    "letterform": "sweep",
+    "sleeve": "wing",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#14634c",
+    "pants": "#f5f5f3",
+    "cap": "#145c45",
+    "visor": "#145c45",
+    "helmet": "#145c45",
+    "trim": "#145c45",
+    "letters": "#f5f5f3",
+    "outline": "#145c45",
+    "number": "#f5f5f3",
+    "stripe": "#145c45",
+    "socks": "#145c45",
+    "wordmark": "TSG",
+    "capMark": "H",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "flight",
+    "letterform": "speed",
+    "sleeve": "wing",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#006758",
+    "pants": "#f5f5f3",
+    "cap": "#092134",
+    "visor": "#006758",
+    "helmet": "#092134",
+    "trim": "#9debc5",
+    "letters": "#ffe8a6",
+    "outline": "#092134",
+    "number": "#ffe8a6",
+    "stripe": "#9debc5",
+    "socks": "#092134",
+    "wordmark": "Hawks",
+    "capMark": "H",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "wing",
+    "design": "Cloud Forest"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

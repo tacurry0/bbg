@@ -1,0 +1,92 @@
+{
+ "id": "kbo-lg",
+ "display": "LGツインズ",
+ "league": "KBO",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#161922",
+    "visor": "#161922",
+    "helmet": "#161922",
+    "trim": "#bd1838",
+    "letters": "#161922",
+    "outline": "#e7b82c",
+    "number": "#161922",
+    "stripe": "#161922",
+    "socks": "#161922",
+    "wordmark": "TWINS",
+    "capMark": "LG",
+    "pattern": "pinstripe",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "double",
+    "letterform": "block",
+    "sleeve": "orb",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#161922",
+    "pants": "#f5f5f3",
+    "cap": "#161922",
+    "visor": "#161922",
+    "helmet": "#161922",
+    "trim": "#bd1838",
+    "letters": "#f5f5f3",
+    "outline": "#bd1838",
+    "number": "#f5f5f3",
+    "stripe": "#161922",
+    "socks": "#161922",
+    "wordmark": "LG TWINS",
+    "capMark": "LG",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "sash",
+    "letterform": "speed",
+    "sleeve": "orb",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#902051",
+    "pants": "#f5f5f3",
+    "cap": "#1c1024",
+    "visor": "#902051",
+    "helmet": "#1c1024",
+    "trim": "#f45470",
+    "letters": "#ffe2e8",
+    "outline": "#1c1024",
+    "number": "#ffe2e8",
+    "stripe": "#f45470",
+    "socks": "#1c1024",
+    "wordmark": "TWINS",
+    "capMark": "LG",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "orb",
+    "design": "Double Orbit"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

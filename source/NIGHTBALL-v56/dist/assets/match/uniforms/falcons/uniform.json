@@ -1,0 +1,92 @@
+{
+ "id": "falcons",
+ "display": "統一ライオンズ",
+ "league": "CPBL",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#161922",
+    "visor": "#161922",
+    "helmet": "#161922",
+    "trim": "#ed731a",
+    "letters": "#161922",
+    "outline": "#e7b82c",
+    "number": "#161922",
+    "stripe": "#ed731a",
+    "socks": "#161922",
+    "wordmark": "Lions",
+    "capMark": "UL",
+    "pattern": "contrast",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "crest",
+    "letterform": "sweep",
+    "sleeve": "crest",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#25292e",
+    "pants": "#f5f5f3",
+    "cap": "#161922",
+    "visor": "#161922",
+    "helmet": "#161922",
+    "trim": "#ed731a",
+    "letters": "#ef7926",
+    "outline": "#f5f5f3",
+    "number": "#ef7926",
+    "stripe": "#ed731a",
+    "socks": "#161922",
+    "wordmark": "Lions",
+    "capMark": "UL",
+    "pattern": "contrast",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "vneck",
+    "letterform": "sweep",
+    "sleeve": "crest",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#1f4454",
+    "pants": "#f5f5f3",
+    "cap": "#11162d",
+    "visor": "#1f4454",
+    "helmet": "#11162d",
+    "trim": "#ff7b31",
+    "letters": "#fde4a3",
+    "outline": "#11162d",
+    "number": "#fde4a3",
+    "stripe": "#ff7b31",
+    "socks": "#11162d",
+    "wordmark": "Lions",
+    "capMark": "UL",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "crest",
+    "design": "Southern Light"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

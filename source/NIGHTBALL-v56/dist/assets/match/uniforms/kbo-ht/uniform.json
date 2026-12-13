@@ -1,0 +1,92 @@
+{
+ "id": "kbo-ht",
+ "display": "KIAタイガース",
+ "league": "KBO",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#161922",
+    "visor": "#c51b34",
+    "helmet": "#161922",
+    "trim": "#c71f39",
+    "letters": "#c51b34",
+    "outline": "#f5f5f3",
+    "number": "#c51b34",
+    "stripe": "#c71f39",
+    "socks": "#161922",
+    "wordmark": "TIGERS",
+    "capMark": "T",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "claw",
+    "letterform": "speed",
+    "sleeve": "talon",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#c51b34",
+    "pants": "#f5f5f3",
+    "cap": "#161922",
+    "visor": "#c51b34",
+    "helmet": "#161922",
+    "trim": "#c71f39",
+    "letters": "#f5f5f3",
+    "outline": "#c71f39",
+    "number": "#f5f5f3",
+    "stripe": "#c71f39",
+    "socks": "#161922",
+    "wordmark": "KIA",
+    "capMark": "T",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "double",
+    "letterform": "block",
+    "sleeve": "talon",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#95352a",
+    "pants": "#f5f5f3",
+    "cap": "#300f22",
+    "visor": "#95352a",
+    "helmet": "#300f22",
+    "trim": "#e95938",
+    "letters": "#ffefbf",
+    "outline": "#300f22",
+    "number": "#ffefbf",
+    "stripe": "#e95938",
+    "socks": "#300f22",
+    "wordmark": "TIGERS",
+    "capMark": "T",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "arch",
+    "sleeve": "talon",
+    "design": "Crimson Bend"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

@@ -1,0 +1,92 @@
+{
+ "id": "npb-t",
+ "display": "阪神タイガース",
+ "league": "NPB",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#161922",
+    "visor": "#161922",
+    "helmet": "#161922",
+    "trim": "#e7b82c",
+    "letters": "#161922",
+    "outline": "#e7b82c",
+    "number": "#161922",
+    "stripe": "#161922",
+    "socks": "#161922",
+    "wordmark": "Tigers",
+    "capMark": "HT",
+    "pattern": "pinstripe",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "double",
+    "letterform": "sweep",
+    "sleeve": "talon",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#c8cbd0",
+    "pants": "#c8cbd0",
+    "cap": "#161922",
+    "visor": "#161922",
+    "helmet": "#161922",
+    "trim": "#e7b82c",
+    "letters": "#161922",
+    "outline": "#e7b82c",
+    "number": "#161922",
+    "stripe": "#161922",
+    "socks": "#161922",
+    "wordmark": "HANSHIN",
+    "capMark": "HT",
+    "pattern": "pinstripe",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "rail",
+    "letterform": "arch",
+    "sleeve": "talon",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#624022",
+    "pants": "#f5f5f3",
+    "cap": "#151319",
+    "visor": "#624022",
+    "helmet": "#151319",
+    "trim": "#ff9d30",
+    "letters": "#ffe351",
+    "outline": "#151319",
+    "number": "#ffe351",
+    "stripe": "#ff9d30",
+    "socks": "#151319",
+    "wordmark": "Tigers",
+    "capMark": "HT",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "talon",
+    "design": "Golden Prowl"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

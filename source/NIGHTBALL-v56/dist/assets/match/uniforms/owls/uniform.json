@@ -1,0 +1,92 @@
+{
+ "id": "owls",
+ "display": "中信兄弟",
+ "league": "CPBL",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f7c516",
+    "pants": "#f5f5f3",
+    "cap": "#14263e",
+    "visor": "#f7c516",
+    "helmet": "#14263e",
+    "trim": "#14263e",
+    "letters": "#14263e",
+    "outline": "#f5f5f3",
+    "number": "#14263e",
+    "stripe": "#14263e",
+    "socks": "#14263e",
+    "wordmark": "Brothers",
+    "capMark": "B",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "welt",
+    "letterform": "sweep",
+    "sleeve": "bolt",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#202b3c",
+    "pants": "#f5f5f3",
+    "cap": "#14263e",
+    "visor": "#f7c516",
+    "helmet": "#14263e",
+    "trim": "#14263e",
+    "letters": "#f7c516",
+    "outline": "#f5f5f3",
+    "number": "#f7c516",
+    "stripe": "#14263e",
+    "socks": "#14263e",
+    "wordmark": "Brothers",
+    "capMark": "B",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "flight",
+    "letterform": "sweep",
+    "sleeve": "bolt",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#12466b",
+    "pants": "#f5f5f3",
+    "cap": "#071d37",
+    "visor": "#12466b",
+    "helmet": "#071d37",
+    "trim": "#ffce4f",
+    "letters": "#5ff6d9",
+    "outline": "#071d37",
+    "number": "#5ff6d9",
+    "stripe": "#ffce4f",
+    "socks": "#071d37",
+    "wordmark": "Brothers",
+    "capMark": "B",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "script"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "bolt",
+    "design": "River Relay"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

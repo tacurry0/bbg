@@ -1,8 +1,8 @@
-import {buildSections,syncSections} from './crowd-stands.js?v=389';
-import {enhanceCrowdMaterial} from './stadium-fx.js?v=383';
+import {buildSections,syncSections} from './crowd-stands.js?v=391';
+import {enhanceCrowdMaterial} from './stadium-fx.js?v=391';
 import { decodeTokyoDome } from './tokyo-model.js';
 import * as T from './vendor/three.module.min.js';
-import { attachScoreboard } from './vision-display.js?v=390';
+import { attachScoreboard } from './vision-display.js?v=391';
 
 // Instances are per renderer. A title-screen preview and a live game can coexist.
 const instances = new WeakMap();

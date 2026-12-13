@@ -1,0 +1,92 @@
+{
+ "id": "kbo-ob",
+ "display": "斗山ベアーズ",
+ "league": "KBO",
+ "season": 2026,
+ "variants": {
+  "home": {
+   "file": "home.webp",
+   "kit": {
+    "shirt": "#f5f5f3",
+    "pants": "#f5f5f3",
+    "cap": "#14263e",
+    "visor": "#14263e",
+    "helmet": "#14263e",
+    "trim": "#b81939",
+    "letters": "#14263e",
+    "outline": "#f5f5f3",
+    "number": "#14263e",
+    "stripe": "#b81939",
+    "socks": "#14263e",
+    "wordmark": "BEARS",
+    "capMark": "D",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "trim",
+    "letterform": "arch",
+    "sleeve": "peak",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "away": {
+   "file": "away.webp",
+   "kit": {
+    "shirt": "#14263e",
+    "pants": "#f5f5f3",
+    "cap": "#14263e",
+    "visor": "#14263e",
+    "helmet": "#14263e",
+    "trim": "#b81939",
+    "letters": "#f5f5f3",
+    "outline": "#b81939",
+    "number": "#f5f5f3",
+    "stripe": "#b81939",
+    "socks": "#14263e",
+    "wordmark": "DOOSAN",
+    "capMark": "D",
+    "pattern": "plain",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "crest",
+    "letterform": "block",
+    "sleeve": "peak",
+    "design": "regular approximation"
+   },
+   "selection": "default preset"
+  },
+  "alternate": {
+   "file": "alternate.webp",
+   "kit": {
+    "shirt": "#2e3558",
+    "pants": "#f5f5f3",
+    "cap": "#091830",
+    "visor": "#2e3558",
+    "helmet": "#091830",
+    "trim": "#ed6f65",
+    "letters": "#fef1cb",
+    "outline": "#091830",
+    "number": "#fef1cb",
+    "stripe": "#ed6f65",
+    "socks": "#091830",
+    "wordmark": "BEARS",
+    "capMark": "D",
+    "pattern": "concept",
+    "frontNumber": true,
+    "font": "block"
+   },
+   "art": {
+    "draft": "special",
+    "letterform": "speed",
+    "sleeve": "peak",
+    "design": "Capital Ridge"
+   },
+   "selection": "viewer only"
+  }
+ }
+}

@@ -86,7 +86,8 @@ function defaultKit(club,side){
  const d=club.custom&&club.uniformBaseId==='npb-f'?['#f7e9ef','#e8b7cb',WHITE,'#f7e9ef','YOSISTAMP','YOSISTAMP','YS','plain','plain',WHITE,'#a65f83','#a65f83','#fff9fb']:club.custom&&club.uniformBaseId==='npb-g'?['#94d2e7','#5faacb',WHITE,'#d9eff7','Momonga','MOMONGA','MM','plain','plain',WHITE,'#327795','#327795','#bce3ee']:club.custom&&club.uniformBaseId==='npb-l'?['#e49ab9','#cb789d',WHITE,'#f4c9da','Miichan','MIICHAN','MC','plain','plain',WHITE,'#a34b77','#89375e','#f9e3ed']:club.custom&&club.uniformBaseId==='kbo-ss'?['#1259ab','#1259ab',WHITE,'#1259ab','Lions','Lions','SL','plain','plain',WHITE,'#1259ab',WHITE]:DATA[club.uniformBaseId||club.id]||[c,c,WHITE,c,String(club.mark||club.short||'TEAM'),String(club.mark||club.short||'TEAM'),String(club.mark||'T').slice(0,3),'plain','plain',GREY,c,WHITE];
  const [cap,trim,hs,as,hw,aw,mark,hp,ap,pants,hl,al,visor]=d;
  const letters=home?hl:al;
- return {shirt:home?hs:as,pants:home?WHITE:pants,cap,visor:visor||cap,helmet:cap,trim,letters,outline:letters===WHITE?trim:(letters===BLACK?GOLD:WHITE),number:letters,stripe:club.id==='npb-t'||club.id==='npb-m'||club.id==='kbo-lg'?BLACK:trim,socks:cap,wordmark:home?hw:aw,capMark:mark,pattern:home?hp:ap,frontNumber:true,font:/[a-z]/.test(home?hw:aw)?'script':'block'};
+ const roadD=!home&&!club.custom&&club.id==='npb-d';
+ return {shirt:home?hs:as,pants:home?WHITE:pants,cap,visor:visor||cap,helmet:cap,trim,letters,outline:letters===WHITE?trim:(letters===BLACK?GOLD:WHITE),number:letters,stripe:club.id==='npb-t'||club.id==='npb-m'||club.id==='kbo-lg'?BLACK:trim,socks:cap,wordmark:home?hw:roadD?'DRAGONS':aw,capMark:roadD?'D':mark,pattern:home?hp:ap,frontNumber:true,font:/[a-z]/.test(home?hw:aw)?'script':'block'};
 }
 function kit(club,side,override){
  const base=defaultKit(club,side),o=override===undefined?overrides[club.id]||{}:cleanOverride(override);
