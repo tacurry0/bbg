@@ -7,6 +7,8 @@ import { venueVision } from './venue-vision.js?v=383';
 const instances = new WeakMap();
 const assets = new Map();
 const labels = new Map([['tokyo-dome','東京ドーム'],['dome','樂天桃園棒球場'],['taipei-dome','臺北大巨蛋'],
+  ['brick','天母棒球場'],['sky','臺南亞太成棒主球場'],['harbor','新莊棒球場'],['river','澄清湖棒球場'],
+  ['gwangju-kia','光州起亜チャンピオンズフィールド'],
   ['night','臺中洲際棒球場'],['yokohama','横浜スタジアム'],['zozo-marine','ZOZOマリンスタジアム'],
   ['belluna-dome','ベルーナドーム'],['niigata-eco','HARD OFF ECOスタジアム新潟'],['daegu-lions','大邱サムスンライオンズパーク']
 ]);
