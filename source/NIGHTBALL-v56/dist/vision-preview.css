@@ -1,0 +1,123 @@
+#modal-content[data-kind='vision-preview'] {
+  width: min(96vw, 920px);
+  max-width: 920px;
+  overflow-y: auto;
+}
+#vp-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#vp-controls label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: bold;
+  color: #234669;
+}
+#vp-controls select {
+  min-width: 0;
+  width: 100%;
+  height: 42px;
+  font-size: 14px;
+  font-family: inherit;
+  font-weight: 700;
+  color: white;
+  border: 1px solid #6895b9;
+  border-radius: 6px;
+  padding: 0 8px;
+  background: #0c243b;
+}
+#vp-stage {
+  --height: clamp(185px, 38dvh, 460px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: #040a11;
+  margin-top: 16px;
+  height: var(--height);
+  overflow: auto;
+  touch-action: pan-x pan-y;
+  border-radius: 7px;
+}
+#vp-stage #game-canvas:not([hidden]) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#vp-flat:not([hidden]) {
+  flex: none;
+  margin: auto;
+  display: flex;
+  width: min(100%, calc(var(--height) * var(--ratio)));
+}
+#vp-stage[data-view='zoom'] #vp-flat {
+  width: min(calc(100% * var(--scale)), calc(var(--height) * var(--ratio) * 1.55));
+  margin: auto;
+}
+#vp-flat canvas {
+  display: block;
+  min-width: 0;
+  height: auto;
+}
+#vp-status:not(:empty) {
+  margin: auto;
+  padding: 15px;
+  text-align: center;
+  font-size: 14px;
+  color: white;
+}
+#vp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+#vp-footer small {
+  font-weight: 600;
+  color: #315575;
+}
+#vp-play {
+  padding: 8px 20px;
+  background: #9fe5d6;
+  color: #0e2737;
+  min-height: 42px;
+  border: 0;
+  font-weight: 800;
+  border-radius: 7px;
+}
+.vision-summary {
+  display: block;
+  width: 100%;
+  max-height: 140px;
+  object-fit: contain;
+  margin: 10px auto;
+  border-radius: 6px;
+}
+@media (min-width: 740px) {
+  #vp-controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-height: 540px) {
+  #half-break .vision-summary {
+    display: none;
+  }
+}
+
+#vp-stage[data-view='front'] {
+  height: clamp(112px, var(--flat-height), var(--height));
+}
+#vp-stage #game-canvas[hidden] {
+  display: none !important;
+}
+
+#vp-stage[data-view='zoom'] {
+  align-items: flex-start;
+}
+#vp-play {
+  flex-shrink: 0;
+}

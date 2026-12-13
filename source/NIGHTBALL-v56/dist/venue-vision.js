@@ -31,7 +31,7 @@ function gradient(c,x,y,w,h,from,to){
  fill.addColorStop(0,from);fill.addColorStop(1,to);rect(c,fill,x,y,w,h);
 }
 function clubName(club){return club?.short||club?.name||'—';}
-function logo(c,club,images,x,y,size){
+export function logo(c,club,images,x,y,size){
  const image=images.get(club?.id);
  if(image?.complete&&image.naturalWidth){
   const ratio=size/Math.max(image.naturalWidth,image.naturalHeight);
@@ -139,7 +139,7 @@ function customPortrait(club,player,side,wire,helmet,seed){
  portraitCache.set(key,canvas);return canvas;
 }
 // Render the current game’s player in the same stylized proportions as the field models.
-function portrait(c,club,player,x,y,w,h,side='home',wire=null,helmet=false,seed=''){
+export function portrait(c,club,player,x,y,w,h,side='home',wire=null,helmet=false,seed=''){
  if(club?.onlineDraft){const D=globalThis.NightOnlineDraft;wire=D.uniform(club,player,side,wire);club=D.appearance(club,player);}else club=globalThis.NightDream?.appearance(club,player)||club;
  const custom=player&&customPortrait(club,player,side,wire,helmet,seed);
  if(custom){

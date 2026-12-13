@@ -14,15 +14,16 @@ import {animateMomongaForm} from './momonga-model.js?v=378';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=335';
 import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=375';
-import { prepareParkFrame, rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=389';
+import { prepareParkFrame, rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=390';
 import * as T from './vendor/three.module.min.js';
 import {addCrowdRow,sampleCrowdRows,crowdSeed} from './crowd-layout.js?v=375';
 import { CanvasSceneRenderer } from './canvas3d.js?v=334';
-import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=383';
-import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=383';
-import { decorateProStadium, proOverview } from './pro-stadiums.js?v=383';
+import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=390';
+import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=390';
+import { decorateProStadium, proOverview } from './pro-stadiums.js?v=390';
 import { applyParkLighting, applyMatchWeather, applyBroadcastDusk, replayLighting, gameLightingMode, usesDayLight } from './game-lighting.js?v=383';
-import { drawVenueVision } from './venue-vision.js?v=383';
+import { paintVisible, playerPhoto } from './vision-display.js?v=390';
+import { drawVenueVision } from './venue-vision.js?v=390';
 import { loadMatchModel } from './match-models.js?v=56';
 import { buildPremiumPark, decorateChibiPlayer } from './stadium-premium.js?v=383';
 import {
@@ -308,7 +309,7 @@ export class StadiumRenderer {
   board.traverse(m=>{if(m.isMesh)m.castShadow=false;});
   this.drawBoard(null);
   this.wallGroup=new T.Group();this.scene.add(this.wallGroup);this.parkDecor=new T.Group();this.scene.add(this.parkDecor);
-  this.setPark(NightPlayers.parks[0]);
+  // The home screen has no park. prepareMatch or a 3D preview selects one.
  }
  setPark(park,selection='auto'){
   const mode=gameLightingMode(park.customSpec?.daylight&&park.customSpec.daylight!=='auto'?park.customSpec.daylight:selection);
@@ -392,12 +393,20 @@ export class StadiumRenderer {
   applyParkLighting(this,park,mode);
   this.parkReady=showTokyoDome(this);
  }
+ makeVisionActor(role){
+  const actor=this.makePlayer(role,'home',1);
+  decorateChibiPlayer(this,actor);
+  actor.root.removeFromParent();actor.shadow.removeFromParent();
+  if(this.uniformModel)this.attachUniformModel(actor,this.uniformModel);
+  return actor;
+ }
+ visionPhoto(g,side,who){return playerPhoto(this,g,side,who);}
  loadClubLogo(club){
   if(!club?.logo||typeof Image!=='function')return null;
   const existing=this.clubImages.get(club.id);if(existing)return existing;
   const img=new Image(),url=club.logo.endsWith('monkeys.png')?'./assets/clubs/monkeys-thumb-v383.webp':club.logo;
   this.clubImages.set(club.id,img);
-  const ready=new Promise(resolve=>{let fallback=false;img.onload=()=>{this.boardKey=null;resolve(true);};img.onerror=()=>{if(!fallback&&url!==club.logo){fallback=true;img.src=club.logo;return;}this.clubImages.delete(club.id);this.clubImageReady.delete(club.id);resolve(false);};});
+  const ready=new Promise(resolve=>{let fallback=false;img.onload=()=>{this.boardKey=null;this.visionRevision=(this.visionRevision||0)+1;resolve(true);};img.onerror=()=>{if(!fallback&&url!==club.logo){fallback=true;img.src=club.logo;return;}this.clubImages.delete(club.id);this.clubImageReady.delete(club.id);resolve(false);};});
   this.clubImageReady.set(club.id,ready);img.src=url;return img;
  }
  async prepareMatch(g,retry=false){
@@ -772,6 +781,7 @@ export class StadiumRenderer {
   }
  }
  drawBoard(g){
+  if(this.realBoards)return;
   this.scene.userData.staticRevision=(this.scene.userData.staticRevision||0)+1;
   if(this.proVision||VENUE_VISION_PARKS.has(this.parkKey)){
    drawVenueVision(this,this.parkKey,g);
@@ -1583,6 +1593,7 @@ export class StadiumRenderer {
  }
  renderScene(g){
   prepareParkFrame(this);
+  if(this.realBoards&&g)paintVisible(this,g);
   const info=this.gl.info,prior=info?.autoReset;
   if(info){info.autoReset=false;info.reset();}
   try{if(this._lineupReadyCandidate)this.renderLineupPresentation(g);else if(!this.cinematic?.render(g))this.gl.render(this.scene,this.camera);}

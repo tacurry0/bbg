@@ -9,7 +9,8 @@ import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboar
 import { BallparkMusic, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=383';
  import {audienceProbe} from './foul-warning.js?v=389';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=383';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=389';
+import {openVisionPreview,summaryPanel} from './vision-preview.js?v=390';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=390';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=383';
 (()=>{
  'use strict';
@@ -392,6 +393,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
   const backdrop=$('modal'),content=$('modal-content');
   if(modalKind==='stadium-editor')disposeStadiumPreview();
   if(modalKind==='lineup-preview')disposeLineupPreview();
+  if(modalKind==='vision-preview'){closeVisionPreview?.();closeVisionPreview=null;}
   if(modalKind==='uniform'&&kind!=='uniform'){disposeUniformPreview();uniformDraft=null;}
   const same=!backdrop.hidden&&modalKind===kind;
   const scroller=content.querySelector('.pf-body')||content;
@@ -437,6 +439,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
   if(previous==='online-name'&&!globalThis.NightCommunity?.hasName())derbyOnlineIntent=false;
   if(previous==='stadium-editor')disposeStadiumPreview();
   if(previous==='lineup-preview')disposeLineupPreview();
+  if(previous==='vision-preview'){closeVisionPreview?.();closeVisionPreview=null;}
   if(previous==='custom-team')disposeCustomTeamPreview();
   if(previous==='uniform'){disposeUniformPreview();uniformDraft=null;}
   pregameRoster=false;
@@ -2713,11 +2716,12 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
  function editHubModal(){
   if(screen!=='home')return;
   editHubChild='';
-  const tiles=[['team','home-people','チーム編成'],['custom-team','home-people','チームエディタ'],['uniform','home-shirt','ユニフォーム'],['stadium','home-target','球場エディタ'],['league','home-trophy','リーグエディタ'],['music','home-note','応援歌・結果曲'],['lineup-preview','home-target','スタメン演出プレビュー']];
+  const tiles=[['team','home-people','チーム編成'],['custom-team','home-people','チームエディタ'],['uniform','home-shirt','ユニフォーム'],['stadium','home-target','球場エディタ'],['league','home-trophy','リーグエディタ'],['music','home-note','応援歌・結果曲'],['lineup-preview','home-target','スタメン演出プレビュー'],['vision-preview','home-target','球場ビジョン']];
   modal(`${modalTitle('','エディットモード')}<div class="edit-hub-grid">${tiles.map(([id,icon,label])=>`<button type="button" class="edit-hub-tile" data-action="edit-hub-open" data-editor="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#${icon}"></use></svg><strong>${label}</strong><span aria-hidden="true">›</span></button>`).join('')}</div>`,'edit-hub');
  }
+ let closeVisionPreview=null;
  function openEditHubChild(kind){
-  if(screen!=='home'||modalKind!=='edit-hub'||!['team','custom-team','uniform','stadium','league','music','lineup-preview'].includes(kind))return;
+  if(screen!=='home'||modalKind!=='edit-hub'||!['team','custom-team','uniform','stadium','league','music','lineup-preview','vision-preview'].includes(kind))return;
   editHubChild=kind;
   if(kind==='team')lineupModal('edit');
   else if(kind==='custom-team')customTeamEditor();
@@ -2725,10 +2729,14 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
   else if(kind==='stadium')stadiumEditorModal();
   else if(kind==='league')editLeagueList();
   else if(kind==='lineup-preview')lineupPreviewModal();
+  else if(kind==='vision-preview'){
+   const clubs=[...new Map(onlineSelectionClubs().filter(c=>c?.batters?.length>=9&&c.pitchers?.length).map(c=>[c.id,c])).values()];
+   closeVisionPreview=openVisionPreview({renderer,clubs,settings,modal,modalTitle});
+  }
   else musicMenu();
  }
  function returnFromEditModal(){
-  if(screen!=='home'||!editHubChild||!['lineup','custom-team','uniform','stadium-editor','stadium-delete-confirm','edit-leagues','music-settings','lineup-preview'].includes(modalKind))return false;
+  if(screen!=='home'||!editHubChild||!['lineup','custom-team','uniform','stadium-editor','stadium-delete-confirm','edit-leagues','music-settings','lineup-preview','vision-preview'].includes(modalKind))return false;
   editHubModal();return true;
  }
 
@@ -4169,6 +4177,7 @@ const boardSaveKey='nightball.realBoard';
    $('half-break-title').textContent=`${h.inning}回${h.half==='top'?'表':'裏'} 終了`;
    const report=buildMatchReport(g);report.highlight=h.inning;
    $('half-break-score').innerHTML=halfBreakScoreHTML(report,g.teams);
+   summaryPanel($('half-break-score'),renderer,g,'next');
    $('half-break-next-inning').textContent=`NEXT · ${g.inning}回${g.half==='top'?'表':'裏'}`;
    $('half-break-next').textContent=g.umpireMode?'UMPIRE':g.defending?'DEFENSE':'ATTACK';
    const next=$('half-continue');next.disabled=!!g.mirror;
@@ -4397,7 +4406,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=389;
+ const APP_BUILD_VERSION=390;
  // v383 peers must share the pitch curvature and event-time contact contract.
  // The transport codec remains v272; this is gameplay compatibility only.
  const ONLINE_SYNC_VERSION=383,ONLINE_CHALLENGE_MS=3000;
@@ -5699,6 +5708,7 @@ const boardSaveKey='nightball.realBoard';
   const body=incomplete?'<p class="modal-note">詳細な成績データを受信できませんでした。</p>':tab==='summary'?varietySummaryHTML(guest?s.variety:g.variety,g.teams)+resultHighlightsHTML(report):playerBoxHTML(report,tab);
   const actions=guest?guestResultActions(online):`${g.onlineGame&&online?.role==='host'?onlineRematchButtons():''}<div class="ui-action-dock"><button class="secondary-button" data-action="home">ホームへ戻る</button><button class="primary-button" data-action="${g.umpireMode?'umpire-restart':'restart'}">${g.umpireMode?'もう一度審判する':'もう一度プレイ'}</button></div>`;
   modal(`${modalTitle('',g.variety?'バラエティ野球 試合終了':g.realBoard?'リアル野球盤 試合終了':'試合終了',false)}${finalScoreCard(report,g.userSide)}${g.onlineGame?onlineRatingHTML():''}${navigation}${replayHighlightsHTML(review.highlights(g))}<div class="ui-result-body">${body}</div>${g.umpireMode?umpireResultHTML(g):''}${newDistance?'<div class="new-best">最長飛距離を更新</div>':''}${actions}`,'result');
+  if(tab==='summary'&&!guest&&!incomplete)summaryPanel($('modal-content').querySelector('.ui-result-body'),renderer,g,'final',report.heroes?.[0]?.player);
  }
  function finish(g){
    djFinal(g);

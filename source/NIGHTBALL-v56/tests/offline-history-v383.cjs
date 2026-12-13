@@ -23,6 +23,7 @@ async function workerScenario(){
  assert(!await cache.match('./assets/audio/miichan-hit.mp3'),'failed optional asset is not mistaken for success');
  await fire('message',{type:'WARM_OFFLINE'});
  const files=vm.runInNewContext(fs.readFileSync('dist/sw.js','utf8')+';[...FILES,...OPTIONAL];',{...ctx,self:{...ctx.self,addEventListener(){}}});
+ assert(!requests.some(p=>p.endsWith('-real.glb')),'home install and idle warm-up must not fetch stadium models');
  for(const file of files)assert(await cache.match(file),'complete offline set retains '+file);
  assert(requests.filter(p=>p.endsWith('/miichan-hit.mp3')).length>=2,'optional failure can be retried');
  return {requests:requests.length,files:new Set(files).size};
