@@ -2,7 +2,7 @@ import {buildSections,syncSections} from './crowd-stands.js?v=389';
 import {enhanceCrowdMaterial} from './stadium-fx.js?v=383';
 import { decodeTokyoDome } from './tokyo-model.js';
 import * as T from './vendor/three.module.min.js';
-import { venueVision } from './venue-vision.js?v=383';
+import { attachScoreboard } from './vision-display.js?v=390';
 
 // Instances are per renderer. A title-screen preview and a live game can coexist.
 const instances = new WeakMap();
@@ -97,6 +97,7 @@ export function leaveTokyoDome(renderer) {
       }
     }
   }
+  renderer.realBoards=null;
   renderer.realAudience=null;
   for (const [mesh, visible] of state.hidden) mesh.visible = visible;
   state.hidden.clear();
@@ -117,26 +118,6 @@ function releasePark(model){
     mat.dispose();
   }
   for(const tex of textures)tex.dispose();
-}
-
-function attachScoreboard(renderer, model, id) {
-  const board = venueVision(renderer, id).material;
-  model.boards=new Set([board]);
-  const ranges = {'Left LED wing': [0, .387], 'Live scoreboard': [.387, .613], 'Right LED wing': [.613, 1]};
-  model.getObjectByName('Vision').traverse(mesh => {
-    const range = mesh.isMesh && (id==='tokyo-dome' ? (ranges[mesh.name] || (/^Aux scoreboard /.test(mesh.name) && [750/2304,1557/2304])) : /^(Live scoreboard|Aux scoreboard )/.test(mesh.name) && [0,1]);
-    if (!range) return;
-    mesh.material = board;
-    if (mesh.userData.visionMapped) return;
-    mesh.userData.visionMapped = true;
-    // Decoded geometries share the downloaded buffer across renderers.
-    const uv = mesh.geometry.attributes.uv.clone();
-    mesh.geometry.setAttribute("uv", uv);
-    for (let i = 0; i < uv.count; i++) {
-      uv.setXY(i, range[0] + (range[1]-range[0])*uv.getX(i), 1-uv.getY(i));
-    }
-    uv.needsUpdate = true;
-  });
 }
 
 export async function showTokyoDome(renderer) {
