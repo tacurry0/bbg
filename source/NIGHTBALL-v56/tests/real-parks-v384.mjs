@@ -7,13 +7,15 @@ globalThis.document={createElement:()=>({})};
 globalThis.fetch=async url=>new Response(await readFile(url));
 const r={scene:new T.Scene(),gl:{capabilities:{getMaxAnisotropy:()=>1}},canvas:{dataset:{}},parkDecor:new T.Group(),wallGroup:new T.Group(),supporterGeometry:()=>new T.BoxGeometry()};
 rememberOriginalGround(r,[]);
-for(const id of ['brick','sky','harbor','river','gwangju-kia','night','yokohama','zozo-marine','belluna-dome','niigata-eco','daegu-lions','yokohama']){
+for(const id of ['tokyo-dome','toyama','mazda','nagoya-dome','brick','sky','harbor','river','gwangju-kia','night','yokohama','zozo-marine','belluna-dome','niigata-eco','daegu-lions','yokohama']){
   r.parkKey=id;
   assert.ok((await showTokyoDome(r)).ok);
   const model=r.scene.children.find(m=>m.visible);
   assert.ok(model?.getObjectByName('Field'));
   assert.ok(model.getObjectByName('Vision').children.some(m=>m.material===r.venueVisionCache.get(id).material));
+  if(id==='tokyo-dome') assert.equal(model.getObjectByName('Vision').children.filter(m=>m.material===r.venueVisionCache.get(id).material).length,7);
   updateTokyoDerbyCrowd(r,{derby:true});
+  assert.equal(r.canvas.dataset.spectatorModel,id+'-real');
   assert.ok(+r.canvas.dataset.spectators>0);
   console.log(id,r.canvas.dataset.spectators);
   leaveTokyoDome(r);

@@ -25,7 +25,7 @@ const MOCHI_FACE_ID='custom-mochinyami-face',MOCHI_LIONS_ID='custom-mochinyami-l
 const MIE_FACE_ID='custom-miichan-face',MIE_LOGOS_ID='custom-miichan-logos';
 const MOMONGA_FACE_ID='custom-momonga-face',MOMONGA_LOGOS_ID='custom-momonga-logos';
 const YOSI_FACE_ID='custom-yosistamp-face',YOSI_LOGOS_ID='custom-yosistamp-logos',YOSI_LOGO='./assets/clubs/yosistamp.svg',YOSI_FACE_ART='./assets/parks/yosistamp-face-turf.svg';
-const MOMONGA_LOGO='./assets/clubs/momonga.webp',MOMONGA_FACE_ART='./assets/parks/momonga-face-turf.svg';
+const MOMONGA_LOGO='./assets/clubs/momonga.png',MOMONGA_FACE_ART='./assets/parks/momonga-face-turf.svg';
 const MIE_LOGO='./assets/clubs/miichan.svg',MIE_FACE_ART='./assets/parks/miichan-face-turf.svg';
 const MOCHI_LOGO='./assets/clubs/mochi-lions.svg',MOCHI_FACE_ART='./assets/parks/mochi-face-turf.svg';
 const MOCHI={left:98,leftGap:114,leftCenter:138,leftDeep:116,center:120,rightDeep:116,rightCenter:138,rightGap:114,right:98,
