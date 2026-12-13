@@ -7,6 +7,7 @@ import { venueVision } from './venue-vision.js?v=383';
 const instances = new WeakMap();
 const assets = new Map();
 const labels = new Map([['tokyo-dome','東京ドーム'],['dome','樂天桃園棒球場'],['taipei-dome','臺北大巨蛋'],
+  ['toyama','富山市民球場（アルペンスタジアム）'],['mazda','MAZDA Zoom-Zoom スタジアム広島'],['nagoya-dome','バンテリンドーム ナゴヤ'],
   ['brick','天母棒球場'],['sky','臺南亞太成棒主球場'],['harbor','新莊棒球場'],['river','澄清湖棒球場'],
   ['gwangju-kia','光州起亜チャンピオンズフィールド'],
   ['night','臺中洲際棒球場'],['yokohama','横浜スタジアム'],['zozo-marine','ZOZOマリンスタジアム'],
@@ -23,7 +24,7 @@ async function readAsset(id){
   if (!asset) {
     asset = (async () => {
       reportLoading({phase:'start',label:labels.get(id)+'を読み込んでいます',fraction:null});
-      const response = await fetch(new URL('./assets/3d/'+id+'-real.glb', import.meta.url));
+      const response = await fetch(new URL('./assets/3d/'+id+'-real.glb'+(id==='tokyo-dome'?'?v=386':''), import.meta.url));
       if (!response.ok) throw new Error('Stadium GLB: HTTP ' + response.status);
       const total = Number(response.headers.get('Content-Length')) || 0;
       if (!response.body || typeof response.body.getReader !== 'function') {
@@ -70,7 +71,7 @@ function attachScoreboard(renderer, model, id) {
   const board = venueVision(renderer, id).material;
   const ranges = {'Left LED wing': [0, .387], 'Live scoreboard': [.387, .613], 'Right LED wing': [.613, 1]};
   model.getObjectByName('Vision').traverse(mesh => {
-    const range = mesh.isMesh && (id==='tokyo-dome' ? ranges[mesh.name] : /^(Live scoreboard|Aux scoreboard )/.test(mesh.name) && [0,1]);
+    const range = mesh.isMesh && (id==='tokyo-dome' ? (ranges[mesh.name] || (/^Aux scoreboard /.test(mesh.name) && [750/2304,1557/2304])) : /^(Live scoreboard|Aux scoreboard )/.test(mesh.name) && [0,1]);
     if (!range) return;
     mesh.material = board;
     if (mesh.userData.visionMapped) return;
