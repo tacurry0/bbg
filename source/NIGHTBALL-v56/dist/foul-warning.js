@@ -26,7 +26,11 @@ export function audienceProbe(renderer,park){
  // The real Tokyo Dome is mirrored along Z relative to the procedural scene.
  // Its instance matrices remain complete even when attendance is zero.
  const tokyo=park.id==='tokyo-dome'&&renderer.canvas?.dataset?.parkModel==='tokyo-dome-real'?renderer.scene?.getObjectByName('Tokyo Dome live audience'):null;
- if(tokyo?.parent?.visible&&tokyo.instanceMatrix?.array){
+ if(renderer.realAudience?.rows&&renderer.canvas?.dataset?.parkModel===park.id+'-real'){
+  source=renderer.realAudience.rows;
+  const prior=cache.get(renderer);if(prior?.source===source)return prior.probe;
+  rows=[source.map(p=>({x:p.x,y:p.y,z:-p.z,seatWidth:p.width}))];
+ }else if(tokyo?.parent?.visible&&tokyo.instanceMatrix?.array){
   source=tokyo.instanceMatrix;
   const prior=cache.get(renderer);if(prior?.source===source)return prior.probe;
   const a=source.array,seats=[];
