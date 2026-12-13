@@ -20,7 +20,7 @@ import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=375';
 import { prepareParkFrame, rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=391';
 import * as T from './vendor/three.module.min.js';
 import {addCrowdRow,sampleCrowdRows,crowdSeed} from './crowd-layout.js?v=375';
-import { CanvasSceneRenderer } from './canvas3d.js?v=334';
+import { CanvasSceneRenderer } from './canvas3d.js?v=392';
 import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=390';
 import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=390';
 import { decorateProStadium, proOverview } from './pro-stadiums.js?v=390';
