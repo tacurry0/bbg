@@ -224,6 +224,9 @@ export class PlayReview {
   const useLead=!!(leadIn&&!clip.challenge&&clip.leadIn?.samples?.length),projected=project(game,clip);
   const details=closePlayMode(game);
   projected.closePlayPresentationEnabled=details;
+  // The exhibition is eligible for player art, not for close-play rules.
+  // Carry this only on the view: no new context, save or protocol fields.
+  if(game.regularPlay&&game.competition==='apbc2026'&&!game.apbcFixtureId&&!game.worldFixture&&!game.onlineGame&&!game.mirror)projected.playerExhibition04=true;
   Object.assign(projected,{phase:pitch?'pitch':'field',replayView:view,replayContact3D:copy(frames?.find(f=>f.contact3D?.point)?.contact3D)||null,replayCloseMoment:copy(clip.closeMoment)||null,replayChallenge:!!clip.challenge,replayHighlight:copy(clip.highlight)||null,hit:copy(clip.hit),field:pitch?null:copyField(frames[0],details),pitch:pitch?copy(pitch):copy(clip.leadIn?.pitch)||null,phaseTime:0,inning:clip.inning,half:clip.half,outs:clip.outs,homeScore:clip.homeScore,awayScore:clip.awayScore,bases:clip.bases.slice()});
   const span=pitch?0:frames.at(-1).elapsed-frames[0].elapsed;
   this.playback={clip,projected,details,clock:0,index:0,pitchIndex:0,wasPaused:game.paused,view,useLead,leadDuration:useLead?clip.leadIn.duration:0,rate:clip.challenge?.52:Math.max(.82,span/3.4)};

@@ -300,7 +300,7 @@ function drawPortrait(c,g,side,p,expr='neutral'){
  else if(model.startsWith('mochi')&&G.NightMochiFace){draw=ctx=>G.NightMochiFace.drawBody(ctx,expr,kit,p.no);}
  c.save();
  try{
-  if(!draw){c.scale(PORTRAIT_SIZE/256,PORTRAIT_SIZE/256);human(c,p,kit,expr);return;}
+  if(!draw){c.scale(PORTRAIT_SIZE/256,PORTRAIT_SIZE/256);if(model!=='human'||!G.NightDrawRosterCard?.(c,g,side,p,kit,expr))human(c,p,kit,expr);return;}
   tmp.width=sw+32;tmp.height=sh+32;const ctx=tmp.getContext('2d',{willReadFrequently:true});ctx.translate(16,16);draw(ctx);
   const [x,y,w,h]=alphaBounds(tmp),d=fitRect(w,h,12,12,PORTRAIT_SIZE-24,PORTRAIT_SIZE-24);
   c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(tmp,x,y,w,h,d.x,d.y,d.w,d.h);

@@ -1,3 +1,4 @@
+import {paintTerrace} from './pack-supporters.js?v=394';
 import * as T from './vendor/three.module.min.js';
 function turfPattern(context){
  if(!context.createPattern)return null;
@@ -50,7 +51,7 @@ export class CanvasSceneRenderer {
    if(isSphere){
     const radius=geo.parameters.radius||1,cp=project(center),ex=project(new T.Vector3(radius,0,0).applyMatrix4(mv)),ey=project(new T.Vector3(0,radius,0).applyMatrix4(mv)),ez=project(new T.Vector3(0,0,radius).applyMatrix4(mv));
     const rx=Math.max(1,Math.hypot(ex.x-cp.x,ex.y-cp.y),Math.abs(ez.x-cp.x)),ry=Math.max(1,Math.hypot(ey.x-cp.x,ey.y-cp.y),Math.abs(ez.y-cp.y));
-    if(center.z<-.1){if(cp.x+rx<0||cp.x-rx>w||cp.y+ry<0||cp.y-ry>h)return;items.push({type:'sphere',x:cp.x,y:cp.y,rx,ry,color,opacity,depth:-center.z,mat,cap:geo.parameters.thetaLength<Math.PI-.01&&rx>=4,serial:serial++});return;}
+    if(center.z<-.1){if(cp.x+rx<0||cp.x-rx>w||cp.y+ry<0||cp.y-ry>h)return;items.push({type:'sphere',x:cp.x,y:cp.y,rx,ry,color,opacity,depth:-center.z,mat,ink04:rx>=10?obj.ink04:null,facing04:obj.ink04?mv.elements[10]/Math.max(1e-6,Math.hypot(mv.elements[8],mv.elements[9],mv.elements[10])):0,cap:geo.parameters.thetaLength<Math.PI-.01&&rx>=4,serial:serial++});return;}
    }
    const pos=geo.attributes.position,norm=geo.attributes.normal,uv=geo.attributes.uv,index=geo.index,verts=[];
    for(let i=0;i<pos.count;i++)verts.push(new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(mv));
@@ -112,7 +113,7 @@ export class CanvasSceneRenderer {
   const draw=item=>{
    c.globalAlpha=item.opacity;
    if(item.type==='sphere'){
-    const {x,y,rx,ry}=item;c.save();c.translate(x,y);c.scale(rx,ry);if(item.cap){c.beginPath();c.rect(-1.1,-1.1,2.2,1.5);c.clip();}c.beginPath();c.arc(0,0,1,0,Math.PI*2);if(item.mat.isMeshBasicMaterial||rx<2.5||ry<2.5)c.fillStyle=this.color(item.color);else{const grad=c.createRadialGradient(-.32,-.40,.02,0,0,1.1);grad.addColorStop(0,this.color(item.color,1.18));grad.addColorStop(.5,this.color(item.color,.95));grad.addColorStop(1,this.color(item.color,.47));c.fillStyle=grad;}c.fill();c.restore();
+    const {x,y,rx,ry}=item;c.save();c.translate(x,y);c.scale(rx,ry);if(item.cap){c.beginPath();c.rect(-1.1,-1.1,2.2,1.5);c.clip();}c.beginPath();c.arc(0,0,1,0,Math.PI*2);if(item.mat.isMeshBasicMaterial||rx<2.5||ry<2.5)c.fillStyle=this.color(item.color);else{const grad=c.createRadialGradient(-.32,-.40,.02,0,0,1.1);grad.addColorStop(0,this.color(item.color,1.18));grad.addColorStop(.5,this.color(item.color,.95));grad.addColorStop(1,this.color(item.color,.47));c.fillStyle=grad;}c.fill();if(item.ink04)item.ink04(c,item.facing04);c.restore();
    }else if(item.type==='poly'){
     c.beginPath();item.ps.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();
     if(item.uniformBase){c.fillStyle=item.uniformBase;c.fill();c.strokeStyle=item.uniformBase;c.lineWidth=.65;c.stroke();}
@@ -136,6 +137,7 @@ export class CanvasSceneRenderer {
    else if(item.type==='line'){c.strokeStyle=item.color;c.lineWidth=1;c.beginPath();c.moveTo(item.a.x,item.a.y);c.lineTo(item.b.x,item.b.y);c.stroke();}
   };
   if(refresh){staticGround.sort((a,b)=>a.layer-b.layer||b.depth-a.depth).forEach(draw);staticItems.sort((a,b)=>(a.order||0)-(b.order||0)||b.depth-a.depth||a.serial-b.serial).forEach(draw);c.globalAlpha=1;if(this.cacheCanvas.width!==w||this.cacheCanvas.height!==h){this.cacheCanvas.width=w;this.cacheCanvas.height=h;}this.cacheCanvas.getContext('2d').drawImage(this.canvas,0,0);this.cacheKey=cacheKey;}
+  paintTerrace(this,scene,c,w,h,this.v);
   dynamicGround.sort((a,b)=>a.layer-b.layer||b.depth-a.depth).forEach(draw);dynamicItems.sort((a,b)=>(a.order||0)-(b.order||0)||b.depth-a.depth||a.serial-b.serial).forEach(draw);c.globalAlpha=1;
  }
 }

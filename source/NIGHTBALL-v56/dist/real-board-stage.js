@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CanvasSceneRenderer} from './canvas3d.js?v=283';
+import {CanvasSceneRenderer} from './canvas3d.js?v=394';
 // A standalone overlay: the Tokyo Dome GLB hides the normal wall/ground
 // groups asynchronously, so these objects have their own scene group.
 const ink=0xffffff,cache=new WeakMap();

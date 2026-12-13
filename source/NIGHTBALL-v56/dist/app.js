@@ -1,16 +1,18 @@
 import { campaignHub } from './campaign-view.js?v=323';
 import { CustomParkPreview } from './custom-park3d.js?v=375';
+import { JapaneseDesk } from './pack-commentary-ja.js?v=394';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
-import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=393';
+import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=394';
 import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,replayHighlightsHTML,halfBreakScoreHTML} from './results.js?v=383';
 import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=383';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=383';
-import { BallparkMusic, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=383';
+import { BallparkMusic, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=394';
  import {audienceProbe} from './foul-warning.js?v=389';
+import * as Desk from './7p-broadcast-desk.js?v=394';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=383';
 import {openVisionPreview,summaryPanel} from './vision-preview.js?v=391';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=393';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=394';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=383';
 (()=>{
  'use strict';
@@ -99,6 +101,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
  function applyUniforms(){NightUniforms.apply(allClubs(),uniformOverrides);}
  applyUniforms();
  const stadiumAudio=new NightAudio(),songVault=new SongVault(),ballparkMusic=new BallparkMusic(stadiumAudio,songVault);
+ const jpDesk=new JapaneseDesk(stadiumAudio,settings);
  const review=new PlayReview({lighting:g=>renderer.replayLighting?.(g)});
  let derbyWatch=null,derbyFxTimer=0,derbyCountdown=-1;
  let game=null,screen='home',modalKind='',saved=false,pendingSpectate=false,pendingUmpire=false,pendingTimeAttack=false,pendingSurvival=false,pendingDraft=false,pendingConquest=false,conquestCtx=null,conquestUser=null,draftState=null,draftFilter='ALL',draftOrigin=new Map(),lastMode='match',lastFocus=null,toastTimer;
@@ -141,8 +144,10 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
   stadiumAudio.update({enabled,active,fullMatch:!!view?.regularPlay&&!!playing&&!view.spectate&&!view.fastForward&&!view.replayView&&!review.playback,rain:view?.weather==='rain',volume:settings.soundVolume,crowd:settings.crowdVolume,cues:!!settings.audioCues,park:view?.park?.theme||NightPlayers.parks.find(p=>p.id===settings.park)?.theme||'night',parkId:view?.park?.id||settings.park,umpireId:view?.umpireId});
   const results=screen==='game'&&game?.phase==='ended'&&['result','career-result'].includes(modalKind);
   if(!enabled||(!settings.stadiumDJ&&!settings.tts))stopDJ();
+  ballparkMusic.awaitingReplay=!!playing&&!!playFeedback.pendingReplay&&!review.playback;
+  jpDesk.sync(screen==='game'?game:null,!!review.playback,active,results,modalKind==='settings',djSpeaking());
   const replay=!!review.playback||!!playing&&(playFeedback.pendingReplay||online?.sync?.lock?.kind==='replay');
-  ballparkMusic.update(playing||results||replay?view:null,settings.music,enabled,active||results,settings.characterVoice,settings.characterVoiceVolume,{replay,announcing:djSpeaking(),menu:screen==='home'&&!$('home').hidden&&$('modal').hidden&&!document.hidden});
+  ballparkMusic.update(playing||results||replay?view:null,settings.music,enabled,active||results,settings.characterVoice,settings.characterVoiceVolume,{replay,announcing:djSpeaking()||jpDesk.speaking,menu:screen==='home'&&!$('home').hidden&&$('modal').hidden&&!document.hidden});
  }
  function playCharacterVoice(view,data){
   if(!view||!settings.characterVoice||!settings.characterVoiceVolume||review.playback)return;
@@ -229,17 +234,59 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
   }
   if(b.advance(m=>online?.session?.send(m)))releasePreparation(b);
  }
+ // Pack 07: no exterior fetch on the title, during park selection, or in
+ // Canvas/fast mode. Fetch races the existing work but never joins its barrier.
+ let exteriorShot=null;
+ function closeExterior(){
+  const shot=exteriorShot;if(!shot)return;
+  exteriorShot=null;shot.stop.abort();shot.asset?.close();delete renderer.canvas.dataset.exterior;
+ }
+ function startExterior(g){
+  closeExterior();
+  try{
+   if(!renderer.gl?.isWebGLRenderer||typeof createImageBitmap!=='function')return;
+   const cut=globalThis.NightIntro?.exterior?.(g);if(!cut)return;
+   const lite=settings.graphicsQuality==='low'||settings.reduceMotion||matchMedia('(prefers-reduced-motion: reduce)').matches;
+   const night=settings.gameLighting==='auto'?!(g.park.daylight||['sky','brick','toyama','taoyuan'].includes(g.park.theme||g.park.id)):settings.gameLighting==='night';
+   const shot=exteriorShot={...cut,g,lite,stop:new AbortController()};
+   // Start the selected asset before large interior downloads, independently
+   // of module evaluation. Only this optional pair is joined, never game prep.
+   const key=cut.id+(lite?(night?'-night.webp':'-day.webp'):'.glb');
+   const media=fetch('./assets/pack-exterior-07/'+key,{signal:shot.stop.signal}).then(r=>{
+    if(!r.ok)throw Error('Exterior unavailable');
+    return lite?r.blob():r.arrayBuffer();
+   });
+   Promise.all([import('./pack-exterior-view.js?v=394'),media]).then(async ([api,data])=>{
+    if(shot!==exteriorShot)return;
+    const asset=await api.requestExterior(cut.id,night,lite,shot.stop.signal,data);
+    if(shot!==exteriorShot){asset.close();return;}
+    shot.api=api;shot.asset=asset;
+   }).catch(()=>{if(shot===exteriorShot)closeExterior();});
+  }catch{closeExterior();}
+ }
+ function drawExteriorIfReady(g){
+  const s=exteriorShot;if(!s)return false;
+  // Lock once, on the first prepared image. Never cut back out from inside.
+  if(s.g!==g||!s.asset||!g.broadcastIntro||g.phaseTime>=s.end||g.park.id!==s.id||g.half!=='top'){closeExterior();return false;}
+  try{
+   s.api.drawExterior(renderer,s.asset,s.view,s.lite?.5:Math.min(1,g.phaseTime/s.end));
+   renderer.canvas.dataset.exterior=s.lite?'still':s.view;
+   return true;
+  }catch{closeExterior();return false;}
+ }
  async function prepareGame(b,g,retry=false){
+  startExterior(g);
   b.error=false;b.local=false;loadingState.prep=true;loadingState.asset=null;renderLoading();
   try{
    await Promise.all([renderer.prepareMatch?.(g,retry),djPrepare(g)]);
    if(matchReady!==b||game!==g||screen!=='game')return;
    renderer.render(g,g.time);
+   drawExteriorIfReady(g);
    // A rendered frame with all required assets, then a paint opportunity.
    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
    if(matchReady!==b||game!==g||screen!=='game')return;
    b.ready();globalThis.NightPerformance?.mark('match-ready');renderLoading();tickPreparation(performance.now());
-  }catch(error){if(matchReady!==b)return;console.warn('Match preparation',error);b.fail();loadingState.asset=null;renderLoading();}
+  }catch(error){if(matchReady!==b)return;closeExterior();console.warn('Match preparation',error);b.fail();loadingState.asset=null;renderLoading();}
  }
  function beginGamePreparation(){
   globalThis.NightPerformance?.mark('match-preparation');
@@ -886,6 +933,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
 
  var introOwner,introScene,introSkipSent,introLanguage;
  function renderMatchIntro(g){
+  if(exteriorShot&&(!g?.broadcastIntro||g!==exteriorShot.g||g.phaseTime>=exteriorShot.end))closeExterior();
   const root=$('match-intro');if(!root)return;
   if(!g?.broadcastIntro){if(introOwner){stadiumAudio.stopIntro?.();globalThis.NightStartingLineup?.clear(root.querySelector('.mi-content'));}root.hidden=true;$('stage').classList.remove('match-intro-active');for(const k of ['program','shot','card','wipe','playball','kind','environment','lineupMode'])delete root.dataset[k];introOwner=null;introScene=-1;introSkipSent=false;introLanguage=null;return;}
   if(introOwner!==g){introOwner=g;introScene=-1;introSkipSent=false;root.querySelector('button').disabled=false;}
@@ -908,7 +956,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
   root.querySelector('button').textContent=introSkipSent?word('同期中…','同步中…','동기화 중…'):word('スキップ','跳過','건너뛰기')+' ›';
   const content=root.querySelector('.mi-content');
   if(kind!=='lineup')globalThis.NightStartingLineup?.clear(content);
-  if(kind==='venue'||kind==='field'||kind==='crowd'){content.innerHTML='<div class="mi-venue"><small>'+(kind==='crowd'?word('スタンドから','來自看台','관중석에서'):kind==='field'?word('グラウンド','球場內野','그라운드'):word('試合会場','比賽場地','경기장'))+'</small><strong>'+safe(g.park.name||g.park.label||g.park.id)+'</strong><span>'+safe(g.park.theme==='dome'?'DOME':g.weatherLabel||'')+'</span></div>';if(first)stadiumAudio.cheer(.9,2.5);}
+  if(kind==='venue'||kind==='field'||kind==='crowd'){content.innerHTML='<div class="mi-venue"><small>'+(exteriorShot?.asset?word('試合会場','比賽場地','경기장'):kind==='crowd'?word('スタンドから','來自看台','관중석에서'):kind==='field'?word('グラウンド','球場內野','그라운드'):word('試合会場','比賽場地','경기장'))+'</small><strong>'+safe(g.park.name||g.park.label||g.park.id)+'</strong><span>'+safe(g.park.theme==='dome'?'DOME':g.weatherLabel||'')+'</span></div>';if(first)stadiumAudio.cheer(.9,2.5);}
   else if(kind==='versus'||kind==='faceoff'){content.innerHTML='<div class="mi-versus">'+club('away')+'<i>VS</i>'+club('home')+'</div>';}
   else if(kind==='away-pitcher'||kind==='home-pitcher'||kind==='detail'){const side=kind==='away-pitcher'?'away':'home',c=g.teams[side],p=g.introStarter(side),s=p?.stats||{},era=Number(s.era),w=Number(s.w??s.wins),l=Number(s.l??s.losses);
    const record=[s.era!=null&&Number.isFinite(era)?'ERA '+era.toFixed(2):'',(s.w!=null||s.wins!=null)&&(s.l!=null||s.losses!=null)&&Number.isFinite(w)&&Number.isFinite(l)?w+' W / '+l+' L':''].filter(Boolean).join('　');
@@ -918,6 +966,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
   else if(kind==='batter'){const c=g.teams.away,p=g.lineups.away.slice(0,9).reduce((a,b)=>!a||(b.power||0)>(a.power||0)?b:a,null);content.innerHTML='<div class="mi-pitcher" style="--club:'+color(c.color)+'">'+mark(c)+'<div><small>'+word('注目打者','焦點打者','주목 타자')+'</small><strong><i>#'+safe(p?.no??'—')+'</i> '+safe(p?.name??'—')+'</strong><span>'+safe((p?.hand==='L'?word('左打','左打','좌타'):word('右打','右打','우타'))+' · '+c.name)+'</span></div></div>';}
   else if(kind==='entrance'||kind==='huddle'||kind==='practice'||kind==='battery'){const c=g.teams.home,caption={entrance:word('選手入場','球員進場','선수 입장'),huddle:word('チーム一丸','團隊一心','팀 한마음'),practice:word('守備練習','守備練習','수비 연습'),battery:word('投球練習','投球練習','투구 연습')}[kind];content.innerHTML='<div class="mi-venue"><small>'+safe(caption)+'</small><strong>'+safe(c.name)+'</strong><span>'+safe(g.park.name||g.park.id)+'</span></div>';}
   else{content.innerHTML='<div class="mi-playball"><strong>'+(frame?.half==='bottom'?word('1回裏','一局下','1회말'):'PLAY BALL')+'</strong></div>';if(changed)stadiumAudio.cheer(1.15,2);}
+  Desk.intro(root,g,kind,lang);
   if(frame&&changed){stadiumAudio.introBeat?.(kind,frame.card);}
  }
  function skipMatchIntro(){
@@ -948,6 +997,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
   root.querySelector('.lc-name').textContent=['walkoff','walkoff-party'].includes(cut.kind)?team.name:cut.name||g.pitcher.name;
   root.querySelector('.lc-detail').textContent=cut.kind==='homer'?[(cut.distance?cut.distance+' m':''),cut.runs?('+'+cut.runs):''].filter(Boolean).join(' · '):cut.kind==='strikeout'?`${cut.ks||1} K${cut.speed?' · '+cut.speed+' km/h':''}`:cut.kind==='momonga-conceded'?cut.runs+tr('失点'):cut.kind==='relief'||cut.kind==='pinch-hit'?(cut.previous?cut.previous+' → '+cut.name:''):cut.kind==='catch'?['#'+(cut.no??''),cut.pos].filter(Boolean).join(' · '):['walkoff','walkoff-party'].includes(cut.kind)?g.awayScore+' – '+g.homeScore:cut.kind==='batter-intro'?NightBroadcastVisuals.batterIntroDetail(cut,settings.language):['steal','steal-out','big-hit'].includes(cut.kind)?cut.base+tr('塁')+' · '+team.name:cut.kind==='pressure'||cut.kind==='final-inning'?g.inning+tr('回')+' · '+g.awayScore+' – '+g.homeScore:team.name;
   root.querySelector('button').textContent=tr('スキップ')+' ›';
+  Desk.live(root,g,cut,settings.language);
   if(['walkoff','walkoff-party'].includes(cut.kind))stadiumAudio.cheer(1.25,2.4);
   else if(['doubleplay','big-hit','steal'].includes(cut.kind))stadiumAudio.cheer(.62,1.0);
  }
@@ -2553,7 +2603,8 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
  }
  function musicTrack(slot,keys){
   const fallback=['cheer','chance'].includes(slot)?(musicSelection.club==='world-career'?DEFAULT_CAREER_CHEER:defaultTeamCheer(musicSelection.club,slot==='chance')):defaultTeamResult(keys.find(key=>key.startsWith('team:'))?.slice(5)||musicSelection.club,slot);
-  return trackForEvent(settings.music,musicSlots(slot),keys,fallback);
+  return trackForEvent(settings.music,musicSlots(slot),keys,fallback||
+   (settings.music.supporters?ballparkMusic.supportTrack(musicSelection.club,slot):null));
  }
  function musicControls(){
   const {club,person}=musicSelection,settingsMusic=settings.music;
@@ -2566,7 +2617,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
    const tracks=[...PRESETS,...importedTracks],value=settingsMusic.assignments[key]?.[slot]||'';
    if(value&&value!=='off'&&!tracks.some(t=>t.id===value))tracks.push({id:value,name:'保存済みの音源'});
    const resolved=musicTrack(slot,keys);
-   const inherited=person?'チームの設定を使う':slot==='chance'?'通常の応援歌を使う':slot==='thirdOut'?'通常の判定曲を使う':
+   const inherited=person?'チームの設定を使う':settingsMusic.supporters&&typeof resolved==='string'&&resolved.startsWith('7p-supporters:')?resultReplayWord('球団別応援','球隊應援','팀 응원'):slot==='chance'?'通常の応援歌を使う':slot==='thirdOut'?'通常の判定曲を使う':
     club==='world-career'?'所属チームの設定を使う':defaultTeamResult(club,slot)?'我們兄弟（安打）':'曲なし';
    const choices=option('',inherited,value==='')+option('off','曲を流さない',value==='off')+
     tracks.map(t=>option(t.id,t.name,t.id===value)).join('');
@@ -2574,7 +2625,14 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
     <div class="music-actions"><button type="button" data-music-preview="${slot}" ${resolved?'':'disabled'}>試聴</button>${!['cheer','chance'].includes(slot)?`<button type="button" data-music-preview="${slot}" data-music-quiet ${resolved?'':'disabled'}>小音量で試聴</button>`:''}
     <label class="music-import">音源を選ぶ<input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" data-music-upload="${slot}"></label>${value.startsWith('user:')?`<button type="button" data-music-delete="${slot}">音源を削除</button>`:''}</div></div>`;
   }).join('');
-  return `<div class="music-target"><div><label for="music-club">チーム</label><select id="music-club" class="field-select">${world?option('world-career','選手キャリア',club==='world-career'):''}${career?option('career',world?'従来キャリア':'選手キャリア',club==='career'):''}${available.map(t=>option(t.id,t.name,t.id===club)).join('')}</select></div>
+  const supporterSwitch=musicSelection.fromCareer?'':`<div class="setup-section" data-no-localize>
+   <label for="pack-supporters-enabled">${resultReplayWord('球団別応援','球隊應援','팀 응원')}</label>
+   <select id="pack-supporters-enabled" class="field-select">
+    ${option('off',resultReplayWord('オフ（従来どおり）','關閉（維持原設定）','끔 (기존 설정)'),!settingsMusic.supporters)}
+    ${option('on',resultReplayWord('オン（通常対戦・全対象チーム）','開啟（一般對戰・全部支援球隊）','켬 (일반 대전・지원하는 모든 팀)'),settingsMusic.supporters)}
+   </select>
+   <p class="modal-note">${resultReplayWord('未設定の打席・得点圏と、安打・得点・本塁打・勝利の合図をまとめて追加。個別設定と「曲を流さない」を優先します。','加入打席、得點圈、安打、得分、全壘打與勝利應援。個人設定和不播放優先。','타석·득점권 응원 및 안타·득점·홈런·승리 신호를 추가합니다. 개별 설정과 재생 안 함이 우선입니다。')}</p></div>`;
+  return `${supporterSwitch}<div class="music-target"><div><label for="music-club">チーム</label><select id="music-club" class="field-select">${world?option('world-career','選手キャリア',club==='world-career'):''}${career?option('career',world?'従来キャリア':'選手キャリア',club==='career'):''}${available.map(t=>option(t.id,t.name,t.id===club)).join('')}</select></div>
    <div><label for="music-person">対象</label><select id="music-person" class="field-select">${option('','チーム全体',!person)}${people.map(p=>option(p.id,p.name,p.id===person)).join('')}</select></div></div>
    <p class="modal-note">応援とヒットは打者、アウトと3アウトは守備選手、三振は投手の設定を優先します。二塁か三塁に走者がいるとチャンステーマに切り替わります。</p>
    ${rows}<button class="secondary-button" data-action="music-stop">試聴を停止</button>
@@ -2696,7 +2754,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
   const scaleOptions=[['hudScale','スコア・選手情報'],['controlsScale','操作ボタン']].map(([id,label])=>`<div class="setting-slider"><label for="${id}">${label} <output id="${id}-output">${settings[id]}%</output></label><input id="${id}" data-ui-scale="${id}" type="range" min="75" max="120" step="5" value="${settings[id]}"></div>`).join('');
   const controls=`<section class="cursor-settings"><h3 class="setting-label">投球時</h3><div id="pitch-thumb-preview-wrap">${thumbPreview(true)}</div><div class="setting-slider"><label for="pitch-cursor-shift">指から横への距離 <output id="pitch-shift-output">${settings.pitchCursorShift}px</output></label><input id="pitch-cursor-shift" type="range" min="0" max="140" step="4" value="${settings.pitchCursorShift}"></div><div class="setting-slider"><label for="pitch-cursor-lift">指から上への距離 <output id="pitch-lift-output">${settings.pitchCursorLift}px</output></label><input id="pitch-cursor-lift" type="range" min="0" max="160" step="4" value="${settings.pitchCursorLift}"></div></section><section class="cursor-settings"><h3 class="setting-label">打撃時</h3><div id="thumb-preview-wrap">${thumbPreview()}</div><div class="setting-slider"><label for="cursor-shift">指から横への距離 <output id="shift-output">${settings.cursorShift}px</output></label><input id="cursor-shift" type="range" min="0" max="140" step="4" value="${settings.cursorShift}"></div><div class="setting-slider"><label for="cursor-lift">指から上への距離 <output id="lift-output">${settings.cursorLift}px</output></label><input id="cursor-lift" type="range" min="0" max="160" step="4" value="${settings.cursorLift}"></div></section>${settingsControlRows(scope).map(settingsToggleRow).join('')}`;
   const display=`${displayChoice('graphicsQuality','画質',GRAPHICS_CHOICES,'すぐに反映。負荷に応じて選択した画質の範囲内で自動調整します。')}${scope==='online'?'':displayChoice('presentationMode','演出の長さ',PRESENTATION_CHOICES,'次の通常対戦から反映。フルは全演出、標準・高速は紹介と投球間の待ちを短縮します。')}${settingsToggleRow(['reduceMotion','画面の揺れを軽減','すぐに反映。カメラの揺れや画面の点滅を抑えます'])}${settingsToggleRow(['fpsMonitor','FPSモニター','試合中に左上のロゴを現在・平均FPS、描画三角形数、描画観客数、画質と解像度倍率に切り替えます'])}<section class="hud-settings"><h3 class="setting-label">試合画面のサイズ</h3>${scaleOptions}</section>`;
-  const audio=`${settingsAudioRows.map(settingsToggleRow).join('')}<div class="audio-settings"><div class="setting-label">音量</div><div class="setting-slider"><label for="sound-volume">全体音量 <output id="sound-volume-output">${settings.soundVolume}%</output></label><input id="sound-volume" type="range" min="0" max="100" step="1" value="${settings.soundVolume}"></div><div class="setting-slider"><label for="crowd-volume">観客・歓声 <output id="crowd-volume-output">${settings.crowdVolume}%</output></label><input id="crowd-volume" type="range" min="0" max="100" step="1" value="${settings.crowdVolume}"></div><div class="setting-slider"><label for="character-volume">キャラクターボイス音量 <output id="character-volume-output">${settings.characterVoiceVolume}%</output></label><input id="character-volume" type="range" min="0" max="100" step="1" value="${settings.characterVoiceVolume}"></div><div class="setting-slider"><label for="dj-volume">アナウンス音量 <output id="dj-volume-output">${settings.stadiumDJVolume}%</output></label><input id="dj-volume" type="range" min="0" max="100" step="1" value="${settings.stadiumDJVolume}"></div>${musicVolumeControls()}${inGame?'':`<div class="audio-preview-buttons"><button data-audio-test="perfect">打球音を試す</button><button data-audio-test="catch">捕球音を試す</button><button data-audio-test="homer">歓声を試す</button></div><details class="audio-credits"><summary>サウンド素材</summary><p>録音：martinimeniscus（打球・捕球）、eeease（球場環境）、benfree（歓声）、soundpost（スイッシュ）。CC0 1.0。編集・音量調整済み。</p><a href="./assets/audio/credits.json" target="_blank" rel="noopener">素材の出典・ライセンス一覧 ↗</a></details>`}</div>`;
+  const audio=`${settingsAudioRows.map(settingsToggleRow).join('')}${typeof jpDesk==='undefined'?'':jpDesk.controls(scope,game)}<div class="audio-settings"><div class="setting-label">音量</div><div class="setting-slider"><label for="sound-volume">全体音量 <output id="sound-volume-output">${settings.soundVolume}%</output></label><input id="sound-volume" type="range" min="0" max="100" step="1" value="${settings.soundVolume}"></div><div class="setting-slider"><label for="crowd-volume">観客・歓声 <output id="crowd-volume-output">${settings.crowdVolume}%</output></label><input id="crowd-volume" type="range" min="0" max="100" step="1" value="${settings.crowdVolume}"></div><div class="setting-slider"><label for="character-volume">キャラクターボイス音量 <output id="character-volume-output">${settings.characterVoiceVolume}%</output></label><input id="character-volume" type="range" min="0" max="100" step="1" value="${settings.characterVoiceVolume}"></div><div class="setting-slider"><label for="dj-volume">アナウンス音量 <output id="dj-volume-output">${settings.stadiumDJVolume}%</output></label><input id="dj-volume" type="range" min="0" max="100" step="1" value="${settings.stadiumDJVolume}"></div>${musicVolumeControls()}${inGame?'':`<div class="audio-preview-buttons"><button data-audio-test="perfect">打球音を試す</button><button data-audio-test="catch">捕球音を試す</button><button data-audio-test="homer">歓声を試す</button></div><details class="audio-credits"><summary>サウンド素材</summary><p>録音：martinimeniscus（打球・捕球）、eeease（球場環境）、benfree（歓声）、soundpost（スイッシュ）。CC0 1.0。編集・音量調整済み。</p><a href="./assets/audio/credits.json" target="_blank" rel="noopener">素材の出典・ライセンス一覧 ↗</a></details>`}</div>`;
   const running=`<div class="setting-label">${activeCareer?'キャリアの走塁':'走塁モード'}</div><div class="segmented">${[[false,'自動','状況に合わせて進塁'],[true,'手動',activeCareer?'自分の走者を操作':'走者をタップして選択・解除']].map(([value,label,sub])=>`<button data-running-mode="${value?'manual':'auto'}" class="${manual===value?'active':''}">${label}<small>${sub}</small></button>`).join('')}</div><p class="modal-note">${activeCareer?'手動では、自分が打った直後の打者走者に進塁・帰塁を指示します。味方走者は自動です。':'手動では走者をタップして複数選択し、進塁・帰塁ボタンで操作します。スワイプも使用できます。'} ${inGame?'プレー中の切り替えは次の投球前に行えます。':''}</p>`;
   const speed=`<div class="setting-label">打球後の速度</div><div class="segmented">${[1,2].map(n=>`<button data-field-speed="${n}" class="${(inGame?game.fieldSpeed:settings.fieldSpeed)===n?'active':''}">×${n}<small>${n===1?'通常':'2倍速'}</small></button>`).join('')}</div>`;
   const gameDefaults=`${lightingField()}${settingsToggleRow(['tiebreak','延長タイブレーク','同点の延長は無死二塁から（最大3回まで）'])}<div class="setting-label">ペナントの故障発生</div><div class="segmented">${[['off','なし','故障は発生しない'],['low','少なめ','たまに離脱'],['normal','ふつう','現実的な頻度']].map(([v,l,d])=>`<button data-injury-rate="${v}" class="${(settings.injuries||'normal')===v?'active':''}">${l}<small>${d}</small></button>`).join('')}</div>${speed}`;
@@ -2709,6 +2767,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
   ];
   const updateCard=inGame?'':`<section class="nb-manual-update"><div class="nb-manual-update-row"><div><strong>アプリの更新</strong><small>現在のバージョン <span data-pwa-current data-no-localize>v${Number(globalThis.NightballAppVersion)||Number(globalThis.NightballReleases?.[0]?.version)||'—'}</span></small></div><button type="button" class="secondary-button" data-pwa-check>手動更新</button></div><p data-pwa-status role="status" aria-live="polite"></p></section>`;
   modal(`${modalTitle('',inGame?'試合中設定':'設定')}${updateCard}<div class="settings-page" data-settings-scope="${scope}">${sections.map(row=>settingsSection(...row)).join('')}</div><button class="primary-button" data-action="close">${inGame?'試合に戻る':'OK'}</button>`,'settings');
+  if(typeof jpDesk!=='undefined')jpDesk.bind($('modal-content'),save,toast);
   if(!inGame){bindOnlineNameForm();globalThis.NightballUpdater?.refresh();}
  }
  // The edit hub owns just the entry/return navigation, never the edit data.
@@ -3641,6 +3700,7 @@ const boardSaveKey='nightball.realBoard';
  function resultReplayWord(ja,tw,ko){return settings.language==='zh-TW'?tw:settings.language==='ko'?ko:ja;}
  function replayChrome(){
   $('game').classList.add('replay-active');$('replay-label').textContent=resultReplaySession?resultReplayWord('ハイライト','精彩回放','하이라이트'):review.playback.clip.challenge?'CHALLENGE':review.playback.clip.highlight?'GREAT PLAY':'REPLAY';$('replay-label').hidden=false;updatePlaySkip();
+  Desk.replay($('replay-label'),game,review.playback.clip,settings.language);
   if(review.playback.clip.challenge){$('umpire-call').hidden=true;playFeedback.callTime=0;hideStageBanner();}
   updatePlayTools();updateChallenge();syncAudio();
  }
@@ -4059,6 +4119,7 @@ const boardSaveKey='nightball.realBoard';
    hideStageBanner();stageResultKey='';playFeedback.resultTime=0;
  }
  function onEvent(type,data,wire){
+   jpDesk.event(game,type,data,review.playback);
    if(type==='end'&&data?.onlineGame&&!data.onlineDerby&&online?.role==='host'){
     online.lastEnd=buildOnlineMatchEnd(data,online.conditionSeed);online.endSent=!!online.session?.send(online.lastEnd);
     refreshCommunityRoom();if(online.session?.spectators?.size)online.session.broadcastSpectators(globalThis.NightCommunity?.fieldFrame(game),true);
@@ -4239,6 +4300,7 @@ const boardSaveKey='nightball.realBoard';
   }else if(action==='request')g.boardRequest(side,accept);else g.boardRespond(side,accept);
  });
  function updateUI(){
+   Desk.applyDesk($('stage'),game,settings.gameLighting);
    if(!game)return;const g=game;varietyRender(g);updateBoardExtension(g);const halfDone=g.startBlocked||g.inMatch&&g.outs>=g.outsNeeded||['change','ended','board-extension','variety-window'].includes(g.phase);$('stage').dataset.halfDone=String(halfDone);if(halfDone)g.touch=null;hideStaleResultBanner();stadiumAudio.setAtmosphere(NightGame.stadiumAtmosphere(g));stadiumAudio.setExcitement(g.crowdExcitement());updateHalfBreak(g);const def=g.defending,field=!!g.field&&['field','result'].includes(g.phase);updateCenterPitchHUD(g);$('game').classList.toggle('real-board-active',!!g.realBoard);$('bench-button').hidden=!!g.realBoard||!g.isFixture||!!g.umpireMode||(g.mirror&&!g.onlineGame);$('bench-button').disabled=g.phase==='ended';$('bench-button').textContent=queuedBench?'交代待ち':'ベンチ';$('bench-button').classList.toggle('pending',queuedBench);const subBtn=$('sub');subBtn.hidden=$('bench-button').hidden;subBtn.disabled=g.phase==='ended';subBtn.textContent=queuedBench?'交代待ち':'交代';subBtn.classList.toggle('pending',queuedBench);
    if(g.timeAttack){
      const ta=g.timeAttack,live=ta.kind==='pitch'?ta.outs+(g.defending?g.outs:0):(g.userHome?g.homeScore:g.awayScore),opp=g.userHome?g.awayScore:g.homeScore;
@@ -4406,7 +4468,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=393;
+ const APP_BUILD_VERSION=394;
  // v383 peers must share the pitch curvature and event-time contact contract.
  // The transport codec remains v272; this is gameplay compatibility only.
  const ONLINE_SYNC_VERSION=383,ONLINE_CHALLENGE_MS=3000;
@@ -5705,10 +5767,18 @@ const boardSaveKey='nightball.realBoard';
   const {g,report,newDistance,tab,incomplete}=s,guest=!!(s.onlineEnd&&online?.role==='guest');
   const tabs=[['summary','試合結果'],['away',g.teams.away.short],['home',g.teams.home.short]];
   const navigation=incomplete?'':`<div class="segmented ui-result-tabs" role="group">${tabs.map(([key,label])=>`<button data-final-tab="${key}" aria-pressed="${tab===key}" class="${tab===key?'active':''}">${uiEscape(label)}</button>`).join('')}</div>`;
-  const body=incomplete?'<p class="modal-note">詳細な成績データを受信できませんでした。</p>':tab==='summary'?varietySummaryHTML(guest?s.variety:g.variety,g.teams)+resultHighlightsHTML(report):playerBoxHTML(report,tab);
+  const body=incomplete?'<p class="modal-note">詳細な成績データを受信できませんでした。</p>':tab==='summary'?varietySummaryHTML(guest?s.variety:g.variety,g.teams)+resultHighlightsHTML(Desk.summary(g,report)):playerBoxHTML(report,tab);
   const actions=guest?guestResultActions(online):`${g.onlineGame&&online?.role==='host'?onlineRematchButtons():''}<div class="ui-action-dock"><button class="secondary-button" data-action="home">ホームへ戻る</button><button class="primary-button" data-action="${g.umpireMode?'umpire-restart':'restart'}">${g.umpireMode?'もう一度審判する':'もう一度プレイ'}</button></div>`;
-  modal(`${modalTitle('',g.variety?'バラエティ野球 試合終了':g.realBoard?'リアル野球盤 試合終了':'試合終了',false)}${finalScoreCard(report,g.userSide)}${g.onlineGame?onlineRatingHTML():''}${navigation}${replayHighlightsHTML(review.highlights(g))}<div class="ui-result-body">${body}</div>${g.umpireMode?umpireResultHTML(g):''}${newDistance?'<div class="new-best">最長飛距離を更新</div>':''}${actions}`,'result');
+  modal(`${modalTitle('',g.variety?'バラエティ野球 試合終了':g.realBoard?'リアル野球盤 試合終了':'試合終了',false)}${finalScoreCard(report,g.userSide)}${Desk.recap(g,report,review.highlights(g),settings.language,tab)}${g.onlineGame?onlineRatingHTML():''}${navigation}${replayHighlightsHTML(review.highlights(g))}<div class="ui-result-body">${body}</div>${g.umpireMode?umpireResultHTML(g):''}${newDistance?'<div class="new-best">最長飛距離を更新</div>':''}${actions}`,'result');
   if(tab==='summary'&&!guest&&!incomplete)summaryPanel($('modal-content').querySelector('.ui-result-body'),renderer,g,'final',report.heroes?.[0]?.player);
+  // 06: wait for the existing gallery to finalize; never hold the result screen on a download.
+  if(g.qualityMatch&&!g.onlineGame&&!g.mirror&&tab==='summary'&&!incomplete&&!guest&&g.phase==='ended'){
+   const anchor=$('modal-content').querySelector('.replay-gallery, .ui-result-body');
+   const current=()=>anchor?.isConnected&&modalKind==='result'&&game===g&&finalResultState===s&&!review.playback;
+   import('./7p-digest.js?v=394').then(({mountDigest})=>{
+    if(current())mountDigest({anchor,current,g,report,renderer,review,settings});
+   }).catch(()=>{}); // A missing optional module leaves the normal highlights usable.
+  }
  }
  function finish(g){
    djFinal(g);
@@ -6310,6 +6380,7 @@ const boardSaveKey='nightball.realBoard';
    settings.language=setLanguage(t.value);
    save();
   }
+  else if(t.id==='pack-supporters-enabled'){settings.music.supporters=t.value==='on';ballparkMusic.stop('preview');save();drawMusicMenu(t.id);}
   else if(t.id==='music-club'){musicSelection.club=t.value;musicSelection.person='';ballparkMusic.stop('preview');drawMusicMenu(t.id);}
   else if(t.id==='music-person'){musicSelection.person=t.value;ballparkMusic.stop('preview');drawMusicMenu(t.id);}
   else if(t.dataset.songSlot){setSongChoice(musicTarget().key,t.dataset.songSlot,t.value);ballparkMusic.stop('preview');drawMusicMenu(t.id);}
@@ -6572,7 +6643,7 @@ window.addEventListener('popstate',()=>{if(screen==='game'&&game?.phase!=='ended
     if(game.onlineGame){if(sampleRender){renderer.adaptOnlineQuality?.(dt,true);if(!renderer.adaptOnlineQuality)renderer.adaptResolution?.(dt);}}else{renderer.adaptOnlineQuality?.(dt,false);if(sampleRender)renderer.adaptResolution?.(dt);}
     if(!['abs-review','change','ended'].includes(game.phase)&&(game.phase!=='abs-call'||absFrozenCall!==game.absCall||game.absCalledStrikeout)){
      absFrozenCall=game.absCall;
-     updateCenterPitchHUD(game);renderer.render(game,game.time);
+     updateCenterPitchHUD(game);if(!exteriorShot||!drawExteriorIfReady(game))renderer.render(game,game.time);
      if(settings.fpsMonitor&&sampleRender)updateMeter(now);
      globalThis.NightPerformance?.frame(now,globalThis.NightPerformance.phase(game),renderer.getRenderStats?.());
      if(game.broadcastIntro&&$('match-intro').dataset.kind==='lineup')globalThis.NightStartingLineup?.syncModels($('match-intro').querySelector('.mi-content'),renderer.canvas?.dataset.lineupReadyKey);
