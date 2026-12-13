@@ -43,6 +43,13 @@ const {tokyoDerbyCrowd}=await import('../dist/tokyo-nightball.js');
 globalThis.Image=class {async decode(){}};
 const raw=fs.readFileSync(new URL('../dist/assets/3d/tokyo-dome-real.glb',import.meta.url));
 const model=await decodeTokyoDome(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength));
-const live=tokyoDerbyCrowd(r,model);assert(live.rows.length>20000);assert.equal(live.mesh.parent,model);assert.equal(live.mesh.count,live.rows.length);assert(live.rows.every(f=>Number.isFinite(f.y)&&f.y>2));
+const live=tokyoDerbyCrowd(r,model);assert(live.rows.length>20000);assert.equal(live.mesh.parent,model);assert.equal(live.mesh.count,live.rows.length);// The replacement GLB includes lower front rows. Verify the actual seat-pan heights.
+const levels=new Set();
+model.getObjectByName('Stands').traverse(o=>{
+ if(!o.isMesh||!/seat pans/i.test(o.name))return;
+ const y=o.geometry.getAttribute('position');
+ for(let i=0;i<y.count;i++)levels.add(y.getY(i).toFixed(3));
+});
+assert(live.rows.every(f=>f.y>0&&levels.has(f.y.toFixed(3))));
 console.log('PASS actual Tokyo Dome GLB seat rows: '+live.rows.length+' visible audience instances');
 

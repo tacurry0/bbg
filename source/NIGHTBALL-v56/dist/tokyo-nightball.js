@@ -1,3 +1,4 @@
+import {buildSections,syncSections} from './crowd-stands.js?v=389';
 import {enhanceCrowdMaterial} from './stadium-fx.js?v=383';
 import { decodeTokyoDome } from './tokyo-model.js';
 import * as T from './vendor/three.module.min.js';
@@ -61,14 +62,17 @@ async function readAsset(id){
       let offset = 0;
       for (const chunk of chunks) { buffer.set(chunk, offset); offset += chunk.byteLength; }
       return buffer.buffer;
-    })().catch(error => { assets.delete(id); reportLoading({phase:'error'}); throw error; });
+    })().catch(error => { if(assets.get(id)===asset)assets.delete(id); reportLoading({phase:'error'}); throw error; });
   }
+  // Keep at most the active download and the previous park for quick replay.
+  assets.delete(id);
   assets.set(id,asset);
+  if(assets.size>2)assets.delete(assets.keys().next().value);
   return asset;
 }
 
 export function rememberOriginalGround(renderer, meshes) {
-  instances.set(renderer, {ground: meshes, hidden: new Map(), models: new Map(), model: null, serial: 0});
+  instances.set(renderer, {ground: meshes, hidden: new Map(), pending:null, model: null, serial: 0});
 }
 
 export function leaveTokyoDome(renderer) {
@@ -76,13 +80,48 @@ export function leaveTokyoDome(renderer) {
   if (!state) return;
   state.serial++;
   delete renderer.canvas.dataset.spectatorModel;
-  if (state.model) state.model.visible = false;
+  state.pending=null;
+  if(state.model){
+    const old=state.model;
+    state.model=null;
+    old.visible=false;
+    state.boxes=null;
+    old.removeFromParent();
+    releasePark(old);
+    const cache=renderer.venueVisionCache;
+    for(const key of [old.parkId,old.parkId+':auxiliary']){
+      const board=cache?.get(key);
+      if(board){
+        if(!old.boards?.has(board.material)){board.material.map?.dispose();board.material.dispose();}
+        cache.delete(key);
+      }
+    }
+  }
+  renderer.realAudience=null;
   for (const [mesh, visible] of state.hidden) mesh.visible = visible;
   state.hidden.clear();
 }
 
+// Textures and geometry are private to each decode. Only raw buffers are
+// shared across renderers. Several meshes may point at the same material.
+function releasePark(model){
+  const materials=new Set(),textures=new Set();
+  model.traverse(o=>{
+    if(!o.isMesh)return;
+    o.geometry.dispose();
+    if(o.isInstancedMesh)o.dispose();
+    materials.add(o.material);
+  });
+  for(const mat of materials){
+    for(const v of Object.values(mat))if(v?.isTexture)textures.add(v);
+    mat.dispose();
+  }
+  for(const tex of textures)tex.dispose();
+}
+
 function attachScoreboard(renderer, model, id) {
   const board = venueVision(renderer, id).material;
+  model.boards=new Set([board]);
   const ranges = {'Left LED wing': [0, .387], 'Live scoreboard': [.387, .613], 'Right LED wing': [.613, 1]};
   model.getObjectByName('Vision').traverse(mesh => {
     const range = mesh.isMesh && (id==='tokyo-dome' ? (ranges[mesh.name] || (/^Aux scoreboard /.test(mesh.name) && [750/2304,1557/2304])) : /^(Live scoreboard|Aux scoreboard )/.test(mesh.name) && [0,1]);
@@ -106,23 +145,41 @@ export async function showTokyoDome(renderer) {
   if (!state || !labels.has(id) || (renderer.gl.isSoftwareRenderer && !['dome','taipei-dome'].includes(id))) return {ok:true};
   const serial = state.serial;
   try {
-    if (!state.models.has(id)) {
-      const pending = readAsset(id)
-        .then(buffer => decodeTokyoDome(buffer, renderer.gl.capabilities.getMaxAnisotropy()))
-        .then(model => {
-          // NIGHTBALL mirrors its scene Z axis; centre field is +Z in its local frame.
-          model.scale.z = -1;
-          model.visible = false;
-          renderer.scene.add(model);
-          model.name=labels.get(id);
-          return model;
-        }).catch(error => { state.models.delete(id); throw error; });
-      state.models.set(id,pending);
+    if(state.model?.parkId===id)return {ok:true};
+    if(!state.pending){
+      state.pending=readAsset(id).then(buffer=>{
+        if(state.serial!==serial||renderer.parkKey!==id)return null;
+        return decodeTokyoDome(buffer,Math.min(4,renderer.gl.capabilities.getMaxAnisotropy()));
+      }).then(model=>{
+        if(!model)return null;
+        if(state.serial!==serial||renderer.parkKey!==id){releasePark(model);return null;}
+        model.scale.z=-1;
+        model.visible=false;
+        model.name=labels.get(id);
+        model.parkId=id;
+        return model;
+      });
     }
-    const model = await state.models.get(id);
-    if (state.serial !== serial || renderer.parkKey !== id) return;
-    attachScoreboard(renderer, model, id);
+    const model=await state.pending;
+    if(!model||state.serial!==serial||renderer.parkKey!==id)return;
+    if(state.model===model)return {ok:true};
+    state.pending=null;
+    renderer.scene.add(model);
     state.model=model;
+    // The shell is static. Calculate its world-space boxes once: a tall
+    // light bank or thin roof often has an overly broad bounding sphere.
+    model.updateWorldMatrix(true,true);
+    state.boxes=[];
+    model.traverse(o=>{
+      o.matrixAutoUpdate=false;
+      if(o.isMesh){
+        o.geometry.computeBoundingBox();
+        state.boxes.push([o,o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)]);
+      }
+    });
+    state.frustum=new T.Frustum();
+    state.vp=new T.Matrix4();
+    attachScoreboard(renderer, model, id);
     for (const mesh of [...state.ground, renderer.parkDecor, renderer.wallGroup]) {
       if (!state.hidden.has(mesh)) state.hidden.set(mesh, mesh.visible);
       mesh.visible = false;
@@ -135,10 +192,22 @@ export async function showTokyoDome(renderer) {
     renderer.scene.userData.staticRevision = (renderer.scene.userData.staticRevision || 0) + 1;
     return {ok:true};
   } catch (error) {
+    if(serial!==state.serial)return;
+    state.pending=null;
     reportLoading({phase:'error'});
     console.warn('Stadium load failed; retry available.', error);
     return {ok:false};
   }
+}
+
+export function prepareParkFrame(renderer){
+  const state=instances.get(renderer);
+  if(!state?.model?.visible||renderer.gl.isSoftwareRenderer)return;
+  const camera=renderer.camera;
+  camera.updateMatrixWorld();
+  state.frustum.setFromProjectionMatrix(state.vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  for(const [obj,bounds] of state.boxes)obj.visible=state.frustum.intersectsBox(bounds);
+  if(state.model.derbyCrowd)state.model.derbyCrowd.submitted=0;
 }
 
 export function domeCameraLimit(renderer, position, defaultLimit) {
@@ -173,6 +242,7 @@ export function tokyoDerbyCrowd(renderer,model){
   });
   if(!rows.length)return null;
   rows.sort((a,b)=>a.seed-b.seed);
+  if(!renderer.gl.isSoftwareRenderer)return buildSections(renderer,model,rows);
   const geometry=renderer.supporterGeometry(false),material=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:T.DoubleSide});
   material.userData.fanModel=true;material.userData.crowdZSign=-1;
   const sides=new T.InstancedBufferAttribute(new Float32Array(rows.length),1),seeds=new T.InstancedBufferAttribute(new Float32Array(rows.length),1);geometry.setAttribute('fanSide',sides);geometry.setAttribute('fanSeed',seeds);
@@ -186,8 +256,9 @@ export function tokyoDerbyCrowd(renderer,model){
   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
   return {mesh,rows,key:null};
 }
-export function applyTokyoCrowd(crowd,g){
+export function applyTokyoCrowd(crowd,g,renderer){
   const attendance=g?.derby||g?.realBoard?1:globalThis.NightGame.crowdAttendance(g);
+  if(crowd.sections)return syncSections(crowd,g,attendance,renderer);
   const home=g?.teams?.home,away=g?.teams?.away,key=[home?.id,away?.id,home?.color,away?.color,attendance].join('/');
   if(crowd.key===key)return;crowd.key=key;
   const colors=[0xf6df9c,0xe9e8df,0xe18c58,0x3f485c,0xa1cce4,0xc1a7d2],col=new T.Color(),hc=new T.Color(home?.color||0xffd349),ac=new T.Color(away?.color||0x79b5dc);
@@ -204,9 +275,11 @@ export function applyTokyoCrowd(crowd,g){
 export function updateTokyoDerbyCrowd(renderer,g){
   const state=instances.get(renderer);
   if(!state?.model?.visible||state.model.name!==labels.get(renderer.parkKey))return;
-  if(!g){if(state.model.derbyCrowd)state.model.derbyCrowd.mesh.visible=false;delete renderer.canvas.dataset.spectatorModel;return;}
+  if(!g){renderer.realAudience=null;if(state.model.derbyCrowd)state.model.derbyCrowd.mesh.visible=false;delete renderer.canvas.dataset.spectatorModel;return;}
   state.model.derbyCrowd||=tokyoDerbyCrowd(renderer,state.model);const crowd=state.model.derbyCrowd;if(!crowd)return;
-  crowd.mesh.visible=true;applyTokyoCrowd(crowd,g);
+  renderer.realAudience=crowd;
+  crowd.mesh.visible=true;applyTokyoCrowd(crowd,g,renderer);
+  if(renderer.canvas.dataset.spectatorModel===renderer.parkKey+'-real'&&renderer.canvas.dataset.spectators===String(crowd.mesh.count))return;
   renderer.canvas.dataset.spectators=String(crowd.mesh.count);
   renderer.canvas.dataset.crowdCapacity=String(crowd.rows.length);
   renderer.canvas.dataset.crowdOccupied=String(crowd.mesh.count);

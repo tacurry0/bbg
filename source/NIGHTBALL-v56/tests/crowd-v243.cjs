@@ -12,5 +12,6 @@ g.half='top';atm=NightGame.stadiumAtmosphere(g);assert.equal(atm.awayExcite,1);a
 g.phase='play-review';atm=NightGame.stadiumAtmosphere(g);assert.equal(atm.homeExcite,.04);assert.equal(atm.awayExcite,.04);
 g.phase='result';g.hit={kind:'groundout'};atm=NightGame.stadiumAtmosphere(g);assert(atm.homeExcite>atm.awayExcite);
 assert.equal(NightMatchPresets.snapshot({crowdAttendance:'empty'},0).crowdAttendance,'empty');assert(!('crowdAttendance' in NightMatchPresets.cleanValues({})));
-const app=fs.readFileSync('dist/app.js','utf8');assert(app.includes("crowdAttendance:m.crowdAttendance||'full'"));assert(app.includes("t:'lobby-config',crowdAttendance:settings.crowdAttendance"));
+const app=fs.readFileSync('dist/app.js','utf8');assert(app.includes("crowdAttendance:m.crowdAttendance||'full'"));// A lobby message also carries the draft. Verify the field independent of property order.
+assert.match(app,/send\(\{t:'lobby-config',[^;]*?crowdAttendance:settings\.crowdAttendance[,}]/);
 console.log('PASS v243 attendance, home/away reactions, preset and online settings');
