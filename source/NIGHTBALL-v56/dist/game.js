@@ -4,6 +4,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const BOARD_ENCORE_CHANCE=.10;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const closeObserver=g=>!g.onlineGame&&!g.mirror&&g.qualityMatch&&!g.field?.pitchLoose&&!g.field?.foul?globalThis.NightClosePlayObserver:null;
+const noteClose=(observe,game,kind,data)=>{try{observe(game.field,kind,data,game.time);}catch{}};
 // Catcher-view coordinates: positive bx is glove-side for a right-handed pitcher.
 // Curve families break glove-side; the knuckle has no fixed horizontal break.
 const TYPES=[
@@ -2951,6 +2953,8 @@ window.NightGame=class NightGame{
  fieldingAction(index,type,success=true){
   const f=this.field,actor=f.fielders[index];
   actor.action={type,time:f.elapsed,success,dx:f.ball.x-actor.x,dy:f.ball.y-actor.y,speedKmh:Math.hypot(f.ball.vx||0,f.ball.vy||0,f.ball.vz||0)*3.6};
+  const observe=closeObserver(this);
+  if(observe&&success&&(type==='pickup'||type==='stop'))noteClose(observe,this,'pickup',[index,type]);
   const calls={...SPECIAL_LABELS,bobble:['MISPLAY','打球を後逸'],wild:['WILD THROW','送球がそれた']};
   if(!calls[type])return;
   if(SPECIAL_LABELS[type]){if(success){this.playEvents.push({type,fielder:index,time:f.elapsed,success:true});f.fieldingNote=calls[type][1];}return;}
@@ -3127,6 +3131,8 @@ window.NightGame=class NightGame{
     const base=th.base??this.baseCoords.findIndex((bag,i)=>i>0&&dist(bag,th.to)<.01);
     const runner=f.runners.find(r=>base===2?r.start===1:r.batter);
     const force=['groundout','forceout','doubleplay','buntout','sacrifice'].includes(th.result);
+    const observe=closeObserver(this);
+    if(observe)noteClose(observe,this,'receive',[th,base,caught,caught&&!!this.baseCoords[base]&&dist(receiver,this.baseCoords[base])<=BAG_REACH,runner]);
     if(!caught&&f.buntResult&&this.inMatch&&f.runners.length){
      f.throw=null;f.manual={userControlled:this.runnersCommanded(),selection:[],secured:false,holder:null,bag:null,initialBases:this.bases.slice(),initialIds:this.baseIds.slice(),outs:[],lastOut:null,fly:false,recovery:0};
      for(const r of f.runners){r.base=r.start;r.furthest=Math.max(r.start,Math.floor(r.progress));r.command=Math.min(4,Math.max(r.start+(r.batter?1:0),Math.ceil(r.progress)));r.waiting=false;r.touchedAt??={[r.start]:0};}
@@ -3570,6 +3576,8 @@ window.NightGame=class NightGame{
   // A close throw is adjudicated before committing an out (see reviewBaseArrival).
   r.out=true;r.running=false;r.waiting=false;r.target=r.progress;r.scored=false;clearRunBoost(r);this.selectedRunnerIds();
   const m=this.field.manual;const great=this.field.greatPlay,th=m.lastThrow;
+  const observe=closeObserver(this);
+  if(observe&&!this._committingBaseReview&&['tag','batter','force'].includes(type))noteClose(observe,this,'contact',[base,this.field.elapsed,r.touchedAt?.[base],type,r,m.holder]);
   if(type==='tag'&&m.holder!=null){const p=this.field.fielders[m.holder];if(p&&dist(p,r)<1.6){r.taggedAt=this.field.elapsed;p.tagPose={time:this.field.elapsed,x:r.x,y:r.y};}}
   if(type!=='catch'&&type!=='appeal'&&th&&th.runnerId===r.id&&th.base===base&&this.field.elapsed-th.time<2.5){if(great?.type==='stop'&&great.fielder===th.fromIndex)great.confirmed=true;else if(th.fromIndex>=6&&th.distance>=42&&th.armRating>=76&&r.start>0)this.markGreat(th.fromIndex,'laser',true);}
   m.outs.push({id:r.id,type,time:this.field.elapsed});m.lastOut=m.outs.at(-1);
@@ -3597,6 +3605,8 @@ window.NightGame=class NightGame{
   const gap=touch-arrival;
   if(!Number.isFinite(gap)||Math.abs(gap)>BASE_REVIEW_WINDOW)return false;
   const type=force?(r.batter?'batter':'force'):'tag',truth=gap>0?'out':'safe';
+  const observe=closeObserver(this);
+  if(observe)noteClose(observe,this,'contact',[base,arrival,touch,type,r,m.holder]);
   f.reviewMoment={base,time:arrival,runnerId:r.id,gap};
   const eligible=this.inMatch&&this.playChallenges!==undefined&&!this.runningDemo;
   const called=eligible&&!this.umpireMode&&Math.random()<baseErrorRate(gap)?(truth==='out'?'safe':'out'):truth;
@@ -3802,7 +3812,9 @@ window.NightGame=class NightGame{
 
  catchOutLabel(f=this.field){return !f?.foul&&f?.trajectory==='liner'?'LINE OUT':'FLY OUT';}
  secureManualBall(index,fly=false){
-  const f=this.field,m=f.manual;m.secured=true;m.holder=index;m.bag=null;m.outfield=outfieldPickup(index,f.ball);
+  const f=this.field,m=f.manual,observe=closeObserver(this);
+  if(observe)noteClose(observe,this,'pickup',[index,fly?'catch':f.fielders[index]?.action?.type||'pickup']);
+  m.secured=true;m.holder=index;m.bag=null;m.outfield=outfieldPickup(index,f.ball);
   const cover=this.secondBaseCover(index,f.ball);
   if(cover!==null)f.fielders[cover].target=this.baseCoords[2];
   const player=f.fielders[index],acrobatics=['dive','jump','wall','robbery','stop'].includes(player.action?.type);
@@ -3920,6 +3932,8 @@ window.NightGame=class NightGame{
    f.fielders.forEach((p,i)=>{if(i!==(th.fromIndex??m.holder))move(p,i===th.receiver?(th.coverAt||th.to):p.target,p.speed);else p.running=false;});
    if(arrived){
     const receiver=f.fielders[th.receiver],runner=th.runnerId==null?null:f.runners.find(r=>r.id===th.runnerId);
+    const observe=closeObserver(this);
+    if(observe){const caught=canReceiveThrow(receiver,th.to);noteClose(observe,this,'receive',[th,th.base,caught,caught&&Number.isInteger(th.base)&&dist(receiver,this.baseCoords[th.base])<=BAG_REACH,runner]);}
     f.throw=null;m.lastThrow={fromIndex:th.fromIndex,runnerId:th.runnerId,base:th.base,time:f.elapsed,distance:dist(th.from,th.to),armRating:f.fielders[th.fromIndex]?.armRating||0};this.playEvents.push({type:'throw-arrival',base:th.base,time:f.elapsed,caught:canReceiveThrow(receiver,th.to)});
     if(!canReceiveThrow(receiver,th.to)){
      this.releaseMissedThrow(th,runner);return;

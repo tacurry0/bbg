@@ -1,3 +1,4 @@
+import {closePlayEnabled} from './close-play-state.js?v=393';
 import * as T from './vendor/three.module.min.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const material=new T.MeshBasicMaterial({side:T.DoubleSide});
@@ -167,8 +168,61 @@ export function replayCameraPlan(g){
  const target=view==='pitcher'?[0,1.5,-8]:view==='catcher'?[0,1.5,-11]:[0,1.5,-7];
  return {kind:view,position,target,fov:view==='pitcher'?38:45,points};
 }
+// Choose a clear side once per close replay, across the runner's route. This
+// avoids a reverse angle in the middle of a tag and uses world axes before
+// the game's Z flip. The normal field camera is never redirected by this.
+export function replayClosePlan(g,which=0){
+ const m=g?.replayCloseMoment,f=g?.field,bases=g?.baseCoords||globalThis.NightGame?.BASES;
+ if(!closePlayEnabled(g)||!g.replayView||g.replayView==='overhead'||!f||!bases||
+    ![1,2,4].includes(m?.base)||!Number.isFinite(m.time)||!g.replayChallenge&&Math.abs(f.elapsed-m.time)>.94)return null;
+ const approach=bases[m.base-1],bag=bases[m.base];
+ if(!approach||!bag)return null;
+ const dx=bag.x-approach.x,dz=approach.y-bag.y,L=Math.hypot(dx,dz);
+ if(L<.01)return null;
+ const ux=dx/L,uz=dz/L,side=m.base===4?1:-1,sign=which%2===0?side:-side;
+ const high=which>=2,first=m.base===1,length=high?13.6:first?7.65:10.6;
+ const height=high?8.4:m.base===4?5.9:first?5.7:4.9,x=bag.x,z=-bag.y;
+ const advance=high?4.7:first?8.3:2.75;
+ const target=[x-ux*.85,1.0,z-uz*.85];
+ const position=[target[0]-uz*sign*length+ux*advance,height,target[2]+ux*sign*length+uz*advance];
+ const points=[];
+ // Box encloses the contested approach and mitt, not the unrelated ball
+ // dozens of metres out in the field prior to the actual receiving shot.
+ for(const along of [-4.5,2.3])for(const side of [-1.15,1.15])for(const y of [.05,2.8])points.push([x+ux*along-uz*side,y,z+uz*along+ux*side]);
+ return {kind:'close-play',position,target,points,fov:42};
+}
+function applyCloseCamera(renderer,g,roof){
+ const first=replayClosePlan(g);if(!first||!renderer.scene||!renderer.camera||!renderer.cameraFocus)return false;
+ const key=g.replayCloseMoment,camera=renderer.camera;
+ const memo=renderer._closePlayReplayCamera;
+ let chosen=memo?.key===key&&memo.aspect===camera.aspect&&memo.park===renderer.parkKey?memo.shot:undefined;
+ if(chosen===undefined){
+  chosen=null;
+  const obstacles=index(renderer),scratch=renderer.replayCameraScratch??=new T.PerspectiveCamera();
+  scratch.aspect=camera.aspect;scratch.near=camera.near;scratch.far=camera.far;
+  for(let i=0;i<4;i++){
+   const plan=i===0?first:replayClosePlan(g,i),target=new T.Vector3(...plan.target),position=new T.Vector3(...plan.position),points=plan.points.map(p=>new T.Vector3(...p));
+   const ceiling=roof(position);if(Number.isFinite(ceiling))position.y=Math.min(position.y,ceiling);
+   if(position.y<1.8)continue;
+   scratch.position.copy(position);scratch.lookAt(target);scratch.updateMatrixWorld(true);
+   const fov=fit(scratch,points,plan.fov);
+   if(fov>85||!obstacles.clearCamera(position,target)||points.some(p=>obstacles.blocked(position,p)))continue;
+   chosen={position,target,fov};break;
+  }
+  renderer._closePlayReplayCamera={key,aspect:camera.aspect,park:renderer.parkKey,shot:chosen};
+ }
+ if(!chosen)return false;
+ if(camera.view?.enabled)camera.clearViewOffset();
+ camera.position.copy(chosen.position);renderer.cameraFocus.copy(chosen.target);camera.fov=chosen.fov;
+ camera.lookAt(chosen.target);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+ renderer.cameraPlay=g.field;renderer.closeReplay=true;
+ if(renderer.canvas?.dataset)renderer.canvas.dataset.replayAngle='close-play';
+ return true;
+}
 export function applyReplayCamera(renderer,g,roof=()=>Infinity){
- const plan=replayCameraPlan(g);if(renderer.canvas?.dataset?.replayAngle)delete renderer.canvas.dataset.replayAngle;if(!plan||!renderer.scene||!renderer.camera||!renderer.cameraFocus)return false;
+ if(renderer.canvas?.dataset?.replayAngle)delete renderer.canvas.dataset.replayAngle;
+ if(applyCloseCamera(renderer,g,roof))return true;
+ const plan=replayCameraPlan(g);if(!plan||!renderer.scene||!renderer.camera||!renderer.cameraFocus)return false;
  const camera=renderer.camera,target=new T.Vector3(...plan.target),points=plan.points.map(p=>new T.Vector3(...p)),obstacles=index(renderer);
  const scratch=renderer.replayCameraScratch??=new T.PerspectiveCamera();scratch.aspect=camera.aspect;scratch.near=camera.near;scratch.far=camera.far;
  const origin=new T.Vector3(...plan.position),offset=origin.clone().sub(target);
@@ -288,6 +342,18 @@ export function stabilizeFieldCamera(renderer,g,previous,dt,roof){
        shift+w*clamp(receiver-shift-clamp(receiver-shift,-edge,edge),ball-shift-limit,ball-shift+limit);
       dx=nudge(dx,ndc.x,to.x,.81,.75);
       dy=nudge(dy,ndc.y,to.y,.78,.72);
+      // Show the actual contested runner in the last metres, not the
+      // batter in the opposite corner. Gently move the framing, not yaw.
+      if(closePlayEnabled(g)&&[1,2,4].includes(th.base)&&w>.18){
+       const runner=f.runners?.find(r=>r.id===th.runnerId)||f.runners?.find(r=>th.base===1?r.batter:(r.command??r.target)===th.base&&!r.out);
+       if(runner&&Math.hypot(runner.x-th.to.x,runner.y-th.to.y)<7){
+        const a=new T.Vector3(runner.x,.62,-runner.y).project(scratch);
+        if(Math.abs(a.z)<1){
+         dx=nudge(dx,ndc.x,a.x,c.aspect<.95?.64:.75,.77);
+         dy=nudge(dy,ndc.y,a.y,c.aspect<.95?.49:.65,.69);
+        }
+       }
+      }
      }
     }
     if(dx||dy)c.setViewOffset(c.aspect,1,dx*c.aspect*.5,-dy*.5,c.aspect,1);

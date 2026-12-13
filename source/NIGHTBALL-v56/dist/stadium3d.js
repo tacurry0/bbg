@@ -1,8 +1,12 @@
+import {closePlayEnabled,closeReception,closePickup,closePresentationClock} from './close-play-state.js?v=393';
+import {closeBallPlan} from './close-ball.js?v=393';
+import {poseHome} from './close-home.js?v=393';
+import {poseInfield} from './close-infield.js?v=393';
 import {removePortrait,stylePortrait,fitPortrait,express} from './human-portraits.js?v=391';
 import {prepareGear,syncGear,poseGear,brokenGear} from './match-equipment.js?v=391';
 import * as Motion391 from './match-motion.js?v=391';
 import {twoBoneIK,deliveryPose,contactHandoff,humanRig,visualSeed,graphicsQuality,qualityBudget,advanceQuality,presentationGround,plantFoot,venueKind} from './visual-foundation.js?v=383';
-import {guardFieldCamera,prepareFieldCamera,stabilizeFieldCamera,applyReplayCamera} from './field-camera.js?v=384';
+import {guardFieldCamera,prepareFieldCamera,stabilizeFieldCamera,applyReplayCamera} from './field-camera.js?v=393';
 import {CinematicRender,applyPlayerFinish,warmMatchMaterials} from './cinematic-render.js?v=383';
 import './match-quality.js?v=331';
 import './field-visuals.js?v=348';
@@ -1010,6 +1014,7 @@ export class StadiumRenderer {
   if(actor.presentationOwner!==g||actor.presentationIdentity!==identity){actor.presentationOwner=g;actor.presentationIdentity=identity;actor.ikState=null;actor.footAnchors=null;actor.contactVisual=null;actor.wearApplied=undefined;actor.wearAppliedKey=null;actor.wearKey=null;actor._footState=null;this.resetActorPresentation(actor);}
   this.stylePlayer(actor,side,no,club,wire,form,profile);polishPlayer(this,actor,profile);applyPlayerFinish(this,actor);syncGear(this,actor,g,profile);
   Motion391.bindMotion(actor,profile);
+  actor._closeThrowHand=(profile?.throwHand||(actor===this.pitcher?profile?.hand:null))==='L'?'L':'R';
  }
  stylePlayer(p,team,no,club=NightTeams.get(team==='home'?'owls':'foxes'),wire=null,formOverride=null,profile=null){
   const form=formOverride||globalThis.NightCustomTeams?.characterFormFor(club,profile||{no},'preview',team)||'normal';
@@ -1179,10 +1184,12 @@ export class StadiumRenderer {
 
  resetActorPresentation(p){
   if(!p)return;
+  p._closeFootLock=null;
+  if(p._closeGloveMoved&&p.glove){p.hands[0].add(p.glove);p._closeGloveMoved=false;}
   if(p._batPresentation){for(const m of p._batPresentation)m.visible=true;p.bat.visible=p.role==='batter';delete p._batPresentation;}
   if(p._reactionGlove!==undefined){p.glove.visible=p._reactionGlove;delete p._reactionGlove;}
-  if(!p.simpleVariety){p.body.scale.set(p.bodyBuild||1,p.role==='catcher'?.83:1,p.bodyDepth||1);p.head.rotation.z=0;for(const hand of p.hands||[])hand.rotation.z=0;p.bat?.scale.setScalar(1);p.glove?.scale.set(1,1,1);}
-  p._hipYaw=0;p._faceFocus=0;p._faceMood=0;p._portraitBlink=1;
+  if(!p.simpleVariety){p.body.scale.set(p.bodyBuild||1,p.role==='catcher'?.83:1,p.bodyDepth||1);p.head.rotation.z=0;for(const hand of p.hands||[])if(p._closeHandPose)hand.rotation.set(0,0,0);else hand.rotation.z=0;p.bat?.scale.setScalar(1);p.glove?.scale.set(1,1,1);}
+  p._closeHandPose=false;p._hipYaw=0;p._faceFocus=0;p._faceMood=0;p._portraitBlink=1;
   p.pelvis?.rotation.set(0,0,0);for(const fold of p.compressionFolds||[]){fold.visible=false;fold.material.opacity=0;}
   if(humanRig(p)){
    for(let i=0;i<(p.brows?.length||0);i++){const side=i?1:-1;p.brows[i].rotation.z=side*-.08;p.brows[i].position.y=BROW_HEIGHT;}
@@ -1570,6 +1577,20 @@ export class StadiumRenderer {
   }
   this.poseArm(player,0,[-.245,.94,0],glove.position.toArray());
  }
+ applyCloseBall(){
+  const plan=this._closeBall,point=this._closeBallPoint??=new T.Vector3(),next=this._closeBallNext??=new T.Vector3();
+  const measure=(anchor,out)=>{
+   const a=this.fielders[anchor.actor],hand=a.hands[anchor.hand],glove=a.glove;
+   // Measure the small pocket offset in the local axes of the glove.
+   if(glove?.parent===hand)glove.localToWorld(out.set(0,.005,.035));
+   else hand.getWorldPosition(out);
+   return this.scene.worldToLocal(out);
+  };
+  measure(plan.a,point);
+  if(plan.b)point.lerp(measure(plan.b,next),plan.mix);
+  if(plan.endpoint&&plan.align>0)point.lerp(next.fromArray(plan.endpoint),plan.align);
+  if(Number.isFinite(point.x+point.y+point.z))this.ball.position.copy(point);
+ }
  finishPlayerPresentation(g,time){
   for(const actor of this.players)if(actor.root.visible)poseGear(actor);
   for(const actor of this.players)if(actor.root.visible){this.finishHumanTorso(actor);this.finishHumanExpression(actor,g);}
@@ -1605,7 +1626,7 @@ export class StadiumRenderer {
     const foot=actor.feet[i];scenePoint.copy(foot.position).applyMatrix4(actor.root.matrix);
     const pitchBrace=actor.role==='pitcher'&&i===(actor.throwHand==='L'?0:1)&&['windup','pitch'].includes(g.phase),batBrace=actor.role==='batter'&&i===(actor.batHand==='L'?0:1)&&['windup','pitch','field'].includes(g.phase),brace=pitchBrace||batBrace||actor._braceFoot===i;
     const sample=plantFoot(actor.footAnchors[i],{world:scenePoint.toArray(),grounded:contact[i],time,key:actor.presentationIdentity+'/'+(brace?'brace':'step'),maxTravel:actor.isMochi?.32:.52});actor.footAnchors[i]=sample;
-    if(sample.valid&&sample.locked&&humanRig(actor)&&(actor._running||brace)){
+    if(actor._closeFootLock!==2&&actor._closeFootLock!==i&&sample.valid&&sample.locked&&humanRig(actor)&&(actor._running||brace)){
      local.fromArray(sample.anchor);const inverse=this._presentationInverse??=new T.Matrix4();inverse.copy(actor.root.matrix).invert();local.applyMatrix4(inverse);
      foot.position.x=local.x;foot.position.z=local.z;
      this.poseLeg(actor,i,[i?.15:-.15,.46,0],[foot.position.x,foot.position.y+.035,foot.position.z]);
@@ -2877,7 +2898,7 @@ export class StadiumRenderer {
   c.restore();
  }
  render(g,time){
-  this._heldBallActor=null;this._heldBallHand=0;
+  this._heldBallActor=null;this._heldBallHand=0;this._closeBall=null;
   this.foleyContacts=[];this._renderGame=g;this._presentationPaused=!!g?.paused||!!g?.replayView||!!g?.fastForward;this.setGraphicsQuality(globalThis.nightSettings?.graphicsQuality??this.graphicsQuality);
   // Reduce background work before compromising ball or input timing.
   const critical=['windup','pitch','field'].includes(g?.phase)&&!g?.field?.homerCelebration;
@@ -2936,17 +2957,20 @@ export class StadiumRenderer {
   for(const m of this.fieldMarkers)m.visible=false;
   for(const p of this.players){this.resetActorPresentation(p);p.root.visible=false;p.shadow.visible=false;}
   if(field){
-   const f=g.field,elapsed=f.elapsed+(g.phase==='result'?g.phaseTime/1000:0);
+   const f=g.field,closePlay=closePlayEnabled(g);
+   const elapsed=closePlay&&Number.isFinite(g.closePlayClock)?g.closePlayClock:f.elapsed+(g.phase==='result'?g.phaseTime/1000:0);
+   const poseTime=closePlay&&g.replayView?elapsed*1000:time;
    const contact=(!g.replayView||!!f.contact3D)&&g.phase==='field'&&f.elapsed<.23&&!f.pitchLoose;
    const feel=NightPlayFeel;
    f.fielders.forEach((p,i)=>{
-    const actor=this.fielders[i],dx=p.x-actor.lastX,dz=p.y-actor.lastZ;
+    const actor=this.fielders[i],seek=closePlay&&g.replayView,dx=seek?p.moveX||0:p.x-actor.lastX,dz=seek?p.moveY||0:p.y-actor.lastZ;
+    if(seek)actor.ikState=null;
     const focus=f.throw?.fromIndex===i?f.throw.to:f.ball;
     const angle=p.running&&Math.hypot(dx,dz)>.001?Math.atan2(dx,dz):
-     Math.hypot(focus.x-p.x,focus.y-p.y)>.05?Math.atan2(focus.x-p.x,focus.y-p.y):actor.root.rotation.y;
-    const turning=Math.atan2(Math.sin(angle-actor.root.rotation.y),Math.cos(angle-actor.root.rotation.y));
+     Math.hypot(focus.x-p.x,focus.y-p.y)>.05?Math.atan2(focus.x-p.x,focus.y-p.y):seek?Math.PI:actor.root.rotation.y;
+    const turning=seek?0:Math.atan2(Math.sin(angle-actor.root.rotation.y),Math.cos(angle-actor.root.rotation.y));
     const motion=feel.movePose(p.moveSpeed??p.speed,p.running,turning);
-    const gait=clamp(motion.pace||.55,.35,1.27);actor.liveGait=!g.replayView&&!g.realBoard&&!g.variety?f:null;this.animatePlayer(actor,p.x,p.y,angle,time,p.running,0,gait);actor.liveGait=null;
+    const gait=clamp(motion.pace||.55,.35,1.27);actor.liveGait=!g.replayView&&!g.realBoard&&!g.variety?f:null;this.animatePlayer(actor,p.x,p.y,angle,poseTime,p.running,0,gait);actor.liveGait=null;
     if(!actor.simpleVariety&&p.running){actor.body.rotation.x+=motion.lean*.42;actor.body.rotation.z+=motion.bank;}
     if(!actor.simpleVariety&&!f.resolved&&!f.manual?.secured&&!f.throw){
      const ballFacing=Math.atan2(f.ball.x-p.x,f.ball.y-p.y)-angle;
@@ -2981,12 +3005,19 @@ export class StadiumRenderer {
     this.styleGamePlayer(actor,g,g.side,profile||g.batter);if(!actor.motionStyle)actor.motionStyle=window.NightGame.movementStyle(profile||{id:r.id,no:actor.no});
     if((contact||!g.regularPlay&&f.noDoubt&&f.elapsed<.8&&!g.replayView&&!f.resolved)&&r.batter)return;
     const drawn=runnerRenderPose(r,g.baseCoords||NightGame.BASES,elapsed);
-     const dx=drawn.x-actor.lastX,dz=drawn.y-actor.lastZ,facing=Math.hypot(dx,dz)>.002?Math.atan2(dx,dz):actor.root.rotation.y;
+    const leg=g.baseCoords||NightGame.BASES,seek=closePlay&&g.replayView&&Number.isFinite(r.progress);
+    const prevTouch=seek&&r.touchedAt?.[Math.round(r.progress)],recentTouch=Number.isFinite(prevTouch)&&elapsed-prevTouch<.84&&Math.abs(r.progress-Math.round(r.progress))<1e-5;
+    const seg=seek?Math.max(0,Math.min(3,Math.floor(r.progress-(recentTouch?1e-5:0)))):0;
+    if(seek)actor.ikState=null;
+    const backward=r.lastRunDirection<0||(r.command??r.target??r.progress)<r.progress,directionSign=backward?-1:1;
+    const dx=seek?(leg[seg+1].x-leg[seg].x)*directionSign:drawn.x-actor.lastX;
+    const dz=seek?(leg[seg+1].y-leg[seg].y)*directionSign:drawn.y-actor.lastZ;
+    const facing=Math.hypot(dx,dz)>.002?Math.atan2(dx,dz):actor.root.rotation.y;
     const target=r.target??r.progress,distance=Math.abs(target-r.progress)*27.44;
     const brake=target===1&&r.batter?1:clamp(.42+distance/4, .42,1);
     const turnAge=elapsed-(r.runTurn?.time??-10),turn=turnAge>=0&&turnAge<.24?1-.35*Math.sin(Math.PI*turnAge/.24):1;
     const pace=brake*clamp(r.speed/7.45,.62,1.18)*turn*(1+(r.runBoost||0)*1.6);
-    actor.liveGait=!g.replayView&&!g.realBoard&&!g.variety?f:null;this.animatePlayer(actor,drawn.x,drawn.y,facing,time,drawn.running,0,pace);actor.liveGait=null;
+    actor.liveGait=!g.replayView&&!g.realBoard&&!g.variety?f:null;this.animatePlayer(actor,drawn.x,drawn.y,facing,poseTime,drawn.running,0,pace);actor.liveGait=null;
     const hr=g.phase==='result'&&f.outcome==='hr'&&!g.derby;const direction=hr&&g.regularPlay?V.trotPlan(g,r):null;
     this.poseRunner(actor,r,elapsed,f.ball,hr,direction);
     if(!actor.isMochi&&!actor.simpleVariety&&!r.slide){const base=Math.round(r.progress),age=elapsed-(r.touchedAt?.[base]??-10);if(base>=1&&base<=3&&age>=0&&age<.18&&Math.abs(r.progress-base)<.05){const w=1-NightMatchQuality.ease(age/.18);actor.feet[0].position.y*=1-w*.5;this.poseLeg(actor,0,[-.15,.46,0],actor.feet[0].position.toArray());}}
@@ -2999,18 +3030,32 @@ export class StadiumRenderer {
     actor.lastX=drawn.x;actor.lastZ=drawn.y;
    });
    if(g.regularPlay&&g.phase==='result'&&f.outcome==='hr'&&!f.hrSkipped&&g.resultCutsEnabled&&!g.replayView)this.renderHomerCompanions(g,time);
+   if(closePlay){
+    // Legacy poses continue to target the usual glove during idle animations.
+    // Only move the equipment attachment when one of the authored field poses
+    // is active; the next reset restores the original legacy pose/parent.
+    const th=f.throw,receipt=closeReception(f),pickup=closePickup(f),visualClock=closePresentationClock(g,elapsed);
+    const active=[th?.fromIndex,th?.receiver,receipt?.receiver,pickup?.receiver,f.manual?.holder,...(th||f.manual?.secured?[]:[f.chaser])];
+    for(let i=0;i<active.length;i++){
+     const a=this.fielders[active[i]];if(!a?.glove||a._closeThrowHand!=='L')continue;
+     if(a.glove.parent!==a.hands[1]){a.hands[1].add(a.glove);a._closeGloveMoved=true;}
+    }
+    const home=poseHome(this,g,visualClock),infield=poseInfield(this,g,f,visualClock);
+    for(const a of this.fielders)a._closeHandPose=true;for(const a of this.runners)a._closeHandPose=true;
+    this._closeBall=closeBallPlan(f,visualClock,this.fielders,infield||home);
+   }
    const held=f.manual?.secured&&!f.throw?f.manual.holder:f.throw&&f.throw.t<(f.throw.release||0)?f.throw.fromIndex:null;
-   const holder=held==null?null:this.fielders[held],showBall=!(g.phase==='result'&&f.outcome==='hr'&&!g.derby)&&(!f.resolved||!!holder);
+   const holder=held==null?null:this.fielders[held],showBall=!(g.phase==='result'&&f.outcome==='hr'&&!g.derby)&&(!f.resolved||!!holder||!!this._closeBall);
    const ballSize=NightFieldVisuals.BALL_MESH_SCALE;
    this.ball.position.set(f.ball.x,f.ball.z+.08,f.ball.y);
    const contactPoint=f.contact3D?.point;if(contactPoint&&f.elapsed>=0&&f.elapsed<.07){const p=contactHandoff(this.ball.position,contactPoint,f.elapsed,{x:f.ball.vx,y:f.ball.vz,z:f.ball.vy});this.ball.position.set(p.x,p.y,p.z);}
    this.ball.scale.setScalar(ballSize);
-   if(holder&&!holder.isMochi&&!holder.simpleVariety){this._heldBallActor=holder;this._heldBallHand=f.throw?1:0;const hand=holder.hands[this._heldBallHand],position=hand.getWorldPosition(this.heldBallScratch??=new T.Vector3());this.ball.position.copy(this.scene.worldToLocal(position));}
+   if(!closePlay&&holder&&!holder.isMochi&&!holder.simpleVariety){this._heldBallActor=holder;this._heldBallHand=f.throw?1:0;const hand=holder.hands[this._heldBallHand],position=hand.getWorldPosition(this.heldBallScratch??=new T.Vector3());this.ball.position.copy(this.scene.worldToLocal(position));}
    // Use elapsed flight time so pausing, replaying and seeking preserve seam phase.
    const rotation=f.elapsed*Math.PI*2/60;this.ball.rotation.set(rotation*(f.ball.spinSide||0),0,rotation*(f.ball.spinBack||600));
    this.ball.visible=showBall;this.ballHalo.visible=false;
    const shadowStyle=NightFieldVisuals.shadowStyle(f.ball.z);
-   this.ballShadow.position.set(f.ball.x,.06,f.ball.y);this.ballShadow.visible=showBall&&!holder;this.ballShadow.scale.setScalar(shadowStyle.scale);this.ballShadow.material.opacity=shadowStyle.worldAlpha;
+   this.ballShadow.position.set(f.ball.x,.06,f.ball.y);this.ballShadow.visible=showBall&&!holder&&!this._closeBall;this.ballShadow.scale.setScalar(shadowStyle.scale);this.ballShadow.material.opacity=shadowStyle.worldAlpha;
    this.trail.visible=false; // no flight path overlay in the live camera or replay
    const indicator=g.replayView||g.realBoard?null:g.landingIndicator(),marker=NightFieldVisuals.landingStyle(indicator);
    this.landing.visible=!!marker;this.landingInner.visible=this.landing.visible;
@@ -3109,7 +3154,7 @@ export class StadiumRenderer {
   if(g?.phase==='result'&&['single','double','triple'].includes(g.hit?.kind)&&(this.batter.isMie||this.batter.isMomonga||this.batter.isYosi))mochiExpression(this,this.batter,'happy');
   if(victory)mochiExpression(this,this.batter,'happy');
   if(g?.phase==='ended'&&!g.derby&&g.homeScore!==g.awayScore)for(const a of this.players)if(a.root.visible&&a.isMochi){const won=a.team===(g.homeScore>g.awayScore?'home':'away');mochiExpression(this,a,won?'happy':'sad');if(won&&!motionReduced())a.root.position.y+=Math.max(0,Math.sin(time*.008+posePhaseNumber(a)))*.14;}
-  if(g?.realBoard){this.pitcher.root.visible=this.pitcher.shadow.visible=this.catcher.root.visible=this.catcher.shadow.visible=false;for(const p of this.fielders){p.root.visible=p.shadow.visible=false;}if(g.phase==='result'&&g.field?.boardResult){this.landing.visible=this.landingInner.visible=false;}}renderRealBoard(this,g);if(this.interviewMic)this.interviewMic.visible=false;if(g?.phase==='board-extension')renderBoardCeremony(this,g,mochiExpression);renderFestivalStage(this,g);renderVarietyStage(this,g,time);if(this.ball.visible){const q=this.ball.position,raw=this.fieldBallRadius({x:q.x,y:q.z,z:q.y-.08});this.ball.scale.setScalar(NightFieldVisuals.meshBallScale(raw));}this.ballHalo.visible=false;this.finishPlayerPresentation(g,time);if(this.ball.visible&&this._heldBallActor){const hand=this._heldBallActor.hands[this._heldBallHand];this.ball.position.copy(this.scene.worldToLocal(hand.getWorldPosition(this.heldBallScratch)));}if(g?.phase==='field'&&g.isFixture&&!g.realBoard&&!g.variety&&!g.field?.pitchLoose&&this.batter.root.visible)this.alignBatContact(this.batter,g.field.elapsed,g.field.contact3D);this.life?.update(g,time);this.renderScene(g);if(this._lineupReadyCandidate&&!this.gl.getContext?.()?.isContextLost?.())this.canvas.dataset.lineupReadyKey=this._lineupReadyCandidate;if(this.hero)this.heroRendered=true;if(this.hud)this.drawHUD(g);
+  if(g?.realBoard){this.pitcher.root.visible=this.pitcher.shadow.visible=this.catcher.root.visible=this.catcher.shadow.visible=false;for(const p of this.fielders){p.root.visible=p.shadow.visible=false;}if(g.phase==='result'&&g.field?.boardResult){this.landing.visible=this.landingInner.visible=false;}}renderRealBoard(this,g);if(this.interviewMic)this.interviewMic.visible=false;if(g?.phase==='board-extension')renderBoardCeremony(this,g,mochiExpression);renderFestivalStage(this,g);renderVarietyStage(this,g,time);if(this.ball.visible){const q=this.ball.position,raw=this.fieldBallRadius({x:q.x,y:q.z,z:q.y-.08});this.ball.scale.setScalar(NightFieldVisuals.meshBallScale(raw));}this.ballHalo.visible=false;this.finishPlayerPresentation(g,time);if(this.ball.visible&&this._closeBall)this.applyCloseBall();if(this.ball.visible&&this._heldBallActor){const hand=this._heldBallActor.hands[this._heldBallHand];this.ball.position.copy(this.scene.worldToLocal(hand.getWorldPosition(this.heldBallScratch)));}if(g?.phase==='field'&&g.isFixture&&!g.realBoard&&!g.variety&&!g.field?.pitchLoose&&this.batter.root.visible)this.alignBatContact(this.batter,g.field.elapsed,g.field.contact3D);this.life?.update(g,time);this.renderScene(g);if(this._lineupReadyCandidate&&!this.gl.getContext?.()?.isContextLost?.())this.canvas.dataset.lineupReadyKey=this._lineupReadyCandidate;if(this.hero)this.heroRendered=true;if(this.hud)this.drawHUD(g);
  }
 }
 
