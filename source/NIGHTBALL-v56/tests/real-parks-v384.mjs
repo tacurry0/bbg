@@ -7,7 +7,7 @@ globalThis.document={createElement:()=>({})};
 globalThis.fetch=async url=>new Response(await readFile(url));
 const r={scene:new T.Scene(),gl:{capabilities:{getMaxAnisotropy:()=>1}},canvas:{dataset:{}},parkDecor:new T.Group(),wallGroup:new T.Group(),supporterGeometry:()=>new T.BoxGeometry()};
 rememberOriginalGround(r,[]);
-for(const id of ['night','yokohama','zozo-marine','belluna-dome','niigata-eco','daegu-lions','yokohama']){
+for(const id of ['brick','sky','harbor','river','gwangju-kia','night','yokohama','zozo-marine','belluna-dome','niigata-eco','daegu-lions','yokohama']){
   r.parkKey=id;
   assert.ok((await showTokyoDome(r)).ok);
   const model=r.scene.children.find(m=>m.visible);
