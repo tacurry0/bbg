@@ -1,5 +1,5 @@
-import {bindTerrace} from './pack-supporters.js?v=394';
-import {buildSections,syncSections} from './crowd-stands.js?v=398';
+import {bindTerrace} from './pack-supporters.js?v=400';
+import {buildSections,syncSections} from './crowd-stands.js?v=400';
 import {enhanceCrowdMaterial} from './stadium-fx.js?v=391';
 import { decodeTokyoDome } from './tokyo-model.js';
 import * as T from './vendor/three.module.min.js';

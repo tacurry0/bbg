@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {addCrowdRow} from './crowd-layout.js?v=375';
-import { CanvasSceneRenderer } from './canvas3d.js?v=396';
+import { CanvasSceneRenderer } from './canvas3d.js?v=400';
 import {buildStudio,clearStudio,sectionAt,cutTurf,selectionPoints} from './stadium-render-ultra.js?v=397';
 const PI=Math.PI,rad=(a,r,y=0)=>[Math.sin(a)*r,y,Math.cos(a)*r];
 const wall=(p,a)=>NightPlayers.wallDistance(p,a);
