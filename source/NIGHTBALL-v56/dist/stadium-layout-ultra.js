@@ -13,7 +13,7 @@ const zones=Object.keys(zoneNames);
 const zonePoints={lf:[0,1],lc:[2,3],cf:[4],rc:[5,6],rf:[7,8],left:[0,1,2,3],right:[5,6,7,8]};
 const zoneSet=z=>z==='all'?zones:z==='left'?['lf','lc','third']:z==='right'?['rf','rc','first']:zones.includes(z)?[z]:[];
 const sideIndices=side=>side==='left'?[3,2,1,0]:[5,6,7,8];
-const sectionFields=['type','tiers','rows','slope','color','accent','crowd'];
+const sectionFields=['type','tiers','rows','slope','color','accent','crowd','covered'];
 const benchFields=['color','roof','rail','interior','seats','bullpen'];
 const sectionKeys=zs=>zs.flatMap(z=>sectionFields.map(f=>'sections.'+z+'.'+f));
 const benchKeys=zs=>zs.filter(z=>z==='first'||z==='third').flatMap(z=>benchFields.map(f=>'benches.'+z+'.'+f));
@@ -26,10 +26,10 @@ const stringEqual=(a,b)=>a===b||(typeof a==='object'&&JSON.stringify(a)===JSON.s
 const cleanKey=k=>String(k).replace(/^ultra\./,'');
 const visual=['landscape.features','landscape.angle','landscape.distance','landscape.elevation'];
 const groups={
- shape:['fieldArt','detailShape','fenceShape','wallHeight',...D,...H,'foulWidth'],
+ shape:['fieldArt','detailShape','fenceShape','wallHeight','finish',...D,...H,'foulWidth'],
  ground:['surface','infield','mow','mowAngle','turfColor','clayColor','trackColor','trackWidth','infieldSize','bounce','roll','wallRebound'],
  stands:['standLayout','standRows','standSlope','seatColor','crowd',...sectionKeys(zones)],
- facilities:['venue','roofShape','roofOpen','roofHeight','roofColor','canopy','boardPosition','boardStyle','boardWidth','boardHeight','boardElevation','lightLayout','lightCount','lightHeight','bullpen','dugoutOffset','dugoutSize','dugoutColor','eyeWidth','eyeHeight','eyeColor','backstop','vision',...benchKeys(zones)],
+ facilities:['boardShift','boardDepth','lightTurn','venue','roofShape','roofOpen','roofHeight','roofColor','canopy','boardPosition','boardStyle','boardWidth','boardHeight','boardElevation','lightLayout','lightCount','lightHeight','bullpen','dugoutOffset','dugoutSize','dugoutColor','eyeWidth','eyeHeight','eyeColor','backstop','vision',...benchKeys(zones)],
  colors:['turfColor','clayColor','trackColor','wallColor','railColor','seatColor','roofColor','dugoutColor','eyeColor','adColor',...sectionKeys(zones).filter(k=>/color|accent/.test(k)),...benchKeys(zones).filter(k=>/color|interior/.test(k))],
  ads:['adText','adColor','ads'],
  environment:['daylight','weather','windMode','windSpeed','windDirection',...visual],
@@ -37,12 +37,12 @@ const groups={
 };
 groups.all=[...new Set([...Object.values(groups).flat(),'name'])];
 const aliases={seats:'stands',seat:'stands',equipment:'facilities',color:'colors',palette:'colors',geometry:'shape',dimensions:'shape',fence:'shape',field:'ground',env:'environment',design:'branding'};
-const standard=new Set(groups.all.filter(k=>!k.includes('.')&&!['brand','ads','vision','events','canopy','backstop','mowAngle'].includes(k)));
+const standard=new Set(groups.all.filter(k=>!k.includes('.')&&!['brand','ads','vision','events','canopy','backstop','mowAngle','finish','boardShift','boardDepth','lightTurn'].includes(k)));
 const physics=new Set([...groups.shape,'bounce','roll','wallRebound','surface','infield','infieldSize','trackWidth','venue','roofShape','roofOpen','roofHeight','standRows','weather','windMode','windSpeed','windDirection','daylight']);
 const propLabel={wallHeight:'全体の高さ',fenceShape:'壁の形状',detailShape:'補間',fieldArt:'フィールド形状',foulWidth:'ファウル幅',infieldSize:'内野土の広さ',surface:'地面',infield:'内野',bounce:'反発',roll:'転がり',wallRebound:'壁の反発',trackWidth:'トラック幅',venue:'球場タイプ',roofHeight:'天井高',roofShape:'屋根の形',roofOpen:'開閉',weather:'天候',windMode:'風の設定',windSpeed:'風速',windDirection:'風向',standRows:'基準列数',daylight:'昼夜',seatColor:'座席色',canopy:'庇',backstop:'本塁裏'};
-Object.assign(propLabel,{name:'球場名',mow:'芝の模様',mowAngle:'刈る向き',turfColor:'芝色',clayColor:'土の色',trackColor:'トラック色',wallColor:'壁色',railColor:'手すり色',standLayout:'観客席配置',standSlope:'傾斜',crowd:'観客率',roofColor:'屋根色',boardPosition:'ビジョン位置',boardStyle:'ビジョン意匠',boardWidth:'ビジョン幅',boardHeight:'ビジョン高さ',boardElevation:'ビジョン設置高',lightLayout:'照明配置',lightCount:'照明塔数',lightHeight:'照明高',bullpen:'ブルペン',dugoutOffset:'ベンチ位置',dugoutSize:'ベンチ幅',dugoutColor:'ベンチ色',eyeWidth:'バックスクリーン幅',eyeHeight:'バックスクリーン高さ',eyeColor:'バックスクリーン色',adText:'看板の文字',adColor:'広告背景色',ads:'看板配置',events:'演出',vision:'ビジョン',brand:'チーム意匠','landscape.features':'遠景','landscape.angle':'遠景の向き','landscape.distance':'遠景の距離','landscape.elevation':'遠景の高低差'});
+Object.assign(propLabel,{finish:'壁の素材',boardShift:'ビジョンの向き',boardDepth:'ビジョン後退',lightTurn:'照明の向き',name:'球場名',mow:'芝の模様',mowAngle:'刈る向き',turfColor:'芝色',clayColor:'土の色',trackColor:'トラック色',wallColor:'壁色',railColor:'手すり色',standLayout:'観客席配置',standSlope:'傾斜',crowd:'観客率',roofColor:'屋根色',boardPosition:'ビジョン位置',boardStyle:'ビジョン意匠',boardWidth:'ビジョン幅',boardHeight:'ビジョン高さ',boardElevation:'ビジョン設置高',lightLayout:'照明配置',lightCount:'照明塔数',lightHeight:'照明高',bullpen:'ブルペン',dugoutOffset:'ベンチ位置',dugoutSize:'ベンチ幅',dugoutColor:'ベンチ色',eyeWidth:'バックスクリーン幅',eyeHeight:'バックスクリーン高さ',eyeColor:'バックスクリーン色',adText:'看板の文字',adColor:'広告背景色',ads:'看板配置',events:'演出',vision:'ビジョン',brand:'チーム意匠','landscape.features':'遠景','landscape.angle':'遠景の向き','landscape.distance':'遠景の距離','landscape.elevation':'遠景の高低差'});
 const propUnit={foulWidth:'m',infieldSize:'m',trackWidth:'m',roofHeight:'m',wallHeight:'m',windDirection:'°',windSpeed:'m/s',standRows:'列'};
-const zoneLabel={type:'席種',tiers:'階層',rows:'列数',slope:'傾斜',color:'席色',accent:'差し色',crowd:'観客率'};
+const zoneLabel={covered:'区画屋根',type:'席種',tiers:'階層',rows:'列数',slope:'傾斜',color:'席色',accent:'差し色',crowd:'観客率'};
 const label=k=>{
  if(D.includes(k))return LABEL[D.indexOf(k)];
  if(H.includes(k))return LABEL[H.indexOf(k)]+'の高さ';
@@ -76,9 +76,9 @@ function get(s,key){
  const k=cleanKey(key),v=raw(s,k);
  if(v!=null)return v;
  const [bucket,zone,slot]=k.split('.');
- if(bucket==='sections')return own({type:autoVisible(s,zone)?'standard':'none',tiers:1,color:s.seatColor,accent:s.railColor,crowd:s.crowd,rows:s.standRows,slope:s.standSlope},slot);
+ if(bucket==='sections')return own({covered:false,type:autoVisible(s,zone)?'standard':'none',tiers:1,color:s.seatColor,accent:s.railColor,crowd:s.crowd,rows:s.standRows,slope:s.standSlope},slot);
  if(bucket==='benches')return own({color:s.dugoutColor,roof:true,rail:true,interior:'#25374b',seats:true,bullpen:s.bullpen},slot);
- return own({'canopy':'none','mowAngle':0,'backstop':'broadcast','landscape.features':[],'landscape.angle':0,'landscape.distance':230,'landscape.elevation':0},k);
+ return own({finish:'pads',boardShift:0,boardDepth:0,lightTurn:0,'canopy':'none','mowAngle':0,'backstop':'broadcast','landscape.features':[],'landscape.angle':0,'landscape.distance':230,'landscape.elevation':0},k);
 }
 function put(s,k,value){
  if(!allowed(k))return;
@@ -122,7 +122,7 @@ function normalizeMeta(meta={}){
   if(valid)terraces[side]={depth:fixed(t.depth),dist:t.dist.map(fixed),heights:t.heights.map(fixed),detailShape:t.detailShape!==false};
  }
  const result={v:1,generation:Math.floor(number(m.generation,0,2147483647,0)),locks,terraces};
- if(t)result.template=t.id;
+ if(t)result.template=t.id;else if(designs.some(d=>d.id===m.template))result.template=m.template;
  if([1,2,3].includes(m.variant))result.variant=m.variant;
  return result;
 }
@@ -311,6 +311,19 @@ function edit(spec,patch,options={}){
 }
 // Copy only explicitly selected editable data. A real park donates measured
 // fields through fromPark; neither its id nor its GLB is cloned.
+function sourceSpec(p){
+ const s=S().fromPark(p);
+ if(p.customSpec)return s;
+ const indoor=!!p.roofHeight&&p.roofProfile?.style!=='open-canopy';
+ const venue=indoor?'dome':p.school?'school':'outdoor';
+ const u={v:1,sections:{},canopy:p.roofProfile?.style==='open-canopy'?'infield':'none',landscape:{features:indoor?[]:p.school?['town']:['city']}};
+ for(const [i,k] of D.entries())s[k]=fixed(P().wallDistance(p,(i-4)*Math.PI/16));
+ const main=(p.stands||[]).find(row=>row&&Number.isFinite(row.rows));
+ if(!p.school)for(const z of zones)u.sections[z]={tiers:indoor||p.pro&&['home','first','third'].includes(z)?2:1,...(z==='home'?{type:'box'}:{})};
+ const board=p.board,colors={};
+ for(const [k,v] of Object.entries({seatColor:main?.color??p.seats,roofColor:p.roofProfile?.color}))if(Number.isInteger(v))colors[k]='#'+v.toString(16).padStart(6,'0');
+ return normalized({...s,...colors,detailShape:true,venue,roofOpen:indoor?'closed':'open',standLayout:p.school?'infield':'full',standRows:main?.rows??(indoor?31:p.pro?24:14),foulWidth:p.foulWidth??s.foulWidth,boardPosition:board?.[0]<-10?'left':board?.[0]>10?'right':'center',daylight:p.daylight?'day':'auto',ultra:u});
+}
 function from(source){
  if(source?.customSpec)return normalized(source.customSpec);
  if(source?.id&&!source.venue&&source.left!=null&&source.center!=null)return normalized(S().fromPark(source));
@@ -385,17 +398,17 @@ function copy(spec,source,group='all',options={}){
  return normalized(out);
 }
 function template(id,current,options={}){
- const donor=base(id,options.team);
+ const donor=designs.some(t=>t.id===id)?design(id):base(id,options.team);
  return current?copy(current,donor,'all',options):donor;
 }
 function reset(s,zone='all',group='all',options={}){
  if(zone==='all'&&group==='all'&&options.unlock&&!options.appearanceOnly){
-  const start=s.ultra?.template?base(s.ultra.template):normalized(S().DEFAULTS);
+  const start=s.ultra?.template?design(s.ultra.template):normalized(S().DEFAULTS);
   if(s.id)start.id=s.id;
   if(s.ultra?.updatedAt!=null)start.ultra.updatedAt=s.ultra.updatedAt;
   return start;
  }
- return copy(s,s.ultra?.template?base(s.ultra.template):S().DEFAULTS,group,{...options,zone});
+ return copy(s,s.ultra?.template?design(s.ultra.template):S().DEFAULTS,group,{...options,zone});
 }
 function mirror(spec,fromSide='left',group='shape'){
  const s=normalized(spec),ids=sideIndices(fromSide),target=leftOther(fromSide);
@@ -587,6 +600,55 @@ function history(initialSpec,state={}){
   serialize:()=>copyValue({past,future})
  };
 }
-globalThis.NightStadiumLayout=Object.freeze({templates:templates.map(({id,key,name,shortName,feature,summary})=>({id,key,name,shortName,feature,summary})),zones,zoneNames,keys,
+// Additional designs reuse the six original seeds, so shared stadiums remain
+// independent of the template catalogue once materialized.
+const designs=[
+ ['taiwan','台湾式スタジアム','両翼の応援席と二層の内野','team',[99,106,113,119,122,119,113,106,99],{seatColor:'#197e87',canopy:'infield','sections.first.tiers':2,'sections.third.tiers':2,'sections.lf.type':'cheer','sections.rf.type':'cheer','landscape.features':['city','mountains']}],
+ ['major','メジャー風ボールパーク','レンガ色のデッキと大型ビジョン','asymmetric',[94,101,109,119,124,123,117,108,99],{wallColor:'#144b40',seatColor:'#225146',railColor:'#af6c48',boardWidth:47,'sections.rf.type':'deck','sections.home.tiers':3}],
+ ['mountain','山あいの球場','森と芝生の外野席','local',[92,98,104,110,115,110,104,98,92],{daylight:'day','landscape.features':['mountains'],'landscape.elevation':18,'sections.lf.type':'lawn','sections.rf.type':'lawn',seatColor:'#487c42'}],
+ ['river','河川敷グラウンド','水辺と鉄橋・内野だけの客席','local',[83,88,93,99,103,99,93,88,83],{standLayout:'infield',standRows:4,lightCount:0,daylight:'day',crowd:18,'landscape.features':['sea','bridge','rail'],'landscape.distance':160,wallHeight:1.2,boardWidth:10,boardHeight:4,boardElevation:6}],
+ ['sand','草野球場','土のグラウンドと小さなベンチ','local',[80,85,90,96,100,96,90,85,80],{venue:'school',standLayout:'none',crowd:0,surface:'dirt',lightCount:0,boardWidth:8,boardHeight:4,boardElevation:5,daylight:'day',wallHeight:1.5,'landscape.features':['town']}],
+ ['small','超狭小球場','両翼55m・中堅70m','classic',[55,59,64,68,70,68,64,59,55],{standRows:8,boardWidth:16,wallHeight:2,foulWidth:9}],
+ ['large','超巨大球場','両翼160m・中堅200m','team',[160,169,180,194,200,194,180,169,160],{standRows:32,boardWidth:58,boardHeight:19,wallHeight:6}],
+ ['empty','白紙から作成','スタンド・照明・背景なし','local',[100,105,110,116,120,116,110,105,100],{standLayout:'none',crowd:0,lightCount:0,daylight:'day',adText:'','landscape.features':[],bullpen:'none'}]
+].map(([id,name,summary,seed,d,patch])=>({id,name,summary,seed,d,patch}));
+function design(id){
+ const t=designs.find(v=>v.id===id);
+ if(!t)return base(id);
+ const s=id==='empty'?normalized({...S().DEFAULTS,ultra:{v:1}}):base(t.seed);
+ if(['river','sand','empty'].includes(id)){s.ultra.sections={};delete s.ultra.ads;}
+ const result=edit(s,{...t.patch,name:t.name,detailShape:true,...Object.fromEntries(D.map((k,i)=>[k,t.d[i]]))},{lock:false});
+ result.ultra.template=id;
+ return result;
+}
+function inspect(s){
+ const issues=[],add=(zone,label,patch=null)=>issues.push({zone,label,patch});
+ if(s.foulWidth<12)add('home','本塁裏が近いため打席カメラの手前を非表示');
+ if(s.dugoutOffset>s.foulWidth-1.55&&s.dugoutOffset>5)add('first','ベンチの奥行きを調整',{dugoutOffset:Math.max(5,Math.floor(s.foulWidth-1.55))});
+ if(s.center<90||s.center>150)add('cf','中堅 '+s.center+'m は特殊な広さです。寸法は維持します');
+ if(s.fieldArt==='standard'&&D.some((k,i)=>i&&Math.abs(s[k]-s[D[i-1]])>24))add('cf','外野の距離差が大きいため輪郭の描画を細かくします');
+ const indoor=s.venue==='dome'||s.venue==='retractable'&&s.roofOpen==='closed';
+ let total=0,top=0;
+ for(const z of zones){
+  const g=k=>get(s,'sections.'+z+'.'+k);
+  if(g('type')==='none')continue;
+  const rows=g('rows'),tiers=g('tiers');
+  total+=rows;
+  const h=rows*Math.tan(g('slope')*Math.PI/180)*1.09+(tiers-1)*3.4+4;
+  if(z===({center:'cf',left:'lc',right:'rc'})[s.boardPosition])top=h;
+  if(rows<tiers)add(z,zoneNames[z]+'の列数が階層数未満',{['sections.'+z+'.rows']:tiers});
+  if(indoor&&h>s.roofHeight*.68)add(z,zoneNames[z]+'の最上段と屋根が接近',{roofHeight:Math.min(100,Math.ceil(h/.68)),['sections.'+z+'.rows']:Math.min(rows,32)});
+ }
+ if(indoor&&Math.max(top,s.eyeHeight)+s.boardHeight+2>s.roofHeight*.65)add('cf','ビジョンと屋根の間隔が不足',{roofHeight:Math.min(100,Math.ceil((Math.max(top,s.eyeHeight)+s.boardHeight+3)/.65)),boardHeight:Math.min(s.boardHeight,12)});
+ if(s.lightCount>4&&s.boardWidth>46&&s.lightLayout!=='around')add('cf','大型ビジョン周辺の照明を分散',{lightLayout:'around',lightCount:4});
+ if(total>300)add('home','客席が多く描画負荷が高い可能性があります',Object.fromEntries(zones.map(z=>['sections.'+z+'.rows',Math.min(32,get(s,'sections.'+z+'.rows'))])));
+ return issues;
+}
+function repair(s){
+ const patch={};
+ for(const i of inspect(s))if(i.patch)for(const [k,v] of Object.entries(i.patch))patch[k]=k==='roofHeight'?Math.max(s.roofHeight,patch[k]||0,v):v;
+ return edit(s,patch,{lock:false});
+}
+globalThis.NightStadiumLayout=Object.freeze({sourceSpec,designs,design,inspect,repair,templates:templates.map(({id,key,name,shortName,feature,summary})=>({id,key,name,shortName,feature,summary})),zones,zoneNames,keys,
  get,template,normalizeMeta,edit,lock,isLocked,copy,mirror,reset,terraceInfo,terrace,suggest,variants,variantName,compare,summary,profile,history});
 })();

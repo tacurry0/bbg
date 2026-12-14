@@ -102,7 +102,9 @@ function layout(p,boundary){
  const zones={};
  for(const [key,[a,b]] of Object.entries(range)){
   const sec=u.sections?.[key]||{},out=keys.indexOf(key)<5,home=key==='home',side=key==='first'?1:-1;
-  const n=out?Math.max(5,Math.round((b-a)*19)):home?8:12;
+  // Increase contour sampling only for steep or sharply cornered flanks.
+  const variation=out?Math.max(...Array.from({length:9},(_,j)=>Math.abs(radius(lerp(a,b,j/9))-radius(lerp(a,b,(j+1)/9))))):0;
+  const n=out?Math.max(6,Math.ceil((b-a)*(variation>3?60:28))):home?8:12;
   const path=(t,off,h)=>{
    if(mochi){const angle=lerp(a,b,t);return radial(angle,boundary(p,angle)+off,h);}
    if(out){const angle=lerp(a,b,t);return radial(angle,radius(angle)+off,h);}
@@ -135,11 +137,11 @@ function layout(p,boundary){
    Math.min((radius(Math.sign(a)*Q)+off)/Math.max(.001,cos(Math.abs(a)-Q)),(w+off)/Math.max(.001,sin(Math.abs(a)-Q)));
   return {section:key,radius:at(q.depth),height:q.top,frontRadius:at(q.start),frontHeight:q.clearance};
  };
- const angle=s.boardPosition==='left'?-.46:s.boardPosition==='right'?.46:0;
+ const angle=(s.boardPosition==='left'?-.46:s.boardPosition==='right'?.46:0)+(u.boardShift||0)*D;
  const under=stand(angle),width=s.boardWidth,h=s.boardHeight;
- const extents=[-.5,0,.5].map(k=>stand(clamp(angle+k*width/under.radius,-Q,Q)));
- const rb=Math.max(...extents.map(t=>t.radius))+2.2;
- const y=Math.max(s.boardElevation,h/2+Math.max(...extents.map(t=>t.height),angle===0?s.eyeHeight:0)+1.2);
+ const extents=Array.from({length:17},(_,i)=>i/16-.5).map(k=>stand(clamp(angle+k*width/under.radius,-Q,Q)));
+ const rb=Math.max(...extents.map(t=>t.radius))+2.2+(u.boardDepth||0);
+ const y=Math.max(s.boardElevation,h/2+Math.max(...extents.map(t=>t.height+(u.sections?.[t.section]?.covered?6:0)),Math.abs(angle)<.25?s.eyeHeight:0)+1.2);
  const position=radial(angle,rb,y);
  const roof=NightPlayers.roofSurface(p,position[0],position[2])-.95;
  const fit=Math.max(1,Math.min(h,roof-(y-h/2)));
@@ -169,6 +171,7 @@ function seating(g,L,k,software,ink){
  const ring=(j,r1,y1,r2,y2,c,lit=false)=>b.quad(c,path(j/n,r1,y1),path((j+1)/n,r1,y1),path(j/n,r2,y2),path((j+1)/n,r2,y2),lit);
  for(let j=0;j<n;j++){
   ring(j,start,0,start,clearance,under);
+  if(out&&!u.terraces?.[k==='lf'||k==='lc'?'left':'right'])ring(j,0,.012,start,.012,floor);
   ring(j,start-.04,clearance-.26,start-.04,clearance-.05,accent);
   ring(j,depth,.01,depth,top+.73,steel);
   ring(j,depth-.17,top+.73,depth+.15,top+.73,cap);
@@ -356,7 +359,7 @@ function press(g,L,software){
 }
 function bench(g,L,side,software){
  const {s,u,p}=L,k=side>0?'first':'third',cfg=u.benches?.[k]||{},a=side*Q;
- const offset=clamp(s.dugoutOffset,3,s.foulWidth-.75),size=s.dugoutSize;
+ const offset=clamp(s.dugoutOffset,3,s.foulWidth-1.55),size=s.dugoutSize;
  const pos=[side*(17+offset)/SQRT2,1,(17-offset)/SQRT2],at=(x,y,z)=>move(pos,side*x,y-1,z,a);
  const b=new Paint(g,'bench',k,software),color=cfg.color||s.dugoutColor,inside=cfg.interior||0x243743;
  b.box(color,at(0,.09,0),2.38,.15,size,a);b.box(inside,at(1.1,1.11,0),.16,2.22,size,a);
@@ -405,7 +408,13 @@ function structure(g,L,preview,software){
  }
  b.done('Vision · support');
  const eye=new Paint(g,'wall','cf',software);
- eye.box(s.eyeColor,[0,s.eyeHeight/2,p.center+1.1],s.eyeWidth,s.eyeHeight,.85);
+ // Wrap the sight screen around the actual wall even on a recessed CF.
+ const angleSpan=Math.min(.32,s.eyeWidth/(2*p.center));
+ const point=a=>radial(a,wall(p,a)+.74,0);
+ for(let i=0;i<20;i++){
+  const a=angleSpan*(i/10-1),d=angleSpan*((i+1)/10-1);
+  eye.panel(s.eyeColor,point(a),point(d),Math.max(s.eyeHeight,height(p,a)+.6,height(p,d)+.6));
+ }
  eye.done('Batters eye');
  if(preview)for(let i=0;i<9;i++){
   const a=Q*(i-4)/4,r=wall(p,a),h=height(p,a),before=Math.max(a-.008,-Q),after=Math.min(a+.008,Q);
@@ -456,12 +465,12 @@ function shelter(g,L,software){
   }
   b.done('Roof · '+profile.style);c.done('Dome · enclosure');
  }
- if(!style||style==='none'||(covered&&!['first','third','partial'].includes(style)))return;
- const picks=['first','third'].includes(style)?[style]:['first','home','third'];
+ const picks=new Set(!style||style==='none'||(covered&&!['first','third','partial'].includes(style))?[]:['first','third'].includes(style)?[style]:['first','home','third']);
+ if(!covered)for(const key of keys)if(u.sections?.[key]?.covered)picks.add(key);
  for(const key of picks){
   const q=zones[key];if(q.type==='none')continue;
   const {path,depth,n,top,start}=q,front=Math.max(1,depth-(depth-start)*(style==='partial'?.48:.91)),h=top+4.5;
-  const b=new Paint(g,'roof',key,software);
+  const parent=new T.Group();parent.userData.cover=true;g.add(parent);const b=new Paint(parent,'roof',key,software);
   for(let j=0;j<n;j++){
    if(style==='partial'&&j%5===0)continue;
    const a=j/n,z=(j+1)/n,A=path(a,front,h+1.72),B=path(z,front,h+1.72),C=path(a,depth+.77,h),E=path(z,depth+.77,h);
@@ -482,13 +491,16 @@ function shelter(g,L,software){
 }
 function towers(g,L,software){
  const {s,board,u,p}=L;
- const b=new Paint(g,'lights',null,software),mast=u.template==='harbor'?0xeff5f6:0x7992a0;
+ const positions=[];const b=new Paint(g,'lights',null,software),mast=u.template==='harbor'?0xeff5f6:0x7992a0;
  for(let i=0;i<s.lightCount;i++){
   const side=i<s.lightCount/2?-1:1,step=(i%(s.lightCount/2))/Math.max(1,s.lightCount/2-1);
   let a=s.lightLayout==='around'?-PI+(i+.5)*2*PI/s.lightCount:s.lightLayout==='corners'?side*(.64+step*.41):-.97+(i+.5)*1.94/s.lightCount;
+  a+=(u.lightTurn||0)*D;
   const margin=atan2(board.width/2+7,hypot(board.pos[0],board.pos[2]));
   if(Math.abs(a-board.angle)<margin)a=board.angle+(a>=board.angle?1:-1)*margin;
-  const q=L.stand(a),r=q.radius+2.9,H=Math.min(Math.max(s.lightHeight,q.height+4),NightPlayers.roofSurface(p,sin(a)*r,cos(a)*r)-4);
+  for(let j=0;j<40&&positions.some(t=>Math.abs(Math.sin((a-t)/2))*L.stand(a).radius<5.6);j++)a+=(a>=board.angle?1:-1)*.055;
+  positions.push(a);
+  const q=L.stand(a),r=Math.max(q.radius,L.stand(a-.06).radius,L.stand(a+.06).radius)+3.8,H=Math.min(Math.max(s.lightHeight,q.height+4),NightPlayers.roofSurface(p,sin(a)*r,cos(a)*r)-4);
   const o=radial(a,r,H),at=(x,y,z)=>move(o,x,y,z,a);
   for(const dir of [-1,1])b.beam(mast,at(dir*1.38,-H,0),at(dir*.78,-1,0),.63);
   if(!software&&!g.userData.compact)for(let j=3;j<H-2;j+=3.5)b.beam(steel,at(-1.05,-j,0),at(1.05,-j+3.5,0),.16);
@@ -649,7 +661,7 @@ export function buildStudio(g,p,{preview=false,software=false,onArtReady,boardTe
  const compact=preview&&p.id==='studio-thumbnail';
  const previous=g.userData.layout?new Map(g.children.filter(o=>o.userData.studioPart).map(o=>[o.name,o])):new Map();
  const shape=[p.fenceAnchors,p.heightAnchors,p.left,p.leftCenter,p.center,p.rightCenter,p.right,s.foulWidth,s.fieldArt,s.fenceShape,s.wallHeight];
- const fields=[...shape,s.surface,s.infield,s.infieldSize,s.mow,u.mowAngle,s.trackWidth,s.trackColor,s.clayColor,s.railColor,s.wallColor,s.turfColor];
+ const fields=[...shape,u.finish,s.surface,s.infield,s.infieldSize,s.mow,u.mowAngle,s.trackWidth,s.trackColor,s.clayColor,s.railColor,s.wallColor,s.turfColor];
  const seatingKey=[shape,s.venue,p.roofProfile,s.standLayout,s.standRows,s.standSlope,s.seatColor,s.railColor,s.crowd,s.turfColor,u.terraces];
  const tiers=[seatingKey,u.sections,u.backstop];
  const clear=()=>{g.userData.parkDisplay?.dispose?.();delete g.userData.parkDisplay;};
@@ -689,7 +701,7 @@ export function buildStudio(g,p,{preview=false,software=false,onArtReady,boardTe
  }
  layer('Display case',[shape,board,s.boardStyle,u.brand?.frame,s.eyeWidth,s.eyeHeight,s.eyeColor],item=>structure(item,L,preview,software));
  layer('Roof',[tiers,u.canopy,s.roofShape,s.roofHeight,s.roofColor,s.roofOpen],item=>shelter(item,L,software));
- layer('Lighting',[tiers,s.lightCount,s.lightLayout,s.lightHeight,u.template,board],item=>towers(item,L,software));
+ layer('Lighting',[tiers,s.lightCount,s.lightLayout,s.lightHeight,u.lightTurn,u.template,board],item=>towers(item,L,software));
  layer('Promenade',tiers,item=>promenade(item,L,software));
  layer('World',[tiers,u.landscape,s.daylight,s.railColor],item=>landscape(item,L,software));
  for(const stale of previous.values()){clearStudio(stale);g.remove(stale);}

@@ -50,7 +50,7 @@ function cleanTree(obj,{max=SPEC_LIMIT,limit=7000}={}){
  }
  const o=visit(obj,0);test(json(o).length<=max);return o;
 }
-const META_FIELDS=['v','template','generation','variant','locks','terraces','sections','landscape','canopy','backstop','benches','mowAngle','brand','ads','vision','events','updatedAt'];
+const META_FIELDS=['v','template','generation','variant','locks','terraces','sections','landscape','canopy','backstop','finish','boardShift','boardDepth','lightTurn','benches','mowAngle','brand','ads','vision','events','updatedAt'];
 function validateSettings(u){
  const range=(v,a,b)=>test(Number.isFinite(v)&&v>=a&&v<=b);
  const check=(o,k,choices)=>{if(own(o,k))test(choices.includes(o[k]));};
@@ -59,16 +59,17 @@ function validateSettings(u){
  const zones=['lf','lc','cf','rc','rf','first','third','home'];
  const shape=(o,keys)=>test(object(o)&&Object.keys(o).every(k=>keys.includes(k)));
  const checkImg=s=>{if(s)test(typeof s==='string'&&ASSET.test(s));};
- check(u,'template',['harbor','dome','classic','local','asymmetric','team']);
+ check(u,'template',['harbor','dome','classic','local','asymmetric','team','taiwan','major','mountain','river','sand','small','large','empty']);
+ check(u,'finish',['pads','metal','concrete']);bound(u,'boardShift',-15,15);bound(u,'boardDepth',0,28);bound(u,'lightTurn',-30,30);
  check(u,'variant',[1,2,3]);
  check(u,'canopy',['none','infield','first','third','membrane','truss','partial']);
  check(u,'backstop',['broadcast','close','dark']);
  bound(u,'mowAngle',-360,360);bound(u,'generation',0,2147483647);
  for(const [k,v] of Object.entries(u.locks||{}))test(/^[a-zA-Z0-9_.:-]{1,128}$/.test(k)&&typeof v==='boolean');
  for(const [id,block] of Object.entries(u.sections||{})){
-  test(zones.includes(id));shape(block,['type','tiers','rows','slope','color','accent','crowd']);
+  test(zones.includes(id));shape(block,['type','tiers','rows','slope','color','accent','crowd','covered']);
   check(block,'type',['standard','lawn','cheer','box','standing','deck','concourse','none']);
-  check(block,'tiers',[1,2,3]);bound(block,'rows',1,64);bound(block,'slope',8,42);bound(block,'crowd',0,100);
+  check(block,'covered',[true,false]);check(block,'tiers',[1,2,3]);bound(block,'rows',1,64);bound(block,'slope',8,42);bound(block,'crowd',0,100);
   for(const k of ['color','accent'])if(own(block,k))color(block[k]);
  }
  for(const [id,block] of Object.entries(u.benches||{})){
@@ -265,7 +266,7 @@ function restoreBackup(bundle,storage){
 // Parts are actual subsets: no unrelated team names, sounds, locks, or face art.
 const PART_DEF={
  colors:{base:['wallColor','railColor','seatColor','adColor','turfColor','trackColor','clayColor','eyeColor','dugoutColor','roofColor'],ultra:['brand'],seat:['color','accent']},
- stands:{base:['standLayout','standRows','standSlope','crowd','seatColor'],ultra:[],seat:['type','tiers','rows','slope','color','accent','crowd']},
+ stands:{base:['standLayout','standRows','standSlope','crowd','seatColor'],ultra:[],seat:['type','tiers','rows','slope','color','accent','crowd','covered']},
  ads:{base:['adText','adColor'],ultra:['ads']},
  facilities:{base:['venue','roofShape','roofOpen','roofHeight','roofColor','boardPosition','boardWidth','boardHeight','boardElevation','boardStyle','lightCount','lightHeight','lightLayout','bullpen','dugoutOffset','dugoutSize','dugoutColor','eyeWidth','eyeHeight','eyeColor'],ultra:['backstop','benches','vision','events','canopy']}
 };
@@ -362,7 +363,7 @@ function decode(code){
 function online(spec){
  const {ultra,adText,...data}=S().clampSpec(spec);
  if(ultra){
-  const view=pick(ultra,['template','mowAngle','canopy','backstop']);
+  const view=pick(ultra,['template','mowAngle','canopy','backstop','finish','boardShift','boardDepth','lightTurn']);
   if(Array.isArray(ultra.landscape?.features))view.landscape=pick(ultra.landscape,['features','angle','distance','elevation']);
   if(ultra.sections){
    view.sections={};
