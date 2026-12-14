@@ -213,9 +213,11 @@ function open(options){
   clearPreview();clearTimeout(draftTimer);resetGesture();
   spec=cp(s);editId=id;baseline=cp(state?.baseline||s);initial=cp(state?.initial||s);prior=cp(state?.prior||baseline);
   hist=L.history(spec,state?.history);
-  dirty=state?.dirty??!id;kind=state?.kind||'';index=clamp(Number(state?.index??8),0,8);zone=zones.includes(state?.zone)?state.zone:'rf';
+  dirty=state?.dirty??!id;kind=state?.kind||'';index=clamp(Number(state?.index??4),0,8);zone=zones.includes(state?.zone)?state.zone:'rf';
   panel=panels[state?.panel]?state.panel:'quick';previousPanel='quick';pending=state?.pending||null;
   mode=['3','9'].includes(state?.mode)?state.mode:'9';mirror=!!state?.mirror;angleMode=state?.angleMode==='height'?'height':'dist';view=views[state?.view]||state?.view==='backstop'?state.view:'overview';
+  page=angleMode;fine=!!(index%2);proposal=null;large=false;
+  if(panel==='shape'){view=page==='height'?'elevation':'plan';kind='wall';}
   camSaved=null;temp=state?.temp||{};hideRoof=state?.hideRoof??view==='overview';
   status='';summary='';delta=false;showOld=false;side=state?.side||'first';direction=state?.direction??4;shotType=state?.shotType||'wall';
   variants=null;search='';detailsSearch=String(state?.detailsSearch||'');detailsTab=state?.detailsTab||'shape';
@@ -232,7 +234,7 @@ function open(options){
   const canvas=q('#stadium-preview3d');
   try{
    preview=new CustomParkPreview(canvas,{interactive:false});refresh3d();
-   if(state?.cam){Object.assign(preview,state.cam);preview.render();}
+   if(state?.cam&&panel!=='shape'){Object.assign(preview,state.cam);preview.render();}
    observer=new ResizeObserver(()=>{resetGesture();placeHistory();if(strikeCorners)schedule3d();scheduleProjection();});
    observer.observe(canvas);
   }catch(e){console.error('Stadium editor preview',e);notify('3Dを表示できません。設定・保存は続けられます。');}
@@ -321,7 +323,7 @@ function open(options){
  function setField(key,value,redraw=true){
   if(key.startsWith('terrace:'))return terrace(key.split(':')[1],+value);
   if(key.startsWith('temp:')){const k=key.slice(5);temp[k]=+value;if(k.startsWith('wind'))temp.windMode='fixed';refresh3d();if(redraw)mountPanel(q('.su-scroll').scrollTop);refreshChrome();defer();return;}
-  const patch={[key]:value};
+  const patch=measuring()?fencePatch(key,value):{[key]:value};
   if(key.startsWith('sections.')){
    const targets=rangeTarget==='all'?zones:rangeTarget==='out'?zones.slice(0,5):rangeTarget==='in'?zones.slice(5):rangeTarget==='paint'?seatZones:[zone];
    for(const z of targets){const other='sections.'+z+'.'+values(key);if(z===zone||!L.isLocked(spec,other))patch[other]=value;}
@@ -338,11 +340,12 @@ function open(options){
   }
   const lo=+el.dataset.min, hi=+el.dataset.max,n=clamp(+v,lo,hi);
   pending=null;if(n!==+before)setField(k,n,false);
+  if(measuring())syncMeasure();
   el.value=num(fieldValue(k));const slider=el.parentNode?.querySelector('[data-slide]');if(slider)slider.value=el.value;
   if(+v!==n)notify(lo+'〜'+hi+' に調整しました');
   qa('button[data-su="lock"]').forEach(b=>{if(b.dataset.value===k)b.outerHTML=lockButton(k);});
   for(const f of qa('[data-num]'))if(f!==el){
-   const val=fieldValue(f.dataset.stadiumField);if(val!=null){f.value=num(val);f.parentNode.querySelector('[data-slide]').value=f.value;}
+   const val=fieldValue(f.dataset.stadiumField);if(val!=null){f.value=num(val);const range=f.parentNode.querySelector('[data-slide]');if(range)range.value=f.value;}
   }
  }
  function quick(){
@@ -366,18 +369,65 @@ function open(options){
  function resetRow(){
   return row(button('zone-reset','この区画を元に戻す'),button('auto','自動に戻す'),nav('locks','固定一覧'));
  }
- function shape(){
-  const height=dragHeight(),k=(height?S.HEIGHTS:S.DISTANCES)[index];
-  return row(rail('axis',{dist:'距離',height:'高さ'},angleMode),button('mirror',mirror?'✓ 左右連動':'片側のみ','','',press(mirror)))+
-   row(ib('index-prev','back','前の区画'),'<select class="su-where" aria-label="フェンスの区画">'+names.map((n,i)=>mode==='9'||i%4===0?'<option value="'+i+'"'+(index===i?' selected':'')+'>'+n+'</option>':'').join('')+'</select>',ib('index-next','back','次の区画'))+
-   field(k)+rail('shape-mode',{3:'基本3点',9:'詳細9点'},mode)+
-   rail('contour',{curve:'なめらか',straight:'角を固定'},spec.fenceShape)+
-   rail('finish',{pads:'クッション',metal:'金属',concrete:'コンクリート'},get('finish'))+title('ワンタップ設計')+rail('fence-tool',fenceTools,'','su-wrap')+
-   row(button('mirror-from','左 → 右','left'),button('mirror-from','右 → 左','right'),nav('ideas','テラス'))+
-   resetRow()+legacy(['foulWidth','wallHeight','wallColor','railColor','fieldArt']);
+ const fencePages={dist:'距離',height:'高さ',style:'色・素材',preset:'形を選ぶ',look:'見え方'};
+ const toolNotes={monster:'左翼を高さ11.3mの緑の壁に',deck:'右翼側に奥行き6mの客席を追加',lucky:'外野を左右で最大8m手前へ',asym:'左翼91m・中堅120m・右翼102m',short:'中堅を浅くし、両翼の距離を維持',polygon:'測定点どうしを直線で結ぶ',high:'全区間を高さ18mに統一',shrink:'全区間の距離を5%短縮',grow:'全区間の距離を5%延長'};
+ let page='dist',fine=false,proposal=null,large=false;
+ const measuring=()=>panel==='shape'&&(page==='dist'||page==='height');
+ const points=()=>mode==='3'?[0,4,8]:fine?[0,1,2,3,4,5,6,7,8]:[0,2,4,6,8];
+ function fencePage(next){
+  page=next;proposal=null;showOld=false;delta=false;
+  if(measuring())angleMode=page;
+  focusFence();redraw(true);
  }
- function fenceTool(v){
-  if(v==='deck'){terrace('right',6);return;}
+ function fencePatch(key,value){
+  const patch={[key]:value},arr=S.HEIGHTS.includes(key)?S.HEIGHTS:S.DISTANCES;
+  if(mirror&&arr.includes(key))patch[arr[8-arr.indexOf(key)]]=value;
+  return patch;
+ }
+ function silhouette(s,side){
+  const park=S.makePark(s,'diagram'),pts=[];
+  for(let j=0;j<=48;j++){
+   const a=(j/48-.5)*Math.PI/2,r=P.wallDistance(park,a);
+   pts.push(side?[4+j*1.5,45-P.fenceHeight(park,a)*1.65]:[40+Math.sin(a)*r*.25,52-Math.cos(a)*r*.25]);
+  }
+  const line=pts.map(p=>p.join(',')).join(' ');
+  return '<svg aria-hidden="true" viewBox="0 0 80 56"><polygon points="'+(side?'4,48 '+line+' 76,48':'40,52 '+line)+'" fill="'+(side?'#137e79':'#70bb85')+'"/><polyline points="'+line+'" fill="none" stroke="#104d76" stroke-width="3"/>'+(side?'':'<path d="M40 49l-7 -7 7 -7 7 7Z" fill="#ffd28c"/>')+'</svg>';
+ }
+ function shape(){
+  if(page==='look')return '<div class="fe-look">'+rail('view',views,view,'su-wrap')+note(view==='free'?'指で回転、2本指で拡大・縮小できます。':'視点を選んで完成後の球場を確認できます。')+button('f-page','編集に戻る',angleMode,'su-primary')+'</div>';
+  if(page==='style')return title('フェンスの色')+color('wallColor','壁面',spec.wallColor)+color('railColor','上端',spec.railColor)+title('壁面の素材')+
+   rail('finish',{pads:'クッション',metal:'金属',concrete:'コンクリート'},get('finish'))+title('外野のつなぎ方')+
+   rail('contour',{curve:'丸くつなぐ',straight:'直線でつなぐ'},spec.fenceShape)+
+   '<details class="fe-extra"><summary>グラウンドとファウルゾーン</summary>'+legacy(['foulWidth','fieldArt'])+'</details>';
+  if(page==='preset'){
+   if(proposal){
+    const {key,next}=proposal;
+    return '<div class="fe-confirm"><b>'+fenceTools[key]+'を試しています</b><p>'+toolNotes[key]+'</p>'+
+     row(button('discard-shape','やめる'),button('apply-shape','この形に決定','','su-primary'))+
+     '<table><thead><tr><th>場所</th><th>距離（m）</th><th>高さ（m）</th></tr></thead><tbody>'+names.map((name,i)=>{
+      const cell=k=>'<td>'+(spec[k]===next[k]?num(spec[k]):num(spec[k])+' → <b>'+num(next[k])+'</b>')+'</td>';
+      return '<tr><th>'+name+'</th>'+cell(S.DISTANCES[i])+cell(S.HEIGHTS[i])+'</tr>';
+     }).join('')+'</tbody></table></div>';
+   }
+   return '<div class="fe-cards">'+Object.entries(fenceTools).map(([key,label])=>{
+    const next=toolSpec(key);
+    return button('fence-tool',silhouette(next,['monster','high'].includes(key))+'<span><b>'+label+'</b><small>'+toolNotes[key]+'</small></span>',key);
+   }).join('')+'</div>'+nav('ideas','テラスの位置・奥行きを指定');
+  }
+  const height=dragHeight(),k=(height?S.HEIGHTS:S.DISTANCES)[index],value=spec[k],step=height?.5:1,[lo,hi]=S.LIMITS[k];
+  const jump=amount=>button('nudge',(amount>0?'＋':'−')+Math.abs(amount),amount,'',off(amount<0?value<=lo:value>=hi));
+  const list=points();
+  return '<div class="fe-edit">'+
+   '<div class="fe-locations'+(list.length===9?' fe-nine':'')+'">'+list.map(i=>button('location','<b>'+names[i]+'</b><small>'+num(spec[(height?S.HEIGHTS:S.DISTANCES)[i]])+'m</small>',i,'',press(i===index))).join('')+'</div>'+
+   '<div class="fe-value">'+jump(-step*5)+jump(-step)+'<label><input aria-label="'+names[index]+'の'+fencePages[page]+'（m）" type="text" inputmode="decimal" enterkeyhint="done" data-num data-stadium-field="'+k+'" data-min="'+lo+'" data-max="'+hi+'" value="'+num(value)+'">m</label>'+jump(step)+jump(step*5)+'</div>'+
+   '<div class="fe-range"><span>'+lo+'m</span><input aria-label="'+names[index]+'の'+fencePages[page]+'" type="range" data-fence-range="'+k+'" min="'+lo+'" max="'+hi+'" value="'+value+'" step="'+step+'"><span>'+hi+'m</span></div>'+
+   '<div class="fe-options">'+button('mirror',(mirror?'☑ ':'☐ ')+'左右を同時に変更','','',press(mirror))+button('point-count',list.length===9?'5か所に戻す':'9か所で調整',list.length===9?'5':'9')+'</div>'+
+   '<details class="fe-extra"><summary>全体の調整・固定・リセット</summary>'+rail('shape-mode',{3:'両翼と中堅で自動補間',9:'各地点を個別調整'},mode)+
+   note('自動補間では、両翼と中堅の距離に合わせて固定されていない地点を調整します。')+
+   row('<b>'+names[index]+'の'+fencePages[page]+'を固定</b>',lockButton(k))+field('wallHeight')+row(button('mirror-from','左側を右にコピー','left'),button('mirror-from','右側を左にコピー','right'))+resetRow()+'</details></div>';
+ }
+ function toolSpec(v){
+  if(v==='deck')return L.terrace(spec,'right',6);
   const patch={fieldArt:'standard',detailShape:true};
   if(v==='monster')Object.assign(patch,{height0:11.3,height1:11.3,height2:8,wallColor:'#18543e'});
   if(v==='high')Object.assign(patch,{wallHeight:18,...Object.fromEntries(S.HEIGHTS.map(k=>[k,18]))});
@@ -390,7 +440,7 @@ function open(options){
    });
    if(v==='short')patch.fenceShape='curve';
   }
-  updatePatch(patch,{mirror:false,simple:false});
+  return L.edit(spec,patch,{mirror:false,simple:false});
  }
  function block(i){
   const [,type,tiers,covered=false]=blocks[i],patch={};
@@ -663,6 +713,11 @@ function open(options){
  }
  function mountPanel(scroll=0){
   if(!editing()||disposed)return;
+  const root=q('.su-editor');
+  root.dataset.tool=panel==='shape'?page:panel;
+  root.classList.toggle('su-large',large);
+  root.classList.toggle('su-review',!!proposal);
+  const expanded=q('.fe-extra')?.open&&q('.su-scroll').dataset.page===page;
   q('.su-tabs').innerHTML=rail('tab',tabs,tabOf[panel]||panel);
   cleanPanel();const sc=q('.su-scroll'),head=q('.su-top');
   const historyButtons=q('.su-history');
@@ -671,12 +726,24 @@ function open(options){
    (panel!=='quick'?ib('home','flag','かんたん設計'):'')+
    (panel==='menu'?nav('details','詳細'):button('panel',icon('grid')+'<span>メニュー</span>','menu','su-nav',attr('aria-label','メニュー')));
   sc.innerHTML=(shapeContext&&targets[kind]===panel?'<div class="su-context">'+row(button('local','この場所だけ'),button('multi','まとめて変更'),nav('details','数値で調整'))+'</div>':'')+panelMarkup();
+  if(panel==='shape'){
+   head.innerHTML=ib('parent','back','戻る')+'<strong>'+(measuring()?names[index]+'の'+(page==='height'?'高さ':'距離'):page==='preset'?'形を選ぶ':fencePages[page])+'</strong>'+
+    button('expand',large?'縮小':'広げる')+button('panel',icon('grid'),'menu','su-nav',attr('aria-label','メニュー'));
+  }else head.insertAdjacentHTML('beforeend',button('expand',large?'縮小':'広げる','','su-expand'));
+  sc.dataset.page=page;
+  if(expanded&&q('.fe-extra'))q('.fe-extra').open=true;
   placeHistory();external();sc.scrollTop=scroll;renderThumbs();
  }
  function go(k,back=false){
   if(!editing()||!panels[k])return;
   resetGesture();if(k!=='try')stopTrial();
   if(k!=='ideas')challenge=null;
+  if(panel!==k){
+   if(proposal){proposal=null;schedule3d();}
+   if(panel==='shape'){showOld=false;delta=false;setView('overview');camSaved=null;}
+   large=false;
+   if(k==='shape'){page=angleMode;fine=!!(index%2);showOld=false;delta=false;}
+  }
   if(!back&&panel!==k)previousPanel=panel;
   if(k==='copy'){copySource=null;search='';}
   if(k==='variants'&&!variants)suggest();
@@ -695,6 +762,11 @@ function open(options){
  }
  function refreshChrome(){
   if(!editing()||!q('.su-stage'))return;
+  if(panel==='shape'){
+   q('.su-views').innerHTML=rail('f-page',fencePages,page);
+   q('.su-aids').innerHTML=page==='look'?button('return-camera','全景に戻る','','su-float'):page==='preset'&&proposal?'<b class="fe-hint">プレビュー中・未確定</b>':'';
+   updateOverlay();return;
+  }
   q('.su-views').innerHTML=rail('view',views,view)+ib('return-camera','reset',camSaved?'元の視点と拡大率へ':'視点・拡大率をリセット');
   const issues=L.inspect(spec);
   q('.su-aids').innerHTML=button('panel','チェック'+(issues.length?' '+issues.length:''),'audit','su-float'+(issues.some(i=>i.patch)?' su-alert':''))+button('panel',Object.keys(temp).length?'試写中':'試写条件','conditions','su-float',press(!!Object.keys(temp).length))+
@@ -718,7 +790,7 @@ function open(options){
  }
  function refresh3d(){
   if(!preview||!editing()||disposed)return;
-  const s=testSpec(showOld?prior:spec);
+  const s=testSpec(proposal?.next||(showOld?prior:spec));
   strikeCorners=null;
   q('.su-still')?.remove();
   if((view==='batter'||view==='pitcher')&&options.renderPlate&&!trial){
@@ -737,7 +809,17 @@ function open(options){
  }
  function scheduleProjection(){requestAnimationFrame(()=>{if(!disposed)updateOverlay();});}
  function dragHeight(){return angleMode==='height';}
- function focusFence(){if(preview){preview.zoom=1;setView(dragHeight()?'elevation':'plan');}}
+ function focusFence(){
+  if(!preview)return;
+  preview.zoom=1;
+  setView(measuring()?(dragHeight()?'elevation':'plan'):page==='look'?'batter':page==='preset'?'plan':'overview');
+ }
+ function syncMeasure(){
+  const range=q('[data-fence-range]');if(!range)return;
+  const key=range.dataset.fenceRange;range.value=spec[key];
+  for(const b of qa('[data-su=location]'))b.querySelector('small').textContent=num(spec[(dragHeight()?S.HEIGHTS:S.DISTANCES)[+b.dataset.value]])+'m';
+  for(const b of qa('[data-su=nudge]'))b.disabled=+b.dataset.value<0?spec[key]<=+range.min:spec[key]>=+range.max;
+ }
  function wallPoint(s,i,base=false){
   const a=(i-4)*Math.PI/16,r=s[S.DISTANCES[i]];
   return preview.project(Math.sin(a)*r,base?0:s[S.HEIGHTS[i]],Math.cos(a)*r);
@@ -767,21 +849,29 @@ function open(options){
    for(let j=0;j<=48;j++){const a=(j/48-.5)*Math.PI/2,r=P.wallDistance(p,a);points.push(preview.project(Math.sin(a)*r,P.fenceHeight(p,a),Math.cos(a)*r));}
    draw(points,col,dash);
   };
-  const data=dragSpec||spec;
+  const data=dragSpec||proposal?.next||spec;
   const obscured=view==='overview'&&!hideRoof&&indoor(testSpec(data));
-  if(!obscured&&(delta||dragSpec||showOld))wall(dragSpec?spec:prior,'#f8ffff',true);
-  if(!obscured&&(dragSpec||panel==='shape'||delta||trial))wall(data,'#ffe251',false,2.3);
+  if(!obscured&&(proposal||dragSpec||panel!=='shape'&&(delta||showOld)))wall(proposal||dragSpec?spec:prior,'#f8ffff',true);
+  if(!obscured&&(dragSpec||measuring()||proposal||panel!=='shape'&&delta||trial))wall(data,'#ffe251',false,2.3);
   let html='';
-  if(!obscured&&!trial&&!showOld&&(panel==='shape'||showPoints&&view==='overview'&&['quick','ideas'].includes(panel))){
-   const candidates=panel==='shape'?(view==='elevation'?[index]:[...new Set([index,0,4,8,...(mode==='9'?[2,6,1,3,5,7]:[])])]):[0,4,8];
+  if(!obscured&&!trial&&!showOld&&(measuring()||showPoints&&view==='overview'&&['quick','ideas'].includes(panel))){
+   const candidates=measuring()?[index]:[0,4,8];
+   if(measuring()&&!dragHeight()){
+    const home=preview.project(0,.1,0),end=wallPoint(data,index);
+    draw([home,end],'#092d56',false,5);draw([home,end],'#ffe147',true,3);
+    for(const i of points()){
+     const pt=wallPoint(data,i);ctx.beginPath();ctx.arc(pt.x,pt.y,i===index?8:5,0,Math.PI*2);
+     ctx.fillStyle=i===index?'#ffcf22':'white';ctx.fill();ctx.strokeStyle='#12355e';ctx.lineWidth=2;ctx.setLineDash([]);ctx.stroke();
+    }
+   }
    const taken=[];
    for(const i of candidates){
     const p=wallPoint(data,i);if(!p?.visible||p.x<0||p.x>w||p.y<0||p.y>h)continue;
     const selected=panel==='shape'&&i===index,height=panel==='shape'&&dragHeight(),v=num(data[height?S.HEIGHTS[i]:S.DISTANCES[i]]);
-    const px=clamp(p.x,29,w-29),py=clamp(p.y-18,Math.min(65,h/3),h-24);
+    const px=clamp(p.x,selected?55:29,w-(selected?55:29)),py=clamp(p.y-27,23,h-24);
     if(taken.some(([x,y])=>Math.abs(px-x)<61&&Math.abs(py-y)<44))continue; taken.push([px,py]);
     ctx.fillStyle=selected?'#ffce22':'#f6fbff';ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();
-    html+=button('handle','<span>'+v+'<small>m</small></span>',i,'su-handle'+(selected?' current':''),attr('aria-label',names[i]+(height?' 高さ ':' 距離 ')+v+' m')+attr('style','left:'+px+'px;top:'+py+'px;'));
+    html+=button('handle','<span>'+(selected?names[i]+' ':'')+v+'<small>m</small></span>',i,'su-handle'+(selected?' current':''),attr('aria-label',names[i]+(height?' 高さ ':' 距離 ')+v+' m')+attr('style','left:'+px+'px;top:'+py+'px;'));
    }
   }
   if(view==='elevation'){
@@ -797,9 +887,9 @@ function open(options){
    draw(Array.from({length:17},(_,i)=>{const [x,y,d]=z.path(i/16,z.start,z.clearance);return preview.project(x,y,d);}),issue.patch?'#ff354e':'#ffc433',false,6);
   }
   if(handles.innerHTML!==html)handles.innerHTML=html;
-  const info=dragSpec?names[gesture?.idx]+' '+(dragHeight()?'高さ ':'')+num(dragSpec[gesture?.key])+' m':showOld?'変更前を表示中':delta?'直前の変更：'+summary:'';
-  diff.style.top=dragSpec?clamp(gesture.y+((gestures.values().next().value?.y??gesture.y)-gesture.y)-layer.getBoundingClientRect().top-66,4,h-38)+'px':'';diff.style.bottom=dragSpec?'auto':'';
-  diff.hidden=!info;diff.textContent=info;
+  const info=dragSpec&&gesture?names[gesture?.idx]+' '+(dragHeight()?'高さ ':'')+num(dragSpec[gesture?.key])+' m':showOld?'変更前を表示中':delta?'直前の変更：'+summary:'';
+  diff.style.top=dragSpec&&gesture?clamp(gesture.y+((gestures.values().next().value?.y??gesture.y)-gesture.y)-layer.getBoundingClientRect().top-66,4,h-38)+'px':'';diff.style.bottom=dragSpec&&gesture?'auto':'';
+  diff.hidden=!info||panel==='shape'&&(!dragSpec||!gesture);diff.textContent=info;
   if(trial){
    for(const [value,color,old] of [[trial.before,'#fff',true],[trial.after,'#ffdc35',false]]){
     const points=value.samples.filter(p=>p.t<=trial.t).map(b=>preview.project(b.x,b.z,b.y));
@@ -822,8 +912,8 @@ function open(options){
  }
  function relens(){if(!preview)return;preview.render();updateOverlay();defer();}
  function zoom(ratio){
-  if(!preview||!Number.isFinite(ratio))return;
-  preview.zoom=clamp(preview.zoom*ratio,.48,2.6);relens();
+  if(!preview||!Number.isFinite(ratio)||measuring()||proposal)return;
+  preview.zoom=clamp(preview.zoom*ratio,.72,1.85);relens();
  }
  function span(){
   const [a,b]=[...gestures.values()];
@@ -845,7 +935,7 @@ function open(options){
  }
  function chooseIndex(i){
   index=clamp(i,0,8);zone=sectionOf(index);kind='wall';
-  if(index%4)mode='9';if(view==='elevation')schedule3d();
+  if(index%4)mode='9';if(index%2)fine=true;if(view==='elevation')schedule3d();
  }
  function selectPart(p){
   if(!p||!targets[p.kind])return;
@@ -857,7 +947,7 @@ function open(options){
  function pointerDown(e){
   if(!editing()||e.button!==0||confirmCallback)return;
   const stage=q('.su-stage'),canvas=q('#stadium-preview3d'),target=e.target.closest('[data-su="handle"]'),cell=e.target.closest('[data-su="paint"]');
-  if(strikeCorners||!(e.target===canvas||cell||target))return;
+  if(strikeCorners||proposal||!(e.target===canvas||cell||target))return;
   e.preventDefault();
   const x=e.clientX,y=e.clientY;
   gestures.set(e.pointerId,{x,y});
@@ -865,7 +955,15 @@ function open(options){
   if(gestures.size>1){
    gesture=null;dragSpec=null;paintZones=[];pinch=span();updateOverlay();return;
   }
-  const idx=target?+target.dataset.value:null;
+  let idx=target?+target.dataset.value:null;
+  if(idx===null&&measuring()&&page==='dist'){
+   const box=stage.getBoundingClientRect();
+   let best=23;
+   for(const i of points()){
+    const pt=wallPoint(spec,i),d=Math.hypot(x-box.left-pt.x,y-box.top-pt.y);
+    if(d<best){best=d;idx=i;}
+   }
+  }
   const height=panel==='shape'&&dragHeight(),key=target?(height?S.HEIGHTS:S.DISTANCES)[idx]:'';
   const brushing=cell||panel==='seats'&&rangeTarget==='paint';
   gesture={x,y,idx,key,height,cam:currentCamera(),s:spec,brushing:!!brushing,cell:!!cell};
@@ -898,15 +996,15 @@ function open(options){
    const change=height?-dy/Math.max(3,Math.abs(vy)):len<.18?-dy/3:(dx*vx+dy*vy)/(len*Math.max(1,len));
    const step=height?.5:1;
    const value=+((Math.round((s[key]+change)/step)*step).toFixed(2));
-   dragSpec=L.edit(s,{[key]:value},{mirror,simple:mode==='3'});
+   dragSpec=L.edit(s,fencePatch(key,value),{mirror:false,simple:mode==='3'});
    updateOverlay();return;
   }
-  if(view==='plan'||view==='elevation')return;
+  if(view==='plan'||view==='elevation'||measuring())return;
   if(view!=='overview'&&view!=='free'){
    if(!camSaved)camSaved={view,...cam,hideRoof};
    view='free';hideRoof=true;refresh3d();refreshChrome();
   }
-  preview.angle=cam.angle+dx*.009;preview.elev=clamp(cam.elev+dy*.007,.16,1.48);
+  preview.angle=cam.angle+dx*.009;preview.elev=clamp(cam.elev+dy*.007,.67,1.48);
   relens();
  }
  function pointerEnd(e){
@@ -921,8 +1019,8 @@ function open(options){
    if(panel!=='shape')angleMode='dist';
    chooseIndex(g.idx);
    if(next&&g.s===spec){commit(next,'壁を変更');if(panel!=='shape')go('shape');}
-   else {shapeContext=true;go('shape');}
-  }else if(!g.moved&&preview)selectPart(preview.pick(e.clientX,e.clientY));
+   else if(measuring()){redraw(true);schedule3d();}else {shapeContext=true;go('shape');}
+  }else if(panel==='shape')return;else if(!g.moved&&preview)selectPart(preview.pick(e.clientX,e.clientY));
  }
  function showRows(){
   const el=q('.su-copy-rows');if(el)el.innerHTML=copyRows();
@@ -936,6 +1034,7 @@ function open(options){
  }
  function activate(b,e){
   const a=b.dataset.su,v=b.dataset.value;
+  if(proposal&&!['discard-shape','apply-shape','expand'].includes(a)){notify('「この形に決定」か「やめる」を選んでください');return;}
   if(confirmCallback&&a!=='confirm'&&a!=='cancel')return;
   switch(a){
    case 'back':close();break;
@@ -1015,14 +1114,33 @@ function open(options){
     else notify('反対側は固定されています。');break;
    }
    case 'handle':if(!e.detail){chooseIndex(+v);go('shape');}break;
-   case 'shape-mode':mode=v;chooseIndex(v==='3'?Math.round(index/4)*4:index);redraw();break;
+   case 'shape-mode':mode=v;chooseIndex(v==='3'?Math.round(index/4)*4:index);redraw(true);break;
+   case 'expand':large=!large;redraw();break;
+   case 'f-page':fencePage(v);break;
+   case 'location':chooseIndex(+v);redraw();break;
+   case 'point-count':fine=v==='9';mode='9';if(!fine)chooseIndex(Math.round(index/2)*2);redraw(true);break;
+   case 'nudge':{
+    const k=(dragHeight()?S.HEIGHTS:S.DISTANCES)[index];
+    setField(k,+clamp(spec[k]+Number(v),...S.LIMITS[k]).toFixed(2));break;
+   }
+   case 'apply-shape':{
+    if(!proposal)break;
+    const {key,next}=proposal;proposal=null;commit(next,fenceTools[key]);chooseIndex(key==='monster'?0:key==='deck'?8:4);
+    fencePage(['high','monster'].includes(key)?'height':'dist');break;
+   }
+   case 'discard-shape':fencePage('preset');break;
    case 'axis':angleMode=v;focusFence();redraw(true);break;
    case 'tab':shapeContext=false;go(v);break;
    case 'finish':setField('finish',v);break;
    case 'contour':setField('fenceShape',v);break;
    case 'block':block(+v);break;
    case 'tone':setField('turfColor','#'+spec.turfColor.slice(1).match(/../g).map(x=>clamp(parseInt(x,16)+16*Number(v),0,255).toString(16).padStart(2,'0')).join(''));break;
-   case 'fence-tool':fenceTool(v);break;
+   case 'fence-tool':{
+    const next=toolSpec(v);
+    if(v==='deck'&&!L.terraceInfo(spec,'right',6).canApply){terrace('right');break;}
+    if(!L.compare(spec,next).length){notify('現在と同じ設定です');break;}
+    proposal={key:v,next};delta=false;redraw(true);refreshChrome();schedule3d();break;
+   }
    case 'repair':commit(L.repair(spec),'設備を自動修正');break;
    case 'issue':chooseZone(v);go(v==='first'?'bench':v==='home'?'backstop':'seats');break;
    case 'index-prev':case 'index-next':{
@@ -1053,8 +1171,8 @@ function open(options){
    case 'points':showPoints=!showPoints;refreshChrome();break;
    case 'old':showOld=!showOld;refresh3d();refreshChrome();break;
    case 'roof-toggle':hideRoof=!hideRoof;refreshChrome();schedule3d();if(panel==='roof')redraw();defer();break;
-   case 'view':setView(v);break;
-   case 'return-camera':returnCamera();break;
+   case 'view':setView(v);if(panel==='shape')redraw();break;
+   case 'return-camera':if(panel==='shape'){setView('overview');redraw();}else returnCamera();break;
    case 'light-time':setTemp({daylight:v});break;
    case 'lighting':setTemp({lights:v==='true'});break;
    case 'temp-roof':hideRoof=v==='open';setTemp({roofOpen:v});break;
@@ -1090,6 +1208,10 @@ function open(options){
   if(el.matches('.su-park-search')){search=el.value;copySource=null;showRows();}
   if(el.matches('.su-detail-search')){detailsSearch=el.value;q('.su-search-results').innerHTML=matchingFields();}
   if(el.matches('[data-num]')){pending={key:el.dataset.stadiumField,value:el.value};defer();}
+  if(el.matches('[data-fence-range]')){
+   const key=el.dataset.fenceRange;dragSpec=+el.value===spec[key]?null:L.edit(spec,fencePatch(key,+el.value),{simple:mode==='3'});
+   q('.fe-value input').value=el.value;updateOverlay();
+  }
   if(el.matches('[data-slide]'))el.parentNode.querySelector('[data-num]').value=el.value;
  });
  listen(host,'change',e=>{
@@ -1098,6 +1220,7 @@ function open(options){
   try{
    if(el.id==='stadium-name'){const name=el.value.trim();if(name&&name!==spec.name)updatePatch({name},{redraw:['save','share','import'].includes(panel)});el.value=spec.name;}
    else if(el.matches('[data-num]'))inputNumber(el);
+   else if(el.matches('[data-fence-range]')){dragSpec=null;setField(el.dataset.fenceRange,+el.value);}
    else if(el.matches('[data-slide]'))setField(el.dataset.slide,+el.value);
    else if(k)setField(k,k==='adText'?el.value:cast(k,el.value));
    else if(el.matches('.su-where')){chooseIndex(+el.value);redraw();}
@@ -1106,6 +1229,7 @@ function open(options){
  });
  listen(host,'keydown',e=>{
   if(e.isComposing)return;
+  if(proposal){if(e.key==='Escape')fencePage('preset');if(e.key==='Escape'||e.ctrlKey||e.metaKey)e.preventDefault();return;}
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(confirmCallback)dismiss();else if(editing()&&panel!=='quick')go('quick');else close();return;}
   const writing=e.target.matches('textarea,input,select');
   if(e.key==='Enter'&&e.target.matches('[data-num],#stadium-name')){e.preventDefault();e.target.blur();}
