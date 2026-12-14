@@ -1,0 +1,609 @@
+{
+  "parkId": "jingu",
+  "version": 396,
+  "atlas": "boards.webp",
+  "signs": [
+    {
+      "id": "jingu-hp-yodobashi",
+      "mount": "ads",
+      "index": 0,
+      "src": [
+        4,
+        329,
+        938,
+        142
+      ]
+    },
+    {
+      "id": "jingu-hp-kankyo",
+      "mount": "ads",
+      "index": 1,
+      "src": [
+        424,
+        479,
+        576,
+        113
+      ]
+    },
+    {
+      "id": "jingu-hp-acn",
+      "mount": "ads",
+      "center": -0.3,
+      "width": 0.54,
+      "bottom": 0.031,
+      "top": 0.172,
+      "src": [
+        4,
+        1180,
+        1290,
+        20
+      ]
+    },
+    {
+      "id": "jingu-hp-fts-0",
+      "mount": "galleryAds",
+      "index": 0,
+      "center": -0.883,
+      "width": 0.101,
+      "bottom": 0.836,
+      "top": 0.991,
+      "src": [
+        844,
+        1102,
+        432,
+        51
+      ]
+    },
+    {
+      "id": "jingu-hp-fts-1",
+      "mount": "galleryAds",
+      "center": -0.679,
+      "width": 0.101,
+      "bottom": 0.836,
+      "top": 0.991,
+      "src": [
+        1284,
+        1102,
+        432,
+        51
+      ]
+    },
+    {
+      "id": "jingu-hp-fts-2",
+      "mount": "galleryAds",
+      "index": 1,
+      "center": -0.47500000000000003,
+      "width": 0.101,
+      "bottom": 0.836,
+      "top": 0.991,
+      "src": [
+        844,
+        1102,
+        432,
+        51
+      ]
+    },
+    {
+      "id": "jingu-hp-fts-3",
+      "mount": "galleryAds",
+      "center": -0.271,
+      "width": 0.101,
+      "bottom": 0.836,
+      "top": 0.991,
+      "src": [
+        1284,
+        1102,
+        432,
+        51
+      ]
+    },
+    {
+      "id": "jingu-hp-fts-4",
+      "mount": "galleryAds",
+      "index": 2,
+      "center": -0.06700000000000006,
+      "width": 0.101,
+      "bottom": 0.836,
+      "top": 0.991,
+      "src": [
+        844,
+        1102,
+        432,
+        51
+      ]
+    },
+    {
+      "id": "jingu-hp-fts-5",
+      "mount": "galleryAds",
+      "center": 0.137,
+      "width": 0.101,
+      "bottom": 0.836,
+      "top": 0.991,
+      "src": [
+        1284,
+        1102,
+        432,
+        51
+      ]
+    },
+    {
+      "id": "jingu-hp-league",
+      "mount": "galleryAds",
+      "index": 3,
+      "src": [
+        588,
+        4,
+        576,
+        291
+      ]
+    },
+    {
+      "id": "jingu-hp-uacj",
+      "mount": "galleryAds",
+      "index": 4,
+      "src": [
+        1172,
+        292,
+        576,
+        264
+      ]
+    },
+    {
+      "id": "jingu-hp-descente",
+      "mount": "galleryAds",
+      "index": 5,
+      "src": [
+        1008,
+        564,
+        780,
+        113
+      ]
+    },
+    {
+      "id": "jingu-hp-senon",
+      "mount": "galleryAds",
+      "index": 6,
+      "src": [
+        1172,
+        4,
+        576,
+        280
+      ]
+    },
+    {
+      "id": "jingu-hp-biztel",
+      "mount": "galleryAds",
+      "index": 7,
+      "center": 0.218,
+      "width": 0.061,
+      "bottom": 0.32,
+      "top": 0.76,
+      "src": [
+        4,
+        4,
+        576,
+        317
+      ]
+    },
+    {
+      "id": "jingu-lf-marubun",
+      "mount": "fence",
+      "from": -43.37,
+      "to": -39.19,
+      "bottom": 0.65,
+      "top": 2.52,
+      "src": [
+        1264,
+        907,
+        412,
+        94
+      ]
+    },
+    {
+      "id": "jingu-lf-bakelite",
+      "mount": "fence",
+      "from": -38.48,
+      "to": -33.01,
+      "bottom": 0.65,
+      "top": 2.52,
+      "src": [
+        4,
+        1042,
+        412,
+        72
+      ]
+    },
+    {
+      "id": "jingu-lf-konoike",
+      "mount": "fence",
+      "from": -32.5,
+      "to": -28.24,
+      "bottom": 0.65,
+      "top": 2.52,
+      "src": [
+        424,
+        938,
+        412,
+        92
+      ]
+    },
+    {
+      "id": "jingu-lf-bunkyo",
+      "mount": "fence",
+      "from": -27.72,
+      "to": -23.51,
+      "bottom": 0.65,
+      "top": 2.52,
+      "src": [
+        844,
+        909,
+        412,
+        93
+      ]
+    },
+    {
+      "id": "jingu-lc-toshin",
+      "mount": "fence",
+      "from": -23.02,
+      "to": -18.68,
+      "bottom": 0.65,
+      "top": 2.52,
+      "src": [
+        4,
+        943,
+        412,
+        91
+      ]
+    },
+    {
+      "id": "jingu-lc-hazama",
+      "mount": "fence",
+      "from": -18.22,
+      "to": -14.74,
+      "bottom": 0.65,
+      "top": 2.52,
+      "src": [
+        424,
+        600,
+        412,
+        113
+      ]
+    },
+    {
+      "id": "jingu-lc-totetsu",
+      "mount": "fence",
+      "from": -14.29,
+      "to": -10.61,
+      "bottom": 0.65,
+      "top": 2.52,
+      "src": [
+        1264,
+        685,
+        412,
+        107
+      ]
+    },
+    {
+      "id": "jingu-lc-sumitomo",
+      "mount": "fence",
+      "from": -10.18,
+      "to": -6.42,
+      "bottom": 0.65,
+      "top": 2.52,
+      "src": [
+        424,
+        721,
+        412,
+        105
+      ]
+    },
+    {
+      "id": "jingu-rc-takachiho",
+      "mount": "fence",
+      "from": 6.3,
+      "to": 10.38,
+      "bottom": 0.65,
+      "top": 2.52,
+      "src": [
+        844,
+        805,
+        412,
+        96
+      ]
+    },
+    {
+      "id": "jingu-rc-takenaka",
+      "mount": "fence",
+      "from": 10.8,
+      "to": 14.94,
+      "bottom": 0.65,
+      "top": 2.52,
+      "src": [
+        4,
+        840,
+        412,
+        95
+      ]
+    },
+    {
+      "id": "jingu-rc-hazama",
+      "mount": "fence",
+      "from": 15.36,
+      "to": 19.44,
+      "bottom": 0.65,
+      "top": 2.52,
+      "src": [
+        424,
+        834,
+        412,
+        96
+      ]
+    },
+    {
+      "id": "jingu-rc-mitsubishi",
+      "mount": "fence",
+      "from": 19.85,
+      "to": 24.45,
+      "bottom": 0.65,
+      "top": 2.52,
+      "src": [
+        1264,
+        1009,
+        412,
+        85
+      ]
+    },
+    {
+      "id": "jingu-rf-housing",
+      "mount": "fence",
+      "from": 33.1,
+      "to": 38.05,
+      "bottom": 0.65,
+      "top": 2.52,
+      "src": [
+        424,
+        1038,
+        412,
+        79
+      ]
+    },
+    {
+      "id": "jingu-rf-dunlop",
+      "mount": "fence",
+      "from": 38.58,
+      "to": 43.25,
+      "bottom": 0.65,
+      "top": 2.52,
+      "src": [
+        844,
+        1010,
+        412,
+        84
+      ]
+    },
+    {
+      "id": "jingu-vs-coca",
+      "mount": "quad",
+      "corners": [
+        [
+          -21.12,
+          14.93,
+          -134.954
+        ],
+        [
+          -6.55,
+          14.93,
+          -134.954
+        ],
+        [
+          -6.55,
+          10.98,
+          -134.954
+        ],
+        [
+          -21.12,
+          10.98,
+          -134.954
+        ]
+      ],
+      "src": [
+        4,
+        613,
+        412,
+        112
+      ]
+    },
+    {
+      "id": "jingu-vs-kirin",
+      "mount": "quad",
+      "corners": [
+        [
+          6.55,
+          14.93,
+          -134.954
+        ],
+        [
+          21.12,
+          14.93,
+          -134.954
+        ],
+        [
+          21.12,
+          10.98,
+          -134.954
+        ],
+        [
+          6.55,
+          10.98,
+          -134.954
+        ]
+      ],
+      "src": [
+        844,
+        685,
+        412,
+        112
+      ]
+    },
+    {
+      "id": "jingu-vs-hoosiers",
+      "mount": "quad",
+      "corners": [
+        [
+          -39.925,
+          16.66,
+          -142.917
+        ],
+        [
+          -25.075,
+          16.66,
+          -142.917
+        ],
+        [
+          -25.075,
+          13.1,
+          -142.917
+        ],
+        [
+          -39.925,
+          13.1,
+          -142.917
+        ]
+      ],
+      "src": [
+        4,
+        733,
+        412,
+        99
+      ]
+    },
+    {
+      "id": "jingu-vs-sumitomo",
+      "mount": "quad",
+      "corners": [
+        [
+          25.075,
+          16.66,
+          -142.917
+        ],
+        [
+          39.925,
+          16.66,
+          -142.917
+        ],
+        [
+          39.925,
+          13.1,
+          -142.917
+        ],
+        [
+          25.075,
+          13.1,
+          -142.917
+        ]
+      ],
+      "src": [
+        1264,
+        800,
+        412,
+        99
+      ]
+    },
+    {
+      "id": "jingu-vs-aoyama",
+      "mount": "quad",
+      "corners": [
+        [
+          9.72,
+          5.45,
+          -121.869
+        ],
+        [
+          14.28,
+          5.45,
+          -121.869
+        ],
+        [
+          14.28,
+          4.05,
+          -121.869
+        ],
+        [
+          9.72,
+          4.05,
+          -121.869
+        ]
+      ],
+      "src": [
+        4,
+        479,
+        412,
+        126
+      ]
+    },
+    {
+      "id": "jingu-d1-superdry-386",
+      "mount": "quad",
+      "corners": [
+        [
+          27.6639,
+          0.855,
+          -2.6184
+        ],
+        [
+          23.9478,
+          0.855,
+          2.6902
+        ],
+        [
+          23.9478,
+          0.12,
+          2.6902
+        ],
+        [
+          27.6639,
+          0.12,
+          -2.6184
+        ]
+      ],
+      "src": [
+        424,
+        1125,
+        412,
+        47
+      ]
+    },
+    {
+      "id": "jingu-d1-superdry-387",
+      "mount": "quad",
+      "corners": [
+        [
+          32.0222,
+          0.855,
+          -8.8446
+        ],
+        [
+          28.3807,
+          0.855,
+          -3.6424
+        ],
+        [
+          28.3807,
+          0.12,
+          -3.6424
+        ],
+        [
+          32.0222,
+          0.12,
+          -8.8446
+        ]
+      ],
+      "src": [
+        4,
+        1122,
+        412,
+        48
+      ]
+    }
+  ]
+}

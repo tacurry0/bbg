@@ -1,0 +1,258 @@
+{
+  "parkId": "es-con",
+  "version": 396,
+  "atlas": "boards.webp",
+  "signs": [
+    {
+      "id": "es-con-hp-jaccs",
+      "mount": "ads",
+      "index": 1,
+      "liteOnly": true,
+      "led": true,
+      "src": [
+        4,
+        249,
+        875,
+        173
+      ]
+    },
+    {
+      "id": "es-con-hp-nohmi",
+      "mount": "ads",
+      "index": 2,
+      "center": -0.293,
+      "width": 0.119,
+      "bottom": 0.2,
+      "top": 1.117,
+      "liteOnly": true,
+      "led": true,
+      "src": [
+        4,
+        430,
+        576,
+        159
+      ]
+    },
+    {
+      "id": "es-con-hp-kitaguni",
+      "mount": "ads",
+      "index": 4,
+      "center": 0.163,
+      "width": 0.13,
+      "bottom": 0.2,
+      "top": 1.117,
+      "liteOnly": true,
+      "led": true,
+      "src": [
+        588,
+        430,
+        576,
+        145
+      ]
+    },
+    {
+      "id": "es-con-hp-acn",
+      "mount": "upper",
+      "index": 0,
+      "src": [
+        1172,
+        4,
+        576,
+        207
+      ]
+    },
+    {
+      "id": "es-con-hp-maruhan",
+      "mount": "upper",
+      "index": 1,
+      "src": [
+        4,
+        4,
+        576,
+        237
+      ]
+    },
+    {
+      "id": "es-con-hp-nitori",
+      "mount": "upper",
+      "index": 2,
+      "src": [
+        588,
+        4,
+        576,
+        216
+      ]
+    },
+    {
+      "id": "es-con-hp-bic",
+      "mount": "upper",
+      "index": 3,
+      "src": [
+        1172,
+        434,
+        576,
+        113
+      ]
+    },
+    {
+      "id": "es-con-hp-okaden",
+      "mount": "upper",
+      "index": 4,
+      "src": [
+        1172,
+        219,
+        576,
+        207
+      ]
+    },
+    {
+      "id": "es-con-lf-fanatics",
+      "mount": "fence",
+      "from": -43.8,
+      "to": -39.55,
+      "bottom": 0.42,
+      "top": 2.15,
+      "src": [
+        1172,
+        555,
+        412,
+        87
+      ]
+    },
+    {
+      "id": "es-con-lc-hokkai",
+      "mount": "fence",
+      "from": -27.1,
+      "to": -21.1,
+      "bottom": 0.42,
+      "top": 2.15,
+      "src": [
+        588,
+        583,
+        412,
+        62
+      ]
+    },
+    {
+      "id": "es-con-lc-kotobuki",
+      "mount": "fence",
+      "from": -20.7,
+      "to": -14,
+      "bottom": 0.42,
+      "top": 2.15,
+      "src": [
+        424,
+        653,
+        412,
+        55
+      ]
+    },
+    {
+      "id": "es-con-rc-daikin",
+      "mount": "fence",
+      "from": 18.7,
+      "to": 24.76,
+      "bottom": 0.42,
+      "top": 2.15,
+      "src": [
+        4,
+        597,
+        412,
+        61
+      ]
+    },
+    {
+      "id": "es-con-rc-toko",
+      "mount": "fence",
+      "from": 25.0,
+      "to": 31.12,
+      "bottom": 0.42,
+      "top": 2.15,
+      "src": [
+        1008,
+        650,
+        412,
+        61
+      ]
+    },
+    {
+      "id": "es-con-rf-kitagas",
+      "mount": "fence",
+      "from": 31.64,
+      "to": 37.7,
+      "bottom": 0.42,
+      "top": 2.15,
+      "liteOnly": true,
+      "src": [
+        1428,
+        650,
+        412,
+        61
+      ]
+    },
+    {
+      "id": "es-con-d3-ht",
+      "mount": "quad",
+      "corners": [
+        [
+          -24.594,
+          0.51,
+          -0.693
+        ],
+        [
+          -27.3659,
+          0.51,
+          -3.4649
+        ],
+        [
+          -27.3659,
+          0.04,
+          -3.4649
+        ],
+        [
+          -24.594,
+          0.04,
+          -0.693
+        ]
+      ],
+      "src": [
+        4,
+        666,
+        412,
+        49
+      ]
+    },
+    {
+      "id": "es-con-d1-ht",
+      "mount": "quad",
+      "corners": [
+        [
+          27.3659,
+          0.51,
+          -3.4649
+        ],
+        [
+          24.594,
+          0.51,
+          -0.693
+        ],
+        [
+          24.594,
+          0.04,
+          -0.693
+        ],
+        [
+          27.3659,
+          0.04,
+          -3.4649
+        ]
+      ],
+      "src": [
+        4,
+        666,
+        412,
+        49
+      ]
+    }
+  ]
+}

@@ -56,7 +56,7 @@ export class CanvasSceneRenderer {
    const pos=geo.attributes.position,norm=geo.attributes.normal,uv=geo.attributes.uv,index=geo.index,verts=[];
    for(let i=0;i<pos.count;i++)verts.push(new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(mv));
    const isGround=obj.userData.fieldGroundMarker||Math.abs(new T.Vector3(0,0,1).transformDirection(matrix).y)>.99&&Math.abs(new T.Vector3().setFromMatrixPosition(matrix).y)<.1&&['PlaneGeometry','ShapeGeometry','CircleGeometry','RingGeometry'].includes(geo.type);
-   const total=index?index.count:pos.count;
+   const total=index?index.count:pos.count,sign=!!obj.userData.signRanges;
    for(let k=0;k<total;k+=3){const ids=[0,1,2].map(j=>index?index.getX(k+j):k+j);let vs=ids.map(i=>({p:verts[i],u:uv?.getX(i)||0,v:uv?.getY(i)||0}));
     if(vs.every(v=>v.p.z>-.08))continue;
     if(vs.some(v=>v.p.z>-.08)){const clip=[];for(let i=0;i<vs.length;i++){const a=vs[i],b=vs[(i+1)%vs.length],ina=a.p.z<=-.08,inb=b.p.z<=-.08;if(ina)clip.push(a);if(ina!==inb){const t=(-.08-a.p.z)/(b.p.z-a.p.z);clip.push({p:a.p.clone().lerp(b.p,t),u:a.u+(b.u-a.u)*t,v:a.v+(b.v-a.v)*t});}}vs=clip;}
@@ -66,9 +66,21 @@ export class CanvasSceneRenderer {
     let fill=kind==='grass'?this.color(color,1.08):this.color(color,lighting);
     if(kind==='dirt'&&!venueClay)fill=scene.userData.broadcastDome?'#b68167':'#ac805d';
     const ps=vs.map(v=>project(v.p));if(ps.every(p=>p.x<0)||ps.every(p=>p.x>w)||ps.every(p=>p.y<0)||ps.every(p=>p.y>h))continue;
+    // The CPU pass normally accepts double-sided geometry. Printed signs,
+    // like their WebGL counterparts, do not show mirror text on the back.
+    if(sign){
+     const [a,b,d]=ps;
+     if((b.x-a.x)*(d.y-a.y)-(d.x-a.x)*(b.y-a.y)>=0)continue;
+    }
     const depth=-vs.reduce((a,v)=>a+v.p.z,0)/vs.length;
     const mochiLighting=mat.userData?.mochiShade&&norm&&vs.length===3?ids.map(i=>.58+.42*Math.max(0,new T.Vector3().fromBufferAttribute(norm,i).applyMatrix3(normalMatrix).normalize().dot(this.lightDirection))):null;
     const item={type:'poly',ps,vs,fill,depth,opacity,kind,groundColor:color,texture:!kind&&!mat.map?.isDataTexture?mat.map?.image:null,uniformBase:mat.userData?.mochiShade?null:mat.userData?.uniformBase,textureSeams:mat.userData?.textureSeams,mochiLighting,mieSmooth:mat.userData?.mieSmooth,mochiWrap:mat.userData?.mochiWrap,serial:serial++,layer:new T.Vector3().setFromMatrixPosition(matrix).y,order:obj.renderOrder||0};(isGround?ground:items).push(item);
+    // The near plane can turn a texture triangle into a quadrilateral.
+    // Keep both textured halves rather than falling back to a solid fill.
+    if(sign&&vs.length===4){
+     items.push({...item,serial:serial++,ps:[ps[0],ps[2],ps[3]],vs:[vs[0],vs[2],vs[3]]});
+     ps.length=vs.length=3;
+    }
    }
   };
   scene.traverseVisible(obj=>{

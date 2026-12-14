@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {addCrowdRow} from './crowd-layout.js?v=375';
-import { CanvasSceneRenderer } from './canvas3d.js?v=394';
+import { CanvasSceneRenderer } from './canvas3d.js?v=396';
 const PI=Math.PI,rad=(a,r,y=0)=>[Math.sin(a)*r,y,Math.cos(a)*r];
 const wall=(p,a)=>NightPlayers.wallDistance(p,a);
 const height=(p,a)=>NightPlayers.fenceHeight(p,a);

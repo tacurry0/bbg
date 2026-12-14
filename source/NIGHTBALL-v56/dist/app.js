@@ -1,5 +1,5 @@
 import { campaignHub } from './campaign-view.js?v=323';
-import { CustomParkPreview } from './custom-park3d.js?v=375';
+import { CustomParkPreview } from './custom-park3d.js?v=396';
 import { JapaneseDesk } from './pack-commentary-ja.js?v=394';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
 import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=394';
@@ -12,7 +12,7 @@ import { BallparkMusic, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS,
 import * as Desk from './7p-broadcast-desk.js?v=395';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=395';
 import {openVisionPreview,summaryPanel} from './vision-preview.js?v=391';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=395';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=396';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=383';
 (()=>{
  'use strict';
@@ -402,6 +402,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
  function changeScreen(next,view=next){
   const y=window.scrollY;
   if(screen===next&&scrollView===view)return y;
+  if(screen==='game'&&next!=='game')renderer.releaseVenueSigns?.();
   if(screen!=='game')screenScrollPositions.set(scrollView,y);
   if(next!=='game'){$('variety-window').hidden=true;$('variety-bar').hidden=true;$('variety-fx').hidden=true;$('variety-deal').hidden=true;varietyExpanded=null;matchReady=null;loadingState.prep=false;loadingState.asset=null;renderLoading();$('board-extension-overlay').hidden=true;stopDJ();renderMatchIntro(null);renderLiveCut(null);hideImpact();}
   screen=next;scrollView=view;document.documentElement.classList.toggle('nightball-playing',next==='game');
@@ -4473,7 +4474,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=395;
+ const APP_BUILD_VERSION=396;
  // v383 peers must share the pitch curvature and event-time contact contract.
  // The transport codec remains v272; this is gameplay compatibility only.
  const ONLINE_SYNC_VERSION=383,ONLINE_CHALLENGE_MS=3000;

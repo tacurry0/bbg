@@ -1,0 +1,434 @@
+{
+  "parkId": "yokohama",
+  "version": 396,
+  "atlas": "boards.webp",
+  "signs": [
+    {
+      "id": "yokohama-hp-fancl",
+      "mount": "ads",
+      "index": 0,
+      "src": [
+        4,
+        4,
+        850,
+        288
+      ]
+    },
+    {
+      "id": "yokohama-hp-nisshin",
+      "mount": "ads",
+      "index": 1,
+      "src": [
+        862,
+        256,
+        576,
+        184
+      ]
+    },
+    {
+      "id": "yokohama-hp-paloma",
+      "mount": "ads",
+      "index": 3,
+      "src": [
+        862,
+        4,
+        576,
+        244
+      ]
+    },
+    {
+      "id": "yokohama-hp-iwasaki",
+      "mount": "galleryAds",
+      "index": 0,
+      "src": [
+        4,
+        541,
+        820,
+        107
+      ]
+    },
+    {
+      "id": "yokohama-hp-rinkai",
+      "mount": "galleryAds",
+      "index": 1,
+      "src": [
+        4,
+        985,
+        576,
+        53
+      ]
+    },
+    {
+      "id": "yokohama-hp-hato",
+      "mount": "galleryAds",
+      "index": 2,
+      "center": -0.13,
+      "width": 0.112,
+      "bottom": 0.77,
+      "top": 0.98,
+      "src": [
+        832,
+        448,
+        576,
+        87
+      ]
+    },
+    {
+      "id": "yokohama-hp-jera-y",
+      "mount": "galleryAds",
+      "center": 0.117,
+      "width": 0.129,
+      "bottom": 0.77,
+      "top": 0.98,
+      "src": [
+        844,
+        883,
+        576,
+        76
+      ]
+    },
+    {
+      "id": "yokohama-hp-nojima",
+      "mount": "galleryAds",
+      "index": 3,
+      "src": [
+        4,
+        300,
+        730,
+        233
+      ]
+    },
+    {
+      "id": "yokohama-lc-shinkin",
+      "mount": "fence",
+      "from": -13.1,
+      "to": -7.9,
+      "bottom": 0.52,
+      "top": 2.41,
+      "src": [
+        832,
+        543,
+        412,
+        77
+      ]
+    },
+    {
+      "id": "yokohama-lc-kirin",
+      "mount": "fence",
+      "from": -18.99,
+      "to": -13.79,
+      "bottom": 0.52,
+      "top": 2.41,
+      "src": [
+        832,
+        628,
+        412,
+        77
+      ]
+    },
+    {
+      "id": "yokohama-lc-takanashi",
+      "mount": "fence",
+      "from": -24.88,
+      "to": -19.68,
+      "bottom": 0.52,
+      "top": 2.41,
+      "src": [
+        4,
+        656,
+        412,
+        77
+      ]
+    },
+    {
+      "id": "yokohama-lf-nhk",
+      "mount": "fence",
+      "from": -30.77,
+      "to": -25.57,
+      "bottom": 0.52,
+      "top": 2.41,
+      "src": [
+        424,
+        713,
+        412,
+        77
+      ]
+    },
+    {
+      "id": "yokohama-lf-nico",
+      "mount": "fence",
+      "from": -36.66,
+      "to": -31.46,
+      "bottom": 0.52,
+      "top": 2.41,
+      "src": [
+        844,
+        713,
+        412,
+        77
+      ]
+    },
+    {
+      "id": "yokohama-rc-bank",
+      "mount": "fence",
+      "from": 7.9,
+      "to": 13.1,
+      "bottom": 0.52,
+      "top": 2.41,
+      "src": [
+        4,
+        741,
+        412,
+        77
+      ]
+    },
+    {
+      "id": "yokohama-rc-kiyo",
+      "mount": "fence",
+      "from": 13.79,
+      "to": 18.99,
+      "bottom": 0.52,
+      "top": 2.41,
+      "src": [
+        424,
+        798,
+        412,
+        77
+      ]
+    },
+    {
+      "id": "yokohama-rc-taiyo",
+      "mount": "fence",
+      "from": 19.68,
+      "to": 24.88,
+      "bottom": 0.52,
+      "top": 2.41,
+      "src": [
+        844,
+        798,
+        412,
+        77
+      ]
+    },
+    {
+      "id": "yokohama-rf-raise",
+      "mount": "fence",
+      "from": 25.57,
+      "to": 30.77,
+      "bottom": 0.52,
+      "top": 2.41,
+      "src": [
+        4,
+        826,
+        412,
+        77
+      ]
+    },
+    {
+      "id": "yokohama-rf-yokorei",
+      "mount": "fence",
+      "from": 31.46,
+      "to": 36.66,
+      "bottom": 0.52,
+      "top": 2.41,
+      "src": [
+        424,
+        883,
+        412,
+        77
+      ]
+    },
+    {
+      "id": "yokohama-of-nittan",
+      "mount": "quad",
+      "corners": [
+        [
+          13.3633,
+          16.27,
+          -135.6423
+        ],
+        [
+          22.3074,
+          16.27,
+          -133.8839
+        ],
+        [
+          22.3074,
+          14.81,
+          -133.8839
+        ],
+        [
+          13.3633,
+          14.81,
+          -135.6423
+        ]
+      ],
+      "src": [
+        4,
+        911,
+        412,
+        66
+      ]
+    },
+    {
+      "id": "yokohama-of-ku",
+      "mount": "quad",
+      "corners": [
+        [
+          39.9549,
+          16.27,
+          -127.5467
+        ],
+        [
+          47.9545,
+          16.27,
+          -123.226
+        ],
+        [
+          47.9545,
+          14.81,
+          -123.226
+        ],
+        [
+          39.9549,
+          14.81,
+          -127.5467
+        ]
+      ],
+      "src": [
+        844,
+        967,
+        412,
+        66
+      ]
+    },
+    {
+      "id": "yokohama-d3-obic",
+      "mount": "quad",
+      "corners": [
+        [
+          -19.3958,
+          0.37,
+          15.045
+        ],
+        [
+          -22.3533,
+          0.37,
+          10.3605
+        ],
+        [
+          -22.3533,
+          0.067,
+          10.3605
+        ],
+        [
+          -19.3958,
+          0.067,
+          15.045
+        ]
+      ],
+      "src": [
+        1008,
+        1041,
+        412,
+        23
+      ]
+    },
+    {
+      "id": "yokohama-d3-kanaden",
+      "mount": "quad",
+      "corners": [
+        [
+          -23.4958,
+          0.37,
+          8.551
+        ],
+        [
+          -27.2915,
+          0.37,
+          2.5389
+        ],
+        [
+          -27.2915,
+          0.067,
+          2.5389
+        ],
+        [
+          -23.4958,
+          0.067,
+          8.551
+        ]
+      ],
+      "src": [
+        4,
+        1046,
+        412,
+        20
+      ]
+    },
+    {
+      "id": "yokohama-d3-nittaidai",
+      "mount": "quad",
+      "corners": [
+        [
+          -28.6475,
+          0.37,
+          0.3912
+        ],
+        [
+          -32.2404,
+          0.37,
+          -5.2996
+        ],
+        [
+          -32.2404,
+          0.067,
+          -5.2996
+        ],
+        [
+          -28.6475,
+          0.067,
+          0.3912
+        ]
+      ],
+      "src": [
+        1008,
+        1072,
+        412,
+        20
+      ]
+    },
+    {
+      "id": "yokohama-d3-shimizu",
+      "mount": "quad",
+      "corners": [
+        [
+          -26.1735,
+          2.19,
+          3.5774
+        ],
+        [
+          -28.5104,
+          2.19,
+          -0.1241
+        ],
+        [
+          -28.5104,
+          1.77,
+          -0.1241
+        ],
+        [
+          -26.1735,
+          1.77,
+          3.5774
+        ]
+      ],
+      "src": [
+        588,
+        1041,
+        412,
+        40
+      ]
+    }
+  ]
+}

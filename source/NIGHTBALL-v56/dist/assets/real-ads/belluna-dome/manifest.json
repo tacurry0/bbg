@@ -1,0 +1,368 @@
+{
+  "parkId": "belluna-dome",
+  "version": 396,
+  "atlas": "boards.webp",
+  "signs": [
+    {
+      "id": "belluna-dome-hp-saison",
+      "mount": "galleryAds",
+      "index": 0,
+      "led": true,
+      "src": [
+        207,
+        4,
+        1512,
+        178
+      ]
+    },
+    {
+      "id": "belluna-dome-hp-bello",
+      "mount": "galleryAds",
+      "index": 1,
+      "src": [
+        4,
+        672,
+        1250,
+        48
+      ]
+    },
+    {
+      "id": "belluna-dome-hp-josai",
+      "mount": "galleryAds",
+      "index": 5,
+      "led": true,
+      "src": [
+        207,
+        190,
+        576,
+        125
+      ]
+    },
+    {
+      "id": "belluna-dome-hp-yodobashi",
+      "mount": "galleryAds",
+      "index": 6,
+      "src": [
+        424,
+        594,
+        576,
+        56
+      ]
+    },
+    {
+      "id": "belluna-dome-hp-oizumi",
+      "mount": "ads",
+      "index": 0,
+      "src": [
+        4,
+        728,
+        1620,
+        44
+      ]
+    },
+    {
+      "id": "belluna-dome-lf-fam",
+      "mount": "fence",
+      "from": -42.2,
+      "to": -36.7,
+      "bottom": 0.43,
+      "top": 2.48,
+      "src": [
+        4,
+        511,
+        412,
+        76
+      ]
+    },
+    {
+      "id": "belluna-dome-lc-toshin",
+      "mount": "fence",
+      "from": -26.0,
+      "to": -21.29,
+      "bottom": 0.43,
+      "top": 2.48,
+      "src": [
+        207,
+        323,
+        412,
+        89
+      ]
+    },
+    {
+      "id": "belluna-dome-lc-trunk",
+      "mount": "fence",
+      "from": -16.13,
+      "to": -11.15,
+      "bottom": 0.43,
+      "top": 2.48,
+      "src": [
+        1260,
+        412,
+        412,
+        84
+      ]
+    },
+    {
+      "id": "belluna-dome-cf-su",
+      "mount": "fence",
+      "from": -10.8,
+      "to": -6.3,
+      "bottom": 0.43,
+      "top": 2.48,
+      "src": [
+        1211,
+        311,
+        412,
+        93
+      ]
+    },
+    {
+      "id": "belluna-dome-rc-oba",
+      "mount": "fence",
+      "from": 11.52,
+      "to": 16.55,
+      "bottom": 0.43,
+      "top": 2.48,
+      "src": [
+        207,
+        420,
+        412,
+        83
+      ]
+    },
+    {
+      "id": "belluna-dome-rc-taisei",
+      "mount": "fence",
+      "from": 21.7,
+      "to": 27.1,
+      "bottom": 0.43,
+      "top": 2.48,
+      "src": [
+        627,
+        509,
+        412,
+        77
+      ]
+    },
+    {
+      "id": "belluna-dome-rf-land",
+      "mount": "fence",
+      "from": 31,
+      "to": 36.12,
+      "bottom": 0.43,
+      "top": 2.48,
+      "src": [
+        1260,
+        504,
+        412,
+        81
+      ]
+    },
+    {
+      "id": "belluna-dome-rf-shin",
+      "mount": "fence",
+      "from": 36.68,
+      "to": 41.24,
+      "bottom": 0.43,
+      "top": 2.48,
+      "src": [
+        791,
+        312,
+        412,
+        91
+      ]
+    },
+    {
+      "id": "belluna-dome-vs-idemitsu",
+      "mount": "quad",
+      "corners": [
+        [
+          -31.43,
+          23.966,
+          -132.197
+        ],
+        [
+          -25.75,
+          23.966,
+          -132.197
+        ],
+        [
+          -25.75,
+          10.84,
+          -132.197
+        ],
+        [
+          -31.43,
+          10.84,
+          -132.197
+        ]
+      ],
+      "src": [
+        4,
+        4,
+        195,
+        451
+      ]
+    },
+    {
+      "id": "belluna-dome-of-ms",
+      "mount": "quad",
+      "corners": [
+        [
+          81.5746,
+          23.9666,
+          -102.1655
+        ],
+        [
+          88.6524,
+          24.8048,
+          -91.5728
+        ],
+        [
+          90.8393,
+          22.3535,
+          -92.845
+        ],
+        [
+          83.5869,
+          21.5081,
+          -103.699
+        ]
+      ],
+      "src": [
+        791,
+        190,
+        412,
+        114
+      ]
+    },
+    {
+      "id": "belluna-dome-of-tohato",
+      "mount": "quad",
+      "corners": [
+        [
+          83.7216,
+          21.3396,
+          -103.8018
+        ],
+        [
+          90.9857,
+          22.1854,
+          -92.9303
+        ],
+        [
+          93.1726,
+          19.6232,
+          -94.2026
+        ],
+        [
+          85.7339,
+          18.7702,
+          -105.3353
+        ]
+      ],
+      "src": [
+        1211,
+        190,
+        412,
+        113
+      ]
+    },
+    {
+      "id": "belluna-dome-d1-daiho",
+      "mount": "quad",
+      "corners": [
+        [
+          25.8326,
+          3.09,
+          2.8128
+        ],
+        [
+          23.0793,
+          3.09,
+          5.5695
+        ],
+        [
+          23.0793,
+          2.415,
+          5.5695
+        ],
+        [
+          25.8326,
+          2.415,
+          2.8128
+        ]
+      ],
+      "src": [
+        1047,
+        593,
+        412,
+        71
+      ]
+    },
+    {
+      "id": "belluna-dome-gr-docomo3",
+      "mount": "quad",
+      "corners": [
+        [
+          -20.7548,
+          0.049,
+          1.2548
+        ],
+        [
+          -12.0848,
+          0.049,
+          9.9248
+        ],
+        [
+          -13.3152,
+          0.049,
+          11.1552
+        ],
+        [
+          -21.9852,
+          0.049,
+          2.4852
+        ]
+      ],
+      "src": [
+        627,
+        412,
+        625,
+        89
+      ]
+    },
+    {
+      "id": "belluna-dome-gr-docomo1",
+      "mount": "quad",
+      "corners": [
+        [
+          12.0848,
+          0.049,
+          9.9248
+        ],
+        [
+          20.7548,
+          0.049,
+          1.2548
+        ],
+        [
+          21.9852,
+          0.049,
+          2.4852
+        ],
+        [
+          13.3152,
+          0.049,
+          11.1552
+        ]
+      ],
+      "src": [
+        627,
+        412,
+        625,
+        89
+      ]
+    }
+  ]
+}

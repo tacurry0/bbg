@@ -185,6 +185,7 @@ function addFieldFixtures(group,park,materials){
  // Architectural line of metallic fascia trims beneath the primary deck.
  const r=indoor?155:145;
  strip(group,r,3.1,[-1.26,1.26],materials.fascia,.28);
+ if(globalThis.BbgBackstopLayout?.profile(park.id))return;
  // Night-safe branded LED ribbons (original text; no unlicensed club advertisements).
  const names=[['NIGHTBALL','THE NEXT GENERATION','#4bdcf2'],['PLAY BALL','EVERY INNING COUNTS','#e4c26d'],['THE SHOW','LIGHTS ON. GAME ON.','#74dbad']];
  for(let i=0;i<3;i++){
