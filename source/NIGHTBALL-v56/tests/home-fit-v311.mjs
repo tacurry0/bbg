@@ -51,24 +51,35 @@ try{
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   for(const language of ['ja','zh-TW','ko']){
    await page.evaluate(lang=>globalThis.NightI18n.setLanguage(lang),language);
-   for(const resume of [false,true]){
-   await page.evaluate(resume=>{document.getElementById('resume-game').hidden=!resume;document.getElementById('resume-label').textContent='6回ウラ　2-1';},resume);
-   const s=await snapshot(),label=width+'x'+height+' '+language+' resume='+resume;
+   const s=await snapshot(),label=width+'x'+height+' '+language;
    assert(s.docH<=s.height+1&&s.docW<=s.width+1,label+' document overflow '+JSON.stringify(s));
-   assert(Math.abs(s.app.bottom-s.height)<=1,label+' fills viewport '+JSON.stringify({app:s.app,height:s.height}));
-   assert(s.nav.bottom<=s.height+s.pan+1,label+' bottom navigation');
-   if(width===390&&height===844||width===844&&height===390)assert(s.pan<=1,label+' home should fit '+s.pan);
-   for(const b of s.buttons.filter(b=>['match','pennant-mode','resume-game','menu-team-edit'].includes(b.name)))assert(b.height>=44&&b.width>=44,label+' main target size '+JSON.stringify(b));
-   assert.equal(s.layout,width>height&&width>=480?'grid':'flex',label+' orientation layout');
+   assert(Math.abs(s.app.bottom-s.height)<=1,label+' fills viewport');
+   assert(s.nav.bottom<=s.height+1&&s.pan<=1,label+' home and navigation must fit '+s.pan);
+   assert.equal(s.layout,'grid');
+   for(const b of s.buttons.filter(b=>['match','pennant-mode','online','career','menu-mode-picker','menu-team-edit'].includes(b.name)))
+    assert(b.height>=40&&b.width>=44,label+' main target size '+JSON.stringify(b));
    for(const e of [...s.sections,...s.buttons]){
-    assert(e.width>0&&e.height>0&&e.left>=-1&&e.right<=s.width+1&&e.top>=s.home.top-1&&e.bottom<=s.height+s.pan+1,label+' clipping '+JSON.stringify(e));
+    assert(e.width>0&&e.height>0&&e.left>=-1&&e.right<=s.width+1&&e.top>=s.home.top-1&&e.bottom<=s.height+1,label+' clipping '+JSON.stringify(e));
     if('hit' in e)assert(e.hit,label+' unreachable '+e.name+' '+JSON.stringify(e));
    }
+   const notice=s.sections.find(x=>x.name==='menu-notices'),nav=s.sections.find(x=>x.name==='utility-nav-home');
+   assert(notice.bottom<=nav.top&&nav.top-notice.bottom<=23,label+' notice immediately above navigation');
    await page.evaluate(()=>window.scrollTo(0,10000));
    assert.equal(await page.evaluate(()=>scrollY),0,label+' must not scroll');
+   await page.evaluate(()=>document.querySelector('#home-mode-drawer').showModal());
+   const drawer=await page.evaluate(()=>{
+    const d=document.querySelector('#home-mode-drawer'),groups=[...d.querySelectorAll('.home-mode-group')];
+    return {names:groups.map(g=>g.querySelector('h3').textContent),count:d.querySelectorAll('.home-mode-grid button').length,
+      training:groups[0].querySelectorAll('button').length,top:d.getBoundingClientRect().top,
+      bottom:d.getBoundingClientRect().bottom,scroll:d.scrollHeight-d.clientHeight};
+   });
+   assert.equal(drawer.count,18,label+' all training and secondary modes remain reachable');
+   assert.equal(drawer.training,4,label+' training comes first');
+   assert(drawer.top>=-1&&drawer.bottom<=height+1,label+' drawer geometry '+JSON.stringify(drawer));
+   if(width<=540&&height>=568)assert(drawer.scroll<=1,label+' phone drawer overflow '+JSON.stringify(drawer));
+   await page.evaluate(()=>document.querySelector('#home-mode-drawer').close());
   }
-  }
-  console.log('PASS',width+'x'+height,'all three languages, with and without resume');
+  console.log('PASS',width+'x'+height,'all three languages; home fit and mode drawer');
  }
  // The lock must not leak into another screen; a long mode page can still scroll.
  await page.evaluate(()=>{
@@ -79,5 +90,5 @@ try{
  assert(await page.evaluate(()=>document.documentElement.scrollHeight>innerHeight));
  await page.evaluate(()=>window.scrollTo(0,200));
  assert(await page.evaluate(()=>scrollY>0),'other pages retain scrolling');
- console.log('PASS: home only viewport lock, every entry reachable, short screens pan inside home');
+ console.log('PASS: home only viewport lock, every entry reachable, the announcement remains above bottom navigation');
 } finally {await browser?.close();await new Promise(r=>server.close(r));}

@@ -27,9 +27,9 @@
   <link rel="stylesheet" href="./game-hud.css?v=395">
   <link rel="stylesheet" href="./starting-lineup.css?v=374">
   <link rel="stylesheet" href="./menu-polish.css?v=58">
-  <link rel="stylesheet" href="./home-menu.css?v=398">
+  <link rel="stylesheet" href="./home-menu.css?v=399">
   <link rel="stylesheet" href="./home-motion.css?v=398">
-  <link rel="stylesheet" href="./pwa-update.css?v=398">
+  <link rel="stylesheet" href="./pwa-update.css?v=399">
   <link rel="stylesheet" href="./abs.css?v=9">
   <link rel="stylesheet" href="./verdict-vision.css?v=317">
   <link rel="stylesheet" href="./match-ui.css?v=395">
@@ -78,74 +78,50 @@
     <symbol id="home-sliders" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/><circle cx="8" cy="5" r="2" fill="#d9faff"/><circle cx="16" cy="12" r="2" fill="#d9faff"/><circle cx="10" cy="19" r="2" fill="#d9faff"/></symbol>
   </svg>
 
-  <main id="home" class="home-screen stadium-menu">
+  <main id="home" class="home-screen stadium-menu" data-menu-layout="399">
     <section class="menu-hero" aria-label="NIGHTBALL">
-      <img class="menu-key-art" src="./assets/menu/clubhouse-v18.webp" width="1774" height="887" alt="" fetchpriority="high" decoding="async">
+      <img class="menu-key-art" src="./assets/menu/motion-v277/hero.webp" width="640" height="240" alt="" fetchpriority="high" decoding="async">
       <div class="menu-hero-shade"></div>
       <video class="nb-home-clip" data-home-clip="hero" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture></video>
-      <button type="button" class="nb-home-momonga" aria-label="モモンガ"><img src="./assets/menu/momonga-v297.webp" alt="" width="366" height="440" decoding="async" draggable="false"></button>
+      <button type="button" class="nb-home-momonga" aria-label="モモンガ"><img src="./assets/menu/momonga-v309-peace.webp" alt="" width="366" height="440" decoding="async" draggable="false"></button>
       <h1><img class="nightball-logo" src="./assets/menu/nightball-logo-v383.webp" data-fallback-src="./assets/menu/nightball-logo-v226.png" width="1851" height="556" alt="NIGHTBALL"></h1>
-      <button id="dugout-club" type="button" aria-haspopup="dialog"><span class="dugout-player" hidden></span><span class="dugout-club-copy"></span></button>
     </section>
     <div class="menu-content">
-      <div class="resume-strip">
-        <button id="resume-game" class="menu-resume" type="button" hidden><span class="resume-play" aria-hidden="true"></span><b>つづきから</b><small id="resume-label"></small><span class="menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-arrow"></use></svg></span></button>
-        <button type="button" id="resume-choice" aria-haspopup="dialog" hidden></button>
-      </div>
       <nav class="menu-modes" aria-label="メインモード">
         <button class="menu-card menu-match" type="button" data-mode="match">
+          <img class="menu-mode-poster" src="./assets/menu/motion-v277/match.webp" alt="" decoding="async">
           <video class="nb-home-clip" data-home-clip="match" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture></video>
-          <strong>対戦</strong><span class="menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-arrow"></use></svg></span>
+          <strong>対戦</strong><span class="menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-chevron-right"></use></svg></span>
         </button>
         <button id="pennant-mode" class="menu-card menu-season" type="button">
+          <img class="menu-mode-poster" src="./assets/menu/motion-v277/season.webp" alt="" decoding="async">
           <video class="nb-home-clip" data-home-clip="season" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture></video>
           <strong>ペナント</strong>
-          <img class="menu-trophy" src="./assets/menu/trophy.svg" width="210" height="200" alt="">
-          <span class="menu-club-logos" id="menu-club-logos" aria-hidden="true"></span><span class="menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-arrow"></use></svg></span>
+          <span class="menu-club-logos" id="menu-club-logos" aria-hidden="true"></span><span class="menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-chevron-right"></use></svg></span>
         </button>
         <button class="menu-card menu-online" type="button" data-mode="online">
+          <img class="menu-mode-poster" src="./assets/menu/motion-v277/online.webp" alt="" decoding="async">
           <video class="nb-home-clip" data-home-clip="online" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture></video>
-          <span class="menu-online-art" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-online"></use></svg></span>
-          <strong>オンライン対戦</strong><span class="menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-arrow"></use></svg></span>
+          <strong>オンライン対戦</strong><span class="menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-chevron-right"></use></svg></span>
         </button>
         <button class="menu-card menu-career" type="button" data-mode="career">
+          <img class="menu-mode-poster" src="./assets/menu/motion-v277/career.webp" alt="" decoding="async">
           <video class="nb-home-clip" data-home-clip="career" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture></video>
-          <strong>選手キャリア</strong><span class="menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-arrow"></use></svg></span>
+          <strong>選手キャリア</strong><span class="menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-chevron-right"></use></svg></span>
         </button>
-        <button type="button" id="menu-team-edit" class="menu-card menu-edit">
+      </nav>
+      <nav class="menu-shortcuts" aria-label="モード選択とエディット">
+        <button id="menu-mode-picker" type="button" class="menu-shortcut" aria-haspopup="dialog" aria-controls="home-mode-drawer" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" fill="#18b4f6"/><rect x="14" y="3" width="7" height="7" rx="1.5" fill="#ffc748"/><rect x="3" y="14" width="7" height="7" rx="1.5" fill="#40ddbb"/><rect x="14" y="14" width="7" height="7" rx="1.5" fill="#ef8da9"/></svg><strong>モード選択</strong><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-chevron-right"></use></svg></button>
+        <button type="button" id="menu-team-edit" class="menu-shortcut menu-edit">
           <svg class="menu-edit-art" viewBox="0 0 24 24" aria-hidden="true"><use href="#home-sliders"></use></svg>
-          <strong>エディット</strong><span class="menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-arrow"></use></svg></span>
+          <strong>エディット</strong><span class="menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-chevron-right"></use></svg></span>
         </button>
       </nav>
-      <nav class="menu-training" aria-label="練習・カスタム">
-        <button id="menu-training-more" class="menu-training-label" type="button" aria-haspopup="dialog">練習・<br>カスタム</button>
-          <button type="button" class="menu-mini menu-batting" data-mode="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-target"></use></svg><strong>打撃練習</strong></button>
-          <button type="button" class="menu-mini menu-derby" data-mode="derby"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-bat"></use></svg><strong>HR競争</strong></button>
-          <button type="button" class="menu-mini menu-pitch" data-mode="pitching"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-ball"></use></svg><strong>投球練習</strong></button>
-          <button type="button" class="menu-mini menu-bullpen" data-mode="bullpen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-bullseye"></use></svg><strong>ブルペン</strong></button>
-      </nav>
-      <section class="menu-other" aria-labelledby="menu-other-title">
-        <h2 id="menu-other-title">その他のモード</h2>
-        <nav class="menu-other-grid" aria-labelledby="menu-other-title">
-          <button data-menu-category="tournament" title="大会" type="button" class="menu-mini" data-mode="tournament"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-trophy"></use></svg><strong>トーナメント</strong></button>
-          <button data-menu-category="tournament" title="大会" type="button" class="menu-mini menu-apbc-small" data-mode="apbc"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-globe"></use></svg><strong>APBC</strong></button>
-          <button data-menu-category="tournament" title="大会" type="button" class="menu-mini" data-mode="conquest"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-people"></use></svg><strong>全球団制覇</strong></button>
-          <button data-menu-category="tournament" title="大会" type="button" class="menu-mini" data-mode="draft"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-cap"></use></svg><strong>ドラフト対決</strong></button>
-          <button data-menu-category="short" title="短時間・特殊ルール" type="button" class="menu-mini" data-mode="timeattack"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-clock"></use></svg><strong>タイムアタック</strong></button>
-          <button data-menu-category="short" title="短時間・特殊ルール" type="button" class="menu-mini" data-mode="survival"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-flag"></use></svg><strong>サバイバル</strong></button>
-          <button data-menu-category="short" title="短時間・特殊ルール" type="button" class="menu-mini var-mode-button" data-mode="variety"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5L14 2 18 17 7 20Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M17 5L21 6 21 22 10 22" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 8l4 3-2 4-4-3z" fill="currentColor"/></svg><strong>バラエティ野球</strong></button>
-          <button data-menu-category="short" title="短時間・特殊ルール" type="button" class="menu-mini" data-mode="board"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-target"></use></svg><strong>リアル野球盤</strong></button>
-          <button data-menu-category="manage" title="編成・管理" type="button" class="menu-mini" data-mode="scrimmage"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-red-ball"></use></svg><strong>紅白戦</strong></button>
-          <button data-menu-category="manage" title="編成・管理" type="button" class="menu-mini" data-campaign-open="franchise"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-people"></use></svg><strong>球団経営</strong></button>
-          <button data-menu-category="manage" title="編成・管理" type="button" class="menu-mini" data-campaign-open="lab"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-target"></use></svg><strong>NIGHTBALL LAB</strong></button>
-          <button data-menu-category="manage" title="編成・管理" type="button" class="menu-mini" data-campaign-open="expedition"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-flag"></use></svg><strong>野球ローグライク</strong></button>
-        </nav>
-      </section>
       <section class="menu-notices" aria-label="お知らせ">
         <button type="button" class="notice-step" data-notice-step="-1" aria-label="前のお知らせ"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-chevron-left"></use></svg></button>
         <button type="button" class="notice-card" id="notice-card">
           <span class="notice-card-copy">
-            <span class="notice-label">お知らせ</span>
+            <span class="notice-label">アップデート</span>
             <strong id="notice-title">最新アップデート</strong>
             <small id="notice-detail"></small>
           </span>
@@ -165,6 +141,39 @@
         <button id="menu-settings" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-gear"></use></svg><span>設定</span></button>
       </nav></div>
     </div>
+    <dialog id="home-mode-drawer" aria-labelledby="home-mode-title">
+      <div class="home-mode-panel">
+        <header class="home-mode-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" fill="#18b4f6"/><rect x="14" y="3" width="7" height="7" rx="1.5" fill="#ffc748"/><rect x="3" y="14" width="7" height="7" rx="1.5" fill="#40ddbb"/><rect x="14" y="14" width="7" height="7" rx="1.5" fill="#ef8da9"/></svg><h2 id="home-mode-title">モード選択</h2><button id="home-mode-close" type="button" aria-label="閉じる" autofocus>×</button></header>
+        <section class="home-mode-group home-mode-training" aria-labelledby="mode-group-training"><h3 id="mode-group-training">トレーニング</h3><div class="home-mode-grid">
+          <button type="button" class="menu-mini menu-batting" data-mode="practice"><svg viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" class=""><g stroke="#123863" stroke-width="3"><path d="M9 50 L26 32 Q27 30 29 25 L43 6 Q48 0 54 7 Q60 12 54 17 L36 32 Q31 35 28 37 L14 54 Z" fill="#ffa42e"/><path d="M33 25L47 8" stroke="#ffef9b"/><path d="M6 49 L15 57" stroke-width="7"/><path d="M6 49 L15 57" stroke="#ffbb4a" stroke-width="3"/></g><g transform="translate(43 42) scale(1)" stroke="#113765" stroke-width="2.3"><circle r="14" fill="#d0edff"/><circle r="11.5" fill="#fff" stroke="none" cy="-1"/><path d="M-8 -10 Q1 -2 -9 9M9 -10Q0 0 9 9" stroke="#e94437" stroke-dasharray="3 2" stroke-width="2"/></g></svg><strong>打撃練習</strong></button>
+          <button type="button" class="menu-mini menu-derby" data-mode="derby"><svg viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" class=""><path d="M27 4L33 20L52 21L37 32L42 52L27 42L11 52L16 32L2 21L21 20Z" fill="#ffdd54" stroke="#134173" stroke-width="3"/><g transform="translate(42 38) scale(1.1428571428571428)" stroke="#113765" stroke-width="2.3"><circle r="14" fill="#d0edff"/><circle r="11.5" fill="#fff" stroke="none" cy="-1"/><path d="M-8 -10 Q1 -2 -9 9M9 -10Q0 0 9 9" stroke="#e94437" stroke-dasharray="3 2" stroke-width="2"/></g></svg><strong>HR競争</strong></button>
+          <button type="button" class="menu-mini menu-pitch" data-mode="pitching"><svg viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" class=""><g stroke="#123964" stroke-width="3"><circle cx="36" cy="28" r="23" fill="#ff7664"/><circle cx="36" cy="28" r="15" fill="#fff"/><circle cx="36" cy="28" r="7" fill="#ff7664"/></g><g transform="translate(17 43) scale(0.9285714285714286)" stroke="#113765" stroke-width="2.3"><circle r="14" fill="#d0edff"/><circle r="11.5" fill="#fff" stroke="none" cy="-1"/><path d="M-8 -10 Q1 -2 -9 9M9 -10Q0 0 9 9" stroke="#e94437" stroke-dasharray="3 2" stroke-width="2"/></g></svg><strong>投球練習</strong></button>
+          <button type="button" class="menu-mini menu-bullpen" data-mode="bullpen"><svg viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" class=""><g stroke="#113964" stroke-width="3"><path d="M9 52V16Q9 9 16 9H48Q55 9 55 16V52M9 16L24 24V50M55 16L40 24V49M10 50L24 43H40L54 50" fill="#88e5d8"/><path d="M13 22L22 29M13 30L22 37M51 22L43 29M51 30L43 37" stroke="#fff"/><path d="M6 53H58" stroke-width="5"/></g><g transform="translate(33 41) scale(0.9285714285714286)" stroke="#113765" stroke-width="2.3"><circle r="14" fill="#d0edff"/><circle r="11.5" fill="#fff" stroke="none" cy="-1"/><path d="M-8 -10 Q1 -2 -9 9M9 -10Q0 0 9 9" stroke="#e94437" stroke-dasharray="3 2" stroke-width="2"/></g></svg><strong>ブルペン</strong></button>
+        </div></section>
+        <section class="home-mode-group home-mode-tournament" aria-labelledby="mode-group-tournament"><h3 id="mode-group-tournament">大会・対決</h3><div class="home-mode-grid">
+          <button data-menu-category="tournament" title="大会" type="button" class="menu-mini" data-mode="tournament"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-trophy"></use></svg><strong>トーナメント</strong></button>
+          <button data-menu-category="tournament" title="大会" type="button" class="menu-mini menu-apbc-small" data-mode="apbc"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-globe"></use></svg><strong>APBC</strong></button>
+          <button data-menu-category="tournament" title="大会" type="button" class="menu-mini" data-mode="conquest"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-people"></use></svg><strong>全球団制覇</strong></button>
+          <button data-menu-category="tournament" title="大会" type="button" class="menu-mini" data-mode="draft"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-cap"></use></svg><strong>ドラフト対決</strong></button>
+        </div></section>
+        <section class="home-mode-group home-mode-challenge" aria-labelledby="mode-group-challenge"><h3 id="mode-group-challenge">チャレンジ</h3><div class="home-mode-grid">
+          <button data-menu-category="short" title="短時間・特殊ルール" type="button" class="menu-mini" data-mode="timeattack"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-clock"></use></svg><strong>タイムアタック</strong></button>
+          <button data-menu-category="short" title="短時間・特殊ルール" type="button" class="menu-mini" data-mode="survival"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-flag"></use></svg><strong>サバイバル</strong></button>
+          <button data-menu-category="short" title="短時間・特殊ルール" type="button" class="menu-mini" data-mode="variety"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5L14 2 18 17 7 20Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M17 5L21 6 21 22 10 22" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 8l4 3-2 4-4-3z" fill="currentColor"/></svg><strong>バラエティ野球</strong></button>
+          <button data-menu-category="short" title="短時間・特殊ルール" type="button" class="menu-mini" data-mode="board"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-target"></use></svg><strong>リアル野球盤</strong></button>
+        </div></section>
+        <section class="home-mode-group home-mode-club" aria-labelledby="mode-group-club"><h3 id="mode-group-club">球団・やりこみ</h3><div class="home-mode-grid">
+          <button data-menu-category="manage" title="編成・管理" type="button" class="menu-mini" data-mode="scrimmage"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-red-ball"></use></svg><strong>紅白戦</strong></button>
+          <button data-menu-category="manage" title="編成・管理" type="button" class="menu-mini" data-campaign-open="franchise"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-people"></use></svg><strong>球団経営</strong></button>
+          <button data-menu-category="manage" title="編成・管理" type="button" class="menu-mini" data-campaign-open="lab"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-target"></use></svg><strong>NIGHTBALL LAB</strong></button>
+          <button data-menu-category="manage" title="編成・管理" type="button" class="menu-mini" data-campaign-open="expedition"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-flag"></use></svg><strong>野球ローグライク</strong></button>
+        </div></section>
+        <section class="home-mode-group " aria-labelledby="mode-group-other"><h3 id="mode-group-other">その他</h3><div class="home-mode-grid">
+          <button type="button" class="menu-mini" data-mode="umpire"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-ball"></use></svg><strong>審判</strong></button>
+          <button type="button" class="menu-mini" data-mode-help><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#home-note"></use></svg><strong>遊び方</strong></button>
+        </div></section>
+      </div>
+    </dialog>
   </main>
 
   <main id="utility-page" class="stadium-menu utility-page" hidden>
@@ -291,8 +300,8 @@
 </div>
   <button id="replay-skip" class="replay-skip" data-replay-hint="タップで走塁をスキップ" aria-label="リプレイをスキップ" type="button" hidden></button>
 <script defer src="./performance-probe.js?v=383"></script>
-<script defer src="./i18n-catalog.js?v=398"></script>
-<script defer src="./release-notes.js?v=398"></script>
+<script defer src="./i18n-catalog.js?v=399"></script>
+<script defer src="./release-notes.js?v=399"></script>
 <script defer src="./campaign-strings.js?v=323"></script>
 <script defer src="./i18n.js?v=1"></script>
 <script defer src="./ratings-data.js?v=56"></script>
@@ -356,7 +365,7 @@
 <script defer src="./match-intro.js?v=394"></script>
 <script defer src="./starting-lineup.js?v=394"></script>
 <script defer src="./input-timing.js?v=383"></script>
-<script defer src="./game.js?v=398"></script>
+<script defer src="./game.js?v=399"></script>
 <script defer src="./career-leagues.js?v=56"></script>
 <script defer src="./career-development.js?v=57"></script>
 <script defer src="./career-life.js?v=56"></script>
@@ -385,15 +394,15 @@
 <script defer src="./squad.js?v=56"></script>
 <script defer src="./dream-teams.js?v=324"></script>
  <script defer src="./online-draft.js?v=326"></script>
-<script defer src="./pwa-update.js?v=398"></script>
+<script defer src="./pwa-update.js?v=399"></script>
 <script defer src="./online-config.js?v=272"></script>
 <script defer src="./online-relay.js?v=272"></script>
 <script defer src="./online-codec.js?v=272"></script>
 <script defer src="./online.js?v=274"></script>
 <script defer src="./online-community.js?v=324"></script>
 <script defer src="./online-derby.js?v=317"></script>
-<script defer src="./home-motion.js?v=398"></script>
-<script type="module" src="./app.js?v=398"></script>
+<script defer src="./home-motion.js?v=399"></script>
+<script type="module" src="./app.js?v=399"></script>
 </body>
 </html>
 
