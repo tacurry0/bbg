@@ -36,6 +36,9 @@ function decodeText(b64){
  return new TextDecoder().decode(bytes);
 }
 function encode(kind,data){
+ if(kind==='park'&&data?.ultra){
+  try{return globalThis.NightStadiumData?.share(data)||null;}catch{return null;}
+ }
  return `NB${VERSION}.${TAGS[kind]}.${encodeText(JSON.stringify({v:VERSION,kind,data}))}`;
 }
 function fail(error){return {ok:false,error};}
@@ -46,6 +49,13 @@ function decode(code){
  const text=code.trim();
  if(!text)return fail('コードが入力されていません');
  if(text.length>MAX_CODE_LENGTH)return fail('コードが長すぎます');
+ if(text.startsWith('NB2.PARK.')&&globalThis.NightStadiumData){
+  try{
+   const packet=globalThis.NightStadiumData.decode(text);
+   if(packet.part!=='all')return fail('部品コードはスタジアムエディットの「読み込み」をお使いください。');
+   return {ok:true,kind:'park',data:packet.spec};
+  }catch(e){return fail(e.message);}
+ }
  const parts=text.split('.');
  if(parts.length!==3)return fail('共有コードの形式ではありません');
  const versionMatch=/^NB(\d+)$/.exec(parts[0]);
@@ -63,6 +73,7 @@ function decode(code){
  if(!data||typeof data!=='object'||Array.isArray(data))return fail('コードにデータが含まれていません');
  if(typeof data.name!=='string'||!data.name.trim())return fail('必須項目（名前）が不足しています');
  if(kind==='park'){
+  if(Object.hasOwn(data,'ultra')||Object.values(data).some(v=>typeof v==='object'&&v!==null))return fail('球場データの形式が不正です');
   for(const field of PARK_FIELDS)if(!Number.isFinite(Number(data[field]))||data[field]===null||data[field]==='')return fail(`必須項目（${field}）が不足しています`);
  }else if(kind==='team'){
   if(!globalThis.NightCustomTeams?.validate(data))return fail('チームデータが不正です');
