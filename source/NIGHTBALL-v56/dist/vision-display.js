@@ -209,6 +209,7 @@ export function drawPanel(canvas, p, s, r) {
   function face(target, who, x, y, d) {
     const photo = r.visionPhoto?.(g, target, who);
     if (photo) c.drawImage(photo, x, y, d, d);
+    else if (globalThis.NightDrawRosterCard?.(c,g,target,who,null,'neutral',x,y,d)) return;
     else
       portrait(
         c,
@@ -375,7 +376,13 @@ export function drawPanel(canvas, p, s, r) {
         W * 0.92,
         true,
       );
-      if (s.mvp) type('MVP    #' + s.mvp.no + '   ' + s.mvp.name, W / 2, 280, 64, white, W * 0.9);
+      if (s.mvp) {
+        // Reserve a lane for the game-record hero only on the wide result
+        // panel. Do not take any space from a narrow live display.
+        const featured = p.role==='summary' && W>=980 && g.regularPlay && !g.onlineGame && g.qualityMatch!==false;
+        if (featured) face(side, s.mvp, W*.04, 209, 118);
+        type('MVP    #' + s.mvp.no + '   ' + s.mvp.name, W * (featured?.557:.5), 280, 64, white, W * (featured?.80:.90));
+      }
       return;
     }
     if (!s.title || ['lineup', 'batter'].includes(mode)) return card(W);

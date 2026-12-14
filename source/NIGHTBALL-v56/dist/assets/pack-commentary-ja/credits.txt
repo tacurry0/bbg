@@ -1,0 +1,25 @@
+BBG 02 日本語実況・短評　音声クレジット
+
+台本・発話条件・演出：NIGHTBALL用に新規執筆。既存放送の切り抜き・著名人の声の模倣なし。
+声色：許諾済みの合成音声モデルを使用。実在する放送局・球団等による監修や推薦はありません。
+音声モデルを変更せず、読み辞書・速度・ピッチ・抑揚・間・EQ・音量を調整し、本作向けのMP3に編集しました。
+本パックの音声モデルおよび、その音声を用いた収録クリップの再配布時には下記の表示を残してください。
+CC BY 3.0 Unported https://creativecommons.org/licenses/by/3.0/
+
+実況：HTS Voice "NIT ATR503 M001" v1.05, released by HTS Working Group
+Copyright (c) 2003-2012 Nagoya Institute of Technology, Department of Computer Science
+Copyright (c) 2003-2008 Tokyo Institute of Technology, Interdisciplinary Graduate School of Science and Engineering
+出典 https://open-jtalk.sourceforge.net/readme_hts_voice_nitech_jp_atr503_m001.php
+取得 https://deb.debian.org/debian/pool/contrib/h/hts-voice-nitech-jp-atr503-m001/hts-voice-nitech-jp-atr503-m001_1.05-8_all.deb
+モデル：nitech_jp_atr503_m001.htsvoice　原文：NIT.txt
+解説：HTS Voice "Mei" (Normal), released by MMDAgent Project Team
+Copyright (c) 2009-2013 Nagoya Institute of Technology, Department of Computer Science
+出典 http://www.mmdagent.jp/
+取得 https://pypi.org/project/pyopenjtalk-plus/0.4.1.post10/
+モデル：mei_normal.htsvoice　原文：Mei.txt
+上記2種の原文とモデルは 02 の credits/ と source-art/voices/ に収録。
+
+制作ツール：pyopenjtalk-plus／Open JTalk、HTS Engine、NumPy・SciPy、SoundFile（libsndfile + LAME）。
+再生成時のみローカル環境に導入。各プログラム・辞書のバイナリは再配布していません。
+検証音源：既存BBG Webの効果音（既存assets/audio/credits.json）・提供済みの専用ボイスと、
+本依頼で新規制作した応援を組み合わせた私的検収用ミックスです。既存素材は上記のCC BY 3.0の対象外です。

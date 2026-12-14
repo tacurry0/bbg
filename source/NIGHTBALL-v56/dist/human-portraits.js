@@ -157,7 +157,9 @@ export function selectPortrait(profile){
   const rows=portraits[k],key=given[k];
   ids[k]=byId[k].has(key)?key:k==='beard'&&(key==='none'||choose('beard-or-not')%11>2)?'none':rows[choose(k)%rows.length][0];
  }
- ids.skin=choose('tone')%tone.length;ids.ink=choose('ink')%hairTone.length;
+ // Linked batting/pitching and national IDs inherit the original palette.
+ ids.skin=Number.isInteger(given.skin)&&given.skin>=0&&given.skin<tone.length?given.skin:choose('tone')%tone.length;
+ ids.ink=Number.isInteger(given.ink)&&given.ink>=0&&given.ink<hairTone.length?given.ink:choose('ink')%hairTone.length;
  return ids;
 }
 // Position, colour and normal are a single closed-cap shell. The undercut,

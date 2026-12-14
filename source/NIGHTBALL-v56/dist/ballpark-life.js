@@ -36,7 +36,7 @@ export function polishPlayer(r,actor,profile){
    const barrel=actor.bat?.children[0];if(barrel?.isMesh)barrel.material=r.mat('player-bat-'+identity.bat,identity.bat,.34,.02);
    const seed=visualSeed(profile.id??profile.no),gear=profile.equipment||{};
    actor.presentationEquipment={synthetic:!profile.equipment,wrist:gear.wristband??seed%4,necklace:gear.necklace??seed%13===0};
-   actor.wristbands?.forEach((band,i)=>{band.visible=actor.role==='batter'||actor.presentationEquipment.wrist===i||actor.presentationEquipment.wrist===3;});
+   actor.wristbands?.forEach((band,i)=>{band.visible=(!profile.style04&&actor.role==='batter')||actor.presentationEquipment.wrist===i||actor.presentationEquipment.wrist===3;});
    if(actor.presentationEquipment.necklace&&!actor.necklace){const pts=[];for(let i=0;i<=18;i++){const a=(i/18-.5)*Math.PI*1.6;pts.push(new T.Vector3(Math.sin(a)*.125,1.035-Math.cos(a)*.095,.105+Math.cos(a)*.14));}actor.necklace=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),18,.006,4,false),r.mat('subtle-necklace',0xccc3a5,.46,.45));actor.necklace.name='presentation-necklace';actor.necklace.castShadow=false;actor.body.add(actor.necklace);}
    if(actor.necklace)actor.necklace.visible=!!actor.presentationEquipment.necklace;
   }

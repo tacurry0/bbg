@@ -1,3 +1,4 @@
+import {stitchTrack,supportersScope,supportersId,supporterInfo,isSupport,syncSupporters,bindBeat,supporterHit} from './pack-supporters.js?v=394';
 const level=(n,fallback)=>Number.isFinite(Number(n))?Math.max(0,Math.min(100,Number(n))):fallback;
 export const MUSIC_SLOTS={cheer:'打席の応援歌',chance:'チャンステーマ（二・三塁）',hit:'ヒットの曲',out:'アウトの曲',strikeout:'三振の曲',thirdOut:'3アウトの曲'};
 const brass=[
@@ -38,7 +39,7 @@ export function defaultTeamResult(id,kind){
 }
 export function musicSettings(saved){
  const s=saved&&typeof saved==='object'?saved:{};
- return {cheer:level(s.cheer,64),results:level(s.results,62),overlap:level(s.overlap,30),
+ return {supporters:s.supporters===true,cheer:level(s.cheer,64),results:level(s.results,62),overlap:level(s.overlap,30),
   assignments:s.assignments&&typeof s.assignments==='object'&&!Array.isArray(s.assignments)?s.assignments:{}};
 }
 export const teamMusicKey=id=>'team:'+id;
@@ -130,13 +131,23 @@ export class SongVault{
  }
 }
 
+// A decoded cue may start in the same call stack as the confirmed ruling.
+// Weak keys tie this acceleration path to the existing bounded promise cache.
+const warmSupport=new WeakMap();
 export class BallparkMusic{
  constructor(audio,vault){this.audio=audio;this.vault=vault;this.buffers=new Map();this.slots={};this.voiceSerial=0;this.characterEnabled=true;this.characterVolume=80;this.preloadedCharacter=new Set();this.retryAt=new Map();this.generation=0;}
+ supportTrack(club,kind){return supportersId(club,kind);}
  async buffer(id){
   const c=this.audio.context;if(!c)return null;
   if((this.retryAt.get(id)||0)>c.currentTime)return null;
   if(!this.buffers.has(id)){
    const task=(async()=>{
+    if(isSupport(id)){
+     const info=supporterInfo(id);if(!info)return null;
+     const response=await fetch(info.url);
+     if(!response.ok)throw Error('Optional team track unavailable');
+     return stitchTrack(await c.decodeAudioData(await response.arrayBuffer()),info);
+    }
     if(Object.hasOwn(recordings,id)){
      const response=await fetch(new URL('./assets/audio/'+recordings[id],import.meta.url));
      if(!response.ok)throw new Error('Team cheer audio unavailable');
@@ -147,18 +158,28 @@ export class BallparkMusic{
     return track?await c.decodeAudioData(await track.file.arrayBuffer()):null;
    })();
    this.buffers.set(id,task.then(buffer=>{if(!buffer){this.buffers.delete(id);this.retryAt.set(id,c.currentTime+2);}else this.retryAt.delete(id);return buffer;}).catch(()=>{this.buffers.delete(id);this.retryAt.set(id,c.currentTime+2);return null;}));
+   if(isSupport(id)){
+    const task=this.buffers.get(id);
+    task.then(buffer=>{if(buffer)warmSupport.set(task,buffer);});
+    // Bound decoded memory separately from the user vault and character presets.
+    const live=new Set(Object.values(this.slots).map(q=>q.id));
+    const stale=[...this.buffers.keys()].filter(k=>isSupport(k)&&k!==id&&!live.has(k));
+    while(stale.length>4)this.buffers.delete(stale.shift());
+   }
    if(this.buffers.size>32){const playing=new Set(Object.values(this.slots).map(s=>s.id)),oldest=[...this.buffers.keys()].find(key=>key!==id&&!playing.has(key));if(oldest)this.buffers.delete(oldest);}
   }
   return this.buffers.get(id);
  }
  stop(slot){
   const old=this.slots[slot];delete this.slots[slot];
+  if(old)old.cut=true;
   if(!old?.source)return;
   const now=this.audio.context.currentTime;
   old.gain.gain.setTargetAtTime(0,now,.028);
   try{old.source.stop(now+.12);}catch{}
  }
  reset(){
+  for(const k of this.buffers.keys())if(isSupport(k)&&this.slots.preview?.id!==k)this.buffers.delete(k);
   this.generation++;this.game=null;this.atBat=null;this.atBatSide=null;this.pageActive=false;this.menuActive=false;
   for(const slot of Object.keys(this.slots))if(slot!=='preview')this.stop(slot);
   this.mix();
@@ -166,15 +187,20 @@ export class BallparkMusic{
  async start(slot,id,loop=false,atBat=null,resultKind=null){
   this.stop(slot);
   if(!id||!this.audio.context)return false;
-  const request={id,loop,atBat,resultKind,generation:this.generation};this.slots[slot]=request;
-  let buffer=await this.buffer(id);
+  const request={id,loop,atBat,resultKind,generation:this.generation};
+  if(isSupport(id)){request.info=supporterInfo(id);request.side=slot;request.requested=this.audio.context.currentTime;}this.slots[slot]=request;
+  let buffer=warmSupport.get(this.buffers.get(id))||await this.buffer(id);
   // A missing optional recording must not silence the existing Momonga sounds.
   if(!buffer&&id===MOMONGA_CHANCE)buffer=await this.buffer(MOMONGA_CHEER);
   if(!buffer&&id===CHARACTER_SOUNDS[MOMONGA_ID].chanceOut)buffer=await this.buffer(CHARACTER_SOUNDS[MOMONGA_ID].out);
   if(this.slots[slot]!==request||slot!=='preview'&&request.generation!==this.generation)return false;
-  if(!buffer){delete this.slots[slot];return false;}
+  if(!buffer||(request.info&&resultKind&&this.audio.context.currentTime-request.requested>.72)){delete this.slots[slot];return false;}
   const c=this.audio.context,source=c.createBufferSource(),gain=c.createGain();
   Object.assign(request,{source,gain,factor:balance(buffer)});
+  if(request.info){
+   request.factor*=loop?.68:.84;
+   if(loop){source.loopStart=request.info.loopStart;source.loopEnd=Math.min(buffer.duration,request.info.loopEnd);}
+  }
   source.buffer=buffer;source.loop=loop;source.connect(gain);gain.connect(this.audio.master);
   gain.gain.setValueAtTime(0,c.currentTime);
   source.onended=()=>{
@@ -182,7 +208,11 @@ export class BallparkMusic{
    source.disconnect();gain.disconnect();if(current)this.mix();
   };
   this.mix();
-  source.start(c.currentTime);
+  if(request.info&&loop){
+   request.started=c.currentTime;
+   bindBeat(this.game,request,c);
+   source.start(request.started);
+  }else source.start(c.currentTime);
   return true;
  }
  mix(){
@@ -205,7 +235,8 @@ export class BallparkMusic{
    // Simultaneous voices share headroom while the existing master compressor
    // handles the combined signals from music, speech, crowd and effects.
    const voiceGain=voices>0?(CHARACTER_GAIN[request.id]??1)/Math.sqrt(voices):0;
-   const gain=amount*request.factor*paDuck*(voice?voiceGain:1);
+   const sectionDuck=request.info&&request.loop&&entries.some(([,q])=>q.resultKind&&q.source)?.47:1;
+   const gain=amount*request.factor*paDuck*(voice?voiceGain:1)*sectionDuck;
    if(!request.gain||request.volume===gain)continue;
    request.volume=gain;request.gain.gain.setTargetAtTime(gain,now,ducked&&audible?HIT_DUCK_TIME:.055);
   }
@@ -250,6 +281,7 @@ export class BallparkMusic{
   if(enabled&&active)this.preloadCharacter(game);
   // The replay renders a snapshot while the live match is paused (including
   // an online replay lock). Keep existing audio nodes, never re-trigger them.
+  syncSupporters(this,game,settings,gameMusicKeys,defaultTeamResult,eventClub);
   if(this.replayActive){this.mix();return;}
   const newPlate=game&&!game.batFinished&&['aim','windup','pitch','miss','field'].includes(game.phase)&&game.outs<(game.outsNeeded??3);
   if(newPlate){
@@ -262,8 +294,19 @@ export class BallparkMusic{
    }
    const chance=game.phase==='field'&&game.field?.characterChanceBefore!==undefined?game.field.characterChanceBefore:!!(game.bases?.[1]||game.bases?.[2]);
    const clubId=eventClub(game,side,game.batter.id)?.id;
-   const fallback=defaultTeamCheer(clubId,chance)||(game.worldMusic&&side===game.userSide?DEFAULT_CAREER_CHEER:null);
+   const support=settings.supporters&&settings.cheer>0&&supportersScope(game);
+   const fallback=defaultTeamCheer(clubId,chance)||(game.worldMusic&&side===game.userSide?DEFAULT_CAREER_CHEER:null)||
+    (support?supportersId(clubId,chance?'chance':'cheer'):null);
+   if(this.atBat!==key&&settings.supporters)for(const slot in this.slots){
+    const q=this.slots[slot];if(q.resultKind&&isSupport(q.id))this.stop(slot);
+   }
    const track=trackForEvent(settings,chance?(clubId===MOMONGA_ID?['chance']:['chance','cheer']):['cheer'],gameMusicKeys(game,side,game.batter.id),fallback);
+   if(enabled&&active&&support&&settings.results&&this.atBat!==key&&this.audio.context&&
+      !gameMusicKeys(game,side,game.batter.id).some(k=>settings.assignments[k]?.hit)&&!defaultTeamResult(clubId,'hit')){
+    for(const kind of ['hit','score','homer']){
+     const cue=supportersId(clubId,kind);if(cue&&!this.buffers.has(cue))void this.buffer(cue);
+    }
+   }
    this.atBat=key;this.atBatSide=side;
    if(!track)this.stop(side);
    else if(enabled&&active&&this.slots[side]?.id!==track)void this.start(side,track,true,key);
@@ -275,7 +318,10 @@ export class BallparkMusic{
  }
  result(game,kind,player,side=kind==='hit'?game.side:game.side==='home'?'away':'home',thirdOut=false){
   if(!this.enabled||!this.pageActive||game!==this.game||!this.audio.context)return;
-  const id=trackForEvent(this.settings,thirdOut?['thirdOut',kind]:[kind],gameMusicKeys(game,side,player),defaultTeamResult(eventClub(game,side,player)?.id,kind));
+  let id=trackForEvent(this.settings,thirdOut?['thirdOut',kind]:[kind],gameMusicKeys(game,side,player),defaultTeamResult(eventClub(game,side,player)?.id,kind));
+  if(!id&&kind==='hit'&&this.settings.supporters&&!gameMusicKeys(game,side,player).some(k=>this.settings.assignments[k]?.hit)){
+   id=supporterHit(this,game,eventClub(game,side,player)?.id,side);
+  }
   if(!id)return;
   // Results have independent playback from the team's looping cheer.
   void this.start('result:'+side+':'+(thirdOut?'thirdOut':kind),id,false,this.atBat,kind);

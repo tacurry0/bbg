@@ -128,5 +128,14 @@ function camera(frame,aspect=1,progress=frame.progress,still=false){
  const depth=portrait?(group?Math.max(1.22,.85/aspect):1.22):1;
  return {name,position:[target[0]+(x+(u-.5)*drift)*depth,y+(portrait?.18:0),-target[2]+z*depth],target:[target[0],target[1],-target[2]],fov:clamp(fov+(portrait?8:0),38,67)};
 }
-globalThis.NightIntro=Object.freeze({DURATION,LINEUP_DURATION,lineupDuration,DEFENSE_ENTRY_MS,HOME_ENTRY_MS,AWAY_DEFENSE_MS,ATTACK_BOARD_MS,READY_MS,programs,shotGroups,motions,enabled,canHalfIntro,halfKey,presentationMode,previewPlan,plan,frame,motion,camera,focus,smooth});
+// The first scenic slot owns at most one off-field camera. Its end stays
+// exactly where plan() put it. A resumed game never re-opens the shot.
+const exteriorVenues=new Set('es-con tokyo-dome nagoya-dome koshien miyagi paypay-dome kyocera-dome jingu yokohama mazda belluna-dome zozo-marine niigata-eco toyama shimizu-ihara taipei-dome dome night brick sky harbor river jamsil suwon-kt gwangju-kia incheon-landers gocheok sajik changwon-nc daejeon-hanwha daegu-lions'.split(' '));
+function exterior(g){
+ if(!enabled(g)||!g.qualityMatch||g.mode!=='match'||g.onlineGame||g.mirror||g.replayView||g.inning!==1||g.half!=='top'||g.park?.custom||!exteriorVenues.has(g.park?.id)||g.phaseTime>0||Number.isInteger(g._lineupPreviewStyle))return null;
+ const p=plan(g),s=p.scenes[0];
+ if(s.start!==0||!['venue','field','crowd'].includes(s.kind))return null;
+ return {id:g.park.id,end:s.end,view:hash(p.seed+'/facade')%2?'gate':'wide'};
+}
+globalThis.NightIntro=Object.freeze({exterior,DURATION,LINEUP_DURATION,lineupDuration,DEFENSE_ENTRY_MS,HOME_ENTRY_MS,AWAY_DEFENSE_MS,ATTACK_BOARD_MS,READY_MS,programs,shotGroups,motions,enabled,canHalfIntro,halfKey,presentationMode,previewPlan,plan,frame,motion,camera,focus,smooth});
 })();

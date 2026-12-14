@@ -1,8 +1,9 @@
-import {buildSections,syncSections} from './crowd-stands.js?v=391';
+import {bindTerrace} from './pack-supporters.js?v=394';
+import {buildSections,syncSections} from './crowd-stands.js?v=394';
 import {enhanceCrowdMaterial} from './stadium-fx.js?v=391';
 import { decodeTokyoDome } from './tokyo-model.js';
 import * as T from './vendor/three.module.min.js';
-import { attachScoreboard } from './vision-display.js?v=391';
+import { attachScoreboard } from './vision-display.js?v=394';
 
 // Instances are per renderer. A title-screen preview and a live game can coexist.
 const instances = new WeakMap();
@@ -240,6 +241,7 @@ export function tokyoDerbyCrowd(renderer,model){
 export function applyTokyoCrowd(crowd,g,renderer){
   const attendance=g?.derby||g?.realBoard?1:globalThis.NightGame.crowdAttendance(g);
   if(crowd.sections)return syncSections(crowd,g,attendance,renderer);
+  bindTerrace(renderer,crowd,g,attendance);
   const home=g?.teams?.home,away=g?.teams?.away,key=[home?.id,away?.id,home?.color,away?.color,attendance].join('/');
   if(crowd.key===key)return;crowd.key=key;
   const colors=[0xf6df9c,0xe9e8df,0xe18c58,0x3f485c,0xa1cce4,0xc1a7d2],col=new T.Color(),hc=new T.Color(home?.color||0xffd349),ac=new T.Color(away?.color||0x79b5dc);

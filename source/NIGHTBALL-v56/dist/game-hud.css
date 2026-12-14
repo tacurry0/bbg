@@ -655,3 +655,92 @@
  font:600 clamp(9px,2.6vw,11px)/1.2 ui-monospace,monospace;color:#dcffef;
  text-shadow:0 1px 2px #052246;pointer-events:none
 }
+
+/* FIELD EDITION / phone graphics. Existing hit areas, functional score cube,
+   roster stage, timing, masks and all touch handlers stay in the game. */
+#stage[data-air] :is(#live-cut,#match-intro){--mi-accent:var(--air-accent);--lc-accent:var(--air-accent);font-variant-numeric:tabular-nums}
+#stage[data-air] .mi-top .mi-kicker{background:var(--air-ink);border:0;box-shadow:inset 4px 0 var(--air-accent);padding:6px 12px;letter-spacing:.12em;color:#fff}
+#stage[data-air] :is(.mi-top button,#live-cut button){color:#fff;background:var(--air-ink);border:1px solid #effbff77;border-radius:5px;min-height:40px}
+#stage[data-air] #match-intro:not([data-kind=lineup]) .mi-content{padding:5px 0 14px}
+#stage[data-air] #match-intro .mi-venue{margin-right:auto;width:fit-content;max-width:min(100%,610px);background:linear-gradient(105deg,var(--air-ink) 64%,#0e2532cf);border:0;border-left:4px solid var(--air-accent);border-radius:0 4px 4px 0;padding:10px 22px 12px 13px;gap:4px;text-shadow:none}
+#stage[data-air] .mi-venue small{color:var(--air-accent);font-size:12px;font-weight:850}
+#stage[data-air] .mi-venue strong{font-size:clamp(17px,5cqw,29px);line-height:1.3}
+#stage[data-air] .mi-venue span:empty{display:none}
+#stage[data-air] #match-intro .mi-versus{
+ display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:2px;position:relative;
+ width:min(100%,530px);color:white;filter:drop-shadow(0 10px 20px #03152256);
+}
+#stage[data-air] #match-intro .mi-versus>i{display:none}
+#stage[data-air] #match-intro .mi-club{
+ display:grid;grid-template-columns:clamp(48px,16cqw,76px) minmax(0,1fr);grid-template-rows:auto auto;
+ column-gap:clamp(9px,3.2cqw,21px);row-gap:2px;align-items:center;justify-items:start;padding:13px 16px;
+ border:0;border-radius:3px;border-left:6px solid var(--club);background:linear-gradient(115deg,var(--air-ink) 56%,color-mix(in srgb,var(--club) 22%,var(--air-ink)) 100%);
+}
+#stage[data-air] .mi-club:nth-of-type(1){--flag:var(--air-accent)}
+#stage[data-air] .mi-club:nth-of-type(2){--flag:#fff}
+#stage[data-air] #match-intro .mi-club :is(img,.mi-mark){grid-area:1/1/3/2;display:grid;place-items:center;box-sizing:border-box;width:100%;height:auto;aspect-ratio:1;object-fit:contain;padding:4px;background:#f6f9fa;border-radius:50%;color:var(--air-ink);filter:none}
+#stage[data-air] .mi-club small{font:800 11px/1.35 system-ui,sans-serif;align-self:end;letter-spacing:.10em;color:var(--flag)}
+#stage[data-air] .mi-club strong{font-size:clamp(17px,5.4cqw,29px);align-self:start;line-height:1.22;text-align:start;overflow-wrap:anywhere}
+#stage[data-air] .air-place{justify-self:end;padding:7px 11px;background:var(--air-accent);color:var(--air-ink);font-size:clamp(12px,3.5cqw,15px);font-weight:800;overflow-wrap:anywhere}
+#stage[data-air] .mi-playball strong{color:white;background:var(--air-ink);padding:.13em .4em;border-bottom:4px solid var(--air-accent);text-shadow:none}
+#stage[data-air] #match-intro[data-kind=lineup] .nbsl-team{border-color:var(--air-accent)}
+#stage[data-air] .score-cube .cube-score-panel{fill:var(--air-ink);stroke:#688296}
+#stage[data-air] .score-cube .cube-lamp-well ellipse:first-child{stroke:#627888}
+#stage[data-air] .score-cube [data-at-bat]{fill:var(--air-accent)}
+#stage[data-air-risp][data-air] .score-cube .cube-bag.lit{fill:#ffb42e;stroke:#fff0b3}
+#stage[data-air] .hud-player-card{background:var(--air-ink);border:1px solid #e9f6ff86;border-radius:5px;box-shadow:0 2px 8px #03121d47,inset 4px 0 var(--air-club);color:white}
+#stage[data-air] .hud-batter{--air-club:var(--air-bat)}
+#stage[data-air] .hud-pitcher{--air-club:var(--air-arm)}
+#stage[data-air] .hud-player-main{border-color:#62798d70;background:transparent;border-radius:3px;box-shadow:none}
+#stage[data-air] .hud-player-card .hud-name{color:white;background:transparent;box-shadow:none;border-color:transparent;text-shadow:none}
+#stage[data-air] .hud-player-card .hud-name-text{font-size:clamp(12px,calc(100cqw / var(--hud-name-units,1)),1em);letter-spacing:0}
+#stage[data-air] .hud-player-card .hud-position{background:var(--team-top);color:var(--team-text);box-shadow:none;border-radius:3px;text-shadow:none}
+#stage[data-air] .hud-order{color:var(--air-accent);text-shadow:none}
+#stage[data-air] .hud-player-ratings>span{border-radius:2px;background:#f0f8ff0d;border-color:#f0f8ff24;box-shadow:none}
+#stage[data-air] .hud-player-ratings .hud-rating-label{color:#e2edf4}
+#stage[data-air] #live-cut .lc-caption{
+ border:0;border-left:6px solid var(--air-club,var(--air-bat));border-radius:0 4px 4px 0;
+ background:linear-gradient(108deg,var(--air-ink) 77%,color-mix(in srgb,var(--air-club,var(--air-bat)) 27%,var(--air-ink)));
+ text-shadow:none;gap:3px;box-shadow:0 4px 16px #0018255c;padding:11px 14px;
+}
+#stage[data-air] .lc-caption .lc-tag{font-size:clamp(12px,3.3vw,15px);line-height:1.35;letter-spacing:.04em;color:var(--air-accent)}
+#stage[data-air] .lc-caption .lc-name{font-size:clamp(21px,5.8vw,30px);font-weight:900;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#stage[data-air] .lc-caption .lc-detail{font-size:clamp(12px,3.5vw,15px);line-height:1.35;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#stage[data-air] .lc-caption :empty{display:none}
+/* Only one score or K. The existing effects object is still advanced by the
+   host. Reuse its title under normal play; clear the actor during live cuts. */
+#stage[data-air].live-cut-active>#impact-fx[data-source=cut]{visibility:hidden!important}
+#stage[data-air]:not(.live-cut-active)>#impact-fx[data-source=result]:not([hidden]) .impact-core{top:20%;bottom:auto}
+#stage[data-air] #stage-message.result-compact .stage-call{box-shadow:0 3px 12px #00152244;border-left:4px solid var(--air-accent);background:var(--air-ink)}
+#stage[data-air] #half-break .half-break-card{background:var(--air-ink);border-color:#dbeeff66}
+#stage[data-air] #half-break .half-break-kicker{color:var(--air-accent)}
+#stage[data-air] #replay-label{color:var(--air-accent);background:var(--air-ink);border-left:4px solid var(--air-accent);border-radius:2px;letter-spacing:.07em;font-size:12px;max-width:calc(100% - 28px);box-sizing:border-box;padding:7px 10px;line-height:1.25;pointer-events:none}
+#stage[data-air] .air-metrics{display:flex;gap:0;max-width:100%;margin-top:4px;font:600 12px/1.3 system-ui,sans-serif;letter-spacing:0;color:white}
+#stage[data-air] .air-metrics>span{display:grid;gap:1px;min-width:0}
+#stage[data-air] .air-metrics>span+span{border-left:1px solid #cadaeb55;padding-left:10px;margin-left:10px}
+#stage[data-air] .air-metrics small{font-size:11px;color:#d2e1e9}
+#stage[data-air] .air-metrics b{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.air-recap{display:grid;gap:8px;text-align:left;line-height:1.45;border-bottom:1px solid #91afc940;padding:12px 14px;margin:0 0 12px;color:#f7fbff;background:#10243c;font-size:14px;border-radius:4px}
+.air-recap header{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#d2e5fa;font-size:12px}
+.air-recap header span{font-weight:900;letter-spacing:.1em;color:#9bf5d1}
+.air-recap>div{display:grid;grid-template-columns:6em minmax(0,1fr);align-items:baseline;gap:5px}
+.air-recap div b{font-size:12px;color:#9bf5d1}
+.air-recap strong{overflow-wrap:anywhere;word-break:normal}
+.air-recap summary{cursor:pointer;font-weight:800;color:#fff;font-size:13px;padding-block:7px}
+.air-recap details{border-top:1px solid #d6ebff33;padding-top:3px}
+.air-recap summary small,.air-recap p{color:#cedeef;font-size:12px;font-weight:600}
+.air-recap p{margin:0;font-size:14px}
+#modal-content:has(.air-recap) .ui-final-card{border-color:#32495e;background:#071c2f;border-radius:4px;margin-bottom:2px}
+#modal-content:has(.air-recap) .ui-final-team strong{overflow-wrap:anywhere}
+@media(max-height:500px){
+ #stage[data-air] #match-intro .mi-club{grid-template-columns:43px minmax(0,1fr);padding:5px 12px}
+ #stage[data-air] #match-intro .mi-club strong{font-size:18px}
+ #stage[data-air] #match-intro .mi-venue{padding:6px 12px}
+ #stage[data-air] #live-cut .lc-caption{width:min(43%,370px);padding:5px 10px}
+ #stage[data-air] .lc-caption .lc-name{font-size:18px}
+ #stage[data-air] .lc-caption .lc-tag,#stage[data-air] .lc-caption .lc-detail{font-size:12px}
+ #stage[data-air] .air-metrics{display:inline-flex;vertical-align:middle;margin:0 0 0 12px}
+}
+@media(prefers-reduced-motion:reduce){
+ #stage[data-air] :is(.lc-caption,.mi-club,.mi-playball strong,.mi-content>div){animation:none!important}
+}

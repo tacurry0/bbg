@@ -1,3 +1,4 @@
+import {supporterPulse,supporterProp} from './pack-supporters.js?v=394';
 import {paintSupport} from './match-frames.js?v=391';
 import * as T from './vendor/three.module.min.js';
 
@@ -10,7 +11,7 @@ function palette(club, fallback) {
     (k) => '#' + base.clone().multiplyScalar(k).lerp(new T.Color(0x455469), 0.06).getHexString(),
   );
 }
-export function paintAtlas(canvas, home, away, decorated=true) {
+export function paintAtlas(canvas, home, away, decorated=true, supporters=false) {
   const ctx = canvas.getContext?.('2d');
   if (!ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -68,7 +69,7 @@ export function paintAtlas(canvas, home, away, decorated=true) {
         side = R() * 5 - 2.5,
         long = R() < 0.28,
         prop = R(),
-        pose = frame < 2 ? (prop < 0.34 || frame === 1 ? 0.9 : 0.5) : prop * 0.2,
+        pose = supporters && i%16<4 ? .5 : frame < 2 ? (prop < 0.34 || frame === 1 ? 0.9 : 0.5) : prop * 0.2,
         trim = shirt === team ? '#e7d6ac' : team;
       ctx.translate(0, 5 * R() - 2);
       disk(32, 106, 23, 19, '#1c273a');
@@ -187,7 +188,7 @@ export function paintAtlas(canvas, home, away, decorated=true) {
           );
         }
       }
-      if(decorated)paintSupport(ctx,club,i%64,pose,prop,team,trim,frame,disk,trace);
+      if(decorated&&!(supporters&&supporterProp(ctx,i,frame,team,trim,skin,trace,disk)))paintSupport(ctx,club,i%64,pose,prop,team,trim,frame,disk,trace);
       let grad = ctx.createLinearGradient(0, 66, 0, 115);
       grad.addColorStop(0, '#0b182004');
       grad.addColorStop(1, '#07111eb0');
@@ -236,7 +237,7 @@ function makeMaterial(renderer) {
   map.colorSpace = T.SRGBColorSpace;
   const mat = new T.MeshBasicMaterial({ map, side: T.DoubleSide, alphaTest: 0.42, toneMapped: false });
   const u = renderer.vfx?.crowdUniforms || {};
-  const uniforms = { quiet: { value: 0 }, detail: { value: 1 }, chanceSide: { value: 0 } };
+  const uniforms = {sectionBeat:{value:0},sectionStyle:{value:0},sectionPower:{value:0},sectionSide:{value:0},quiet: { value: 0 }, detail: { value: 1 }, chanceSide: { value: 0 } };
   for (const key of [
     'Time',
     'Home',
@@ -254,7 +255,7 @@ function makeMaterial(renderer) {
     const name = 'uCrowd' + key;
     uniforms[name] = u[name] || { value: 0 };
   }
-  mat.customProgramCacheKey = () => 'bbg-crowd-v389';
+  mat.customProgramCacheKey = () => 'bbg-crowd-south-393';
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -262,6 +263,7 @@ function makeMaterial(renderer) {
         '#include <common>',
         `#include <common>
    attribute vec4 fan;
+   uniform float sectionBeat,sectionStyle,sectionPower,sectionSide;
    uniform float quiet,detail,chanceSide,uCrowdTime,uCrowdHome,uCrowdAway,uCrowdHomeStyle,uCrowdAwayStyle,uCrowdMotion;
    uniform float uCrowdReaction,uCrowdBallX,uCrowdBallZ,uCrowdEventStrength,uCrowdEventSide,uCrowdEventAge;
   `,
@@ -285,11 +287,29 @@ function makeMaterial(renderer) {
    float strength=motion*mix(.52,1.,detail)*mix(.58,1.,nearFan);
    float stand=smoothstep(.28+seed*.45,.44+seed*.45,excitement)*motion;
    float flinch=uCrowdReaction*(1.-smoothstep(3.,19.,distBall))*motion;
+   float lead=step(.5,side*sectionSide)*step(.01,sectionPower)*motion;
+   float section=mod(floor(anchor.x*.093)+floor(anchor.z*.075),2.);
+   float measure=sectionBeat*.25;
+   float answer=step(.5,fract(measure*.5+section*.5));
+   float pulse=sectionBeat*(.5+.5*mod(sectionStyle,2.))+.11*seed+.13*section;
+   float onset=sectionPower*(.62+.28*answer+.1*mod(sectionStyle,3.));
+   if(lead>0.){
+     t=6.283185*(pulse+.072*sectionStyle);
+     stand=max(stand,lead*smoothstep(.24+.45*seed,.47+.45*seed,onset));
+   }
    float wave=sin(t);
    float clap=step(.76,seed)*step(.12,wave)*step(.22,strength);
    // Slow distant sections on low quality while keeping every seat occupied.
    float gesture=detail<.5&&nearFan<.2?step(.5,seed):step(.0,wave);
    float pose=stand>.5?2.+gesture:clap;
+   if(lead>0.){
+     if(fan.x<4.){
+       // Flag, towel, drummer, call. Two-beat swings and antiphonal sections.
+       float rate=fan.x==0.?.5:fan.x==2.?1.:.75;
+       pose=floor(fract(pulse*rate)*4.);
+       if(fan.x==3.&&answer<.5)pose=0.;
+     }else if(stand<.5)pose=step(.47,wave)*step(.28,seed);
+   }
    if(flinch>.1)pose=0.;
    vec2 cell=fan.xy+vec2(mod(pose,2.),1.-floor(pose*.5))*vec2(16.,8.);
    vMapUv=(cell+mix(vec2(.024,.012),vec2(.976,.988),uv))/vec2(32.,16.);
@@ -366,9 +386,10 @@ export function buildSections(renderer, model, rows) {
 export function syncSections(crowd, g, attendance, renderer) {
   const { home, away } = g?.teams || {};
   const decorated=!!g?.regularPlay;
-  const key = [home?.id, away?.id, home?.color, away?.color,decorated].join('/');
+  const booked=!!g?.qualityMatch&&!g.onlineGame&&!g.mirror&&!g.spectate&&globalThis.nightSettings?.music?.supporters===true;
+  const key = [home?.id, away?.id, home?.color, away?.color,decorated,booked].join('/');
   if (key !== crowd.key) {
-    paintAtlas(crowd.mat.map.image, home, away, decorated);
+    paintAtlas(crowd.mat.map.image, home, away, decorated,booked);
     crowd.mat.map.needsUpdate = true;
     crowd.key = key;
   }
@@ -377,6 +398,13 @@ export function syncSections(crowd, g, attendance, renderer) {
     g?.phase === 'windup' || g?.phase === 'pitch' || g?.phase === 'play-review' || g?.phase === 'play-call' ? 1 : 0;
   u.chanceSide.value = g?.bases?.some(Boolean) && !g.field ? (g.side === 'home' ? 1 : -1) : 0;
   u.detail.value = renderer?.qualityBudget?.detail ?? 1;
+  const pulse=booked&&supporterPulse(g);
+  u.sectionPower.value=pulse?.energy||0;u.sectionSide.value=pulse?.side||0;
+  u.sectionBeat.value=pulse?.beat||0;u.sectionStyle.value=pulse?.style||0;
+  if(pulse){
+   u.chanceSide.value=!g.field&&(g.bases?.[1]||g.bases?.[2])?pulse.side:0;
+   if(!pulse.energy)u.quiet.value=1;
+  }
   if (crowd.attendance === attendance) return;
   crowd.attendance = attendance;
   crowd.mesh.count = 0;
