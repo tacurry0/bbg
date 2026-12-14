@@ -9,10 +9,10 @@ import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=383';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=383';
 import { BallparkMusic, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=394';
  import {audienceProbe} from './foul-warning.js?v=389';
-import * as Desk from './7p-broadcast-desk.js?v=394';
-import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=383';
+import * as Desk from './7p-broadcast-desk.js?v=395';
+import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=395';
 import {openVisionPreview,summaryPanel} from './vision-preview.js?v=391';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=394';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=395';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=383';
 (()=>{
  'use strict';
@@ -432,6 +432,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=38
   }finally{navPop=false;}
  }
  function modal(html,kind){
+  $('modal').removeAttribute('data-bbg-presentation');
   globalThis.NightInputTiming?.reset(game,'modal');
   if(modalKind==='custom-team')disposeCustomTeamPreview();
   renderPitchDirections.controller?.dismiss();
@@ -4181,6 +4182,7 @@ const boardSaveKey='nightball.realBoard';
      const finalOut=kind==='out'&&!['JUMPING CATCH','DIVING CATCH'].includes(data.en);
      playFeedback.resultTime=NightMatchPolish.resultHold({...data,kind},game)+(catchSacrifice?Math.max(0,lastFX?.remaining||0):0);
      stage.className='stage-message show '+kind+(pitchCall?' pitch-call pitch-call--'+pitchCall:'')+(resultCompact?' result-compact':'')+(visionTone?' vision-call':'');
+     stage.classList.toggle('bbg-verified-verdict',Desk.matchPresentationActive(game)&&!!visionTone&&!special);
      if(special&&showImpact(data))stage.classList.add('impact-replaced');else if($('impact-fx')?.dataset.source!=='cut')hideImpact();
      stage.dataset.visionTone=visionTone;
      stage.dataset.visionLabel=displayEn;
@@ -4345,7 +4347,10 @@ const boardSaveKey='nightball.realBoard';
    $('action-label').textContent=def?'PITCH':'SWING';$('action-hint').textContent=def?'離して投球':'離してスイング';$('swing-icon').innerHTML=svg(def?'ball':'bat');
    $('pitch-status').textContent=field?(g.realBoard?'ボールの行方で判定':NightMatchQuality.fieldStatus(g)||'プレー中'):g.phase==='aim'?(def?'球種を選び、コースを指定':'打撃位置を狙う'):g.phase==='pitch'?(def?'投球中 · 打者との勝負':'カーソルをボールのコースへ！'):g.phase==='windup'?'投球モーション…':'次の1球へ';
    g.battingAssist=(g.onlineDerby?online?.derbyConfig?.battingAssist:settings.battingAssist)&&g.career?.difficulty!=='expert';$('game').classList.toggle('batting-touch',!def);$('game').classList.toggle('pitching-touch',def);$('game').classList.toggle('in-play',field);$('thumb-hint').hidden=field||halfDone;$('release-label').textContent=def?'離して投げる':'離して打つ';$('game-canvas').setAttribute('aria-label',def?'球場を押したままコースを狙い、指を離して投球':'球場を押したまま狙い、指を離してスイング');
-   const readOnly=!def,showPitchDeck=!field&&!g.broadcastIntro&&!g.umpireMode&&!g.spectate&&!g.derby&&(def?g.phase==='aim'&&!g.autoDefense:['aim','windup','pitch','miss'].includes(g.phase)&&!g.autoBatting);$('pitch-deck').classList.toggle('opponent-repertoire',readOnly);$('pitch-deck').hidden=!showPitchDeck||halfDone;renderPitchDirections(g,!$('pitch-deck').hidden);$('bat-options').hidden=!!g.derby||halfDone||def||!!g.umpireMode||!!g.spectate||!!g.autoBatting;$('ibb').hidden=!g.canIntentionalWalk||onlineInputBlocked();$('bat-options').dataset.batterHand=g.battingHand;document.querySelector('.controls').classList.toggle('defending',def);
+   // Do not build or expose the opponent's repertoire in ordinary offline matches.
+   const readOnly=!def,hideOpponentDeck=readOnly&&g.qualityMatch&&!g.onlineGame&&!g.mirror;
+   const showPitchDeck=!hideOpponentDeck&&!field&&!g.broadcastIntro&&!g.umpireMode&&!g.spectate&&!g.derby&&(def?g.phase==='aim'&&!g.autoDefense:['aim','windup','pitch','miss'].includes(g.phase)&&!g.autoBatting);
+   $('pitch-deck').classList.toggle('opponent-repertoire',readOnly);$('pitch-deck').hidden=!showPitchDeck||halfDone;renderPitchDirections(g,!$('pitch-deck').hidden);$('bat-options').hidden=!!g.derby||halfDone||def||!!g.umpireMode||!!g.spectate||!!g.autoBatting;$('ibb').hidden=!g.canIntentionalWalk||onlineInputBlocked();$('bat-options').dataset.batterHand=g.battingHand;document.querySelector('.controls').classList.toggle('defending',def);
    if(g.derby){g.power=true;g.bunt=false;}
    const power=!!g.power,bunt=!!g.bunt,styleLocked=def||g.phase!=='aim';$('contact').hidden=styleLocked;$('power').hidden=styleLocked;$('bunt').hidden=styleLocked||g.mode==='derby'||g.realBoard;for(const id of ['contact','power','bunt'])$(id).disabled=styleLocked;const stealable=!def&&g.stealAvailable;$('steal').hidden=!stealable;$('steal').classList.toggle('selected',!!g.steal);$('steal').setAttribute('aria-pressed',String(!!g.steal));$('bunt').classList.toggle('selected',bunt);$('bunt').setAttribute('aria-pressed',String(bunt));$('contact').classList.toggle('selected',!power&&!bunt);$('power').classList.toggle('selected',power);$('power').classList.toggle('power-mode',power);$('contact').setAttribute('aria-pressed',String(!power&&!bunt));$('power').setAttribute('aria-pressed',String(power));$('swing').classList.toggle('power-active',power&&!def);updatePad();
    updateRunningUI(g);updateDefenseShifts(g);
@@ -4468,7 +4473,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=394;
+ const APP_BUILD_VERSION=395;
  // v383 peers must share the pitch curvature and event-time contact contract.
  // The transport codec remains v272; this is gameplay compatibility only.
  const ONLINE_SYNC_VERSION=383,ONLINE_CHALLENGE_MS=3000;
@@ -5770,6 +5775,7 @@ const boardSaveKey='nightball.realBoard';
   const body=incomplete?'<p class="modal-note">詳細な成績データを受信できませんでした。</p>':tab==='summary'?varietySummaryHTML(guest?s.variety:g.variety,g.teams)+resultHighlightsHTML(Desk.summary(g,report)):playerBoxHTML(report,tab);
   const actions=guest?guestResultActions(online):`${g.onlineGame&&online?.role==='host'?onlineRematchButtons():''}<div class="ui-action-dock"><button class="secondary-button" data-action="home">ホームへ戻る</button><button class="primary-button" data-action="${g.umpireMode?'umpire-restart':'restart'}">${g.umpireMode?'もう一度審判する':'もう一度プレイ'}</button></div>`;
   modal(`${modalTitle('',g.variety?'バラエティ野球 試合終了':g.realBoard?'リアル野球盤 試合終了':'試合終了',false)}${finalScoreCard(report,g.userSide)}${Desk.recap(g,report,review.highlights(g),settings.language,tab)}${g.onlineGame?onlineRatingHTML():''}${navigation}${replayHighlightsHTML(review.highlights(g))}<div class="ui-result-body">${body}</div>${g.umpireMode?umpireResultHTML(g):''}${newDistance?'<div class="new-best">最長飛距離を更新</div>':''}${actions}`,'result');
+  $('modal').toggleAttribute('data-bbg-presentation',Desk.matchPresentationActive(g)&&!incomplete);
   if(tab==='summary'&&!guest&&!incomplete)summaryPanel($('modal-content').querySelector('.ui-result-body'),renderer,g,'final',report.heroes?.[0]?.player);
   // 06: wait for the existing gallery to finalize; never hold the result screen on a download.
   if(g.qualityMatch&&!g.onlineGame&&!g.mirror&&tab==='summary'&&!incomplete&&!guest&&g.phase==='ended'){

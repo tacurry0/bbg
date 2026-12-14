@@ -1,0 +1,33 @@
+/* Presentation-only: these selectors never skin the operational score/HUD. */
+#match-intro[data-bbg-presentation] .mi-versus{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(3px,1.4vw,14px);width:min(98%,760px)}
+#match-intro[data-bbg-presentation] .mi-club{min-width:0;padding-inline:clamp(3px,1.2vw,12px)}
+#match-intro[data-bbg-presentation] .mi-club strong{display:block;width:100%;max-width:100%;white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.12;text-wrap:balance;font-size:clamp(13px,3.35vw,27px);text-align:center}
+#match-intro[data-bbg-presentation] .mi-club img{display:block;object-fit:contain;max-width:100%;max-height:min(19dvh,84px)}
+#match-intro[data-bbg-presentation] .nbsl-team{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.12;font-size:clamp(12px,4.6cqh,24px)}
+#live-cut[data-bbg-presentation]:is([data-kind=batter-intro],[data-kind=relief],[data-kind=pinch-hit]) .lc-caption{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:1px;max-width:min(calc(100% - 20px),28rem);padding:6px 12px 7px;
+  border-radius:8px 8px 10px 8px;border:1px solid #b2dcfa;border-inline-start:5px solid var(--air-club,#448db3);
+  background:linear-gradient(180deg,#f2faff 0%,#cfe6f6 48%,#b4d9f2 49%,#d6efff 100%);box-shadow:0 3px #114265,0 7px 14px #00274455;
+  color:#0b2e4d;
+}
+#live-cut[data-bbg-presentation]:is([data-kind=batter-intro],[data-kind=relief],[data-kind=pinch-hit]) .lc-tag{
+  color:#305771;font-weight:900;font-size:clamp(9px,2.6vw,12px);line-height:1.05;text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#live-cut[data-bbg-presentation]:is([data-kind=batter-intro],[data-kind=relief],[data-kind=pinch-hit]) .lc-name{
+  font-size:clamp(18px,5vw,28px);line-height:1.08;font-weight:950;color:#092b46;text-shadow:0 1px #fff;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#live-cut[data-bbg-presentation]:is([data-kind=batter-intro],[data-kind=relief],[data-kind=pinch-hit]) .lc-detail{
+  font-size:clamp(9px,2.5vw,11px);font-weight:800;line-height:1.1;color:#345777;text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#live-cut[data-bbg-presentation] .lc-detail:empty{display:none}
+#game #stage-message.bbg-verified-verdict #message-en{
+  font-weight:950;font-variant-numeric:tabular-nums;letter-spacing:.045em;text-shadow:0 1px 0 #04162d,1px 0 0 #04162d,-1px 0 0 #04162d,0 2px 4px #04162dcc;
+}
+#game .base-verdict .base-verdict-word{font-weight:950;text-shadow:0 1px #052747,0 3px 5px #052747b0}
+#modal[data-bbg-presentation] .air-recap{border-radius:9px;border:1px solid #b3d5ec;border-left:4px solid #3e96c8}
+#modal[data-bbg-presentation] .air-recap header{font-weight:950}
+#modal[data-bbg-presentation] .ui-final-score b{font-variant-numeric:tabular-nums;font-weight:950}
+#modal[data-bbg-presentation] .ui-final-card{border-color:#aecee4}
+#modal[data-bbg-presentation] .ui-final-team strong{line-height:1.18;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+#modal[data-bbg-presentation] .hero-players>div:first-child{border-inline-start:4px solid #3c96c5}
+#modal[data-bbg-presentation] .hero-players>div:first-child strong{font-weight:950}

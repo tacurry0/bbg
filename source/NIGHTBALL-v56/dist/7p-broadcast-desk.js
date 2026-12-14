@@ -30,7 +30,9 @@ export function applyDesk(stage,g,mode){
  const risp=!!(g.bases?.[1]||g.bases?.[2])&&!g.field&&!g.batFinished;
  if(risp!==stage.hasAttribute('data-air-risp'))stage.toggleAttribute('data-air-risp',risp);
 }
+export const matchPresentationActive=active;
 export function intro(root,g,kind,lang){
+ root.toggleAttribute('data-bbg-presentation',active(g));
  if(!active(g))return;
  const t=words(lang);
  if(kind==='versus'){
@@ -50,6 +52,7 @@ const cuts={
 };
 function frameTag(t,inning,half){return String(inning)+(half==='bottom'?t('回裏','局下','회말'):t('回表','局上','회초'));}
 export function live(root,g,c,lang){
+ root.toggleAttribute('data-bbg-presentation',active(g));
  if(!active(g)||!cuts[c.kind])return;
  const t=words(lang),side=c.side==='home'?'home':'away',team=g.teams[side],name=root.querySelector('.lc-name');
  let label=t(...cuts[c.kind]),extra='';
@@ -70,6 +73,18 @@ export function live(root,g,c,lang){
  tag.textContent=[frameTag(t,g.inning,g.half),label,extra].filter(Boolean).join('  ·  ');
  const detail=root.querySelector('.lc-detail');
  if(['doubleplay','inning-end','pressure'].includes(c.kind))detail.textContent=g.awayScore+' : '+g.homeScore;
+ // Only the current cut supplies a player/role; never retain previous cut metadata.
+ const positions={P:['投手','投手','투수'],C:['捕手','捕手','포수'],'1B':['一塁手','一壘手','1루수'],'2B':['二塁手','二壘手','2루수'],'3B':['三塁手','三壘手','3루수'],SS:['遊撃手','游擊手','유격수'],LF:['左翼手','左外野手','좌익수'],CF:['中堅手','中外野手','중견수'],RF:['右翼手','右外野手','우익수'],DH:['指名打者','指定打擊','지명타자']};
+ if(c.kind==='relief')detail.textContent=t(...positions.P);
+ if(c.kind==='pinch-hit')detail.textContent='';
+ if(c.kind==='batter-intro'){
+  const pos=g.batter?.fieldPos||g.batter?.pos||g.batter?.position;
+  if(Object.hasOwn(positions,pos))detail.textContent=t(...positions[pos]);
+ }
+ if(c.kind==='homer'){
+  // The result score lives in the HUD, not a second duplicate strip.
+  tag.textContent=[frameTag(t,g.inning,g.half),label].filter(Boolean).join('  ·  ');
+ }
  root.style.setProperty('--air-club',color(team.color));
 }
 // Shared with the optional digest canvas. Ignore values that aren't in a clip.

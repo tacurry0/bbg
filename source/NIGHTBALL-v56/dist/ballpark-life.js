@@ -224,6 +224,8 @@ export class BallparkLife{
   // close-up result cuts; show them only in their own broad field shots.
   if(budget.low||!['field','result','intro','change','ended'].includes(g.phase)||g.broadcastCut||g.broadcastIntro||g.phase==='result'&&!g.field&&(!g.regularPlay||!['STRIKEOUT','FOUL'].includes(g.log?.at(-1)?.en))||g.phase==='field'&&g.field?.elapsed<.85)return;
   markResources(()=>this.readyStaff());
+  // Normal pitch shots own one merged plate silhouette in bbg-plate-umpire.
+  if(globalThis.BbgPlateLife?.plateVisible(g,this.r.canvas?.dataset.cameraView))return;
   const service=this.box?.group.visible?this.box:null;
   if(service)trimStaff(this,markResources);
   const signFor=side=>(side==='home'?1:-1)*(service?.id==='belluna-dome'?-1:1);

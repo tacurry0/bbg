@@ -1,9 +1,10 @@
 import {bindTerrace} from './pack-supporters.js?v=394';
-import {buildSections,syncSections} from './crowd-stands.js?v=394';
+import {buildSections,syncSections} from './crowd-stands.js?v=395';
 import {enhanceCrowdMaterial} from './stadium-fx.js?v=391';
 import { decodeTokyoDome } from './tokyo-model.js';
 import * as T from './vendor/three.module.min.js';
 import { attachScoreboard } from './vision-display.js?v=394';
+import { makeBackstopVisual, disposeBackstopVisual } from './bbg-backstop-3d.js?v=395';
 
 // Instances are per renderer. A title-screen preview and a live game can coexist.
 const instances = new WeakMap();
@@ -81,6 +82,9 @@ export function leaveTokyoDome(renderer) {
   if (!state) return;
   state.serial++;
   delete renderer.canvas.dataset.spectatorModel;
+  delete renderer.canvas.dataset.plateBackdrop;
+  disposeBackstopVisual(state.backdrop);
+  state.backdrop=null;state.backdropKey='';
   state.pending=null;
   if(state.model){
     const old=state.model;
@@ -182,8 +186,41 @@ export async function showTokyoDome(renderer) {
   }
 }
 
-export function prepareParkFrame(renderer){
+// Hold one overlay for the selected venue. Allocate only when a normal
+// center-field camera needs it, not during the home screen or every pitch.
+function updateBackstopFrame(renderer,state,g){
+  const id=g?.park?.id;
+  const on=globalThis.BbgBackstopLayout?.active(g)&&id===renderer.parkKey&&
+    renderer.canvas.dataset.cameraView==='center-field'&&!!globalThis.BbgBackstopLayout?.profile(id);
+  const show=(group,show)=>{if(group&&group.visible!==show)group.visible=show;};
+  if(!on){
+    show(state.backdrop,false);
+    if(renderer.canvas.dataset.plateBackdrop)delete renderer.canvas.dataset.plateBackdrop;
+    return;
+  }
+  const exact=state.model?.visible&&state.model.parkId===id;
+  const key=id+(exact?'/real':'/lite');
+  if(state.backdropKey!==key){
+    disposeBackstopVisual(state.backdrop);state.backdrop=null;state.backdropKey=key;
+    try{
+      const visual=makeBackstopVisual(id,!!exact);
+      if(visual){
+        if(!exact){visual.scale.z=-1;visual.updateMatrix();}
+        (exact?state.model:renderer.scene).add(visual);
+        state.backdrop=visual;
+      }
+    }catch(error){console.warn('Backstop decoration omitted',error);}
+  }
+  if(state.backdrop){
+    show(state.backdrop,true);
+    const flag=exact?'real':'lite';
+    if(renderer.canvas.dataset.plateBackdrop!==flag)renderer.canvas.dataset.plateBackdrop=flag;
+  }
+}
+
+export function prepareParkFrame(renderer,g){
   const state=instances.get(renderer);
+  if(state)updateBackstopFrame(renderer,state,g);
   if(!state?.model?.visible||renderer.gl.isSoftwareRenderer)return;
   const camera=renderer.camera;
   camera.updateMatrixWorld();

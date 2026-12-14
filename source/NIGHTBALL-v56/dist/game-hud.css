@@ -45,55 +45,62 @@
 .game-screen .game-stage .score-cube,.game-screen .game-stage .score-cube svg{
  width:100%;height:auto;aspect-ratio:156/120;transform:none;display:block;
 }
-.game-stage .score-cube{filter:drop-shadow(0 3px 3px #001126b0)}
-.cube-bag{fill:#fff;stroke:#c1d1e6;stroke-width:.7}
-.cube-bag.lit{fill:#ff4d54;stroke:#ffb4b0}
-.cube-lamp{fill:#394b57;stroke:#71818f;stroke-width:.45}
-.cube-lamp.lit[data-color=green]{fill:url(#cube-green) #8bff2c;filter:drop-shadow(0 0 1.6px #75ff58)}
-.cube-lamp.lit[data-color=gold]{fill:url(#cube-gold) #ffe12b;filter:drop-shadow(0 0 1.1px #ffdb40)}
-.cube-lamp.lit[data-color=red]{fill:url(#cube-red) #ff3a2b;filter:drop-shadow(0 0 1.4px #ff403a)}
 
 .hud-player-card{
- --team-top:#fba8c6;--team-mid:#ff6498;--team-low:#ce365f;--team-edge:#ffbacb;--team-text:#300714;
+ --team-top:#ffd8ea;--team-mid:#ff92b7;--team-low:#e34376;--team-edge:#ffbed6;--team-text:#4a0727;
  position:absolute;z-index:9;display:flex;flex-direction:column;gap:calc(3 * var(--hud-u));width:var(--hud-card-width);
  padding:calc(3.5 * var(--hud-u));text-align:center;color:#fff;cursor:pointer;
- border:calc(2.4 * var(--hud-u)) solid #8feaff;border-radius:calc(13 * var(--hud-u));
- background:linear-gradient(165deg,#0a3e79,#020f2a 58%,#0b2761);
- box-shadow:inset 0 0 0 1px #056bf4,inset 0 0 calc(6 * var(--hud-u)) #19a7ff,0 0 calc(3 * var(--hud-u)) #53deff,0 calc(4 * var(--hud-u)) calc(6 * var(--hud-u)) #000a;
+ border:1px solid #9de7ff;border-radius:calc(12 * var(--hud-u));
+ background:linear-gradient(#47b6ff 0,#1273d8 11%,#0759bd 46%,#003782 82%,#042564 97%);
+ box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 #021834,0 1px 0 1px #062856,0 3px 3px #00173680;
  font:800 calc(13 * var(--hud-u))/1.14 system-ui,sans-serif;
 }
+.hud-player-card:focus-visible{outline:2px solid #fff09a;outline-offset:2px}
+.hud-player-card:active{box-shadow:inset 0 2px 3px #00246c,0 1px 0 1px #062856}
 .hud-pitcher{right:var(--hud-edge);top:7px}
 .hud-batter{--batter-card-floor:max(17px,env(safe-area-inset-bottom));left:var(--hud-edge);bottom:var(--batter-card-floor)}
-.hud-player-card[data-position-style=outfield]{--team-top:#c0ff79;--team-mid:#80e631;--team-low:#43b914;--team-edge:#c3ff8a;--team-text:#0b2d09}
-.hud-player-card[data-position-style=infield]{--team-top:#ffe498;--team-mid:#ffbf40;--team-low:#ce7e06;--team-edge:#ffdf83;--team-text:#352002}
-.hud-player-card[data-position-style=catch]{--team-top:#8ae6ff;--team-mid:#46bdff;--team-low:#1780cc;--team-edge:#9ee7ff;--team-text:#051831}
-.hud-player-card[data-position-style=dh]{--team-top:#ebd7ff;--team-mid:#b886ff;--team-low:#7949cb;--team-edge:#e1c6ff;--team-text:#250645}
+.hud-player-card[data-position-style=outfield]{--team-top:#e2ffb1;--team-mid:#a9ed46;--team-low:#68b721;--team-edge:#dbff93;--team-text:#13380b}
+.hud-player-card[data-position-style=infield]{--team-top:#fff1bd;--team-mid:#ffcb53;--team-low:#ed9117;--team-edge:#ffe295;--team-text:#492402}
+.hud-player-card[data-position-style=catch]{--team-top:#d3f9ff;--team-mid:#7bdeff;--team-low:#37a9e3;--team-edge:#aff7ff;--team-text:#002d51}
+.hud-player-card[data-position-style=dh]{--team-top:#eedbff;--team-mid:#c3a2ff;--team-low:#945ed7;--team-edge:#e6cfff;--team-text:#300761}
 .hud-player-main{
  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:calc(3.5 * var(--hud-u));align-items:center;min-width:0;
- padding:calc(2.2 * var(--hud-u));background:linear-gradient(#052249,#062044 58%,#04132d);
- border:1px solid #559bdd;border-radius:calc(8 * var(--hud-u));box-shadow:inset 0 -1px 4px #1595ff80;
+ padding:calc(2.2 * var(--hud-u));border:1px solid #064283;border-radius:calc(8 * var(--hud-u));
+ background:linear-gradient(#1664aa,#093d80 48%,#09265d);box-shadow:inset 0 1px 2px #001236a6,0 1px 0 #71c8ff8c;
 }
-.hud-order{min-width:calc(19 * var(--hud-u));font:900 calc(22 * var(--hud-u))/1 Arial,sans-serif;text-shadow:0 2px 3px #000}
+.hud-order{min-width:calc(19 * var(--hud-u));font:900 calc(22 * var(--hud-u))/1 Arial,sans-serif;text-shadow:0 2px 0 #021834}
 .hud-name,.hud-position{
- padding:calc(2.5 * var(--hud-u)) calc(3 * var(--hud-u));border:1px solid var(--team-edge);border-radius:calc(6 * var(--hud-u));
- background:linear-gradient(var(--team-top),var(--team-top) 39%,var(--team-mid) 44%,var(--team-mid) 80%,var(--team-low));
- box-shadow:inset 0 -1px 4px var(--team-low),0 1px 2px #000a;
- font-size:calc(20 * var(--hud-u));font-weight:950;line-height:1.13;
+ padding:calc(2.5 * var(--hud-u)) calc(3 * var(--hud-u));border:1px solid var(--team-edge);border-radius:calc(5.5 * var(--hud-u));
+ color:var(--team-text);text-shadow:0 1px 0 #ffffff45;
+ background:linear-gradient(var(--team-top),var(--team-mid) 69%,var(--team-mid) 81%,var(--team-low));
+ box-shadow:inset 0 1px 0 #ffffffdf,inset 0 -1px 0 var(--team-low),0 1px 1px #001032bd;
+ font-size:calc(20 * var(--hud-u));font-weight:900;line-height:1.13;
 }
 .hud-name{
- display:grid;place-items:center;min-width:0;align-self:stretch;container-type:inline-size;color:var(--team-text);
+ display:grid;grid-template-columns:minmax(0,1fr);align-items:center;min-width:0;align-self:stretch;
+ container-type:inline-size;contain:size;padding-inline:1px;
 }
 .hud-name-text{
- display:block;width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
- font-size:min(1em,calc(100cqw / var(--hud-name-units,1)));
+ display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0;
+ font-size:clamp(11px,calc(100cqw / var(--hud-name-units,1)),1em);
 }
-.hud-position{color:#fff;text-shadow:0 2px 3px var(--team-low),0 1px 2px #0006}
+.hud-name-short,.hud-name-mini{display:none}
+@container (width < 126px){
+ .hud-name-text[data-compact] .hud-name-full{display:none}
+ .hud-name-text[data-compact] .hud-name-short{display:inline}
+ .hud-name-text[data-compact]{font-size:clamp(11px,calc(100cqw / var(--hud-short-units,1)),1em)}
+}
+@container (width < 68px){
+ .hud-name-text[data-compact] .hud-name-short{display:none}
+ .hud-name-text[data-compact] .hud-name-mini{display:inline}
+ .hud-name-text[data-compact]{font-size:clamp(11px,calc(100cqw / var(--hud-mini-units,1)),1em)}
+}
 .hud-face{width:calc(25 * var(--hud-u));height:auto;filter:drop-shadow(0 1px 1px #000b)}
 .hud-player-ratings{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:calc(2.5 * var(--hud-u));align-items:stretch}
 .hud-player-ratings>span{
  display:flex;align-items:center;justify-content:center;gap:calc(2.5 * var(--hud-u));white-space:nowrap;
- min-height:calc(23 * var(--hud-u));border-radius:calc(7 * var(--hud-u));border:1px solid #1a5b9e;
- background:linear-gradient(#12417a,#051631 72%,#082341);box-shadow:inset 0 1px 2px #7ed5ff3c;
+ min-height:calc(23 * var(--hud-u));border-radius:calc(6 * var(--hud-u));border:1px solid #072e66;
+ background:linear-gradient(#10386c,#051631 76%,#092753);box-shadow:inset 0 2px 3px #00163299,0 1px 0 #6fbdffc2;
  font-size:calc(11.5 * var(--hud-u));font-weight:850;
 }
 .hud-player-ratings b{font:950 calc(20 * var(--hud-u))/1 Arial,sans-serif;text-shadow:0 1px 3px #000}
@@ -344,9 +351,6 @@
 .defense-bases button[aria-pressed=true] span{background:#f5d048;color:#183447;border-color:#fff9b0;text-shadow:none}
 .defense-bases button:active{transform:translate(-50%,-50%) scale(.94)}
 
-/* v331: explicit batting-side marker; no additional panel or field obstruction. */
-.score-cube [data-at-bat]{opacity:0}.score-cube[data-attack=away] [data-at-bat=away],.score-cube[data-attack=home] [data-at-bat=home]{opacity:1}
-.score-cube [data-score]{font-variant-numeric:tabular-nums}
 .game-screen :is(#bench-button,#sub,#swing):focus-visible{outline:2px solid #fff4b3;outline-offset:2px}
 .game-screen :is(#bench-button,#sub,#swing):active:not(:disabled){filter:brightness(1.13)}
 .match-turning-point{margin:8px 0;padding:10px 12px;border-left:3px solid #dfb95a;background:#15283a;color:#eef4f8;display:flex;flex-wrap:wrap;gap:5px 12px;align-items:baseline}.match-turning-point small{font-weight:700;color:#f4d783}.match-turning-point strong{font-size:14px}.match-turning-point span{font-variant-numeric:tabular-nums;color:#b8c9d9;font-size:12px}
@@ -401,13 +405,6 @@
 #stage .pitch-choice span{overflow-wrap:anywhere}#stage .pitch-choice small{font-size:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(orientation:landscape) and (max-height:500px){#stage .pitch-deck{top:7px!important;left:calc(var(--hud-edge) + min(43%,149 * var(--hud-u)) + 8px);width:min(254px,calc(100% - 2 * var(--hud-edge)))}#stage .pitch-deck .pitch-deck-label{display:none}#stage .pitch-deck.opponent-repertoire{width:208px}}
 
-/* v333: replace the triangle with a red batting-side stripe. */
-.score-cube [data-at-bat]{opacity:0}
-.score-cube[data-attack=away] [data-at-bat=away],.score-cube[data-attack=home] [data-at-bat=home]{opacity:1;filter:drop-shadow(0 0 .8px #ff4658)}
-.score-cube .score-changed{animation:score-change-v333 .70s ease-out}
-@keyframes score-change-v333{0%,28%{fill:#fff19b;filter:drop-shadow(0 0 3px #ffc94a)}100%{fill:white;filter:none}}
-.cube-lamp.lit{stroke-width:.9}
-.cube-bag.lit{stroke:#fff1ed;stroke-width:1}
 #stage .pitch-deck{top:var(--pitch-top,max(108px,calc(19px + 115 * var(--hud-u))))!important;left:var(--pitch-left,var(--hud-edge));width:var(--pitch-width,min(276px,calc(100% - 2 * var(--hud-edge))))}
 #stage .pitch-deck.opponent-repertoire{width:var(--pitch-width,min(218px,calc(100% - 2 * var(--hud-edge))))}
 #stage .pitch-slot:has(.pt-extra) .pt-pill{padding:4px 16px 4px 3px}
@@ -420,7 +417,7 @@
 .game-stage .pitch-info{pointer-events:none}
 .in-play .pitch-info:not([hidden]){visibility:visible;opacity:.87}
 .game-stage .pitch-info .pitch-detail{font-variant-numeric:tabular-nums}
-@media(prefers-reduced-motion:reduce){.score-cube .score-changed{animation:none}}
+
 
 /* v334: keep six slots; the corner tab means hold for more pitches. */
 #stage .pitch-deck .pitch-slot{touch-action:none}
@@ -505,7 +502,7 @@
 #stage.center-pitch-stage .hud-batter{left:auto;right:var(--hud-edge);bottom:max(12px,env(safe-area-inset-bottom))}
 #stage.center-pitch-stage .hud-player-main{gap:calc(2 * var(--hud-u))}
 #stage.center-pitch-stage .hud-name,#stage.center-pitch-stage .hud-position{font-size:calc(16 * var(--hud-u))}
-#stage.center-pitch-stage .hud-player-ratings>span{font-size:calc(10 * var(--hud-u))}
+#stage.center-pitch-stage .hud-player-ratings>span{font-size:max(9px,calc(10 * var(--hud-u)))}
 #stage.center-pitch-stage .hud-player-ratings b{font-size:calc(16 * var(--hud-u))}
 #stage.center-pitch-stage .hud-order{font-size:calc(18 * var(--hud-u));min-width:calc(15 * var(--hud-u))}
 #stage.center-pitch-stage .hud-face{width:calc(20 * var(--hud-u))}
@@ -521,12 +518,17 @@
 /* v349: shared containment and stable control lanes. Nothing here changes the
    score data, control mapping or the six directional pitch slots. */
 #stage :is(.hud-player-card,.pitch-meta-hud,.pitch-info,.defense-shifts,.run-actions,.lc-caption){box-sizing:border-box;min-width:0}
+#stage .hud-player-card{min-width:min(106px,43cqw)}
 #stage .hud-player-ratings{grid-auto-columns:minmax(0,1fr);min-width:0}
-#stage .hud-player-ratings>span{min-width:0;display:grid;grid-template-rows:auto auto;justify-items:center;align-content:center;gap:2px;padding:3px 2px}
-#stage .hud-rating-label{min-width:0;white-space:nowrap;font-size:inherit;font-weight:inherit;line-height:1.15}
+#stage .hud-player-ratings>span{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center;align-content:center;gap:2px;padding:3px 2px}
+#stage .hud-rating-label{container-type:inline-size;width:100%;min-width:0;white-space:nowrap;font-size:inherit;font-weight:inherit;line-height:1.15}
 #stage .hud-rating-short{display:none}
+@container (width < 6.2em){
+ #stage .hud-pitcher .hud-rating-full{display:none}
+ #stage .hud-pitcher .hud-rating-short{display:inline}
+}
 #stage .hud-player-ratings b{flex:none}
-#stage .hud-name-text{font-size:clamp(10px,calc(100cqw / var(--hud-name-units,1)),1em)}
+
 #stage .pitch-info{max-width:min(48%,230px);min-width:0;overflow-wrap:anywhere}
 #stage .pitch-info .pitch-detail{white-space:normal;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
 #stage .pitch-meta-hud{max-width:calc(100% - 2 * var(--hud-edge));flex-wrap:wrap;justify-content:flex-end}
@@ -545,6 +547,17 @@
 #stage .lc-caption :is(.lc-tag,.lc-name,.lc-detail){min-width:0;max-width:100%;overflow-wrap:anywhere}
 #stage.center-pitch-stage[data-center-pitch-phase=result] :is(.thumb-hint,.defense-shifts,.auto-defense-chip,.pitch-deck,#ibb){visibility:hidden;pointer-events:none}
 #stage.center-pitch-stage[data-center-pitch-phase=result] .pitch-info:not([hidden]){visibility:visible}
+/* Reserve a central lane for the fixed pitch deck on scaled desktop stages. */
+@media(orientation:landscape){
+ #stage.center-pitch-stage .hud-player-card{max-width:35cqw}
+ .game-screen .game-stage>.scoreboard:has(.score-cube){max-width:min(var(--hud-cube-room),37cqw,157px)}
+}
+/* Leave the left edge of the six-way pitch deck clear in shallow landscape.
+   Reserve this space throughout the at-bat, not only during a delivery. */
+@media(orientation:landscape) and (max-height:400px){
+ #stage.center-pitch-stage .hud-player-card{max-width:30cqw}
+ .game-screen .game-stage>.scoreboard:has(.score-cube){max-width:min(var(--hud-cube-room),calc(23.5cqw - var(--hud-edge)))}
+}
 @media(orientation:landscape) and (max-height:500px){
  #stage .runner-map.interactive{width:clamp(142px,32cqw,172px)}
  #stage .run-actions>button{min-height:38px}
@@ -555,8 +568,6 @@
  #stage .hud-player-card{padding:2px;gap:2px}
  #stage .hud-player-main{gap:2px}
  #stage .hud-player-ratings>span{font-size:max(9px,calc(10 * var(--hud-u)))}
- #stage .hud-pitcher .hud-rating-full{display:none}
- #stage .hud-pitcher .hud-rating-short{display:inline}
  #stage .pitch-meta-hud{gap:3px}
 }
 
@@ -616,8 +627,8 @@
    Preserve the v354 footprint and all role-specific layout rules. */
 .game-stage .score-cube{filter:drop-shadow(0 2px 2px #001126b0)}
 .score-cube [data-at-bat]{opacity:0}
-.score-cube[data-attack=away] [data-at-bat=away],.score-cube[data-attack=home] [data-at-bat=home]{opacity:1;filter:drop-shadow(0 0 .6px #ff4658)}
-.score-cube [data-score]{font-variant-numeric:tabular-nums;paint-order:stroke fill;stroke:#051121;stroke-width:.6;stroke-linejoin:round}
+.score-cube[data-attack=away] [data-at-bat=away],.score-cube[data-attack=home] [data-at-bat=home]{opacity:1}
+.score-cube [data-score]{font-family:Arial,sans-serif;font-variant-numeric:tabular-nums;paint-order:stroke fill;stroke:#051121;stroke-width:.6;stroke-linejoin:round}
 .score-cube [data-score].cube-score-wide{font-size:18px}
 .score-cube [data-score].cube-score-extra-wide{font-size:13px}
 .score-cube .cube-bag-side{stroke:none}
@@ -638,6 +649,8 @@
 .score-cube .cube-lamp-flash.lit{animation:cube-light-v355 .22s ease-out}
 .score-cube .cube-bag-flash.lit{animation:cube-base-v355 .28s ease-out}
 .score-cube .score-changed{animation:score-change-v333 .42s ease-out}
+@keyframes score-change-v333{0%,28%{fill:#fff19b;filter:drop-shadow(0 0 3px #ffc94a)}100%{fill:white;filter:none}}
+.reduce-motion .score-cube :is(.score-changed,.cube-lamp-flash.lit,.cube-bag-flash.lit){animation:none}
 @keyframes cube-light-v355{0%{filter:brightness(1.32) drop-shadow(0 0 1.8px var(--cube-glow))}100%{filter:brightness(1) drop-shadow(0 0 .8px var(--cube-glow))}}
 @keyframes cube-base-v355{0%{filter:brightness(1.35) drop-shadow(0 0 1px #ff7470)}100%{filter:brightness(1)}}
 @media(prefers-reduced-motion:reduce){
@@ -684,20 +697,8 @@
 #stage[data-air] .air-place{justify-self:end;padding:7px 11px;background:var(--air-accent);color:var(--air-ink);font-size:clamp(12px,3.5cqw,15px);font-weight:800;overflow-wrap:anywhere}
 #stage[data-air] .mi-playball strong{color:white;background:var(--air-ink);padding:.13em .4em;border-bottom:4px solid var(--air-accent);text-shadow:none}
 #stage[data-air] #match-intro[data-kind=lineup] .nbsl-team{border-color:var(--air-accent)}
-#stage[data-air] .score-cube .cube-score-panel{fill:var(--air-ink);stroke:#688296}
-#stage[data-air] .score-cube .cube-lamp-well ellipse:first-child{stroke:#627888}
-#stage[data-air] .score-cube [data-at-bat]{fill:var(--air-accent)}
-#stage[data-air-risp][data-air] .score-cube .cube-bag.lit{fill:#ffb42e;stroke:#fff0b3}
-#stage[data-air] .hud-player-card{background:var(--air-ink);border:1px solid #e9f6ff86;border-radius:5px;box-shadow:0 2px 8px #03121d47,inset 4px 0 var(--air-club);color:white}
-#stage[data-air] .hud-batter{--air-club:var(--air-bat)}
-#stage[data-air] .hud-pitcher{--air-club:var(--air-arm)}
-#stage[data-air] .hud-player-main{border-color:#62798d70;background:transparent;border-radius:3px;box-shadow:none}
-#stage[data-air] .hud-player-card .hud-name{color:white;background:transparent;box-shadow:none;border-color:transparent;text-shadow:none}
-#stage[data-air] .hud-player-card .hud-name-text{font-size:clamp(12px,calc(100cqw / var(--hud-name-units,1)),1em);letter-spacing:0}
-#stage[data-air] .hud-player-card .hud-position{background:var(--team-top);color:var(--team-text);box-shadow:none;border-radius:3px;text-shadow:none}
-#stage[data-air] .hud-order{color:var(--air-accent);text-shadow:none}
-#stage[data-air] .hud-player-ratings>span{border-radius:2px;background:#f0f8ff0d;border-color:#f0f8ff24;box-shadow:none}
-#stage[data-air] .hud-player-ratings .hud-rating-label{color:#e2edf4}
+/* Broadcast palettes belong to the programs and cuts. Keep the live score,
+   base occupancy and player positions independent of air theme or RISP. */
 #stage[data-air] #live-cut .lc-caption{
  border:0;border-left:6px solid var(--air-club,var(--air-bat));border-radius:0 4px 4px 0;
  background:linear-gradient(108deg,var(--air-ink) 77%,color-mix(in srgb,var(--air-club,var(--air-bat)) 27%,var(--air-ink)));
