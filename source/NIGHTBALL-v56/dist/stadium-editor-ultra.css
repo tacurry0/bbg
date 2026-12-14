@@ -254,3 +254,58 @@
 #stadium-ultra .su-rail.su-zones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 #stadium-ultra .su-zones .su-btn{min-height:38px;font-size:13px;padding:2px}
 #stadium-ultra .su-scroll>.su-rail:first-child{margin-top:1px}
+
+/* Fence workshop. The view follows the task. The lower edge stays clear of
+   the six primary category buttons even with the virtual keyboard open. */
+#stadium-ultra .su-editor:is([data-tool=dist],[data-tool=height],[data-tool=style],[data-tool=preset],[data-tool=look]) .su-views .su-rail{gap:4px}
+#stadium-ultra [data-su=f-page].su-btn{font-size:clamp(11px,3.35vw,15px);font-weight:800;min-height:43px}
+#stadium-ultra .su-views .su-rail [data-su=f-page][aria-pressed=true]{color:#0b365d;background:#ffdb52;box-shadow:inset 0 -3px #eca800}
+#stadium-ultra .su-top [data-su=expand]{font-size:12px;padding:4px 8px;min-height:36px}
+#stadium-ultra .su-editor .su-handle.current{width:108px}
+#stadium-ultra .su-handle.current span{white-space:nowrap;color:#112b45;box-shadow:0 2px 5px #07234277;border:2px solid white;border-radius:20px}
+#stadium-ultra .fe-locations,#stadium-ultra .fe-value,#stadium-ultra .fe-options,#stadium-ultra .fe-cards{display:grid;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#stadium-ultra .fe-locations{grid-template-columns:repeat(auto-fit,minmax(15%,1fr));margin:7px 0 12px}
+#stadium-ultra .fe-locations.fe-nine{grid-template-columns:repeat(3,minmax(0,1fr))}
+#stadium-ultra .fe-locations button{padding:4px 0;display:flex;flex-direction:column;gap:1px;min-height:50px}
+#stadium-ultra .fe-locations.fe-nine button{flex-direction:row;gap:4px;min-height:40px;font-size:12px}
+#stadium-ultra .fe-locations small{font-size:11px;font-weight:650}
+#stadium-ultra .fe-locations button[aria-pressed=true]{background:#075899;color:white;box-shadow:inset 0 -3px #00396e}
+#stadium-ultra .fe-value{grid-template-columns:1fr 1fr 2.2fr 1fr 1fr}
+#stadium-ultra .fe-value label{display:flex;align-items:center;justify-content:center;background:white;border-radius:12px;border:1px solid #7ca9c9;gap:2px;padding-right:6px}
+#stadium-ultra .fe-value input{padding:0;border:0;background:transparent;color:#0b365d;width:76%;text-align:center;font-size:22px;font-weight:850;min-width:0}
+#stadium-ultra .fe-value button{padding:0;color:#005993;background:#e0f3ff;font-size:14px}
+#stadium-ultra .fe-value button:disabled{opacity:.38}
+#stadium-ultra .fe-range{display:flex;align-items:center;gap:10px;color:#476681;font-size:12px;padding:2px 0}
+#stadium-ultra .fe-range input{flex:1;min-width:0;margin:0;height:42px;accent-color:#0073b8}
+#stadium-ultra .fe-options .su-btn{padding:4px 2px;font-size:12px}
+#stadium-ultra .fe-extra{margin-top:10px;background:white;border-radius:12px;padding:0 10px}
+#stadium-ultra .fe-extra summary{line-height:44px;cursor:pointer;font-size:13px}
+#stadium-ultra .fe-cards{margin:8px 0;gap:7px}
+#stadium-ultra .fe-cards button{display:flex;flex-direction:column;padding:8px;align-items:stretch;gap:4px;text-align:left;justify-content:flex-start}
+#stadium-ultra .fe-cards svg{background:#edf6fc;border-radius:7px;width:100%;height:52px}
+#stadium-ultra .fe-cards small{display:block;font-size:11px;color:#41627d;margin-top:3px}
+#stadium-ultra .fe-confirm{padding:10px 3px}
+#stadium-ultra .fe-confirm p{font-size:13px;margin:5px 0}
+#stadium-ultra .fe-confirm table{width:100%;border-collapse:collapse;font-size:13px;background:white}
+#stadium-ultra .fe-confirm :is(td,th){border-bottom:1px solid #dae7ef;text-align:center;padding:7px 1px}
+#stadium-ultra .fe-confirm td b{color:#0066ad}
+#stadium-ultra .fe-hint{margin:5px auto;background:#092741e8;color:white;border-radius:18px;padding:6px 12px;font-size:12px}
+#stadium-ultra .su-review :is(.su-bar,.su-tabs,.su-views,.su-top>*:not([data-su=expand])){pointer-events:none;opacity:.52}
+#stadium-ultra .fe-look .su-btn{min-width:22%;flex:1}
+#stadium-ultra .fe-look>[data-su=f-page]{width:100%}
+@media(max-width:899px) and (orientation:portrait),(max-width:599px){
+ #stadium-ultra .su-editor:is([data-tool=dist],[data-tool=height]) .su-workspace{grid-template-rows:minmax(0,1fr) clamp(250px,36dvh,307px)}
+ #stadium-ultra .su-editor:is([data-tool=preset],[data-tool=style]) .su-workspace{grid-template-rows:44% minmax(0,1fr)}
+ #stadium-ultra .su-editor.su-large[data-tool] .su-workspace{grid-template-rows:minmax(0,30%) minmax(0,1fr)}
+ #stadium-ultra .su-editor[data-tool] .su-views:has([data-su=f-page]){padding:3px}
+ #stadium-ultra .su-top>.su-expand{flex:none}
+}
+@media(min-width:900px),(min-width:600px) and (orientation:landscape){
+ #stadium-ultra .su-editor.su-large .su-workspace{grid-template-columns:minmax(0,1fr) minmax(328px,55%)}
+}
+@media(max-width:355px){
+ #stadium-ultra .su-top .su-expand{padding:1px 3px}
+ #stadium-ultra .su-scroll:has(.fe-edit){padding-inline:5px}
+ #stadium-ultra .fe-value button{font-size:12px}
+}
+#stadium-ultra .fe-locations button[aria-pressed=true] small{color:#fff}

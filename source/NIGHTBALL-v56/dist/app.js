@@ -1918,7 +1918,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
   if(stadiumUltraModule===undefined){
    const ticket=++stadiumRequest;
    modal(`${modalTitle('','球場エディタ')}<p class="modal-note" role="status">球場エディタを準備しています…</p>`,'stadium-editor');
-   import('./stadium-editor-ultra.js?v=401').then(({NightStadiumUltra})=>{stadiumUltraModule=NightStadiumUltra||null;},error=>{
+   import('./stadium-editor-ultra.js?v=402').then(({NightStadiumUltra})=>{stadiumUltraModule=NightStadiumUltra||null;},error=>{
     console.error('Stadium workshop did not load',error);stadiumUltraModule=null;
    }).then(()=>{
     if(ticket===stadiumRequest&&modalKind==='stadium-editor'&&!$('modal').hidden)stadiumEditorModal(editId,initial,section,continuation);
@@ -4666,7 +4666,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=401;
+ const APP_BUILD_VERSION=402;
  // v383 peers must share the pitch curvature and event-time contact contract.
  // The transport codec remains v272; this is gameplay compatibility only.
  const ONLINE_SYNC_VERSION=383,ONLINE_CHALLENGE_MS=3000;
