@@ -257,7 +257,11 @@ function poleContact302(park,a,b){
 // The first flight keeps the v302/v303 carry and lateral-break calibration.
 // After contact use separate hop and roll phases; wind never drives a rolling ball.
 const GROUND_STOP_SPEED=.16;
-function moveBattedBall(b,dt,wind,park){
+function reboundOffWall(b,park,angle,wall){
+ const ratio=(wall-.25)/Math.max(1e-9,Math.hypot(b.x,b.y));
+ b.x*=ratio;b.y*=ratio;reflectFence(b,park,angle,wall);
+}
+function moveBattedBall(b,dt,wind,park,contact=null){
  const spec=park?.customSpec, surface=groundFactors(park,b);
  const roll=clamp((spec?.roll??1)*surface.roll,.35,2.5);
  const bounce=clamp((spec?.bounce??1)*surface.bounce,.35,1.8);
@@ -290,7 +294,7 @@ function moveBattedBall(b,dt,wind,park){
   const drag=Math.exp(-.35*step);b.vx*=drag;b.vy*=drag;b.vz-=9.81*step;
  }
  b.x+=b.vx*step;b.y+=b.vy*step;b.z+=b.vz*step;
- if(spec&&park.roofHeight&&b.vz>0){const roof=NightPlayers.roofSurface(park,b.x,b.y);if(b.z>=roof){b.z=roof-.05;b.vz*=-.48;}}
+ if(spec&&park.roofHeight&&b.vz>0){const roof=NightPlayers.roofSurface(park,b.x,b.y);if(b.z>=roof){b.z=roof-.05;b.vz*=-.48;if(contact)contact.roof=true;}}
  if(b.z>=0)return false;
  const first=!b.bounces,impact=b.vz<-1.8,vertical=Math.abs(b.vz),speed=Math.hypot(b.vx,b.vy);
  b.z=0;
@@ -2826,6 +2830,61 @@ window.NightGame=class NightGame{
   f.foulWarningPlayed=true;
   this.emit('sound','foul-ball-warning');
  }
+ // Deterministic editor probe. Shares flight, surface/roof, pole, fence ray
+ // intersection and bounce code with the live engine. No fielders, errors,
+ // random hops or gameplay events; it reports geometry, not a final hit ruling.
+ static stadiumTestHit(park,opts={}){
+  if(!park?.customSpec)throw new TypeError('Custom park required');
+  const presets={liner:[43,15],fly:[49,55],wall:[47,31],ground:[36,-5]};
+  const type=Object.hasOwn(presets,opts.type)?opts.type:'wall';
+  const direction=Number.isInteger(opts.direction)?clamp(opts.direction,0,4):2;
+  const spray=[-.765,-Math.PI/8,0,Math.PI/8,.765][direction];
+  const [speed,launch]=presets[type],a=launch*Math.PI/180,flat=speed*Math.cos(a),fly=clamp((launch-12)/30,0,1),flightLift=1-.28*fly;
+  const spin=contactSpin302(launch,spray,.88,{side:0,timing:0});
+  // A line drill uses an intentionally square, low-hook ball near either pole.
+  // Normal batted-ball spin is unchanged, and wind can still push it foul.
+  if(direction===0||direction===4)spin.spinSide=0;
+  const indoor=NightGame.isIndoorPark(park),rawWeather=opts.weather??park.customSpec.weather;
+  const weather=indoor?'clear':(['rain','clear','cloudy'].includes(rawWeather)?rawWeather:'clear');
+  const w=opts.wind,validWind=typeof w==='number'?Number.isFinite(w):w&&Number.isFinite(w.x)&&Number.isFinite(w.y);
+  const profile={park,weather,wind:0,windNow:NightGame.prototype.windNow};
+  let wind=indoor?0:validWind?(typeof w==='number'?clamp(w,-20,20):{x:clamp(w.x,-20,20),y:clamp(w.y,-20,20)}):NightGame.prototype.windVector.call(profile);
+  const b={x:0,y:0,z:1,vx:Math.sin(spray)*flat,vy:Math.cos(spray)*flat,
+   vz:Math.sin(a)*speed*flightLift,bounces:0,flightRate:1+.53*fly,flightLift,...spin,physicsV302:true,realGround:true,wetField:weather==='rain'};
+  const point=t=>({x:b.x,y:b.y,z:b.z,t});
+  const samples=[point(0)],events=[],contact={roof:false},dt=1/120;
+  let outcome='short',firstBounce=null,wallHit=false,over=false,roofHit=false,mileage=0,crossing=null,last=0;
+  for(let i=1;i<=1440;i++){
+   const t=i*dt,prev={x:b.x,y:b.y,z:b.z,bounces:b.bounces};last=t;contact.roof=false;
+   moveBattedBall(b,dt,wind,park,contact);
+   let travel=Math.hypot(b.x,b.y);
+   mileage=Math.max(mileage,travel);
+   if(contact.roof){roofHit=true;events.push({kind:'roof',...point(t)});}
+   if(!firstBounce&&b.bounces){firstBounce=point(t);events.push({kind:'ground',...firstBounce});}
+   if(!over){
+    const pole=!wallHit&&!prev.bounces?poleContact302(park,prev,b):null;
+    const cross=!pole?fenceCross302(park,prev,b):null;
+    if(pole){outcome='pole';over=true;crossing=pole;events.push({kind:'pole',...pole,t});}
+    else if((cross&&!prev.bounces&&!fairPosition(cross))||(b.bounces&&groundFairDecision302(b,19.4)==='foul')||(!fairPosition(b)&&!NightPlayers.insideFoul(park,b.x,b.y))){
+     outcome='foul';break;
+    }else if(fairPosition(cross||b)){
+     const theta=Math.atan2(b.x,b.y),wall=NightPlayers.wallDistance(park,theta);
+     if(cross||travel>=wall){
+      const q=cross||point(t),at=Math.atan2(q.x,q.y),clear=!wallHit&&q.z>NightPlayers.fenceHeight(park,at);
+      crossing??=q;
+      if(clear){outcome=b.bounces?'ground-rule':'over';over=true;events.push({kind:'over',...q,t});}
+      else{outcome='wall';wallHit=true;events.push({kind:'wall',...q,t});reboundOffWall(b,park,theta,wall);}
+     }
+    }
+   }
+   if(i%4===0||contact.roof) samples.push(point(t));
+   if(over&&b.bounces||b.bounces&&b.vz===0&&Math.hypot(b.vx,b.vy)<=GROUND_STOP_SPEED)break;
+  }
+  if(samples.at(-1).t!==last)samples.push(point(last));
+  const theta=crossing?Math.atan2(crossing.x,crossing.y):spray;
+  return {samples,events,outcome,wall:{distance:NightPlayers.wallDistance(park,theta),height:NightPlayers.fenceHeight(park,theta),crossingHeight:crossing?.z??null},
+   roofHit,firstBounce,weather,wind,mileage,shot:{type,direction,speed,launch,...spin,dt}};
+ }
  predictLanding(initial){
   const b={...initial};
   const step=b.physicsV302?1/120:.01;
@@ -3186,7 +3245,7 @@ window.NightGame=class NightGame{
    if(clearsWall&&b.bounces&&!this.derby){f.groundRule=true;this.finishBall('double');return;}
    if(clearsWall&&!b.bounces){if(this.tryRobbery(wall,angle))return;f.overFence=true;}
    else{
-    this.emit('sound','wall');f.impact={type:'wall',x:b.x,y:b.y,time:f.elapsed};f.wallHit=true;f.groundRead=null;f.wallAt=f.elapsed;const ratio=(wall-.25)/travel;b.x*=ratio;b.y*=ratio;reflectFence(b,this.park,angle,wall);
+    this.emit('sound','wall');f.impact={type:'wall',x:b.x,y:b.y,time:f.elapsed};f.wallHit=true;f.groundRead=null;f.wallAt=f.elapsed;reboundOffWall(b,this.park,angle,wall);
     if(this.derby){const landing=this.predictLanding(b);f.landing=landing;f.landingTime=f.elapsed+landing.time;}
     else f.landing={x:b.x,y:b.y};
    }

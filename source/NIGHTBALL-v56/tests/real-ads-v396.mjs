@@ -24,11 +24,13 @@ assert.deepEqual(regions.map(r=>Object.keys(r).length),[15,7,9]);
 assert.deepEqual(regions.flatMap(Object.keys).sort(),ids);
 const getPark=id=>NightPlayers.parks.find(p=>p.id===id);
 const all=process.argv.includes('--all'),sw=read('sw.js'),index=read('index.html');
-assert.equal(api.version,396);assert.match(sw,/nightball-v396-/);
+const buildVersion=Number(fs.readFileSync(path.join(dist,'../VERSION'),'utf8'));
+assert.equal(api.version,396);assert(sw.includes('nightball-v'+buildVersion+'-'));
 for(const file of ['bbg-backstop-jp','bbg-backstop-tw','bbg-backstop-kr','bbg-backstop-layout','bbg-real-ads']){
  for(const text of [sw,index])assert(text.includes(file+'.js?v=396'),file);
 }
-for(const file of ['bbg-backstop-3d','tokyo-nightball','renderer','stadium3d','stadium-premium'])assert(sw.includes(file+'.js?v=396'),file);
+for(const file of ['bbg-backstop-3d','tokyo-nightball','renderer','stadium-premium'])assert(sw.includes(file+'.js?v=396'),file);
+const rendererPin=read('app.js').match(/stadium3d\.js\?v=(\d+)/)?.[1];assert(rendererPin&&sw.includes('stadium3d.js?v='+rendererPin),'stadium3d import and offline pin');
 assert(!sw.split('\n')[1].includes('assets/real-ads/'));
 assert(!index.includes('assets/real-ads/'));
 assert(!/AirArc|\bSERA\b|DOME ARC/.test(['bbg-backstop-jp','bbg-backstop-kr','bbg-backstop-tw','bbg-backstop-layout','stadium-premium','renderer'].map(n=>read(n+'.js')).join(' ')));

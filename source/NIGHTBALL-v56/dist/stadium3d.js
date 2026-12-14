@@ -24,7 +24,7 @@ import {styleMochi,mochiExpression} from './mochi-model.js?v=381';
 import {animateMomongaForm} from './momonga-model.js?v=378';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { prepareKitArt, bindKitArt, uniformArtId, closeKitArt, jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=391';
-import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=396';
+import { buildCustomPark, boardPlacement, CustomParkPreview } from './custom-park3d.js?v=397';
 import { prepareParkFrame, rememberOriginalGround, releaseVenueSigns, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=396';
 import * as T from './vendor/three.module.min.js';
 import {addCrowdRow,sampleCrowdRows,crowdSeed} from './crowd-layout.js?v=375';
@@ -390,6 +390,7 @@ export class StadiumRenderer {
    if(i%(FENCE_SEGMENTS/(park.custom?8:4))===0){
     const panel=this.distancePanel(Math.round(point.r),park.id+'-'+i,!park.alleysVerified&&i%(FENCE_SEGMENTS/2)!==0);
     panel.position.set(point.x*.992,point.h*.56,point.z*.992);
+    if(park.customSpec?.ultra)panel.scale.y=Math.min(1,point.h*.83/1.75);
     const prev=pts[Math.max(0,i-1)],next=pts[Math.min(FENCE_SEGMENTS,i+1)];
     panel.rotation.y=Math.atan2(prev.z-next.z,next.x-prev.x);
     this.wallGroup.add(panel);
@@ -596,7 +597,7 @@ export class StadiumRenderer {
   for(const {mesh,list,sideAttr,seedAttr} of this.supporterMeshes){
    let count=0;
    for(const fan of list){
-    if(fan.seed>=a.attendance)continue;
+    if(fan.seed>=a.attendance*(fan.occupancy??1))continue;
     occupied+=fan.represented||1;
     const {x,y,z,seed,yaw}=fan,angle=Math.atan2(x,z),outfield=z>70&&Math.abs(angle)<.92;
     const style=a.homeLeague,cheeringSection=style==='npb'?outfield:style==='cpbl'||style==='kbo'?(!outfield&&Math.abs(x)>26):Math.abs(x)>25;
@@ -623,6 +624,7 @@ export class StadiumRenderer {
  }
  decoratePark(park){
   if(!this.parkDecor)return;
+  this.parkDecor.userData.parkDisplay?.dispose?.();delete this.parkDecor.userData.parkDisplay;delete this.parkDecor.userData.layout;
   this.parkDecor.traverse(o=>{
    if(o.geometry&&!Object.values(this.geometries).includes(o.geometry))o.geometry.dispose();
    if(o.userData.disposeTexture)o.material.map.dispose();
@@ -645,6 +647,7 @@ export class StadiumRenderer {
   const broadcast=park.id==='tokyo-dome';
   const customVenue=park.pro||VENUE_VISION_PARKS.has(park.id),cutouts=park.cutouts??(customVenue&&indoors);
   this.board.visible=!customVenue;
+  if(this.board.children[0]?.material)this.board.children[0].material.color.set(park.customSpec?.ultra?.brand?.frame??0x182b38);
   for(const mesh of this.infieldSkin)mesh.visible=!cutouts;
   if(park.infield==='dirt')this.infieldSkin[1].visible=false;
   for(const mesh of this.tokyoCutouts)mesh.visible=cutouts;
@@ -658,14 +661,16 @@ export class StadiumRenderer {
   this.dirt.color.setHex(park.clay??(broadcast?0xb38e76:indoors?0xc49e88:park.school?0xc0a182:0xd8b18c));this.dryDirtColor=this.dirt.color.clone();
   this.scene.userData.venueClay=park.clay!==undefined;
   if(this.mowing)this.mowing.opacity=park.school ? .20 : .14*(park.mowing?.[1]??1);
-  if(this.boardPillars)for(const p of this.boardPillars)p.visible=!indoors;
+  if(this.boardPillars)for(const p of this.boardPillars)p.visible=!indoors&&!park.customSpec?.ultra;
   this.ground.visible=!park.custom;
   if(park.custom){
    for(const m of [...this.infieldSkin,...this.tokyoCutouts])m.visible=false;
    if(this.mowing)this.mowing.opacity=0;
    for(const light of this.lights)light.visible=false;
-   buildCustomPark(this.parkDecor,park);
-   const board=boardPlacement(park);this.board.position.set(...board.pos);this.board.rotation.y=board.angle;this.board.scale.set(board.width/30,board.height/14,1);
+   const sig=this.parkSig;
+   buildCustomPark(this.parkDecor,park,{boardTexture:this.boardTexture,software:!!this.gl.isSoftwareRenderer,
+    onArtReady:()=>{if(this.parkSig===sig)this.scene.userData.staticRevision=(this.scene.userData.staticRevision||0)+1;}});
+   const board=this.parkDecor.userData.layout?.board||boardPlacement(park);this.board.position.set(...board.pos);this.board.rotation.y=board.angle;this.board.scale.set(board.width/30,board.height/14,1);
    this.customBoardStyle=park.customSpec.boardStyle;this.boardKey=null;this.canvas.dataset.parkModel='custom';
    return;
   }
@@ -833,7 +838,7 @@ export class StadiumRenderer {
   c.fillStyle='#f3fbff';c.font='italic 900 46px Arial';c.textAlign='left';const miePark=globalThis.NightStadium?.mie(g?.park);
   if(miePark){const logo=NightStadium.artImage(NightStadium.logoFor(g.park),()=>{this.boardKey=null;});if(logo)c.drawImage(logo,20,7,62,56);}
   c.fillText('NIGHTBALL',miePark?92:42,50);
-  c.font='bold 25px Arial';c.textAlign='right';c.fillStyle='#bfe2f7';c.fillText(label(g?.park?.name||'STADIUM').toUpperCase(),984,47,miePark?615:740);
+  c.font='bold 25px Arial';c.textAlign='right';c.fillStyle='#bfe2f7';c.fillText(label(g?.park?.name||'STADIUM').toUpperCase(),984,47,g?.park?.customSpec?.ultra?595:miePark?615:740);
   const home=g?.teams.home,away=g?.teams.away;
   c.textAlign='center';
   if(g?.inMatch){
@@ -2940,6 +2945,7 @@ export class StadiumRenderer {
   if(this.boardKey!==boardKey||this.boardCall!==boardCall||this.boardLanguage!==language){
    this.drawBoard(g);this.boardKey=boardKey;this.boardCall=boardCall;this.boardLanguage=language;
   }
+  this.parkDecor.userData.parkDisplay?.update?.(g,time);
   this.overviewMode=g?.phase==='intro'&&(g.derby?.enhanced?g.phaseTime<1000:g.realBoard||g.broadcastIntro||g.park.pro||VENUE_VISION_PARKS.has(g.park.id));
    const victory=g?.derbyVictory,derbyHR=g?.derby?.enhanced&&g.phase==='result'&&g.field?.outcome==='hr',celebration=g?.field?.homerCelebration;
    const derbyPlan=derbyHR?NightGame.derbyShowPlan(g):null;
@@ -3182,6 +3188,9 @@ export class StadiumRenderer {
 
 // Uniform editor: a lightweight three-dimensional player-only stage. The
 // same player factory, material definitions and texture mapping as live play.
+// Register rather than importing StadiumRenderer from the editor (avoids a cycle).
+CustomParkPreview.pitchCamera=StadiumRenderer.prototype.centerPitchCamera;
+
 export class UniformPreview {
  constructor(canvas){
   this.canvas=canvas;

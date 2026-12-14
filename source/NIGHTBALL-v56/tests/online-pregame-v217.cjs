@@ -48,25 +48,29 @@ const assert = require('node:assert/strict');
     await tap(host,'[data-mode="match"]');await kind(host,'setup');
     await tap(host,'[data-action="ui-park-open"]');await kind(host,'park-picker');
     await tap(host,'[data-action="stadium-editor"]');await kind(host,'stadium-editor');
-    await host.locator('#stadium-name').fill('Custom Online 219');
-    await host.locator('input[type=number][data-stadium-field="leftGap"]').fill('148');
-    await host.locator('input[type=number][data-stadium-field="height1"]').fill('7');
+    await tap(host,'[data-su="template"][data-value="harbor"]');
+    await host.locator('#stadium-name').fill('Custom Online 219');await host.locator('#stadium-name').blur();
+    await tap(host,'[data-su="panel"][data-value="shape"]');await host.locator('select.su-where').selectOption('1');
+    const setNumber=async(key,value)=>{const n=host.locator('input[data-num][data-stadium-field="'+key+'"]');await n.fill(value);await n.blur();};
+    const go=async key=>{await tap(host,'.su-top [data-su="panel"][data-value="menu"]');await tap(host,'.su-scroll [data-su="panel"][data-value="'+key+'"]');};
+    await setNumber('leftGap','148');
+    await setNumber('height1','7');
     for(const [w,h] of [[320,568],[390,844],[412,915]]){
       await host.setViewportSize({width:w,height:h});
-      const layout=await host.evaluate(()=>{const p=document.querySelector('#stadium-preview3d'),b=document.querySelector('#stadium-fields'),f=document.querySelector('.stadium-editor-footer'),r=p.getBoundingClientRect();return {pinned:r.bottom<=b.getBoundingClientRect().top,footer:f.getBoundingClientRect().bottom<=innerHeight+1,width:b.scrollWidth<=b.clientWidth+1,canvas:p.width>0&&p.height>0&&!p.hidden};});
+      const layout=await host.evaluate(()=>{const p=document.querySelector('#stadium-preview3d'),b=document.querySelector('.su-scroll'),f=document.querySelector('.su-bar [data-su=save]'),r=p.getBoundingClientRect();return {pinned:r.bottom<=b.getBoundingClientRect().top,saveVisible:f.getBoundingClientRect().top>=0&&f.getBoundingClientRect().bottom<=innerHeight+1,width:b.scrollWidth<=b.clientWidth+1,canvas:p.width>0&&p.height>0&&!p.hidden};});
       assert(Object.values(layout).every(Boolean),JSON.stringify({w,h,layout}));
     }
-    await tap(host,'[data-stadium-section="ground"]');await host.locator('[data-stadium-field="surface"]').selectOption('artificial');
+    await go('ground');await host.locator('[data-stadium-field="surface"]').selectOption('artificial');
     await host.locator('[data-stadium-field="mow"]').selectOption('checker');
-    await tap(host,'[data-stadium-section="environment"]');await host.locator('[data-stadium-field="weather"]').selectOption('clear');
+    await go('environment');await host.locator('[data-stadium-field="weather"]').selectOption('clear');
     await host.locator('[data-stadium-field="windMode"]').selectOption('fixed');
-    await host.locator('input[type=number][data-stadium-field="windSpeed"]').fill('5');
-    await host.locator('input[type=number][data-stadium-field="windDirection"]').fill('90');
-    await tap(host,'[data-action="stadium-save"]');
+    await setNumber('windSpeed','5');
+    await setNumber('windDirection','90');
+    await tap(host,'[data-su="save"]');
     const custom=await host.evaluate(()=>NightStadium.loadSpecs().find(x=>x.name==='Custom Online 219'));
     assert(custom&&custom.leftGap===148&&custom.height1===7&&custom.surface==='artificial'&&custom.windDirection===90);
     assert.equal(await guest.evaluate(id=>NightPlayers.parks.some(p=>p.id===id),custom.id),false);
-    await tap(host,'[data-action="stadium-back"]');await kind(host,'setup');await tap(host,'.pf-header [data-action="close"]');
+    await tap(host,'[data-su="back"]');await kind(host,'park-picker');await tap(host,'[data-action="ui-park-back"]');await kind(host,'setup');await tap(host,'.pf-header [data-action="close"]');
     await tap(host,'[data-mode="online"]');await tap(host,'[data-action="online-host"]');
     const code=(await host.locator('.online-code').innerText()).trim();
     await host.waitForFunction(()=>document.querySelector('.pf-online-status')?.textContent.includes('接続を待って'));
@@ -213,7 +217,13 @@ const assert = require('node:assert/strict');
       await guest.evaluate(()=>{delete window.__delay['sync-release-ack'];});
       report.replays.push({initiator:initiator===host?'host':'guest',started:started[0],heldWhileAckInTransit:true,releasedEpoch:released[0]});
     }
-    for(const p of [host,guest]){const spec=await p.evaluate(()=>window.__game.park.customSpec);const {id,...expected}=custom;assert.deepEqual(spec,expected);}
+    // v397 deliberately keeps source-only history, local ads and personal
+    // event choices off the wire. Assert every retained field independently.
+    const {id,updatedAt,...expected}=custom;
+    const {generation,variant,locks,updatedAt:stamp,ads,events,brand,vision,benches,...visible}=expected.ultra;
+    assert.deepEqual(await host.evaluate(()=>window.__game.park.customSpec),expected);
+    assert.deepEqual(await guest.evaluate(()=>window.__game.park.customSpec),{...expected,ultra:visible});
+    assert.deepEqual(wire.parkSpec.ultra,visible);
     assert.equal(await guest.evaluate(id=>NightPlayers.parks.some(p=>p.id===id),custom.id),false,'guest uses a transient park');
     assert.deepEqual(errors,[]);
     report.status='passed';report.checks.push('canonical replay, both-side skip/release and transient custom park');console.log('PASS: online pregame layout, same-club sides, both lineups, form, pitchers, readiness, rules, synchronized pause/bench/replay and delayed ABS');

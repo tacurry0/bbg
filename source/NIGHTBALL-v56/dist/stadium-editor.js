@@ -142,6 +142,7 @@ function clampSpec(spec={}){
  out.detailShape=out.fieldArt!=='standard'||spec.detailShape===true||(spec.detailShape!==false&&DISTANCES.some((k,i)=>i%2&&spec[k]!=null));
  if(out.fieldArt!=='standard')out.fenceShape='straight';
  if(!out.detailShape&&typeof NightPlayers!=='undefined')for(let i=1;i<9;i+=2)out[DISTANCES[i]]=Math.round(NightPlayers.wallDistance({...out,straightFence:out.fenceShape==='straight'},-Math.PI/4+i*Math.PI/16)*100)/100;
+ if(spec.ultra!=null)out.ultra=globalThis.NightStadiumData?globalThis.NightStadiumData.meta(spec.ultra):JSON.parse(JSON.stringify(spec.ultra));
  return out;
 }
 function makePark(spec,id){
@@ -176,7 +177,20 @@ function saveSpecs(specs,storage){
 // (Re)register every stored custom park in NightPlayers.parks. Existing
 // custom entries are replaced in place so a game or renderer holding the
 // parks array sees the edited dimensions under the same id.
-function effectiveSpecs(storage){const merged=new Map(PRESETS.map(s=>[s.id,s]));for(const s of loadSpecs(storage))merged.set(s.id,s);return [...merged.values()];}
+function effectiveSpecs(storage){
+ const merged=new Map(PRESETS.map(s=>[s.id,s]));
+ for(const s of loadSpecs(storage)){
+  // A damaged or newer item must neither hide other parks nor replace a
+  // built-in park. Leave the raw library intact for a later recovery.
+  try{globalThis.NightStadiumData?.savedShape(s);clampSpec(s);}catch{continue;}
+  if(String(s.id).startsWith('custom-'))merged.set(s.id,s);
+ }
+ return [...merged.values()];
+}
+function editableSpecs(storage){
+ const D=globalThis.NightStadiumData;
+ return D?D.records(storage):loadSpecs(storage);
+}
 function register(storage){
  if(typeof NightPlayers==='undefined'||!Array.isArray(NightPlayers.parks))return [];
  const specs=effectiveSpecs(storage),parks=specs.map(s=>makePark(s,s.id)),ids=new Set(parks.map(p=>p.id));
@@ -185,16 +199,18 @@ function register(storage){
  return parks;
 }
 function upsert(spec,storage){
- const specs=loadSpecs(storage);
+ let specs;try{specs=editableSpecs(storage);}catch{return null;}
  const id=spec.id&&String(spec.id).startsWith('custom-')?String(spec.id):'custom-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
- const clean={id,...clampSpec(spec)};
+ let clean;try{clean={id,...clampSpec(spec)};globalThis.NightStadiumData?.savedShape(clean);}catch{return null;}
  const at=specs.findIndex(s=>s.id===id);if(at>=0)specs[at]=clean;else specs.push(clean);
- saveSpecs(specs,storage);register(storage);
+ if(!saveSpecs(specs,storage))return null;
+ register(storage);
  return makePark(clean,id);
 }
 function remove(id,storage){
- const specs=loadSpecs(storage).filter(s=>s.id!==id);
- saveSpecs(specs,storage);register(storage);
+ let specs;try{specs=editableSpecs(storage).filter(s=>s.id!==id);}catch{return null;}
+ if(!saveSpecs(specs,storage))return null;
+ register(storage);
  return specs;
 }
 const api={KEY,LIMITS,OPTIONS,COLORS,DEFAULTS,DISTANCES,HEIGHTS,MOCHI_FACE_ID,MOCHI_LIONS_ID,MOCHI_LOGO,MOCHI_FACE_ART,MIE_FACE_ID,MIE_LOGOS_ID,MIE_LOGO,MIE_FACE_ART,MOMONGA_FACE_ID,MOMONGA_LOGOS_ID,MOMONGA_LOGO,MOMONGA_FACE_ART,YOSI_FACE_ID,YOSI_LOGOS_ID,YOSI_LOGO,YOSI_FACE_ART,yosi,momonga,mie,mochi,faceArt,logoFor,isPreset,mochiAnchors,boundary,fairOutline,foulOutline,outline,artLayout,artImage,paintArt,effectiveSpecs,clampSpec,makePark,fromPark,loadSpecs,saveSpecs,register,upsert,remove,
