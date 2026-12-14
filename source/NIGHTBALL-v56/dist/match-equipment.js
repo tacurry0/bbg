@@ -52,6 +52,65 @@ const roles={
  mask:['mask'],armour:['chest','shoulder','knee','shin'],cleat:['shoe'],shades:['frame','lenses'],
  batting:['palm'],helmet:['crown'],elbow:['elbow'],shin:['shin'],wood:['barrel','grip'],alloy:['barrel','grip']
 };
+// Static, localised wear and occlusion before kit tinting. Geometry and its
+// vertex colours are shared by the whole roster, never edited while playing.
+function finishGear(p,lod){
+ const {part,geometry:g}=p,{position,normal,color}=g.attributes,{min,max}=g.boundingBox;
+ const crown=part==='crown',wood=part==='barrel'&&p.name.startsWith('wood-');
+ if(crown){p.metalness=.12;p.roughness=.27;}
+ else if(part==='barrel'){p.metalness=wood?.028:.54;p.roughness=wood?.41:.28;}
+ else if(part==='glove'){p.roughness=.61;}
+ else if(part==='grip'){p.roughness=.84;}
+ else if(part==='palm'||part==='shoe'){p.roughness=.58;}
+ else if(!['chest','knee','shin','elbow','shoulder'].includes(part))return;
+ const w=1/Math.max(.001,max.x-min.x),h=1/Math.max(.001,max.y-min.y);
+ for(let i=0;i<position.count;i++){
+  const x=(position.getX(i)-min.x)*w-.5,y=(position.getY(i)-min.y)*h;
+  const ny=normal.getY(i),nx=normal.getX(i);
+  let shade=1.,warm=0;
+  if(crown){
+   shade=.89+.17*ny+.16*y-.22*Math.max(0,-ny);
+   shade+=.18*Math.max(0,1.-Math.abs(y-.64+nx*.16)*5.);
+  }else if(part==='glove'){
+   const pocket=Math.max(0,1.-(x*x*6.7+(y-.44)**2*7.));
+   shade=1.08+.11*ny-.45*pocket;
+   warm=.05*pocket;
+  }else if(part==='barrel'){
+   const streak=Math.sin(nx*13.+Math.sin(y*3.5)*1.4);
+   shade=.94+.135*nx+(wood&&!lod?.077*streak:.0);
+   warm=wood?.066*streak:0;
+  }else if(part==='grip'||part==='palm'){
+   shade=.83+.13*ny+.19*Math.abs(x)+(part==='grip'&&!lod?.105*Math.cos(y*55.+x*4.):0);
+  }else if(part==='shoe'){
+   shade=.70+.29*Math.min(1,y*3.7)+.13*ny;
+  }else shade=.92+.15*ny+.13*Math.abs(nx);
+  const bytes=color.array,n=i*4;
+  for(let c=0;c<3;c++)bytes[n+c]=Math.min(255,Math.round(bytes[n+c]*(shade+warm*(1-c))));
+ }
+}
+// Use the last presented camera (before animation reposes actors). A band of
+// hysteresis avoids reallocating kit tint buffers during a slow tracking shot.
+export function distantGear(r,a,wasFar){
+ const low=r.qualityBudget?.level===0||globalThis.nightSettings?.graphicsQuality==='low';
+ if(low||r.life?.extra?.includes(a))return true;
+ const c=r.camera,m=c?.matrixWorldInverse?.elements,h=r.height,p=a.root?.position;
+ const fallback=a.role==='fielder'||a.role==='runner';
+ if(!m||!p||!h||!a.root.visible)return fallback;
+ const depth=-(m[2]*p.x+m[6]*(p.y+.9)-m[10]*p.z+m[14]);
+ if(depth<.01)return fallback;
+ const projection=c.projectionMatrix.elements;
+ if(fallback){
+  // The telephoto camera puts out-of-frame fielders very close to the
+  // lens. Their shadows don't need the foreground glove and shoe meshes.
+  const x=m[0]*p.x+m[4]*(p.y+.9)-m[8]*p.z+m[12];
+  const y=m[1]*p.x+m[5]*(p.y+.9)-m[9]*p.z+m[13];
+  if(Math.abs(x*projection[0]-depth*projection[8])>depth+1.5*projection[0]||
+     Math.abs(y*projection[5]-depth*projection[9])>depth+1.5*projection[5])return true;
+ }
+ const px=.94*h*projection[5]*a.root.scale.y/depth,high=r.qualityBudget?.level>=2;
+ const threshold=fallback?(high?128:170):(high?48:62);
+ return px<(wasFar?threshold+23:threshold);
+}
 function decodePack(name,bytes){
  const view=new DataView(bytes),map=new Map();let i=0;
  while(i<bytes.byteLength){
@@ -61,6 +120,7 @@ function decodePack(name,bytes){
   if(!Object.hasOwn(groups[name],kind)||!catalog[kind].includes(id)||map.has(id))throw Error('Gear: wrong pack');
   for(const [lod,parts] of levels.entries()){
    if(parts.length!==roles[kind].length||!parts.every((p,k)=>p.part===roles[kind][k]&&p.name===id+'/'+p.part+'/'+(lod?'low':'high')))throw Error('Gear: part mismatch');
+   for(const part of parts)finishGear(part,lod);
   }
   map.set(id,levels);i+=length;
  }
@@ -84,7 +144,7 @@ export async function loadEquipmentPack(name,base=import.meta.url){
 // One bounded pool per renderer. Only shapes are shared, never player/match state.
 export async function prepareGear(r,g){
  const ticket=r._gearTicket=(r._gearTicket||0)+1;
- if(!g?.regularPlay||g.derby||g.realBoard||g.variety||globalThis.NIGHTBALL_EQUIPMENT===false){r.matchGear=null;return;}
+ if(!(g?.regularPlay||g?.mode==='pennant')||g.derby||g.realBoard||g.variety||globalThis.NIGHTBALL_EQUIPMENT===false){r.matchGear=null;return;}
  const cache=r._gearPool??=new Map(),use=['battery','lineup','common','defense',g.variantRules?.metalBat?'alloy':'wood'];
  const staged=new Map(),failed=[];
  const requests=use.map(async name=>{
@@ -176,10 +236,10 @@ function threadMap(r){
 const handL=a=>(a.batHand||a.styleHand)==='L';
 export function syncGear(r,a,g,profile){
  if(!a||a.simpleVariety)return;
- const bank=r.matchGear,allowed=bank&&g?.regularPlay&&!g.variety&&!g.realBoard&&!g.derby&&humanRig(a)&&globalThis.NIGHTBALL_EQUIPMENT!==false;
+ const bank=r.matchGear,allowed=bank&&(g?.regularPlay||g?.mode==='pennant')&&!g.variety&&!g.realBoard&&!g.derby&&humanRig(a)&&globalThis.NIGHTBALL_EQUIPMENT!==false;
  if(!allowed){if(a._gear?.enabled)restore(a,a._gear);return;}
  const s=a._gear??=reference(r,a),role=a.role,bat=role==='batter',run=role==='runner',catcher=role==='catcher',pid=profile?.id??a.profileId??a.no;
- const far=role==='fielder'||run||r.life?.extra?.includes(a)||globalThis.nightSettings?.graphicsQuality==='low';
+ const far=distantGear(r,a,s.far);
  const left=bat?(g.battingHand||profile?.hand)==='L':run?profile?.hand==='L':role==='pitcher'?(g.pitch?.throwHand||profile?.hand)==='L':profile?.throwHand==='L';
  const id=role==='fielder'?r.fielders?.indexOf(a):-1;
  const pos=id>=0?(g.field?.fielders?.[id]?.name||g.defensiveFieldPositions?.[id]?.[0]||['P','C','1B','2B','SS','3B','LF','CF','RF'][id]):profile?.pos;
@@ -209,15 +269,22 @@ export function syncGear(r,a,g,profile){
    const shared=part.geometry;shared.name=part.name;
    let geometry=shared;
    if(part.tints.length){
-    // Positions/normals/topology are shared across actors. Only tint bytes vary by kit.
-    geometry=new T.BufferGeometry();geometry.name=part.name;
-    geometry.index=shared.index;
-    for(const attr of Object.keys(shared.attributes))geometry.setAttribute(attr,shared.attributes[attr]);
-    geometry.setAttribute('color',colors(part,{1:paint,2:trim,3:visor}));
-    geometry.boundingBox=shared.boundingBox;geometry.boundingSphere=shared.boundingSphere;
+    // At most two entries per slot, not one per camera cut. Changing a
+    // palette replaces that slot's tint, never a teammate's shared shape.
+    const levels=o._tintLevels??=[null,null],index=far?1:0;
+    const colorKey=paint.tint.join(',')+'|'+trim.tint.join(',')+'|'+visor.tint.join(',');
+    const entry=levels[index];
+    if(entry?.part===part&&entry.colorKey===colorKey)geometry=entry.geometry;
+    else{
+     entry?.geometry.dispose();
+     geometry=new T.BufferGeometry();geometry.name=part.name;
+     geometry.index=shared.index;
+     for(const attr of Object.keys(shared.attributes))geometry.setAttribute(attr,shared.attributes[attr]);
+     geometry.setAttribute('color',colors(part,{1:paint,2:trim,3:visor}));
+     geometry.boundingBox=shared.boundingBox;geometry.boundingSphere=shared.boundingSphere;
+     levels[index]={part,colorKey,geometry};
+    }
    }
-   if(o._tintMesh)o._tintMesh.dispose();
-   o._tintMesh=geometry!==shared?geometry:null;
    o.geometry=geometry;o.material=mat;
    return o;
   }

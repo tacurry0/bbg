@@ -29,11 +29,11 @@
  #home .nb-mini-target {transform-box:view-box;transform-origin:28px 15px;animation:nb-mini-target 2.05s ease-in-out infinite;}
  #home .nb-mini-flag {transform-box:fill-box;transform-origin:left center;animation:nb-mini-flag 1.15s ease-in-out var(--flag-delay,0s) infinite alternate;}
  #home.nb-home-motion-paused .nb-mini-action * {animation-play-state:paused;}
- #home:not([hidden]) .nb-home-page-in,.nb-home-page-in {animation:nb-home-page-in 260ms cubic-bezier(.19,.68,.23,1) both;}
- #home :is(.menu-card,.menu-mini,.menu-resume,.menu-utilities>button,.notice-step) {
+ #home:not([hidden]) .nb-home-page-in,.nb-home-page-in {animation:nb-home-page-in 160ms cubic-bezier(.19,.68,.23,1) both;}
+ #home :is(.menu-card,.menu-mini,.menu-resume,#dugout-club,#resume-choice,.menu-utilities>button,.notice-step) {
   transition:transform 160ms cubic-bezier(.18,.88,.32,1.35),filter 140ms ease,box-shadow 140ms ease;
  }
- #home :is(.menu-card,.menu-mini,.menu-resume,.menu-utilities>button,.notice-step):active {transform:translateY(2px) scale(.97);filter:brightness(1.06);}
+ #home :is(.menu-card,.menu-mini,.menu-resume,#dugout-club,#resume-choice,.menu-utilities>button,.notice-step):active {transform:translateY(2px) scale(.97);filter:brightness(1.06);}
  #home .notice-pages button::after {transition:transform 200ms ease,opacity 200ms ease;}
  #home .notice-pages button[aria-current="true"]::after {transform:scale(1.45);}
  @media(hover:hover) and (pointer:fine) {

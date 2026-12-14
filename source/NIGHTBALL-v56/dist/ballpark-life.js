@@ -99,7 +99,7 @@ export class BallparkLife{
   if(!mark._slideMaterial)mark._slideMaterial=markResources(()=>base.clone());
   const material=mark._slideMaterial;material.map=base.map;material.color.copy(base.color);material.opacity=base.opacity*(.24+.76*progress)*(wet?1.08:1);mark.material=material;
   const cx=x-Math.sin(angle)*length*.5,cz=z-Math.cos(angle)*length*.5;
-  mark.position.set(cx,(presentationGround(cx,cz,park)||0)+.004,cz);mark.rotation.set(-Math.PI/2,0,-angle);mark.scale.set(.84,length,1);
+  mark.position.set(cx,((this.r.matchFloor||presentationGround)(cx,cz,park)||0)+.004,cz);mark.rotation.set(-Math.PI/2,0,-angle);mark.scale.set(.84,length,1);
   mark.userData.surface=surface;mark.userData.contactAge=age;mark.userData.contactSpan=span;
  }
  updateSlideMark(event,x,z,age,park,surface=event.surface){
@@ -118,7 +118,7 @@ export class BallparkLife{
   const i=this.markCursor++%32;let m=this.marks[i];
   if(!m){m=markResources(()=>mesh(this.r.scene,this.markGeo,this.markMats[kind+'/'+surface],0,.12,0));m.name='field-wear';m.userData.dynamic=true;m.renderOrder=1;this.marks[i]=m;}
   const previous=m._slideEvent;if(previous&&this.slideMarks.get(previous.id)===previous)this.slideMarks.delete(previous.id);m._slideEvent=null;
-  m.material=this.markMats[kind+'/'+surface];m.visible=true;m.position.set(x,(presentationGround(x,z,park)||0)+.004,z);m.rotation.set(-Math.PI/2,0,-angle);m.scale.set(.32,.55,1);m.userData.surface=surface;m.userData.kind=kind;m.userData.contactAge=null;m.userData.contactSpan=null;
+  m.material=this.markMats[kind+'/'+surface];m.visible=true;m.userData.at=this._markClock;m.position.set(x,((this.r.matchFloor||presentationGround)(x,z,park)||0)+.004,z);m.rotation.set(-Math.PI/2,0,-angle);m.scale.set(.32,.55,1);m.userData.surface=surface;m.userData.kind=kind;m.userData.contactAge=null;m.userData.contactSpan=null;
   if(kind==='slide')this.slideShape(m,x,z,angle,surface,wet,park,contact?.age??.48,contact?.span??.48);
   return m;
  }
@@ -189,6 +189,8 @@ export class BallparkLife{
   updateLife(this,g,time,V.detail(this.r),markResources);
   if(g?.replayView){for(const s of this.staff)s.group.visible=false;for(const a of this.extra)if(a)a.root.visible=a.shadow.visible=false;return;}
   this.reset(g);this.allocated=false;
+  this._markClock=time;
+  for(const m of this.marks)if(m.visible&&time-m.userData.at>(m.userData.kind==='slide'?65000:38000))m.visible=false;
   for(const s of this.staff)s.group.visible=false;
   for(const a of this.extra)if(a)a.root.visible=a.shadow.visible=false;
   const normal=g?.inMatch&&!g.derby&&!g.realBoard&&!g.variety&&!g.umpireMode&&!g.spectate&&!g.fastForward;

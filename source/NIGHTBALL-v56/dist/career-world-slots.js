@@ -26,7 +26,7 @@
   const raw=localStorage.getItem(registryKey);
   if(raw!==null)return read();
   const legacy=localStorage.getItem(base),world=valid(legacy);
-  const meta={version:1,active:world?0:null,slots:world?[info(0,world)]:[]};
+  const meta={version:1,active:world?0:null,slots:world?[{...info(0,world),updated:null}]:[]};
   if(world){
    // Back up the complete existing save before writing any registry metadata.
    localStorage.setItem(key(0),legacy);

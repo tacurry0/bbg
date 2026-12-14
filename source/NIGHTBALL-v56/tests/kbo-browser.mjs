@@ -25,7 +25,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;
 try{
- browser=await chromium.launch({headless:true,args:[
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:[
  '--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader',
  '--disable-dev-shm-usage','--no-sandbox']});
  const context=await browser.newContext({viewport:{width:412,height:915},
@@ -38,11 +38,18 @@ try{
   [6,14,10],'all three domestic league registers are available');
  await page.locator('#pennant-mode').click();
  assert.equal(await page.locator('[data-club-choice]').count(),6);
- for(const [id,club,count,total] of [['npb-central','npb-a',7,6],['npb-pacific','npb-v',7,6],['kbo','kbo-hh',10,9]]){
+ const chooseLeague=async id=>{
+  const group=page.locator('.pen-choose-league:not([open]) > summary');
+  if(await group.count())await group.click();
   await page.locator('[data-pennant-league="'+id+'"]').click();
+ };
+ for(const [id,club,count,total] of [['npb-central','npb-a',7,13],['npb-pacific','npb-v',7,13],['kbo','kbo-hh',10,15]]){
+  await chooseLeague(id);
   assert.equal(await page.locator('[data-club-choice]').count(),count);
+  await page.locator('#pen-advanced > summary').click();
   await page.locator('[data-league-games="1"]').click();
-  assert.match(await page.locator('.season-length-heading strong').innerText(),new RegExp('^'+total+'\\s*試合$'));
+  assert.match(await page.locator('.pen-pick > p').first().innerText(),new RegExp('公式戦 '+(count-1)+' .*交流戦 '+(total-count+1)));
+  assert.match(await page.locator('.pen-pick h2 b').innerText(),new RegExp('^'+total+'\\s*試合$'));
   await page.locator('[data-club-choice="'+club+'"]').click();
   await page.locator('[data-league-action="create"]').click();
   assert.equal(await page.locator('.standings-table').first().locator('tbody tr').count(),count);
@@ -54,16 +61,20 @@ try{
  await page.locator('#pennant-mode').click();
  assert.equal(await page.locator('[data-pennant-league="kbo"]').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('.standings-table').first().locator('tbody tr').count(),10);
- await page.locator('[data-pennant-league="npb-central"]').click();
+ await chooseLeague('npb-central');
  assert.equal(await page.locator('.standings-table').first().locator('tbody tr').count(),7);
  assert.equal(await page.locator('.standings-table').nth(1).locator('tbody tr').count(),7);
  await page.evaluate(()=>{
   const p=new NightPennant('npb-a',1);
-  do{
-   const home=p.fixture.home===p.clubId;
-   p.completeRound({homeScore:home?1:0,awayScore:home?0:1});
-  }while(p.next());
-  localStorage.setItem('nightball.pennant.npb-central',JSON.stringify(p));
+  p.skipPreseason();
+  // Fixture here establishes a first-place bye to test the actual CS.
+  // Include IL and advance all bye rounds through the public API.
+  for(let i=0;i<20&&!p.completed;i++){
+   const f=p.activeFixture,home=f.home===p.clubId;
+   if(!p.completeActiveGame({leagueFixtureId:f.id,homeScore:home?1:0,awayScore:home?0:1}))throw Error(f.id);
+   if(!p.completed&&!p.advanceCompleted())throw Error('did not advance');
+  }
+  if(!p.completed||p.played!==13||!NightPennantSlots.write(localStorage,p.leagueId,1,p))throw Error('seeding failure');
  });
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#pennant-mode').click();

@@ -19,7 +19,7 @@ try {
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'no-preference'});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- const ready=()=>page.waitForFunction(()=>!!document.querySelector('#game-canvas')?.dataset.graphics&&[...document.querySelectorAll('video[data-home-clip]')].every(v=>v.parentElement.classList.contains('nb-home-motion-ready')),null,{timeout:40000});
+ const ready=()=>page.waitForFunction(()=>!!document.querySelector('#game-canvas')?.dataset.graphics&&document.querySelector('video[data-home-clip="hero"]').parentElement.classList.contains('nb-home-motion-ready'),null,{timeout:40000});
  await page.goto(url,{waitUntil:'domcontentloaded'});await ready();
  const snapshot=()=>page.evaluate(()=>{
   const order=s=>Array.from(document.querySelectorAll(s)).map(b=>b.dataset.mode||b.dataset.campaignOpen||b.id);
@@ -33,10 +33,11 @@ try {
  });
  const before=await snapshot();
  assert.equal(before.vids.length,5);
- assert(before.vids.every(v=>v.events==='none'&&(v.show||v.fallback?.endsWith('-animated.webp'))));
- assert.deepEqual(before.featured,['match','pennant-mode','online','career']);
+ assert(before.vids.every(v=>v.events==='none'));
+ assert.deepEqual(before.vids.filter(v=>v.show||v.fallback?.endsWith('-animated.webp')).map(v=>v.key),['hero']);
+ assert.deepEqual(before.featured,['match','pennant-mode','online','career','menu-team-edit']);
  assert.deepEqual(before.training,['practice','derby','pitching','bullpen']);
- assert.deepEqual(before.other,['tournament','apbc','conquest','draft','timeattack','survival','variety','board','scrimmage','franchise','lab','expedition','menu-team-edit']);
+ assert.deepEqual(before.other,['tournament','apbc','conquest','draft','timeattack','survival','variety','board','scrimmage','franchise','lab','expedition']);
  assert.deepEqual(before.nav,['menu-home','clubhouse','records','menu-trophies','menu-settings']);
  assert.equal(before.overflow,false);assert.equal(before.icon,'nb-mini-swing');
  await page.waitForTimeout(1150);
@@ -46,6 +47,15 @@ try {
  }
  assert.deepEqual(after.rects,before.rects,'no hit-target movement');
  await mkdir('tests/screenshots',{recursive:true});await page.screenshot({path:'tests/screenshots/home-motion-v277.png'});
+ // Keyboard focus can highlight each card; no need to decode all five at startup.
+ for(const key of ['match','season','online','career']){
+  await page.keyboard.press('Tab');
+  await page.locator('video[data-home-clip="'+key+'"]').evaluate(v=>v.parentElement.focus());
+  await page.waitForFunction(k=>document.querySelector('video[data-home-clip="'+k+'"]').parentElement.classList.contains('nb-home-motion-ready'),key,{timeout:12000});
+  const active=(await snapshot()).vids.filter(v=>v.show||v.fallback?.endsWith('-animated.webp'));
+  assert.deepEqual(active.map(v=>v.key),[key]);
+ }
+ await page.locator('#dugout-club').focus();await ready();
  const notice=page.locator('#notice-title'),noticetext=await notice.textContent();await page.locator('#home [data-notice-step="1"]').tap();assert.notEqual(await notice.textContent(),noticetext);
  // The next notice may share a category, but every actual entry change
  // gets the slide transition, and the native notice navigation remains.
@@ -73,7 +83,7 @@ try {
  const fallbackCtx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'no-preference'});
  await fallbackCtx.route('**/motion-v277/*.mp4',route=>route.abort());
  const fallback=await fallbackCtx.newPage();await fallback.goto(url,{waitUntil:'domcontentloaded'});
- await fallback.waitForFunction(()=>[...document.querySelectorAll('video[data-home-clip]')].every(v=>{const img=v.parentElement.querySelector('.nb-home-clip-fallback');return img?.classList.contains('nb-home-clip-show')&&img.getAttribute('src')?.endsWith('-animated.webp')&&img.naturalWidth>0;}),null,{timeout:40000});
+ await fallback.waitForFunction(()=>[...document.querySelectorAll('video[data-home-clip="hero"]')].every(v=>{const img=v.parentElement.querySelector('.nb-home-clip-fallback');return img?.classList.contains('nb-home-clip-show')&&img.getAttribute('src')?.endsWith('-animated.webp')&&img.naturalWidth>0;}),null,{timeout:40000});
  await fallback.locator('#home [data-mode="online"]').tap();await fallback.locator('#online-first-name').waitFor();
  await fallback.waitForFunction(()=>[...document.querySelectorAll('.nb-home-clip-fallback')].every(i=>!i.getAttribute('src')?.endsWith('-animated.webp')));
  await fallbackCtx.close();

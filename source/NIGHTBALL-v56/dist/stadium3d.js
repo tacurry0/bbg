@@ -3,18 +3,18 @@ import * as RoundTrip from './7p-homer-sequence.js?v=394';
 import {closeBallPlan} from './close-ball.js?v=393';
 import {poseHome} from './close-home.js?v=393';
 import {poseInfield} from './close-infield.js?v=393';
-import {playerView,clearLite,useLite,fitLite} from './pack-player-styles.js?v=394';
-import {removePortrait,stylePortrait,fitPortrait,express} from './human-portraits.js?v=394';
-import {prepareGear,syncGear,poseGear,brokenGear} from './match-equipment.js?v=391';
+import {playerView,clearLite,useLite,fitLite} from './pack-player-styles.js?v=398';
+import {removePortrait,stylePortrait,fitPortrait,express} from './human-portraits.js?v=398';
+import {prepareGear,syncGear,poseGear,brokenGear} from './match-equipment.js?v=398';
 import * as Motion391 from './match-motion.js?v=391';
 import {twoBoneIK,deliveryPose,contactHandoff,humanRig,visualSeed,graphicsQuality,qualityBudget,advanceQuality,presentationGround,plantFoot,venueKind} from './visual-foundation.js?v=383';
 import {fitPitchLens,pitchLens} from './pitch-camera.js?v=395';
 import {guardFieldCamera,prepareFieldCamera,stabilizeFieldCamera,applyReplayCamera} from './field-camera.js?v=393';
-import {CinematicRender,applyPlayerFinish,warmMatchMaterials} from './cinematic-render.js?v=383';
+import {CinematicRender,applyPlayerFinish,warmMatchMaterials} from './cinematic-render.js?v=398';
 import './match-quality.js?v=331';
 import './field-visuals.js?v=348';
 import './play-feel.js?v=383';
-import {BallparkLife,polishPlayer} from './ballpark-life.js?v=395';
+import {BallparkLife,polishPlayer} from './ballpark-life.js?v=398';
 import { syncPlateUmpire } from './bbg-plate-umpire.js?v=395';
 import './match-polish.js?v=383';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
@@ -25,15 +25,15 @@ import {animateMomongaForm} from './momonga-model.js?v=378';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { prepareKitArt, bindKitArt, uniformArtId, closeKitArt, jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=391';
 import { buildCustomPark, boardPlacement, CustomParkPreview } from './custom-park3d.js?v=397';
-import { prepareParkFrame, rememberOriginalGround, releaseVenueSigns, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=396';
+import { prepareParkFrame, rememberOriginalGround, releaseVenueSigns, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=398';
 import * as T from './vendor/three.module.min.js';
 import {addCrowdRow,sampleCrowdRows,crowdSeed} from './crowd-layout.js?v=375';
 import { CanvasSceneRenderer } from './canvas3d.js?v=396';
 import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=390';
 import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=390';
 import { decorateProStadium, proOverview } from './pro-stadiums.js?v=390';
-import {startAtmosphere,attachAtmosphere,updateAtmosphere,retireAtmosphere} from './match-atmosphere.js?v=391';
-import { applyParkLighting, applyMatchWeather, applyBroadcastDusk, replayLighting, gameLightingMode, usesDayLight } from './game-lighting.js?v=383';
+import {startAtmosphere,attachAtmosphere,updateAtmosphere,retireAtmosphere} from './match-atmosphere.js?v=398';
+import { applyParkLighting, applyMatchWeather, applyBroadcastDusk, replayLighting, gameLightingMode, usesDayLight } from './game-lighting.js?v=398';
 import { paintVisible, playerPhoto } from './vision-display.js?v=394';
 import { drawVenueVision } from './venue-vision.js?v=390';
 import { loadMatchModel } from './match-models.js?v=56';
@@ -151,7 +151,7 @@ export class StadiumRenderer {
   this.skyLight=new T.HemisphereLight(0xd7e9ff,0x4d6b47,1.65);this.scene.add(this.skyLight);
   const key=this.keyLight=new T.DirectionalLight(0xfff1d6,3.35);key.position.set(-27,55,-20);key.castShadow=!hero;
   const shadowRes=hero?512:2048;key.shadow.mapSize.set(shadowRes,shadowRes);Object.assign(key.shadow.camera,{left:-34,right:34,top:44,bottom:-22,near:1,far:145});key.shadow.normalBias=.045;key.shadow.bias=-.00035;this.scene.add(key);this.scene.add(key.target);
-  const fill=new T.DirectionalLight(0xbadfff,1.18);fill.position.set(32,30,55);this.scene.add(fill);
+  const fill=this.fillLight=new T.DirectionalLight(0xbadfff,1.18);fill.position.set(32,30,55);this.scene.add(fill);
   this.rimLight=new T.DirectionalLight(0x94d0ff,1.10);this.rimLight.position.set(0,32,96);this.scene.add(this.rimLight);
   this.clubImages=new Map();this.clubImageReady=new Map();
   this.cameraFocus=new T.Vector3();this.fieldPosition=new T.Vector3();this.fieldFocus=new T.Vector3();
@@ -197,8 +197,17 @@ export class StadiumRenderer {
   if(!hero){this.hud=document.createElement('canvas');this.hud.className='stadium-hud';this.hud.setAttribute('aria-hidden','true');canvas.parentElement.appendChild(this.hud);this.ctx=this.hud.getContext('2d');}
   this.resetCamera();this.resize();this.setGraphicsQuality(globalThis.nightSettings?.graphicsQuality);
   this.foleyContacts=[];
-  this._contextLost=()=>{this.qualityState=null;this.canvas.dataset.graphicsState='recovering';};
-  this._contextRestored=()=>{this.qualityState=null;this.cinematic?.dispose?.();this.cinematic=new CinematicRender(this);this.setGraphicsQuality(this.graphicsQuality,true);delete this.canvas.dataset.graphicsState;};
+  this._contextLost=event=>{
+   event?.preventDefault();this.qualityState=null;this.canvas.dataset.graphicsState='recovering';
+   // Keep the running game and input clock; only substitute the drawing surface.
+   if(this.hud&&globalThis.NightRenderer&&!this._lossView){
+    this._lossView=new globalThis.NightRenderer(this.hud);
+    if(this._renderGame?.park)this._lossView.prepareMatch(this._renderGame);
+   }
+  };
+  this._contextRestored=()=>{
+   if(this._lossView){this._lossView.releaseVenueSigns();this._lossView=null;this.width=0;this.resize();}
+   this.qualityState=null;this.cinematic?.dispose?.();this.cinematic=new CinematicRender(this);this.setGraphicsQuality(this.graphicsQuality,true);delete this.canvas.dataset.graphicsState;};
   canvas.addEventListener?.('webglcontextlost',this._contextLost);canvas.addEventListener?.('webglcontextrestored',this._contextRestored);
  }
  mat(key,color,roughness=.75,metalness=0){if(!this.materials.has(key))this.materials.set(key,new T.MeshStandardMaterial({color,roughness,metalness}));return this.materials.get(key);}
@@ -423,7 +432,7 @@ export class StadiumRenderer {
   const ready=new Promise(resolve=>{let fallback=false;img.onload=()=>{this.boardKey=null;this.visionRevision=(this.visionRevision||0)+1;resolve(true);};img.onerror=()=>{if(!fallback&&url!==club.logo){fallback=true;img.src=club.logo;return;}this.clubImages.delete(club.id);this.clubImageReady.delete(club.id);resolve(false);};});
   this.clubImageReady.set(club.id,ready);img.src=url;return img;
  }
- releaseVenueSigns(){releaseVenueSigns(this);}
+ releaseVenueSigns(){this._lossView?.releaseVenueSigns();releaseVenueSigns(this);}
  async prepareMatch(g,retry=false){
   prepareKitArt(this,g);
   const serial=this._prepareWarmSerial=(this._prepareWarmSerial||0)+1;
@@ -1608,7 +1617,8 @@ export class StadiumRenderer {
  finishPlayerPresentation(g,time){
   for(const actor of this.players)if(actor.root.visible)poseGear(actor);
   for(const actor of this.players)if(actor.root.visible){this.finishHumanTorso(actor);this.finishHumanExpression(actor,g);}
-  const normal=g?.regularPlay&&!g.variety&&!g.realBoard&&!g.derby;
+  const floorAt=this.matchFloor||presentationGround;
+  const normal=(g?.regularPlay||g?.mode==='pennant')&&!g.variety&&!g.realBoard&&!g.derby;
   if(!normal||g.phase==='intro'||g.phase==='cinematic')return;
   const replay=!!g.replayView;
   const scenePoint=this._presentationPoint??=new T.Vector3(),local=this._presentationLocal??=new T.Vector3();
@@ -1624,13 +1634,13 @@ export class StadiumRenderer {
     // A jump starts at the local field height; its flight offset is retained.
     // Sliding feet are free to trail the torso and are not planted in place.
     let floorOffset=-Infinity;
-    for(const foot of actor.feet){const box=(this._presentationFootBox??=new T.Box3()).setFromObject(foot);scenePoint.copy(foot.position).applyMatrix4(actor.root.matrix);const restingSole=box.min.y-actor.root.position.y-(foot.position.y-baseY)*actor.root.scale.y;floorOffset=Math.max(floorOffset,presentationGround(scenePoint.x,scenePoint.z,g.park)+.008-restingSole);}
+    for(const foot of actor.feet){const box=(this._presentationFootBox??=new T.Box3()).setFromObject(foot);scenePoint.copy(foot.position).applyMatrix4(actor.root.matrix);const restingSole=box.min.y-actor.root.position.y-(foot.position.y-baseY)*actor.root.scale.y;floorOffset=Math.max(floorOffset,floorAt(scenePoint.x,scenePoint.z,g.park)+.008-restingSole);}
     if(Number.isFinite(floorOffset)&&Math.abs(floorOffset)<.5){actor.root.position.y+=floorOffset;actor.root.updateWorldMatrix(false,true);}
    }
    if(contact.some(Boolean)){
     // Only soles set the floor, never a swinging bat, shadow or glove.
     let correction=-Infinity;
-    for(let i=0;i<2;i++)if(contact[i]){const foot=actor.feet[i];scenePoint.copy(foot.position).applyMatrix4(actor.root.matrix);const floor=presentationGround(scenePoint.x,scenePoint.z,g.park),sole=(this._presentationFootBox??=new T.Box3()).setFromObject(foot).min.y;correction=Math.max(correction,floor+.008-sole);}
+    for(let i=0;i<2;i++)if(contact[i]){const foot=actor.feet[i];scenePoint.copy(foot.position).applyMatrix4(actor.root.matrix);const floor=floorAt(scenePoint.x,scenePoint.z,g.park),sole=(this._presentationFootBox??=new T.Box3()).setFromObject(foot).min.y;correction=Math.max(correction,floor+.008-sole);}
     if(Number.isFinite(correction)&&Math.abs(correction)<.38){actor.root.position.y+=correction;actor.root.updateMatrix();actor.root.updateWorldMatrix(false,true);}
    }
    // Replay still needs the same stateless sole/body floor corrections.
@@ -1656,11 +1666,12 @@ export class StadiumRenderer {
     // prone torso pivots at its hips; glove/hand/helmet vertices may support
     // it while the trailing feet remain airborne. The official actor never moves.
     actor.root.updateWorldMatrix(true,true);let lift=0;
-    actor.body.traverseVisible(mesh=>{if(!mesh.isMesh)return;const points=mesh.geometry.attributes.position;if(!points)return;const matrix=this._presentationVertexMatrix??=new T.Matrix4();for(let n=0;n<(mesh.isInstancedMesh?mesh.count:1);n++){if(mesh.isInstancedMesh){mesh.getMatrixAt(n,matrix);matrix.premultiply(mesh.matrixWorld);}else matrix.copy(mesh.matrixWorld);for(let i=0;i<points.count;i++){scenePoint.fromBufferAttribute(points,i).applyMatrix4(matrix);lift=Math.max(lift,presentationGround(scenePoint.x,-scenePoint.z,g.park)+.008-scenePoint.y);}}});
+    actor.body.traverseVisible(mesh=>{if(!mesh.isMesh)return;const points=mesh.geometry.attributes.position;if(!points)return;const matrix=this._presentationVertexMatrix??=new T.Matrix4();for(let n=0;n<(mesh.isInstancedMesh?mesh.count:1);n++){if(mesh.isInstancedMesh){mesh.getMatrixAt(n,matrix);matrix.premultiply(mesh.matrixWorld);}else matrix.copy(mesh.matrixWorld);for(let i=0;i<points.count;i++){scenePoint.fromBufferAttribute(points,i).applyMatrix4(matrix);if(scenePoint.y<.54)lift=Math.max(lift,floorAt(scenePoint.x,-scenePoint.z,g.park)+.008-scenePoint.y);}}});
     if(lift>0&&Number.isFinite(lift)){actor.body.position.y+=lift/actor.root.scale.y;for(let i=0;i<2;i++)this.poseLeg(actor,i,[i?.15:-.15,.46,0],actor.feet[i].position.toArray());actor.root.updateWorldMatrix(false,true);}
    }
-   const shadowLift=Math.max(0,actor.root.position.y-(presentationGround(actor.root.position.x,actor.root.position.z,g.park)||0));
-   actor.shadow.position.y=(presentationGround(actor.root.position.x,actor.root.position.z,g.park)||0)+.008;actor.shadow.material.opacity=(this.matchContactStrength||1)*(this.contactShadowTex?.66:.24)*(1-clamp(shadowLift*.55,0,.65));
+   const baseFloor=floorAt(actor.root.position.x,actor.root.position.z,g.park)||0;
+   const shadowLift=Math.max(0,actor.root.position.y-baseFloor);
+   actor.shadow.position.y=baseFloor+.008;actor.shadow.material.opacity=(this.matchContactStrength||1)*(this.contactShadowTex?(this.gl?.shadowMap?.enabled?.56:.71):.24)*(1-clamp(shadowLift*.55,0,.65));
   }
  }
  renderScene(g){
@@ -1979,7 +1990,7 @@ export class StadiumRenderer {
    pose.bounds=bounds;
   }
  }
- pitchLayoutBounds(g){return g?.centerFieldView&&this.canvas.dataset.cameraView==='center-field'?this.centerPitchPose?.bounds:null;}
+ pitchLayoutBounds(g){if(this._lossView)return this._lossView.pitchLayoutBounds(g);return g?.centerFieldView&&this.canvas.dataset.cameraView==='center-field'?this.centerPitchPose?.bounds:null;}
  posePitchReaction(g){
   const r=g.pitchReaction?.();if(!r||r.weight<=0||this.batter.simpleVariety)return;
   const a=this.batter,w=r.weight,inside=r.inside,variant=(Number(a.no)||0)%3;
@@ -2784,7 +2795,7 @@ export class StadiumRenderer {
   this.width=r.width;this.height=r.height;this.heroRendered=false;this.gl.setSize(r.width,r.height,false);this.camera.aspect=r.width/r.height;this.camera.updateProjectionMatrix();
   if(this.hud){const d=Math.min(dpr,2);this.hud.width=r.width*d;this.hud.height=r.height*d;this.hud.style.width=r.width+'px';this.hud.style.height=r.height+'px';}
  }
- screenToAim(x,y,g){if(g?.phase==='aim'){if(g.centerFieldView)this.centerPitchCamera(g);else if(this.canvas.dataset.cameraView==='center-field'){this.camera.fov=g.park.id==='dome'?54:49;this.camera.updateProjectionMatrix();this.resetCamera();}}this.camera.updateMatrixWorld();this.raycaster.setFromCamera(new T.Vector2(x/this.width*2-1,1-y/this.height*2),this.camera);const point=new T.Vector3();if(!this.raycaster.ray.intersectPlane(this.aimPlane,point))return{x:0,y:0};return{x:point.x/.68,y:(1.25-point.y)/.62};}
+ screenToAim(x,y,g){if(this._lossView)return this._lossView.screenToAim(x,y,g);if(g?.phase==='aim'){if(g.centerFieldView)this.centerPitchCamera(g);else if(this.canvas.dataset.cameraView==='center-field'){this.camera.fov=g.park.id==='dome'?54:49;this.camera.updateProjectionMatrix();this.resetCamera();}}this.camera.updateMatrixWorld();this.raycaster.setFromCamera(new T.Vector2(x/this.width*2-1,1-y/this.height*2),this.camera);const point=new T.Vector3();if(!this.raycaster.ray.intersectPlane(this.aimPlane,point))return{x:0,y:0};return{x:point.x/.68,y:(1.25-point.y)/.62};}
  project(x,y,z){const p=new T.Vector3(x,y,-z).project(this.camera);return{x:(p.x*.5+.5)*this.width,y:(-.5*p.y+.5)*this.height};}
  fieldBallRadius(ball,throwing){
   const depth=-(this.ballDepthScratch??=new T.Vector3()).set(ball.x,ball.z+.08,-ball.y).applyMatrix4(this.camera.matrixWorldInverse).z;
@@ -2922,6 +2933,12 @@ export class StadiumRenderer {
   c.restore();
  }
  render(g,time){
+  if(this._lossView){
+   this.resize();
+   if(this._renderGame?.park!==g?.park&&g?.park)this._lossView.prepareMatch(g);
+   this._renderGame=g;this._lossView.render(g,time);
+   this.canvas.dataset.cameraView=this.hud.dataset.cameraView||'play';this.renderStats=null;return;
+  }
   this._heldBallActor=null;this._heldBallHand=0;this._closeBall=null;
   this.foleyContacts=[];this._renderGame=g;this._presentationPaused=!!g?.paused||!!g?.replayView||!!g?.fastForward;this.setGraphicsQuality(globalThis.nightSettings?.graphicsQuality??this.graphicsQuality);
   // Reduce background work before compromising ball or input timing.

@@ -29,7 +29,9 @@ assert.equal(api.version,396);assert(sw.includes('nightball-v'+buildVersion+'-')
 for(const file of ['bbg-backstop-jp','bbg-backstop-tw','bbg-backstop-kr','bbg-backstop-layout','bbg-real-ads']){
  for(const text of [sw,index])assert(text.includes(file+'.js?v=396'),file);
 }
-for(const file of ['bbg-backstop-3d','tokyo-nightball','renderer','stadium-premium'])assert(sw.includes(file+'.js?v=396'),file);
+for(const file of ['bbg-backstop-3d','renderer','stadium-premium'])assert(sw.includes(file+'.js?v=396'),file);
+const venuePin=read('stadium3d.js').match(/tokyo-nightball\.js\?v=(\d+)/)?.[1];
+assert(venuePin && sw.includes('tokyo-nightball.js?v='+venuePin),'Tokyo venue runtime import and offline pin');
 const rendererPin=read('app.js').match(/stadium3d\.js\?v=(\d+)/)?.[1];assert(rendererPin&&sw.includes('stadium3d.js?v='+rendererPin),'stadium3d import and offline pin');
 assert(!sw.split('\n')[1].includes('assets/real-ads/'));
 assert(!index.includes('assets/real-ads/'));

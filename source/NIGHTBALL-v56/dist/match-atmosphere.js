@@ -1,7 +1,7 @@
 // BBG match surfaces and venue atmosphere. Only presentation reads the game;
 // never write to the park, contact stream, camera, physics or replay snapshots.
 import * as T from './vendor/three.module.min.js';
-import {usesDayLight} from './game-lighting.js?v=383';
+import {usesDayLight} from './game-lighting.js?v=398';
 
 // [Field slots, enclosure, key x,y,z, white balance (K), sky gain, air, horizon row, base half diagonal].
 // n=natural, p=pile, k=loam, c=red, b=brown, t=track, h=plate, s=bag,
@@ -67,7 +67,7 @@ function load(state,kind,file,width,height){
  }).catch(()=>{if(state[kind]===entry)state[kind]=null;return null;});
  return entry.promise;
 }
-function eligible(g){return !!g?.regularPlay&&!g.realBoard&&!g.derby&&!g.variety;}
+function eligible(g){return !!(g?.regularPlay||g?.mode==='pennant')&&!g.realBoard&&!g.derby&&!g.variety;}
 function activeShell(r){return r.scene.children.find(o=>o.parkId===r.parkKey&&o.visible);}
 export function startAtmosphere(r,g){
  const id=g?.park?.id,p=venues[id];
@@ -77,6 +77,42 @@ export function startAtmosphere(r,g){
  const jobs=[load(st,'grain','granules.png',1024,512),load(st,'fx','contact.png',384,256)];
  if(open)jobs.push(load(st,'sky','daylight.webp',768,1920),load(st,'range','horizons.png',640,1200));
  return Promise.all(jobs);
+}
+// Query the actual visible triangles at a sole, not a park-wide constant.
+// The GLB's -Z becomes +Z in game coordinates. No collision/marker data are
+// changed. Index just the relief (mound, base, chalk, etc.) once per park.
+export function reliefFloor(meshes){
+ const cells=new Map(),cell=(x,z)=>Math.floor(x*.5)+Math.floor(z*.5)*512;
+ for(const mesh of meshes){
+  const g=mesh.geometry,p=g?.attributes?.position,i=g?.index;
+  if(!p||!i)continue;
+  for(let n=0;n<i.count;n+=3){
+   const a=i.getX(n),b=i.getX(n+1),c=i.getX(n+2);
+   const y=p.getY(a),j=p.getY(b),k=p.getY(c),high=Math.max(y,j,k);
+   if(!(high>0&&high<.52))continue;
+   const x=p.getX(a),z=-p.getZ(a),bx=p.getX(b),bz=-p.getZ(b),cx=p.getX(c),cz=-p.getZ(c);
+   const dx=bx-x,dz=bz-z,ex=cx-x,ez=cz-z,det=dx*ez-dz*ex;
+   if(Math.abs(det)<1e-10)continue;
+   const loX=Math.min(x,bx,cx),hiX=Math.max(x,bx,cx),loZ=Math.min(z,bz,cz),hiZ=Math.max(z,bz,cz);
+   if(!(loX>=-190&&loZ>=-80&&hiX<=190&&hiZ<=180))continue;
+   const tri={x,z,y,u:ez/det,v:-ex/det,w:-dz/det,t:dx/det,j:j-y,k:k-y,high};
+   for(let row=Math.floor(loZ*.5);row<=Math.floor(hiZ*.5);row++)
+    for(let col=Math.floor(loX*.5);col<=Math.floor(hiX*.5);col++){
+     const key=col+row*512;
+     if(!cells.has(key))cells.set(key,[]);
+     cells.get(key).push(tri);
+    }
+  }
+ }
+ return function floor(x,z){
+  const here=cells.get(cell(x,z));let h=0;
+  if(here)for(const tri of here){
+   if(tri.high<=h)continue;
+   const dx=x-tri.x,dz=z-tri.z,u=tri.u*dx+tri.v*dz,v=tri.w*dx+tri.t*dz;
+   if(u>=-1e-6&&v>=-1e-6&&u+v<=1.000001)h=Math.max(h,tri.y+u*tri.j+v*tri.k);
+  }
+  return h;
+ };
 }
 export async function attachAtmosphere(r,g,job,serial){
  if(!job||r._prepareWarmSerial!==serial)return;
@@ -90,6 +126,7 @@ export async function attachAtmosphere(r,g,job,serial){
  if(!field||p[0].length!==field.length){r.canvas.dataset.atmosphere='layout-fallback';return;}
  let a=signed.get(model);
  if(!a){a={live:{value:1},id:r.parkKey,p,wet:{value:0},night:{value:0},cover:{value:0},lamps:[],rooms:[],haze:{value:0},hasSky:false,hasGrain:false};signed.set(model,a);}
+ a.floor??=reliefFloor(field);
  if(grain&&!a.hasGrain){
   for(const [i,mesh] of field.entries()){
    const channel=channels.indexOf(p[0][i]);
@@ -137,8 +174,12 @@ function inject(m,key,extra,head,code,rough=''){
  m.customProgramCacheKey=()=>key;m.needsUpdate=true;
 }
 function surfaceShader(m,a,texture,kind,bag){
- inject(m,'bbg-field-v1',{uLook:a.live,uGrain:{value:texture},uKind:{value:kind},uFieldWet:a.wet,uBag:{value:bag},uShade:a.cover},`
+ // Alternating mower passes are anchored in stadium metres, not UV space.
+ const cut=season(a.id),angle=(cut%7-3)*.175,period=5.8+cut%5;
+ const mow=new T.Vector3(Math.cos(angle),Math.sin(angle),Math.PI/period);
+ inject(m,'bbg-field-v2',{uMow:{value:mow},uLook:a.live,uGrain:{value:texture},uKind:{value:kind},uFieldWet:a.wet,uBag:{value:bag},uShade:a.cover},`
  uniform sampler2D uGrain;
+ uniform vec3 uMow;
  uniform float uKind,uFieldWet,uBag,uShade;
  vec2 groundCell(float i){return vec2(mod(i,4.),floor(i*.25))*vec2(.25,.5);}
  // Tile gutters prevent adjacent tiles bleeding into the footprint at seams.
@@ -167,9 +208,21 @@ function surfaceShader(m,a,texture,kind,bag){
   float light=1.+tiny.r*.70*fade+broad.g*.50;
   float shade=1.-uShade*smoothstep(47.,92.,length(p-vec2(0.,48.)));
   if(F<1.5){
-   diffuseColor.g*=1.+(F<.5?.048:.012)*sin(dot(p,vec2(.42,.229)));
+   vec2 run=vec2(dot(p,uMow.xy),dot(p,vec2(-uMow.y,uMow.x)))*uMow.z;
+   vec2 aa=1.-smoothstep(vec2(.18),vec2(1.6),fwidth(run));
+   vec2 nap=smoothstep(vec2(-.36),vec2(.36),sin(run))*2.-1.;
+   // Deep pile is groomed in one direction, grass in crossing passes.
+   float stripe=dot(nap*aa,F<.5?vec2(.105,.061):vec2(.061,.012));
+   float stripeLight=1.+stripe*(1.-uFieldWet*.42);
+   diffuseColor.rgb*=vec3(.79,.89,.84)*stripeLight;
+   light+=fade*tiny.g*.34;
+   soilGloss=.08*sheen;
   }else if(dirt>.5){
    vec2 local=p-vec2(0.,p.y>9.?17.72:0.);
+   float crest=smoothstep(.026,.205,vGround.y);
+   float toe=length((p-vec2(.0,17.1))*vec2(1.58,.74));
+   light+=.12*crest-.145*(1.-smoothstep(.16,.70,toe))+.25*broad.r;
+   diffuseColor.rgb*=vec3(.91,.87,.84);
    if(max(abs(local.x),abs(local.y))<2.4){
     vec3 wear=grain(p.y>9.?7.:6.,local/4.8+.5);
     light+=wear.g*.74-wear.r*.54;
@@ -178,7 +231,7 @@ function surfaceShader(m,a,texture,kind,bag){
   }
   light*=.66+.34*smoothstep(.0,.16,bagDist(p)-uBag);
   diffuseColor.rgb*=max(.3,light)*shade*(1.-uFieldWet*(.09+earth*.13+sheen*(.09+dirt*.22)));
-  soilGloss=uFieldWet*(.13+.18*sheen+.14*earth);
+  soilGloss+=uFieldWet*(.155+.20*sheen+.15*earth);
  }else{
   float wear=grain(4.,p*1.86).r-.5;
   float detail=1.-smoothstep(.004,.021,max(length(dFdx(p)),length(dFdy(p))));
@@ -196,7 +249,9 @@ function surfaceShader(m,a,texture,kind,bag){
   }else if(F<8.5){
    diffuseColor.rgb*=.94+wear*.34;
   }else{
-   float chip=smoothstep(.073,.27,-wear)*detail;
+   float chip=smoothstep(.045,.23,-wear)*detail;
+   float chalkEdge=smoothstep(.028,.052,abs(abs(p.x)-p.y)*.7071);
+   chip=max(chip,step(4.,p.y)*.46*chalkEdge*detail);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.082,.05),.82*chip);
   }
  }`,`
@@ -318,7 +373,27 @@ function applyShading(r,a,g){
   r.keyLight.color.r*=1.-balance*.049;
   r.keyLight.color.b*=1.+balance*.057;
  }
- r.keyLight.position.set(p[2]*(1.-night*.25),p[3]+night*3,p[4]*(1.-night*.42));
+ // Use one direction in world space even when followPlay moves the shadow
+ // frustum. Re-derive from immutable weather values, never last frame's tint.
+ const cloud=covered?0:g.weather==='rain'?1:g.weather==='cloudy'?.76:0;
+ const sun=covered?0:(1.-cloud)*(1.-night),lamp=covered?0:night;
+ const sunset=evening?sun*(.81+.19*Math.sin(dusk*Math.PI)):0;
+ r.spectatorShade=inside?.32:covered?.30:.12+.37*lamp+.14*cloud;
+ if(base&&r.fillLight&&r.rimLight){
+  const fill=r.fillLight,rim=r.rimLight;
+  r.skyLight.intensity*=inside?1.09:covered?1.05:.88+.22*cloud-.06*lamp;
+  r.keyLight.intensity*=covered?.81:1.04-.37*cloud+.08*sun;
+  r.keyLight.color.g*=1.-.18*sunset;r.keyLight.color.b*=1.-.38*sunset;
+  fill.color.setHex(inside?0xdceaff:covered?0xcfe9ff:0xb3d5ff);
+  fill.position.set(-p[2],covered?34:21,42);
+  fill.intensity=covered?1.26:.86+.25*cloud-.22*lamp;
+  rim.position.set(-p[2]*1.55,covered?47:22,68);
+  rim.intensity=covered?1.06:.68+1.21*lamp+.33*sunset;
+  rim.color.setHex(covered?0xe3efff:lamp>.0?0xbadaff:0xd0edff);
+ }
+ const key=r.keyLight;
+ key.position.set(p[2]*(1.+sun*.25+sunset*.38),p[3]+night*5+cloud*9-sunset*14,p[4]*(1.+sun*.15));
+ if(key.target?.position)key.position.add(key.target.position);
  for(const {m,emission,power} of a.lamps){
   m.emissive.copy(emission);
   const amount=(covered?.105:.014)+night*.13+wet*.043;
@@ -338,7 +413,7 @@ export function updateAtmosphere(r,g){
   return;
  }
  if(!a.hasSky&&st.panorama)st.panorama.value.x=-1;
- a.live.value=1;applyShading(r,a,g);
+ a.live.value=1;r.matchFloor=a.floor;applyShading(r,a,g);
  if(st.dust)st.dust.wet.value=a.wet.value;
  r.matchRainSprite=a.fx&&a.wet.value>0?a.fx.texture.image:null;
  if(a.fx&&r.life?.markMats&&st.slides!==r.life.markMats){
@@ -351,6 +426,7 @@ export function updateAtmosphere(r,g){
 }
 
 function clearLook(r,st,a){
+ r.matchFloor=null;r.spectatorShade=0;
  a.live.value=0;a.wet.value=0;a.mode=null;r.matchContactStrength=1;r.matchRainSprite=null;
  if(st.panorama)st.panorama.value.x=-1;
  if(st.dust)st.dust.use.value=0;
@@ -360,6 +436,8 @@ function clearLook(r,st,a){
  for(const {m,color} of a.rooms)m.color.copy(color);
  const base=r.weatherLightBase;
  r.keyLight.position.set(-27,55,-20);
+ if(r.fillLight){r.fillLight.position.set(32,30,55);r.fillLight.color.setHex(0xbadfff);r.fillLight.intensity=1.18;}
+ if(base&&r.rimLight){r.rimLight.position.set(0,32,96);r.rimLight.intensity=base.rim;if(base.rimColor)r.rimLight.color.copy(base.rimColor);}
  if(base){r.keyLight.intensity=base.key;r.skyLight.intensity=base.sky;r.keyLight.color.copy(base.keyColor);}
 }
 export function retireAtmosphere(r){

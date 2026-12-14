@@ -146,12 +146,6 @@ for(const id of ['cpbl','kbo','npb-central'])for(let n=1;n<=3;n++)assert(S.key(i
  assert(app.includes('data-pennant-slot')&&app.includes('data-slot-delete'),'picker renders slot select + delete controls');
  assert(app.includes('slotListHTML()'),'picker renders the slot list');
  assert(app.includes("case'backup-export'")&&app.includes("k.startsWith('nightball.')"),'backup still exports every nightball.* key, slots included');
- assert(index.includes('./pennant.js?v=86'),'index pin for the changed pennant.js moves');
- assert(sw.includes('./pennant.js?v=86'),'SW precaches the new pennant.js');
- assert(index.includes('./style.css?v=77'),'index pin for the changed style.css moves');
- assert(sw.includes('./style.css?v=77'),'SW precaches the new style.css');
- assert(index.includes('./game.js?v=193')&&index.includes('./app.js?v=193'),'index pins move to v136');
- assert(sw.includes('nightball-v193-derby-bracket'),'SW cache renamed for v136');
- assert(sw.includes('./game.js?v=193')&&sw.includes('./app.js?v=193'),'SW precaches the v136 scripts');
+ require('./_pennant-cache.js')(index,sw);
 }
 console.log('pennant-slots-v136: all assertions passed');

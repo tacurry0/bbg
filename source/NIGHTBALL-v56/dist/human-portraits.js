@@ -198,7 +198,12 @@ function skull(ids){
  const s=surface('skin/'+[ids.face,ids.hair,ids.beard].join('/')),ys=[-1,-.984,-.946,-.895,-.82,-.74,-.66,-.58,-.5,-.43,-.36,-.28,-.2,-.12,-.04,0,.1,.18,.27,.38,.57,.71,.80,.9];
  s.grid(36,ys.length-1,(u,v,i,j)=>{
   const a=(u*2-1)*PI,y=ys[j]*f[3],blush=clamp(1-Math.hypot((Math.abs(a)-.61)*2.75,(y+.133)*8.5));
-  return radial(f,a,y,0,blush?flesh.clone().lerp(warm,blush):flesh,1-.22*clamp((y+.02)*8)-.14*clamp((-y-.24)*6));
+  // Soft ambient shadow under the brim and around the jaw. Applied to
+  // skin vertices only: the animated eyes and mouth retain their contrast.
+  const brow=clamp((y+.075-.038*Math.cos(a*1.45))*8.6);
+  const temple=clamp((Math.abs(a)-.68)*1.36);
+  const weight=1.06-.36*brow-.10*temple-.32*clamp((-y-.20)*5.7)+.08*blush;
+  return radial(f,a,y,0,blush?flesh.clone().lerp(warm,blush):flesh,weight);
  });
  // Polar hairline. The temporal gap is cut for the ear. Tips fold into the
  // skull on the last row; the upper return sits inside the brim.
@@ -248,7 +253,7 @@ function iris(key,sign){
 function spark(key,sign,tiny){
  const e=byId.eye.get(key),s=surface('spark/'+key),c=rgb(0xfff4ec);
  s.grid(9,1,(u,v)=>{
-  const a=u*2*PI,rx=(tiny?.30:-.28)+Math.sin(a)*v*(tiny?.087:.231),ry=(tiny?-.39:.31)+Math.cos(a)*v*(tiny?.088:.247);
+  const a=u*2*PI,rx=(tiny?.30:-.28)+Math.sin(a)*v*(tiny?.099:.260),ry=(tiny?-.39:.31)+Math.cos(a)*v*(tiny?.098:.279);
   const x=rx*e[1],y=ry*e[2]*(ry>0?e[5]:e[6])+sign*x*e[3];
   return [x,y,.0198-.023*(Math.abs(rx)**(2/e[4])+Math.abs(ry)**(2/e[4]))**e[4],c];
  });return s.done();

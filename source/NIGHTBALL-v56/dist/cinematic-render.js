@@ -16,6 +16,38 @@ function makeBump(kind,gl){
  }
  ctx.putImageData(image,0,0);const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(4,gl.capabilities?.getMaxAnisotropy?.()||1);return tex;
 }
+// Sewn-in relief in the authored torso frame. Do not distort the kit UVs:
+// custom art, lettering, pinstripes and team emblems use the same mapping.
+// Vertex attenuation defines the cut. Limit fine stitches to foreground pixels.
+function shapeJersey(m){
+ if(!m?.isMeshStandardMaterial||m.userData.raisedKnit)return;
+ m.userData.raisedKnit=true;
+ m.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 vPanel;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   vPanel=position;`);
+  shader.fragmentShader='varying vec3 vPanel;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec3 panel=vPanel;
+   float chest=panel.y-.43,ax=abs(panel.x);
+   float side=smoothstep(.10,.28,ax);
+   float waist=1.-smoothstep(.10,.31,chest);
+   float gather=chest+.96*panel.x*panel.x+.14*panel.z;
+   float fold=sin(gather*61.)*.14+sin(gather*119.+panel.x*11.)*.055;
+   float cloth=(1.+waist*(fold-.09))*(1.-.28*side);
+   cloth*=1.-.28*smoothstep(.415,.555,chest);
+   cloth*=.76+.24*smoothstep(.056,.127,chest);
+   float edge=ax-.025;
+   float seam=(1.-smoothstep(.0,.007,abs(edge)))*step(.0,panel.z);
+   float nearThread=1.-smoothstep(.002,.010,max(fwidth(panel.x),fwidth(panel.y)));
+   cloth+=seam*(.055-.14*step(.0,edge)+nearThread*.08*step(.64,fract(panel.y*103.)));
+   // A small cool glancing reflection keeps folds legible on navy kits.
+   diffuseColor.rgb=diffuseColor.rgb*cloth+vec3(.007,.009,.013)*side*(1.+fold*3.);
+  `);
+ };
+ m.customProgramCacheKey=()=>'bbg-knit';
+ m.needsUpdate=true;
+}
 export function applyPlayerFinish(renderer,actor){
  if(renderer.gl.isSoftwareRenderer||actor.isMochi||actor.simpleVariety)return;
  const key=actor.polishKey+'/'+actor.styleKey;
@@ -27,6 +59,7 @@ export function applyPlayerFinish(renderer,actor){
   material.bumpMap=maps[kind];material.bumpScale=scale;material.needsUpdate=true;
  };
  for(const m of [actor.torsoMat,actor.pantsMat,actor.legMat,actor.socksMat])apply(m,'cloth',.006);
+ shapeJersey(actor.torsoMat);
  const jersey=actor.normalJersey||actor.jerseyPlaceholder;
  jersey?.traverse?.(o=>{if(o.isMesh)for(const m of [].concat(o.material||[]))apply(m,'cloth',.006);});
  for(const o of actor.glove?.children||[])apply(o.material,'leather',.009);
@@ -41,7 +74,7 @@ export function applyPlayerFinish(renderer,actor){
 // traversal itself does not clone, reparent, draw or rebuild the live scene.
 export async function warmMatchMaterials(r,g,serial){
  const gl=r.gl,now=()=>globalThis.performance?.now?.()??Date.now(),started=now();
- if(!g?.regularPlay||typeof gl.compile!=='function'||gl.getContext?.()?.isContextLost?.())return {status:'unavailable',objects:0};
+ if(!(g?.regularPlay||g?.mode==='pennant')||typeof gl.compile!=='function'||gl.getContext?.()?.isContextLost?.())return {status:'unavailable',objects:0};
  const current=()=>r._prepareWarmSerial===serial&&!gl.getContext?.()?.isContextLost?.();
  const selected=[],objects=new Set(),excluded=new Set([...(r.players||[]),...(r.life?.extra||[])].filter(Boolean).map(a=>a.root));
  const visit=(o,root=false)=>{
@@ -115,7 +148,7 @@ export class CinematicRender{
   const r=this.r,gl=r.gl,cut=g?.broadcastCut,budget=V.detail(r);
   // Exclude the original special mascot/board/variety views and active play.
   const lineup=!!(r._lineupReadyCandidate&&Number.isFinite(r._lineupFocusDepth)&&g?.broadcastIntro);
-  const cutEnabled=g?.regularPlay&&!g.replayView&&g.phase==='cinematic'&&!!cut&&!!r._cutFocus&&!r.players.some(a=>a.root.visible&&a.isMochi)&&!['last','walkoff','walkoff-party','doubleplay','inning-end'].includes(cut.kind);
+  const cutEnabled=(g?.regularPlay||g?.mode==='pennant')&&!g.replayView&&g.phase==='cinematic'&&!!cut&&!!r._cutFocus&&!r.players.some(a=>a.root.visible&&a.isMochi)&&!['last','walkoff','walkoff-party','doubleplay','inning-end'].includes(cut.kind);
   const enabled=!this.failed&&!reduced()&&r.qualityBudget?.dof!==false&&budget.dof&&(lineup||cutEnabled)&&gl.capabilities?.isWebGL2!==false&&gl.extensions?.has?.('EXT_color_buffer_float')&&typeof gl.setRenderTarget==='function';
   if(!enabled){r.canvas.dataset.cinematicDof='off';return false;}
   const w=Math.max(1,Math.round(r.width*r.graphicsRatio*.8)),h=Math.max(1,Math.round(r.height*r.graphicsRatio*.8));
