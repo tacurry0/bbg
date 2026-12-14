@@ -1,0 +1,382 @@
+{
+  "parkId": "tokyo-dome",
+  "version": 396,
+  "atlas": "boards.webp",
+  "signs": [
+    {
+      "id": "tokyo-dome-hp-air",
+      "mount": "ads",
+      "index": 1,
+      "center": -0.496,
+      "width": 0.13,
+      "bottom": 1.05,
+      "top": 2.89,
+      "src": [
+        4,
+        463,
+        860,
+        380
+      ]
+    },
+    {
+      "id": "tokyo-dome-hp-nx",
+      "mount": "ads",
+      "index": 0,
+      "center": -0.712,
+      "width": 0.043,
+      "bottom": 1.91,
+      "top": 2.83,
+      "src": [
+        367,
+        4,
+        576,
+        385
+      ]
+    },
+    {
+      "id": "tokyo-dome-hp-bic",
+      "mount": "ads",
+      "center": -0.654,
+      "width": 0.02,
+      "bottom": 1.03,
+      "top": 2.88,
+      "src": [
+        4,
+        4,
+        156,
+        451
+      ]
+    },
+    {
+      "id": "tokyo-dome-hp-meiwa",
+      "mount": "ads",
+      "index": 2,
+      "center": -0.336,
+      "width": 0.021,
+      "bottom": 1.1,
+      "top": 2.68,
+      "src": [
+        168,
+        4,
+        191,
+        449
+      ]
+    },
+    {
+      "id": "tokyo-dome-hp-konami",
+      "mount": "upper",
+      "index": 0,
+      "center": -0.496,
+      "width": 0.095,
+      "bottom": 2.91,
+      "top": 3.31,
+      "src": [
+        424,
+        1767,
+        576,
+        76
+      ]
+    },
+    {
+      "id": "tokyo-dome-hp-acn",
+      "mount": "ads",
+      "center": -0.496,
+      "width": 0.06,
+      "bottom": 0.58,
+      "top": 1.02,
+      "src": [
+        4,
+        1238,
+        576,
+        132
+      ]
+    },
+    {
+      "id": "tokyo-dome-hp-league",
+      "mount": "ads",
+      "index": 3,
+      "center": -0.029,
+      "width": 0.077,
+      "bottom": 1.54,
+      "top": 3.16,
+      "src": [
+        4,
+        851,
+        576,
+        379
+      ]
+    },
+    {
+      "id": "tokyo-dome-hp-meiwa-3",
+      "mount": "ads",
+      "index": 4,
+      "center": 0.336,
+      "width": 0.021,
+      "bottom": 1.1,
+      "top": 2.68,
+      "src": [
+        168,
+        4,
+        191,
+        449
+      ]
+    },
+    {
+      "id": "tokyo-dome-hp-bic-3",
+      "mount": "ads",
+      "index": 5,
+      "center": 0.654,
+      "width": 0.02,
+      "bottom": 1.03,
+      "top": 2.88,
+      "src": [
+        4,
+        4,
+        156,
+        451
+      ]
+    },
+    {
+      "id": "tokyo-dome-hp-konami-3",
+      "mount": "upper",
+      "center": 0.496,
+      "width": 0.095,
+      "bottom": 2.91,
+      "top": 3.31,
+      "src": [
+        424,
+        1767,
+        576,
+        76
+      ]
+    },
+    {
+      "id": "tokyo-dome-hp-acn-3",
+      "mount": "ads",
+      "center": 0.496,
+      "width": 0.06,
+      "bottom": 0.58,
+      "top": 1.02,
+      "src": [
+        4,
+        1238,
+        576,
+        132
+      ]
+    },
+    {
+      "id": "tokyo-dome-lf-malt",
+      "mount": "fence",
+      "from": -43.75,
+      "to": -38.75,
+      "bottom": 0.4,
+      "top": 2.49,
+      "src": [
+        424,
+        1386,
+        412,
+        90
+      ]
+    },
+    {
+      "id": "tokyo-dome-lf-shinjuku",
+      "mount": "fence",
+      "from": -38.45,
+      "to": -32.76,
+      "bottom": 0.4,
+      "top": 2.49,
+      "src": [
+        4,
+        1763,
+        412,
+        79
+      ]
+    },
+    {
+      "id": "tokyo-dome-lc-art",
+      "mount": "fence",
+      "from": -26.8,
+      "to": -21.9,
+      "bottom": 0.4,
+      "top": 2.49,
+      "src": [
+        4,
+        1378,
+        412,
+        92
+      ]
+    },
+    {
+      "id": "tokyo-dome-lc-takenaka",
+      "mount": "fence",
+      "from": -21.53,
+      "to": -16.85,
+      "bottom": 0.4,
+      "top": 2.49,
+      "src": [
+        588,
+        1075,
+        412,
+        96
+      ]
+    },
+    {
+      "id": "tokyo-dome-lc-fukoku",
+      "mount": "fence",
+      "from": -16.38,
+      "to": -11.34,
+      "bottom": 0.4,
+      "top": 2.49,
+      "src": [
+        424,
+        1484,
+        412,
+        89
+      ]
+    },
+    {
+      "id": "tokyo-dome-cf-senon",
+      "mount": "fence",
+      "from": -11.01,
+      "to": -6.04,
+      "bottom": 0.4,
+      "top": 2.49,
+      "src": [
+        4,
+        1478,
+        412,
+        90
+      ]
+    },
+    {
+      "id": "tokyo-dome-cf-canon",
+      "mount": "fence",
+      "from": 6.22,
+      "to": 10.9,
+      "bottom": 0.4,
+      "top": 2.49,
+      "src": [
+        588,
+        1179,
+        412,
+        96
+      ]
+    },
+    {
+      "id": "tokyo-dome-rc-sekisui",
+      "mount": "fence",
+      "from": 11.39,
+      "to": 16.77,
+      "bottom": 0.4,
+      "top": 2.49,
+      "src": [
+        424,
+        1676,
+        412,
+        83
+      ]
+    },
+    {
+      "id": "tokyo-dome-rc-bic",
+      "mount": "fence",
+      "from": 17.24,
+      "to": 22.39,
+      "bottom": 0.4,
+      "top": 2.49,
+      "src": [
+        4,
+        1576,
+        412,
+        87
+      ]
+    },
+    {
+      "id": "tokyo-dome-rc-asahi",
+      "mount": "fence",
+      "from": 22.77,
+      "to": 27.92,
+      "bottom": 0.4,
+      "top": 2.49,
+      "src": [
+        424,
+        1581,
+        412,
+        87
+      ]
+    },
+    {
+      "id": "tokyo-dome-rf-konami",
+      "mount": "fence",
+      "from": 28.42,
+      "to": 32.98,
+      "bottom": 0.4,
+      "top": 2.49,
+      "src": [
+        588,
+        969,
+        412,
+        98
+      ]
+    },
+    {
+      "id": "tokyo-dome-rf-sankyo",
+      "mount": "fence",
+      "from": 33.31,
+      "to": 38.65,
+      "bottom": 0.4,
+      "top": 2.49,
+      "src": [
+        4,
+        1671,
+        412,
+        84
+      ]
+    },
+    {
+      "id": "tokyo-dome-rf-daiwa",
+      "mount": "fence",
+      "from": 39,
+      "to": 43.74,
+      "bottom": 0.4,
+      "top": 2.49,
+      "src": [
+        588,
+        1283,
+        412,
+        95
+      ]
+    },
+    {
+      "id": "tokyo-dome-f1-kewpie",
+      "mount": "quad",
+      "corners": [
+        [
+          70.6612,
+          1.76,
+          -70.6844
+        ],
+        [
+          72.9505,
+          1.76,
+          -66.3737
+        ],
+        [
+          72.9505,
+          0.46,
+          -66.3737
+        ],
+        [
+          70.6612,
+          0.46,
+          -70.6844
+        ]
+      ],
+      "src": [
+        588,
+        851,
+        412,
+        110
+      ]
+    }
+  ]
+}

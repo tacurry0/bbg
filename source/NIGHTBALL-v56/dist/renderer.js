@@ -4,6 +4,8 @@ window.NightRenderer=class NightRenderer{
   resize(){const r=this.canvas.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);if(!r.width||!r.height)return;if(this.width===r.width&&this.height===r.height)return;this.width=r.width;this.height=r.height;this.canvas.width=Math.round(r.width*d);this.canvas.height=Math.round(r.height*d);}
   path(c,points,fill,stroke,width=1){c.beginPath();points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}}
   ellipse(c,x,y,rx,ry,fill,stroke){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.stroke();}}
+  releaseVenueSigns(){globalThis.BbgRealAds?.release(this);}
+  prepareMatch(g){globalThis.BbgRealAds?.select(this,g.park,true);}
   createStadium(){
     const art=document.createElement('canvas');art.width=960;art.height=1080;const c=art.getContext('2d');c.scale(2,2);
     let g=c.createLinearGradient(0,0,0,540);g.addColorStop(0,'#0d1b21');g.addColorStop(.42,'#183632');g.addColorStop(1,'#17382b');c.fillStyle=g;c.fillRect(0,0,480,540);
@@ -21,7 +23,7 @@ window.NightRenderer=class NightRenderer{
     this.ellipse(c,240,244,330,76,'#365147');
     c.fillStyle='#152f2c';c.fillRect(0,198,480,38);
     c.fillStyle='#587263';c.fillRect(0,198,480,2);
-    c.fillStyle='#b2c6ac';c.textAlign='center';c.font='bold italic 9px Arial';c.fillText('NIGHTBALL',63,215);c.font='7px Arial';c.fillStyle='#adbd9366';c.fillText('ONE SWING. ONE MORE NIGHT.',235,216);c.fillStyle='#d5f36a';c.font='bold 9px Arial';c.fillText('09',425,215);
+    c.textAlign='center';
     // Center-field video board.
     c.fillStyle='#14231e';c.fillRect(185,129,110,55);c.strokeStyle='#4d7059';c.strokeRect(185,129,110,55);c.fillStyle='#10201b';c.fillRect(190,134,100,45);c.fillStyle='#c7e98c';c.font='bold italic 14px Arial';c.fillText('NIGHT PARK',240,153);c.fillStyle='#6b9275';c.font='6px Arial';c.fillText('WELCOME TO THE NIGHT',240,168);
     // Light towers and bloom.
@@ -184,6 +186,7 @@ window.NightRenderer=class NightRenderer{
     c.restore();
     if(!mochi){for(let j=6;j>=0;j--){c.beginPath();arc.forEach(([x,y],i)=>i?c.lineTo(x,y-j*5-5):c.moveTo(x,y-j*5-5));c.strokeStyle=j%2?'#536951':'#284536';c.lineWidth=4;c.stroke();}
     c.beginPath();arc.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=s?.trackColor||'#ae9168';c.lineWidth=s?Math.max(1,s.trackWidth*2.5*scale):10;c.stroke();c.strokeStyle=s?.wallColor||'#78915d';c.lineWidth=3;c.stroke();
+    const strip=globalThis.BbgRealAds?.fieldArt(this,g.park,project);if(strip)c.drawImage(strip,0,132,480,192);
     c.font='bold 7px Arial';c.textAlign='center';c.fillStyle='#d8dfb1';c.fillText(g.park.center+' m',240,500-g.park.center*2.8-10);c.fillText((g.park.left??g.park.corner)+' m',45,277);c.fillText((g.park.right??g.park.corner)+' m',435,277);
     }else{this.path(c,sector,null,s.trackColor,Math.max(2,s.trackWidth*2.5*scale));this.path(c,sector,null,s.wallColor,3);}
 
@@ -282,11 +285,13 @@ window.NightRenderer=class NightRenderer{
   }
   render(g,t){
     this.resize();if(!this.width)return;const c=this.ctx;c.setTransform(this.canvas.width/480,0,0,this.canvas.height/540,0,0);c.clearRect(0,0,480,540);c.save();
+    globalThis.BbgRealAds?.select(this,g?.park);
     if(g?.phase==='board-extension'){this.boardCeremony(c,g);c.restore();return;}
     if(g?.field&&['field','result'].includes(g.phase)){this.canvas.dataset.cameraView='field';this.fieldView(c,g,t);c.restore();return;}
     const center=this.centerPitchView(g);this.canvas.dataset.cameraView=center?'center-field':'play';if(!center&&this.canvas.dataset.plateBackdrop)delete this.canvas.dataset.plateBackdrop;
     if(center){const f=this.centerFrame();c.translate(f.x,f.y);c.scale(f.s,f.s);this.drawCenterPark(c,g,f);this.drawCenterCatcher(c,g);this.batter(c,g,t,true);this.pitcher(c,g,true);}else{
     c.drawImage(this.art,0,0,480,540);
+    const strip=g?.park&&globalThis.BbgRealAds?.fieldArt(this,g.park);if(strip)c.drawImage(strip,0,199,480,18);
     if(!g?.realBoard)for(const [x,y,pos]of [[104,288,'LF'],[375,288,'RF'],[240,245,'CF'],[148,326,'3B'],[329,326,'1B'],[186,290,'SS'],[292,290,'2B']]){const side=g?.side==='away'?'home':'away';this.person(c,x,y,.30,side,false,t,'','',1,null,1,g,false,g?.teams?.[side]?.onlineDraft?g.fielder(pos,side):null);}
     if(g?.realBoard){this.boardField(c,g,(x,y,z=0)=>({x:240+x*(2.8-y*.014),y:345-(y-18.4)*1.24-z*1.8}));this.boardPitchMachine(c,g);}else this.pitcher(c,g);this.batter(c,g,t);}
     if(this.hero){const u=(t%5500)/5500;if(u>.6){const p=(u-.6)/.4;this.drawBall(c,244+110*p,405-330*p+120*p*p,5*(1-p)+1,t*.006,true);}c.restore();return;}

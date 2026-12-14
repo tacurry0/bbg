@@ -18,17 +18,17 @@ import {BallparkLife,polishPlayer} from './ballpark-life.js?v=395';
 import { syncPlateUmpire } from './bbg-plate-umpire.js?v=395';
 import './match-polish.js?v=383';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
-import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=341';
+import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=396';
 import {syncYosiPose} from './yosi-model.js?v=303';
 import {styleMochi,mochiExpression} from './mochi-model.js?v=381';
 import {animateMomongaForm} from './momonga-model.js?v=378';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { prepareKitArt, bindKitArt, uniformArtId, closeKitArt, jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=391';
-import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=375';
-import { prepareParkFrame, rememberOriginalGround, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=395';
+import { buildCustomPark, boardPlacement } from './custom-park3d.js?v=396';
+import { prepareParkFrame, rememberOriginalGround, releaseVenueSigns, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=396';
 import * as T from './vendor/three.module.min.js';
 import {addCrowdRow,sampleCrowdRows,crowdSeed} from './crowd-layout.js?v=375';
-import { CanvasSceneRenderer } from './canvas3d.js?v=394';
+import { CanvasSceneRenderer } from './canvas3d.js?v=396';
 import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=390';
 import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=390';
 import { decorateProStadium, proOverview } from './pro-stadiums.js?v=390';
@@ -37,7 +37,7 @@ import { applyParkLighting, applyMatchWeather, applyBroadcastDusk, replayLightin
 import { paintVisible, playerPhoto } from './vision-display.js?v=394';
 import { drawVenueVision } from './venue-vision.js?v=390';
 import { loadMatchModel } from './match-models.js?v=56';
-import { buildPremiumPark, decorateChibiPlayer } from './stadium-premium.js?v=383';
+import { buildPremiumPark, decorateChibiPlayer } from './stadium-premium.js?v=396';
 import {
  createStadiumEnvMap,
  createContactShadowTexture,
@@ -422,6 +422,7 @@ export class StadiumRenderer {
   const ready=new Promise(resolve=>{let fallback=false;img.onload=()=>{this.boardKey=null;this.visionRevision=(this.visionRevision||0)+1;resolve(true);};img.onerror=()=>{if(!fallback&&url!==club.logo){fallback=true;img.src=club.logo;return;}this.clubImages.delete(club.id);this.clubImageReady.delete(club.id);resolve(false);};});
   this.clubImageReady.set(club.id,ready);img.src=url;return img;
  }
+ releaseVenueSigns(){releaseVenueSigns(this);}
  async prepareMatch(g,retry=false){
   prepareKitArt(this,g);
   const serial=this._prepareWarmSerial=(this._prepareWarmSerial||0)+1;
@@ -430,6 +431,8 @@ export class StadiumRenderer {
   if(retry||this.canvas.dataset.stadiumAsset==='fallback')this.parkKey=null;
   delete this.canvas.dataset.stadiumAsset;
   this.setPark(g.park,window.nightSettings?.gameLighting);
+  // Fetch in parallel; artwork cannot block a pitch or the match loading UI.
+  globalThis.BbgRealAds?.select(this,g.park,true);
   const gearReady=prepareGear(this,g);
   const atmosphere=startAtmosphere(this,g);
   const status=await this.parkReady;
@@ -439,7 +442,7 @@ export class StadiumRenderer {
    // The current park's generic walls, ground and decoration were already
    // built by setPark. Keep those, including the selected park's dimensions.
    // Also clear a partially attached model, without applying it to a new game.
-   leaveTokyoDome(this);
+   leaveTokyoDome(this,true);
    if(this.canvas.dataset.parkModel?.endsWith('-real'))delete this.canvas.dataset.parkModel;
    this.canvas.dataset.stadiumAsset='fallback';
    this.heroRendered=false;

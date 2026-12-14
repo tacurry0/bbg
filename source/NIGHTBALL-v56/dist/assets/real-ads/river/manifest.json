@@ -1,0 +1,342 @@
+{
+  "parkId": "river",
+  "version": 396,
+  "atlas": "boards.webp",
+  "signs": [
+    {
+      "id": "river-HP-01",
+      "mount": "ads",
+      "center": -0.861,
+      "width": 0.122,
+      "bottom": 1.9160000000000001,
+      "top": 4.3,
+      "index": 0,
+      "src": [
+        863,
+        737,
+        135,
+        132
+      ]
+    },
+    {
+      "id": "river-HP-02",
+      "mount": "ads",
+      "center": -0.589,
+      "width": 0.139,
+      "bottom": 1.956,
+      "top": 2.98,
+      "index": 2,
+      "src": [
+        814,
+        445,
+        358,
+        132
+      ]
+    },
+    {
+      "id": "river-HP-03",
+      "mount": "ads",
+      "center": -0.013,
+      "width": 0.14,
+      "bottom": 3.026,
+      "top": 4.37,
+      "index": 5,
+      "src": [
+        7,
+        737,
+        275,
+        132
+      ]
+    },
+    {
+      "id": "river-HP-04",
+      "mount": "ads",
+      "center": -0.013,
+      "width": 0.14,
+      "bottom": 1.946,
+      "top": 2.98,
+      "index": 6,
+      "src": [
+        7,
+        591,
+        357,
+        132
+      ]
+    },
+    {
+      "id": "river-HP-05",
+      "mount": "ads",
+      "center": 0.275,
+      "width": 0.131,
+      "bottom": 3.0759999999999996,
+      "top": 4.36,
+      "index": 7,
+      "src": [
+        580,
+        737,
+        269,
+        132
+      ]
+    },
+    {
+      "id": "river-HP-06",
+      "mount": "ads",
+      "center": 0.275,
+      "width": 0.131,
+      "bottom": 1.946,
+      "top": 3.02,
+      "index": 7,
+      "src": [
+        1082,
+        591,
+        322,
+        132
+      ]
+    },
+    {
+      "id": "river-HP-07",
+      "mount": "ads",
+      "center": 0.714,
+      "width": 0.279,
+      "bottom": 3.126,
+      "top": 4.32,
+      "index": 8,
+      "src": [
+        7,
+        7,
+        617,
+        132
+      ]
+    },
+    {
+      "id": "river-HP-08",
+      "mount": "ads",
+      "center": -0.531,
+      "width": 0.159,
+      "bottom": 0.25,
+      "top": 0.57,
+      "index": 9,
+      "src": [
+        697,
+        883,
+        676,
+        68
+      ]
+    },
+    {
+      "id": "river-HP-09",
+      "mount": "ads",
+      "center": 0.515,
+      "width": 0.105,
+      "bottom": 0.25,
+      "top": 0.57,
+      "index": 10,
+      "src": [
+        7,
+        883,
+        676,
+        103
+      ]
+    },
+    {
+      "id": "river-LF-01",
+      "mount": "fence",
+      "from": -30.7,
+      "to": -26.5,
+      "bottom": 0.25,
+      "top": 2.53,
+      "src": [
+        638,
+        7,
+        500,
+        132
+      ]
+    },
+    {
+      "id": "river-LC-01",
+      "mount": "fence",
+      "from": -26.1,
+      "to": -22.1,
+      "bottom": 0.25,
+      "top": 2.53,
+      "src": [
+        7,
+        153,
+        476,
+        132
+      ]
+    },
+    {
+      "id": "river-CF-01",
+      "mount": "fence",
+      "from": 6.4,
+      "to": 9.8,
+      "bottom": 0.25,
+      "top": 2.53,
+      "src": [
+        898,
+        299,
+        418,
+        132
+      ]
+    },
+    {
+      "id": "river-RC-01",
+      "mount": "fence",
+      "from": 10.1,
+      "to": 13.2,
+      "bottom": 0.25,
+      "top": 2.53,
+      "src": [
+        420,
+        445,
+        380,
+        132
+      ]
+    },
+    {
+      "id": "river-RC-02",
+      "mount": "fence",
+      "from": 14,
+      "to": 17.5,
+      "bottom": 0.25,
+      "top": 2.53,
+      "src": [
+        459,
+        299,
+        425,
+        132
+      ]
+    },
+    {
+      "id": "river-RC-03",
+      "mount": "fence",
+      "from": 18,
+      "to": 21.7,
+      "bottom": 0.25,
+      "top": 2.53,
+      "src": [
+        958,
+        153,
+        444,
+        132
+      ]
+    },
+    {
+      "id": "river-RC-04",
+      "mount": "fence",
+      "from": 22.1,
+      "to": 25.45,
+      "bottom": 0.25,
+      "top": 2.53,
+      "src": [
+        7,
+        445,
+        399,
+        132
+      ]
+    },
+    {
+      "id": "river-RF-01",
+      "mount": "fence",
+      "from": 25.65,
+      "to": 29.4,
+      "bottom": 0.25,
+      "top": 2.53,
+      "src": [
+        497,
+        153,
+        447,
+        132
+      ]
+    },
+    {
+      "id": "river-RF-02",
+      "mount": "fence",
+      "from": 29.7,
+      "to": 33.4,
+      "bottom": 0.25,
+      "top": 2.53,
+      "src": [
+        7,
+        299,
+        438,
+        132
+      ]
+    },
+    {
+      "id": "river-RF-03",
+      "mount": "fence",
+      "from": 33.9,
+      "to": 36.9,
+      "bottom": 0.25,
+      "top": 2.53,
+      "src": [
+        378,
+        591,
+        350,
+        132
+      ]
+    },
+    {
+      "id": "river-RF-04",
+      "mount": "fence",
+      "from": 37.1,
+      "to": 39.45,
+      "bottom": 0.25,
+      "top": 2.53,
+      "src": [
+        296,
+        737,
+        270,
+        132
+      ]
+    },
+    {
+      "id": "river-RF-05",
+      "mount": "fence",
+      "from": 39.7,
+      "to": 42.6,
+      "bottom": 0.25,
+      "top": 2.53,
+      "src": [
+        742,
+        591,
+        326,
+        132
+      ]
+    },
+    {
+      "id": "river-D3-01",
+      "mount": "quad",
+      "corners": [
+        [
+          -16.5078,
+          3.02,
+          9.1234
+        ],
+        [
+          -22.0734,
+          3.02,
+          3.5578
+        ],
+        [
+          -22.0734,
+          2.47,
+          3.5578
+        ],
+        [
+          -16.5078,
+          2.47,
+          9.1234
+        ]
+      ],
+      "src": [
+        7,
+        1000,
+        673,
+        47
+      ]
+    }
+  ]
+}

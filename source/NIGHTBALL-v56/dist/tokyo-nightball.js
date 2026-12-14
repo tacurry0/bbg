@@ -4,7 +4,7 @@ import {enhanceCrowdMaterial} from './stadium-fx.js?v=391';
 import { decodeTokyoDome } from './tokyo-model.js';
 import * as T from './vendor/three.module.min.js';
 import { attachScoreboard } from './vision-display.js?v=394';
-import { makeBackstopVisual, disposeBackstopVisual } from './bbg-backstop-3d.js?v=395';
+import { makeBackstopVisual, disposeBackstopVisual, makeVenueSigns } from './bbg-backstop-3d.js?v=396';
 
 // Instances are per renderer. A title-screen preview and a live game can coexist.
 const instances = new WeakMap();
@@ -41,7 +41,7 @@ async function readAsset(id){
   if (!asset) {
     asset = (async () => {
       reportLoading({phase:'start',label:labels.get(id)+'を読み込んでいます',fraction:null});
-      const response = await fetch(new URL('./assets/3d/'+id+'-real.glb'+(id==='tokyo-dome'?'?v=386':id==='belluna-dome'?'?v=387':''), import.meta.url));
+      const response = await fetch(new URL('./assets/3d/'+id+'-real.glb?v=396', import.meta.url));
       if (!response.ok) throw new Error('Stadium GLB: HTTP ' + response.status);
       const total = Number(response.headers.get('Content-Length')) || 0;
       if (!response.body || typeof response.body.getReader !== 'function') {
@@ -77,10 +77,29 @@ export function rememberOriginalGround(renderer, meshes) {
   instances.set(renderer, {ground: meshes, hidden: new Map(), pending:null, model: null, serial: 0});
 }
 
-export function leaveTokyoDome(renderer) {
+function removeSigns(renderer,state){
+  if(state.signGroup){
+    disposeBackstopVisual(state.signGroup);
+    renderer.scene.userData.staticRevision=(renderer.scene.userData.staticRevision||0)+1;
+  }
+  state.signGroup=state.signSource=state.signTarget=null;
+}
+export function releaseVenueSigns(renderer){
+  const state=instances.get(renderer);
+  if(state){
+    removeSigns(renderer,state);
+    disposeBackstopVisual(state.backdrop);
+    state.backdrop=null;state.backdropKey='';
+    delete renderer.canvas.dataset.plateBackdrop;
+  }
+  globalThis.BbgRealAds?.release(renderer);
+}
+export function leaveTokyoDome(renderer,keepArtwork=false) {
   const state = instances.get(renderer);
   if (!state) return;
   state.serial++;
+  removeSigns(renderer,state);
+  if(!keepArtwork)globalThis.BbgRealAds?.release(renderer);
   delete renderer.canvas.dataset.spectatorModel;
   delete renderer.canvas.dataset.plateBackdrop;
   disposeBackstopVisual(state.backdrop);
@@ -203,9 +222,10 @@ function updateBackstopFrame(renderer,state,g){
   if(state.backdropKey!==key){
     disposeBackstopVisual(state.backdrop);state.backdrop=null;state.backdropKey=key;
     try{
-      const visual=makeBackstopVisual(id,!!exact);
+      const visual=makeBackstopVisual(id,!!exact,exact?renderer.realBoards:null);
       if(visual){
         if(!exact){visual.scale.z=-1;visual.updateMatrix();}
+        if(renderer.gl.isSoftwareRenderer)for(const mesh of visual.children)mesh.renderOrder=-2;
         (exact?state.model:renderer.scene).add(visual);
         state.backdrop=visual;
       }
@@ -218,9 +238,31 @@ function updateBackstopFrame(renderer,state,g){
   }
 }
 
+// Static venue assets belong to the ground, not to the center-field camera.
+// Do not tear down signs when a pitch cuts to a ball in play or to replay.
+function updateVenueSigns(renderer,state,g){
+  const api=globalThis.BbgRealAds;
+  if(!api||renderer.hero||!g?.park||g.park.id!==renderer.parkKey)return;
+  const source=api.select(renderer,g.park);
+  const model=state.model?.visible&&state.model.parkId===g.park.id?state.model:null;
+  const target=model||renderer.scene;
+  if(source===state.signSource&&target===state.signTarget)return;
+  if(state.signSource)removeSigns(renderer,state);
+  if(source?.status!=='ready')return;
+  state.signSource=source;state.signTarget=target;
+  try{
+    const group=makeVenueSigns(g.park,source,!!model,model?renderer.realBoards:null,renderer.gl.isSoftwareRenderer);
+    if(group){
+      if(!model){group.scale.z=-1;group.updateMatrix();}
+      target.add(group);
+      state.signGroup=group;
+      renderer.scene.userData.staticRevision=(renderer.scene.userData.staticRevision||0)+1;
+    }
+  }catch(error){console.warn('Venue sign mounting unavailable.',error);}
+}
 export function prepareParkFrame(renderer,g){
   const state=instances.get(renderer);
-  if(state)updateBackstopFrame(renderer,state,g);
+  if(state){updateBackstopFrame(renderer,state,g);updateVenueSigns(renderer,state,g);}
   if(!state?.model?.visible||renderer.gl.isSoftwareRenderer)return;
   const camera=renderer.camera;
   camera.updateMatrixWorld();
