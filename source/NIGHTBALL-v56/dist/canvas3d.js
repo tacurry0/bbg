@@ -35,6 +35,7 @@ export class CanvasSceneRenderer {
   const farTurf=new T.Vector3(0,0,-39).applyMatrix4(this.view);
   const nearTurf=new T.Vector3(0,0,-8).applyMatrix4(this.view);
   const grain=refresh&&turfNear?(this.turfGrain??=turfPattern(c)):null;
+  const clipZ=camera.near>1?-camera.near:-.08;
   const addMesh=(obj,matrix,colorOverride)=>{
    if(obj.userData.roof)return;const geo=obj.geometry,mat=Array.isArray(obj.material)?obj.material[0]:obj.material;if(!geo?.attributes?.position||!mat||mat.opacity<.01)return;
    if(!geo.boundingSphere)geo.computeBoundingSphere();
@@ -58,8 +59,8 @@ export class CanvasSceneRenderer {
    const isGround=obj.userData.fieldGroundMarker||Math.abs(new T.Vector3(0,0,1).transformDirection(matrix).y)>.99&&Math.abs(new T.Vector3().setFromMatrixPosition(matrix).y)<.1&&['PlaneGeometry','ShapeGeometry','CircleGeometry','RingGeometry'].includes(geo.type);
    const total=index?index.count:pos.count,sign=!!obj.userData.signRanges;
    for(let k=0;k<total;k+=3){const ids=[0,1,2].map(j=>index?index.getX(k+j):k+j);let vs=ids.map(i=>({p:verts[i],u:uv?.getX(i)||0,v:uv?.getY(i)||0}));
-    if(vs.every(v=>v.p.z>-.08))continue;
-    if(vs.some(v=>v.p.z>-.08)){const clip=[];for(let i=0;i<vs.length;i++){const a=vs[i],b=vs[(i+1)%vs.length],ina=a.p.z<=-.08,inb=b.p.z<=-.08;if(ina)clip.push(a);if(ina!==inb){const t=(-.08-a.p.z)/(b.p.z-a.p.z);clip.push({p:a.p.clone().lerp(b.p,t),u:a.u+(b.u-a.u)*t,v:a.v+(b.v-a.v)*t});}}vs=clip;}
+    if(vs.every(v=>v.p.z>clipZ))continue;
+    if(vs.some(v=>v.p.z>clipZ)){const clip=[];for(let i=0;i<vs.length;i++){const a=vs[i],b=vs[(i+1)%vs.length],ina=a.p.z<=clipZ,inb=b.p.z<=clipZ;if(ina)clip.push(a);if(ina!==inb){const t=(clipZ-a.p.z)/(b.p.z-a.p.z);clip.push({p:a.p.clone().lerp(b.p,t),u:a.u+(b.u-a.u)*t,v:a.v+(b.v-a.v)*t});}}vs=clip;}
     if(vs.length<3)continue;
     let normal;if(norm)normal=new T.Vector3().fromBufferAttribute(norm,ids[0]).applyMatrix3(normalMatrix).normalize();else normal=new T.Vector3(0,1,0);
     const lighting=mat.isMeshBasicMaterial?1:.58+.42*Math.max(0,normal.dot(this.lightDirection));

@@ -36,7 +36,7 @@ export function makePlateUmpire(){
  }finally{Math.random=rng;}
 }
 export function syncPlateUmpire(renderer,g){
- const life=globalThis.BbgPlateLife,visible=life?.plateVisible(g,renderer.canvas?.dataset.cameraView);
+ const life=globalThis.BbgPlateLife,visible=life?.plateVisible(g,renderer.canvas?.dataset.cameraView)||(g?.studioPreview&&g.centerFieldView);
  let m=state.get(renderer);
  if(!visible){if(m)m.visible=false;return;}
  if(!m){m=makePlateUmpire();renderer.scene.add(m);state.set(renderer,m);}

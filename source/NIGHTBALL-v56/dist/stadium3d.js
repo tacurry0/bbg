@@ -15,7 +15,7 @@ import './match-quality.js?v=331';
 import './field-visuals.js?v=348';
 import './play-feel.js?v=383';
 import {BallparkLife,polishPlayer} from './ballpark-life.js?v=398';
-import { syncPlateUmpire } from './bbg-plate-umpire.js?v=395';
+import { syncPlateUmpire } from './bbg-plate-umpire.js?v=401';
 import './match-polish.js?v=383';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=400';
@@ -24,11 +24,11 @@ import {styleMochi,mochiExpression} from './mochi-model.js?v=381';
 import {animateMomongaForm} from './momonga-model.js?v=378';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { prepareKitArt, bindKitArt, uniformArtId, closeKitArt, jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=391';
-import { buildCustomPark, boardPlacement, CustomParkPreview } from './custom-park3d.js?v=400';
+import { plateClip, buildCustomPark, boardPlacement, CustomParkPreview } from './custom-park3d.js?v=401';
 import { prepareParkFrame, rememberOriginalGround, releaseVenueSigns, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=400';
 import * as T from './vendor/three.module.min.js';
 import {addCrowdRow,sampleCrowdRows,crowdSeed} from './crowd-layout.js?v=375';
-import { CanvasSceneRenderer } from './canvas3d.js?v=400';
+import { CanvasSceneRenderer } from './canvas3d.js?v=401';
 import { decorateBroadcastDome, decorateTaiwanPark } from './broadcast-dome.js?v=390';
 import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './open-air-parks.js?v=390';
 import { decorateProStadium, proOverview } from './pro-stadiums.js?v=390';
@@ -384,11 +384,12 @@ export class StadiumRenderer {
     [b.x*edgeB,.024,b.z*edgeB],[b.x*innerB,.024,b.z*innerB]);
   }
   const make=(positions,mat)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.computeVertexNormals();mat.side=T.DoubleSide;const mesh=this.mesh(geo,mat,this.wallGroup);mesh.receiveShadow=true;};
-  const pads=this.mat(colorKey+'wall',park.wall,.66);
+  const finish=park.customSpec?.ultra?.finish;
+  const pads=this.mat(colorKey+'wall',park.wall,finish==='metal'?.35:finish==='concrete'?1:.66,finish==='metal'?.45:0);
   make(wall,pads);
   const tokyo=park.id==='tokyo-dome';
   const tianmu=park.id==='brick',taipei=park.id==='taipei-dome';
-  make(seams,this.mat(colorKey+'padSeam',new T.Color(park.wall).multiplyScalar(.62).getHex(),.92));
+  if(finish!=='concrete')make(seams,this.mat(colorKey+'padSeam',new T.Color(park.wall).multiplyScalar(.62).getHex(),.92));
   const railMat=this.mat(colorKey+'rail',park.rail,.48,.18),capCurve=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p.x,p.h+.075,p.z)));
   const wallCap=this.mesh(new T.TubeGeometry(capCurve,FENCE_SEGMENTS,.085,5,false),railMat,this.wallGroup);wallCap.name='padded-wall-rounded-top';wallCap.receiveShadow=true;
   const trackColor=park.track??(tokyo?0x3c6247:tianmu?0x9c534c:taipei?0xc67543:0xa77959);
@@ -2974,6 +2975,9 @@ export class StadiumRenderer {
   if(!g?.field||g.field.outcome!=='hr'){delete this.canvas.dataset.homerCamera;this._hrShot=null;}
   if(!g?.broadcastIntro){delete this.canvas.dataset.introProgram;delete this.canvas.dataset.introShot;delete this.canvas.dataset.introVariant;this.introRoute=null;this._lineupCamera=null;this._lineupFailedKey=null;this._lineupPack=null;this._lineupArrivalBounds=null;}
   if(!centerPitch&&this.camera.view?.enabled)this.camera.clearViewOffset();
+  const batting=cameraView==='play'&&!field&&!this.overviewMode&&!g?.broadcastIntro&&!g?.replayView&&!this.hero&&['aim','windup','pitch','miss','result','abs-call'].includes(g?.phase);
+  const clip=batting?plateClip(g?.park):.8;
+  if(this.camera.near!==clip){this.camera.near=clip;this.camera.updateProjectionMatrix();}
   if(victory)this.derbyCamera(g);
   else if(activeCard){this.overviewCamera(g.park);if(!motionReduced()){const age=Math.max(0,g.phaseTime-(g.variety.window.revealUntil-g.variety.window.revealDuration)),p=Math.min(1,age/1600),a=(activeCard.serial%2?1:-1)*Math.sin(p*Math.PI)*5.5;this.camera.position.x+=a;this.camera.updateMatrixWorld(true);}}
   else if(field){

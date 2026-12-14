@@ -2,7 +2,7 @@
  * Editor only. The game owns match selection and the single-PA sandbox.
  * No mutation of active-park, match or network state from this module.
  */
-import { CustomParkPreview } from './custom-park3d.js?v=400';
+import { CustomParkPreview } from './custom-park3d.js?v=401';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -35,9 +35,13 @@ const ib = (act,k,label,v='',disabled=false) => button(act, icon(k),v,'su-icon',
 const names = ['左翼','左翼寄り','左中間','左中堅','中堅','右中堅','右中間','右翼寄り','右翼'];
 const zones = ['lf','lc','cf','rc','rf','first','home','third'];
 const zoneNames = {lf:'左翼',lc:'左中間',cf:'中堅',rc:'右中間',rf:'右翼',first:'一塁側',third:'三塁側',home:'本塁裏'};
-const views = {overview:'全景',pitcher:'投手',batter:'打者',flight:'打球',seats:'客席'};
+const views = {overview:'全景',plan:'真上',batter:'打席',pitcher:'投球',defense:'守備',seats:'客席',free:'自由'};
+const tabs={ground:'グラウンド',shape:'フェンス',seats:'スタンド',facilities:'設備',brand:'装飾',environment:'環境'};
+const tabOf={stands:'seats',roof:'seats',bench:'facilities',backstop:'facilities',vision:'facilities',ads:'brand',landscape:'brand',events:'environment'};
+const fenceTools={monster:'左翼の大壁',deck:'本塁打テラス',lucky:'ラッキーゾーン',asym:'左右非対称',short:'中堅70m',polygon:'多角形',high:'巨大フェンス',shrink:'全体 −5%',grow:'全体 ＋5%'};
+const blocks=[['一層','standard',1],['二層','standard',2],['三層','standard',3],['芝生席','lawn',1],['立ち見','standing',1],['テラス','deck',1],['VIP席','box',1],['屋根付き','standard',1,true],['席なし','none',1]];
 const groups = {all:'全体',shape:'形状',ground:'地面',colors:'色',seats:'座席',equipment:'設備',environment:'環境'};
-const panels = {quick:'かんたん設計',base:'ベース',ideas:'見せ場',variants:'別案を見る',copy:'好きな球場から作る',locks:'固定した場所',
+const panels = {audit:'球場チェック',quick:'かんたん設計',base:'ベース',ideas:'見せ場',variants:'別案を見る',copy:'好きな球場から作る',locks:'固定した場所',
  shape:'フェンス',ground:'グラウンド',stands:'スタンド全体',seats:'区画の席',bench:'ベンチ',roof:'屋根・照明',landscape:'球場の外',
  backstop:'本塁裏',facilities:'設備',environment:'試合環境',brand:'配色・マーク',ads:'広告',vision:'ビジョン',events:'音・演出',
  details:'数値・詳細設定',save:'保存・共有',share:'共有',import:'読み込む',try:'試し打ち',conditions:'試写条件',menu:'編集メニュー'};
@@ -70,10 +74,10 @@ function open(options){
  const listen=(el,ev,fn,opts={})=>el.addEventListener(ev,fn,{...opts,signal});
  const q=sel=>host.querySelector(sel),qa=sel=>Array.from(host.querySelectorAll(sel));
  let hist, spec=null, editId=null,baseline,initial,prior,selectedTeam=team, dirty=false, draftsError='', pending=null;
- let view='overview',thumbView='overview',panel='quick',kind='',zone='rf',index=8,mode='9',angleMode='auto',mirror=false;
+ let view='overview',thumbView='overview',panel='quick',kind='',zone='rf',index=8,mode='9',angleMode='dist',mirror=false;
  let side='first',linked=false,hideRoof=true,camSaved=null,temp={};
  let thumbFrame,idleJob,thumbPreview,thumbQueue=[],thumbs=[],thumbTimer,thumbJob,thumbHeld=false;
- let preview,previewFrame,toastTimer,deltaTimer,draftTimer,addonCleanup,observer,disposed=false,summary='',status='',delta=false,showOld=false;
+ let strikeCorners,preview,previewFrame,toastTimer,deltaTimer,draftTimer,addonCleanup,observer,disposed=false,summary='',status='',delta=false,showOld=false;
  let gestures=new Map(),gesture=null,pinch=0,dragSpec=null,trial=null,trailFrame,paintZones=[];
  let direction=4,shotType='wall',landing='templates',copyGroup='all',copySource=null,copySort='all',search='',detailsSearch='',detailsTab='shape';
  let variantOptions={group:'all',width:'normal',zone:'all',appearanceOnly:false,generation:0,keepColors:false,feature:''},variants=null;
@@ -178,13 +182,14 @@ function open(options){
   if(!thumbJob||thumbHeld||disposed)return;
   thumbTimer=setTimeout(()=>{if(thumbJob&&!thumbHeld)idleJob=idle(thumbJob);},ms);
  }
+ const catalogue=[...L.templates,...L.designs];
  const templateSpec=t=>{
   const s=L.template(t.id);
   return t.id==='team'&&selectedTeam&&B?.applyTeam?B.applyTeam(s,selectedTeam):s;
  };
- const templateCards=()=>'<div class="su-cards">'+L.templates.map((t,i)=>{
+ const templateCards=()=>'<div class="su-cards">'+catalogue.map((t,i)=>{
   const s=templateSpec(t);
-  return button('template',thumb(s,thumbView,t.id)+'<span class="su-card-body"><b>'+esc(t.name)+'</b><small>'+esc(labels[t.id]||t.summary)+'</small><strong>'+distance(s)+'</strong></span>',t.id,'su-card',attr('aria-label',t.name));
+  return button('template',thumb(s,thumbView,t.seed?null:t.id)+'<span class="su-card-body"><b>'+esc(t.name)+'</b><small>'+esc(labels[t.id]||t.summary)+'</small><strong>'+distance(s)+'</strong></span>',t.id,'su-card',attr('aria-label',t.name));
  }).join('')+'</div>';
  const thumbsRail=()=>rail('thumb-view',{overview:'全景',batter:'打席'},thumbView);
  const parkRows=()=>{
@@ -198,7 +203,7 @@ function open(options){
   hist=spec=null;landing=where;search='';copySource=null;
   const d=readDraft();
   const tabs=[['templates','完成例','から作る'],['copy','好きな球場','から作る'],['saved','続き','から作る']];
-  shell('<div class="su-entry"><header class="su-bar">'+ib('back','back','戻る')+'<div class="su-brand" id="modal-title"><span>球場エディタ</span><small>STADIUM STUDIO</small></div>'+button('import',icon('plus')+'取込','','su-ghost')+'</header>'+
+  shell('<div class="su-entry"><header class="su-bar">'+ib('back','back','戻る')+'<div class="su-brand" id="modal-title"><span>球場エディタ</span><small>STADIUM STUDIO 2.0</small></div>'+button('import',icon('plus')+'取込','','su-ghost')+'</header>'+
    (d?.spec?button('resume',icon('edit')+'<span><small>下書きから再開</small><b>'+esc(d.spec.name)+'</b></span><span>›</span>','','su-resume'):'')+
    '<nav class="su-start">'+tabs.map(([k,l,h])=>button('entry','<b>'+l+'</b><small>'+h+'</small>',k,'',press(k===landing))).join('')+'</nav>'+
    '<div class="su-library">'+(landing==='templates'?'<div class="su-split">'+title('球場を選ぼう')+thumbsRail()+'</div>'+templateCards():landing==='saved'?parkRows():copyMarkup())+'</div></div>');
@@ -210,7 +215,7 @@ function open(options){
   hist=L.history(spec,state?.history);
   dirty=state?.dirty??!id;kind=state?.kind||'';index=clamp(Number(state?.index??8),0,8);zone=zones.includes(state?.zone)?state.zone:'rf';
   panel=panels[state?.panel]?state.panel:'quick';previousPanel='quick';pending=state?.pending||null;
-  mode=['3','9'].includes(state?.mode)?state.mode:'9';mirror=!!state?.mirror;angleMode=state?.angleMode||'auto';view=views[state?.view]||state?.view==='backstop'?state.view:'overview';
+  mode=['3','9'].includes(state?.mode)?state.mode:'9';mirror=!!state?.mirror;angleMode=state?.angleMode==='height'?'height':'dist';view=views[state?.view]||state?.view==='backstop'?state.view:'overview';
   camSaved=null;temp=state?.temp||{};hideRoof=state?.hideRoof??view==='overview';
   status='';summary='';delta=false;showOld=false;side=state?.side||'first';direction=state?.direction??4;shotType=state?.shotType||'wall';
   variants=null;search='';detailsSearch=String(state?.detailsSearch||'');detailsTab=state?.detailsTab||'shape';
@@ -223,12 +228,12 @@ function open(options){
     '<div class="su-workspace"><section class="su-left"><div class="su-stage">'+
     '<canvas id="stadium-preview3d" aria-label="球場の3Dプレビュー。球場をタップして編集、ドラッグで回転、ピンチで拡大"></canvas>'+
     '<canvas class="su-overlay" aria-hidden="true"></canvas><div class="su-handles"></div><div class="su-aids"></div><div class="su-diff" hidden></div></div>'+
-    '<div class="su-views"></div></section><section class="su-dock"><div class="su-top"></div><div class="su-scroll" tabindex="-1"></div></section></div></div>');
+    '<div class="su-views"></div></section><section class="su-dock"><div class="su-top"></div><div class="su-scroll" tabindex="-1"></div></section></div><nav class="su-tabs" aria-label="編集カテゴリー"></nav></div>');
   const canvas=q('#stadium-preview3d');
   try{
    preview=new CustomParkPreview(canvas,{interactive:false});refresh3d();
    if(state?.cam){Object.assign(preview,state.cam);preview.render();}
-   observer=new ResizeObserver(()=>{resetGesture();placeHistory();scheduleProjection();});
+   observer=new ResizeObserver(()=>{resetGesture();placeHistory();if(strikeCorners)schedule3d();scheduleProjection();});
    observer.observe(canvas);
   }catch(e){console.error('Stadium editor preview',e);notify('3Dを表示できません。設定・保存は続けられます。');}
   syncHeader();mountPanel(state?.scroll||0);refreshChrome();scheduleProjection();defer();
@@ -237,7 +242,9 @@ function open(options){
   if(!editing())return;const n=q('#stadium-name');if(n&&document.activeElement!==n)n.value=spec.name;
   q('[data-su="undo"]').disabled=!hist.canUndo;q('[data-su="redo"]').disabled=!hist.canRedo;setStatus();
  }
- function save(ok){
+ function save(ok,accepted=false){
+  const fixes=L.inspect(spec).filter(i=>i.patch);
+  if(fixes.length&&!accepted){ask('球場チェック',fixes.map(i=>i.label).join(' ／ ')+'。このまま保存しますか？','そのまま保存',()=>save(ok,true));return;}
   try{
    const saved=D.save(saveSpec(),{asNew:!editId});didSave(saved);ok?.(saved);
   }catch(e){saveErr=e.message||'保存できませんでした';setStatus();fail(e);}
@@ -246,7 +253,8 @@ function open(options){
   if(!s?.id){fail('保存先を確認できませんでした。');return;}
   spec=cp(s);editId=s.id;hist.markSaved(s);baseline=cp(s);dirty=false;status='保存済み';saveErr='';flush();syncHeader();mountPanel(q('.su-scroll').scrollTop);notify('「'+s.name+'」を保存しました');
  }
- function match(s){
+ function match(s,accepted=false){
+  if(!accepted&&L.inspect(s).some(i=>i.patch)){ask('試合前チェック','調整できる設備があります。現在の設定で対戦しますか？','対戦へ',()=>match(s,true));return;}
   const p=P.parks.find(p=>p.id===s.id)||S.makePark(s,s.id);
   if(p){flush();onMatch?.(p);}
  }
@@ -293,7 +301,7 @@ function open(options){
  }
  function field(key){
   const [k,label,unit,step]=fields.get(key)||[key,key],v=get(k),range=S.LIMITS[k];
-  if(range)return numeric(k,label,v,...range,step,unit);
+  if(range)return numeric(k,label,v,...range,S.HEIGHTS.includes(k)?.5:S.DISTANCES.includes(k)?1:step,unit);
   if(S.COLORS[k])return color(k,label,v);
   if(S.OPTIONS[k])return picker(k,label,v,Object.fromEntries(S.OPTIONS[k].map(o=>[o,optionLabels[o]||o])));
   return '<div class="su-field su-inline"><label for="su-'+k+'">'+esc(label)+'</label><input type="text" maxlength="40" data-stadium-field="'+k+'" id="su-'+k+'" '+attr('value',v)+'>'+lockButton(k)+'</div>';
@@ -338,14 +346,14 @@ function open(options){
   }
  }
  function quick(){
-  const id=spec.ultra?.template||'harbor', t=L.templates.find(t=>t.id===id);
+  const id=spec.ultra?.template||'harbor', t=catalogue.find(t=>t.id===id);
   const hot={harbor:'右翼テラス',dome:'左翼デッキ',classic:'芝生席',local:'三塁応援席',asymmetric:'大壁の上の席',team:'席の頭文字'}[id];
   const teamTitle=selectedTeam?.short||selectedTeam?.name||'ホーム';
   const right=!!spec.ultra?.terraces?.right;
   return '<div class="su-quick">'+
    '<div class="su-line"><b>ベース</b>'+nav('base','<span>'+esc(t&&spec.ultra?.template?t.name:'選び直す')+'</span><small>'+distance(spec)+'</small>','su-choice')+'</div>'+
    '<div class="su-line"><b>見せ場</b><div class="su-two">'+
-    (id==='harbor'?button('terrace',right?'✓ 右翼テラス':'＋ 右翼テラス','right','su-highlight',press(right)):button('showpiece','＋ '+esc(hot||'デッキ'),id,'su-highlight'))+
+    (t?.seed?nav('shape','フェンスを設計'):id==='harbor'?button('terrace',right?'✓ 右翼テラス':'＋ 右翼テラス','right','su-highlight',press(right)):button('showpiece','＋ '+esc(hot||'デッキ'),id,'su-highlight'))+
     nav('ideas','ほかの設備')+'</div></div>'+
    '<div class="su-line"><b>配色</b><div class="su-two">'+button('team',swatches(spec)+'チーム色','','su-team',attr('title',teamTitle+'の配色を反映'))+nav('brand','色を選ぶ')+'</div></div>'+
    row(button('variants',icon('dice')+'おまかせ3案','','su-primary'),nav('details',icon('edit')+'数値で調整'))+
@@ -353,18 +361,50 @@ function open(options){
    note('球場をタップして直接編集。変更した場所は自動で固定されます。')+'</div>';
  }
  function zoneRail(){
-  return rail('zone',Object.fromEntries(zones.map(z=>[z,zoneNames[z]])),zone,'su-wrap');
+  return rail('zone',Object.fromEntries(zones.map(z=>[z,zoneNames[z]])),zone,'su-zones');
  }
  function resetRow(){
   return row(button('zone-reset','この区画を元に戻す'),button('auto','自動に戻す'),nav('locks','固定一覧'));
  }
  function shape(){
-  const k=S.DISTANCES[index],h=S.HEIGHTS[index];
-  return '<div class="su-split">'+rail('shape-mode',{3:'基本3点',9:'詳細9点'},mode)+button('mirror',mirror?'✓ 左右連動':'片側のみ','','',press(mirror))+'</div>'+
+  const height=dragHeight(),k=(height?S.HEIGHTS:S.DISTANCES)[index];
+  return row(rail('axis',{dist:'距離',height:'高さ'},angleMode),button('mirror',mirror?'✓ 左右連動':'片側のみ','','',press(mirror)))+
    row(ib('index-prev','back','前の区画'),'<select class="su-where" aria-label="フェンスの区画">'+names.map((n,i)=>mode==='9'||i%4===0?'<option value="'+i+'"'+(index===i?' selected':'')+'>'+n+'</option>':'').join('')+'</select>',ib('index-next','back','次の区画'))+
-   rail('axis',{auto:'角度で自動',dist:'距離',height:'高さ'},angleMode)+note(dragHeight()?'黄色の取っ手を上下に動かすと高さが変わります。':'取っ手を外へ引くと広がります。'+(mode==='3'?' 間の未固定点は自動調整。':''))+
-   field(k)+field(h)+row(button('mirror-from','左 → 右','left'),button('mirror-from','右 → 左','right'),nav('ideas','テラス'))+
-   resetRow()+legacy(['fenceShape','foulWidth','wallHeight','wallColor','railColor','fieldArt']);
+   field(k)+rail('shape-mode',{3:'基本3点',9:'詳細9点'},mode)+
+   rail('contour',{curve:'なめらか',straight:'角を固定'},spec.fenceShape)+
+   rail('finish',{pads:'クッション',metal:'金属',concrete:'コンクリート'},get('finish'))+title('ワンタップ設計')+rail('fence-tool',fenceTools,'','su-wrap')+
+   row(button('mirror-from','左 → 右','left'),button('mirror-from','右 → 左','right'),nav('ideas','テラス'))+
+   resetRow()+legacy(['foulWidth','wallHeight','wallColor','railColor','fieldArt']);
+ }
+ function fenceTool(v){
+  if(v==='deck'){terrace('right',6);return;}
+  const patch={fieldArt:'standard',detailShape:true};
+  if(v==='monster')Object.assign(patch,{height0:11.3,height1:11.3,height2:8,wallColor:'#18543e'});
+  if(v==='high')Object.assign(patch,{wallHeight:18,...Object.fromEntries(S.HEIGHTS.map(k=>[k,18]))});
+  if(v==='polygon')patch.fenceShape='straight';
+  if(v==='short'||v==='asym'||v==='grow'||v==='shrink'||v==='lucky'){
+   S.DISTANCES.forEach((k,i)=>{
+    patch[k]=v==='short'?[spec.left,100,94,79,70,79,94,100,spec.right][i]:
+     v==='asym'?[91,98,104,113,120,125,121,112,102][i]:
+     v==='lucky'?spec[k]-[6,8,7,3,0,3,7,8,6][i]:Math.round(spec[k]*(v==='grow'?1.05:.95));
+   });
+   if(v==='short')patch.fenceShape='curve';
+  }
+  updatePatch(patch,{mirror:false,simple:false});
+ }
+ function block(i){
+  const [,type,tiers,covered=false]=blocks[i],patch={};
+  const targets=rangeTarget==='all'?zones:rangeTarget==='out'?zones.slice(0,5):rangeTarget==='in'?zones.slice(5):rangeTarget==='paint'?seatZones:[zone];
+  for(const z of targets)for(const [k,v] of Object.entries({type,tiers,covered,rows:Math.max(tiers,L.get(spec,'sections.'+z+'.rows'))})){
+   const key='sections.'+z+'.'+k;if(z===zone||!L.isLocked(spec,key))patch[key]=v;
+  }
+  hideRoof=!covered&&!indoor(spec);updatePatch(patch);
+ }
+ function checks(){
+  const issues=L.inspect(spec);
+  return (issues.some(i=>i.patch)?button('repair','自動修正','','su-primary'):'')+
+   (issues.length?issues.map(i=>button('issue',esc(i.label),i.zone,i.patch?'su-alert':'')).join(''):note('調整が必要な箇所は見つかりませんでした。'))+
+   row(button('view','打席で確認','batter'),nav('try','試し打ち'));
  }
  function seats(){
   const key=k=>'sections.'+zone+'.'+k;
@@ -372,7 +412,8 @@ function open(options){
   const paint=rangeTarget==='paint';
   return rail('scope',{one:'この場所だけ',out:'外野',in:'内野',all:'全て',paint:'なぞる'},rangeTarget,'su-wrap')+
    (paint?note('画面の客席か下の列をなぞり、選んだ区画をまとめて変更。')+'<div class="su-paint">'+zones.map(z=>button('paint',zoneNames[z],z,'',press(seatZones.includes(z)))).join('')+'</div>':zoneRail())+
-   title('席の種類')+rail('seat-type',seatNames,v('type','standard'),'su-wrap')+
+   '<div class="su-blocks">'+blocks.map(([name,type,count,roof],i)=>button('block','<svg viewBox="0 0 60 32" aria-hidden="true">'+(roof?'<path d="M5 6L50 2V27" fill="none" stroke="#327ab1" stroke-width="3"/>':'')+(type==='none'?'<path d="M20 18h20" stroke="#779bb1" stroke-width="2"/>':Array.from({length:count},(_,j)=>'<path d="M7 '+(29-j*8)+'l36 -10v7l-36 5Z" fill="'+(type==='lawn'?'#4fa343':type==='box'?'#b98a36':type==='deck'?'#ae6043':type==='standing'?'#708497':'#228acc')+'"/>').join(''))+'</svg>'+name,i,'',press(type===v('type','standard')&&count===v('tiers',1)&&!!roof===!!v('covered',false)))).join('')+'</div>'+
+   row(nav('roof','屋根・照明'),nav('stands','全体設定'))+title('席の種類')+rail('seat-type',seatNames,v('type','standard'),'su-wrap')+
    title('階層')+rail('tiers',{1:'一層',2:'二階席',3:'三階席'},v('tiers',1))+
    numeric(key('rows'),'列数',v('rows',spec.standRows),1,64,1,'列')+numeric(key('slope'),'傾斜',v('slope',spec.standSlope),8,42,1,'°')+
    color(key('color'),'座席',v('color',spec.seatColor))+color(key('accent'),'差し色',v('accent',spec.railColor))+
@@ -479,7 +520,7 @@ function open(options){
   const parks=P.parks.filter(p=>(!search.trim()||p.name.toLowerCase().includes(search.trim().toLowerCase()))&&(copySort==='all'||(copySort==='own')===!!(p.custom&&!p.preset)));
   if(copySource){
    const p=parks.find(p=>p.id===copySource);if(p){
-    const src=S.fromPark(p),s=editing()?L.copy(spec,src,copyGroup):src;
+    const src=L.sourceSpec(p),s=editing()?L.copy(spec,src,copyGroup):src;
     const desc=editing()?L.summary(spec,s):distance(s);
     return '<article class="su-source">'+title(esc(p.name))+
       note(p.custom?'球場のコピーを作ります。元データは変えません。':'距離・壁高はゲームの値。席・屋根・景観は編集可能な部品で近似し、実在モデルは複製しません。')+
@@ -588,20 +629,21 @@ function open(options){
  }
  function panelMarkup(){
   switch(panel){
+   case 'audit':return checks();
    case 'quick':return quick();
    case 'menu':return editorMenu();
    case 'base':return row(nav('copy','好きな球場を組み合わせる'),thumbsRail())+note('固定した箇所を残して変更します。')+templateCards();
    case 'ideas':return ideas();
    case 'shape':return shape();
-   case 'ground':return legacy(['surface','infield','mow'])+numeric('mowAngle','芝の刈り向き',get('mowAngle')??0,-180,180,1,'°')+nav('brand','芝の文字・マーク')+legacy(['turfColor','clayColor','trackColor','trackWidth','infieldSize'])+title('打球に影響する設定')+legacy(['bounce','roll','wallRebound'])+resetRow();
+   case 'ground':return row(button('tone','芝を暗く','-1'),button('tone','芝を明るく','1'))+legacy(['turfColor','surface','infield','mow','foulWidth'])+numeric('mowAngle','芝の刈り向き',get('mowAngle')??0,-180,180,1,'°')+nav('brand','芝の文字・マーク')+legacy(['clayColor','trackColor','trackWidth','infieldSize'])+title('打球に影響する設定')+legacy(['bounce','roll','wallRebound'])+resetRow();
    case 'seats':return seats();
    case 'bench':return bench();
    case 'backstop':return rail('backstop',{broadcast:'中継風',close:'最前列が近い',dark:'落ち着いた暗色'},get('backstop')||'broadcast','su-wrap')+row(button('view','投手から見る','pitcher'),button('view','遠景で本塁裏','backstop'),nav('ads','広告'))+legacy(['foulWidth','wallColor']);
    case 'roof':return roof();
    case 'landscape':return landscape();
-   case 'environment':return field('daylight')+(indoor(spec)?note('屋根が閉じている間は風雨なし。設定は開いたときに戻ります。')+nav('roof','屋根を変更'):legacy(['weather','windMode'])+(spec.windMode==='fixed'?legacy(['windSpeed','windDirection']):''))+nav('conditions','保存せず試す');
+   case 'environment':return row(nav('events','音・演出'),nav('conditions','試写条件'))+field('daylight')+(indoor(spec)?note('屋根が閉じている間は風雨なし。設定は開いたときに戻ります。')+nav('roof','屋根を変更'):legacy(['weather','windMode'])+(spec.windMode==='fixed'?legacy(['windSpeed','windDirection']):''))+nav('conditions','保存せず試す');
    case 'stands':return row(nav('seats','区画の席'),nav('roof','屋根・照明'))+legacy(['standLayout','standRows','standSlope','seatColor','crowd'])+resetRow();
-   case 'facilities':return row(nav('vision','ビジョン'),nav('bench','ベンチ'),nav('ads','広告'))+legacy(['eyeWidth','eyeHeight','eyeColor','lightLayout','lightCount','lightHeight','bullpen','dugoutOffset','dugoutSize','dugoutColor','adText','adColor']);
+   case 'facilities':return row(nav('backstop','本塁裏'),nav('roof','照明・屋根'))+row(nav('vision','ビジョン'),nav('bench','ベンチ'),nav('ads','広告'))+field('boardPosition')+numeric('boardShift','ビジョンの左右位置',get('boardShift'),-15,15,1,'°')+numeric('boardDepth','ビジョンの後退',get('boardDepth'),0,28,1,'m')+numeric('lightTurn','照明塔の回転',get('lightTurn'),-30,30,1,'°')+legacy(['eyeWidth','eyeHeight','eyeColor','lightLayout','lightCount','lightHeight','bullpen','dugoutOffset','dugoutSize','dugoutColor','adText','adColor']);
    case 'copy':return copyMarkup();
    case 'locks':return locks();
    case 'details':return details();
@@ -609,7 +651,7 @@ function open(options){
    case 'try':return tryPanel();
    case 'conditions':return conditions();
    case 'save':case 'share':case 'import':return rail('panel',{save:'保存',share:'共有・書出',import:'取込'},panel)+row(button('entry','球場一覧','saved'),button('entry','新しく作る','templates'))+'<div class="su-addon"></div>';
-   case 'brand':case 'events':case 'vision':case 'ads':return (panel==='events'?nav('conditions','昼夜・照明を試す'):'')+'<div class="su-addon"></div>';
+   case 'brand':case 'events':case 'vision':case 'ads':return (panel==='brand'?row(nav('ads','看板'),nav('landscape','背景'),nav('vision','ビジョン')):'')+(panel==='events'?nav('conditions','昼夜・照明を試す'):'')+'<div class="su-addon"></div>';
    default:return quick();
   }
  }
@@ -621,6 +663,7 @@ function open(options){
  }
  function mountPanel(scroll=0){
   if(!editing()||disposed)return;
+  q('.su-tabs').innerHTML=rail('tab',tabs,tabOf[panel]||panel);
   cleanPanel();const sc=q('.su-scroll'),head=q('.su-top');
   const historyButtons=q('.su-history');
   if(historyButtons?.parentNode===head)q('.su-bar').insertBefore(historyButtons,q('[data-su="try"]'));
@@ -642,30 +685,29 @@ function open(options){
   const act=Object.entries(targets).find(([,p])=>p===k)?.[0];
   if(!shapeContext){kind=act||'';pickedAd=null;}
   if(k==='shape'&&mode==='3')index=Math.round(index/4)*4;
-  if(k==='shape')zone=sectionOf(index);
-  if(k==='seats')seatZones=[zone];
+  if(k==='audit'||k==='seats'&&view==='plan')setView('overview');
+  if(k==='shape'){shapeContext=false;zone=sectionOf(index);focusFence();}else if(view==='elevation'||view==='plan'&&k==='seats')setView('overview');
+  if(k==='seats'){shapeContext=false;seatZones=[zone];if(strikeCorners)setView('overview');}
   if(k==='bench'&&['first','third'].includes(zone))side=zone;
-  if(k==='roof'&&!shapeContext)hideRoof=false;
+  if(k==='roof'&&!shapeContext){if(strikeCorners)setView('overview');hideRoof=false;}
   if(k==='details'&&!fields.size)notify('既存項目を読み込めません');
   mountPanel();refreshChrome();if(k==='roof')schedule3d();else drawSelection();defer();
  }
  function refreshChrome(){
   if(!editing()||!q('.su-stage'))return;
   q('.su-views').innerHTML=rail('view',views,view)+ib('return-camera','reset',camSaved?'元の視点と拡大率へ':'視点・拡大率をリセット');
-  q('.su-aids').innerHTML=button('panel',Object.keys(temp).length?'試写中':'試写条件','conditions','su-float',press(!!Object.keys(temp).length))+
-    (['dome','retractable'].includes(spec.venue)||spec.ultra?.canopy&&spec.ultra.canopy!=='none'?button('roof-toggle',hideRoof?'屋根を表示':'屋根を隠す','','su-float'):'')+
+  const issues=L.inspect(spec);
+  q('.su-aids').innerHTML=button('panel','チェック'+(issues.length?' '+issues.length:''),'audit','su-float'+(issues.some(i=>i.patch)?' su-alert':''))+button('panel',Object.keys(temp).length?'試写中':'試写条件','conditions','su-float',press(!!Object.keys(temp).length))+
+    (['dome','retractable'].includes(spec.venue)||spec.ultra?.canopy&&spec.ultra.canopy!=='none'||Object.values(spec.ultra?.sections||{}).some(z=>z.covered)?button('roof-toggle',hideRoof?'屋根を表示':'屋根を隠す','','su-float'):'')+
     (view==='overview'?button('points',showPoints?'ラベル非表示':'寸法','','su-float'):'')+
     (summary?button('old',icon('compare')+(showOld?'現在へ':'変更前'),'','su-float',press(showOld)):'');
   updateOverlay();
  }
  function setView(v){
-  if(!(views[v]||v==='backstop')||!preview)return;
+  if(!(views[v]||['backstop','flight','elevation'].includes(v))||!preview)return;
   resetGesture();
   if(view!==v&&!camSaved)camSaved={view,...currentCamera(),hideRoof};
-  view=v;hideRoof=v==='overview';preview.view=v;
-  if(view==='overview'&&camSaved?.view==='overview'){
-   const {view:_,hideRoof:hidden,...cam}=camSaved;Object.assign(preview,cam);hideRoof=hidden;camSaved=null;
-  }
+  view=v;hideRoof=['overview','free','plan','elevation','defense'].includes(v);preview.view=v;if(v==='overview'){preview.angle=0;preview.elev=.92;preview.zoom=1;}
   refresh3d();refreshChrome();defer();
  }
  function returnCamera(){
@@ -677,7 +719,13 @@ function open(options){
  function refresh3d(){
   if(!preview||!editing()||disposed)return;
   const s=testSpec(showOld?prior:spec);
-  preview.update(S.makePark(s,'custom-editor-preview'),{view,hideRoof,lights:temp.lights,daylight:s.daylight,crowd:temp.crowd,weather:s.weather});
+  strikeCorners=null;
+  q('.su-still')?.remove();
+  if((view==='batter'||view==='pitcher')&&options.renderPlate&&!trial){
+   try{strikeCorners=options.renderPlate(q('.su-stage'),s,view,selectedTeam?.id);updateOverlay();return;}
+   catch(e){q('.su-still')?.remove();console.warn('Still unavailable',e);notify('球場のみ表示します');}
+  }
+  preview.update(S.makePark(s,'custom-editor-preview'),{view,index,hideRoof,lights:temp.lights,daylight:s.daylight,crowd:temp.crowd,weather:s.weather});
   drawSelection();
  }
  function schedule3d(){
@@ -688,7 +736,8 @@ function open(options){
   preview.setSelection?.(showOld?'':kind,zone);updateOverlay();
  }
  function scheduleProjection(){requestAnimationFrame(()=>{if(!disposed)updateOverlay();});}
- function dragHeight(){return angleMode==='height'||angleMode==='auto'&&(view!=='overview'||preview?.elev<.42);}
+ function dragHeight(){return angleMode==='height';}
+ function focusFence(){if(preview){preview.zoom=1;setView(dragHeight()?'elevation':'plan');}}
  function wallPoint(s,i,base=false){
   const a=(i-4)*Math.PI/16,r=s[S.DISTANCES[i]];
   return preview.project(Math.sin(a)*r,base?0:s[S.HEIGHTS[i]],Math.cos(a)*r);
@@ -700,6 +749,12 @@ function open(options){
   if(w<1||h<1)return;
   if(layer.width!==Math.round(w*scale)||layer.height!==Math.round(h*scale)){layer.width=Math.round(w*scale);layer.height=Math.round(h*scale);}
   const ctx=layer.getContext('2d');ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h);
+  if(strikeCorners){
+   handles.innerHTML='';diff.hidden=true;
+   ctx.strokeStyle='white';ctx.lineWidth=1.5;ctx.beginPath();
+   strikeCorners.forEach(({x,y},i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.stroke();
+   return;
+  }
   const draw=(points,stroke,dashed=false,width=2)=>{
    ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.setLineDash(dashed?[6,4]:[]);ctx.beginPath();let first=true;
    for(const p of points){
@@ -718,19 +773,32 @@ function open(options){
   if(!obscured&&(dragSpec||panel==='shape'||delta||trial))wall(data,'#ffe251',false,2.3);
   let html='';
   if(!obscured&&!trial&&!showOld&&(panel==='shape'||showPoints&&view==='overview'&&['quick','ideas'].includes(panel))){
-   const candidates=panel==='shape'?[...new Set([index,0,4,8])]:[0,4,8];
+   const candidates=panel==='shape'?(view==='elevation'?[index]:[...new Set([index,0,4,8,...(mode==='9'?[2,6,1,3,5,7]:[])])]):[0,4,8];
    const taken=[];
    for(const i of candidates){
     const p=wallPoint(data,i);if(!p?.visible||p.x<0||p.x>w||p.y<0||p.y>h)continue;
-    const selected=panel==='shape'&&i===index,height=dragHeight(),v=num(data[height?S.HEIGHTS[i]:S.DISTANCES[i]]);
+    const selected=panel==='shape'&&i===index,height=panel==='shape'&&dragHeight(),v=num(data[height?S.HEIGHTS[i]:S.DISTANCES[i]]);
     const px=clamp(p.x,29,w-29),py=clamp(p.y-18,Math.min(65,h/3),h-24);
     if(taken.some(([x,y])=>Math.abs(px-x)<61&&Math.abs(py-y)<44))continue; taken.push([px,py]);
     ctx.fillStyle=selected?'#ffce22':'#f6fbff';ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();
     html+=button('handle','<span>'+v+'<small>m</small></span>',i,'su-handle'+(selected?' current':''),attr('aria-label',names[i]+(height?' 高さ ':' 距離 ')+v+' m')+attr('style','left:'+px+'px;top:'+py+'px;'));
    }
   }
+  if(view==='elevation'){
+   const a=(index-4)*Math.PI/16,r=data[S.DISTANCES[index]]-1.2,offset=index<4?2:-2;
+   const player=y=>preview.project(Math.sin(a)*r+Math.cos(a)*offset,y,Math.cos(a)*r-Math.sin(a)*offset);
+   const foot=player(0),top=player(1.8),size=foot.y-top.y;
+   if(size>0){
+    ctx.font='bold 12px sans-serif';ctx.fillStyle='#092441';ctx.fillRect(foot.x-21,foot.y+2,42,17);ctx.fillStyle='white';ctx.fillText('1.8 m',foot.x-16,foot.y+15);
+   }
+  }
+  if(panel==='audit')for(const issue of L.inspect(data)){
+   const z=preview.group.userData.layout?.zones[issue.zone];if(!z)continue;
+   draw(Array.from({length:17},(_,i)=>{const [x,y,d]=z.path(i/16,z.start,z.clearance);return preview.project(x,y,d);}),issue.patch?'#ff354e':'#ffc433',false,6);
+  }
   if(handles.innerHTML!==html)handles.innerHTML=html;
   const info=dragSpec?names[gesture?.idx]+' '+(dragHeight()?'高さ ':'')+num(dragSpec[gesture?.key])+' m':showOld?'変更前を表示中':delta?'直前の変更：'+summary:'';
+  diff.style.top=dragSpec?clamp(gesture.y+((gestures.values().next().value?.y??gesture.y)-gesture.y)-layer.getBoundingClientRect().top-66,4,h-38)+'px':'';diff.style.bottom=dragSpec?'auto':'';
   diff.hidden=!info;diff.textContent=info;
   if(trial){
    for(const [value,color,old] of [[trial.before,'#fff',true],[trial.after,'#ffdc35',false]]){
@@ -777,7 +845,7 @@ function open(options){
  }
  function chooseIndex(i){
   index=clamp(i,0,8);zone=sectionOf(index);kind='wall';
-  if(index%4)mode='9';
+  if(index%4)mode='9';if(view==='elevation')schedule3d();
  }
  function selectPart(p){
   if(!p||!targets[p.kind])return;
@@ -789,7 +857,7 @@ function open(options){
  function pointerDown(e){
   if(!editing()||e.button!==0||confirmCallback)return;
   const stage=q('.su-stage'),canvas=q('#stadium-preview3d'),target=e.target.closest('[data-su="handle"]'),cell=e.target.closest('[data-su="paint"]');
-  if(!(e.target===canvas||cell||target))return;
+  if(strikeCorners||!(e.target===canvas||cell||target))return;
   e.preventDefault();
   const x=e.clientX,y=e.clientY;
   gestures.set(e.pointerId,{x,y});
@@ -798,7 +866,7 @@ function open(options){
    gesture=null;dragSpec=null;paintZones=[];pinch=span();updateOverlay();return;
   }
   const idx=target?+target.dataset.value:null;
-  const height=dragHeight(),key=target?(height?S.HEIGHTS:S.DISTANCES)[idx]:'';
+  const height=panel==='shape'&&dragHeight(),key=target?(height?S.HEIGHTS:S.DISTANCES)[idx]:'';
   const brushing=cell||panel==='seats'&&rangeTarget==='paint';
   gesture={x,y,idx,key,height,cam:currentCamera(),s:spec,brushing:!!brushing,cell:!!cell};
   if(brushing){
@@ -827,15 +895,16 @@ function open(options){
    if(spec!==s){resetGesture();updateOverlay();return;}
    const a=wallPoint(s,idx),b=wallPoint({...s,[key]:s[key]+1},idx);
    const vx=b.x-a.x,vy=b.y-a.y,len=Math.hypot(vx,vy);
-   const change=height?-dy/Math.max(6,Math.abs(vy)):len<.18?-dy/3:(dx*vx+dy*vy)/(len*Math.max(1,len));
-   const step=height?.1:.5;
+   const change=height?-dy/Math.max(3,Math.abs(vy)):len<.18?-dy/3:(dx*vx+dy*vy)/(len*Math.max(1,len));
+   const step=height?.5:1;
    const value=+((Math.round((s[key]+change)/step)*step).toFixed(2));
    dragSpec=L.edit(s,{[key]:value},{mirror,simple:mode==='3'});
    updateOverlay();return;
   }
-  if(view!=='overview'){
+  if(view==='plan'||view==='elevation')return;
+  if(view!=='overview'&&view!=='free'){
    if(!camSaved)camSaved={view,...cam,hideRoof};
-   view='overview';preview.setView(view);refreshChrome();
+   view='free';hideRoof=true;refresh3d();refreshChrome();
   }
   preview.angle=cam.angle+dx*.009;preview.elev=clamp(cam.elev+dy*.007,.16,1.48);
   relens();
@@ -849,6 +918,7 @@ function open(options){
   if(!g||showOld)return;
   if(g.brushing){mountPanel(q('.su-scroll').scrollTop);drawSelection();return;}
   if(g.key){
+   if(panel!=='shape')angleMode='dist';
    chooseIndex(g.idx);
    if(next&&g.s===spec){commit(next,'壁を変更');if(panel!=='shape')go('shape');}
    else {shapeContext=true;go('shape');}
@@ -875,7 +945,7 @@ function open(options){
    case 'resume':{const d=readDraft();if(d?.spec)start(d.spec,d.editId,d);else notify(draftsError||'下書きを読み込めません');break;}
    case 'thumb-view':thumbView=v;if(editing())redraw();else showEntry(landing);break;
    case 'template':{
-    const t=L.templates.find(t=>t.id===v);
+    const t=catalogue.find(t=>t.id===v);
     if(editing()){commit(L.template(v,spec,{team:selectedTeam}),'ベースを変更',false);go('quick');}
     else askReplace(()=>start(templateSpec(t)));break;
    }
@@ -902,7 +972,7 @@ function open(options){
    case 'sort':copySort=v;copySource=null;redraw(true);break;
    case 'copy-confirm':{
     const p=P.parks.find(p=>p.id===v);if(!p)break;
-    const source=S.fromPark(p);
+    const source=L.sourceSpec(p);
     if(editing()){commit(L.copy(spec,source,copyGroup),'組み合わせました',false);go('quick');}
     else askReplace(()=>start({...source,id:undefined,name:p.name.slice(0,20)+' 改'}));break;
    }
@@ -937,7 +1007,7 @@ function open(options){
    case 'opposite':{
     const opposite={first:'third',third:'first',lf:'rf',rf:'lf',lc:'rc',rc:'lc'}[zone];
     if(!opposite)break;
-    const patch={};for(const key of ['type','tiers','rows','slope','color','accent','crowd']){
+    const patch={};for(const key of ['type','tiers','rows','slope','color','accent','crowd','covered']){
      const target='sections.'+opposite+'.'+key;
      if(!L.isLocked(spec,target))patch[target]=get('sections.'+zone+'.'+key);
     }
@@ -946,7 +1016,15 @@ function open(options){
    }
    case 'handle':if(!e.detail){chooseIndex(+v);go('shape');}break;
    case 'shape-mode':mode=v;chooseIndex(v==='3'?Math.round(index/4)*4:index);redraw();break;
-   case 'axis':angleMode=v;redraw();break;
+   case 'axis':angleMode=v;focusFence();redraw(true);break;
+   case 'tab':shapeContext=false;go(v);break;
+   case 'finish':setField('finish',v);break;
+   case 'contour':setField('fenceShape',v);break;
+   case 'block':block(+v);break;
+   case 'tone':setField('turfColor','#'+spec.turfColor.slice(1).match(/../g).map(x=>clamp(parseInt(x,16)+16*Number(v),0,255).toString(16).padStart(2,'0')).join(''));break;
+   case 'fence-tool':fenceTool(v);break;
+   case 'repair':commit(L.repair(spec),'設備を自動修正');break;
+   case 'issue':chooseZone(v);go(v==='first'?'bench':v==='home'?'backstop':'seats');break;
    case 'index-prev':case 'index-next':{
     const d=a==='index-prev'?-1:1;
     chooseIndex(mode==='3'?((index/4+d+3)%3)*4:(index+d+9)%9);redraw();break;

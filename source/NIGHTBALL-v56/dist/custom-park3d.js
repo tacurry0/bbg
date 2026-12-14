@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import {addCrowdRow} from './crowd-layout.js?v=375';
-import { CanvasSceneRenderer } from './canvas3d.js?v=400';
-import {buildStudio,clearStudio,sectionAt,cutTurf,selectionPoints} from './stadium-render-ultra.js?v=397';
+import { CanvasSceneRenderer } from './canvas3d.js?v=401';
+import {buildStudio,clearStudio,sectionAt,cutTurf,selectionPoints} from './stadium-render-ultra.js?v=401';
 const PI=Math.PI,rad=(a,r,y=0)=>[Math.sin(a)*r,y,Math.cos(a)*r];
 const wall=(p,a)=>NightPlayers.wallDistance(p,a);
 const height=(p,a)=>NightPlayers.fenceHeight(p,a);
@@ -98,7 +98,7 @@ function addField(g,p,preview,onArtReady,software=false){
  if(preview){
   const w=[],t=[],rail=[];const a=samples(-PI/4,PI/4,96);
   for(let i=0;i<a.length-1;i++){const x=a[i],z=a[i+1],r=wall(p,x),q=wall(p,z),h=height(p,x),j=height(p,z);quad(w,rad(x,r),rad(x,r,h),rad(z,q),rad(z,q,j));quad(t,rad(x,r,.02),rad(x,r-s.trackWidth,.02),rad(z,q,.02),rad(z,q-s.trackWidth,.02));quad(rail,rad(x,r-.14,h),rad(x,r+.14,h),rad(z,q-.14,j),rad(z,q+.14,j));}
-  triangles(g,w,material(s.wallColor)).userData.kind='wall';
+  triangles(g,w,material(s.wallColor,s.ultra?.finish==='metal'?{roughness:.35,metalness:.45}:{roughness:s.ultra?.finish==='concrete'?1:.66})).userData.kind='wall';
   triangles(g,t,material(s.trackColor)).userData.kind='field';
   triangles(g,rail,material(s.railColor)).userData.kind='wall';
   for(const a of [-PI/4,PI/4]){const r=wall(p,a);if(NightStadium.faceArt(p))box(g,[.31,.012,r],rad(a,r/2,.046),0x404b61,a);box(g,[.16,.012,r],rad(a,r/2,.068),0xffffff,a);const pole=box(g,[.25,15,.25],rad(a,r,7.5),0xffd34f);pole.name='foul pole';pole.userData.kind='wall';}
@@ -218,6 +218,31 @@ export function buildCustomPark(g,p,options={}){
  roof(g,p);
 }
 
+// The camera can sit beyond a 5 m backstop. Clip the near side of the
+// foul arc, including its camera bay, without moving the aim plane or actors.
+export function plateClip(park,normal=.8){
+ const width=park?.customSpec?.foulWidth;
+ return width<12?Math.max(normal,9.45-width*.7):normal;
+}
+function heightPlayer(){
+ const group=new T.Group(),blue=0x1459b4,white=0xf2f7ff,skin=0xffc59a;
+ const oval=(x,y,z,w,h,d,color)=>{
+  const m=mesh(group,new T.SphereGeometry(1,12,9),material(color));
+  m.scale.set(w,h,d);m.position.set(x,y,z);
+ };
+ for(const sign of [-1,1]){
+  oval(.116*sign,.34,0,.112,.29,.118,white);
+  oval(.12*sign,.086,-.035,.125,.083,.175,0x132c52);
+  oval(.24*sign,.87,0,.092,.195,.103,blue);
+  oval(.25*sign,.673,0,.088,.096,.1,skin);
+ }
+ oval(0,.84,0,.237,.34,.173,white);
+ oval(0,1.39,0,.36,.338,.33,skin);
+ for(const sign of [-1,1])oval(.134*sign,1.36,-.30,.037,.061,.027,0x0c2346);
+ oval(0,1.588,0,.38,.212,.368,blue);
+ oval(0,1.505,-.26,.328,.024,.205,blue);
+ return group;
+}
 export class CustomParkPreview{
  constructor(canvas,{interactive=true,software=false}={}){
   this.canvas=canvas;
@@ -329,12 +354,14 @@ export class CustomParkPreview{
   if(!this.park||this.disposed)return;
   const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight),c=this.camera,p=this.park;
   if(this.width!==w||this.height!==h){this.renderer.setSize(w,h,false);this.width=w;this.height=h;}
-  c.aspect=w/h;c.clearViewOffset();
-  const outside=this.view==='overview',cutaway=this.options.hideRoof??outside;
+  c.aspect=w/h;c.near=this.view==='batter'?plateClip(p,.34):.34;c.clearViewOffset();
+  const outside=this.view==='overview'||this.view==='free'||this.view==='plan',cutaway=this.options.hideRoof??outside;
   this.group.traverse(o=>{
    if(o.userData.cover&&o.visible===cutaway){o.visible=!cutaway;this.invalidate();}
   });
   if(!outside&&this.scene.fog){const wet=!p.roofHeight&&this.options.weather==='rain';this.scene.fog.near=wet?70:205;this.scene.fog.far=wet?395:720;}
+  if(this.view==='elevation'&&!this.ruler){this.ruler=heightPlayer();this.scene.add(this.ruler);}
+  if(this.ruler)this.ruler.visible=this.view==='elevation';
   if(this.view==='pitcher'&&CustomParkPreview.pitchCamera){
    CustomParkPreview.pitchCamera.call(this,{park:p});
   }else{
@@ -345,6 +372,19 @@ export class CustomParkPreview{
    }else if(this.view==='backstop'){
     const r=p.foulWidth;
     c.position.set(-5.5,9,-61);c.lookAt(0,5,r+3);c.fov=Math.min(52,Math.max(18,25/c.aspect));
+   }else if(this.view==='plan'){
+    const radius=Math.max(...NightStadium.DISTANCES.map(k=>p.customSpec[k]));
+    const half=Math.max(radius*.64,(Math.max(p.left,p.right,...[1,2,3,5,6,7].map(i=>p.customSpec[NightStadium.DISTANCES[i]]*Math.abs(Math.sin((i-4)*PI/16))*Math.SQRT2))*.78+12)/c.aspect);
+    c.fov=42;c.position.set(0,Math.min(1450,25+half/Math.tan(PI*21/180)*this.zoom),-radius*.55+.01);c.lookAt(0,0,-radius*.55);
+    this.scene.fog.near=c.position.y+30;this.scene.fog.far=c.position.y+400;
+   }else if(this.view==='elevation'){
+    const i=this.options.index??4,a=(i-4)*PI/16,r=wall(p,a),h=height(p,a),d=Math.max(14,h*1.6)*this.zoom;
+    const off=i<4?2:-2;
+    this.ruler.position.set(Math.sin(a)*(r-1.2)+Math.cos(a)*off,0,Math.cos(a)*(r-1.2)-Math.sin(a)*off);
+    this.ruler.rotation.y=a;
+    c.position.set(Math.sin(a)*(r-d),h*.5+1,-Math.cos(a)*(r-d));c.lookAt(Math.sin(a)*r,h*.5,-Math.cos(a)*r);c.fov=52;
+   }else if(this.view==='defense'){
+    const d=Math.min(p.center-9,108);c.position.set(0,Math.min(32,p.roofHeight*.55||32),-d);c.lookAt(0,1,-29);c.fov=56;
    }else if(this.view==='flight'){
     c.position.set(27,25,-32);c.lookAt(0,7,-p.center*.83);c.fov=52;
    }else if(this.view==='seats'){
@@ -372,7 +412,7 @@ export class CustomParkPreview{
  dispose(){
   this.disposed=true;this.observer.disconnect();this.controller.abort();
   if(this.rain){this.rain.removeFromParent();this.rain.geometry.dispose();this.rain.material.dispose();}
-  this.selected=null;this.outline();clearStudio(this.group);this.renderer.dispose?.();
+  this.selected=null;this.outline();if(this.ruler)clearStudio(this.ruler);clearStudio(this.group);this.renderer.dispose?.();
   this.hit=this.park=this.fieldCameraIndex=this.centerPitchPose=null;
  }
 }

@@ -1,6 +1,6 @@
 import {word as homeWord,matchSummary,DugoutPortrait,ace,scouting} from './home-dugout.js?v=398';
 import { campaignHub } from './campaign-view.js?v=323';
-import { CustomParkPreview } from './custom-park3d.js?v=400';
+import { CustomParkPreview } from './custom-park3d.js?v=401';
 import { JapaneseDesk } from './pack-commentary-ja.js?v=394';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
 import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=394';
@@ -13,7 +13,7 @@ import { BallparkMusic, isRetiredSupporterTrack, CHARACTER_SOUNDS, SongVault, mu
 import * as Desk from './7p-broadcast-desk.js?v=395';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=395';
 import {openVisionPreview,summaryPanel} from './vision-preview.js?v=391';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=400';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=401';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=398';
 (()=>{
  'use strict';
@@ -1918,7 +1918,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
   if(stadiumUltraModule===undefined){
    const ticket=++stadiumRequest;
    modal(`${modalTitle('','球場エディタ')}<p class="modal-note" role="status">球場エディタを準備しています…</p>`,'stadium-editor');
-   import('./stadium-editor-ultra.js?v=400').then(({NightStadiumUltra})=>{stadiumUltraModule=NightStadiumUltra||null;},error=>{
+   import('./stadium-editor-ultra.js?v=401').then(({NightStadiumUltra})=>{stadiumUltraModule=NightStadiumUltra||null;},error=>{
     console.error('Stadium workshop did not load',error);stadiumUltraModule=null;
    }).then(()=>{
     if(ticket===stadiumRequest&&modalKind==='stadium-editor'&&!$('modal').hidden)stadiumEditorModal(editId,initial,section,continuation);
@@ -1929,7 +1929,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
    modal('<div id="stadium-ultra"></div>','stadium-editor');
    const team=(stadiumOrigin==='custom-team'&&stadiumSourceTeam&&NightCustomTeams.make(customTeamDraft))||matchClub(settings.matchUserHome?settings.matchTeam:settings.matchOpponent);
    stadiumPreview=stadiumUltraModule.open({
-    host:$('stadium-ultra'),editId:current?.id??null,initialSpec:initial||current?.customSpec||null,
+    renderPlate,host:$('stadium-ultra'),editId:current?.id??null,initialSpec:initial||current?.customSpec||null,
     sections:stadiumSections,labels:stadiumOptionLabels,team,teams:onlineSelectionClubs(),
     resume:continuation?.snapshot,practiceResult:continuation?.result,
     onClose:closeStadiumToOrigin,
@@ -1968,21 +1968,39 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
   else if(stadiumOrigin==='setup')setupMatch();
   else closeModal(false);
  }
- function startStadiumTrial(spec,role='bat',snapshot=null){
-  if(online?.started||stadiumTrial?.game&&!stadiumTrial.done)return;
-  const previous=stadiumTrial?.previous||{editHubChild,stadiumOrigin,lastMode,saved,matchContext};
-  const choice=role==='pitch'?'pitch':'bat',definition=NightStadium.makePark(spec,'custom-editor-trial');
+ // One reusable still renderer. Preview games never enter the game loop,
+ // save slots, sound system or the online session.
+ let studioStill;
+ function renderPlate(host,spec,view,selectedTeam){
+  const canvas=studioStill?.canvas||document.createElement('canvas');
+  canvas.className='su-still';host.append(canvas);
+  const engine=studioStill??=new StadiumRenderer(canvas);
+  engine.hud.remove(); // editor draws its own zone, without the gameplay reticle
+  const park=NightStadium.makePark(spec,'custom-editor-camera');
+  const live=studioGame(park,view==='pitcher'?'pitch':'bat',{selectedTeam},true);
+  live.beginHalf();live.setPhase('aim');live.paused=true;live.studioPreview=true;
+  engine.render(live,0);
+  return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>engine.aimPoint(x,y));
+ }
+ function studioGame(definition,choice,snapshot,preview=false){
   const selected=!!snapshot?.selectedTeam&&onlineSelectionClubs().find(c=>c.id===snapshot.selectedTeam);
   const h=selected||matchClub(settings.matchUserHome?settings.matchTeam:settings.matchOpponent)||NightTeams.get('owls');
   let a=matchClub(settings.matchUserHome?settings.matchOpponent:settings.matchTeam)||NightTeams.get('foxes');
   if(a.id===h.id)a=trainingOpponent(h.id);
   let live;
   live=new NightGame('match',settings.difficulty,(type,data,wire)=>{
-   if(live&&game===live)onEvent(type,data,wire);
+   if(!preview&&live&&game===live)onEvent(type,data,wire);
   },{qualityMatch:true,clubs:{home:h,away:a},userHome:true,innings:1,park:definition.id,parkDefinition:definition,
    conditionSeed:'stadium-editor-trial',weather:NightGame.rollForecast(definition,()=>.5).weather,wind:0,
    crowdAttendance:settings.crowdAttendance,manualRunning:false,fieldSpeed:settings.fieldSpeed,defenseSpeed:settings.defenseSpeed,battingAssist:settings.battingAssist});
   live.stadiumTry=true;live.half=choice==='pitch'?'top':'bottom';
+  return live;
+ }
+ function startStadiumTrial(spec,role='bat',snapshot=null){
+  if(online?.started||stadiumTrial?.game&&!stadiumTrial.done)return;
+  const previous=stadiumTrial?.previous||{editHubChild,stadiumOrigin,lastMode,saved,matchContext};
+  const choice=role==='pitch'?'pitch':'bat',definition=NightStadium.makePark(spec,'custom-editor-trial');
+  const live=studioGame(definition,choice,snapshot);
   closeModal(false);unlockAudio();game=live;saved=true;lastMode='stadium-trial';
   stadiumTrial={game:live,spec,role:choice,snapshot:snapshot||stadiumTrial?.snapshot,previous,done:false};
   $('game').dataset.stadiumTrial=choice;
@@ -3547,7 +3565,15 @@ const boardSaveKey='nightball.realBoard';
  }
  function start(mode,challengeId=null,fixedPark=null){
   if(mode==='apbc'){startAPBC();return;}if(mode==='apbc-cup'){playTournament(true);return;}
-  if(mode==='match')clearCheckpoint();closeModal(false);unlockAudio();sound('tap');lastMode=mode;saved=false;$('distance').textContent='';$('timing-result').textContent='';
+  if(mode==='match'){
+   const spec=NightPlayers.parks.find(p=>p.id===(fixedPark||settings.park))?.customSpec;
+   if(spec&&globalThis.NightStadiumLayout){
+    const warnings=NightStadiumLayout.inspect(spec);
+    if(warnings.some(i=>i.patch))toast('球場チェック · '+warnings.find(i=>i.patch).label);
+   }
+   clearCheckpoint();
+  }
+  closeModal(false);unlockAudio();sound('tap');lastMode=mode;saved=false;$('distance').textContent='';$('timing-result').textContent='';
   const matchConfig=mode==='match'?lineupConfig('match').config:null,scenario=CHALLENGES[challengeId];
   const training=mode==='practice'||mode==='pitching';
   const club=mode==='match'?matchClub(settings.matchUserHome?settings.matchTeam:settings.matchOpponent)
@@ -4640,7 +4666,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=400;
+ const APP_BUILD_VERSION=401;
  // v383 peers must share the pitch curvature and event-time contact contract.
  // The transport codec remains v272; this is gameplay compatibility only.
  const ONLINE_SYNC_VERSION=383,ONLINE_CHALLENGE_MS=3000;
