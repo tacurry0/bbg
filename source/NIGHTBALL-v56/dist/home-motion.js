@@ -12,7 +12,10 @@
   return {video,key,host,fallback,visible:false,enabled:false,mode:'video',loading:false,playing:false,failed:false,url:null,playToken:0,playPending:false,loadEpoch:0,controller:null};
  });
  let disposed=false;
- const reducedNow=()=>globalThis.nightSettings?.reduceMotion===true||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ // Static art is interactive from first paint. Decode just the hero once idle,
+ // or one mode highlighted by a mouse/keyboard. A tap never waits for media.
+ let featured='hero',ready=false,hoverTimer;
+ const reducedNow=()=>globalThis.nightSettings?.graphicsQuality==='low'||globalThis.navigator?.connection?.saveData===true||globalThis.navigator?.onLine===false||globalThis.nightSettings?.reduceMotion===true||matchMedia('(prefers-reduced-motion: reduce)').matches;
  const active=()=>!disposed&&!reducedNow()&&!document.hidden&&!home.hidden&&(!modal||modal.hidden);
  function stopVideo(s){s.playToken++;s.playPending=false;s.playing=false;s.video.pause();}
  function releaseVideo(s){
@@ -66,13 +69,16 @@
   if(s.enabled&&s.mode==='video')play(s);
  }
  function updateOne(s){
-  s.enabled=active()&&s.visible;
+  s.enabled=active()&&ready&&s.visible&&featured===s.key&&
+   !(s.key==='hero'&&s.host.dataset?.club);
   if(reducedNow()){
-   stopVideo(s);s.video.classList.remove('nb-home-clip-show');
+   releaseVideo(s);
    s.fallback.classList.remove('nb-home-clip-show');s.host.classList.remove('nb-home-motion-ready');stopImage(s);return;
   }
   if(!s.enabled){
-   if(home.hidden||document.hidden)releaseVideo(s);else stopVideo(s);stopImage(s);return;
+   if(home.hidden||document.hidden||s.loading)releaseVideo(s);else stopVideo(s);
+   s.video.classList.remove('nb-home-clip-show');s.fallback.classList.remove('nb-home-clip-show');
+   s.host.classList.remove('nb-home-motion-ready');stopImage(s);return;
   }
   if(s.mode==='image'){showImage(s);return;}
   if(s.url)play(s);else load(s);
@@ -85,7 +91,7 @@
   s.video.addEventListener('play',()=>{if(!active()||!s.enabled||!s.visible)updateOne(s);});
   s.video.addEventListener('error',()=>{if(s.mode==='video'&&s.url)fallback(s);});
   s.fallback.addEventListener('load',()=>{
-   if(s.mode!=='image'||reducedNow())return;
+   if(!s.enabled||s.mode!=='image'||reducedNow())return;
    s.fallback.classList.add('nb-home-clip-show');s.host.classList.add('nb-home-motion-ready');
   });
   s.fallback.addEventListener('error',()=>{s.failed=true;s.fallback.classList.remove('nb-home-clip-show');s.host.classList.remove('nb-home-motion-ready');});
@@ -157,10 +163,30 @@
   });
  }
  const sync=()=>{
-  if(!canReact()){resetMomonga();resetTurn();emit('nightball-momonga-menu-stop');}
+  if(!canReact()){featured='hero';clearTimeout(hoverTimer);resetMomonga();resetTurn();emit('nightball-momonga-menu-stop');}
   home.classList.toggle('nb-home-motion-paused',!active());
   for(const s of videoStates)updateOne(s);
  };
+ const feature=key=>{clearTimeout(hoverTimer);featured=key;sync()};
+ for(const s of videoStates)if(s.key!=='hero'){
+  s.host.addEventListener('pointerenter',event=>{
+   if(event.pointerType==='mouse'){clearTimeout(hoverTimer);hoverTimer=setTimeout(()=>feature(s.key),160);}
+  });
+  s.host.addEventListener('pointerleave',()=>feature('hero'));
+  s.host.addEventListener('focus',()=>{if(s.host.matches(':focus-visible'))feature(s.key)});
+  s.host.addEventListener('blur',()=>feature('hero'));
+ }
+ const readyForMedia=()=>{ready=true;sync()};
+ const deferMedia=()=>{
+  if(window.requestIdleCallback)window.requestIdleCallback(readyForMedia,{timeout:1100});
+  else setTimeout(readyForMedia,350);
+ };
+ // Wait until the app has restored accessibility and data-saving settings.
+ if(videoStates.length){
+  if(document.readyState==='complete')deferMedia();
+  else window.addEventListener('load',deferMedia,{once:true});
+ }
+ window.addEventListener('offline',sync);window.addEventListener('online',sync);
  if('IntersectionObserver'in window){
   const observer=new IntersectionObserver(entries=>{
    for(const e of entries){const s=videoStates.find(q=>q.host===e.target);if(s)s.visible=e.isIntersecting&&e.intersectionRatio>=.18;}
@@ -219,7 +245,7 @@
    const idx=[...home.querySelectorAll('[data-notice-index]')].findIndex(b=>b.getAttribute('aria-current')==='true');
    const key=/オンライン|線上|온라인/i.test(text)?'online':/キャリア|選手|生涯|선수/i.test(text)?'career':/ペナント|聯盟|리그/i.test(text)?'season':/ホーム画面|主畫面|홈 화면/i.test(text)?'hero':'match';
    picture.style.backgroundImage='url("'+root+key+'.webp")';
-   anim?.cancel();if(current&&active())anim=picture.animate?.([{transform:'translateX('+((idx>=previousIndex?1:-1)*24)+'px) scale(1.06)',opacity:.2},{transform:'translateX(0) scale(1)',opacity:1}],{duration:360,easing:'cubic-bezier(.2,.7,.2,1)'});
+   anim?.cancel();if(current&&active())anim=picture.animate?.([{transform:'translateX('+((idx>=previousIndex?1:-1)*24)+'px) scale(1.06)',opacity:.2},{transform:'translateX(0) scale(1)',opacity:1}],{duration:180,easing:'cubic-bezier(.2,.7,.2,1)'});
    current=text;previousIndex=idx;
   };
   new MutationObserver(refresh).observe(title,{childList:true,characterData:true,subtree:true});refresh();

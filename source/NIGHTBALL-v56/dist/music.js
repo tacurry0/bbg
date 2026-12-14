@@ -180,6 +180,7 @@ export class BallparkMusic{
  }
  reset(){
   for(const k of this.buffers.keys())if(isSupport(k)&&this.slots.preview?.id!==k)this.buffers.delete(k);
+  this.homeTrack=null;this.homeToken=null;
   this.generation++;this.game=null;this.atBat=null;this.atBatSide=null;this.pageActive=false;this.menuActive=false;
   for(const slot of Object.keys(this.slots))if(slot!=='preview')this.stop(slot);
   this.mix();
@@ -228,7 +229,7 @@ export class BallparkMusic{
    const side=request.resultKind?slot.split(':')[1]:slot;
    const overlap=this.atBat&&side!==this.atBatSide&&request.atBat!==this.atBat?s.overlap/100:1;
    const ducked=request.resultKind==='hit'&&request.ducked;
-   const amount=voice?this.characterVolume/100:preview?
+   const amount=slot==='dugout'?(this.enabled&&this.menuActive?s.cheer/100*.52:0):voice?this.characterVolume/100:preview?
     (this.enabled?s[battingMusic(this.previewKind)?'cheer':'results']/100*(this.previewQuiet?s.overlap/100:1):0):
     (momonga?characterAudible:audible)?s[request.loop?'cheer':'results']/100*(momonga?1:ducked?Math.min(overlap,HIT_DUCK_GAIN):overlap):0;
    const paDuck=!voice&&!momonga&&this.announcing?(request.loop||preview&&battingMusic(this.previewKind)?.35:.5):1;
@@ -270,7 +271,21 @@ export class BallparkMusic{
   if(!this.menuActive||!this.enabled||!this.characterEnabled||!this.characterVolume||!this.audio.context||!['sparkle1','sparkle2','success','praise','conceded','enboo','inningEnd'].includes(kind))return;
   void this.start('voice:menu',profile[kind]);
  }
- update(game,settings,enabled,active,characterEnabled=true,characterVolume=80,{replay=false,announcing=false,menu=false}={}){
+ // Only a chosen club opts into the home loop. Use one cancellable slot
+ // with the same master and cheer volume as game audio; never wake AudioContext.
+ updateHomeTrack(club){
+  const wanted=this.menuActive&&this.enabled&&this.settings?.cheer&&this.audio.context&&club?
+   (defaultTeamCheer(club)||supportersId(club,'cheer')||'preset:stadium'):null;
+  if(this.homeTrack===wanted)return;
+  this.homeTrack=wanted;
+  const token=this.homeToken={};
+  if(!wanted){this.stop('dugout');return}
+  this.start('dugout',wanted,true).then(ok=>{
+   if(!ok&&token===this.homeToken&&this.menuActive&&this.enabled&&wanted!=='preset:stadium')
+    void this.start('dugout','preset:stadium',true);
+  });
+ }
+ update(game,settings,enabled,active,characterEnabled=true,characterVolume=80,{replay=false,announcing=false,menu=false,club=null}={}){
   if(this.game!==game){this.reset();this.game=game;}
   this.settings=settings;this.enabled=enabled;this.pageActive=active;this.replayActive=!!game&&replay;this.menuActive=!!menu&&!game;this.announcing=announcing;
   this.characterEnabled=characterEnabled!==false;this.characterVolume=level(characterVolume,80);
@@ -278,6 +293,7 @@ export class BallparkMusic{
   // never turn a late finite result cue into a backlog after a muted menu.
   if(!enabled||(!active&&!this.replayActive&&!this.menuActive))for(const [slot,request] of Object.entries(this.slots))if(slot!=='preview'&&!request.source)this.stop(slot);
   if(!enabled||(!active&&!this.replayActive&&!this.menuActive)||!this.characterEnabled||!this.characterVolume)this.clearCharacterVoice();
+  this.updateHomeTrack(club);
   if(enabled&&active)this.preloadCharacter(game);
   // The replay renders a snapshot while the live match is paused (including
   // an online replay lock). Keep existing audio nodes, never re-trigger them.

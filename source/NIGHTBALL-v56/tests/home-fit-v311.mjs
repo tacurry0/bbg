@@ -28,14 +28,23 @@ try{
  const snapshot=()=>page.evaluate(()=>{
   const rect=e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height};};
   const home=document.getElementById('home'),nav=document.getElementById('utility-nav-home');
-  const buttons=[...home.querySelectorAll('button')].filter(e=>!e.hidden&&e.getClientRects().length).map(e=>({
+  home.scrollTop=0;
+  const visible=[...home.querySelectorAll('button')].filter(e=>!e.hidden&&e.getClientRects().length);
+  const buttons=visible.map(e=>({
    name:e.id||e.dataset.mode||e.getAttribute('aria-label')||e.textContent.trim(),...rect(e),
    hit:(()=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})()
   }));
-  const sections=[...home.querySelector('.menu-content').children].filter(e=>!e.hidden).map(e=>({name:e.className||e.id,...rect(e)}));
+  for(const [i,e] of visible.entries()){
+   if(buttons[i].hit)continue;
+   e.scrollIntoView({block:'center',behavior:'instant'});
+   const r=rect(e);
+   buttons[i].hit=r.top>=rect(home).top-1&&r.bottom<=rect(home).bottom+1&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  }
+  home.scrollTop=0;
+  const sections=[...home.querySelector('.menu-content').children].filter(e=>!e.hidden&&e.getClientRects().length).map(e=>({name:e.className||e.id,...rect(e)}));
   return {width:innerWidth,height:innerHeight,docW:document.documentElement.scrollWidth,docH:document.documentElement.scrollHeight,
    home:rect(home),nav:rect(nav),app:rect(document.getElementById('app')),buttons,sections,
-   scrollY,layout:getComputedStyle(home.querySelector('.menu-content')).display};
+   scrollY,pan:home.scrollHeight-home.clientHeight,layout:getComputedStyle(home.querySelector('.menu-content')).display};
  });
  for(const [width,height] of sizes){
   await page.setViewportSize({width,height});
@@ -47,10 +56,12 @@ try{
    const s=await snapshot(),label=width+'x'+height+' '+language+' resume='+resume;
    assert(s.docH<=s.height+1&&s.docW<=s.width+1,label+' document overflow '+JSON.stringify(s));
    assert(Math.abs(s.app.bottom-s.height)<=1,label+' fills viewport '+JSON.stringify({app:s.app,height:s.height}));
-   assert(s.nav.bottom<=s.height+1,label+' bottom navigation');
+   assert(s.nav.bottom<=s.height+s.pan+1,label+' bottom navigation');
+   if(width===390&&height===844||width===844&&height===390)assert(s.pan<=1,label+' home should fit '+s.pan);
+   for(const b of s.buttons.filter(b=>['match','pennant-mode','resume-game','menu-team-edit'].includes(b.name)))assert(b.height>=44&&b.width>=44,label+' main target size '+JSON.stringify(b));
    assert.equal(s.layout,width>height&&width>=480?'grid':'flex',label+' orientation layout');
    for(const e of [...s.sections,...s.buttons]){
-    assert(e.width>0&&e.height>0&&e.left>=-1&&e.right<=s.width+1&&e.top>=s.home.top-1&&e.bottom<=s.height+1,label+' clipping '+JSON.stringify(e));
+    assert(e.width>0&&e.height>0&&e.left>=-1&&e.right<=s.width+1&&e.top>=s.home.top-1&&e.bottom<=s.height+s.pan+1,label+' clipping '+JSON.stringify(e));
     if('hit' in e)assert(e.hit,label+' unreachable '+e.name+' '+JSON.stringify(e));
    }
    await page.evaluate(()=>window.scrollTo(0,10000));
@@ -68,5 +79,5 @@ try{
  assert(await page.evaluate(()=>document.documentElement.scrollHeight>innerHeight));
  await page.evaluate(()=>window.scrollTo(0,200));
  assert(await page.evaluate(()=>scrollY>0),'other pages retain scrolling');
- console.log('PASS: home only viewport lock, all menus visible and reachable');
+ console.log('PASS: home only viewport lock, every entry reachable, short screens pan inside home');
 } finally {await browser?.close();await new Promise(r=>server.close(r));}

@@ -237,7 +237,7 @@ function makeMaterial(renderer) {
   map.colorSpace = T.SRGBColorSpace;
   const mat = new T.MeshBasicMaterial({ map, side: T.DoubleSide, alphaTest: 0.42, toneMapped: false });
   const u = renderer.vfx?.crowdUniforms || {};
-  const uniforms = {sectionBeat:{value:0},sectionStyle:{value:0},sectionPower:{value:0},sectionSide:{value:0},quiet: { value: 0 }, plateLayer: { value: 0 }, detail: { value: 1 }, chanceSide: { value: 0 } };
+  const uniforms = {bowlOcclusion:{value:0},sectionBeat:{value:0},sectionStyle:{value:0},sectionPower:{value:0},sectionSide:{value:0},quiet: { value: 0 }, plateLayer: { value: 0 }, detail: { value: 1 }, chanceSide: { value: 0 } };
   for (const key of [
     'Time',
     'Home',
@@ -263,6 +263,8 @@ function makeMaterial(renderer) {
         '#include <common>',
         `#include <common>
    attribute vec4 fan;
+   uniform float bowlOcclusion;
+   varying float vBowl;
    uniform float sectionBeat,sectionStyle,sectionPower,sectionSide;
    varying float vPlateDepth;
    uniform float quiet,plateLayer,detail,chanceSide,uCrowdTime,uCrowdHome,uCrowdAway,uCrowdHomeStyle,uCrowdAwayStyle,uCrowdMotion;
@@ -289,6 +291,9 @@ function makeMaterial(renderer) {
    float excitement=max(max(side>0.?uCrowdHome:uCrowdAway,event),.57*step(.5,side*chanceSide));
    float motion=uCrowdMotion*(1.-quiet);
    float nearFan=1.-smoothstep(32.,115.,d);
+   // Darker risers, lighter crowns. Retain all seats even on low.
+   float deck=smoothstep(3.5,24.,anchor.y);
+   vBowl=(1.-bowlOcclusion*(.31+.69*deck))*(.88+.12*uv.y+.075*(seed-.5)*nearFan);
    float strength=motion*mix(.52,1.,detail)*mix(.58,1.,nearFan);
    float stand=smoothstep(.28+seed*.45,.44+seed*.45,excitement)*motion;
    float flinch=uCrowdReaction*(1.-smoothstep(3.,19.,distBall))*motion;
@@ -328,16 +333,16 @@ function makeMaterial(renderer) {
    float sway=wave*(.012+.065*stand)*strength+.085*flinch*sign(anchor.x-uCrowdBallX);
    float jump=stand*(.19+.14*abs(wave)*strength)-.23*flinch;
    vec3 point=anchor+right*(position.x*length(instanceMatrix[0].xyz)*(1.+plateLayer*front*(.035+.045*seed))+sway*uv.y);
-   point.y+=position.y*instanceMatrix[1].y+jump;
+   point.y+=position.y*instanceMatrix[1].y*(1.+.076*nearFan*(seed-.5))+jump;
    vec4 mvPosition=modelViewMatrix*vec4(point,1.);
    gl_Position=projectionMatrix*mvPosition;
   `,
       );
     shader.fragmentShader=shader.fragmentShader
-      .replace('#include <common>','#include <common>\nvarying float vPlateDepth;')
+      .replace('#include <common>','#include <common>\nvarying float vPlateDepth; varying float vBowl;')
       .replace('#include <color_fragment>',`#include <color_fragment>
         float neutral=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(neutral),vPlateDepth*.20)*(1.-vPlateDepth*.19);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(neutral),vPlateDepth*.20)*(1.-vPlateDepth*.19)*vBowl;
       `);
   };
   return { mat, uniforms };
@@ -408,6 +413,7 @@ export function syncSections(crowd, g, attendance, renderer) {
   u.quiet.value =
     g?.phase === 'windup' || g?.phase === 'pitch' || g?.phase === 'play-review' || g?.phase === 'play-call' ? 1 : 0;
   u.chanceSide.value = g?.bases?.some(Boolean) && !g.field ? (g.side === 'home' ? 1 : -1) : 0;
+  u.bowlOcclusion.value = renderer?.spectatorShade || 0;
   u.detail.value = renderer?.qualityBudget?.detail ?? 1;
   u.plateLayer.value=globalThis.BbgPlateLife?.plateVisible(g,renderer?.canvas?.dataset.cameraView)?1:0;
   const pulse=booked&&supporterPulse(g);

@@ -15,7 +15,7 @@ try{
  const page=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true,serviceWorkers:'block'});page.on('pageerror',e=>report.errors.push(e.message));
  await page.addInitScript(()=>{localStorage.setItem('nightball.settings',JSON.stringify({sound:false,stadiumDJ:false,reduceMotion:true,presentationMode:'fast',innings:1}));const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /webgl/i.test(type)?null:get.call(this,type,...args);};});
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'load'});await page.waitForFunction(()=>!!globalThis.__homeQA);
- const destinations=await page.locator('#home .menu-other-grid>button').evaluateAll(es=>es.map(e=>({id:e.id,mode:e.dataset.mode,campaign:e.dataset.campaignOpen,label:e.innerText})));
+ const destinations=await page.locator('#home .menu-other-grid>button,#menu-team-edit').evaluateAll(es=>es.map(e=>({id:e.id,mode:e.dataset.mode,campaign:e.dataset.campaignOpen,label:e.innerText})));
  assert.equal(destinations.length,13);
  for(const d of destinations){
   await page.evaluate(()=>__homeQA.home());

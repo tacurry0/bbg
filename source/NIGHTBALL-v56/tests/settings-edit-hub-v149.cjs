@@ -8,7 +8,13 @@ for(const [file,marker] of [['stadium-editor.js','NightStadium'],['league-editor
  assert(read(file).includes(marker));assert(html.includes(file));
 }
 assert(app.includes("case'stadium-share-import'")&&app.includes("case'league-share-import'"),'share codes remain available');
-assert(app.includes("data-league-action=\"league-editor\">＋ カスタムリーグを作成"),'contextual pennant shortcut remains');
+// v398 renders the setup from the shared league picker, not an inline string.
+const sandbox={};sandbox.window=sandbox;
+for(const file of ['ratings-data','players','pro-parks','pennant','league-editor','pennant-hub'])
+ require('node:vm').runInNewContext(read(file+'.js'),sandbox,{filename:file});
+const picker=sandbox.NightPennantHub.picker({id:'cpbl',club:'owls',count:1,slot:1,badge:()=>'',slots:'',leagueTabs:''});
+assert.match(picker,/<button[^>]*data-league-action="league-editor"[^>]*>＋ カスタムリーグを作成<\/button>/,'the new picker renders the contextual pennant shortcut');
+assert(app.includes('NightPennantHub.picker(')&&app.includes("case'league-editor':leagueEditor();"),'shortcut is wired to the league editor');
 assert(app.includes("$('menu-team-edit').onclick=editHubModal;"));
 assert(app.includes("if(kind==='team')lineupModal('edit')")&&app.includes("else if(kind==='uniform')uniformModal()")&&app.includes("else if(kind==='stadium')stadiumEditorModal()")&&app.includes("else if(kind==='league')editLeagueList()"));
 console.log('PASS: existing real editors and share codes, centralized home entry');

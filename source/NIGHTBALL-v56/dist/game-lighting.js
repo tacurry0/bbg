@@ -102,19 +102,19 @@ export function applyMatchWeather(renderer,park,weather){
   if(renderer.scene.userData.outdoorSky)renderer.scene.userData.outdoorSky=w.key==='rain'?['#4c586b','#76828e','#a7afb7']:['#647991','#a0b0bf','#d0d5d7'];}
  if(renderer.sky?.material.uniforms.uOvercast)renderer.sky.material.uniforms.uOvercast.value=w.overcast;
  renderer.canvas.dataset.weatherLighting=w.key;
- renderer.weatherLightBase={key:renderer.keyLight.intensity,sky:renderer.skyLight.intensity,rim:renderer.rimLight.intensity,keyColor:renderer.keyLight.color.clone(),skyColor:renderer.skyLight.color.clone(),background:renderer.scene.background.clone(),fog:renderer.scene.fog.color.clone(),fogDensity:renderer.scene.fog.density,exposure:renderer.gl.toneMappingExposure,zenith:renderer.sky?.material.uniforms.zenith.value.clone(),horizon:renderer.sky?.material.uniforms.horizon.value.clone()};
+ renderer.weatherLightBase={key:renderer.keyLight.intensity,sky:renderer.skyLight.intensity,rim:renderer.rimLight.intensity,rimColor:renderer.rimLight.color.clone(),keyColor:renderer.keyLight.color.clone(),skyColor:renderer.skyLight.color.clone(),background:renderer.scene.background.clone(),fog:renderer.scene.fog.color.clone(),fogDensity:renderer.scene.fog.density,exposure:renderer.gl.toneMappingExposure,zenith:renderer.sky?.material.uniforms.zenith.value.clone(),horizon:renderer.sky?.material.uniforms.horizon.value.clone()};
 }
 
 // Only the auto evening profiles transition over innings; fixed day/night,
 // domes and custom stadiums retain the user's lighting selection.
 export function replayLighting(renderer,g){
  const mode=gameLightingMode(renderer.lightingMode),state=renderer.duskState;
- const evening=g?.regularPlay&&mode==='auto'&&!g.park?.custom&&!renderer.scene.userData.indoors&&['night','harbor'].includes(g.park?.id)&&g.weather!=='rain';
+ const evening=(g?.regularPlay||g?.mode==='pennant')&&mode==='auto'&&!g.park?.custom&&!renderer.scene.userData.indoors&&['night','harbor'].includes(g.park?.id)&&g.weather!=='rain';
  return {mode,dusk:evening?(state?.owner===g?state.value:duskProgress(g)):0};
 }
 export function applyBroadcastDusk(renderer,g){
  const u=renderer.sky?.material?.uniforms?.uDusk;
- const evening=g?.regularPlay&&renderer.lightingMode==='auto'&&!g.park?.custom&&!renderer.scene.userData.indoors&&['night','harbor'].includes(g.park?.id)&&g.weather!=='rain';
+ const evening=(g?.regularPlay||g?.mode==='pennant')&&renderer.lightingMode==='auto'&&!g.park?.custom&&!renderer.scene.userData.indoors&&['night','harbor'].includes(g.park?.id)&&g.weather!=='rain';
  const base=renderer.weatherLightBase;
  if(!evening){if(u)u.value=0;if(!g?.replayView)renderer.duskState=null;renderer.canvas.dataset.dusk='0';return;}
  // A replay is a read-only view. Its historical light must neither adopt

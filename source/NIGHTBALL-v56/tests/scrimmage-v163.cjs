@@ -8,7 +8,7 @@
 //  - a real engine game between the split sides runs to completion,
 //  - a scrimmage never touches pennant standings, season player stats,
 //    farm development or the v156 record room,
-//  - app wiring (both entrances, swap editor, finish branch) + v163 pins,
+//  - app wiring (both entrances, swap editor, finish branch) + current release pins,
 //  - 393x852 browser check of the real scrimmage modal and game start.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 global.window=global;
@@ -107,7 +107,15 @@ const sw=fs.readFileSync(__dirname+'/../dist/sw.js','utf8');
 assert(app.includes('function scrimmageModal(source)'),'scrimmage modal exists');
 assert(app.includes("league.clubRoster(league.clubId)"),'pennant entrance uses the current pennant roster');
 assert(app.includes("matchClub(settings.matchTeam)"),'normal entrance uses the selected match club');
-assert(app.includes('data-league-action="scrimmage"'),'pennant dashboard exposes the scrimmage entrance');
+// Render the real v398 roster tab and verify that it still exposes this action.
+vm.runInThisContext(fs.readFileSync(__dirname+'/../dist/pennant-hub.js','utf8'),{filename:'pennant-hub.js'});
+{
+ const s=new NightPennant('owls',1),empty=()=>'',ui={slot:1,clubBadge:empty,standings:empty,otherStandings:empty,fixture:empty,leagueTabs:empty,forecast:f=>s.forecast(f)};
+ const home=NightPennantHub.panel(s,ui);
+ assert(home.includes('data-pen-tab="roster"'),'pennant dashboard exposes the roster tab');
+ NightPennantHub.open('roster');
+ assert.match(NightPennantHub.panel(s,ui),/<button[^>]*data-league-action="scrimmage"[^>]*>紅白戦<\/button>/,'pennant roster exposes the scrimmage entrance');
+}
 assert(app.includes("case'scrimmage':scrimmageModal('pennant');"),'pennant entrance is wired');
 assert(app.includes('data-mode="scrimmage"')===false&&html.includes('data-mode="scrimmage"'),'home menu exposes the scrimmage entrance');
 assert(app.includes("b.dataset.mode==='scrimmage'?scrimmageModal('match')"),'home entrance is wired');
@@ -121,9 +129,8 @@ assert(app.includes('g.scrimmageGame)return;'),'record room excludes scrimmage g
 assert(!app.slice(app.indexOf('if(g.scrimmageGame){'),app.indexOf('if(g.scrimmageGame){')+600).includes('foldLeagueStats'),'scrimmage finish never folds league stats');
 assert(!app.slice(app.indexOf('if(g.scrimmageGame){'),app.indexOf('if(g.scrimmageGame){')+600).includes('farmGameCredit'),'scrimmage finish grants no farm credit');
 assert(html.includes('./scrimmage.js?v=1'),'index loads scrimmage.js at v1');
-assert(html.includes('./game.js?v=193')&&html.includes('./app.js?v=193'),'index pins at v163');
-assert(sw.includes('nightball-v193-derby-bracket'),'SW cache renamed for v163');
-assert(sw.includes('./scrimmage.js?v=1')&&sw.includes('./game.js?v=193')&&sw.includes('./app.js?v=193'),'SW precaches the v163 scripts including the new module');
+require('./_pennant-cache.js')(html,sw);
+assert(sw.includes('./scrimmage.js?v=1'),'service worker precaches scrimmage');
 
 console.log('scrimmage-v163: unit + static assertions passed');
 
@@ -146,7 +153,8 @@ const {resolve,extname,sep}=require('node:path');
   catch{res.writeHead(404);res.end();}
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--no-sandbox']});
+ server.unref();
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--no-sandbox']});
  try{
   const url='http://127.0.0.1:'+server.address().port+'/';
   const context=await browser.newContext({viewport:{width:393,height:852},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});

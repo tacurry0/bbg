@@ -1,0 +1,77 @@
+/* Pennant: team locker, field ticket and calendar. All rules scoped to this surface. */
+.pen-shell{--pen:#064d85;--ink:#083868;--sea:#008fd3;max-width:760px;margin-inline:auto;min-width:0;color:var(--ink);font-weight:760;line-height:1.45;font-size:14px;text-align:left;overflow-wrap:anywhere}
+.pen-shell .pen-top,.pen-shell .pen-team,.pen-shell .pen-month,.pen-shell header,.pen-shell .pen-player-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pen-shell :is(h1,h2,h3,p,b,small,span,strong,label){color:inherit;text-shadow:none;font-style:normal}
+.pen-shell h1,.pen-shell h2,.pen-shell h3{font-weight:1000;line-height:1.25;margin:6px 0 8px;letter-spacing:0;font-size:18px}
+.pen-shell h3{font-size:15px}
+.pen-shell p{margin:5px 0 8px;line-height:1.45;font-size:13px}
+.pen-shell .pen-card,.pen-shell .pen-file,.pen-shell .pen-team{display:block;padding:11px;margin-block:11px;border:2px solid #0097dc;border-radius:18px;background:linear-gradient(#fff,#e7f8ff);box-shadow:0 3px #006dbb, inset 0 0 0 2px white}
+.pen-shell .pen-team{display:flex;justify-content:flex-start;gap:10px;padding:8px 11px;background:linear-gradient(164deg,#139ee6,#015fae 65%,#044787);color:white}
+.pen-team>div:last-child{margin-left:auto;text-align:right;font-size:12px;flex-shrink:0}
+.pen-team .club-badge{width:42px;height:47px;min-width:34px;filter:drop-shadow(0 1px 1px #012260)}
+.pen-team h1{margin:0 0 3px;font-size:18px}
+.pen-team strong{color:#fff584;font-size:13px}
+.pen-streak{display:flex;justify-content:end;gap:2px;margin-top:4px;font-weight:900}
+.pen-streak i{font-style:normal;text-align:center;border-radius:5px;background:white;color:#085a91;width:17px}
+.pen-streak i.w{background:#ffde47;color:#9b2400}
+.pen-streak i.l{background:#bfefff;color:#026ab9}
+.pen-shell .pen-grid{display:grid;gap:7px;margin:9px 0;grid-template-columns:repeat(var(--n,2),minmax(0,1fr))}
+.pen-grid.g3{--n:3}.pen-grid.g4{--n:4}.pen-grid.g5{--n:5}.pen-grid .pen-last{grid-column:1/-1}
+.pen-shell .pen-btn,.pen-shell :is(summary,select){font:inherit;line-height:1.2;min-height:44px;padding:7px 5px;min-width:0;border:1px solid #68c5ed;border-radius:12px;background:linear-gradient(white,#d7f3ff);box-shadow:inset 0 1px white,0 2px #207ec4;color:var(--pen);font-weight:900;text-shadow:none;text-align:center;cursor:pointer;letter-spacing:0;overflow-wrap:anywhere;touch-action:manipulation}
+.pen-shell :is(select,summary){width:100%;padding:10px}.pen-shell details{margin:10px 0 4px}
+.pen-shell details[open]>summary{margin-bottom:11px}
+.pen-shell .pen-file{padding:0 1px;border:0;background:none;box-shadow:none}
+.pen-shell .pen-top .pen-btn{padding:7px 12px;border-radius:24px}
+.pen-shell .pen-btn[aria-pressed=true],.pen-shell .pen-gold{background:linear-gradient(#fff8b6,#ffd348 48%,#ffb627 51%,#ffda44);border-color:#ffa700;color:#633000;box-shadow:inset 0 1px 2px white,0 2px #d57b00}
+.pen-shell .pen-btn:disabled{opacity:.48;cursor:default}
+.pen-shell .pen-btn.pen-primary{background:linear-gradient(#9bf282,#36d35d 46%,#00a842 52%,#14ca53);border:2px solid white;color:white;text-shadow:0 2px 1px #006f38;box-shadow:0 0 0 2px #00a6d6,0 4px #0470be;font-size:17px;min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px}
+.pen-shell .pen-gold{font-size:15px}
+.pen-shell .pen-btn.pen-primary:not(.pen-grid *),.pen-shell .pen-wide{width:100%;margin:6px 0}
+.pen-shell .pen-btn:active:not(:disabled){transform:translateY(1px)}
+.pen-shell .pen-btn:focus-visible,.pen-shell select:focus-visible{outline:3px solid #f93f60;outline-offset:2px}
+.pen-shell .pen-btn.pen-link{background:none;box-shadow:none;border:0;padding:4px 7px;text-decoration:underline;text-underline-offset:3px;color:#006bb6;font-size:13px}
+.pen-shell .pen-match{padding:0 12px 6px;text-align:center;overflow:hidden}
+.pen-shell .pen-match header{background:linear-gradient(#09a9ea,#0675c4);color:white;margin:0 -12px 7px;padding:8px 12px;font-size:14px}
+.pen-vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+.pen-vs>div{display:flex;align-items:center;flex-direction:column;justify-content:center}
+.pen-vs .club-badge{width:44px;height:43px;margin-bottom:3px}
+.pen-vs>strong{font-size:22px;color:#0066b7;font-style:italic}
+.pen-shell .pen-notice{background:#fff2a4;color:#704119;border-radius:9px;padding:6px 9px}
+.pen-shell .pen-warn{border-color:#f27645;background:#fff3d6;color:#702400}
+.pen-shell .pen-recap{background:repeating-linear-gradient(-35deg,#fffdf2,#fffdf2 7px,#fef9dd 7px,#fef9dd 9px);border-color:#feb400}
+.pen-shell .pen-recap h2{padding-bottom:5px;color:#ab2a1b;border-bottom:2px solid #ce6339}
+.pen-player-row{border-bottom:1px dashed #8cd0f0}
+.pen-player-row b{min-width:49px}.pen-player-row small{margin-left:auto}
+.pen-shell .pen-days{margin:10px -5px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-variant-numeric:tabular-nums}
+.pen-days .pen-btn{padding:3px 1px;border-radius:8px;min-height:47px;font-size:13px}
+.pen-days small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px}
+.pen-days .pen-btn[aria-current]{outline:2px solid #f72736;outline-offset:0}
+.pen-days .pen-btn.rest:not([aria-pressed=true]){background:#f3f7f9;color:#4f6981;border-color:#d3e4ea;box-shadow:none}
+.pen-days .pen-btn.interleague:not([aria-pressed=true]){background:#d2facb;color:#117951}
+.pen-days .pen-btn.done:not([aria-pressed=true]){background:#1679b9;color:white}
+.pen-month .pen-btn{min-width:44px}
+.pen-shell .pen-pick h2{display:flex;justify-content:space-between}
+.pen-shell .pen-pick h2 b{color:#b6370a}
+.pen-shell .pen-busy{text-align:center}
+.pen-shell .standings-wrap{overflow-x:auto}
+.pen-shell .standings-table{min-width:330px}
+@media(max-width:360px){.pen-shell{font-size:12px}.pen-shell .pen-team{padding:8px;gap:4px}.pen-team h1{font-size:15px}.pen-team strong{font-size:11px}.pen-team .club-badge{width:34px}.pen-team>div:last-child{font-size:11px}.pen-shell .pen-btn.pen-primary{font-size:15px}.pen-shell .pen-gold{font-size:13px}.pen-shell .pen-grid{gap:5px}.pen-shell .pen-top .pen-btn{padding-inline:8px}.pen-days small{font-size:9px}}
+@media(min-width:670px){.pen-shell nav.pen-grid.g4{--n:8}.pen-days .pen-btn{min-height:54px}.pen-shell .pen-team{padding:10px 18px}.pen-shell .pen-vs .club-badge{width:60px;height:58px}}
+@media(max-height:450px) and (orientation:landscape){.pen-shell nav.pen-grid.g4{--n:8}.pen-shell{font-size:12px}.pen-shell .pen-vs .club-badge{width:26px;height:26px}.pen-shell .pen-vs>div{flex-direction:row;gap:5px}.pen-shell .pen-team{padding:4px 8px}}
+.pen-shell .pen-vs>strong small{display:block;color:#28689c;font-size:10px;font-style:normal;white-space:nowrap}
+/* Keep the play and calendar buttons in reach on small portrait devices,
+   without shrinking the actual tap targets or cropping long team names. */
+@media(max-height:675px) and (orientation:portrait){
+ .pen-shell .pen-team,.pen-shell .pen-match,.pen-shell nav.pen-grid{margin-block:6px}
+ .pen-shell .pen-team{padding-block:4px}
+ .pen-shell .pen-match header{padding-block:4px;margin-bottom:4px}
+ .pen-shell .pen-match p{margin:3px 0;font-size:12px}
+ .pen-shell .pen-match .pen-notice{padding-block:3px}
+ .pen-shell .pen-vs{gap:3px}
+ .pen-shell .pen-vs>div{display:grid;grid-template-columns:29px minmax(0,1fr);gap:2px}
+ .pen-shell .pen-vs .club-badge{width:29px;height:27px;margin-bottom:0}
+ .pen-shell .pen-vs .pen-link{grid-column:1/-1;padding:2px}
+ .pen-shell .pen-match .pen-grid{margin-block:6px}
+ .pen-shell .pen-btn.pen-primary{min-height:45px}
+ .pen-shell .pen-pick p{margin-block:3px;font-size:12px}
+}

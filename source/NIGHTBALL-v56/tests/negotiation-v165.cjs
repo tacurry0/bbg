@@ -209,17 +209,15 @@ function faLeague(){
 
 // ---------- Wiring / pins ----------
 const app=fs.readFileSync(__dirname+'/../dist/app.js','utf8');
-assert(app.includes('data-league-action="trade-negotiate"'),'dashboard trade banner offers negotiation');
+const hub=fs.existsSync(__dirname+'/../dist/pennant-hub.js')?fs.readFileSync(__dirname+'/../dist/pennant-hub.js','utf8'):null;
+assert(hub?hub.includes("go('trade-negotiate',"):app.includes('data-league-action="trade-negotiate"'),'dashboard trade banner offers negotiation');
 assert(app.includes('tradeNegotiationModal()'),'trade negotiation modal exists');
 assert(app.includes('data-trade-counter'),'trade modal offers counter-proposals');
 assert(app.includes('league?.tradeNegotiate(b.dataset.tradeCounter)'),'UI calls tradeNegotiate');
 assert(app.includes('data-fa-neg'),'FA rows offer negotiation');
 assert(app.includes('league?.faNegotiate(b.dataset.faNeg'),'UI calls faNegotiate');
 const index=fs.readFileSync(__dirname+'/../dist/index.html','utf8'),sw=fs.readFileSync(__dirname+'/../dist/sw.js','utf8');
-assert(index.includes('./game.js?v=193')&&index.includes('./app.js?v=193'),'index pins at v165');
-assert(index.includes('./pennant.js?v=86'),'index pin for the changed pennant.js moves');
-assert(sw.includes('nightball-v193-derby-bracket'),'SW cache renamed for v165');
-assert(sw.includes('./pennant.js?v=86')&&sw.includes('./app.js?v=193'),'SW precaches the v165 scripts');
+ require('./_pennant-cache.js')(index,sw);
 
 console.log('negotiation-v165: unit + static assertions passed');
 
@@ -242,7 +240,9 @@ const {resolve,extname,sep}=require('node:path');
   catch{res.writeHead(404);res.end();}
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--no-sandbox']});
+ server.unref(); // A missing browser binary must fail, not leave the process listening.
+ const executablePath=process.env.CHROMIUM_PATH||undefined;
+ const browser=await chromium.launch({executablePath,headless:true,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--no-sandbox']});
  try{
   const url='http://127.0.0.1:'+server.address().port+'/';
   const context=await browser.newContext({viewport:{width:393,height:852},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
@@ -253,13 +253,14 @@ const {resolve,extname,sep}=require('node:path');
   // Seed a pennant save carrying an incoming trade offer, then reload so
   // the app restores it and the dashboard shows the offer banner.
   await page.evaluate(()=>{
-   const league=new NightPennant('comets');league.managed=true;league.round=2;
-   league.preseason={games:league.preseason.games,index:league.preseason.games.length,results:{},done:true,skipped:true};
+   const league=new NightPennant('comets',4,{innings:3});league.managed=true;
+   league.skipPreseason();
+   for(let i=0;i<2;i++){if(!league.simulateNext()||!league.advanceCompleted())throw Error('fixture progression');}
    const from=league.clubs.find(c=>c.id!==league.clubId);
    const theirs=league.clubRoster(from.id),mine=league.clubRoster(league.clubId);
    const give=theirs.batters[5],want=mine.batters[8];
    league.tradeOffer={fromClub:from.id,giveId:give.id,giveName:give.name,takeId:want.id,takeName:want.name,expiresRound:league.round+2};
-   NightPennantSlots.write(localStorage,league.leagueId,1,league);
+   if(!NightPennantSlots.write(localStorage,league.leagueId,1,league))throw Error('slot write');
    NightPennantSlots.setActive(localStorage,league.leagueId,1);
   });
   await page.reload({waitUntil:'domcontentloaded'});
@@ -281,11 +282,28 @@ const {resolve,extname,sep}=require('node:path');
   try{await page.screenshot({path:resolve(__dirname,'screenshots/negotiation-v165-modal.png'),timeout:90000});}catch{}
   // Present a counter-proposal through the real UI: the flow must stay
   // consistent (modal re-opens with history, or the dashboard returns).
-  await page.locator('[data-trade-counter]').first().click();
-  await page.waitForFunction(()=>!document.querySelector('#modal').hidden||!!document.querySelector('[data-league-action="trade-negotiate"]')||!document.querySelector('#pennant').hidden,null,{timeout:10000});
-  await page.waitForTimeout(600);
-  const after=await page.evaluate(()=>({modalHidden:document.querySelector('#modal').hidden,text:document.querySelector('#modal').hidden?document.querySelector('#pennant').textContent:document.querySelector('#modal-content').textContent}));
-  assert(after.text.includes('交渉')||after.text.includes('トレード'),'after a counter-proposal the negotiation flow continues: '+after.text.slice(0,80));
+  const option=page.locator('[data-trade-counter]').first();
+  const proposed=await option.getAttribute('data-trade-counter');
+  const before=await page.evaluate(()=>NightPennantSlots.restore(localStorage,'cpbl',1).tradeOffer);
+  await option.click();
+  await page.waitForFunction(id=>{
+   const league=NightPennantSlots.restore(localStorage,'cpbl',1);
+   return league?.negotiationLog.some(e=>e.kind==='trade'&&e.targetId===id);
+  },before.giveId,{timeout:10000});
+  const after=await page.evaluate(()=>{
+   const league=NightPennantSlots.restore(localStorage,'cpbl',1);
+   return {modalHidden:document.querySelector('#modal').hidden,home:!document.querySelector('#pennant').hidden,
+    text:document.querySelector('#modal-content').textContent,response:league.negotiationLog[0].response,
+    moves:league.rosterMoves,offer:league.tradeOffer,club:league.clubId};
+  });
+  if(after.response==='accepted'){
+   assert(after.modalHidden&&after.home,'successful negotiation returns to the pennant home');
+   assert.equal(after.moves[proposed],before.fromClub);assert.equal(after.moves[before.giveId],after.club);
+   assert.equal(after.offer,null);
+  }else{
+   assert.equal(after.response,'rejected');assert(!after.modalHidden&&after.text.includes('トレード交渉'),'counter-proposal keeps the modal open');
+   assert(after.offer.negotiation.rejectedTakeIds.includes(proposed),'counter-proposal survives restore');
+  }
   assert.deepEqual(errors,[],'no page errors: '+errors.join(' | '));
   await context.close();
   console.log('negotiation-v165: browser check passed (393x852, trade negotiation modal + counter-proposal)');

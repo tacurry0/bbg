@@ -713,249 +713,365 @@ body:has(#home:not([hidden])) {
   height: min(40px, var(--home-header));
 }
 
+/* One home layout. Keep the two game tiles prominent and keep every entry a
+   real button. Short phones pan inside the home surface, never the document. */
 .app #home:not([hidden]) {
-  --home-unit: min(1vw, 5.4px, .54dvh);
-  --home-gap: clamp(3px, calc(var(--home-unit) * 1.8), 12px);
+  --home-gap: clamp(7px, 1dvh, 12px);
+  --home-label: clamp(12px, 3vw, 16px);
   flex: 1 1 0;
   min-height: 0;
-  height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-block: 12px;
+  background:
+   radial-gradient(ellipse at 20% 8%, #e3ffffa1, transparent 40%),
+   repeating-linear-gradient(122deg, #00a5d211 0 4px, transparent 4px 12px),
+   linear-gradient(160deg,#12b3eb,#87f5ff 45%,#26c8ef 80%,#008fd5);
 }
-
 .app #home .menu-hero {
-  flex: 0 1 clamp(48px, 15dvh, 173px);
+  flex: 0 0 clamp(102px,15.4dvh,190px);
   height: auto;
-  min-height: 0;
   overflow: hidden;
+  border-bottom: 3px solid white;
+  box-shadow: 0 2px 0 #0886bd;
 }
-
 .app #home .menu-hero h1 {
-  height: 86%;
+  top: 29%;
+  left: 4%;
+  width: min(56%,340px);
+  height: 47%;
   display: flex;
   align-items: center;
 }
-
 .app #home .menu-hero h1 .nightball-logo {
   max-height: 100%;
   object-fit: contain;
   object-position: left center;
 }
-
-.app #home .menu-content {
-  flex: 1 1 0;
-  height: 0;
-  min-height: 0;
-  margin: 0 auto;
-  justify-content: space-between;
-  gap: var(--home-gap);
-  padding: var(--home-gap) max(var(--home-gap), env(safe-area-inset-right))
-    max(var(--home-gap), env(safe-area-inset-bottom)) max(var(--home-gap), env(safe-area-inset-left));
+#dugout-club {
+  position: absolute;
+  z-index: 2;
+  bottom: 6%;
+  left: 4%;
+  padding: 0 11px;
+  min-height: 44px;
+  max-width: 62%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  text-shadow: 0 2px 1px #002e5e;
+  background: linear-gradient(#097fbd, #034287);
+  border: 2px solid #f8ffff !important;
+  border-radius: 22px;
+  box-shadow: 0 3px 0 #092652, inset 0 2px #9de9ff75;
 }
-
-.app #home .menu-content > * {
-  min-width: 0;
-  min-height: 0;
-}
-
-.app #home .menu-resume {
-  flex: 0 1 clamp(26px, calc(var(--home-unit) * 10.8), 42px);
-  min-height: 0;
-  margin: 0 auto;
-  padding-block: 2px;
-}
-
-.app #home .menu-modes {
-  flex: 2.65 1 0;
-  max-height: calc(min(50vw, 270px) + var(--home-gap));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: var(--home-gap);
-}
-
-.app #home .menu-card {
-  height: 100%;
-  min-height: 0;
-  aspect-ratio: auto;
-}
-
-.app #home .menu-card strong {
-  font-size: clamp(11px, calc(var(--home-unit) * 5.45), 38px);
-}
-
-.app #home .menu-match strong {
-  font-size: clamp(16px, calc(var(--home-unit) * 7.7), 49px);
-}
-
-.app #home .menu-online strong {
-  font-size: clamp(9px, calc(var(--home-unit) * 4.2), 27px);
-}
-
-.app #home .menu-career strong {
-  font-size: clamp(10px, calc(var(--home-unit) * 4.6), 31px);
-}
-
-.app #home .menu-chevron {
-  width: clamp(12px, calc(var(--home-unit) * 5.2), 31px);
-}
-
-.app #home .menu-training {
-  flex: 1 1 0;
-  max-height: 100px;
-  gap: calc(var(--home-gap) * .65);
-  padding: calc(var(--home-gap) * .65);
-}
-
-.app #home .menu-training-label {
-  font-size: clamp(7px, calc(var(--home-unit) * 3), 20px);
-}
-
-.app #home .menu-mini {
-  height: 100%;
-  min-height: 0;
-  gap: clamp(0px, calc(var(--home-unit) * .5), 3px);
-  padding: 1px;
-}
-
-.app #home :is(.menu-mini, .menu-utilities) svg {
-  width: clamp(11px, calc(var(--home-unit) * 5.05), 31px);
-  height: clamp(11px, calc(var(--home-unit) * 5.05), 31px);
-  max-height: 55%;
-  flex-shrink: 1;
-}
-
-.app #home .menu-mini strong {
-  font-size: clamp(7px, calc(var(--home-unit) * 2.55), 16px);
-  line-height: 1.08;
-}
-
-.app #home .menu-other {
-  flex: 2.55 1 0;
-  max-height: 230px;
+#dugout-club::after {content: '›';color:#ffef71;font-size:22px;line-height:1}
+#dugout-club .dugout-club-copy {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  padding: 2px 3px 1px;
-}
-
-.app #home .menu-other h2 {
-  font-size: clamp(8px, calc(var(--home-unit) * 3), 17px);
-  margin-bottom: calc(var(--home-gap) * .5);
-}
-
-.app #home .menu-other-grid {
-  min-height: 0;
-  grid-auto-rows: minmax(0, 1fr);
-  gap: calc(var(--home-gap) * .72);
-}
-
-.app #home .menu-other-grid .menu-mini {
-  height: 100%;
-  border-inline-start:3px solid var(--mode-group,#36a9d8);
-}
-.app #home .menu-other-grid [data-menu-category=tournament]{--mode-group:#156eac}
-.app #home .menu-other-grid [data-menu-category=short]{--mode-group:#d29025}
-.app #home .menu-other-grid [data-menu-category=manage]{--mode-group:#249a83}
-.app #home .menu-other-grid .var-mode-button{color:#fff;text-shadow:0 1px 2px #172c57}
-.app #home .menu-other-grid .var-mode-button strong{color:#fff}
-.app #home .menu-card[data-mode=match]{outline:2px solid #d5f7ff;outline-offset:-3px}
-.app #home :is(button,a):focus-visible{outline:3px solid #f6ba46;outline-offset:-3px}
-
-
-.app #home .menu-notices {
-  flex: .93 1 0;
-  max-height: 86px;
-  margin: 0;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr) clamp(8px, calc(var(--home-unit) * 3.5), 19px);
-}
-
-.app #home .notice-card {
-  min-height: 0;
-  padding-block: 1px;
-}
-
-.app #home .notice-label {
-  font-size: clamp(6px, calc(var(--home-unit) * 1.62), 10px);
-}
-
-.app #home .notice-card strong {
-  font-size: clamp(8px, calc(var(--home-unit) * 2.95), 18px);
-}
-
-.app #home .notice-card small {
-  font-size: clamp(6px, calc(var(--home-unit) * 2.15), 12px);
-}
-
-.app #home .notice-pages button {
-  min-height: 0;
-}
-
-.app #home #utility-nav-home {
-  flex: .97 1 0;
-  max-height: 89px;
-  min-height: 0;
-}
-
-.app #home .menu-utilities {
-  height: 100%;
-  min-height: 0;
-  gap: calc(var(--home-gap) * .6);
-  padding: calc(var(--home-gap) * .6);
-}
-
-.app #home .menu-utilities > button {
-  height: 100%;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  align-items: center;
   gap: 1px;
-  padding: 1px;
+  text-align: left;
 }
-
-.app #home .menu-utilities svg {
-  max-height: 100%;
+#dugout-club :is(b,small) {
+  min-width: 0;
+  font-size: inherit;
+  color: inherit;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-
-.app #home .menu-utilities span {
-  font-size: clamp(7px, calc(var(--home-unit) * 2.55), 16px);
+#dugout-club small {font-size:12px;font-weight:700;color:#e0f9ff}
+#dugout-club .dugout-club-copy b::before {content:'★';color:#ffe66d;margin-right:5px}
+.app #home .dugout-ground {
+  position:absolute;inset:0;
+  height:100%;width:100%;object-fit:cover;object-position:50% 65%;
+  pointer-events:none;
 }
-
-/* Wide, short viewports (landscape phones, tablets and small desktop
-   windows): use the horizontal space instead of crushing the portrait stack. */
-@media (orientation: landscape) and (min-width: 480px) {
-  .app:has(> #home:not([hidden])) {
-    width: min(100%, 920px);
-  }
-
-  .app #home:not([hidden]) {
-    --home-unit: min(.5vw, 4.6px, 1dvh);
-  }
-
-  .app #home .menu-hero {
-    flex-basis: clamp(36px, 14dvh, 130px);
-  }
-
+.app #home .menu-hero[data-club] .menu-hero-shade {
+  z-index: 1;
+  background: linear-gradient(110deg,var(--dugout-color),transparent 72%);
+  pointer-events:none;
+}
+.app #home .menu-hero[data-club] h1 {display:none}
+.app #home .menu-hero[data-club] #dugout-club {
+  height: 80%;
+  left: 2%;
+  bottom: 10%;
+  max-width: 68%;
+  padding: 4px 8px 4px 4px;
+  gap: 4px;
+  border-radius: 16px;
+  background: linear-gradient(115deg,var(--dugout-color),#0e437e 56%,#072858);
+  box-shadow:0 4px 0 #032146,inset 0 2px #dfedff80;
+}
+.dugout-player {
+  width: clamp(56px,20vw,115px);
+  max-width: 38%;
+  aspect-ratio: 1;
+  flex: none;
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(#e3faff,#fff);
+}
+.dugout-player :is(canvas,img) {display:block;width:100%;height:100%;object-fit:contain}
+.app #home .menu-content {
+  margin: 0 auto;
+  min-height: min-content;
+  flex: 1 0 auto;
+  gap: var(--home-gap);
+  padding: calc(var(--home-gap) + 2px) max(var(--home-gap),env(safe-area-inset-right))
+    max(var(--home-gap),env(safe-area-inset-bottom)) max(var(--home-gap),env(safe-area-inset-left));
+}
+.app #home .menu-content > * {min-width:0}
+.app #home .resume-strip {display:flex;flex:0 0 54px;gap:8px;min-width:0;margin:0 2px 2px}
+.app #home .resume-strip:has(#resume-game[hidden]) {display:none}
+.app #home .menu-resume {
+  flex: 1 1 0;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  padding: 3px 7px;
+}
+.app #home .menu-resume .menu-chevron {width:20px}
+.app #home .menu-resume b {font-size:clamp(12px,3.35vw,18px)}
+.app #home #resume-label {
+  min-width:0;
+  display:grid;
+  gap:1px;
+  font-size: var(--home-label);
+  line-height:1.32;
+}
+#resume-label > span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#resume-label > span:last-child {font-weight:920}
+.app #home .resume-play {display:none}
+.app #home #resume-choice {
+  color:#053d61;
+  background:linear-gradient(#fff,#97edff);
+  box-shadow:0 3px #086593;
+  border:2px solid white !important;
+  border-radius:13px;
+  padding: 1px 5px;
+  min-width:48px;
+  font-weight:900;
+  font-size:13px;
+}
+.app #home .menu-modes {
+  flex: 3 0 160px;
+  max-height: 290px;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  grid-template-rows:minmax(0,1.65fr) minmax(0,1fr);
+  gap: var(--home-gap);
+}
+.app #home .menu-card {
+  grid-column:span 2;
+  height:100%;
+  aspect-ratio:auto;
+  border-width:2px !important;
+  border-radius:15px;
+  box-shadow: inset 0 2px 1px #ffffff8a,0 0 0 1px #0898cf,0 4px 0 #066db0,0 6px 7px #02659655;
+}
+.app #home .menu-card:nth-child(-n+2) {grid-column:span 3}
+.app #home .menu-card strong {
+  left: 6%;
+  top: 22%;
+  font-size: clamp(19px,6.25vw,40px);
+  font-weight: 950;
+}
+.app #home .menu-match strong {
+  font-size:clamp(30px,9vw,53px);
+  text-shadow:0 3px 0 #021f5b,0 -1px 1px #05396e,2px 0 1px #022962,-2px 0 1px #022962;
+}
+.app #home .menu-match::before {
+  background:linear-gradient(126deg,#009eff9e 4%,#0562b55e 44%,transparent 45% 62%,#63c6f933 63% 66%,transparent 67%);
+}
+.app #home .menu-season strong {left:5%;letter-spacing:-.07em}
+.app #home .menu-trophy {width:39%;right:3%}
+.app #home .menu-club-logos {right:19%;left:4%}
+.app #home .menu-card:nth-child(n+3) strong {
+  font-size:clamp(14px,3.85vw,23px);
+  max-width:96%;
+  letter-spacing:-.065em;
+  left:4%;
+  top:15%;
+  text-wrap:balance;
+  text-shadow:1px 1px 0 #092653,-1px 1px 0 #092653,0 2px 3px #021435;
+}
+.app #home .menu-career::before {background:linear-gradient(110deg,#0b9965a8,transparent 78%)}
+.app #home .menu-edit {
+  background:linear-gradient(128deg,#fff7bf2e 32%,transparent 33% 52%,#fff7b830 53% 58%,transparent 59%),
+             linear-gradient(154deg,#ffaf67,#ff6846 51%,#ec4853);
+}
+.app #home .menu-edit strong {text-shadow:0 2px 0 #9c2d21,1px 0 #a52a13,-1px 0 #a52a13}
+.app #home .menu-edit-art {
+  position:absolute;
+  width:43%;
+  height:65%;
+  right:13%;
+  bottom:-2%;
+  color:#fff3ac;
+  stroke-width:2.7px;
+  transform:rotate(-19deg);
+  filter:drop-shadow(0 2px #a04b39a8);
+}
+.app #home .menu-chevron {width:clamp(17px,5vw,28px)}
+.app #home .menu-training {
+  flex:1 0 57px;
+  max-height:94px;
+  gap:5px;
+  padding:4px;
+}
+.app #home .menu-training-label {font-size:var(--home-label);line-height:1.2}
+.app #home .menu-mini,.app #home .menu-other-grid .menu-mini {
+  height:100%;
+  min-height:44px;
+  gap:1px;
+  padding:1px 0;
+}
+.app #home :is(.menu-mini,.menu-utilities) svg {
+  width:clamp(17px,5vw,26px);
+  height:clamp(17px,5vw,26px);
+  max-height:52%;
+  flex-shrink:1;
+}
+.app #home .menu-mini strong {
+  font-size:var(--home-label);
+  line-height:1.1;
+  white-space:normal;
+  text-wrap:balance;
+  letter-spacing:-.06em;
+}
+.app #home .menu-other {
+  flex:2 0 187px;
+  max-height:260px;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+  padding:3px 1px 0;
+}
+.app #home .menu-other h2 {font-size:var(--home-label);margin-bottom:5px}
+.app #home .menu-other-grid {
+  min-height:0;
+  grid-template-rows:repeat(3,minmax(0,1fr));
+  gap:6px 5px;
+}
+.app #home .menu-other-grid .menu-mini[data-menu-category=tournament] {background:linear-gradient(#fff,#c3efff 38%,#83d6ff 44%,#b0efff)}
+.app #home .menu-other-grid .menu-mini[data-menu-category=short]:not(.var-mode-button) {background:linear-gradient(#fffbea,#fff2ad 38%,#ffd775 44%,#ffedb7)}
+.app #home .menu-other-grid .menu-mini[data-menu-category=manage] {background:linear-gradient(#f3fffc,#cdffef 38%,#64e3d4 44%,#c2fff0)}
+.app #home .menu-other-grid .var-mode-button strong {color:#fff;text-shadow:0 1px 2px #172c57}
+.app #home .menu-notices {
+  flex:0 0 89px;
+  margin:0;
+  grid-template-columns:44px minmax(0,1fr) 44px;
+  grid-template-rows:minmax(0,1fr) 40px;
+  row-gap:4px;
+}
+.app #home .notice-card {grid-area:1/1/2/-1;min-height:0;padding:2px 8px}
+.app #home .notice-pages {grid-area:2/2/3/3}
+.app #home .notice-step {min-height:0}
+.app #home .notice-label {display:none}
+.app #home .notice-card strong {font-size:clamp(13px,3.2vw,17px)}
+.app #home .notice-card small {font-size:12px;line-height:1.35}
+.app #home .notice-pages button {width:40px;min-height:40px}
+.app #home .notice-pages button::after {width:10px;height:10px}
+.app #home #utility-nav-home {flex:1 0 57px;max-height:82px;min-height:0}
+.app #home .menu-utilities {height:100%;min-height:0;gap:4px;padding:4px}
+.app #home .menu-utilities > button {height:100%;min-height:0;grid-template-rows:minmax(0,1fr) auto;gap:1px;padding:1px}
+.app #home .menu-utilities svg {max-height:100%}
+.app #home .menu-utilities span {font-size:var(--home-label);line-height:1.18}
+.app #home :is(button,a):focus-visible {outline:3px solid #ffab18;outline-offset:-4px}
+@media (max-width:365px) {
+  .app #home .menu-modes .menu-card:nth-child(n+3) strong {font-size:13px}
+  .app #home .menu-mini strong {letter-spacing:-.075em}
+  .app #home .menu-utilities span {font-size:11.5px;letter-spacing:-.08em;white-space:normal}
+  .app #home .menu-resume .menu-chevron {display:none}
+  .app #home .menu-resume {grid-template-columns:auto minmax(0,1fr)}
+}
+@media (orientation:landscape) and (min-width:480px) {
+  .app:has(>#home:not([hidden])) {width:min(100%,960px)}
+  .app #home:not([hidden]) {--home-label:clamp(12px,1.37vw,14px)}
+  .app #home .menu-hero {flex-basis:clamp(58px,16dvh,150px)}
+  .app #home .menu-hero h1 {height:80%;width:26%;top:50%}
+  .app #home .menu-hero #dugout-club {left:36%;bottom:50%;transform:translateY(50%);max-width:47%}
+  .app #home .menu-hero[data-club] #dugout-club {left:3%;bottom:50%;height:92%;max-width:68%}
+  .app #home .menu-hero[data-club] .dugout-player {height:100%;width:auto}
   .app #home .menu-content {
-    display: grid;
-    max-width: none;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, .36fr) minmax(0, .33fr);
-    grid-template-areas: "modes other" "training notices" "utilities utilities";
+    display:grid;
+    max-width:none;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    flex:1 0 0;min-height:296px;
+    grid-template-rows:minmax(164px,1fr) minmax(52px,.31fr) minmax(50px,.30fr);
+    grid-template-areas:"other modes" "training notices" "utilities utilities";
   }
-
-  .app #home .menu-content:has(> .menu-resume:not([hidden])) {
-    grid-template-rows: minmax(0, .25fr) minmax(0, 1fr) minmax(0, .36fr) minmax(0, .33fr);
-    grid-template-areas: "resume resume" "modes other" "training notices" "utilities utilities";
+  .app #home .menu-content:has(#resume-game:not([hidden])) {
+    grid-template-rows:minmax(48px,.44fr) minmax(108px,1fr) minmax(51px,.47fr) minmax(51px,.47fr);
+    grid-template-areas:"resume modes" "other modes" "other training" "notices utilities";
   }
+  .app #home .resume-strip {grid-area:resume}
+  .app #home .menu-modes {grid-area:modes}
+  .app #home .menu-training {grid-area:training}
+  .app #home .menu-other {grid-area:other}
+  .app #home .menu-notices {grid-area:notices;grid-template-rows:1fr;grid-template-columns:44px minmax(0,1fr) 44px auto}
+  .app #home .notice-card {grid-area:1/2/2/3}
+  .app #home .notice-pages {grid-area:1/4/2/5}
+  .app #home .notice-card strong {font-size:13px;white-space:normal;line-height:1.1}
+  .app #home .notice-card small {display:none}
+  .app #home #utility-nav-home {grid-area:utilities}
+  .app #home .menu-content > * {max-height:none;height:auto}
+  .app #home .menu-match strong {font-size:clamp(25px,4vw,41px)}
+  .app #home .menu-season strong {font-size:clamp(17px,2.6vw,26px)}
+  .app #home .menu-modes .menu-card:nth-child(n+3) strong {font-size:clamp(12px,1.8vw,18px)}
+  .app #home .menu-chevron {width:17px}
+  .app #home .menu-other {min-height:164px}
+  .app #home .menu-resume b {font-size:13px}
+  .app #home .menu-mini svg {max-height:42%;max-width:20px}
+  .app #home .menu-utilities svg {max-height:100%;max-width:23px}
+  .app #home:not(:has(#resume-game[hidden])) .menu-hero[data-club] .dugout-club-copy small {display:none}
+}
+@media (orientation:landscape) and (max-width:735px) {
+  .app #home .menu-content, .app #home .menu-content:has(#resume-game:not([hidden])) {min-height:416px}
+  .app #home .menu-other {min-height:212px}
+  .app #home .menu-other-grid {grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
+  .app #home .menu-training {min-height:66px}
+  .app #home .menu-training-label {padding-left:2px}
+  .app #home .menu-modes {min-height:152px}
+  .app #home .menu-modes .menu-card:nth-child(n+3) strong {top:8%}
+  .app #home .menu-resume .menu-chevron {display:none}
+  .app #home .menu-resume {grid-template-columns:auto minmax(0,1fr)}
+}
 
-  .app #home .menu-resume { grid-area: resume; height: 100%; }
-  .app #home .menu-modes { grid-area: modes; }
-  .app #home .menu-training { grid-area: training; }
-  .app #home .menu-other { grid-area: other; }
-  .app #home .menu-notices { grid-area: notices; }
-  .app #home #utility-nav-home { grid-area: utilities; }
+/* Favourite and alternate saves share the usual BBG sheet. */
+.dugout-picker>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,133px),1fr));gap:7px}
+.dugout-picker h3 {padding:3px 8px;border-left:4px solid #0095d3;margin:16px 0 8px;color:#074475;font-size:15px}
+.dugout-picker button,.resume-row {
+  width:100%;min-height:48px;min-width:0;padding:6px;
+  display:flex;align-items:center;gap:5px;
+  border:1px solid #54acd8;border-radius:13px;
+  background:linear-gradient(#fff,#eeffff 55%,#c3eefa);
+  box-shadow:inset 0 0 0 2px white,0 2px 0 #1978af;
+  font-size:13px;font-weight:900;color:#003869;text-align:start;overflow-wrap:anywhere;
+}
+.dugout-picker>button {justify-content:center}
+.dugout-picker button[aria-pressed=true] {
+  background:linear-gradient(#fdfdd2,#ffeb76 55%,#ffcc24);
+  border-color:#db810a;box-shadow:inset 0 0 0 2px white,0 2px 0 #ac5302;
+}
+.resume-row {display:grid;grid-template-columns:40px minmax(0,1fr) 16px;margin:10px 0;padding:10px}
+.resume-row>span:not(.club-badge) {display:grid;gap:3px}
+.resume-row strong {font-size:15px}
+.resume-row>span>span {color:#054e87}
+.resume-row small {color:#3e5d80;font-size:12px}
+.resume-row>b {font-size:22px;color:#0085c4}
+.dugout-picker button:active,.resume-row:active {transform:translateY(2px);box-shadow:none}
 
-  .app #home .menu-content > * {
-    max-height: none;
-  }
-
-  .app #home .menu-hero h1 {
-    width: min(40%, 300px);
-  }
+@media (orientation:landscape) and (min-width:480px) and (max-width:779px) {
+  .app #home .menu-notices {grid-template-columns:44px minmax(0,1fr) 44px;grid-template-rows:minmax(44px,1fr) 40px}
+  .app #home .notice-card {grid-area:1/1/2/-1}
+  .app #home .notice-pages {grid-area:2/2/3/3}
+  .app #home .menu-content {grid-template-rows:minmax(164px,1fr) 88px minmax(50px,.30fr)}
+  .app #home .menu-content:has(#resume-game:not([hidden])) {grid-template-rows:minmax(48px,.44fr) minmax(108px,1fr) minmax(51px,.47fr) 88px}
 }

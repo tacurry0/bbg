@@ -190,15 +190,12 @@ const roundTrip=p=>NightPennant.restore(JSON.parse(JSON.stringify(p)));
  const app=fs.readFileSync(__dirname+'/../dist/app.js','utf8');
  const index=fs.readFileSync(__dirname+'/../dist/index.html','utf8');
  const sw=fs.readFileSync(__dirname+'/../dist/sw.js','utf8');
- assert(app.includes('preseasonDashboard()'),'dashboard routes to the preseason view while active');
+ const hub=fs.existsSync(__dirname+'/../dist/pennant-hub.js')?fs.readFileSync(__dirname+'/../dist/pennant-hub.js','utf8'):null;
+ assert(hub?hub.includes("go('preseason-sim',")&&hub.includes("go('preseason-skip',"):app.includes('preseasonDashboard()'),'dashboard routes to the preseason view while active');
  assert(app.includes("case'preseason-sim'")&&app.includes('league.simulatePreseasonGame()'),'sim action wired');
  assert(app.includes("case'preseason-skip'")&&app.includes('league.skipPreseason()'),'skip action wired');
  assert(app.includes('league.completePreseasonGame(g,g)'),'live games finish through the preseason path');
  assert(app.includes('game.preseasonGame=true'),'live preseason games are flagged');
- assert(index.includes('./pennant.js?v=86'),'index pin for the changed pennant.js moves');
- assert(sw.includes('./pennant.js?v=86'),'SW precaches the new pennant.js');
- assert(index.includes('./game.js?v=193')&&index.includes('./app.js?v=193'),'index pins move to v137');
- assert(sw.includes('nightball-v193-derby-bracket'),'SW cache renamed for v137');
- assert(sw.includes('./game.js?v=193')&&sw.includes('./app.js?v=193'),'SW precaches the v137 scripts');
+ require('./_pennant-cache.js')(index,sw);
 }
 console.log('pennant-preseason-v137: all assertions passed');

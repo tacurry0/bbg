@@ -2,7 +2,7 @@
 // Never substitute a source player's ID in a game/actor, even for two-way
 // players: base runners, scoring, tags and camera locks use the game ID.
 import {roleKeys,aliases} from './pack-player-cards.js?v=394';
-import {portraits,selectPortrait} from './human-portraits.js?v=394';
+import {portraits,selectPortrait} from './human-portraits.js?v=398';
 import {visualSeed} from './visual-foundation.js?v=383';
 
 export function playerMode(g){
