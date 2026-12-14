@@ -1,126 +1,42 @@
-// Original BBG supporter book. Values = [normal BPM, runners-in-scoring-position BPM, section style].
-// The compressed tracks are never fetched by the home screen or by this module.
+// Silent supporter movement. Audio for these generated motifs is retired;
+// the existing BPMs only pace optional flags and crowd animation.
 const book=Object.freeze({"owls":[124, 148, 0], "foxes":[118, 144, 1], "falcons":[112, 154, 2], "mariners":[126, 142, 3], "wolves":[122, 150, 4], "comets":[128, 152, 5], "npb-g":[124, 146, 6], "npb-db":[120, 140, 2], "npb-t":[116, 152, 3], "npb-c":[132, 158, 1], "npb-d":[114, 138, 0], "npb-s":[128, 149, 4], "npb-h":[126, 154, 5], "npb-f":[109, 139, 6], "npb-e":[115, 145, 1], "npb-m":[122, 148, 3], "npb-b":[130, 151, 5], "npb-l":[127, 153, 0], "npb-a":[112, 141, 2], "npb-v":[136, 162, 4], "kbo-ht":[124, 154, 1], "kbo-ss":[118, 143, 6], "kbo-lg":[114, 142, 0], "kbo-ob":[106, 136, 3], "kbo-kt":[132, 158, 4], "kbo-sk":[134, 160, 5], "kbo-lt":[116, 144, 2], "kbo-hh":[121, 147, 6], "kbo-nc":[120, 145, 4], "kbo-wo":[127, 155, 1], "apbc-taipei":[124, 152, 2], "apbc-korea":[112, 148, 3], "apbc-japan":[120, 148, 0], "apbc-australia":[126, 152, 5]});
-const prefix='7p-supporters:';
-const kinds=['cheer','chance','hit','score','homer','victory'];
 const clocks=new WeakMap();
 const noMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-export function stitchTrack(buffer,info){
- // MP3 bit reservoirs and browser resamplers may smear a few samples into
- // the silent splice. Apply a 3 ms curve only to the two edges of the loop.
- if(!['cheer','chance'].includes(info.kind)||!buffer.sampleRate)return buffer;
- const n=Math.ceil(.003*buffer.sampleRate),a=Math.round(info.loopStart*buffer.sampleRate),b=Math.round(info.loopEnd*buffer.sampleRate);
- if(a<n||b+n>buffer.length)throw Error('Truncated team loop');
- for(let channel=0;channel<buffer.numberOfChannels;channel++){
-  const data=buffer.getChannelData(channel);
-  for(let i=0;i<n;i++){
-   const weight=Math.sin(Math.PI*.5*i/n)**2;
-   data[a+i]*=weight;data[a-i-1]*=weight;data[b-i-1]*=weight;data[b+i]*=weight;
-  }
- }
- return buffer;
-}
+export const isRetiredSupporterTrack=id=>typeof id==='string'&&id.startsWith('7p-supporters:');
 export function supportersScope(g){
  return !!g?.qualityMatch&&!g.onlineGame&&!g.mirror&&!g.replayView&&!g.spectate&&!g.fastForward&&!g.worldMusic;
 }
-export function supportersId(club,kind){
- return Object.hasOwn(book,club)&&kinds.includes(kind)?prefix+club+':'+kind:null;
-}
-export function supporterInfo(id){
- if(!id?.startsWith?.(prefix))return null;
- const [,club,kind]=id.split(':');
- if(supportersId(club,kind)!==id)return null;
- const [base,up,style]=book[club],bpm=['chance','score','homer'].includes(kind)?up:base;
- return {club,kind,bpm,style,loopStart:.5*60/bpm,loopEnd:32.5*60/bpm,url:new URL('./assets/pack-supporters/'+club+'-'+kind+'.mp3',import.meta.url)};
-}
-export const isSupport=id=>typeof id==='string'&&id.startsWith(prefix);
-export function supportersPlate(g){
- const player=g.batter?.id,pa=g.box?.[player]?.pa||0;
- return [g.inning,g.half,player,Math.max(0,pa-(g.batFinished?1:0))].join('/');
-}
-// Each game owns its short-lived visual conductor. No property is written into a
-// game, field or recording, and no animation ever calls the match random stream.
-function clock(g){
- let c=clocks.get(g);
- if(!c){c={home:g.homeScore,away:g.awayScore,stamp:-1,side:0,beat:0,style:0,energy:0,startedAt:0,enabled:false,win:false};clocks.set(g,c);}
- return c;
-}
-export function bindBeat(g,request,ctx){
- if(!g||!request.loop||!request.info)return;
- const c=clock(g);c.ctx=ctx;c.req=request;
-}
-export function syncSupporters(m,g,s,keys,defaultHit,actor){
+// Update visual excitement from confirmed score changes, never from an audio
+// device or a random number. No samples are downloaded or played by this module.
+export function syncSupporterVisuals(g,settings,active){
  if(!g)return;
- const use=s.supporters===true&&supportersScope(g);
- const c=clocks.get(g)||(use?clock(g):null);
+ const use=settings?.supporters===true&&supportersScope(g);
+ let c=clocks.get(g);
+ if(!c&&use){c={home:g.homeScore,away:g.awayScore,stamp:-1,scoringSide:0,side:0,beat:0,style:0,energy:0};clocks.set(g,c);}
  if(!c)return;
  c.enabled=use;
- const active=use&&m.enabled&&m.pageActive&&(!m.replayActive||m.awaitingReplay)&&!g.paused;
- const side=g.side,other=side==='home'?'away':'home',end=g.phase==='ended',change=g.phase==='change';
- if(!active||change||end||!s.cheer){
-  for(const slot in m.slots){
-   const q=m.slots[slot];
-   if(slot!=='preview'&&isSupport(q.id)&&(!active||change||end&&q.resultKind!=='victory'||q.loop&&!s.cheer))m.stop(slot);
-  }
+ const side=g.side,phase=g.phase;
+ if(!use||!active||g.paused||['change','intro','ended'].includes(phase)){
+  c.home=g.homeScore;c.away=g.awayScore;c.stamp=-1;return;
  }
- // Snapshot while muted, paused or replaying. Never queue old outcomes for return.
- if(!active||change||end||g.phase==='intro'){
-  c.home=g.homeScore;c.away=g.awayScore;
-  if(!active||change){c.stamp=-1;c.hit=null;}
+ if(c[side]<g[side+'Score']&&(phase==='result'||phase==='field'&&g.batFinished&&g.field?.resolved)&&!g.baseCall?.pending&&g.field?.resolved!==false){
+  c.stamp=g.time||0;c.scoringSide=side==='home'?1:-1;
  }
- if(end){
-  if(c.win||!active||!s.results||!m.audio.context)return;
-  c.win=true;
-  if(g.homeScore===g.awayScore)return;
-  const win=g.homeScore>g.awayScore?'home':'away',club=g.teams[win]?.id;
-  if(s.assignments['team:'+club]?.hit==='off')return;
-  const song=supportersId(club,'victory');
-  if(song)void m.start('result:'+win+':supporters',song,false,null,'victory');
-  return;
- }
- if(!active||change||g.phase==='intro')return;
- const current=g[side+'Score'];
- if(c[side]<current&&(g.phase==='result'||g.phase==='field'&&g.batFinished&&g.field?.resolved)&&!g.baseCall?.pending&&g.field?.resolved!==false){
-  c[side]=current;c.stamp=g.time||0;c.side=side==='home'?1:-1;
-  const player=g.batter?.id,team=actor(g,side,player)?.id;
-  const key=supportersPlate(g);
-  // An explicit hit selection (including OFF) or a built-in record always wins.
-  if(!s.results||!m.audio.context||keys(g,side,player).some(k=>s.assignments[k]?.hit)||
-     (defaultHit(team,'hit')&&g.field?.hitMusicPlayed)||c.score===key)return;
-  const kind=g.field?.outcome==='hr'?'homer':'score',id=supportersId(team,kind);
-  if(id){
-   c.score=key;
-   // A scoring single resolved after an early, undisputed hit may get the
-   // short scoring reply; never stack a just-triggered generic hit on top.
-   const hit='result:'+side+':hit',prev=m.slots[hit];
-   if(prev&&isSupport(prev.id))m.stop(hit);
-   void m.start('result:'+side+':supporters',id,false,m.atBat,kind);
-  }
- }
- if(c[other]!==g[other+'Score'])c[other]=g[other+'Score'];
-}
-export function supporterHit(m,g,team,side){
- if(!m.settings?.supporters||!supportersScope(g)||!m.settings.results||m.replayActive||side!==g.side)return null;
- const c=clock(g),key=supportersPlate(g);
- if(c.hit===key||c.score===key||g.baseCall?.pending||g.field?.foul||g.field?.outcome==='hr'||c[side]<g[side+'Score'])return null;
- c.hit=key;
- return supportersId(team,'hit');
+ c.home=g.homeScore;c.away=g.awayScore;
 }
 export function supporterPulse(g){
  const c=clocks.get(g);
  if(!c?.enabled||!supportersScope(g))return null;
- const q=c.req,side=g.side,risp=!!(g.field?.characterChanceBefore??(g.bases?.[1]||g.bases?.[2]));
- const live=q?.source&&!q.cut&&q.side===side&&q.volume>0&&c.ctx?.state==='running';
+ const side=g.side,risp=!!(g.field?.characterChanceBefore??(g.bases?.[1]||g.bases?.[2]));
  const style=book[g.teams?.[side]?.id];
- if(!style&&!live)return null;
+ if(!style)return null;
  const frame=g.time||0;
- const silentBpm=style?.[risp?1:0]||118;
- c.beat=live?((c.ctx.currentTime-q.started)*q.info.bpm/60-.5)%32:(frame*.001*silentBpm/60)%32;
- c.style=live?q.info.style:style[2];
+ c.beat=(frame*.001*style[risp?1:0]/60)%32;
+ c.style=style[2];c.side=side==='home'?1:-1;
  c.energy=risp?.72:.47;
- if(c.stamp>=0&&frame>=c.stamp&&frame-c.stamp<2400&&c.side===(side==='home'?1:-1))
+ if(c.stamp>=0&&frame>=c.stamp&&frame-c.stamp<2400&&c.scoringSide===c.side)
   c.energy+=Math.min(1,(2400-(frame-c.stamp))/500)*.77;
- c.side=side==='home'?1:-1;
  if(g.paused||g.presentationMode==='fast'||globalThis.nightSettings?.reduceMotion||noMotion?.matches)c.energy=0;
  return c;
 }

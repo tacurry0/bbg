@@ -1,4 +1,4 @@
-import {supporterPulse,supporterProp} from './pack-supporters.js?v=394';
+import {supporterPulse,supporterProp} from './pack-supporters.js?v=400';
 import {paintSupport} from './match-frames.js?v=391';
 import * as T from './vendor/three.module.min.js';
 

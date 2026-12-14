@@ -2,7 +2,7 @@
  * Editor only. The game owns match selection and the single-PA sandbox.
  * No mutation of active-park, match or network state from this module.
  */
-import { CustomParkPreview } from './custom-park3d.js?v=397';
+import { CustomParkPreview } from './custom-park3d.js?v=400';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
