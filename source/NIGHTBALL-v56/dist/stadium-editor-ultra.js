@@ -964,7 +964,7 @@ function open(options){
     if(d<best){best=d;idx=i;}
    }
   }
-  const height=panel==='shape'&&dragHeight(),key=target?(height?S.HEIGHTS:S.DISTANCES)[idx]:'';
+  const height=panel==='shape'&&dragHeight(),key=idx!==null?(height?S.HEIGHTS:S.DISTANCES)[idx]:'';
   const brushing=cell||panel==='seats'&&rangeTarget==='paint';
   gesture={x,y,idx,key,height,cam:currentCamera(),s:spec,brushing:!!brushing,cell:!!cell};
   if(brushing){
