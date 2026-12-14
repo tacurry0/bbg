@@ -226,3 +226,187 @@
 .modal .bench-reserve-row{grid-template-columns:minmax(0,1fr) auto;min-width:0}
 .modal .squad-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:350px){.modal .ui-final-score b{font-size:clamp(23px,8vw,29px)}.modal .ui-final-hits{font-size:11px}}
+
+/* On-field controls. Leave the responsive slot lanes, target boxes and enlarged
+   ::after touch surfaces to game-hud.css. Pressure moves only the artwork. */
+#stage {
+ --key-blue:linear-gradient(180deg,#409ffc 0%,#126fd0 36%,#0759bd 52%,#06428e 100%);
+ --key-cyan:linear-gradient(180deg,#eeffff,#99edff 40%,#54d4ff 54%,#56b8fd);
+ --key-gold:linear-gradient(180deg,#fffad4,#ffe479 42%,#ffc949 55%,#ffa635);
+ --key-secondary:linear-gradient(180deg,#205893,#123e78 45%,#092956 56%,#061d43);
+ --key-ink:#021834;
+ --key-edge:#9de7ff;
+ --key-rim:inset 0 1px 0 #ffffff68,inset 0 -2px 0 #00265650;
+ --key-up:var(--key-rim),0 1px 0 1px #021834,0 3px 3px #0006;
+ --key-in:inset 0 2px 2px #002c6659,inset 0 -1px 0 #ffffff85,0 0 0 1px #021834;
+}
+#stage :is(#bat-options,#run-actions,#defense-shifts,#pitch-types,.pitch-choice-menu) button:active,
+#stage :is(#ibb,#auto-defense,#field-speed,#running-mode):active {transform:none}
+#stage :is(#bat-options,#run-actions,#defense-shifts,#pitch-types,.pitch-choice-menu,.defense-bases) button:focus-visible,
+#stage :is(#ibb,#auto-defense,#field-speed,#running-mode):focus-visible {
+ outline:2px solid #fff8b5;outline-offset:2px
+}
+
+/* A selected pitch has clipped-looking ends and a bottom witness mark.
+   Stacked plates still indicate a long press without adding a text badge. */
+#stage #pitch-types .pitch-slot .pt-pill {
+ background:var(--key-blue);border-color:var(--key-edge);
+ box-shadow:var(--key-rim),var(--key-stack,0 1px 0 1px #021834),0 3px 4px #00142a80;
+}
+#stage #pitch-types .pitch-slot[data-count="2"] .pt-pill {
+ --key-stack:2px 3px 0 -1px #124487,2px 3px 0 #a6d8ff
+}
+#stage #pitch-types .pitch-slot[data-count]:not([data-count="1"]):not([data-count="2"]) .pt-pill {
+ --key-stack:2px 2px 0 -1px #1958a9,2px 2px 0 #a6d8ff,4px 4px 0 -1px #11356b,4px 4px 0 #8dc3f1
+}
+#stage #pitch-types .pitch-slot .pt-name {color:white;text-shadow:0 1px 1px #011f52}
+#stage #pitch-types .pitch-slot.active .pt-pill {
+ border-radius:6px 15px;border-color:white;background:var(--key-cyan);
+ --key-rim:inset 0 0 0 1px #1767a0,0 0 0 1px #033a71
+}
+#stage #pitch-types .pitch-slot.active .pt-pill::after {
+ content:"";position:absolute;bottom:1.5px;width:21%;height:2px;border-radius:2px;
+ background:#08396c;pointer-events:none
+}
+#stage #pitch-types .pitch-slot.active .pt-name {color:var(--key-ink);text-shadow:0 1px 0 #fff8}
+#stage #pitch-types .pitch-slot:active .pt-pill {translate:0 1px;--key-rim:inset 0 2px 2px #002c6677}
+#stage .pitch-choice-menu {
+ z-index:3;background:linear-gradient(#102f5b,#041733);border-color:var(--key-edge);
+ box-shadow:0 0 0 1px #021834,0 4px 9px #0007;
+ /* Scaling the menu would change the elementFromPoint drag destination. */
+ animation:none
+}
+#stage .pitch-choice-menu .pitch-choice {
+ background:var(--key-blue);border-color:#80caff;box-shadow:var(--key-rim);
+ color:#fff;text-shadow:0 1px 1px #021834
+}
+/* The center-field arrow positioning belongs only to the six fixed slots.
+   Let this arrow claim the first grid column, never the pitch name. */
+#stage #pitch-deck .pitch-choice>.pt-arrow-mark {
+ position:relative;inset:auto;transform:none;width:19px;height:19px
+}
+#stage #pitch-deck .pitch-choice>span:not(.pt-arrow-mark) {
+ writing-mode:horizontal-tb;white-space:nowrap;overflow-wrap:normal;letter-spacing:0
+}
+#stage .pitch-choice-menu .pitch-choice.current {
+ color:var(--key-ink);text-shadow:none;background:var(--key-cyan);border-color:white;
+ box-shadow:inset 3px 0 0 #06558b
+}
+#stage .pitch-choice-menu .pitch-choice.drag-target {
+ color:var(--key-ink);text-shadow:none;background:var(--key-gold);border-color:white;
+ box-shadow:inset 0 0 0 2px #995100
+}
+#stage .pitch-choice-menu .pitch-choice:active {box-shadow:var(--key-in)}
+#stage .atbat-chart {border-color:#9ed9ff88;background:linear-gradient(#0c3053d6,#021834cc);pointer-events:none}
+
+/* Offense: pale blue for placement, amber for force. The existing bat,
+   ball and selector silhouette remain legible on the dark unselected keys. */
+#stage #bat-options .bat-style button {
+ background:var(--key-secondary);border-color:#89bae4;color:#f3faff;
+ box-shadow:var(--key-up);text-shadow:0 1px 1px var(--key-ink)
+}
+#stage #bat-options .bat-style button.selected {
+ background:var(--key-cyan);border-color:white;color:var(--key-ink);
+ text-shadow:0 1px #fff7;box-shadow:var(--key-in)
+}
+#stage #bat-options .bat-style button.selected::before {background:#053569;filter:none;pointer-events:none}
+#stage #bat-options .bat-style button.power-mode.selected {background:var(--key-gold)}
+#stage #bat-options .bat-style button:is(.selected,:active)>:is(span,i) {translate:0 1px}
+#stage #bat-options .bat-style button:active {box-shadow:var(--key-in)}
+
+/* Lower-priority tactics. Keep visibility tied to the real game state. */
+#stage #defense-shifts button,#stage #ibb:not([hidden]),#stage :is(#auto-defense,#running-mode,#field-speed) {
+ background:var(--key-secondary);border-color:#88bade;color:white;
+ box-shadow:var(--key-rim),0 1px 2px #021834aa;text-shadow:0 1px 1px var(--key-ink)
+}
+#stage #defense-shifts button[aria-pressed=true],
+#stage :is(#auto-defense,#running-mode)[aria-pressed=true] {
+ background:var(--key-cyan);border-color:white;color:var(--key-ink);
+ box-shadow:var(--key-in);text-shadow:none
+}
+#stage #defense-shifts button:active,#stage :is(#ibb,#auto-defense,#running-mode,#field-speed):active {box-shadow:var(--key-in)}
+#stage .defense-bases button:active {transform:translate(-50%,-50%)}
+#stage .defense-bases button span {
+ background:#093260;border-color:var(--key-edge);box-shadow:0 1px 2px #021834b3;
+ pointer-events:none
+}
+#stage .defense-bases button:active span {translate:0 1px}
+#stage .defense-bases button[aria-pressed=true] {
+ --target:#ffe364;background:#ffd9551f;border-color:transparent;box-shadow:none
+}
+#stage .defense-bases button.power-throw[aria-pressed=true] {--target:#ff9c47}
+#stage .defense-bases button[aria-pressed=true]::before {
+ content:"";position:absolute;inset:5px;transform:rotate(45deg);border:2px solid var(--target);
+ border-radius:5px;box-shadow:0 0 0 1px var(--key-ink),inset 0 0 0 1px #021834a6;pointer-events:none
+}
+#stage .defense-bases button[aria-pressed=true] span {
+ background:var(--target);color:var(--key-ink);border-color:#fff9bb;text-shadow:none
+}
+
+#stage .defense-bases .relay-button {
+ background:var(--key-secondary);border-color:var(--key-edge);box-shadow:var(--key-up)
+}
+#stage .defense-bases .relay-button[aria-pressed=true] {background:var(--key-ink)}
+#stage .defense-bases .relay-button span {
+ position:relative;inset:auto;background:none;box-shadow:none;color:white;text-shadow:none;pointer-events:none
+}
+#stage .defense-bases .relay-button[aria-pressed=true] span {color:var(--target);background:var(--key-ink)}
+
+/* Opposing contours, with the arrow inside the button, not a second hit
+   target. No animation/moving button after a tap, even while boosted. */
+#stage #run-actions button {
+ color:#fff;font-weight:900;text-shadow:0 1px 1px var(--key-ink);
+ box-shadow:var(--key-up);transition:none
+}
+#stage #run-advance {background:var(--key-blue)}
+#stage #run-return {background:linear-gradient(#158e86,#097871 42%,#035959 53%,#023c47)}
+#stage #run-actions button::before {
+ content:"";position:absolute;top:50%;width:7px;height:22px;
+ background:#d2faff;clip-path:polygon(0 0,100% 50%,0 100%,0 72%,48% 50%,0 28%);pointer-events:none
+}
+#stage #run-advance::before {right:2px;transform:translateY(-50%)}
+#stage #run-return::before {left:2px;transform:translateY(-50%) scaleX(-1)}
+#stage #run-actions button.run-boost {box-shadow:inset 0 0 0 2px #aeffdc,0 1px 0 1px var(--key-ink)}
+#stage #run-actions button:active {box-shadow:var(--key-in)}
+#stage #run-actions button:active::before {translate:0 1px}
+
+/* Keep the expanded touch regions of successive controls disjoint when the
+   controls scale outruns the HUD scale. The two center-field cards have the
+   same height; the picker already measures --hud-pitcher-bottom for us. */
+#stage #auto-defense {
+ top:calc(var(--hud-pitcher-bottom,calc(7px + 94 * var(--hud-u))) + max(63px, 40px + 28 * var(--btn-u)))
+}
+#stage.center-pitch-stage {
+ --shift-foot:calc(max(12px,env(safe-area-inset-bottom)) + max(80 * var(--hud-u),var(--hud-pitcher-bottom,0px) - 4px))
+}
+#stage.center-pitch-stage #defense-shifts {bottom:var(--shift-foot)}
+/* The end of the right-hand pitch plate sits underneath the automatic
+   defense control on narrow screens. Stack both utilities above shifts,
+   including the 18px invisible touch extension below the automatic key. */
+@media (orientation:portrait) and (max-width:480px) {
+ #stage.center-pitch-stage #auto-defense {top:auto;bottom:calc(var(--shift-foot) + 130px)}
+ #stage.center-pitch-stage #ibb:not([hidden]) {top:auto;bottom:calc(var(--shift-foot) + 139px + 27 * var(--btn-u))}
+}
+@media (orientation:landscape) and (min-height:650px) {
+ #stage #bat-options[data-batter-hand=L] {
+  top:max(43%,calc(max(126px,128 * var(--hud-u)) + min(87 * var(--hud-u),18.125cqw) + 8px))
+ }
+}
+/* Short landscape: the map used to take the speed and auto taps; the steal
+   and bunt keys were behind the batter card. Retain the fixed picker and
+   button dimensions. Keep the chart at the same spot for both teams. */
+@media (orientation:landscape) and (max-height:450px) {
+ #stage .atbat-chart {top:104px}
+ #stage.center-pitch-stage #defense-shifts {gap:1px}
+ #stage.center-pitch-stage #ibb:not([hidden]),
+ #stage.center-pitch-stage #auto-defense,
+ #game.in-play #stage :is(#field-speed,#auto-defense) {
+  left:var(--hud-edge);right:auto;top:auto
+ }
+ #stage.center-pitch-stage #ibb:not([hidden]) {bottom:calc(max(10px,env(safe-area-inset-bottom)) + 77px)}
+ #stage.center-pitch-stage #auto-defense {bottom:calc(max(10px,env(safe-area-inset-bottom)) + 35px)}
+ #game.in-play #stage #field-speed {bottom:47%}
+ #game.in-play #stage #auto-defense {bottom:34%}
+ #stage #bat-options[data-batter-hand=L] {left:24cqw;top:max(8px,calc(100% - 311px))}
+ #stage #bat-options[data-batter-hand=R] {top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
+}

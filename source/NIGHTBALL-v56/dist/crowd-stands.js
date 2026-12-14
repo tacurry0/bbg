@@ -237,7 +237,7 @@ function makeMaterial(renderer) {
   map.colorSpace = T.SRGBColorSpace;
   const mat = new T.MeshBasicMaterial({ map, side: T.DoubleSide, alphaTest: 0.42, toneMapped: false });
   const u = renderer.vfx?.crowdUniforms || {};
-  const uniforms = {sectionBeat:{value:0},sectionStyle:{value:0},sectionPower:{value:0},sectionSide:{value:0},quiet: { value: 0 }, detail: { value: 1 }, chanceSide: { value: 0 } };
+  const uniforms = {sectionBeat:{value:0},sectionStyle:{value:0},sectionPower:{value:0},sectionSide:{value:0},quiet: { value: 0 }, plateLayer: { value: 0 }, detail: { value: 1 }, chanceSide: { value: 0 } };
   for (const key of [
     'Time',
     'Home',
@@ -255,7 +255,7 @@ function makeMaterial(renderer) {
     const name = 'uCrowd' + key;
     uniforms[name] = u[name] || { value: 0 };
   }
-  mat.customProgramCacheKey = () => 'bbg-crowd-south-393';
+  mat.customProgramCacheKey = () => 'bbg-crowd-south-395';
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -264,7 +264,8 @@ function makeMaterial(renderer) {
         `#include <common>
    attribute vec4 fan;
    uniform float sectionBeat,sectionStyle,sectionPower,sectionSide;
-   uniform float quiet,detail,chanceSide,uCrowdTime,uCrowdHome,uCrowdAway,uCrowdHomeStyle,uCrowdAwayStyle,uCrowdMotion;
+   varying float vPlateDepth;
+   uniform float quiet,plateLayer,detail,chanceSide,uCrowdTime,uCrowdHome,uCrowdAway,uCrowdHomeStyle,uCrowdAwayStyle,uCrowdMotion;
    uniform float uCrowdReaction,uCrowdBallX,uCrowdBallZ,uCrowdEventStrength,uCrowdEventSide,uCrowdEventAge;
   `,
       )
@@ -274,6 +275,10 @@ function makeMaterial(renderer) {
    float seed=fan.z, side=fan.w;
    vec3 anchor=instanceMatrix[3].xyz;
    float d=distance(anchor,cameraPosition);
+   // Local authored +Z is behind home. This only modifies existing atlas fans.
+   float atPlate=step(8.,anchor.z)*(1.-smoothstep(28.,46.,anchor.z))*(1.-smoothstep(19.,47.,abs(anchor.x)));
+   float front=atPlate*(1.-smoothstep(2.5,9.,anchor.y));
+   vPlateDepth=plateLayer*atPlate*(1.-front);
    float style=side>0.?uCrowdHomeStyle:uCrowdAwayStyle;
    float beat=style==1.?6.9:style==2.?6.1:4.8;
    float stagger=style==2.?.7:5.9;
@@ -322,12 +327,18 @@ function makeMaterial(renderer) {
    right=length(right)>.001?normalize(right):vec3(1.,0.,0.);
    float sway=wave*(.012+.065*stand)*strength+.085*flinch*sign(anchor.x-uCrowdBallX);
    float jump=stand*(.19+.14*abs(wave)*strength)-.23*flinch;
-   vec3 point=anchor+right*(position.x*length(instanceMatrix[0].xyz)+sway*uv.y);
+   vec3 point=anchor+right*(position.x*length(instanceMatrix[0].xyz)*(1.+plateLayer*front*(.035+.045*seed))+sway*uv.y);
    point.y+=position.y*instanceMatrix[1].y+jump;
    vec4 mvPosition=modelViewMatrix*vec4(point,1.);
    gl_Position=projectionMatrix*mvPosition;
   `,
       );
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>','#include <common>\nvarying float vPlateDepth;')
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        float neutral=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(neutral),vPlateDepth*.20)*(1.-vPlateDepth*.19);
+      `);
   };
   return { mat, uniforms };
 }
@@ -398,6 +409,7 @@ export function syncSections(crowd, g, attendance, renderer) {
     g?.phase === 'windup' || g?.phase === 'pitch' || g?.phase === 'play-review' || g?.phase === 'play-call' ? 1 : 0;
   u.chanceSide.value = g?.bases?.some(Boolean) && !g.field ? (g.side === 'home' ? 1 : -1) : 0;
   u.detail.value = renderer?.qualityBudget?.detail ?? 1;
+  u.plateLayer.value=globalThis.BbgPlateLife?.plateVisible(g,renderer?.canvas?.dataset.cameraView)?1:0;
   const pulse=booked&&supporterPulse(g);
   u.sectionPower.value=pulse?.energy||0;u.sectionSide.value=pulse?.side||0;
   u.sectionBeat.value=pulse?.beat||0;u.sectionStyle.value=pulse?.style||0;

@@ -251,7 +251,11 @@ window.NightRenderer=class NightRenderer{
     const l=-frame.x/frame.s,r=(480-frame.x)/frame.s,t=-frame.y/frame.s,b=(540-frame.y)/frame.s;
     c.fillStyle='#203549';c.fillRect(l,t,r-l,b-t);
     for(let j=0;j<6;j++){const y=32+j*22;c.fillStyle=j%2?'#384b56':'#293c4b';c.fillRect(0,y,480,21);for(let i=0;i<48;i++){c.fillStyle=['#72878d','#c1ab88','#60786d','#4a5c70'][(i*7+j*3)%4];c.fillRect(i*10+(j%2)*4,y+5,5,5);}}
-    c.fillStyle='#244c42';c.fillRect(l,164,r-l,35);c.fillStyle='#426e3a';c.fillRect(l,199,r-l,Math.max(341,b-199));
+    c.fillStyle='#244c42';c.fillRect(l,164,r-l,35);
+    const current=globalThis.BbgBackstopLayout?.canvasView(g,this),dataset=this.canvas.dataset;
+    if(current){c.drawImage(current.canvas,l,t,r-l,199-t);c.fillStyle=current.track;c.fillRect(l,197,r-l,2);if(dataset.plateBackdrop!=='canvas')dataset.plateBackdrop='canvas';}
+    else if(dataset.plateBackdrop)delete dataset.plateBackdrop;
+    c.fillStyle='#426e3a';c.fillRect(l,199,r-l,Math.max(341,b-199));
     for(let i=0;i<8;i++){c.fillStyle=i%2?'#4a773f':'#426e3a';c.fillRect(0,199+i*43,480,43);}
     this.path(c,[[0,540],[480,540],[398,335],[334,291],[268,291],[158,335]],'#ae8d62');
     this.path(c,[[0,540],[273,317],[280,319],[12,540]],'#e6dfc8');
@@ -261,7 +265,15 @@ window.NightRenderer=class NightRenderer{
   }
   drawCenterCatcher(c,g){
     const k=this.uniformKit(g,g.side==='home'?'away':'home',g.fielder('C',g.side==='home'?'away':'home')),p=g.pitch?.progress??0,live=g.phase!=='aim'&&!!g.pitch,ease=live?Math.max(0,Math.min(1,(p-.48)/.52)):.32,final=live?g.pitchAt(Math.max(0,Math.min(1.24,p))):g.cursor,aim={x:(final?.x||0)*ease,y:(final?.y||0)*ease};
-    const low=Math.max(0,Math.min(.24,(aim.y-.35)*.15)),block=live&&g.pitch?.bounceAt?ease*.12:0;
+    const physical=globalThis.BbgPlateLife?.regular(g)?globalThis.BbgPlateLife.stance(g):null;
+    if(physical){aim.x=physical.x;aim.y=physical.y;}
+    const low=physical?physical.low*.24:Math.max(0,Math.min(.24,(aim.y-.35)*.15)),block=physical?physical.block*.12:live&&g.pitch?.bounceAt?ease*.12:0;
+    if(globalThis.BbgPlateLife?.plateVisible(g,'center-field')){
+     const x=300+(g.battingHand==='L'?-18:18),y=303;
+     c.save();c.translate(x,y);c.fillStyle='#31353b';c.fillRect(-13,0,26,18);
+     this.ellipse(c,0,-18,17,24,'#212e3e');this.ellipse(c,0,-41,12,14,'#26343d');
+     c.fillStyle='#66737a';for(let j=-48;j<=-35;j+=5)c.fillRect(-7,j,14,1);c.restore();
+    }
     c.save();c.translate(300,326+(low+block)*16);c.scale(1.22,1.22*(1-low-block));this.ellipse(c,0,6,24,7,'#18271b55');
     c.strokeStyle=k.pants;c.lineWidth=12;c.lineCap='round';c.beginPath();c.moveTo(-9,-16);c.lineTo(-21,4);c.moveTo(9,-16);c.lineTo(21,4);c.stroke();
     this.ellipse(c,0,-25,17,22,'#263b4a');this.ellipse(c,0,-51,13,14,k.cap);this.ellipse(c,0,-47,11,10,'#ab805d');
@@ -272,7 +284,7 @@ window.NightRenderer=class NightRenderer{
     this.resize();if(!this.width)return;const c=this.ctx;c.setTransform(this.canvas.width/480,0,0,this.canvas.height/540,0,0);c.clearRect(0,0,480,540);c.save();
     if(g?.phase==='board-extension'){this.boardCeremony(c,g);c.restore();return;}
     if(g?.field&&['field','result'].includes(g.phase)){this.canvas.dataset.cameraView='field';this.fieldView(c,g,t);c.restore();return;}
-    const center=this.centerPitchView(g);this.canvas.dataset.cameraView=center?'center-field':'play';
+    const center=this.centerPitchView(g);this.canvas.dataset.cameraView=center?'center-field':'play';if(!center&&this.canvas.dataset.plateBackdrop)delete this.canvas.dataset.plateBackdrop;
     if(center){const f=this.centerFrame();c.translate(f.x,f.y);c.scale(f.s,f.s);this.drawCenterPark(c,g,f);this.drawCenterCatcher(c,g);this.batter(c,g,t,true);this.pitcher(c,g,true);}else{
     c.drawImage(this.art,0,0,480,540);
     if(!g?.realBoard)for(const [x,y,pos]of [[104,288,'LF'],[375,288,'RF'],[240,245,'CF'],[148,326,'3B'],[329,326,'1B'],[186,290,'SS'],[292,290,'2B']]){const side=g?.side==='away'?'home':'away';this.person(c,x,y,.30,side,false,t,'','',1,null,1,g,false,g?.teams?.[side]?.onlineDraft?g.fielder(pos,side):null);}
