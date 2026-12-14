@@ -29,17 +29,17 @@ try {
    return {key:v.dataset.homeClip,time:v.currentTime,paused:v.paused,show:v.classList.contains('nb-home-clip-show'),fallback:v.parentElement.querySelector('.nb-home-clip-fallback')?.getAttribute('src'),hash,events:getComputedStyle(v).pointerEvents};
   });
   const icon=document.querySelector('#home .nb-mini-bat');
-  return {vids,rects,featured:order('#home .menu-modes > button'),training:order('#home .menu-training [data-mode]'),other:order('#home .menu-other-grid > button'),nav:order('#home .menu-utilities > button'),overflow:document.documentElement.scrollWidth>innerWidth,icon:icon?getComputedStyle(icon).animationName:'none',notice:getComputedStyle(document.querySelector('.nb-home-notice-art')).backgroundImage};
+  return {vids,rects,featured:order('#home .menu-modes > button'),training:order('#home-mode-drawer .home-mode-training [data-mode]'),other:order('#home-mode-drawer .home-mode-group:not(.home-mode-training) [data-menu-category]'),nav:order('#home .menu-utilities > button'),overflow:document.documentElement.scrollWidth>innerWidth,icon:icon?getComputedStyle(icon).animationName:'none',notice:getComputedStyle(document.querySelector('.nb-home-notice-art')).backgroundImage};
  });
  const before=await snapshot();
  assert.equal(before.vids.length,5);
  assert(before.vids.every(v=>v.events==='none'));
  assert.deepEqual(before.vids.filter(v=>v.show||v.fallback?.endsWith('-animated.webp')).map(v=>v.key),['hero']);
- assert.deepEqual(before.featured,['match','pennant-mode','online','career','menu-team-edit']);
+ assert.deepEqual(before.featured,['match','pennant-mode','online','career']);
  assert.deepEqual(before.training,['practice','derby','pitching','bullpen']);
  assert.deepEqual(before.other,['tournament','apbc','conquest','draft','timeattack','survival','variety','board','scrimmage','franchise','lab','expedition']);
  assert.deepEqual(before.nav,['menu-home','clubhouse','records','menu-trophies','menu-settings']);
- assert.equal(before.overflow,false);assert.equal(before.icon,'nb-mini-swing');
+ assert.equal(before.overflow,false);assert.equal(before.icon,'none','sheet icons are static');
  await page.waitForTimeout(1150);
  const after=await snapshot();
  for(const v of before.vids.filter(x=>x.show&&!x.paused&&x.hash!==null)){
@@ -55,7 +55,10 @@ try {
   const active=(await snapshot()).vids.filter(v=>v.show||v.fallback?.endsWith('-animated.webp'));
   assert.deepEqual(active.map(v=>v.key),[key]);
  }
- await page.locator('#dugout-club').focus();await ready();
+ await page.locator('#menu-mode-picker').focus();await ready();
+ await page.locator('#menu-mode-picker').tap();
+ await page.waitForFunction(()=>[...document.querySelectorAll('video[data-home-clip]')].every(v=>v.paused));
+ await page.locator('#home-mode-close').tap();await ready();
  const notice=page.locator('#notice-title'),noticetext=await notice.textContent();await page.locator('#home [data-notice-step="1"]').tap();assert.notEqual(await notice.textContent(),noticetext);
  // The next notice may share a category, but every actual entry change
  // gets the slide transition, and the native notice navigation remains.

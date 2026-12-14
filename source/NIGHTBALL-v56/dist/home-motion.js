@@ -1,7 +1,7 @@
 /* v277 — pre-rendered action clips, not a second game renderer. */
 (()=>{
  'use strict';
- const home=document.getElementById('home'),modal=document.getElementById('modal');
+ const home=document.getElementById('home'),modal=document.getElementById('modal'),modeDrawer=document.getElementById('home-mode-drawer');
  if(!home)return;
  const root='./assets/menu/motion-v277/';
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,7 +16,7 @@
  // or one mode highlighted by a mouse/keyboard. A tap never waits for media.
  let featured='hero',ready=false,hoverTimer;
  const reducedNow=()=>globalThis.nightSettings?.graphicsQuality==='low'||globalThis.navigator?.connection?.saveData===true||globalThis.navigator?.onLine===false||globalThis.nightSettings?.reduceMotion===true||matchMedia('(prefers-reduced-motion: reduce)').matches;
- const active=()=>!disposed&&!reducedNow()&&!document.hidden&&!home.hidden&&(!modal||modal.hidden);
+ const active=()=>!disposed&&!reducedNow()&&!document.hidden&&!home.hidden&&!modeDrawer?.open&&(!modal||modal.hidden);
  function stopVideo(s){s.playToken++;s.playPending=false;s.playing=false;s.video.pause();}
  function releaseVideo(s){
   ++s.loadEpoch;s.controller?.abort();s.controller=null;s.loading=false;stopVideo(s);
@@ -103,7 +103,7 @@
  const neutral=momongaImage?.getAttribute('src');
  const reactionUrl=key=>'./assets/menu/momonga-v309-'+reactions[key]+'.webp';
  let reactionTimer=null,lastReaction=null,angle=0,gesture=null,inertia=0,suppressClick=false,atlasReady=false;
- const canReact=()=>!disposed&&!document.hidden&&!home.hidden&&(!modal||modal.hidden);
+ const canReact=()=>!disposed&&!document.hidden&&!home.hidden&&!modeDrawer?.open&&(!modal||modal.hidden);
  const emit=(name,detail)=>window.dispatchEvent?.(new CustomEvent(name,{detail}));
  function resetMomonga(){
   clearTimeout(reactionTimer);reactionTimer=null;
@@ -226,7 +226,7 @@
   apbc:'<g class="nb-mini-flag" style="--flag-delay:0s"><path d="M5 8v23" stroke="#4d6a88" stroke-width="1.8"/><path d="M6 8h13v10H6z" fill="#fff" stroke="#6e93ad" stroke-width=".7"/><circle cx="12.5" cy="13" r="3" fill="#c92c43" stroke="none"/></g><g class="nb-mini-flag" style="--flag-delay:.18s"><path d="M18 5v25" stroke="#4d6a88" stroke-width="1.8"/><path d="M19 5h13v10H19z" fill="#e3484e" stroke="#6e93ad" stroke-width=".7"/><path d="M19 5h6v6h-6z" fill="#214b9c" stroke="none"/><circle cx="22" cy="8" r="1.45" fill="#fff" stroke="none"/></g><g class="nb-mini-flag" style="--flag-delay:.36s"><path d="M25 19v16" stroke="#4d6a88" stroke-width="1.8"/><path d="M26 19h12v9H26z" fill="#fff" stroke="#6e93ad" stroke-width=".7"/><path d="M29 23.5a3 3 0 1 1 6 0" fill="#d44351" stroke="none"/><path d="M29 23.5a3 3 0 1 0 6 0" fill="#2856ad" stroke="none"/><path d="m27 20 1 1m8-1-1 1m-8 5 1-1m8 1-1-1" stroke="#222" stroke-width=".75"/></g>'
  };
  for(const [name,markup] of Object.entries(art)){
-  const button=home.querySelector('[data-mode="'+name+'"]'),old=button?.querySelector('svg');
+  const button=home.querySelector('[data-mode="'+name+'"]'),old=button?.closest('#home-mode-drawer')?null:button?.querySelector('svg');
   if(!old)continue;
   old.classList.add('nb-mini-original');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -268,5 +268,6 @@
  const observer=new MutationObserver(screenChanged);
  pages.forEach(p=>observer.observe(p,{attributes:true,attributeFilter:['hidden']}));
  if(modal)observer.observe(modal,{attributes:true,attributeFilter:['hidden']});
+ if(modeDrawer)observer.observe(modeDrawer,{attributes:true,attributeFilter:['open']});
  sync();
 })();
