@@ -1,0 +1,91 @@
+// Run with node tests/online-break-v404.cjs. Use separate host and guest globals.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const read=file=>fs.readFileSync(__dirname+'/../dist/'+file+'.js','utf8');
+const source=read('app');
+const T=require('../dist/vendor/three.module.min.js');
+function makeRenderer(){
+ const actor=()=>({root:new T.Group(),body:new T.Group()});
+ return {camera:new T.PerspectiveCamera(54,.5,.8,750),cameraFocus:new T.Vector3(),width:390,height:800,
+  fielders:[actor()],runners:[null,null,null,actor()],canvas:{getBoundingClientRect:()=>({left:0,top:0})},
+  ball:{},ballHalo:{},ballShadow:{},trail:{},landing:{},landingInner:{},
+  styleGamePlayer(a,g,side,p){a.id=p.id},finishPlayerPresentation(){},renderScene(){},
+  project(x,y,z){const v=new T.Vector3(x,y,-z).project(this.camera);assert(Number.isFinite(v.x+v.y));return v},
+  animatePlayer(a,x,y){a.root.position.set(x,0,y);a.body.rotation.set(0,0,0)},
+  render(g,t,v){this.view=v;v.draw(this,t)}};
+}
+function section(a,b){
+ const start=source.indexOf(a),end=source.indexOf(b,start+1);
+ assert(start>=0&&end>start,a);
+ return source.slice(start,end);
+}
+function client(host,home){
+ const nodes={},queue=[];
+ let now=0,timeout;
+ function node(){
+  const listeners={};
+  return {hidden:true,style:{setProperty(){},removeProperty(){}},append(){},remove(){},
+   querySelector:id=>nodes[id]??=node(),querySelectorAll:id=>nodes[id]??=Array.from({length:4},node),
+   getBoundingClientRect:()=>({left:0,top:0,right:90,bottom:30,width:90,height:30}),
+   addEventListener(type,fn){listeners[type]=fn},fire(type,e){listeners[type]?.(e)}};
+ }
+ const $=id=>nodes[id]??=node();
+ const ctx=vm.createContext({...node(),$,host,home,console,AbortController,document:{...node(),hidden:false,getElementById:$,createElement:node},
+  performance:{now:()=>now},setTimeout:fn=>timeout=fn,clearTimeout:()=>timeout=null,screen:'game',modalKind:'',review:{},playFeedback:{},
+  renderPitchDirections:{},updateUI(){},onlineWait(){},renderer:makeRenderer(),
+  online:{role:host?'host':'guest',guestBreak:true,started:true,pitchSeq:0,session:{open:true,canSendState:()=>true,send(m){queue.push(JSON.parse(JSON.stringify(m)));return true}}}});
+ ctx.window=ctx;
+ const run=s=>vm.runInContext(s,ctx);
+ for(const file of ['ratings-data','pitching-expansion-2026','batting-expansion-2026','players','pennant','match-polish','play-feel','match-quality','game','online'])run(read(file));
+ run(read('field-break').replaceAll('export function','function')+'\n'+
+  section('const onlineMatchActive=','function onlineWait(')+
+  section('function onlineAcquire(','function onlineStartReplay(')+
+  section('function onlineSendGameInput(','function onlineRequestSub(')+
+  section('function onlineState(','function onlineReceivePose(')+
+  section('function onlineHostData(','function applyRemoteSub(')+
+  section('function onlineGuestData(','function startOnlineGuestMatch('));
+ run(`const game=new NightGame('match','standard',()=>{},{qualityMatch:true,clubs:{home:NightTeams.get('owls'),away:NightTeams.get('foxes')},
+ homeTeamId:'owls',awayTeamId:'foxes',userHome:home,innings:3,conditionSeed:1234,remoteSide:host?(home?'away':'home'):null,onlineMatch:true});
+ Object.assign(game,{onlineGame:true,mirror:!host,balls:2,strikes:1,outs:1,bases:[true,false,false],baseIds:[game.lineups.away[2].id,null,null],pitch:null});
+ game.setPhase('aim');onlineInitSync(online);window.g=game;`);
+ const hold=(own=true)=>{$(ctx.g.defending===own?'pitcher-card':'player-card').fire('pointerdown',{button:0,isPrimary:true,clientX:5,clientY:5});};
+ return {ctx,queue,run,hold,complete(){timeout?.()},tick(ms){now+=ms;run('renderFieldBreak(performance.now())')},receive(m){(host?ctx.onlineHostData:ctx.onlineGuestData)(m)}};
+}
+for(const home of [true,false]){
+ const h=client(true,home),g=client(false,!home);
+ function pump(){
+  for(let i=0;i<50&&(h.queue.length||g.queue.length);i++){
+   while(h.queue.length)g.receive(h.queue.shift());
+   while(g.queue.length)h.receive(g.queue.shift());
+  }
+  assert.equal(h.queue.length+g.queue.length,0);
+ }
+ h.run('onlineTick(game,true)');pump();
+ const state=c=>c.run('JSON.stringify([game.phase,game.balls,game.strikes,game.outs,game.baseIds,game.batter.id,game.pitcher.id])');
+ const original=state(h);
+ assert.equal(original,state(g));
+ assert.ok(h.ctx.breakTurn());assert.equal(h.ctx.breakTurn().key,g.ctx.breakTurn().key);
+ for(const who of [g,h]){
+  who.hold(false);who.complete();pump();assert(!h.ctx.g.paused);
+  who.hold();who.ctx.fire('pointerup');who.complete();pump();assert(!h.ctx.g.paused);
+  who.hold();who.complete();pump();
+  for(const c of [h,g]){assert(c.ctx.g.paused);c.tick(16);assert(c.ctx.renderer.view);assert.equal(c.ctx.renderer.runners[3].id,c.ctx.g.batter.id);assert.equal(c.ctx.renderer.fielders[0].id,c.ctx.g.pitcher.id);}
+  pump();
+  who.ctx.fire('keydown',{code:'KeyW',key:'w',stopImmediatePropagation(){},preventDefault(){}});
+  who.tick(100);assert(who.queue.some(p=>p.t==='break-pose'&&p.running));pump();
+  for(let i=0;i<4;i++){who.ctx.$('aside button')[i].onclick();who.tick(100);assert(who.queue.some(p=>p.t==='break-pose'&&p.serial===i+1&&p.emote===i));pump();}
+  const peer=who===h?g:h;
+  peer.tick(100);pump();
+  assert.equal(peer.ctx.$('span')[1].textContent,'💃');
+  assert(!peer.run('onlineSendGameInput({t:"pitch-decision"})'));
+  peer.ctx.$('button').onclick();pump();
+  for(const c of [h,g]){c.tick(10);assert(!c.ctx.g.paused);assert.equal(state(c),original);}
+ }
+ h.ctx.online.guestBreak=false;assert(!h.ctx.breakTurn());h.ctx.online.guestBreak=true;
+ g.ctx.g._mirrorThrew=true;assert(!g.ctx.breakTurn());g.ctx.g._mirrorThrew=false;
+ h.hold();h.complete();pump();h.tick(10);h.tick(60100);pump();assert(!g.ctx.g.paused);
+ for(const phase of ['windup','pitch','field','result']){
+  h.ctx.g.phase='aim';g.hold();g.complete();h.hold();h.ctx.g.phase=phase;h.complete();pump();assert(!h.ctx.g.paused);assert(!h.ctx.breakTurn());
+ }
+ h.ctx.g.phase='aim';assert(!h.ctx.online.sync.lock);
+}
+console.log('PASS v404 online break');

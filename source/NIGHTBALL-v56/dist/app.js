@@ -1,3 +1,4 @@
+import {bindNameHold,createBreak} from './field-break.js?v=404';
 import {word as homeWord,matchSummary,DugoutPortrait,ace,scouting} from './home-dugout.js?v=398';
 import { campaignHub } from './campaign-view.js?v=323';
 import { CustomParkPreview } from './custom-park3d.js?v=401';
@@ -13,7 +14,7 @@ import { BallparkMusic, isRetiredSupporterTrack, CHARACTER_SOUNDS, SongVault, mu
 import * as Desk from './7p-broadcast-desk.js?v=395';
 import {updateScoreCube,updatePlayerHUD} from './game-hud.js?v=395';
 import {openVisionPreview,summaryPanel} from './vision-preview.js?v=391';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=401';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=404';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=398';
 (()=>{
  'use strict';
@@ -4666,7 +4667,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=403;
+ const APP_BUILD_VERSION=404;
  // v383 peers must share the pitch curvature and event-time contact contract.
  // The transport codec remains v272; this is gameplay compatibility only.
  const ONLINE_SYNC_VERSION=383,ONLINE_CHALLENGE_MS=3000;
@@ -4674,6 +4675,52 @@ const boardSaveKey='nightball.realBoard';
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
  function onlineInitSync(o){o.stateCache=null;o.remoteState=null;o.stateSeq=0;o.lastRemoteSeq=0;o.lastFullAt=0;o.lastStateAt=0;o.lastStatePhase='';o.fieldBase=null;o.fieldBaseSeq=0;o.remoteFieldBase=null;o.remoteFieldBaseSeq=0;o.lastPoseAt=0;o.poseSeq=0;o.lastPoseStamp=-Infinity;o.lastPoseKey='';o.lastStateKey='';o.sync={epoch:0,serial:0,lock:null,request:null,localIntent:null,decision:null,localDecision:null,subPending:null,subSerial:0,lastRx:performance.now()};game.onlineDecisionManaged=true;}
+ let fieldBreak=null;
+ function endFieldBreak(){
+  fieldBreak?.close();fieldBreak=null;
+ }
+ function breakTurn(){
+  if(screen!=='game'||!onlineMatchActive()||!online.session?.open||onlineInputBlocked()||
+     !renderer.animatePlayer||renderer._lossView||game.paused||game.realBoard||game.spectate||
+     game.phase!=='aim'||game.pitch||game._mirrorThrew||game._mirrorIbbPending||game.broadcastIntro||game.variety?.window||
+     !$('modal').hidden||document.hidden||review.playback||playFeedback.pendingReplay||
+     online.sync.localIntent||online.sync.request||online.sync.decision)return;
+  const o=online,host=o.role==='host';
+  if(!(host?o.guestBreak:o.remoteState?.canBreak))return;
+  const seq=host?o.pitchSeq:o.remotePitchSeq;
+  return {card:$(game.defending?'pitcher-card':'player-card'),
+   key:[o.sync.epoch,seq,game.plateAppearanceKey,game.pitcher.id,game.balls,game.strikes].join('|')};
+ }
+ bindNameHold(breakTurn,()=>{
+  if(online.role==='host')onlineAcquire('break','host');
+  else onlineSendGameInput({t:'break-request',turn:breakTurn().key});
+ });
+ function renderFieldBreak(now){
+  const o=online,l=o?.sync?.lock;
+  if(fieldBreak&&(fieldBreak.game!==game||fieldBreak.id!==l?.id||screen!=='game'||l?.releasing||
+     o.sync.disconnected||o.sync.recovering||!onlineMatchActive()))endFieldBreak();
+  if(!onlineMatchActive()||l?.kind!=='break'||l.releasing||o.sync.disconnected||o.sync.recovering)return false;
+  const finish=id=>{
+   if(o.role==='host')onlineMarkDone('host',id);
+   else o.session.send({t:'sync-done',epoch:o.sync.epoch,id});
+  };
+  if(!fieldBreak){
+   globalThis.NightInputTiming?.reset(game,'pause');
+   renderPitchDirections.controller?.dismiss();
+   game.touch=null;
+   fieldBreak=createBreak(game,o,finish);
+  }
+  try{
+   if(renderer._lossView)throw Error('3D context lost');
+   fieldBreak.step(now);
+   renderer.render(game,now,fieldBreak);
+  }catch(error){
+   console.warn('Interrupted field view',error);
+   endFieldBreak();finish(l.id);
+  }
+  onlineTick(game);
+  return true;
+ }
  function onlineWait(label){
   if(modalKind==='online-hold'&&$('modal-content').querySelector('[role=status]')?.textContent===label)return;
   modal(`${modalTitle('','試合一時停止',false)}<p class="career-status-line" role="status">${label}</p><p class="modal-note">試合は停止中です。</p>`,'online-hold');
@@ -4704,7 +4751,7 @@ const boardSaveKey='nightball.realBoard';
  function onlineMarkDone(role,id){
   const o=online,l=o?.sync?.lock;if(!l||l.id!==id||l.releasing||l.kind==='menu'&&l.owner!==role)return;
   l.done[role]=true;
-  if(l.kind==='menu'?l.done[l.owner]:l.done.host&&l.done.guest)l.releasing=true;
+  if(l.kind==='break'||l.kind==='menu'||l.done.host&&l.done.guest)l.releasing=true;
   onlineTick(game,true);
  }
  function onlineFinishLocalLock(){
@@ -4730,7 +4777,7 @@ const boardSaveKey='nightball.realBoard';
    if(prev){sync.replayStart=null;sync.localIntent=null;sync.subPending=null;if(prev.kind==='replay'){stopReplay(false);review.clip=null;game.paused=!!sync.disconnected||sync.recovering;}if(modalKind==='online-hold')closeModal(false);}
    return;
   }
-  if(changed){
+  if(changed&&l.kind!=='break'){
    if(l.kind==='menu'){
     if(l.owner==='guest')onlineOpenMenu(sync.localIntent||{kind:l.menu});
     else{sync.localIntent=null;onlineWait(l.menu==='bench'?'相手が選手交代中です…':'相手がタイム中です…');}
@@ -4939,7 +4986,7 @@ const boardSaveKey='nightball.realBoard';
   o.session?.send({t:'sub',...msg,seq,idLock:o.sync.lock.id,epoch:o.sync.epoch});
   toast('交代内容を同期しています…');
  }
- function onlineCleanup(){globalThis.NightCommunity?.setRoom(null);hideNetDetail();if($('online-net-meter'))$('online-net-meter').hidden=true;if(online?.pingTimer)clearInterval(online.pingTimer);if(online?.delayQueue)online.delayQueue.clear();if(online?.session)online.session.destroy();online=null;globalThis.NightCustomTeams?.clearRemote();globalThis.NightOnlineDraft?.reset();}
+ function onlineCleanup(){endFieldBreak();globalThis.NightCommunity?.setRoom(null);hideNetDetail();if($('online-net-meter'))$('online-net-meter').hidden=true;if(online?.pingTimer)clearInterval(online.pingTimer);if(online?.delayQueue)online.delayQueue.clear();if(online?.session)online.session.destroy();online=null;globalThis.NightCustomTeams?.clearRemote();globalThis.NightOnlineDraft?.reset();}
  // v107 latency equalization: while hosting, hold the host's own timing
  // inputs for the estimated one-way delay (see online.js LatencyEstimator)
  // so they take effect as late as the guest's network-delayed inputs.
@@ -5240,7 +5287,7 @@ const boardSaveKey='nightball.realBoard';
    if(!o.session?.open)return;
    if(o.draftEnabled&&!NightOnlineDraft.complete(o.draft)){o.session.send({t:'draft-hello',syncVersion:ONLINE_SYNC_VERSION,community:NightCommunity?.profile()});return;}
    const {config}=lineupConfig('online');
-   o.session.send({t:'club',parkAck:o.config?.park,parkCheck:o.config?.parkSpec?.parkCheck,draftId:NightOnlineDraft.complete(o.draft)?o.draft.id:null,dreamDefs:NightOnlineDraft.dreamWire(NightTeams.get(o.myClub)),club:o.myClub,customTeam:globalThis.NightCustomTeams?.wire(NightTeams.get(o.myClub)),pitcher:config.pitcher,order:config.order,fielding:config.fielding,ready:!!o.myReady,varietyDeck:o.guestVarietyDeck||[],derbyBatter:o.myDerbyBatter,derbyVersion:NightOnlineDerby.VERSION,uniforms:{home:NightUniforms.snapshot(NightTeams.get(o.myClub),'home'),away:NightUniforms.snapshot(NightTeams.get(o.myClub),'away')},syncVersion:ONLINE_SYNC_VERSION,community:globalThis.NightCommunity?.profile()});
+   o.session.send({t:'club',fieldBreak:!!renderer.animatePlayer&&!renderer._lossView,parkAck:o.config?.park,parkCheck:o.config?.parkSpec?.parkCheck,draftId:NightOnlineDraft.complete(o.draft)?o.draft.id:null,dreamDefs:NightOnlineDraft.dreamWire(NightTeams.get(o.myClub)),club:o.myClub,customTeam:globalThis.NightCustomTeams?.wire(NightTeams.get(o.myClub)),pitcher:config.pitcher,order:config.order,fielding:config.fielding,ready:!!o.myReady,varietyDeck:o.guestVarietyDeck||[],derbyBatter:o.myDerbyBatter,derbyVersion:NightOnlineDerby.VERSION,uniforms:{home:NightUniforms.snapshot(NightTeams.get(o.myClub),'home'),away:NightUniforms.snapshot(NightTeams.get(o.myClub),'away')},syncVersion:ONLINE_SYNC_VERSION,community:globalThis.NightCommunity?.profile()});
  }
  function onlineBeginEdit(){
    if(online?.role==='guest'&&online.myReady){online.myReady=false;onlineSendClub();}
@@ -5433,7 +5480,7 @@ const boardSaveKey='nightball.realBoard';
      o.guestProfile=globalThis.NightCommunity?.safeProfile(m.community)||null;
      if(o.communityTournament&&o.guestProfile?.id!==o.communityTournament.b){o.status='大会の対戦相手が異なります。';onlineLobbyRefresh();return;}
      const club=o.draftEnabled?NightOnlineDraft.build(o.draft,'guest'):NightOnlineDraft.receiveClub(m.club,m.customTeam,m.dreamDefs);if(!club||o.communityTournament&&(club.custom||club.id==='dream-custom')||o.draft&&o.guestClub&&club.id!==o.guestClub)return;
-     o.remoteClub=club;if(o.variety)o.guestVarietyDeck=NightVariety.config({...o.variety,deck:m.varietyDeck}).deck;
+     o.guestBreak=m.fieldBreak===true;o.remoteClub=club;if(o.variety)o.guestVarietyDeck=NightVariety.config({...o.variety,deck:m.varietyDeck}).deck;
      o.guestClub=club.id;o.guestUniforms={home:NightUniforms.cleanKit(m.uniforms?.home),away:NightUniforms.cleanKit(m.uniforms?.away)};o.guestLineup=onlineNormalizeLineup(onlineOtherClub(o)||club,m);o.guestPitcher=o.guestLineup.pitcher;o.guestReady=m.ready===true&&(!o.draftEnabled||NightOnlineDraft.complete(o.draft)&&m.draftId===o.draft.id);o.guestSyncVersion=m.syncVersion;o.guestDerbyBatter=m.derbyBatter;o.guestDerbyVersion=m.derbyVersion;
      o.guestParkId=m.parkAck;o.guestParkCheck=m.parkCheck;
      const parkMismatch=o.guestReady&&!stadiumAgreed(o,onlineParkId());if(parkMismatch)o.guestReady=false;
@@ -5485,6 +5532,12 @@ const boardSaveKey='nightball.realBoard';
 
     if(m.t==='cut-skip'){if(g.phase==='cinematic'&&g.broadcastCut?.id===m.id&&!sync.lock&&g.endBroadcastCut())onlineTick(g,true);return;}
    if(m.t==='intro-skip'){if(g.broadcastIntro&&m.halfKey===NightIntro.halfKey(g)&&!sync.lock&&g.skipIntro())onlineTick(g,true);return;}
+   if(m.t==='break-request'){
+    const turn=breakTurn();
+    if(turn&&m.turn===turn.key&&m.pitchSeq===o.pitchSeq)onlineAcquire('break','guest');
+    return;
+   }
+   if(m.t==='break-pose'){fieldBreak?.receive(m);return;}
    if(m.t==='sync-menu'){
      if(!sync.lock&&!sync.request&&['pause','bench','settings','roster','history','box','tactics','howto'].includes(m.kind)){sync.request={kind:m.kind,owner:'guest'};onlineSyncTick();}
      else o.session?.send({t:'sync-menu-denied',epoch:sync.epoch});
@@ -5644,7 +5697,7 @@ const boardSaveKey='nightball.realBoard';
    if(fieldPhase)field=NightOnlineCodec.fieldWire(g.field);
    let fsq=0;if(field){if(o._ofield!==g.field){o._ofield=g.field;o._fseq=(o._fseq||0)+1;}fsq=o._fseq;}
    return {
-     epoch:o.sync?.epoch??0,recovering:!!o.sync?.recovering,lock:o.sync?.lock||null,decision:o.sync?.decision?{id:o.sync.decision.id,kind:o.sync.decision.kind,owner:o.sync.decision.owner}:null,removed:g.removedPlayers,substitutions:g.substitutions,phase:g.phase,defenseAlignment:g.activeDefenseAlignment,variety:g.variety?{...NightVariety.wire(g.variety,g.opponentSide),canRewind:!!g._varietyUndo,undoPreview:g._varietyUndo?.state?Object.fromEntries(['outs','balls','strikes','awayScore','homeScore','bases'].map(k=>[k,g._varietyUndo.state[k]])):null,lastAtBat:g._varietyLastAtBat,repeat:g._varietyRepeat,lastBet:g.variety.lastBet}:null,boardExtension:g.boardExtension||null,boardExtensionUsed:!!g.boardExtensionUsed,boardEncorePending:!!g.boardEncorePending,boardScheduledInnings:g.boardScheduledInnings??g.totalInnings,totalInnings:g.totalInnings,cut:g.broadcastCut||null,pt:g.phaseTime,inning:g.inning,half:g.half,outs:g.outs,balls:g.balls,strikes:g.strikes,
+     canBreak:!!o.guestBreak&&!!renderer.animatePlayer&&!renderer._lossView,epoch:o.sync?.epoch??0,recovering:!!o.sync?.recovering,lock:o.sync?.lock||null,decision:o.sync?.decision?{id:o.sync.decision.id,kind:o.sync.decision.kind,owner:o.sync.decision.owner}:null,removed:g.removedPlayers,substitutions:g.substitutions,phase:g.phase,defenseAlignment:g.activeDefenseAlignment,variety:g.variety?{...NightVariety.wire(g.variety,g.opponentSide),canRewind:!!g._varietyUndo,undoPreview:g._varietyUndo?.state?Object.fromEntries(['outs','balls','strikes','awayScore','homeScore','bases'].map(k=>[k,g._varietyUndo.state[k]])):null,lastAtBat:g._varietyLastAtBat,repeat:g._varietyRepeat,lastBet:g.variety.lastBet}:null,boardExtension:g.boardExtension||null,boardExtensionUsed:!!g.boardExtensionUsed,boardEncorePending:!!g.boardEncorePending,boardScheduledInnings:g.boardScheduledInnings??g.totalInnings,totalInnings:g.totalInnings,cut:g.broadcastCut||null,pt:g.phaseTime,inning:g.inning,half:g.half,outs:g.outs,balls:g.balls,strikes:g.strikes,
      hs:g.homeScore,as:g.awayScore,home:g.home.slice(),away:g.away.slice(),hh:g.homeHits,ah:g.awayHits,he:g.homeErrors,ae:g.awayErrors,
      bases:g.bases.map(b=>b?1:0),baseIds:g.baseIds.slice(),steal:!!g.steal,bi:{...g.battingIndex},batFin:g.batFinished?1:0,
      lu:{home:g.lineups.home.map(p=>[p.id,p.fieldPos||p.pos]),away:g.lineups.away.map(p=>[p.id,p.fieldPos||p.pos])},
@@ -5747,6 +5800,7 @@ const boardSaveKey='nightball.realBoard';
    if(m.t==='derby-view-v2'||m.t==='derby-pose'){onlineDerbyApplyFrame(m);return;}
    if(m.t==='derby-ball-v2'){onlineDerbyPeerBall(m);return;}
    if(m.t==='derby-turn-v2'){onlineDerbyPeerTurn(m);return;}
+   if(m.t==='break-pose'){fieldBreak?.receive(m);return;}
    if(m.t==='sync-menu-denied'){o.sync.localIntent=null;return;}
     if(m.t==='pose'){onlineReceivePose(o,game,m);return;}
     if(m.t==='sync-resume'){
@@ -6873,6 +6927,7 @@ window.addEventListener('popstate',()=>{if($('home-mode-drawer').open){closeHome
    updatePlaySkip();
    if(onlineMatchActive()){onlineHeartbeat();if(online.role==='host')onlineSyncTick();if(online.sync.lock||online.sync.disconnected||online.sync.recovering)game.paused=true;onlineReplayTick(now);}
    updateNetMeter(now,dt);
+   if(renderFieldBreak(now))return;
    if(review.playback){
     if(onlineMatchActive())onlineTick(game);
     const state=review.frame(document.hidden?0:dt,now);

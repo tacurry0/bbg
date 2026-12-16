@@ -2933,7 +2933,7 @@ export class StadiumRenderer {
   if(!g.replayView&&g.pitch&&g.phase==='pitch'&&!g.defending&&!g.hardcore&&window.nightSettings?.timingGuide!==false)this.drawPitchGuide(g);
   c.restore();
  }
- render(g,time){
+ render(g,time,fieldBreak=null){
   if(this._lossView){
    this.resize();
    if(this._renderGame?.park!==g?.park&&g?.park)this._lossView.prepareMatch(g);
@@ -3003,6 +3003,7 @@ export class StadiumRenderer {
   this.fieldMode=field;
   for(const m of this.fieldMarkers)m.visible=false;
   for(const p of this.players){this.resetActorPresentation(p);p.root.visible=false;p.shadow.visible=false;}
+  if(fieldBreak){fieldBreak.draw(this,time);return;}
   if(field){
    const f=g.field,closePlay=closePlayEnabled(g);
    const elapsed=closePlay&&Number.isFinite(g.closePlayClock)?g.closePlayClock:f.elapsed+(g.phase==='result'?g.phaseTime/1000:0);
