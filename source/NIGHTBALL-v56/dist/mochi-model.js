@@ -1,7 +1,8 @@
+import {sculptHead,fabric,finishFace} from './mascot-finish.js?v=405';
 import * as T from './vendor/three.module.min.js';
 import {buildYosi,yosiAssets,yosiExpression,yosiRig,syncYosiPose} from './yosi-model.js?v=303';
-import {buildUG,ugAssets,ugRig} from './studio-ug-model.js?v=380';
-import {buildMomonga,momongaAssets,momongaExpression,applyMomongaForm} from './momonga-model.js?v=378';
+import {buildUG,ugAssets,ugRig} from './studio-ug-model.js?v=405';
+import {buildMomonga,momongaAssets,momongaExpression,applyMomongaForm} from './momonga-model.js?v=405';
 
 // A single closed, convex-in-depth sculpt from the ear tips to the rounded
 // belly. There is no separate neck, flat facial plate or black side band.
@@ -59,44 +60,50 @@ export function mochiHeadGeometry(segments=88,rings=28,variant='mochi'){
 // Jersey is cylindrically mapped on the lower part of the sculpt.
 function surfaces(full){
  const pos=full.attributes.position,norm=full.attributes.normal,ix=full.index.array;
- const buckets=Array.from({length:3},()=>({p:[],n:[],uv:[]}));
- const vert=i=>({p:new T.Vector3().fromBufferAttribute(pos,i),n:new T.Vector3().fromBufferAttribute(norm,i)});
+ const delta=full.morphAttributes.position?.[0];
+ const buckets=Array.from({length:3},()=>({p:[],n:[],uv:[],d:[]}));
+ const vert=i=>({p:new T.Vector3().fromBufferAttribute(pos,i),n:new T.Vector3().fromBufferAttribute(norm,i),d:delta&&new T.Vector3().fromBufferAttribute(delta,i)});
  function clip(poly,above){
   const out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],ia=above?a.p.y>=SHIRT_Y:a.p.y<=SHIRT_Y,ib=above?b.p.y>=SHIRT_Y:b.p.y<=SHIRT_Y;
-   if(ia)out.push(a);if(ia!==ib){const t=(SHIRT_Y-a.p.y)/(b.p.y-a.p.y);out.push({p:a.p.clone().lerp(b.p,t),n:a.n.clone().lerp(b.n,t).normalize()});}
+   if(ia)out.push(a);if(ia!==ib){const t=(SHIRT_Y-a.p.y)/(b.p.y-a.p.y);out.push({p:a.p.clone().lerp(b.p,t),n:a.n.clone().lerp(b.n,t).normalize(),d:a.d?.clone().lerp(b.d,t)});}
   }return out;
  }
  function emit(poly,kind){
   const b=buckets[kind];for(let i=1;i<poly.length-1;i++){
    const tri=[poly[0],poly[i],poly[i+1]],u=tri.map(({p})=>kind===2?.5+Math.atan2(p.x,p.z)/TAU:.5-p.x/(SX*512));
    if(kind===2&&Math.max(...u)-Math.min(...u)>.5)for(let j=0;j<3;j++)if(u[j]<.5)u[j]+=1;
-   tri.forEach(({p,n},j)=>{b.p.push(...p.toArray());b.n.push(...n.toArray());b.uv.push(u[j],kind===2?T.MathUtils.clamp((p.y-LOW_Y)/(SHIRT_Y-LOW_Y),0,1):1-(BASE_Y-(p.y-BASE)/SY)/416);});
+   tri.forEach(({p,n,d},j)=>{if(d)b.d.push(...d.toArray());b.p.push(...p.toArray());b.n.push(...n.toArray());b.uv.push(u[j],kind===2?T.MathUtils.clamp((p.y-LOW_Y)/(SHIRT_Y-LOW_Y),0,1):1-(BASE_Y-(p.y-BASE)/SY)/416);});
   }
  }
  for(let i=0;i<ix.length;i+=3){const tri=[vert(ix[i]),vert(ix[i+1]),vert(ix[i+2])];emit(clip(tri,true),tri.reduce((s,v)=>s+v.p.z,0)>=0?0:1);emit(clip(tri,false),2);}
- return buckets.map(b=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));return g;});
+ return buckets.map(b=>{const g=new T.BufferGeometry();if(delta){g.morphTargetsRelative=true;g.morphAttributes.position=[new T.Float32BufferAttribute(b.d,3)];}g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));return g;});
 }
 export function mochiSurfaces(segments=88,rings=28,variant='mochi'){const g=mochiHeadGeometry(segments,rings,variant),parts=surfaces(g);g.dispose();return parts;}
 function assets(r,variant='mochi'){
  const key=variant==='mie'?'mieAssets':'mochiAssets';
  if(r[key])return r[key];
  const face={},software=r.gl.isSoftwareRenderer;
+ const finish=software?null:fabric(variant==='mie');
  function material(expression,form){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=416;
   (variant==='mie'?NightMieFace:NightMochiFace).draw(canvas.getContext('2d'),expression,false,form);
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=2;
-  const mat=new T.MeshStandardMaterial({map:texture,roughness:.88,metalness:0});mat.userData.textureSeams=true;mat.userData.mochiShade=true;mat.userData.mieSmooth=variant==='mie';return mat;
+  const mat=new T.MeshStandardMaterial({map:texture,roughness:.88,metalness:0});mat.userData.textureSeams=true;mat.userData.mochiShade=true;mat.userData.mieSmooth=variant==='mie';
+  if(finish)finishFace(mat,finish,variant==='mie',expression!=='rear',form);
+  return mat;
  }
  if(variant==='mie'){
   for(const form of (globalThis.NightCustomTeams?.MIE_FORMS||['smile']))face[form]=material('neutral',form);
  }else{
   for(const e of ['neutral','blink','happy','sad','worried'])face[e]=material(e);
  }
- const full=mochiHeadGeometry(software?(variant==='mie'&&r.isUniformPreview?72:56):(variant==='mie'?96:88),software?(variant==='mie'&&r.isUniformPreview?24:18):(variant==='mie'?32:28),variant),parts=surfaces(full);
+ const full=mochiHeadGeometry(software?(variant==='mie'&&r.isUniformPreview?72:56):(variant==='mie'?96:88),software?(variant==='mie'&&r.isUniformPreview?24:18):(variant==='mie'?32:28),variant);
+ if(finish)sculptHead(full,variant==='mie');
+ const parts=surfaces(full);
  const outline=full.clone(),p=outline.attributes.position,n=outline.attributes.normal;
  for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+n.getX(i)*.013,p.getY(i)+n.getY(i)*.013,p.getZ(i)+n.getZ(i)*.013);
  p.needsUpdate=true;full.dispose();
- return r[key]={parts,outline,face,rear:material('rear'),fur:new T.MeshStandardMaterial({color:0xfffdfb,roughness:.9}),ink:new T.MeshBasicMaterial({color:0x17151a,side:T.BackSide}),mane:new T.MeshStandardMaterial({color:0xf7c849,roughness:1})};
+ return r[key]={parts,outline,face,rear:material('rear'),fur:new T.MeshStandardMaterial({color:0xfffdfb,roughness:.9}),ink:new T.MeshBasicMaterial({color:0x17151a,side:T.BackSide}),mane:new T.MeshStandardMaterial({color:0xf7c849,roughness:1,normalMap:finish?.map||null,normalScale:new T.Vector2(.28,.28)})};
 }
 function build(r,p){
  const a=assets(r),headHidden=p.head.children.map(m=>[m,m.visible]);
@@ -143,6 +150,7 @@ export function styleMochi(r,p,model,form='normal'){
   if(on){
    m.face.geometry=a.parts[0];m.rear.geometry=a.parts[1];m.rear.material=a.rear;m.torso.geometry=a.parts[2];m.torso.material.userData.mieSmooth=mie;
    if(m.edge)m.edge.geometry=a.outline;
+   for(const mesh of [m.face,m.rear,m.edge])mesh?.updateMorphTargets();
    m.model.name=mie?'miichan-round-body':'mochinyami-round-body';
    m.face.name=mie?'miichan-face':'mochinyami-face';m.rear.name=mie?'miichan-rear':'mochinyami-rear';
    m.hat.position.set(0,mie?1.43:1.385,.09);m.hat.scale.set(mie?.45:.56,mie?.48:.53,mie?.58:.66);

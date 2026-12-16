@@ -20,8 +20,9 @@ import './match-polish.js?v=383';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
 import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=400';
 import {syncYosiPose} from './yosi-model.js?v=303';
-import {styleMochi,mochiExpression} from './mochi-model.js?v=381';
-import {animateMomongaForm} from './momonga-model.js?v=378';
+import {poseFinish} from './mascot-finish.js?v=405';
+import {styleMochi,mochiExpression} from './mochi-model.js?v=405';
+import {animateMomongaForm} from './momonga-model.js?v=405';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { prepareKitArt, bindKitArt, uniformArtId, closeKitArt, jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=391';
 import { plateClip, buildCustomPark, boardPlacement, CustomParkPreview } from './custom-park3d.js?v=401';
@@ -1274,6 +1275,7 @@ export class StadiumRenderer {
   if(p.isMochi){
    const bounce=introMotion?.gaitWeight!=null?.5+(Math.abs(Math.sin(cycle))-.5)*blend:running?Math.abs(Math.sin(cycle)):.5+.5*idle;
    p.body.position.y=introMotion?(-.02+Math.abs(Math.sin(cycle))*.035)*blend:running?-.02+bounce*.035:idle*.012;
+   poseFinish(p.mochiParts,time,running,sprint,idle,this.qualityBudget?.name==='low');
    p.mochiParts.model.scale.set(1+bounce*.012,1-bounce*.018,1+bounce*.012);
    if(p.isMie)p.mochiParts.tail.rotation.y=(running?sprint*.45:idle*.13);
    if(p.mascotRig){const y=p.isStudioUG?p.mochiParts.ugParts[p.styleModel]:p.mochiParts.yosiParts[p.yosiType];y.tail.rotation.y=running?sprint*.28:idle*.07;for(const [i,e] of y.ears.entries()){const sign=i?1:-1;e.rotation.z=e.userData.baseTilt+sign*(running?sprint*.065:idle*.018);e.rotation.x=running?Math.abs(sprint)*.09:idle*.022;}}

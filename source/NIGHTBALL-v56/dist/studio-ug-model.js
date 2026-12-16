@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {momongaSculpt} from './momonga-model.js?v=378';
+import {momongaSculpt} from './momonga-model.js?v=405';
 // Studio UG uses the existing independently animated mascot limb rig, with
 // distinct, closed front/rear volumes and immutable reference-face textures.
 const X=x=>-(x-296)*.00255,Y=y=>.12+(620-y)*.00255;

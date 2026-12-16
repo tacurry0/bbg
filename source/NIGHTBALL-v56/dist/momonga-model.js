@@ -1,3 +1,4 @@
+import {plushAssets,mountPile} from './mascot-finish.js?v=405';
 import * as T from './vendor/three.module.min.js';
 
 // A closed sculpt, not a billboard: front/back poles, continuous normals
@@ -90,8 +91,9 @@ export function momongaAssets(r){
  // All three geometry views share the full position attribute, so translate
  // just the full mesh and the separately cloned silhouette.
  peace.full.translate(0,-sy(PEACE_CY),0);peace.hull.translate(0,-sy(PEACE_CY),0);
- return r.momongaAssets={body,ears,tail,face,peace,peaceArt:artMaterial(r,peacePawArt),rear:artMaterial(r,(c,outline)=>NightMomongaFace.draw(c,'rear',outline)),
-  plume:artMaterial(r,(c,outline)=>NightMomongaFace.drawTail(c,false)),
+ const plush=software?null:plushAssets(body,ears,tail);
+ return r.momongaAssets={plush,body,ears,tail,face,peace,peaceArt:artMaterial(r,peacePawArt),rear:artMaterial(r,(c,outline)=>NightMomongaFace.draw(c,'rear',outline)),
+  plume:plush?.core||artMaterial(r,(c,outline)=>NightMomongaFace.drawTail(c,false)),
   fur:new T.MeshStandardMaterial({color:0xfffefd,roughness:.87}),
   ink:new T.MeshBasicMaterial({color:0x121212,side:T.BackSide})};
 }
@@ -105,7 +107,13 @@ export function buildMomonga(r,p,m){
  if(!r.gl.isSoftwareRenderer){const hull=add(a.body.hull,a.ink,root,'momonga-outline');hull.castShadow=hull.receiveShadow=false;}
  // Separate rounded ears blend into the torso rather than creating radial
  // pinches from the cheek and ear silhouette all the way to the nose.
- const earRoots=[];
+ const earRoots=[],fine=[];
+ const fur=(layers,anchor)=>{
+  const meshes=mountPile(a.plush,layers,anchor);
+  fine.push(...meshes.slice(1).map(mesh=>mesh.parent));
+  return meshes;
+ };
+ if(a.plush)fur(a.plush.cheeks,face);
  for(const [index,ear] of a.ears.entries()){
   // Place a joint at the ear's own center, leaving the neutral silhouette
   // unchanged; the sad expression can lower and tilt the ears naturally.
@@ -114,13 +122,21 @@ export function buildMomonga(r,p,m){
   const f=add(ear.front,a.face.neutral,earRoot,'momonga-ear-front'),b=add(ear.rear,a.rear,earRoot,'momonga-ear-back');
   f.position.set(-ex,-ey,0);b.position.copy(f.position);
   if(!r.gl.isSoftwareRenderer){const hull=add(ear.hull,a.ink,earRoot,'momonga-ear-outline');hull.position.copy(f.position);hull.castShadow=hull.receiveShadow=false;}
+  if(a.plush)fur(a.plush.ears[index],f);
   earRoots.push({root:earRoot,ey,sign:Math.sign(ex)});
  }
  // The giant pale blue tail is a separate volumetric object rooted at the
  // lower back. Its asymmetry gives the correct front/right and back/left views.
  const tail=new T.Group();tail.name='momonga-plume-tail';tail.position.set(-.28,.43,-.56);root.add(tail);
- const tf=add(a.tail.front,a.plume,tail,'momonga-tail-front'),tr=add(a.tail.rear,a.plume,tail,'momonga-tail-back');
- for(const q of [tf,tr])q.position.set(.28,-.35,0);
+ let flex;
+ if(a.plush){
+  const core=add(a.tail.full,a.plume,tail,'momonga-tail-core');
+  core.position.set(.28,-.35,0);
+  flex=[core,...fur(a.plush.tail,core)];
+ }else{
+  add(a.tail.front,a.plume,tail,'momonga-tail-front').position.set(.28,-.35,0);
+  add(a.tail.rear,a.plume,tail,'momonga-tail-back').position.set(.28,-.35,0);
+ }
 
  // Tiny rounded toe/finger lobes on the skinned paws, not human shoes.
  const paws=[...p.hands,...p.feet].map((paw,i)=>{
@@ -144,7 +160,7 @@ export function buildMomonga(r,p,m){
   group.visible=false;return group;
  });
  root.visible=false;for(const detail of paws)detail.visible=false;
- return {root,face,rear,tail,paws,peace,earRoots};
+ return {root,face,rear,tail,paws,peace,earRoots,flex,fine};
 }
 export function momongaExpression(r,p,expression){
  const a=momongaAssets(r),parts=p.mochiParts.momonga;
