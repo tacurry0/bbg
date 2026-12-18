@@ -25,7 +25,7 @@ function peer(role){
  };
  const o={role,started:true,pitchSeq:7,remotePitchSeq:7,session:{open:true,send:m=>{out.push(structuredClone(m));return true;}},delayQueue:{clear(){o.cleared=true;}}};
  const c=vm.createContext({
-  performance:{now:()=>time},document:{hidden:false,addEventListener(){}},online:o,game:g,modalKind:'',
+  bindNameHold(){},performance:{now:()=>time},document:{hidden:false,addEventListener(){}},online:o,game:g,modalKind:'',
   review:{playback:null,clip:null},playFeedback:{pendingReplay:false,scoreTime:0,callTime:0},
   $:id=>id==='modal'?modal:{querySelector:()=>({textContent:modal.label})},modalTitle:()=>'',toast:()=>{},updateUI:()=>{},
   onlinePeerGone:()=>{o.sync.disconnected=true;g.paused=true;},

@@ -1,25 +1,30 @@
+import {controls,names,actions} from './field-controls.js?v=405.1';
+import {dances,walking,linked,gap,validRoom,referee,formation} from './field-games.js?v=405.1';
+import {drawBreak} from './field-stage.js?v=405.1';
+
 // Presentation and controls only. No movement is written to the match simulation.
-const moves=['🙌','🌀','🙇','💃','👋','👏','😵','🚀'];
-const names=['ジャンプ','回転','おじぎ','ダンス','手を振る','拍手','ふらふら','回転ジャンプ'];
 const contact=1.35;
-const defaultPitch=Math.atan2(5,10);
-const duration=60000;
+const duration=180000;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function constrain(p,park){
  p.y=Math.max(-3,p.y);
- p.x=clamp(p.x,-p.y-6,p.y+6);
+ // Reach the dugout rail along each foul line.
+ const margin=6+Math.max(0,1-Math.abs(p.y-13)/10)*5;
+ p.x=clamp(p.x,-p.y-margin,p.y+margin);
  const radius=Math.hypot(p.x,p.y);
  if(radius<7)return;
  const edge=NightPlayers.wallDistance(park,clamp(Math.atan2(p.x,p.y),-Math.PI/4,Math.PI/4))-2;
- if(radius>edge){p.x*=edge/radius;p.y*=edge/radius;}
+ if(radius>edge){p.x*=edge/radius;p.y*=edge/radius;return true;}
 }
 // Slide along the other player's circle. Subdivide delayed remote updates
 // so interpolation cannot take a shortcut straight through the local actor.
 function advance(p,x,y,other,park){
  const n=Math.max(1,Math.ceil(Math.hypot(x,y)/.35));
+ let wall=false;
  for(let i=0;i<n;i++){
   const oldX=p.x,oldY=p.y;
-  p.x+=x/n;p.y+=y/n;constrain(p,park);
+  p.x+=x/n;p.y+=y/n;wall=constrain(p,park)||wall;
+  if(!other)continue;
   const rx=p.x-other.x,ry=p.y-other.y,d=Math.hypot(rx,ry);
   if(d>=contact)continue;
   if(d>.0001){
@@ -29,9 +34,10 @@ function advance(p,x,y,other,park){
   }
   p.x=oldX;p.y=oldY;
  }
+ return wall;
 }
 function walker(pitcher,g){
- return {x:pitcher?0:g.battingHand==='L'?1.65:-1.65,y:pitcher?18.4:0,a:pitcher?Math.PI:0,running:false,emote:0,at:-Infinity,serial:0};
+ return {x:pitcher?0:g.battingHand==='L'?1.65:-1.65,y:pitcher?18.4:0,a:pitcher?Math.PI:0,running:false,emote:0,at:-Infinity,serial:0,active:false,move:'',low:false,dash:false,size:1,until:0,moveAt:0,span:0};
 }
 export function bindNameHold(getTurn,request){
  let hold=null,consumed=null;
@@ -63,161 +69,214 @@ export function bindNameHold(getTurn,request){
  document.addEventListener('visibilitychange',cancel);
 }
 
+const lasts=i=>dances(i)||[16,18,19].includes(i);
+const durations={jump:820,glide:1720,slide:930,dive:1380,brake:530,hit:1150,wall:870,
+ pose:2100,sit:180000,tail:1700,punch:930,groom:2150,hiss:1500,stretch:1700,roll:1350,puff:2000};
+const specials={momonga:['glide','tail'],mie:['punch','groom','hiss'],mochi:['stretch','roll','puff']};
+const validTime=t=>Number.isFinite(t)&&t>=0&&t<=180500;
+const distanceTo=(p,x,y)=>Math.hypot(p.x-x,p.y-y);
+const onBench=p=>Math.hypot(Math.abs(p.x)-20,p.y-12)<4.2||Math.hypot(Math.abs(p.x)-25,p.y-16)<3.5;
+const onMound=p=>distanceTo(p,0,18.4)<2.25;
+
 export function createBreak(g,o,finish){
  const id=o.sync.lock.id,epoch=o.sync.epoch,started=performance.now();
+ const side=o.role==='host'?0:1;
  const me=walker(g.defending,g),peer=walker(!g.defending,g),target={...peer};
- let yaw=g.defending?Math.PI:0,pitch=defaultPitch,drag=null;
- let last=started,sent=-Infinity,dx=0,dy=0,pointer=null,closing=false;
- const keys=new Set(),events=new AbortController(),signal=events.signal;
- const panel=document.createElement('section');
- panel.id='field-break';
- panel.innerHTML=`<style>
- #game:has(#field-break) > :not(#stage):not(#field-break),#game #stage:has(~ #field-break)>:not(#game-canvas):not(#rain-overlay){visibility:hidden!important;pointer-events:none!important}
- #field-break{position:fixed;inset:0;z-index:9999;touch-action:none;user-select:none;color:white;font:bold clamp(12px,3.7vw,15px) system-ui;display:flex;flex-direction:column;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));background:linear-gradient(#00183a70,transparent 20%,transparent 68%,#00183ab0)}
- #field-break div{display:flex;align-items:center;gap:6px;justify-content:space-between}
- #field-break button,#field-break b{font:inherit;color:white;padding:9px clamp(6px,2.6vw,12px);border-radius:24px;border:2px solid white;background:#093967eb;box-shadow:0 3px 0 #062445}
- #field-break button{touch-action:none;min-height:44px}
- #field-break button:first-child{background:linear-gradient(#13aaf5,#0658ba)}
- #field-break aside{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(3px,1vw,7px)}
- #field-break aside button{font-size:clamp(18px,5.6vw,23px);padding:0;width:clamp(38px,12.5vw,50px)}
- #field-break i{width:min(112px,32vw);aspect-ratio:1;border:2px solid #fffd;border-radius:50%;background:#03295580;display:grid;place-items:center;touch-action:none}
- #field-break i:before{content:"";width:43%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 20%,white,#51deff 45%,#0072ce);border:2px solid white;transform:var(--stick)}
- #field-break span{position:absolute;transform:translate(-50%,-100%);text-shadow:0 1px 4px black;pointer-events:none;font-size:24px}
- #field-break div:last-child{align-items:flex-end}
- #field-break div:last-child button{background:#093967eb}
- #field-break button:active{transform:translateY(2px);filter:brightness(1.4)}
- @media(max-height:400px){#field-break{padding-block:8px}#field-break i{width:88px}}
- </style><div><button>試合に戻る</button><button class="reverse">視点反転</button><b></b></div><span></span><span></span><div><i aria-label="移動"></i><aside>${moves.map((m,i)=>`<button aria-label="${names[i]}">${m}</button>`).join('')}</aside></div>`;
- document.getElementById('game').append(panel);
- const pad=panel.querySelector('i'),clock=panel.querySelector('b'),tags=panel.querySelectorAll('span');
+ const ps=side?[peer,me]:[me,peer],judge=referee(ps);
+ let s=judge.state,last=started,sent=-Infinity,closing=false,now=0,offset=0;
+ let previousView=null;
+ let follow=false,chosen=false,rev=0,hit=-Infinity,note='',noteUntil=0,ready=false;
+ let lap=0,lapStart=0,inside=false,kx=0,ky=0,previousDash=false;
+ const events=new AbortController(),ui=controls(events.signal,command);
+ ui.input.yaw=g.defending?Math.PI:0;
+ const base=g.baseCoords||NightGame.BASES;
+ const packet={t:'break-pose',epoch,id};
  function exit(){
   if(closing)return;
   closing=true;finish(id);
  }
- panel.querySelector('button').onclick=exit;
- panel.querySelector('.reverse').onclick=()=>{yaw+=Math.PI;pitch=defaultPitch;drag=null;};
- panel.onpointerdown=e=>{
-  if(drag||e.button!==0||e.target.closest('i,button,b'))return;
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY};
-  panel.setPointerCapture(drag.id);
- };
- panel.onpointermove=e=>{
-  if(e.pointerId!==drag?.id)return;
-  const speed=Math.PI/Math.min(panel.clientWidth,panel.clientHeight);
-  yaw-=(e.clientX-drag.x)*speed;
-  pitch=clamp(pitch+(e.clientY-drag.y)*speed*.55,.16,1.12);
-  drag.x=e.clientX;drag.y=e.clientY;
- };
- panel.onpointerup=panel.onpointercancel=panel.onlostpointercapture=e=>{
-  if(e.pointerId===drag?.id)drag=null;
- };
- function emote(i){
-  me.emote=i;me.at=performance.now();me.serial++;sent=-Infinity;
+ function say(str,ms=1500){note=str;noteUntil=now+ms;}
+ function clear(){
+  me.active=false;me.move='';me.low=false;follow=false;sent=-Infinity;
  }
- panel.querySelectorAll('aside button').forEach((b,i)=>b.onclick=()=>emote(i));
- function steer(e){
-  if(pointer!==e.pointerId)return;
-  const r=pad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
-  const scale=Math.max(r.width*.32,Math.hypot(x,y));
-  dx=x/scale;dy=-y/scale;pad.style.setProperty('--stick',`translate(${dx*65}%,${-dy*65}%)`);
+ function move(k,x=0,y=0){
+  me.active=false;me.move=k;me.moveAt=now;me.span=durations[k];me.low=false;
+  kx=x;ky=y;sent=-Infinity;
  }
- function stop(){dx=dy=0;pointer=null;keys.clear();pad.style.removeProperty('--stick');}
- pad.onpointerdown=e=>{if(pointer===null){pointer=e.pointerId;pad.setPointerCapture(pointer);steer(e);}};
- pad.onpointermove=steer;
- pad.onlostpointercapture=pad.onpointercancel=pad.onpointerup=e=>{if(e.pointerId===pointer)stop();};
- const reset=()=>{drag=null;stop();};
- window.addEventListener('blur',reset,{signal});
- document.addEventListener('visibilitychange',reset,{signal});
- for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{
-  if(e.key==='Tab')return;
-  e.stopImmediatePropagation();
-  if(e.key==='Enter'||e.key===' ')return;
-  e.preventDefault();
-  if(type==='keyup'){keys.delete(e.code);return;}
-  keys.add(e.code);
-  if(e.code==='Escape')exit();
-  if(!e.repeat&&/^[1-9]$/.test(e.key)&&+e.key<=moves.length)emote(+e.key-1);
- },{signal,capture:true});
- const key=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b));
- return {
-  id,game:g,
-  close(){events.abort();panel.remove();},
-  receive(m){
-   if(m.epoch!==epoch||m.id!==id||![m.x,m.y,m.a].every(v=>Number.isFinite(v)&&Math.abs(v)<500)||
-      !Number.isSafeInteger(m.serial)||!Number.isInteger(m.emote)||!moves[m.emote])return;
-   Object.assign(target,{x:m.x,y:m.y,a:m.a,running:!!m.running});constrain(target,g.park);
-   if(m.serial>peer.serial)Object.assign(peer,{serial:m.serial,emote:m.emote,at:performance.now()});
-  },
-  step(now){
-   const dt=clamp(now-last,0,80)/1000;last=now;
-   const remaining=Math.ceil((duration-now+started)/1000);
-   clock.textContent='TIME  '+Math.max(0,remaining)+' s';
-   if(remaining<=0||closing){
-    exit();
-    if(o.role==='guest'&&now-sent>400){o.session.send({t:'sync-done',epoch,id});sent=now;}
-    return;
-   }
-   const x=dx+key('D','Right')-key('A','Left'),y=dy+key('W','Up')-key('S','Down'),len=Math.hypot(x,y);
-   me.running=len>.1;
-   if(me.running){
-    const sin=Math.sin(yaw),cos=Math.cos(yaw),speed=dt*7/Math.max(1,len);
-    const vx=cos*x+sin*y,vy=cos*y-sin*x;
-    me.a=Math.atan2(vx,vy);
-    const ox=me.x,oy=me.y;
-    advance(me,vx*speed,vy*speed,peer,g.park);
-    me.running=Math.hypot(me.x-ox,me.y-oy)>.00001;
-   }
-   if(now-sent>=80&&o.session.canSendState()){
-    const {x,y,a,running,emote,serial}=me;
-    if(o.session.send({t:'break-pose',epoch,id,x,y,a,running,emote,serial}))sent=now;
-   }
-   const blend=1-Math.exp(-dt*18);
-   advance(peer,(target.x-peer.x)*blend,(target.y-peer.y)*blend,me,g.park);
-   peer.a=target.a;peer.running=target.running;
-  },
-  draw(r,now){
-   const c=r.camera;
-   c.clearViewOffset();c.fov=54;
-   const fx=Math.sin(yaw),fy=Math.cos(yaw),radius=Math.sqrt(125);
-   const back=radius*Math.cos(pitch)-2;
-   c.position.set(me.x-fx*back,1+radius*Math.sin(pitch),fy*back-me.y);
-   r.cameraFocus.set(me.x+2*fx,1,-me.y-2*fy);
-   c.lookAt(r.cameraFocus);c.updateProjectionMatrix();c.updateMatrixWorld(true);
-   r.ball.visible=r.ballHalo.visible=r.ballShadow.visible=r.trail.visible=r.landing.visible=r.landingInner.visible=false;
-   const runner=r.runners[3],pitcher=r.fielders[0];
-   r.styleGamePlayer(runner,g,g.side,g.batter);
-   r.styleGamePlayer(pitcher,g,g.side==='home'?'away':'home',g.pitcher);
-   const rect=r.canvas.getBoundingClientRect();
-   [me,peer].forEach((p,i)=>{
-    const actor=(i===0)===g.defending?pitcher:runner;
-    const t=clamp((now-p.at)/1200,0,1),wave=Math.sin(Math.PI*t),spin=p.emote===1?t*Math.PI*2:p.emote===7?t*Math.PI*4:0;
-    r.animatePlayer(actor,p.x,p.y,p.a+spin,now,p.running,0,.84);
-    if(t<1&&(p.emote===0||p.emote===3||p.emote===7))actor._airborne=true;
-    if(p.emote===0)actor.root.position.y+=1.4*wave;
-    if(p.emote===2)actor.body.rotation.x+=wave*.95;
-    if(p.emote===3){actor.body.rotation.z+=wave*Math.sin(t*22)*.55;actor.root.position.y+=Math.abs(Math.sin(t*Math.PI*4))*.42;}
-    if(t<1&&(p.emote===4||p.emote===5)){
-     const clap=p.emote===5;
-     for(let j=clap?0:1;j<2;j++){
-      const hand=actor.hands[j].position,side=j?1:-1;
-      const reach=clap?side*(.08+.29*Math.abs(Math.cos(t*Math.PI*4))):.54+.17*Math.sin(t*22);
-      hand.x+=(reach-hand.x)*wave;
-      hand.y+=((clap?.84:1.24)-hand.y)*wave;
-      hand.z+=((clap?.64:.28)-hand.z)*wave;
-      r.poseArm(actor,j,[side*.245,.94,0],hand.toArray());
-     }
-    }
-    if(p.emote===6){
-     actor.body.rotation.z+=wave*Math.sin(t*13)*.48;
-     actor.body.rotation.x+=wave*Math.cos(t*13)*.38;
-    }
-    if(p.emote===7)actor.root.position.y+=2.1*wave;
-    const point=r.project(p.x,actor.root.position.y+2.65,p.y),tag=tags[i];
-    tag.hidden=(p.x-me.x)*fx+(p.y-me.y)*fy < -back||point.x<0||point.x>r.width||point.y<0||point.y>r.height;
-    tag.textContent=t<1?moves[p.emote]:i?'🔶':'🔹';
-    tag.style.left=rect.left+point.x+'px';tag.style.top=rect.top+point.y+'px';
-   });
-   r.finishPlayerPresentation(g,now);r.renderScene(g);
+ function sendKey(key){
+  if(side)o.session.send({...packet,cmd:key});
+  else judge.input(side,key,now);
+  sent=-Infinity;
+ }
+ function command(k){
+  if(k==='exit')return exit();
+  if(closing)return;
+  if(k==='stop'||k==='cancel'){
+   if(s.kind||s.invite)sendKey('stop');
+   if(!['hit','wall'].includes(me.move))clear();
+   return;
   }
- };
+  if(s.kind){
+   if(['rock','scissors','paper'].includes(k))chosen=true;
+   if(['rock','scissors','paper','throw','tap'].includes(k))return sendKey(k);
+   if(!walking(s.kind)||linked(s.kind)&&s.lead!==side||!['jump','brake','follow','crouch','slide','dive'].includes(k))return;
+  }
+  if(['hit','wall'].includes(me.move))return;
+  if(k.startsWith('em')){
+   const i=Number(k.slice(2));if(!names[i])return;
+   if(me.active&&me.emote===i){clear();return;}
+   clear();me.active=true;me.emote=i;me.at=now;me.serial++;
+   if(now>me.until&&Math.random()<.035){
+    me.size=Math.random()<.5?1.56:.56;me.until=now+7000;
+    say(me.size>1?'巨大化！':'ミニサイズ！');
+   }
+   return;
+  }
+  if(k==='follow'){follow=!follow;me.active=false;return;}
+  if(k==='crouch'){me.low=!me.low;me.active=false;return;}
+  if(k==='jump'){
+   if(me.move==='jump'&&me.model==='momonga'){move('glide');return;}
+   if(!me.move)move('jump');
+   return;
+  }
+  if(actions.includes(k)){
+   if(k==='pose'&&!onMound(me)||k==='sit'&&!onBench(me))return;
+   if(me.move&&me.move!=='sit'&&k!=='brake')return;
+   follow=false;move(k);return;
+  }
+  if(!ready)return say('相手の接続を確認中です');
+  if(k==='tag')follow=false;
+  sendKey(k);
+ }
+ function receive(m){
+  if(closing||m.epoch!==epoch||m.id!==id)return;
+  if(typeof m.cmd==='string'){
+   if(!side&&m.cmd.length<12){judge.input(1,m.cmd,now);sent=-Infinity;}
+   return;
+  }
+  if(![m.x,m.y,m.a].every(v=>Number.isFinite(v)&&Math.abs(v)<500)||
+    !Number.isSafeInteger(m.serial)||!Number.isInteger(m.emote)||!names[m.emote])return;
+  if(side&&validRoom(m.room)&&validTime(m.time)){
+   s=m.room;
+   offset=m.time-(performance.now()-started);
+  }
+  ready=m.play===1;
+  Object.assign(target,{x:m.x,y:m.y,a:m.a,running:!!m.running});constrain(target,g.park);
+  Object.assign(peer,{dash:!!m.dash,low:!!m.low,size:[.56,1.56].includes(m.size)?m.size:1});
+  if(ready){
+   peer.move=Object.hasOwn(durations,m.move)?m.move:'';
+   peer.span=durations[peer.move]||0;
+   peer.moveAt=validTime(m.moveAt)?m.moveAt:now;
+   peer.active=!!m.active;peer.emote=m.emote;peer.at=validTime(m.at)?m.at:now;
+  }else if(m.serial>peer.serial){
+   Object.assign(peer,{active:true,emote:m.emote,at:now});
+  }
+  peer.serial=m.serial;
+ }
+ function recordLap(){
+  const touching=gap(me,base[lap])<1.85;
+  if(touching&&!inside){
+   if(lap===0){
+    lapStart=now;lap=1;
+   }else if(lap===4){
+    say('一周！ '+((now-lapStart)/1000).toFixed(2)+' 秒',4000);lap=0;
+   }else lap++;
+  }
+  inside=touching;
+  // Start the stopwatch on departure, including when spawning at home.
+  if(lap===1&&gap(me,base[0])<1.85)lapStart=now;
+  if(lap===1&&gap(me,base[0])>5&&gap(me,base[1])>gap(base[0],base[1]))lap=0;
+ }
+ function travel(dt){
+  let [x,y]=ui.read(),len=Math.hypot(x,y);
+  if(len>.1)follow=false;
+  if(s.kind&&(!walking(s.kind)||linked(s.kind)&&s.lead!==side)){me.dash=false;return;}
+  const sin=Math.sin(ui.input.yaw),cos=Math.cos(ui.input.yaw);
+  let vx=(cos*x+sin*y)/Math.max(1,len),vy=(cos*y-sin*x)/Math.max(1,len);
+  const d=gap(me,peer);
+  if(follow){
+   const speed=clamp((d-1.4)*2,0,1)/Math.max(d,.01);
+   vx=(peer.x-me.x)*speed;vy=(peer.y-me.y)*speed;len=Math.hypot(vx,vy);
+  }
+  if(len>.1){
+   if(me.active&&![0,7,32,26].includes(me.emote))me.active=false;
+   if(me.move==='sit')me.move='';
+  }
+  me.dash=ui.input.dash&&len>.1&&!me.low&&!me.move;
+  if(previousDash&&len<=.1&&!me.move&&!me.active)move('brake');
+  previousDash=me.dash;
+  let speed=me.low?2.7:me.dash?12.6:7;
+  const u=clamp((now-me.moveAt)/(me.span||1),0,1);
+  if(['wall','hit'].includes(me.move)){vx=kx;vy=ky;speed=10*(1-u)**2;}
+  else if(['slide','dive','roll','brake'].includes(me.move)||me.active&&[32,26].includes(me.emote)){
+   vx=Math.sin(me.a);vy=Math.cos(me.a);
+   speed=me.active?(me.emote===26?-2:2.4):me.move==='roll'?7:me.move==='brake'?4*(1-u):14*Math.max(0,1-u*(me.move==='dive'?1.8:1));
+  }else if(me.move==='glide'){
+   if(len>.1)me.a=Math.atan2(vx,vy);
+   vx=Math.sin(me.a);vy=Math.cos(me.a);speed=9;
+  }else if(me.move&&me.move!=='jump')speed=0;
+  else if(len>.1)me.a=Math.atan2(vx,vy);
+  else speed=0;
+  const ox=me.x,oy=me.y;
+  const wall=advance(me,vx*speed*dt,vy*speed*dt,linked(s.kind)?null:peer,g.park);
+  if(wall&&(me.dash||me.move==='roll'||me.move==='glide')){
+   const n=Math.max(1,Math.hypot(me.x,me.y));
+   follow=false;move('wall',-me.x/n,-me.y/n);
+  }
+  me.running=Math.hypot(me.x-ox,me.y-oy)>.00001;
+ }
+ function step(t){
+  const dt=clamp(t-last,0,80)/1000;last=t;
+  now=Math.max(0,t-started+offset);
+  const remaining=Math.max(0,Math.ceil((duration-now)/1000));
+  if(remaining<=0||closing||t-started>duration+1000){
+   exit();
+   if(side&&t-sent>400){o.session.send({t:'sync-done',epoch,id});sent=t;}
+   return;
+  }
+  if(now>=me.until)me.size=1;
+  for(const p of ps){
+   if(p.move&&now-p.moveAt>=p.span)p.move='';
+   if(p.active&&!lasts(p.emote)&&now-p.at>=1800)p.active=false;
+  }
+  if(!side)s=judge.state;
+  if(rev!==s.rev){
+   clear();chosen=false;rev=s.rev;previousDash=false;noteUntil=0;
+   if(previousView){Object.assign(ui.input,previousView);previousView=null;}
+   if(s.kind&&!walking(s.kind)){
+    const {yaw,pitch,zoom}=ui.input;
+    previousView={yaw,pitch,zoom};
+    ui.input.yaw=s.kind==='dance'||s.kind==='photo'?0:s.a-Math.PI/2;
+    ui.input.pitch=.21;
+   }
+   if(!s.kind&&gap(me,peer)<contact){
+    const a=me.a+(side?Math.PI/2:-Math.PI/2);
+    me.x+=Math.sin(a)*1.5;me.y+=Math.cos(a)*1.5;constrain(me,g.park);
+   }
+  }
+  const blend=1-Math.exp(-dt*18);
+  if(!s.kind||walking(s.kind)&&(!linked(s.kind)||s.lead!==side)){
+   advance(peer,(target.x-peer.x)*blend,(target.y-peer.y)*blend,linked(s.kind)?null:me,g.park);
+   peer.a=target.a;peer.running=target.running;
+  }
+  travel(dt);
+  formation(s,ps,now);
+  if(!side){judge.tick(now);s=judge.state;}
+  if(s.hit>=0&&s.hit!==hit&&now-s.hit<1100){
+   hit=s.hit;follow=false;
+   const d=Math.max(.1,gap(me,peer));move('hit',(me.x-peer.x)/d,(me.y-peer.y)/d);
+  }
+  if(!s.kind||s.kind==='tag')recordLap();
+  else{lap=0;inside=false;}
+  if(t-sent>=80&&o.session.canSendState()){
+   const {x,y,a,running,emote,serial,move,moveAt,active,low,dash,size}=me;
+   if(o.session.send({...packet,play:1,x,y,a,running,emote,serial,move,moveAt,active,at:me.at<0?0:me.at,
+    low,dash,size,...(side?{}:{room:{...s},time:now})}))sent=t;
+  }
+  ui.update({s,side,now,peer,remaining,chosen,low:me.low,follow,active:me.active||me.move==='sit',
+   bench:onBench(me),mound:onMound(me),special:specials[me.model]||[],near:gap(me,peer)<=5.5,
+   notice:now<noteUntil?note:'',lap:lap&&now-lapStart>100?'走塁 '+((now-lapStart)/1000).toFixed(1)+'秒 → '+['','一塁','二塁','三塁','本塁'][lap]:''});
+ }
+ return {id,game:g,receive,step,close(){events.abort();ui.panel.remove();},
+  draw(r,t){drawBreak(r,g,ui,ps,s,side,now,t);}};
 }
