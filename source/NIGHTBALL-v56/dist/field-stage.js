@@ -188,7 +188,7 @@ export function drawBreak(r,g,ui,ps,s,side,now,t){
  const x=duo?s.x:me.x,y=duo?s.y:me.y;
  const radius=photo?Math.max(6,3.3/c.aspect):duo?Math.max(ctrl.zoom,(s.kind==='rps'?5.5:4.6)/c.aspect):
   Math.max(ctrl.zoom,linked(s.kind)?10:me.size*5.1);
- const h=s.kind==='head'?3.4:s.kind==='ride'?2.4:1.69*(!s.kind?me.size:1),back=radius*cos(pitch);
+ const h=(s.kind==='head'?3.4:s.kind==='ride'?2.4:1.69*(!s.kind?me.size:1))+(ui.park?.height(side)||0),back=radius*cos(pitch);
  c.clearViewOffset();c.fov=54;
  c.position.set(x-fx*back,h+radius*sin(pitch),fy*back-y);
  r.cameraFocus.set(x,h,-y);c.lookAt(r.cameraFocus);c.updateProjectionMatrix();c.updateMatrixWorld(true);
@@ -211,6 +211,7 @@ export function drawBreak(r,g,ui,ps,s,side,now,t){
    }
    if(!s.kind)a.root.scale.multiplyScalar(p.size);
    const roll=pose(r,a,p,s,i,now,restore);
+   ui.park?.actor(r,a,i,restore);
    if(roll)rolls.push([a,roll]);
    const point=r.project(p.x,a.root.position.y+3.85*(!s.kind?p.size:1),p.y),tag=ui.tags[i===side?0:1];
    const behind=(p.x-x)*fx+(p.y-y)*fy < -back;
@@ -240,6 +241,7 @@ export function drawBreak(r,g,ui,ps,s,side,now,t){
    a.root.position.x-=1.55*sin(roll)*sin(heading);
    a.root.position.z-=1.55*sin(roll)*cos(heading);
   }
+  ui.park?.props(r,restore);
   r.renderScene(g);effects(ui,s,ps,now,points);
  }finally{for(const undo of restore)undo();}
 }
