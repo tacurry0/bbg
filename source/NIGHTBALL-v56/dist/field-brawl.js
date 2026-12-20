@@ -1,4 +1,5 @@
 import {pose} from './field-stage.js?v=405.2';
+const duration=180000,teamLimit=20;
 const sides=['home','away'],other=s=>s==='home'?'away':'home';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clamp=(v,l,h)=>Math.min(h,Math.max(l,v));
@@ -35,8 +36,7 @@ export function profiles(g,log){
 }
 export function sanction(g,actor,target){
  const log=g.incidents,side=actor.side;
- if(side===target.side||log.events.some(e=>key(e.actor)===key(actor)||key(e.actor)===key(target)||key(e.target)===key(target))||
-    log.events.filter(e=>e.actor.side===side).length>=2)return false;
+ if(side===target.side||log.events.some(e=>key(e.actor)===key(actor)||key(e.actor)===key(target)))return false;
  const {pitch,id}=actor,slot=g.lineups[side].findIndex(p=>p.id===id);
  const staff=g.pitchingStaff[side],i=staff.findIndex(p=>p.id===id),active=pitch?g[index(g,side)]===i:slot>=0;
  let sub=pitch?staff.find((p,j)=>j!==i&&!used(g,side).includes(j)):g.bench(side)[0];
@@ -76,8 +76,12 @@ export function setup(g,side,base){
  const players=[];
  for(const s of sides){
   const staff=g.pitchingStaff[s],i=g[index(g,s)];
-  const group=[[staff[i],true],...g.lineups[s].map(p=>[p,false]),...g.bench(s).map(p=>[p,false]),...staff.flatMap((p,j)=>j!==i&&!used(g,s).includes(j)?[[p,true]]:[])];
+  const first=players.length;
+  const group=[[staff[i],true],...g.lineups[s].map(p=>[p,false])];
+  const bats=g.bench(s),arms=staff.filter((p,j)=>j!==i&&!used(g,s).includes(j));
+  for(let j=0;j<Math.max(bats.length,arms.length);j++)group.push([bats[j],false],[arms[j],true]);
   for(const [p,pitch] of group){
+   if(players.length-first>=teamLimit)break;
    if(!p)continue;
    const a={side:s,id:p.id,name:p.name,pitch};
    if(!players.some(b=>key(b)===key(a)))players.push(a);
@@ -102,7 +106,12 @@ export function arena(g,o,finish,sound,voice){
    {x:Math.sin(i*2.4)*24,y:15+i%6*6};
   return {...pos,lead,profile,i,a:0,at:-5000,act:-1,until:0,run:5+(profile.run||55)/20,sign};
  });
- const teams={},gone=i=>g.incidents.events.some(e=>key(e.actor)===key(players[i]));
+ const teams={},ids=players.map(key),ejected=new Set();
+ let scanned=0;
+ function gone(i){
+  while(scanned<g.incidents.events.length)ejected.add(key(g.incidents.events[scanned++].actor));
+  return ejected.has(ids[i]);
+ }
  for(const s of sides)teams[s]={me:ps.find(p=>p.lead&&players[p.i].side===s)?.i??players.findIndex(p=>p.side===s),x:0,y:0};
  for(const s of sides)teams[s].target=teams[other(s)].me;
  const mine=teams[local],panel=document.createElement('div');
@@ -110,23 +119,36 @@ export function arena(g,o,finish,sound,voice){
  panel.innerHTML=`<style>
  #game:has(#field-incident)>:not(#stage):not(#field-incident),#stage:has(~ #field-incident)>:not(#game-canvas):not(#rain-overlay){visibility:hidden!important;pointer-events:none!important}
  #field-incident.arena{position:fixed;inset:0;z-index:10000;color:white;touch-action:none;user-select:none;font:bold 13px system-ui;background:linear-gradient(#00172990,transparent 25%,transparent 70%,#00172999)}
- .arena .bar,.arena .pad,.arena .stick,.arena .msg,.arena [hidden]{display:none!important} .arena .ring{position:absolute}
- .arena .bar,.arena .pad{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
- .arena .bar{top:max(9px,env(safe-area-inset-top));left:2%;right:2%;align-items:center}
- .arena button,.arena select,.arena b,.arena .msg{border:1px solid #ffffff57;background:#061b35ec;color:white;border-radius:12px;padding:9px;font:bold 13px system-ui;max-width:44vw}
- .arena button:active,.arena .on{background:#086e77}
- .arena .pad{right:12px;bottom:max(14px,env(safe-area-inset-bottom));width:min(57vw,320px);justify-content:flex-end}
- .arena .pad button{min-height:42px}
- .arena .pad .hit{background:#aa2838}
- .arena .stick{bottom:18px;left:14px;width:clamp(85px,24vw,116px);aspect-ratio:1;border:2px solid #fff7;background:#10294288;border-radius:50%;display:grid;place-items:center}
- .arena .stick i{background:#bff9ffce;width:38%;height:38%;border-radius:50%}
+ #field-incident *{box-sizing:border-box}
+ #field-incident .bar,#field-incident .pad,#field-incident .stick,#field-incident .msg,#field-incident .ring{position:absolute}
+ #field-incident .bar,#field-incident .pad,#field-incident .stick{z-index:4}
+ #field-incident [hidden]{display:none!important}
+ #field-incident .bar,#field-incident .pad{display:grid;gap:6px}
+ #field-incident .bar{top:max(9px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(96%,620px);grid-template-columns:auto repeat(2,minmax(0,1fr)) auto;align-items:center}
+ #field-incident :is(button,select,b,.msg){border:1px solid #bfeaff75;background:#061b35ed;color:white;border-radius:13px;padding:7px;font:700 13px system-ui;min-width:0}
+ #field-incident :is(button,select){min-height:42px;cursor:pointer;touch-action:manipulation}
+ #field-incident select{width:100%;text-overflow:ellipsis}
+ #field-incident select:first-of-type{color:#7bfff0}
+ #field-incident .bar select:last-of-type{color:#ffadb4}
+ #field-incident button:active,#field-incident button.on{background:#70f7de;color:#04172a}
+ #field-incident .pad{right:max(10px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:min(59vw,276px);grid-template-columns:repeat(3,minmax(0,1fr))}
+ #field-incident .pad button{padding:3px;min-height:46px}
+ #field-incident .pad .hit{background:#b42942;touch-action:none}
+ #field-incident .pad [data-k=dash]{background:#006b65;touch-action:none}
+ #field-incident .stick{bottom:max(22px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));width:clamp(82px,30vw,124px);aspect-ratio:1;border:2px solid #fff9;background:radial-gradient(circle,#0d3653bf 40%,#021936d9 70%);border-radius:50%;display:grid;place-items:center;touch-action:none}
+ #field-incident .stick i{background:radial-gradient(circle at 32% 22%,white,#63eadf 47%,#0798bd);width:42%;height:42%;border-radius:50%;pointer-events:none}
+ @media(max-width:510px){#field-incident .bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+ #field-incident b{grid-column:1/3;grid-row:1;text-align:center;justify-self:center}
+ #field-incident [data-k=end]{grid-row:1;grid-column:3}
+ #field-incident .bar select:last-of-type{grid-column:2/4}}
+ @media(max-height:460px){#field-incident .pad button,#field-incident :is(button,select){min-height:36px}#field-incident .stick{width:92px}}
  .arena .msg{top:25%;left:50%;transform:translateX(-50%);max-width:84%;text-align:center;white-space:pre-line;pointer-events:none}
- .arena [hidden]{display:none!important} .arena .ring{border:3px solid #ff394f;width:56px;height:20px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
+ .arena .ring{border:3px solid #ff394f;width:56px;height:20px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
  </style><div class="bar"><b></b><select aria-label="操作選手"></select><select aria-label="相手選手"></select><button data-k="end">終了</button></div>
- <div class="stick"><i></i></div><div class="pad"><select aria-label="アクション"><option>エモート</option></select><button data-k="dash">走る</button><button data-k="follow">追跡</button><button data-k="push">押す</button><button data-k="calm">仲裁</button><button data-k="taunt">挑発</button><button class="hit" data-k="hit">叩く 長押し</button></div><div class="msg"></div><div class="ring"></div>`;
+ <div class="stick" aria-label="移動"><i></i></div><div class="pad"><button data-k="swap">自軍切替</button><button data-k="near">最寄り</button><button data-k="next">次の相手</button><select style="grid-column:span 3" aria-label="アクション"><option>エモート</option></select><button data-k="dash">走る</button><button data-k="follow">追跡</button><button data-k="push">押す</button><button data-k="calm">仲裁</button><button data-k="taunt">挑発</button><button class="hit" data-k="hit">叩く<br>長押し</button></div><div class="msg"></div><div class="ring"></div>`;
  panel.className='arena';document.getElementById('game').append(panel);
  const [own,opp,emo]=panel.querySelectorAll('select'),find=q=>panel.querySelector(q);
- players.forEach((p,i)=>(p.side===local?own:opp).add(new Option((p.side===local?'自 ':'敵 ')+p.name,i)));
+ players.forEach((p,i)=>(p.side===local?own:opp).add(new Option((p.side===local?'自 ':'敵 ')+(p.pitch?'投 ':'')+p.name,i)));
  actions.forEach((a,i)=>emo.add(new Option(a,i)));
  let now=0,last=start,sent=-500,yaw=0,pitch=.55,ended=0,closed=false,tip='',until=0,focus=-1,seen=g.incidents.events.length;
  const tags=['操作中','相手','審判'].map((label,i)=>{
@@ -162,24 +184,51 @@ export function arena(g,o,finish,sound,voice){
    if(k==='push'){q.a=p.a+Math.PI;act(p,18,600);act(q,21,900);}
    if(k==='hit'&&sanction(g,players[p.i],players[q.i])){
     q.a=p.a+Math.PI;act(p,19,900);act(q,20,1700);c.follow=false;
-    c.me=ps.find(a=>players[a.i].side===side&&!gone(a.i)).i;
+    const replacement=ps.find(a=>players[a.i].side===side&&!gone(a.i));
+    if(!replacement){ended=now||1;return;}
+    c.me=replacement.i;
     if(teams[other(side)].target===p.i)teams[other(side)].target=c.me;
    }
   }
   c.cool=now+450;
  }
  function command(k,v){
+  if(['near','next','swap'].includes(k)){
+   const field=k==='swap'?'me':'target',side=k==='swap'?local:other(local);
+   const choices=ps.filter(a=>players[a.i].side===side&&!gone(a.i));
+   if(!choices.length)return;
+   const selected=k==='near'?choices.sort((a,b)=>distance(a,ps[mine.me])-distance(b,ps[mine.me]))[0]:
+    choices[(choices.findIndex(a=>a.i===mine[field])+1)%choices.length];
+   return command(field,selected.i);
+  }
+  if(k==='me'||k==='target'){
+   clearTimeout(hold);focus=-1;
+   say((k==='me'?'操作　':'相手　')+players[v].name,750);
+  }
   if(k==='hit'||k==='push'){
    if(distance(ps[mine.me],ps[mine.target])>2.65)return say('追跡で相手に近づいてください');
-   if(k==='hit'&&g.incidents.events.filter(e=>e.actor.side===local).length>=2)return say('この試合の上限です');
-   if(k==='hit'&&g.incidents.events.some(e=>key(e.target)===key(players[mine.target])))return say('すでに能力低下中です');
   }
   if(host)input(local,k,v);else send({k,v});
  }
  own.onchange=()=>command('me',+own.value);opp.onchange=()=>command('target',+opp.value);
  emo.onchange=()=>{command('emo',+emo.value);emo.selectedIndex=0;};
  let dx=0,dy=0,drag,stick,hold,dash=false;
- const pad=find('.stick'),knob=find('i');
+ const pad=find('.stick'),knob=find('i'),events=new AbortController(),keys=new Set();
+ let runner=null,lastTap=null,selectedMe=-1,selectedTarget=-1,disabledAt=-1;
+ function reset(){
+  drag=stick=runner=null;dash=false;dx=dy=0;keys.clear();clearTimeout(hold);knob.style.transform='';
+ }
+ window.addEventListener('blur',reset,{signal:events.signal});
+ document.addEventListener('visibilitychange',reset,{signal:events.signal});
+ for(const type of ['keyup','keydown'])window.addEventListener(type,e=>{
+  if(e.target?.closest?.('select')||!/^((Key[WASDQEF])|(Arrow(Up|Down|Left|Right))|Shift(Left|Right))$/.test(e.code))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(type==='keyup'){keys.delete(e.code);return;}
+  keys.add(e.code);
+  const k=({KeyQ:'swap',KeyE:'next',KeyF:'follow'})[e.code];
+  if(k&&!e.repeat)command(k);
+ },{capture:true,signal:events.signal});
+ panel.oncontextmenu=e=>e.preventDefault();
  function move(e){
   if(e.pointerId===stick){
    const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,d=Math.max(b.width*.32,Math.hypot(x,y));
@@ -189,26 +238,32 @@ export function arena(g,o,finish,sound,voice){
   }
  }
  panel.onpointerdown=e=>{
+  e.stopPropagation?.();
   if(e.target.closest('select'))return;
-  const k=e.target.dataset.k;
+  const k=(e.target.closest('button')||e.target).dataset.k;
   if(k==='hit'){
    const from=mine.me,to=mine.target;
    clearTimeout(hold);hold=setTimeout(()=>{if(from===mine.me&&to===mine.target)command('hit');},500);
-  }else if(k==='dash')dash=true;
+  }else if(k==='dash'){runner=e.pointerId;dash=true;}
   else if(k)command(k);
-  else if(pad.contains(e.target))stick=e.pointerId;
+  else if(pad.contains(e.target)){if(stick!=null)return;stick=e.pointerId;}
   else drag={x:e.clientX,y:e.clientY,id:e.pointerId,yaw,pitch};
-  e.target.setPointerCapture(e.pointerId);move(e);
+  (e.target.closest('button')||e.target).setPointerCapture(e.pointerId);move(e);
  };
  panel.onpointermove=move;
- panel.onpointerup=panel.onpointercancel=e=>{
+ panel.onpointerup=panel.onpointercancel=panel.onlostpointercapture=e=>{
   if(e.target.dataset.k==='hit')clearTimeout(hold);
-  if(e.target.dataset.k==='dash')dash=false;
+  if(runner===e.pointerId){runner=null;dash=false;}
   if(stick===e.pointerId){stick=null;dx=dy=0;knob.style.transform='';}
   if(drag?.id===e.pointerId){
    if(e.type==='pointerup'&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<10){
-    const a=ps.filter(a=>a.point&&!gone(a.i)&&players[a.i].side!==local).sort((a,b)=>distance(a.point,drag)-distance(b.point,drag))[0];
-    if(a&&distance(a.point,drag)<50)command('target',a.i);
+    const hits=ps.filter(a=>a.point&&!gone(a.i)&&players[a.i].side!==local&&distance(a.point,drag)<48)
+     .sort((a,b)=>distance(a.point,drag)-distance(b.point,drag));
+    if(hits.length){
+     const cycle=lastTap&&now-lastTap.at<900&&distance(lastTap,drag)<28;
+     const n=cycle?(hits.findIndex(a=>a.i===lastTap.i)+1)%hits.length:0;
+     lastTap={...drag,at:now,i:hits[n].i};command('target',lastTap.i);
+    }
    }
    drag=null;
   }
@@ -267,29 +322,40 @@ export function arena(g,o,finish,sound,voice){
  }
  function step(t){
   now=t-start;const dt=clamp(t-last,0,80)/1000;last=t;
-  const x=dx*Math.cos(yaw)+dy*Math.sin(yaw),y=dy*Math.cos(yaw)-dx*Math.sin(yaw);
+  const down=(a,b)=>Number(keys.has(a)||keys.has(b));
+  let controller;
+  try{controller=Array.from(globalThis.navigator?.getGamepads?.()||[]).find(p=>p?.connected&&p.mapping==='standard');}catch{}
+  const axis=i=>Math.abs(controller?.axes[i])>.18?controller.axes[i]:0;
+  const u=dx+axis(0)+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),v=dy-axis(1)+down('KeyW','ArrowUp')-down('KeyS','ArrowDown');
+  const d=Math.max(1,Math.hypot(u,v)),x=(u*Math.cos(yaw)+v*Math.sin(yaw))/d,y=(v*Math.cos(yaw)-u*Math.sin(yaw))/d;
+  const running=dash||!!controller?.buttons[0]?.pressed||!!down('ShiftLeft','ShiftRight');
   if(host){
-   Object.assign(mine,{x,y,dash});
+   Object.assign(mine,{x,y,dash:running});
    const c=teams[other(local)];if(now-c.stamp>500)c.x=c.y=0;
-   if(!ended&&(now>=60000||mine.done&&(o.solo||c.done)))ended=now||1;
+   if(!ended&&(now>=duration||mine.done&&(o.solo||c.done)))ended=now||1;
    if(!ended)simulate(dt);
    if(dance&&now>8000&&!mine.party){mine.party=true;input(local,'emo',10);}
    if(!o.solo&&t-sent>90&&o.session.canSendState()){
     send({control:c,done:!!ended,rows:ps.map(p=>[+p.x.toFixed(2),+p.y.toFixed(2),+p.a.toFixed(2),p.running,p.act,Math.round(now-p.at),Math.round(p.until-now)])});sent=t;
    }
-  }else if(t-sent>65){send({x,y,dash});sent=t;}
+  }else if(t-sent>65){send({x,y,dash:running});sent=t;}
   if(seen!==g.incidents.events.length){
    seen=g.incidents.events.length;const e=g.incidents.events.at(-1);
    focus=players.findIndex(p=>key(p)===key(e.actor));say('退場！ '+e.actor.name+'\n'+e.target.name+'　能力低下',2300);sound('out');announce(e.actor.name+'、退場です！');
   }
   if(!until){say('両軍が飛び出しました！',1800);sound('great');announce('両軍の選手が一斉に飛び出しました！');}
-  own.value=mine.me;opp.value=mine.target;
-  for(const opt of [...own.options,...opp.options])opt.disabled=gone(+opt.value);
-  find('b').textContent=Math.max(0,Math.ceil((60000-now)/1000))+'秒  '+distance(ps[mine.me],ps[mine.target]).toFixed(1)+' m';
+  if(selectedMe!==mine.me)own.value=selectedMe=mine.me;
+  if(selectedTarget!==mine.target)opp.value=selectedTarget=mine.target;
+  if(disabledAt!==seen){
+   disabledAt=seen;
+   for(const opt of [...own.options,...opp.options])opt.disabled=gone(+opt.value);
+  }
+  const seconds=Math.max(0,Math.ceil((duration-now)/1000));
+  find('b').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+'  '+distance(ps[mine.me],ps[mine.target]).toFixed(1)+' m';
   find('[data-k=follow]').classList.toggle('on',!!mine.follow);
   const msg=find('.msg');msg.hidden=!ended&&now>until&&!mine.done;
   msg.textContent=ended?'両軍に警告\n'+summary(g.incidents):now<until?tip:'相手の終了を待っています';
-  if(!closed&&(host&&ended&&now-ended>3400||now>66500)){closed=true;finish(id);}
+  if(!closed&&(host&&ended&&now-ended>3400||now>duration+6500)){closed=true;finish(id);}
  }
  function draw(r,t){
   const cam=r.camera,me=ps[mine.me],p=focus>=0&&now<until?ps[focus]:me;
@@ -299,11 +365,15 @@ export function arena(g,o,finish,sound,voice){
   r.cameraFocus.set(p.x,1.6,-p.y);cam.lookAt(r.cameraFocus);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
   r.ball.visible=r.ballHalo.visible=r.ballShadow.visible=r.trail.visible=r.landing.visible=r.landingInner.visible=false;
   const pool=r.incidentPool??=[],rect=r.canvas.getBoundingClientRect(),undo=[];
+  const project=(a,height)=>{
+   const u=r.project(a.x,height,a.y);
+   return {x:rect.left+u.x*(rect.width||r.width)/r.width,y:rect.top+u.y*(rect.height||r.height)/r.height};
+  };
   const ring=find('.ring');ring.hidden=true;
   function label(i,a,name){
-   const top=r.project(a.x,3.7,a.y),el=tags[i];
+   const top=project(a,3.7),el=tags[i];
    el.hidden=(a.x-p.x)*Math.sin(yaw)+(a.y-p.y)*Math.cos(yaw)<-back||top.y<10;
-   el.textContent=name;el.style.left=rect.left+top.x+'px';el.style.top=rect.top+top.y+'px';
+   el.textContent=name;el.style.left=top.x+'px';el.style.top=top.y+'px';
   }
   const extras=r.incidentCaps??=[];
   try{
@@ -329,9 +399,9 @@ export function arena(g,o,finish,sound,voice){
      const k=a.act,move=k===19?'punch':k>=20?'hit':'';
      pose(r,actor,{...a,active:k<18,emote:moves[k],move,moveAt:a.at,span:a.until-a.at}, {kind:k===17||k===13?'hug':k===15?'arm':k===16?'five':'',lead:0,at:a.at},0,now,undo);
     }
-    const u=r.project(a.x,1.55,a.y);a.point={x:rect.left+u.x,y:rect.top+u.y};
-    if(a.i===mine.target){
-     const f=r.project(a.x,.1,a.y);ring.hidden=false;ring.style.left=rect.left+f.x+'px';ring.style.top=rect.top+f.y+'px';
+    a.point=(a.x-p.x)*Math.sin(yaw)+(a.y-p.y)*Math.cos(yaw)>-back?project(a,1.55):null;
+    if(a.i===mine.target&&a.point){
+     const f=project(a,.1);ring.hidden=false;ring.style.left=f.x+'px';ring.style.top=f.y+'px';
     }
    }
    const ump=pool[ps.length]??=r.makeVarietyFielder(0);
@@ -350,5 +420,5 @@ export function arena(g,o,finish,sound,voice){
    for(const a of pool)if(a)a.root.visible=a.shadow.visible=false;
   }
  }
- return {game:g,id,step,draw,receive,close(){clearTimeout(hold);panel.remove();}};
+ return {game:g,id,step,draw,receive,close(){events.abort();reset();panel.remove();}};
 }
