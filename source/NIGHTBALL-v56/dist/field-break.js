@@ -1,4 +1,4 @@
-import {parkPlay} from './park-play.js?v=405.4';
+import {parkPlay} from './park-play.js?v=405.5';
 import {controls,names,actions} from './field-controls.js?v=405.1';
 import {dances,walking,linked,gap,validRoom,referee,formation} from './field-games.js?v=405.1';
 import {drawBreak} from './field-stage.js?v=405.4';
@@ -120,6 +120,13 @@ export function createBreak(g,o,finish){
  function command(k){
   if(k==='exit')return exit();
   if(closing)return;
+  if(park.flying(side)){
+   if(['glide','jump','brake','stop','cancel'].includes(k))park.glide();
+   return;
+  }
+  if(!s.kind&&me.model==='momonga'&&(k==='glide'||k==='jump'&&me.move==='jump')){
+   clear();park.glide();return;
+  }
   if(k==='stop'||k==='cancel'){
    if(s.kind||s.invite)sendKey('stop');
    if(!['hit','wall'].includes(me.move))clear();
@@ -144,7 +151,7 @@ export function createBreak(g,o,finish){
   if(k==='follow'){follow=!follow;me.active=false;return;}
   if(k==='crouch'){me.low=!me.low;me.active=false;return;}
   if(k==='jump'){
-   if(me.move==='jump'&&me.model==='momonga'){move('glide');return;}
+
    if(!me.move)move('jump');
    return;
   }
@@ -153,6 +160,7 @@ export function createBreak(g,o,finish){
    if(me.move&&me.move!=='sit'&&k!=='brake')return;
    follow=false;move(k);return;
   }
+  if(park.flying(1-side))return say('相手が滑空中です');
   if(!ready)return say('相手の接続を確認中です');
   if(k==='tag')follow=false;
   sendKey(k);
@@ -161,6 +169,7 @@ export function createBreak(g,o,finish){
   if(closing||m.epoch!==epoch||m.id!==id)return;
   if(typeof m.parkKey==='string'){if(!side){park.action(1,m.parkKey);sent=-Infinity;}return;}
   if(typeof m.cmd==='string'){
+   if(park.flying(0)||park.flying(1))return;
    if(!side&&m.cmd.length<12){judge.input(1,m.cmd,now);sent=-Infinity;}
    return;
   }
@@ -181,6 +190,7 @@ export function createBreak(g,o,finish){
   }else if(m.serial>peer.serial){
    Object.assign(peer,{active:true,emote:m.emote,at:now});
   }
+  peer.bank=Number.isFinite(m.bank)?clamp(m.bank,-.55,.55):0;
   peer.serial=m.serial;
  }
  function recordLap(){
@@ -203,6 +213,10 @@ export function createBreak(g,o,finish){
   if(s.kind&&(!walking(s.kind)||linked(s.kind)&&s.lead!==side)){me.dash=false;return;}
   const sin=Math.sin(ui.input.yaw),cos=Math.cos(ui.input.yaw);
   let vx=(cos*x+sin*y)/Math.max(1,len),vy=(cos*y-sin*x)/Math.max(1,len);
+  if(park.steer(side,vx,vy,ui.input.dash,dt)){
+   me.dash=ui.input.dash;me.low=false;previousDash=false;follow=false;return;
+  }
+  me.bank=0;
   const d=gap(me,peer);
   if(follow){
    const speed=clamp((d-1.4)*2,0,1)/Math.max(d,.01);
@@ -275,25 +289,25 @@ export function createBreak(g,o,finish){
   }
   const blend=o.solo?1:1-Math.exp(-dt*18);
   if(!s.kind||walking(s.kind)&&(!linked(s.kind)||s.lead!==side)){
-   advance(peer,(target.x-peer.x)*blend,(target.y-peer.y)*blend,linked(s.kind)?null:me,g.park);
+   advance(peer,(target.x-peer.x)*blend,(target.y-peer.y)*blend,linked(s.kind)||park.free(side)||park.free(1-side)?null:me,g.park);
    peer.a=target.a;peer.running=target.running;
   }
   travel(dt);
   park.tick(now);
-  if(park.phase(1-side))Object.assign(target,{x:peer.x,y:peer.y,a:peer.a});
+  if(park.phase(1-side)&&!park.flying(1-side))Object.assign(target,{x:peer.x,y:peer.y,a:peer.a});
   if(park.phase(side)){follow=false;me.move='';me.active=false;}
   formation(s,ps,now);
-  if(!side){judge.tick(now);s=judge.state;}
+  if(!side){if(!park.flying(0)&&!park.flying(1))judge.tick(now);s=judge.state;}
   if(s.hit>=0&&s.hit!==hit&&now-s.hit<1100){
    hit=s.hit;follow=false;
    const d=Math.max(.1,gap(me,peer));move('hit',(me.x-peer.x)/d,(me.y-peer.y)/d);
   }
-  if(!s.kind||s.kind==='tag')recordLap();
+  if(!park.flying(side)&&(!s.kind||s.kind==='tag'))recordLap();
   else{lap=0;inside=false;}
   if(t-sent>=80&&o.session.canSendState()){
    const {x,y,a,running,emote,serial,move,moveAt,active,low,dash,size}=me;
    if(o.session.send({...packet,play:1,x,y,a,running,emote,serial,move,moveAt,active,at:me.at<0?0:me.at,
-    low,dash,size,...(side?{}:{room:{...s},park:park.world(),time:now})}))sent=t;
+    low,dash,size,bank:me.bank||0,...(side?{}:{room:{...s},park:park.world(),time:now})}))sent=t;
   }
   ui.update({s,side,now,peer,remaining,chosen,low:me.low,follow,active:me.active||me.move==='sit',
    bench:onBench(me),mound:onMound(me),special:specials[me.model]||[],near:gap(me,peer)<=5.5,

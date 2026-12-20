@@ -1,5 +1,5 @@
-import {bindNameHold,createBreak} from './field-break.js?v=405.4';
-import {arena,setup,profiles,summary,ready} from './field-brawl.js?v=405.4';
+import {bindNameHold,createBreak} from './field-break.js?v=405.5';
+import {arena,setup,profiles,summary,ready} from './field-brawl.js?v=405.5';
 import {word as homeWord,matchSummary,DugoutPortrait,ace,scouting} from './home-dugout.js?v=398';
 import { campaignHub } from './campaign-view.js?v=323';
 import { CustomParkPreview } from './custom-park3d.js?v=401';

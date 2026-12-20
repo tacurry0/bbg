@@ -1,4 +1,4 @@
-import {parkPlay} from './park-play.js?v=405.4';
+import {parkPlay} from './park-play.js?v=405.5';
 import {pose} from './field-stage.js?v=405.4';
 const duration=180000,teamLimit=20;
 const sides=['home','away'],other=s=>s==='home'?'away':'home';
@@ -173,9 +173,10 @@ export function arena(g,o,finish,sound,voice){
   const c=teams[side],p=ps[c.me],q=ps[c.target];
   if(k==='end'){c.done=true;return;}
   if(k==='me'||k==='target'){
-   if(Number.isInteger(v)&&players[v]?.side===(k==='me'?side:other(side))&&!gone(v)){c[k]=v;c.follow=false;}
+   if(Number.isInteger(v)&&players[v]?.side===(k==='me'?side:other(side))&&!gone(v)){if(k==='me'&&v!==c.me)park.land(c.me);c[k]=v;c.follow=false;}
    return;
   }
+  if(park.flying(c.me))return;
   if(k==='follow'){c.follow=!c.follow;return;}
   if(now<(c.cool||0)||gone(c.me))return;
   if(k==='emo'&&Number.isInteger(v)&&actions[v]){
@@ -183,7 +184,7 @@ export function arena(g,o,finish,sound,voice){
   }else if(k==='taunt')act(p,2);
   else if(k==='calm'){
    act(p,12);for(const a of ps)if(a!==p&&distance(a,p)<4&&!gone(a.i))act(a,21,900);
-  }else if(q&&!gone(q.i)&&distance(p,q)<=2.65){
+  }else if(q&&!park.flying(q.i)&&!gone(q.i)&&distance(p,q)<=2.65){
    p.a=Math.atan2(q.x-p.x,q.y-p.y);
    if(k==='push'){q.a=p.a+Math.PI;act(p,18,600);act(q,21,900);}
    if(k==='hit'&&sanction(g,players[p.i],players[q.i])){
@@ -276,6 +277,10 @@ export function arena(g,o,finish,sound,voice){
   const scrum={x:center.x+2*Math.sin(now/2600),y:center.y+Math.sin(now/1800)};
   for(const p of ps){
    const c=teams[players[p.i].side],human=c.me===p.i&&(!o.solo||c===mine),q=ps[c.target];
+   if(park.steer(p.i,human?c.x:0,human?c.y:0,human&&c.dash,dt)){
+    if(human)c.follow=false;
+    p.until=0;continue;
+   }
    const t=now/1000+p.i*2.4,role=p.i%8,active=p.until>now;
    let x=0,y=0,speed=p.run;
    function seek(a,d=.4){
@@ -321,7 +326,7 @@ export function arena(g,o,finish,sound,voice){
    if(Number.isFinite(m.x)&&Number.isFinite(m.y)&&Math.hypot(m.x,m.y)<=1.01)Object.assign(teams[s],{x:m.x,y:m.y,dash:!!m.dash,stamp:now});
   }else if(m.rows?.length===ps.length){
    park.receive(m.park);Object.assign(mine,m.control);
-   ps.forEach((p,i)=>{const [x,y,a,running,act,age,left]=m.rows[i];Object.assign(p,{x,y,a,running,act,at:now-age,until:now+left});});
+   ps.forEach((p,i)=>{const [x,y,a,running,act,age,left,bank=0]=m.rows[i];Object.assign(p,{x,y,a,running,act,bank,at:now-age,until:now+left});});
    if(m.done&&!ended)ended=now||1;
   }
  }
@@ -341,7 +346,7 @@ export function arena(g,o,finish,sound,voice){
    if(!ended){simulate(dt);park.tick(now);}
    if(dance&&now>8000&&!mine.party){mine.party=true;input(local,'emo',10);}
    if(!o.solo&&t-sent>90&&o.session.canSendState()){
-    send({park:park.world(),control:c,done:!!ended,rows:ps.map(p=>[+p.x.toFixed(2),+p.y.toFixed(2),+p.a.toFixed(2),p.running,p.act,Math.round(now-p.at),Math.round(p.until-now)])});sent=t;
+    send({park:park.world(),control:c,done:!!ended,rows:ps.map(p=>[+p.x.toFixed(2),+p.y.toFixed(2),+p.a.toFixed(2),p.running,p.act,Math.round(now-p.at),Math.round(p.until-now),+(p.bank||0).toFixed(3)])});sent=t;
    }
   }else if(t-sent>65){send({x,y,dash:running});sent=t;}
   if(!host)park.tick(now);

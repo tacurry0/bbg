@@ -329,5 +329,19 @@ for(const mode of ['walk','arena']){
  }
  act('home');pump();for(let i=0;i<10;i++)frame();
  assert(Math.abs(g.ctx.renderer.cameraFocus.z)<7,mode+' return');
+ for(const c of [g,h]){
+  const r=c.ctx.renderer;
+  for(const a of [...r.runners,...r.fielders,...(r.incidentPool||[])])if(a)a.isMomonga=true;
+ }
+ frame();frame();
+ act('power');pump();for(let i=0;i<50;i++)frame();
+ assert(g.ctx.renderer.cameraFocus.y>7,mode+' takeoff');
+ act('power');pump();for(let i=0;i<25;i++)frame();
+ assert(g.ctx.renderer.cameraFocus.y<2,mode+' early landing');
+ if(mode==='walk'){
+  for(let n=0;n<25;n++)frame();
+  g.click('jump');g.click('jump');pump();for(let n=0;n<35;n++)frame();
+  assert(g.ctx.renderer.cameraFocus.y>7,'double jump glide');
+ }
 }
 console.log('PASS guest park menu and synchronized terrace in both modes');
