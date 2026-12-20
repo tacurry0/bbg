@@ -7,7 +7,7 @@ function makeRenderer(){
  const actor=()=>({root:new T.Group(),body:new T.Group(),head:new T.Group(),shadow:{},
   hands:[new T.Group(),new T.Group()],feet:[new T.Group(),new T.Group()]});
  return {camera:new T.PerspectiveCamera(54,.5,.8,750),cameraFocus:new T.Vector3(),width:390,height:800,
-  fielders:[actor()],runners:[null,null,null,actor()],canvas:{getBoundingClientRect:()=>({left:0,top:0})},
+  makeVarietyFielder:actor,resetActorPresentation(){},fielders:[actor()],runners:[null,null,null,actor()],canvas:{getBoundingClientRect:()=>({left:0,top:0})},
   poseLeg(){},poseArm(){},actionPivot(){},ball:{position:new T.Vector3(),scale:new T.Vector3()},ballHalo:{},ballShadow:{},trail:{},landing:{},landingInner:{},
   styleGamePlayer(a,g,side,p){a.id=p.id},finishPlayerPresentation(){},renderScene(){},
   project(x,y,z){const v=new T.Vector3(x,y,-z).project(this.camera);assert(Number.isFinite(v.x+v.y));return v},
@@ -24,13 +24,13 @@ function client(host,home){
  let now=0,timeout;
  function node(){
   const listeners={};
-  return {hidden:true,getContext:()=>null,classList:{add(){},toggle(){},contains(){return false}},style:{setProperty(){},removeProperty(){}},append(){},remove(){},
+  return {options:[],add(x){this.options.push(x)},hidden:true,getContext:()=>null,classList:{add(){},toggle(){},contains(){return false}},style:{setProperty(){},removeProperty(){}},append(){},remove(){},
    querySelector:id=>nodes[id]??=node(),querySelectorAll:id=>nodes[id]??=Array.from({length:4},node),
    getBoundingClientRect:()=>({left:0,top:0,right:90,bottom:30,width:90,height:30}),
    addEventListener(type,fn){listeners[type]=fn},fire(type,e){listeners[type]?.(e)}};
  }
  const $=id=>nodes[id]??=node();
- const ctx=vm.createContext({...node(),$,host,home,console,AbortController,document:{...node(),hidden:false,getElementById:$,createElement:()=>$('panel')},
+ const ctx=vm.createContext({Option:function(t,v){this.value=v},sound(){},settings:{},...node(),$,host,home,console,AbortController,document:{...node(),hidden:false,getElementById:$,createElement:()=>$('panel')},
   performance:{now:()=>now},setTimeout:fn=>timeout=fn,clearTimeout:()=>timeout=null,screen:'game',modalKind:'',review:{},playFeedback:{},
   renderPitchDirections:{},updateUI(){},onlineWait(){},renderer:makeRenderer(),
   online:{role:host?'host':'guest',guestBreak:true,started:true,pitchSeq:0,session:{open:true,canSendState:()=>true,send(m){queue.push(JSON.parse(JSON.stringify(m)));return true}}}});
@@ -39,7 +39,8 @@ function client(host,home){
  for(const file of ['ratings-data','pitching-expansion-2026','batting-expansion-2026','players','pennant','match-polish','play-feel','match-quality','game','online'])run(read(file));
  const bundle=['field-games','field-controls','field-stage','field-break'].map(name=>
   read(name).replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n');
- run(bundle+'\n'+
+ const extra=read('field-brawl').replace(/^import .*$/gm,'').replace(/^export /gm,'');
+ run(bundle+'\n;Object.assign(window,(()=>{'+extra+';return {ready,profiles,setup,sanction,arena}})());\n'+
   section('const onlineMatchActive=','function onlineWait(')+
   section('function onlineAcquire(','function onlineStartReplay(')+
   section('function onlineSendGameInput(','function onlineRequestSub(')+
@@ -187,3 +188,89 @@ for(const home of [true,false]){
  h.ctx.g.phase='aim';assert(!h.ctx.online.sync.lock);
 }
 console.log('PASS field break: both roles, 40 emotes, shared games, impacts, timer and resume');
+for(const home of [true,false]){
+ const h=client(true,home),g=client(false,!home);
+ const pump=()=>{for(let i=0;i<10&&(h.queue.length||g.queue.length);i++){
+  while(h.queue.length)g.receive(h.queue.shift());
+  while(g.queue.length)h.receive(g.queue.shift());
+ }};
+ h.run('onlineTick(game,true)');pump();
+ for(const c of [h,g]){
+  c.run("game.phase='field';game.hit={kind:'live',exitKmh:130};game.field={runners:[]}");
+  c.tick(50);
+ }
+ g.hold(g.ctx.g.defending);g.complete();pump();
+ assert(h.run('reserved?.game===game'));assert(!h.ctx.g.paused);
+ h.tick(250);assert(!h.ctx.g.paused);
+ h.run("game.phase='result';game.phaseTime=950;game.field.runners=[{progress:.7,target:1}]");
+ h.tick(80);assert(!h.ctx.g.paused);
+ h.run('game.field.runners[0].progress=1');
+ assert(h.run('ready(game)'));
+ h.run("game.field=null;window.eventRoom=setup(game,reserved.side,1);reserved=null;");
+ const a=h.ctx.g,room=h.ctx.eventRoom;
+ assert.equal(room.center.x,19.4);
+ const batter=room.players.find(p=>p.side===a.side&&!p.pitch&&p.id===a.batter.id);
+ const pitcher=room.players.find(p=>p.side!==a.side&&p.pitch);
+ const old=a.batter;
+ assert(h.ctx.sanction(a,pitcher,batter));assert.notEqual(a.pitcher.id,pitcher.id);
+ assert.equal(a.batter.contact,Math.round(old.contact*.8));
+ assert(!h.ctx.sanction(a,pitcher,batter));
+ const runner=room.players.find(p=>p.side===a.side&&!p.pitch&&p.id===a.baseIds[0]);
+ assert(h.ctx.sanction(a,runner,room.players.find(p=>p.side!==a.side&&p.pitch&&p.id===a.pitcher.id)));
+ assert.notEqual(a.baseIds[0],runner.id);
+ h.run('onlineTick(game,true)');pump();
+ assert.equal(g.ctx.g.pitcher.id,a.pitcher.id);
+ assert.equal(g.ctx.g.pitcher.velocity,a.pitcher.velocity);
+ assert.equal(g.ctx.g.batter.contact,a.batter.contact);
+ assert.equal(g.ctx.g.baseIds[0],a.baseIds[0]);
+ const solo=client(true,home);
+ solo.run("online.started=false;game.onlineGame=false");
+ solo.hold();solo.complete();solo.tick(16);
+ assert(solo.ctx.g.paused);solo.click('exit');solo.tick(20);assert(!solo.ctx.g.paused);
+}
+console.log('PASS delayed field request, roster, penalties, mirror and offline resume');
+
+for(const home of [true,false]){
+ const h=client(true,home);
+ h.run("online.started=false;game.onlineGame=false;game.phase='field';game.hit={kind:'live',exitKmh:130};game.field={runners:[]}");
+ h.tick(50);h.hold(h.ctx.g.defending);h.complete();h.tick(500);
+ assert(!h.ctx.g.paused);
+ h.run("game.phase='result';game.phaseTime=1200;game.field.runners=[{progress:.98,target:1}]");
+ h.tick(50);assert(!h.ctx.g.paused);
+ h.run("game.field.runners[0].progress=1");
+ h.tick(50);assert(h.ctx.g.paused);
+ const command=k=>h.ctx.$('panel').onpointerdown({target:{closest:()=>null,dataset:{k},setPointerCapture(){}}});
+ command('follow');
+ for(let i=0;i<30;i++)h.tick(50);
+ command('hit');h.complete();h.tick(50);
+ assert.equal(h.ctx.g.incidents.events.length,1);
+ for(let i=0;i<110;i++)h.tick(50);
+ command('end');h.tick(50);h.tick(3500);assert(!h.ctx.g.paused);
+}
+console.log('PASS full offline session, pursuit, contact, ejection and exit');
+{
+ const h=client(true,true),g=client(false,false);
+ function pump(){
+  for(let i=0;i<10&&(h.queue.length||g.queue.length);i++){
+   while(h.queue.length)g.receive(h.queue.shift());
+   while(g.queue.length)h.receive(g.queue.shift());
+  }
+ }
+ h.run('onlineTick(game,true)');pump();
+ for(const c of [h,g]){
+  c.run("game.phase='field';game.hit={kind:'live',exitKmh:130};game.field={runners:[]}");
+  c.tick(50);
+ }
+ g.hold(false);g.complete();pump();assert(!h.ctx.g.paused);
+ h.run("game.phase='result';game.phaseTime=1200;game.field=null");
+ function frame(){h.tick(50);pump();g.tick(50);pump();}
+ frame();assert(g.ctx.g.paused&&h.ctx.g.paused);
+ const action=(c,k)=>c.ctx.$('panel').onpointerdown({target:{closest:()=>null,dataset:{k},setPointerCapture(){}}});
+ action(g,'follow');pump();for(let i=0;i<15;i++)frame();
+ action(g,'hit');g.complete();pump();for(let i=0;i<10;i++)frame();
+ assert.equal(h.ctx.g.incidents.events.length,1);assert.equal(g.ctx.g.incidents.events.length,1);
+ action(g,'end');pump();frame();assert(h.ctx.g.paused);
+ action(h,'end');for(let i=0;i<72;i++)frame();
+ assert(!g.ctx.g.paused&&!h.ctx.g.paused);
+}
+console.log('PASS paired session, guest input, synchronized sanction and joint exit');
