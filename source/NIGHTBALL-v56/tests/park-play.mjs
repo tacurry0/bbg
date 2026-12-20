@@ -26,12 +26,30 @@ p.a=0;const before=p.y;doIt('slide');kit.tick(11600);assert(p.y>before+10);
 kit.tick(12000);doIt('big');const a=actor(),undo=[];kit.actor(r,a,0,undo);assert(a.root.scale.x>1);undo.forEach(f=>f());assert.equal(a.root.scale.x,1);
 doIt('tiny');assert.equal(kit.world().fx[0].size,1.75);kit.tick(28100);doIt('tiny');assert(kit.world().fx[0].size<1);
 for(const [model,kind] of [['momonga','fly'],['mochi','reach'],['small','slip'],['large','quake']]){
- const {kit,ps}=make();ps[0].parkModel=model;kit.action(0,'power');assert.equal(kit.phase(0),kind);
+ const {kit,ps}=make();ps[0].parkModel=model;kit.action(0,kind==='fly'?'rush':'power');assert.equal(kit.phase(0),kind);
  kit.tick(150);kit.tick(550);
  if(kind==='reach')assert(ps[1].y<2);
  if(kind==='fly'||kind==='quake')assert.equal(kit.phase(1),'fall');
  if(kind==='slip')assert(kit.free(0)&&ps[0].y>5);
- kit.tick(2200);kit.action(0,'power');assert.equal(kit.phase(0),'');
+ kit.tick(2200);kit.action(0,kind==='fly'?'rush':'power');assert.equal(kit.phase(0),'');
 }
 assert.equal(start,JSON.stringify(g));
 console.log('PASS seating, wall, dugouts, bullpen, poses, props, shared state, slide, powers, cooldown and restore');
+for(const hz of [30,60,120]){
+ const {kit,ps}=make(),p=ps[0];p.parkModel='momonga';kit.glide();
+ let time=0;
+ function advance(seconds,x=0,y=0,boost=false){
+  for(let n=0;n<seconds*hz;n++){
+   time+=1000/hz;kit.tick(time);kit.steer(0,x,y,boost,1/hz);
+   assert(Math.hypot(p.x,p.y)<=108.001);
+  }
+ }
+ advance(7);assert(p.y>94&&p.y<99);assert(kit.height(0)>5);assert.equal(kit.phase(1),'');
+ advance(1,1,0,true);assert(p.x>12&&p.airSpeed>20);
+ advance(1,0,-1);assert(p.y<96);
+ const prev=kit.height(0);kit.glide();advance(.5);
+ assert(kit.height(0)>0&&kit.height(0)<prev);advance(.5);assert(!kit.flying(0));
+ assert.equal(kit.height(0),0);advance(1);kit.glide();advance(17);assert(kit.flying(0));
+ advance(1.1);assert(!kit.flying(0));assert.equal(kit.height(0),0);
+}
+console.log('PASS 30/60/120Hz glide, neutral travel, bank, boost, fence, early and timed landing');
