@@ -1,6 +1,6 @@
 import {controls,names,actions} from './field-controls.js?v=405.1';
 import {dances,walking,linked,gap,validRoom,referee,formation} from './field-games.js?v=405.1';
-import {drawBreak} from './field-stage.js?v=405.1';
+import {drawBreak} from './field-stage.js?v=405.2';
 
 // Presentation and controls only. No movement is written to the match simulation.
 const contact=1.35;
@@ -54,7 +54,7 @@ export function bindNameHold(getTurn,request){
     consumed=card;
     cancel();
     if(getTurn()?.key===turn.key)request();
-   },850)};
+   },turn.delay||850)};
   });
   card.addEventListener('contextmenu',e=>{if(hold||consumed===card)e.preventDefault();});
   card.addEventListener('click',e=>{
@@ -105,7 +105,10 @@ export function createBreak(g,o,finish){
  }
  function sendKey(key){
   if(side)o.session.send({...packet,cmd:key});
-  else judge.input(side,key,now);
+  else{
+   judge.input(side,key,now);
+   if(o.solo&&judge.state.invite)judge.input(1,'accept',now);
+  }
   sent=-Infinity;
  }
  function command(k){
@@ -254,7 +257,16 @@ export function createBreak(g,o,finish){
     me.x+=Math.sin(a)*1.5;me.y+=Math.cos(a)*1.5;constrain(me,g.park);
    }
   }
-  const blend=1-Math.exp(-dt*18);
+  if(o.solo){
+   const d=gap(me,peer),a=Math.atan2(me.x-peer.x,me.y-peer.y);
+   const stride=Math.min(Math.max(0,d-2.8),dt*7);
+   target.x=peer.x+Math.sin(a)*stride;target.y=peer.y+Math.cos(a)*stride;
+   target.running=stride>0;target.a=a;
+   if(s.kind==='rps')judge.input(1,['rock','paper','scissors'][id<0?Math.floor(now/2000)%3:0],now);
+   if(s.kind==='push'&&Math.floor(now/250)!==Math.floor((now-dt*1000)/250))judge.input(1,'tap',now);
+   if(s.kind==='catch'&&s.ball===1)judge.input(1,'throw',now);
+  }
+  const blend=o.solo?1:1-Math.exp(-dt*18);
   if(!s.kind||walking(s.kind)&&(!linked(s.kind)||s.lead!==side)){
    advance(peer,(target.x-peer.x)*blend,(target.y-peer.y)*blend,linked(s.kind)?null:me,g.park);
    peer.a=target.a;peer.running=target.running;

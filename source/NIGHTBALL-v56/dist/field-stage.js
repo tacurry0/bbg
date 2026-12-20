@@ -6,7 +6,7 @@ const {sin,cos,abs,PI}=Math;
 const unit=x=>Math.max(0,Math.min(1,x));
 const arc=t=>4*t*(1-t);
 const envelope=t=>Math.min(1,t*5,(1-t)*5);
-function pose(r,a,p,s,i,now,restore){
+export function pose(r,a,p,s,i,now,restore){
  const k=s.kind,guest=i!==s.lead,age=Math.max(0,now-s.at);
  const u=unit((now-p.moveAt)/(p.span||1)),w=envelope(u),m=p.move;
  const dancing=k==='dance'||p.active&&dances(p.emote);
