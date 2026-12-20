@@ -30,14 +30,14 @@ function client(host,home){
    addEventListener(type,fn){listeners[type]=fn},fire(type,e){listeners[type]?.(e)}};
  }
  const $=id=>nodes[id]??=node();
- const ctx=vm.createContext({Option:function(t,v){this.value=v},sound(){},settings:{},...node(),$,host,home,console,AbortController,document:{...node(),hidden:false,getElementById:$,createElement:()=>$('panel')},
+ const ctx=vm.createContext({Option:function(t,v){this.value=v},sound(){},settings:{},...node(),$,host,home,console,AbortController,document:{...node(),hidden:false,getElementById:$,createElement:tag=>tag==='nav'?$('parkDock'):$('panel')},
   performance:{now:()=>now},setTimeout:fn=>timeout=fn,clearTimeout:()=>timeout=null,screen:'game',modalKind:'',review:{},playFeedback:{},
   renderPitchDirections:{},updateUI(){},onlineWait(){},renderer:makeRenderer(),
   online:{role:host?'host':'guest',guestBreak:true,started:true,pitchSeq:0,session:{open:true,canSendState:()=>true,send(m){queue.push(JSON.parse(JSON.stringify(m)));return true}}}});
  ctx.window=ctx;
  const run=s=>vm.runInContext(s,ctx);
  for(const file of ['ratings-data','pitching-expansion-2026','batting-expansion-2026','players','pennant','match-polish','play-feel','match-quality','game','online'])run(read(file));
- const bundle=['field-games','field-controls','field-stage','field-break'].map(name=>
+ const bundle=['park-play','field-games','field-controls','field-stage','field-break'].map(name=>
   read(name).replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n');
  const extra=read('field-brawl').replace(/^import .*$/gm,'').replace(/^export /gm,'');
  run(bundle+'\n;Object.assign(window,(()=>{'+extra+';return {ready,profiles,setup,sanction,arena}})());\n'+
@@ -304,3 +304,30 @@ console.log('PASS paired session, guest input, synchronized sanction and joint e
  }
 }
 console.log('PASS repeat booking, 20 per side, 3 minutes, selection, stick and multi-touch release');
+
+for(const mode of ['walk','arena']){
+ const h=client(true,true),g=client(false,false);
+ const pump=()=>{for(let n=0;n<12&&(h.queue.length||g.queue.length);n++){
+  while(h.queue.length)g.receive(h.queue.shift());
+  while(g.queue.length)h.receive(g.queue.shift());
+ }};
+ const frame=()=>{h.tick(50);pump();g.tick(50);pump();};
+ h.run('onlineTick(game,true)');pump();
+ if(mode==='walk'){h.hold();h.complete();pump();}
+ else{
+  for(const c of [h,g]){c.run("game.phase='field';game.hit={kind:'live',exitKmh:130};game.field={runners:[]}");c.tick(50);}
+  g.hold(false);g.complete();pump();
+  h.run("game.phase='result';game.phaseTime=1200;game.field=null");
+ }
+ frame();frame();
+ const act=k=>g.ctx.$('parkDock').fire('click',{target:{dataset:{park:k}},stopPropagation(){}});
+ act('fence');pump();for(let i=0;i<10;i++)frame();
+ act('climb');pump();for(let i=0;i<35;i++)frame();
+ for(const c of [h,g]){
+  const room=c.ctx.renderer.cameraFocus;
+  if(c===g)assert(room.y>2&&Math.hypot(room.x,room.z)>70,mode+' guest on terrace');
+ }
+ act('home');pump();for(let i=0;i<10;i++)frame();
+ assert(Math.abs(g.ctx.renderer.cameraFocus.z)<7,mode+' return');
+}
+console.log('PASS guest park menu and synchronized terrace in both modes');

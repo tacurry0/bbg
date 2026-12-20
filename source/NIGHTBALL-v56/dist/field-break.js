@@ -1,6 +1,7 @@
+import {parkPlay} from './park-play.js?v=405.4';
 import {controls,names,actions} from './field-controls.js?v=405.1';
 import {dances,walking,linked,gap,validRoom,referee,formation} from './field-games.js?v=405.1';
-import {drawBreak} from './field-stage.js?v=405.2';
+import {drawBreak} from './field-stage.js?v=405.4';
 
 // Presentation and controls only. No movement is written to the match simulation.
 const contact=1.35;
@@ -9,11 +10,12 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function constrain(p,park){
  p.y=Math.max(-3,p.y);
  // Reach the dugout rail along each foul line.
- const margin=6+Math.max(0,1-Math.abs(p.y-13)/10)*5;
+ const margin=14;
  p.x=clamp(p.x,-p.y-margin,p.y+margin);
  const radius=Math.hypot(p.x,p.y);
  if(radius<7)return;
  const edge=NightPlayers.wallDistance(park,clamp(Math.atan2(p.x,p.y),-Math.PI/4,Math.PI/4))-2;
+ if(p.stands)return;
  if(radius>edge){p.x*=edge/radius;p.y*=edge/radius;return true;}
 }
 // Slide along the other player's circle. Subdivide delayed remote updates
@@ -91,6 +93,10 @@ export function createBreak(g,o,finish){
  ui.input.yaw=g.defending?Math.PI:0;
  const base=g.baseCoords||NightGame.BASES;
  const packet={t:'break-pose',epoch,id};
+ me.profile=g.defending?g.pitcher:g.batter;peer.profile=g.defending?g.batter:g.pitcher;
+ const park=parkPlay({g,ps,panel:ui.panel,host:!side,local:()=>side,target:i=>1-i,opponent:(i,j)=>i!==j,
+  walk:true,enabled:()=>!s.kind&&!closing,send:k=>o.session.send({...packet,parkKey:k})});
+ ui.park=park;
  function exit(){
   if(closing)return;
   closing=true;finish(id);
@@ -153,6 +159,7 @@ export function createBreak(g,o,finish){
  }
  function receive(m){
   if(closing||m.epoch!==epoch||m.id!==id)return;
+  if(typeof m.parkKey==='string'){if(!side){park.action(1,m.parkKey);sent=-Infinity;}return;}
   if(typeof m.cmd==='string'){
    if(!side&&m.cmd.length<12){judge.input(1,m.cmd,now);sent=-Infinity;}
    return;
@@ -160,11 +167,11 @@ export function createBreak(g,o,finish){
   if(![m.x,m.y,m.a].every(v=>Number.isFinite(v)&&Math.abs(v)<500)||
     !Number.isSafeInteger(m.serial)||!Number.isInteger(m.emote)||!names[m.emote])return;
   if(side&&validRoom(m.room)&&validTime(m.time)){
-   s=m.room;
+   s=m.room;park.receive(m.park);
    offset=m.time-(performance.now()-started);
   }
   ready=m.play===1;
-  Object.assign(target,{x:m.x,y:m.y,a:m.a,running:!!m.running});constrain(target,g.park);
+  Object.assign(target,{stands:!!park.world().fx[1-side]?.stand,x:m.x,y:m.y,a:m.a,running:!!m.running});constrain(target,g.park);
   Object.assign(peer,{dash:!!m.dash,low:!!m.low,size:[.56,1.56].includes(m.size)?m.size:1});
   if(ready){
    peer.move=Object.hasOwn(durations,m.move)?m.move:'';
@@ -221,7 +228,7 @@ export function createBreak(g,o,finish){
   else if(len>.1)me.a=Math.atan2(vx,vy);
   else speed=0;
   const ox=me.x,oy=me.y;
-  const wall=advance(me,vx*speed*dt,vy*speed*dt,linked(s.kind)?null:peer,g.park);
+  const wall=advance(me,vx*speed*dt,vy*speed*dt,linked(s.kind)||park.free(0)||park.free(1)?null:peer,g.park);
   if(wall&&(me.dash||me.move==='roll'||me.move==='glide')){
    const n=Math.max(1,Math.hypot(me.x,me.y));
    follow=false;move('wall',-me.x/n,-me.y/n);
@@ -272,6 +279,9 @@ export function createBreak(g,o,finish){
    peer.a=target.a;peer.running=target.running;
   }
   travel(dt);
+  park.tick(now);
+  if(park.phase(1-side))Object.assign(target,{x:peer.x,y:peer.y,a:peer.a});
+  if(park.phase(side)){follow=false;me.move='';me.active=false;}
   formation(s,ps,now);
   if(!side){judge.tick(now);s=judge.state;}
   if(s.hit>=0&&s.hit!==hit&&now-s.hit<1100){
@@ -283,12 +293,12 @@ export function createBreak(g,o,finish){
   if(t-sent>=80&&o.session.canSendState()){
    const {x,y,a,running,emote,serial,move,moveAt,active,low,dash,size}=me;
    if(o.session.send({...packet,play:1,x,y,a,running,emote,serial,move,moveAt,active,at:me.at<0?0:me.at,
-    low,dash,size,...(side?{}:{room:{...s},time:now})}))sent=t;
+    low,dash,size,...(side?{}:{room:{...s},park:park.world(),time:now})}))sent=t;
   }
   ui.update({s,side,now,peer,remaining,chosen,low:me.low,follow,active:me.active||me.move==='sit',
    bench:onBench(me),mound:onMound(me),special:specials[me.model]||[],near:gap(me,peer)<=5.5,
    notice:now<noteUntil?note:'',lap:lap&&now-lapStart>100?'走塁 '+((now-lapStart)/1000).toFixed(1)+'秒 → '+['','一塁','二塁','三塁','本塁'][lap]:''});
  }
- return {id,game:g,receive,step,close(){events.abort();ui.panel.remove();},
+ return {id,game:g,receive,step,close(){events.abort();park.close();ui.panel.remove();},
   draw(r,t){drawBreak(r,g,ui,ps,s,side,now,t);}};
 }

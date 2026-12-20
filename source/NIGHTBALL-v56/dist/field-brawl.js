@@ -1,4 +1,5 @@
-import {pose} from './field-stage.js?v=405.2';
+import {parkPlay} from './park-play.js?v=405.4';
+import {pose} from './field-stage.js?v=405.4';
 const duration=180000,teamLimit=20;
 const sides=['home','away'],other=s=>s==='home'?'away':'home';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -163,6 +164,9 @@ export function arena(g,o,finish,sound,voice){
  }
  const say=(s,n=1500)=>{tip=s;until=now+n;};
  const send=data=>o.session.send({...packet,...data});
+ const park=parkPlay({g,ps,panel,host,local:()=>mine.me,out:gone,
+  opponent:(i,j)=>players[i].side!==players[j].side,target:i=>teams[players[i].side].target,
+  enabled:()=>!ended,send:k=>send({parkKey:k})});
  function act(p,k,n=1500){p.at=now;p.act=k;p.until=now+n;}
  function input(side,k,v){
   if(ended)return;
@@ -301,21 +305,22 @@ export function arena(g,o,finish,sound,voice){
    else if(!active)p.a=Math.atan2(q.x-p.x,q.y-p.y);
   }
   for(const a of ps)for(const b of ps){
-   if(a.i>=b.i||gone(a.i)||gone(b.i))continue;
+   if(a.i>=b.i||gone(a.i)||gone(b.i)||park.free(a.i)||park.free(b.i)||!!a.stands!==!!b.stands)continue;
    const d=distance(a,b);if(d>1.28)continue;
    const x=(d?(a.x-b.x)/d:1)*(1.28-d)/2,y=d?(a.y-b.y)/d*(1.28-d)/2:0;
    a.x+=x;a.y+=y;b.x-=x;b.y-=y;
   }
-  for(const p of ps){p.y=clamp(p.y,-2,78);p.x=clamp(p.x,-p.y-9,p.y+9);}
+  for(const p of ps)park.bound(p,p.stands);
  }
  function receive(m){
   if(m.id!==id||m.epoch!==epoch)return;
   if(host){
    const s=other(local);
+   if(typeof m.parkKey==="string"){park.action(teams[s].me,m.parkKey);return;}
    if(m.k)input(s,m.k,m.v);
    if(Number.isFinite(m.x)&&Number.isFinite(m.y)&&Math.hypot(m.x,m.y)<=1.01)Object.assign(teams[s],{x:m.x,y:m.y,dash:!!m.dash,stamp:now});
   }else if(m.rows?.length===ps.length){
-   Object.assign(mine,m.control);
+   park.receive(m.park);Object.assign(mine,m.control);
    ps.forEach((p,i)=>{const [x,y,a,running,act,age,left]=m.rows[i];Object.assign(p,{x,y,a,running,act,at:now-age,until:now+left});});
    if(m.done&&!ended)ended=now||1;
   }
@@ -333,12 +338,13 @@ export function arena(g,o,finish,sound,voice){
    Object.assign(mine,{x,y,dash:running});
    const c=teams[other(local)];if(now-c.stamp>500)c.x=c.y=0;
    if(!ended&&(now>=duration||mine.done&&(o.solo||c.done)))ended=now||1;
-   if(!ended)simulate(dt);
+   if(!ended){simulate(dt);park.tick(now);}
    if(dance&&now>8000&&!mine.party){mine.party=true;input(local,'emo',10);}
    if(!o.solo&&t-sent>90&&o.session.canSendState()){
-    send({control:c,done:!!ended,rows:ps.map(p=>[+p.x.toFixed(2),+p.y.toFixed(2),+p.a.toFixed(2),p.running,p.act,Math.round(now-p.at),Math.round(p.until-now)])});sent=t;
+    send({park:park.world(),control:c,done:!!ended,rows:ps.map(p=>[+p.x.toFixed(2),+p.y.toFixed(2),+p.a.toFixed(2),p.running,p.act,Math.round(now-p.at),Math.round(p.until-now)])});sent=t;
    }
   }else if(t-sent>65){send({x,y,dash:running});sent=t;}
+  if(!host)park.tick(now);
   if(seen!==g.incidents.events.length){
    seen=g.incidents.events.length;const e=g.incidents.events.at(-1);
    focus=players.findIndex(p=>key(p)===key(e.actor));say('退場！ '+e.actor.name+'\n'+e.target.name+'　能力低下',2300);sound('out');announce(e.actor.name+'、退場です！');
@@ -361,12 +367,13 @@ export function arena(g,o,finish,sound,voice){
   const cam=r.camera,me=ps[mine.me],p=focus>=0&&now<until?ps[focus]:me;
   const rad=(p===me?13:7)+Math.max(0,15-now/130),back=rad*Math.cos(pitch);
   cam.clearViewOffset();cam.fov=54;
-  cam.position.set(p.x-Math.sin(yaw)*back,1.6+rad*Math.sin(pitch),Math.cos(yaw)*back-p.y);
-  r.cameraFocus.set(p.x,1.6,-p.y);cam.lookAt(r.cameraFocus);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+  const eye=1.6+park.height(p.i);
+  cam.position.set(p.x-Math.sin(yaw)*back,eye+rad*Math.sin(pitch),Math.cos(yaw)*back-p.y);
+  r.cameraFocus.set(p.x,eye,-p.y);cam.lookAt(r.cameraFocus);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
   r.ball.visible=r.ballHalo.visible=r.ballShadow.visible=r.trail.visible=r.landing.visible=r.landingInner.visible=false;
   const pool=r.incidentPool??=[],rect=r.canvas.getBoundingClientRect(),undo=[];
   const project=(a,height)=>{
-   const u=r.project(a.x,height,a.y);
+   const u=r.project(a.x,height+(a.i==null?0:park.height(a.i)),a.y);
    return {x:rect.left+u.x*(rect.width||r.width)/r.width,y:rect.top+u.y*(rect.height||r.height)/r.height};
   };
   const ring=find('.ring');ring.hidden=true;
@@ -382,6 +389,7 @@ export function arena(g,o,finish,sound,voice){
     const actor=pool[a.i]??=r.makeVarietyFielder(a.i+1);
     r.resetActorPresentation(actor);r.styleGamePlayer(actor,g,players[a.i].side,a.profile);
     r.animatePlayer(actor,a.x,a.y,a.a,t,a.running,0,1);
+    park.actor(r,actor,a.i,undo);
     if(actor.glove)actor.glove.visible=false;
     if(a.i===mine.me)label(0,a,players[a.i].name);
     if(a.i===mine.target)label(1,a,players[a.i].name);
@@ -413,6 +421,7 @@ export function arena(g,o,finish,sound,voice){
    ump.capMat?.color.set(0x121722);
    pose(r,ump,{active:true,emote:ref===center?37:36,at:now-500,moveAt:0},{kind:'',at:0,lead:0},0,now,undo);
    label(2,judge,ref===center?'審判':'退場！');
+   park.props(r,undo);
    r.renderScene(g);
   }finally{
    for(const f of undo)f();
@@ -420,5 +429,5 @@ export function arena(g,o,finish,sound,voice){
    for(const a of pool)if(a)a.root.visible=a.shadow.visible=false;
   }
  }
- return {game:g,id,step,draw,receive,close(){events.abort();reset();panel.remove();}};
+ return {game:g,id,step,draw,receive,close(){events.abort();park.close();reset();panel.remove();}};
 }
