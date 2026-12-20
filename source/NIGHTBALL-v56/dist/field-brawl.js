@@ -1,4 +1,4 @@
-import {parkPlay} from './park-play.js?v=405.5';
+import {parkPlay} from './park-play.js?v=405.6';
 import {pose} from './field-stage.js?v=405.4';
 const duration=180000,teamLimit=20;
 const sides=['home','away'],other=s=>s==='home'?'away':'home';
@@ -92,7 +92,7 @@ export function setup(g,side,base){
 }
 const actions=['胸を叩く','指をさす','かかってこい','帽子を投げる','腕まくり','睨む','土下座','泣きまね','死んだふり','逃げ回る','集団ダンス','見て見ぬふり','両手を広げる','羽交い締め','落ち着け','肩を抱く','握手','抱き合う'];
 const moves=[21,32,17,33,34,10,16,9,18,6,31,11,37,37,4,15,5,15];
-export function arena(g,o,finish,sound,voice){
+export function arena(g,o,finish,sound,voice,onGlide){
  const {id,menu}=o.sync.lock,{players,center,attack,bat,dance}=menu;
  const local=g.userSide,host=o.role==='host',start=performance.now(),epoch=o.sync.epoch;
  const packet={t:'break-pose',id,epoch};
@@ -164,7 +164,7 @@ export function arena(g,o,finish,sound,voice){
  }
  const say=(s,n=1500)=>{tip=s;until=now+n;};
  const send=data=>o.session.send({...packet,...data});
- const park=parkPlay({g,ps,panel,host,local:()=>mine.me,out:gone,
+ const park=parkPlay({onGlide,g,ps,panel,host,local:()=>mine.me,out:gone,
   opponent:(i,j)=>players[i].side!==players[j].side,target:i=>teams[players[i].side].target,
   enabled:()=>!ended,send:k=>send({parkKey:k})});
  function act(p,k,n=1500){p.at=now;p.act=k;p.until=now+n;}
