@@ -274,3 +274,33 @@ console.log('PASS full offline session, pursuit, contact, ejection and exit');
  assert(!g.ctx.g.paused&&!h.ctx.g.paused);
 }
 console.log('PASS paired session, guest input, synchronized sanction and joint exit');
+{
+ const h=client(true,true),panel=h.ctx.$('panel');
+ h.run('online.started=false;game.onlineGame=false;game.bench=side=>Array.from({length:35},(_,i)=>({id:side+i,name:"bench"+i}))');
+ for(let n=1;n<=2;n++){
+  h.run("game.phase='aim'");h.tick(10);
+  h.run("game.phase='field';game.hit={kind:'live',exitKmh:105};game.field={runners:[]}");
+  h.tick(10);h.hold(true);h.complete();
+  h.run("game.phase='result';game.phaseTime=1300");h.tick(20);
+  assert(h.ctx.g.paused);assert.equal(h.ctx.g.incidents.starts.length,n);
+  const players=h.run('solo.sync.lock.menu.players');
+  for(const side of ['home','away'])assert.equal(players.filter(p=>p.side===side).length,20);
+  assert(!/\.(bar|stick|pad)[^{}]*\{[^}]*display:\s*none/.test(panel.innerHTML));
+  assert.match(panel.querySelector('b').textContent,/^3:00/);
+  const [own,opp]=panel.querySelectorAll('select');
+  const press=k=>panel.onpointerdown({target:{closest:()=>null,dataset:{k},setPointerCapture(){}},pointerId:2});
+  const a=own.value,b=opp.value;
+  press('swap');press('next');h.tick(16);
+  assert.notEqual(own.value,a);assert.notEqual(opp.value,b);
+  press('near');h.tick(16);assert.equal(players[opp.value].side,'away');
+  const stick=panel.querySelector('.stick');
+  Object.assign(stick,{dataset:{},contains:x=>x===stick,closest:()=>null,setPointerCapture(){}});
+  const ev={target:stick,clientX:83,clientY:15,pointerId:1};
+  panel.onpointerdown(ev);press('dash');h.tick(40);
+  assert.match(panel.querySelector('i').style.transform,/30px/);
+  panel.onpointercancel(ev);assert.equal(panel.querySelector('i').style.transform,'');
+  h.tick(61000);assert(h.ctx.g.paused);assert.match(panel.querySelector('b').textContent,/^1:59/);
+  h.tick(119000);h.tick(3500);assert(!h.ctx.g.paused);
+ }
+}
+console.log('PASS repeat booking, 20 per side, 3 minutes, selection, stick and multi-touch release');

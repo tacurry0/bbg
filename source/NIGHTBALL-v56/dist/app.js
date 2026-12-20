@@ -1,5 +1,5 @@
 import {bindNameHold,createBreak} from './field-break.js?v=405.2';
-import {arena,setup,profiles,summary,ready} from './field-brawl.js?v=405.2';
+import {arena,setup,profiles,summary,ready} from './field-brawl.js?v=405.3';
 import {word as homeWord,matchSummary,DugoutPortrait,ace,scouting} from './home-dugout.js?v=398';
 import { campaignHub } from './campaign-view.js?v=323';
 import { CustomParkPreview } from './custom-park3d.js?v=401';
@@ -4689,7 +4689,7 @@ const boardSaveKey='nightball.realBoard';
   game.paused=true;
  }
  function book(side){
-  if(!liveBall||reserved||game.incidents?.starts.includes(side))return;
+  if(!liveBall||reserved)return;
   reserved={game,side,ball:liveBall};
  }
  function trackBall(now){
@@ -4717,7 +4717,7 @@ const boardSaveKey='nightball.realBoard';
  }
  function breakTurn(){
   if(canVisit()&&!document.hidden&&$('modal').hidden&&!game.paused&&!review.playback&&!game.broadcastIntro){
-   if(bookable()&&!reserved&&!game.incidents?.starts.includes(game.userSide)&&
+   if(bookable()&&!reserved&&
       (!onlineMatchActive()||(online.role==='host'?online.guestBreak:online.remoteState?.canBreak)))
     return {card:$('pitcher-card'),delay:1000,key:'live'+liveBall.key};
    if(!onlineMatchActive()&&!game.mirror&&['aim','windup'].includes(game.phase)&&!game.pitch?.delivered)
