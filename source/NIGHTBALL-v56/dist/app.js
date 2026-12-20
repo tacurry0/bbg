@@ -1,5 +1,5 @@
-import {bindNameHold,createBreak} from './field-break.js?v=405.5';
-import {arena,setup,profiles,summary,ready} from './field-brawl.js?v=405.5';
+import {bindNameHold,createBreak} from './field-break.js?v=405.6';
+import {arena,setup,profiles,summary,ready} from './field-brawl.js?v=405.6';
 import {word as homeWord,matchSummary,DugoutPortrait,ace,scouting} from './home-dugout.js?v=398';
 import { campaignHub } from './campaign-view.js?v=323';
 import { CustomParkPreview } from './custom-park3d.js?v=401';
@@ -4677,7 +4677,18 @@ const boardSaveKey='nightball.realBoard';
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
  function onlineInitSync(o){o.stateCache=null;o.remoteState=null;o.stateSeq=0;o.lastRemoteSeq=0;o.lastFullAt=0;o.lastStateAt=0;o.lastStatePhase='';o.fieldBase=null;o.fieldBaseSeq=0;o.remoteFieldBase=null;o.remoteFieldBaseSeq=0;o.lastPoseAt=0;o.poseSeq=0;o.lastPoseStamp=-Infinity;o.lastPoseKey='';o.lastStateKey='';o.sync={epoch:0,serial:0,lock:null,request:null,localIntent:null,decision:null,localDecision:null,subPending:null,subSerial:0,lastRx:performance.now()};game.onlineDecisionManaged=true;}
  let fieldBreak=null;
+ let glideVoice=null;
+ function playGlideVoice(){
+  if(!settings.sound||!settings.characterVoice||!settings.characterVoiceVolume||document.hidden)return;
+  try{
+   glideVoice??=new Audio('./assets/audio/momonga-run.mp3');
+   glideVoice.volume=settings.characterVoiceVolume/100;
+   glideVoice.currentTime=0;
+   glideVoice.play().catch(()=>{});
+  }catch{} // Audio may be unavailable on this device.
+ }
  function endFieldBreak(){
+  glideVoice?.pause();glideVoice=null;
   fieldBreak?.close();fieldBreak=null;
  }
  let solo=null,reserved=null,liveBall=null;
@@ -4762,7 +4773,7 @@ const boardSaveKey='nightball.realBoard';
    globalThis.NightInputTiming?.reset(game,'pause');
    renderPitchDirections.controller?.dismiss();
    game.touch=null;
-   fieldBreak=l.menu?.players?arena(game,o,finish,sound,settings.sound&&settings.tts):createBreak(game,o,finish);
+   fieldBreak=l.menu?.players?arena(game,o,finish,sound,settings.sound&&settings.tts,playGlideVoice):createBreak(game,o,finish,playGlideVoice);
   }
    if(renderer._lossView)throw Error('3D context lost');
    fieldBreak.step(now);

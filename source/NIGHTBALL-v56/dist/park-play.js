@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 
 // Session-local props, movement and powers. Match field and roster stay immutable.
-export function parkPlay({g,ps,panel,host,local,target,opponent,send,enabled=()=>true,out=()=>false,walk=false}){
+export function parkPlay({onGlide,g,ps,panel,host,local,target,opponent,send,enabled=()=>true,out=()=>false,walk=false}){
  const {sin,cos,hypot,atan2,PI}=Math,cap=(v,a,b)=>Math.max(a,Math.min(b,v));
  const dist=(a,b)=>hypot(a.x-b.x,a.y-b.y);
  const wall=p=>NightPlayers.wallDistance(g.park,cap(atan2(p.x,p.y),-PI/4,PI/4));
@@ -67,6 +67,7 @@ export function parkPlay({g,ps,panel,host,local,target,opponent,send,enabled=()=
    if(f.rest>now)return tell('もうすぐ離陸できます');
    if(f.stand)return tell('壁ジャンプでグラウンドに戻ってください');
    run(i,'soar',18000);f.rest=f.end+1000;
+   onGlide?.();
    p.bank=0;p.turnUntil=0;p.airSpeed=8;p.running=false;
    tell('スティックで旋回 ・ ダッシュで加速');
    return;
@@ -354,9 +355,10 @@ export function parkPlay({g,ps,panel,host,local,target,opponent,send,enabled=()=
  return {tick,actor,props,height,bound,action,phase,flying,steer,land,glide(){if(host)action(local(),'power');else send('power');},world:()=>world,receive(data){
   if(!host&&data?.fx&&data.things?.length===7){
    const prev=world;world=data;
-   if(walk)for(const [id,f] of Object.entries(world.fx)){
+   for(const [id,f] of Object.entries(world.fx)){
     const p=ps[id];if(!p||!f.seq||prev.fx[id]?.seq===f.seq)continue;
-    if(f.kind==='arrive')Object.assign(p,{x:f.x,y:f.y,stands:!!f.stand});
+    if(f.kind==='soar'&&f.end>now)onGlide?.();
+    if(walk&&f.kind==='arrive')Object.assign(p,{x:f.x,y:f.y,stands:!!f.stand});
    }
   }
  },free:i=>['slip','fly','soar','climb'].includes(phase(i)),close(){dock.remove();}};

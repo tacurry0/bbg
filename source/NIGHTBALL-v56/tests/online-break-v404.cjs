@@ -333,15 +333,23 @@ for(const mode of ['walk','arena']){
   const r=c.ctx.renderer;
   for(const a of [...r.runners,...r.fielders,...(r.incidentPool||[])])if(a)a.isMomonga=true;
  }
+ for(const c of [h,g]){
+  c.ctx.settings={sound:true,characterVoice:true,characterVoiceVolume:60};
+  c.ctx.clips=[];
+  c.ctx.Audio=class{constructor(src){this.src=src}play(){c.ctx.clips.push([this.src,this.volume]);return Promise.resolve()}pause(){}};
+ }
  frame();frame();
  act('power');pump();for(let i=0;i<50;i++)frame();
  assert(g.ctx.renderer.cameraFocus.y>7,mode+' takeoff');
  act('power');pump();for(let i=0;i<25;i++)frame();
  assert(g.ctx.renderer.cameraFocus.y<2,mode+' early landing');
+ for(const c of [h,g])assert.deepEqual(c.ctx.clips,[['./assets/audio/momonga-run.mp3',.6]],mode+' once per flight');
  if(mode==='walk'){
+  h.ctx.settings.characterVoice=false;
   for(let n=0;n<25;n++)frame();
   g.click('jump');g.click('jump');pump();for(let n=0;n<35;n++)frame();
   assert(g.ctx.renderer.cameraFocus.y>7,'double jump glide');
+  assert.equal(g.ctx.clips.length,2);assert.equal(h.ctx.clips.length,1);
  }
 }
 console.log('PASS guest park menu and synchronized terrace in both modes');

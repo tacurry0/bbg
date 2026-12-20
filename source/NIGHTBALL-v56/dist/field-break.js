@@ -1,4 +1,4 @@
-import {parkPlay} from './park-play.js?v=405.5';
+import {parkPlay} from './park-play.js?v=405.6';
 import {controls,names,actions} from './field-controls.js?v=405.1';
 import {dances,walking,linked,gap,validRoom,referee,formation} from './field-games.js?v=405.1';
 import {drawBreak} from './field-stage.js?v=405.4';
@@ -80,7 +80,7 @@ const distanceTo=(p,x,y)=>Math.hypot(p.x-x,p.y-y);
 const onBench=p=>Math.hypot(Math.abs(p.x)-20,p.y-12)<4.2||Math.hypot(Math.abs(p.x)-25,p.y-16)<3.5;
 const onMound=p=>distanceTo(p,0,18.4)<2.25;
 
-export function createBreak(g,o,finish){
+export function createBreak(g,o,finish,onGlide){
  const id=o.sync.lock.id,epoch=o.sync.epoch,started=performance.now();
  const side=o.role==='host'?0:1;
  const me=walker(g.defending,g),peer=walker(!g.defending,g),target={...peer};
@@ -94,7 +94,7 @@ export function createBreak(g,o,finish){
  const base=g.baseCoords||NightGame.BASES;
  const packet={t:'break-pose',epoch,id};
  me.profile=g.defending?g.pitcher:g.batter;peer.profile=g.defending?g.batter:g.pitcher;
- const park=parkPlay({g,ps,panel:ui.panel,host:!side,local:()=>side,target:i=>1-i,opponent:(i,j)=>i!==j,
+ const park=parkPlay({onGlide,g,ps,panel:ui.panel,host:!side,local:()=>side,target:i=>1-i,opponent:(i,j)=>i!==j,
   walk:true,enabled:()=>!s.kind&&!closing,send:k=>o.session.send({...packet,parkKey:k})});
  ui.park=park;
  function exit(){
