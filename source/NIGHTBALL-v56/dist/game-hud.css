@@ -468,6 +468,9 @@
 .game-stage .run-actions>button.run-boost{box-shadow:inset 0 0 12px #b6ffbc55,0 0 9px #a1f4b455}
 
 /* v338: charged throw feedback without enlarging the base hit targets. */
+.defense-bases button.catch-move{top:12%;left:14%;width:54px;height:42px;touch-action:none;pointer-events:auto;font:900 11px/1 system-ui;color:white;border:1px solid #b9eaff;border-radius:15px;background:linear-gradient(#1467ab,#063466);box-shadow:0 2px 5px #0008}
+.defense-bases button.catch-move[hidden]{display:none}
+.defense-bases button.catch-move.in-reach{background:linear-gradient(#ef8126,#ad3108);border-color:#fff3af;box-shadow:0 0 8px #ffd054}
 .defense-bases button.charging{border-color:#91dcff;animation:nb-charge-throw .32s ease-out forwards}
 .defense-bases button.power-throw[aria-pressed=true]{border-color:#ffb36c;box-shadow:0 0 9px #ffb36c}
 .defense-bases button.power-throw[aria-pressed=true] span{background:#ffb36c;color:#182b35}
@@ -751,10 +754,18 @@
 .hud-energy i,.relief-value i{flex:1;display:block;min-width:12px;height:7px;background:linear-gradient(to right,var(--energy) var(--fill),#07152e var(--fill));border-radius:3px;box-shadow:0 0 0 1px #c5edff5c}
 #stage .hud-recent{justify-content:space-evenly;gap:1px;padding-inline:1px}
 .hud-recent .base-hit{color:#ffe186}
-#stage #max-effort{position:absolute;top:1px;left:0;z-index:2;width:24%;max-width:62px;height:calc(var(--pitch-row,44px) - 2px);pointer-events:auto;touch-action:manipulation;font-size:clamp(10px,3cqw,13px);font-weight:900;line-height:1;padding:0;border-radius:12px;color:#fff3d6;background:linear-gradient(#364a66,#162c48);border:1px solid #ffcc6a;box-shadow:inset 0 1px #fff4,0 2px 5px #00152c88}
-#stage #max-effort[aria-pressed=true]{background:linear-gradient(#ff8227,#c23213);border-color:#fff1ad;box-shadow:0 0 0 2px #ffcd65,0 0 11px #e85e00;color:white}
-#stage #max-effort:disabled{filter:grayscale(1);opacity:.6}
-#stage #max-effort[hidden]{display:none}
+/* Effort is a state of the selected pitch. The center mark never handles input. */
+#stage #pitch-types .pitch-slot.active.pitch-effort .pt-pill{
+ background:linear-gradient(#ffb246,#ec611d 45%,#b82a0a 54%,#ce400f);
+ border-color:#fff2ac;--key-rim:0 0 0 1px #9a3007,0 0 7px #ffac36,inset 0 1px #fff9;
+}
+#stage #pitch-types .pitch-slot.active.pitch-effort .pt-name{color:white;text-shadow:0 1px 2px #761f00}
+#stage .pitch-deck .pitch-ball.effort-mark{
+ display:grid;place-items:center;box-sizing:border-box;border:1px solid #fff0ab;
+ background:#a63309;color:white;box-shadow:0 0 0 1px #942805,0 0 6px #ffad31;
+ font:900 10px/1 system-ui;white-space:nowrap;pointer-events:none;
+}
+#stage .pitch-deck .pitch-ball.effort-mark::before,#stage .pitch-deck .pitch-ball.effort-mark::after{display:none}
 .relief-panel{font-variant-numeric:tabular-nums;color:#eaf5ff;padding:10px;background:#0e2846;border-radius:12px;margin:10px 0}
 .relief-panel h3{color:#a5dfff;font-size:12px;margin:0 0 7px}
 .relief-order{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:12px}

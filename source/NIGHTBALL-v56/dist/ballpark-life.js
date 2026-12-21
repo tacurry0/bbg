@@ -75,14 +75,14 @@ function simpleStaff(r,role){
 }
 export class BallparkLife{
  constructor(renderer){
-  this.r=renderer;this.owner=null;this.half='';this.play=null;this.marks=[];this.markCursor=0;this.stepKeys=new Map();this.slideMarks=new Map();this.dirt=new Map();this.staff=[];this.extra=[];this.markMats=null;
+  this.r=renderer;this.owner=null;this.half='';this.play=null;this.marks=[];this.markCursor=0;this.stepKeys=new Map();this.slideMarks=new Map();this.dirt=new Map();this.stains=new Map();this.staff=[];this.extra=[];this.markMats=null;
  }
  clearSlideMarks(){
   for(const mark of this.marks)mark._slideEvent=null;
   this.slideMarks.clear();
  }
  reset(game){
-  if(this.owner!==game){this.owner=game;this.dirt.clear();this.half='';this.play=null;this.stepKeys.clear();this.clearSlideMarks();}
+  if(this.owner!==game){this.owner=game;this.dirt.clear();this.stains.clear();this.half='';this.play=null;this.stepKeys.clear();this.clearSlideMarks();}
   const half=game?game.inning+'/'+game.half+'/'+game.park?.id:'';
   if(this.half!==half){this.half=half;this.stepKeys.clear();this.clearSlideMarks();this.markCursor=0;for(const m of this.marks)m.visible=false;}
   // Times repeat each play; retain the half-inning wear but reset event deduplication.
@@ -128,6 +128,11 @@ export class BallparkLife{
   // One slide may begin on grass and finish on the dirt around a base.
   // Keep its mark event unique, but apply soil wear once on first dirt contact.
   if(kind==='slide'&&surface==='dirt'&&this.stepKeys.get(id+'/wear')!==key){this.stepKeys.set(id+'/wear',key);this.dirt.set(id,clamp((this.dirt.get(id)||0)+(g.weather==='rain'?.24:.19),0,.72));}
+  if(kind==='slide'&&this.stepKeys.get(id+'/stain')!==key){
+   this.stepKeys.set(id+'/stain',key);
+   const intensity=(surface==='dirt'?.38:surface==='grass'?.23:.10)*(g.weather==='rain'?1.25:1);
+   this.stains.set(id,Math.min(.88,(this.stains.get(id)||0)+intensity));
+  }
   const markId=id+'/'+kind;
   if(this.stepKeys.get(markId)===key){const event=this.slideMarks.get(markId);if(kind==='slide'&&event?.key===key)this.updateSlideMark(event,x,z,contact?.age??event.span,g.park,surface);return;}
   this.stepKeys.set(markId,key);
@@ -137,11 +142,31 @@ export class BallparkLife{
  }
  uniformWear(actor){
   if(!actor?.torsoMat||!actor.legMat||actor.isMochi)return;
-  const d=this.dirt.get(actor.team+'/'+actor.profileId)||0,key=actor.profileId+'/'+actor.styleKey+'/'+actor.pantsKey;
+  const id=actor.team+'/'+actor.profileId,d=Math.max(this.dirt.get(id)||0,this.stains.get(id)||0),key=actor.profileId+'/'+actor.styleKey+'/'+actor.pantsKey;
   if(actor.wearKey!==key){actor.wearKey=key;actor.wearLeg=new T.Color(actor.legMat.map?0xffffff:actor.uniformBasePants||0xffffff);actor.wearPants=new T.Color(actor.uniformBasePants||0xffffff);}
   if(!actor.wearLeg)return;
   if(actor.wearApplied===d&&actor.wearAppliedKey===key)return;
   actor.wearApplied=d;actor.wearAppliedKey=key;
+  // Only per-player materials are tinted. Never edit the shared kit atlas.
+  actor.torsoMat.color.setHex(0xffffff).lerp(new T.Color(0xad7546),d*.48);
+  if(actor.stainLayer)actor.stainLayer.visible=d>0;
+  if(d&&actor.body&&typeof document!=='undefined'&&!this.r.gl?.isSoftwareRenderer){
+   const shirt=actor.normalJersey?.getObjectByName('Uniform')||actor.jerseyPlaceholder;
+   if(shirt&&shirt!==actor.stainLayer?.parent){
+    if(!this.stainMap){
+     const c=document.createElement('canvas');c.width=256;c.height=128;
+     const ctx=c.getContext('2d');
+     for(let j=0;j<160;j++){
+      const x=(j%2?62:193)+Math.cos(j*4.1)*(j%38),y=88+Math.sin(j*3.7)*(j%29);
+      ctx.fillStyle=j%3?'#89512e84':'#a97741b0';ctx.beginPath();ctx.ellipse(x,y,1+j%8,.6+j%4,-.52,0,Math.PI*2);ctx.fill();
+     }
+     this.stainMap=new T.CanvasTexture(c);this.stainMap.colorSpace=T.SRGBColorSpace;
+    }
+    const layer=actor.stainLayer??=new T.Mesh(shirt.geometry,new T.MeshBasicMaterial({map:this.stainMap,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+    layer.geometry=shirt.geometry;layer.userData.dynamic=true;layer.renderOrder=2;shirt.add(layer);
+   }
+   if(actor.stainLayer)actor.stainLayer.material.opacity=d;
+  }
   actor.legMat.color.copy(actor.wearLeg).lerp(new T.Color(0xb69a7d),d*.65);
   actor.pantsMat.color.copy(actor.wearPants).lerp(new T.Color(0x9a6d4d),d*.42);
  }
@@ -200,10 +225,10 @@ export class BallparkLife{
    const f=g.field,elapsed=f.elapsed+(g.phase==='result'?g.phaseTime/1000:0);
    for(const [i,r] of f.runners.entries()){
     const a=this.r.runners[i];if(!a?.root.visible)continue;
-    if(r.slide&&elapsed-r.slide.time>=0&&elapsed-r.slide.time<.55){
+    if(r.slide&&elapsed-r.slide.time>=0&&elapsed-r.slide.time<(r.slide.span||.55)){
      const bases=g.baseCoords||globalThis.NightGame?.BASES,to=bases?.[r.slide.base],from=bases?.[clamp(r.slide.base+(r.slide.returning?1:-1),0,4)],dx=to&&from?to.x-from.x:0,dz=to&&from?to.y-from.y:0;
      const angle=Math.hypot(dx,dz)>.001?Math.atan2(dx,dz):a.root.rotation.y;
-     this.mark(a,'slide',r.x,r.y,r.slide.time,g,{age:elapsed-r.slide.time,span:.48,angle});
+     this.mark(a,'slide',r.x,r.y,r.slide.time,g,{age:elapsed-r.slide.time,span:r.slide.span||.48,angle});
     }
     // Footprints are emitted by support-phase transitions above, not render time.
    }

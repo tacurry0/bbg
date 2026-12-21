@@ -231,8 +231,10 @@
    switch(name){
     case'hit':case'perfect':{
      const f=globalThis.NightPlayFeel?.contactSound(detail)||{gain:name==='perfect'?.96:.76,rate:1,lowpass:7500,duration:.12,cheer:.15};
-     const kind=detail.contactType==='jammed'||detail.contactType==='bunt'?'jam':['tip','weak'].includes(detail.contactType)?'cut':'sweet';
-     if(!globalThis.NightMatchSound?.play(this,kind,{gain:f.gain,rate:.93+.10*Math.min(1,(detail.contactKmh||110)/155),lowpass:f.lowpass,pan,duration:detail.contactType==='bunt'?.08:undefined}))this.sample(this.variant('bat'),{gain:f.gain,rate:f.rate*jitter(),lowpass:f.lowpass,duration:f.duration,pan});
+     const kind=detail.contactType==='jammed'||detail.contactType==='bunt'?'jam':['tip','graze','weak'].includes(detail.contactType)?'cut':'sweet';
+     // Each contact has a different attack and decay even when it shares a sample.
+     const shape={sweet:[1.06,.17],solid:[.96,.115],tip:[1.17,.089],graze:[1.36,.053],jammed:[.81,.14],weak:[.9,.099],bunt:[1.04,.08]}[detail.contactType]||[1,.12];
+     if(!globalThis.NightMatchSound?.play(this,kind,{gain:f.gain,rate:shape[0]*(.94+.09*Math.min(1,(detail.contactKmh||110)/155)),lowpass:f.lowpass,pan,duration:shape[1]}))this.sample(this.variant('bat'),{gain:f.gain,rate:f.rate*jitter(),lowpass:f.lowpass,duration:f.duration,pan});
      if(detail.metalBat&&detail.contactType!=='bunt')this.noise('metal',Math.min(.075,f.gain*.065),pan);
      this.cheer(f.cheer*(detail.deepFlight?1.20:1),detail.deepFlight?2:1.1,detail.pan??this.atmosphere.pan,1.04);break;
     }

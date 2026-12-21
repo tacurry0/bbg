@@ -4,9 +4,10 @@
 if(globalThis.NightPlayFeel)return;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),n=(x,d=0)=>Number.isFinite(x)?x:d;
 const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
-const TYPES=['sweet','solid','jammed','tip','weak','bunt'];
+const TYPES=['sweet','solid','jammed','tip','weak','bunt','graze'];
 function contactKind(h){
  if(h?.buntContact)return 'bunt';if(h?.brokenBat||h?.jammed>.32)return 'jammed';if(h?.perfect)return 'sweet';
+ if(h?.contact3D&&Math.abs(h.contact3D.vertical)>.78&&n(h.contactCore,.5)<.55)return 'graze';
  if(TYPES.includes(h?.contact3D?.kind))return h.contact3D.kind;
  const q=n(h?.contactQuality,.58),core=n(h?.contactCore,q),offset=n(h?.contactOffset);
  if(core>.64&&q>.60)return 'solid';
@@ -37,7 +38,7 @@ function detail(g,event){
   result:f?.outcome||h?.kind,action:action?.type,great:!!f?.greatPlay?.confirmed,pressure:g?.crowdExcitement?.(),wall:park?.customSpec?.wallMaterial,hardGround:b?globalThis.NightGame?.fieldSurface?.(park,b.x,b.y)==='dirt':park?.customSpec?.surface==='dirt'||!!park?.school,surface:b?globalThis.NightGame?.fieldSurface?.(park,b.x,b.y):undefined,impactKmh:speed});
 }
 function contactSound(d){
- const f={sweet:[1.08,1.11,13500,.15],solid:[.82,1,7900,.14],jammed:[.48,.79,1900,.14],tip:[.53,1.23,10500,.10],weak:[.37,.87,2700,.11],bunt:[.30,1.12,4700,.08]}[d.contactType]||[.78,1,7000,.13];
+ const f={graze:[.38,1.37,12800,.062],sweet:[1.08,1.11,13500,.15],solid:[.82,1,7900,.14],jammed:[.48,.79,1900,.14],tip:[.53,1.23,10500,.10],weak:[.37,.87,2700,.11],bunt:[.30,1.12,4700,.08]}[d.contactType]||[.78,1,7000,.13];
  return {gain:f[0]*(d.power?1.04:1),rate:f[1],lowpass:f[2],duration:f[3],cheer:d.contactType==='sweet'?.48:d.contactType==='solid'?.23:.075,vibration:d.contactType==='sweet'?44:d.contactType==='solid'?20:d.contactType==='bunt'?6:8};
 }
 function swingVisual(h,age){
