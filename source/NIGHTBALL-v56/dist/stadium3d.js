@@ -11,7 +11,7 @@ import {twoBoneIK,deliveryPose,contactHandoff,humanRig,visualSeed,graphicsQualit
 import {fitPitchLens,pitchLens} from './pitch-camera.js?v=395';
 import {guardFieldCamera,prepareFieldCamera,stabilizeFieldCamera,applyReplayCamera} from './field-camera.js?v=393';
 import {CinematicRender,applyPlayerFinish,warmMatchMaterials} from './cinematic-render.js?v=398';
-import './match-quality.js?v=331';
+import './match-quality.js?v=406';
 import './field-visuals.js?v=348';
 import './play-feel.js?v=383';
 import {BallparkLife,polishPlayer} from './ballpark-life.js?v=398';
@@ -1376,6 +1376,10 @@ export class StadiumRenderer {
    const startTilt=m.batTilt+wagC*.075;
    p.bat.position.set(side*(sw?.34-.14*swing:.34),m.batHeight+wag*.012-(sw?.10*swing:0),.27+(sw?.10*swing:0));
    p.bat.rotation.set(.12+wag*.085,sw?-side*swing*3.5*turn:0,side*(sw?startTilt+(-m.finish*turn-startTilt)*swing:startTilt));
+   if(sw&&finish&&!p.bunting){
+    p.bat.position.z+=.20*(finish.reach||0)-.16*(finish.bend||0);
+    p.bat.rotation.y+=side*.46*(finish.slice||0);
+   }
    if(p.bunting){
     const give=sw?Math.sin(Math.PI*clamp(swing*1.2,0,1)):0;
     p.bat.position.set(-side*.05,.82-.018*give,.42-.065*give);p.bat.rotation.set(0,0,side*Math.PI/2);
@@ -1460,7 +1464,22 @@ export class StadiumRenderer {
    const gloveIndex=pitcher.throwHand==='L'?1:0,glove=pitcher.hands[gloveIndex];
    if(idle.variant===1){glove.position.y+=idle.gesture*.15;glove.position.z+=idle.gesture*.04;this.poseArm(pitcher,gloveIndex,[gloveIndex?.245:-.245,.94,0],glove.position.toArray());}
    const handIndex=pitcher.throwHand==='L'?0:1,hand=pitcher.hands[handIndex];
-   if((fatigue>.36||idle.variant===3)&&g.phaseTime<650){
+   if(g.regularPlay&&fatigue>=.40){
+    const strength=clamp((fatigue-.35)/.55,0,1),t=g.phaseTime/1000;
+    const breath=(.5-.5*Math.cos(t*5.6))*strength;
+    pitcher.body.rotation.x+=.13*breath;pitcher.body.position.y-=.045*breath;
+    pitcher.head.rotation.x+=.16*breath;
+    const cycle=(t+.18)%4.6,sign=handIndex?1:-1;
+    const stroke=Math.sin(Math.PI*clamp(cycle/1.25,0,1))**2;
+    const wipe=(g.pitchingLine(g.pitcher)?.pitches||0)%2===0;
+    if(stroke>0){
+     const target=wipe?[sign*(.08+.14*Math.cos(cycle*3)),1.27,.31]:[sign*(.39+.09*Math.sin(cycle*5)),.91-.18*Math.cos(cycle*5),.32];
+     hand.position.lerp(new T.Vector3(...target),stroke);
+     pitcher.body.rotation.z+=sign*.10*stroke;
+     pitcher.head.rotation.x+=wipe?.18*stroke:0;
+     this.poseArm(pitcher,handIndex,[sign*.245,.94,0],hand.position.toArray());
+    }
+   }else if((fatigue>.36||idle.variant===3)&&g.phaseTime<650){
     const sign=handIndex?1:-1;pitcher.body.rotation.x+=.24*p.gesture;pitcher.body.position.y-=.16*p.gesture;hand.position.set(sign*(.26+.08*p.gesture),.71-.38*p.gesture,.14+.08*p.gesture);
     this.poseArm(pitcher,handIndex,[sign*.245,.94,0],hand.position.toArray());
     if(!this.rosinBag){this.rosinBag=this.ellipsoid(this.scene,[.095,.045,.075],[.48,.20,18.94],this.mat('rosin-pouch',0xe4dfcf,.95),true);this.rosinBag.name='rosin-pouch';this.rosinBag.castShadow=false;this.rosinBag.userData.dynamic=true;}
@@ -3046,7 +3065,18 @@ export class StadiumRenderer {
     actor.lastX=p.x;actor.lastZ=p.y;
    });
    if(contact||f.pitchLoose||!g.regularPlay&&f.noDoubt&&f.elapsed<.8&&!g.replayView&&!f.resolved){
-    const left=g.battingHand==='L';this.batter.batHand=g.battingHand;this.batter.pitchProgress=0;this.batter.batForm=window.NightGame.battingForm(g.batter);this.batter.swingActive=!f.pitchLoose;this.batter.bunting=!f.pitchLoose&&(!!g.hit?.buntContact||!!g.bunt);this.batter.powerSwing=!!g.hit?.powerContact;this.batter.contactVisual=feel.swingVisual(g.hit,f.elapsed);this.batter.missedSwing=false;this.batter.swingTiming=0;
+    const left=g.battingHand==='L';this.batter.batHand=g.battingHand;this.batter.pitchProgress=0;this.batter.batForm=window.NightGame.battingForm(g.batter);this.batter.swingActive=!f.pitchLoose;this.batter.bunting=!f.pitchLoose&&(!!g.hit?.buntContact||!!g.bunt);this.batter.powerSwing=!!g.hit?.powerContact;this.batter.contactVisual=feel.swingVisual(g.hit,f.elapsed);
+    if(g.hit?.swingStyle&&!motionReduced()){
+     const pose=this.batter.contactVisual,beat=Math.sin(Math.PI*clamp(f.elapsed/.32,0,1));
+     switch(g.hit.swingStyle){
+      case 'jam': pose.turn=.46;pose.brace=.31*beat;pose.bend=.4*beat;break;
+      case 'reach': pose.turn=1.15;pose.brace=.35*beat;pose.reach=.42*beat;break;
+      case 'late': pose.turn=.69;pose.slice=-.44*beat;pose.bend=-.48*beat;break;
+      case 'tip': pose.reach=.38*beat;pose.turn=.84;break;
+      case 'cut': pose.turn=.52;pose.slice=.54*beat;break;
+     }
+    }
+    this.batter.missedSwing=false;this.batter.swingTiming=0;
     this.animatePlayer(this.batter,left?1.65:-1.65,f.pitchLoose?1.2:-.25,left?-.65:.65,time,false,f.pitchLoose?0:.13+f.elapsed*1.5);
     if(f.brokenBat&&f.elapsed<.23){const a=this.batter;a._batPresentation=brokenGear(a);for(const m of a._batPresentation)m.visible=false;}
     if(!g.regularPlay&&f.noDoubt&&f.elapsed>.20&&!g.replayView){const a=this.batter,v=f.noDoubt.variant,style=f.noDoubt.style||'watch',p=clamp((f.elapsed-.20)/.60,0,1);a.swingActive=false;a.head.rotation.y=(left?-1:1)*.45*p;a.body.rotation.x=-.06*p;if(!a.simpleVariety){const i=left?0:1,sign=i?1:-1,hand=[sign*(.34+.10*p),.82+(v===1?.38:.12)*Math.sin(p*Math.PI),.20];if(style==='fist'){a.hands[i].position.set(...hand);this.poseArm(a,i,[sign*.245,.94,0],hand);}else if(a.bat&&style==='flip'&&!a.isMochi){a.bat.position.x+=(left?-1:1)*p*.40;a.bat.position.y+=Math.sin(p*Math.PI)*.30;a.bat.rotation.z+=(left?-1:1)*p*Math.PI*.70;}else if(a.bat){const grip=new T.Vector3(0,1,0).applyEuler(a.bat.rotation),front=left?1:0;for(let j=0;j<2;j++){a.hands[j].position.copy(a.bat.position).addScaledVector(grip,j===front?.015:a.isMomonga?-.095:-.135);this.poseArm(a,j,[j?.245:-.245,.94,0],a.hands[j].position.toArray());}}}}

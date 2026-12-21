@@ -64,10 +64,10 @@ function regularCpu(g){return !!g?.isFixture&&g.mode==='match'&&g.cpuLevel==='ul
 // cursor reads or extra random draws.
 function pitchAdjustment(rows,id){const a=(rows||[]).filter(r=>r.id===id&&r.result!=='ball'&&r.result!=='hbp');let score=0;for(const r of a){if(['miss','strike','foul','take'].includes(r.result))score+=1;else if(['single','double','triple','hr'].includes(r.result))score-=r.result==='hr'?2:1.25;else score+=.15;}return clamp(1+score/(a.length+10)*.36,.78,1.25);}
 function courseAdjustment(rows,id,x,y){const a=(rows||[]).filter(r=>r.id===id&&Number.isFinite(r.x+r.y)&&Math.hypot(r.x-x,r.y-y)<.55);if(a.length<3)return 0;let score=0;for(const r of a){score+=['miss','strike','foul','take'].includes(r.result)?1:['double','triple','hr'].includes(r.result)?-2:r.result==='single'?-1:0;}return clamp(score/(a.length+6),-.45,.45);}
-function situationalBat(ctx){const {outs=0,outsNeeded=3,bases=[],balls=0,strikes=0,inning=1,total=9,lead=0,contact=65,power=65}=ctx;const late=inning>=Math.max(2,total-2),close=Math.abs(lead)<=1,advance=outs<outsNeeded-1&&!!bases[2]&&late&&close&&lead<=0;return {powerScale:advance?.45:late&&lead<0&&!bases.some(Boolean)&&power>=78?1.13:1,contactBias:advance?.08:0,selective:balls===3&&strikes<2?.035:0};}
+function situationalBat(ctx){const {outs=0,outsNeeded=3,bases=[],balls=0,strikes=0,inning=1,total=9,lead=0,contact=65,power=65}=ctx;const late=inning>=Math.floor(total*2/3)+1,close=Math.abs(lead)<=1,advance=outs<outsNeeded-1&&!!bases[2]&&late&&close&&lead<=0;return {powerScale:advance?.45:late&&lead<0&&!bases.some(Boolean)&&power>=78?1.13:1,contactBias:advance?.08:0,selective:balls===3&&strikes<2?.035:0};}
 function benchChoice(lineup,bench,ctx){
  const {slot,kind,inning,total,lead,outs,outsNeeded,bases=[]}=ctx;
- if(inning<Math.max(2,total-1)||Math.abs(lead)>2||outs>=outsNeeded)return null;
+ if(inning<Math.floor(total*2/3)+1||Math.abs(lead)>2||outs>=outsNeeded)return null;
  const current=lineup?.[slot];if(!current)return null;
  const pos=current.fieldPos||current.pos;
  const eligible=(bench||[]).filter(p=>p.id!==current.id&&(pos==='DH'||p.pos===pos||p.positions?.includes(pos)));
