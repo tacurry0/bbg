@@ -117,6 +117,16 @@ for(const home of [true,false]){
   agree(kind);frame(3);assert.equal(g.ctx.$('output').textContent.includes(h.run('games["'+kind+'"]')),true);
   stop();frame(3);
  }
+ for(const key of ['spin','back','toss']){
+  agree(key);frame(9);stop();frame(4);
+ }
+ agree('duet');frame(8);g.click('nextbeat');pump();frame();assert.equal(room().track,25);stop();
+ agree('look',h);
+ h.click('up');frame();assert.deepEqual(room().show,[-1,-1]);
+ g.click('up');pump();frame();assert.deepEqual(room().points,[1,0]);frame(21);
+ h.click('left');g.click('right');pump();frame();assert.equal(room().win,0);stop();
+ agree('bomb');frame(9);g.click('throw');pump();frame();assert.equal(room().ball,0);
+ frame(Math.ceil((room().cool-h.lastPose.time)/80)+1);assert.equal(room().win,1);stop();
  agree('rps');h.click('scissors');frame();assert.deepEqual(room().show,[-1,-1]);
  g.click('rock');pump();frame();assert.equal(room().win,1);frame(30);assert.equal(room().kind,'');
  agree('push');frame(14);for(let j=0;j<10;j++){h.click('tap');frame();}
@@ -182,6 +192,15 @@ for(const home of [true,false]){
  h.hold();h.complete();pump();h.tick(10);h.tick(60100);pump();assert(g.ctx.g.paused);
  h.tick(119880);pump();assert(g.ctx.g.paused);
  h.tick(20);pump();assert(!g.ctx.g.paused);
+ h.hold();h.complete();pump();frame(4);
+ g.click('extend');h.click('extend');pump();frame();
+ assert.equal(h.lastPose.deadline,360000,'concurrent extensions are counted once');
+ h.tick(181000);g.tick(181000);pump();frame();
+ assert(g.ctx.g.paused&&h.ctx.g.paused);g.click('extend');pump();frame();
+ assert.equal(h.lastPose.deadline,540000);
+ h.tick(185000);g.tick(185000);pump();frame();
+ agree('duet');frame(4);assert.equal(g.ctx.$('output').textContent.includes('ペアダンス'),true);
+ h.tick(175000);pump();assert(!g.ctx.g.paused);assert.equal(state(h),original);
  for(const phase of ['windup','pitch','field','result']){
   h.ctx.g.phase='aim';g.hold();g.complete();h.hold();h.ctx.g.phase=phase;h.complete();pump();assert(!h.ctx.g.paused);assert(!h.ctx.breakTurn());
  }
@@ -226,6 +245,8 @@ for(const home of [true,false]){
  const solo=client(true,home);
  solo.run("online.started=false;game.onlineGame=false");
  solo.hold();solo.complete();solo.tick(16);
+ solo.click('extend');solo.tick(181000);solo.click('duet');solo.tick(16);
+ assert(solo.ctx.$('output').textContent.includes('ペアダンス'));
  assert(solo.ctx.g.paused);solo.click('exit');solo.tick(20);assert(!solo.ctx.g.paused);
 }
 console.log('PASS delayed field request, roster, penalties, mirror and offline resume');

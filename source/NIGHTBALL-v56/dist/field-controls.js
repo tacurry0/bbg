@@ -1,4 +1,4 @@
-import {games,needsNear,activeDance,throws,walking,linked} from './field-games.js?v=405.1';
+import {games,needsNear,activeDance,throws,walking,linked,directions,arrows} from './field-games.js?v=412';
 
 export const names=[
  'ジャンプ','回転','おじぎ','ダンス','手を振る','拍手','ふらふら','回転ジャンプ',
@@ -26,7 +26,14 @@ const css=`
 #field-break header,#field-break footer,#field-break nav,#field-break .choices,#field-break .quick{display:flex;align-items:center;gap:6px;justify-content:center}
 #field-break header,#field-break footer{position:absolute;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));justify-content:space-between;z-index:2}
 #field-break header{top:calc(8px + env(safe-area-inset-top))}
-#field-break header button{font-size:12px}
+#field-break header button{font-size:12px;padding:7px 9px}
+#field-break .timer{display:flex;align-items:center;background:#061b35e8;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+#field-break .timer b{background:none;border:0;min-width:55px;padding:6px;box-shadow:none}
+#field-break [data-do=extend]{border:0;border-radius:0;background:#145650;color:#a0ffde;min-height:40px}
+#field-break .quick .arrows{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#field-break .arrows button{min-width:44px;font-size:20px}
+@media(max-width:380px){#field-break header button{padding:6px 5px;font-size:11px}#field-break header,#field-break header nav{gap:3px}#field-break .timer b{font-size:15px;min-width:48px;padding:4px}}
+@media(max-height:480px){#field-break .quick:has(.arrows){max-width:55%;left:50%}}
 #field-break b{font:800 17px ui-monospace,monospace;border-radius:14px;min-width:70px;text-align:center}
 #field-break footer{bottom:var(--safe);align-items:flex-end}
 #field-break i{display:grid;place-items:center;background:#09244788;border-radius:50%;border:2px solid #ffffffb5;width:clamp(88px,28vw,124px);aspect-ratio:1;box-shadow:inset 0 0 0 12px #d3eaff14}
@@ -40,9 +47,13 @@ const css=`
 #field-break .quick{bottom:calc(var(--safe) + 130px);max-width:98%;flex-wrap:wrap;z-index:2}
 #field-break output{top:calc(61px + env(safe-area-inset-top));max-width:96%;white-space:normal;pointer-events:none;line-height:1.5;font-size:13px}
 #field-break .guide{top:28%;color:var(--aqua);pointer-events:none}
-#field-break .sheet{position:absolute;inset:0;display:grid;place-items:center;z-index:3;background:#02132980}
+#field-break .sheet{position:absolute;inset:0;display:grid;place-items:center;z-index:7;background:#02132980}
 #field-break article{width:min(380px,96vw);max-height:94dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:12px;background:linear-gradient(145deg,#112f50f7,#06162cf7);border:1px solid var(--line);border-radius:26px;box-shadow:0 12px 48px #00142f88;text-align:center}
-#field-break article *{touch-action:pan-y}
+#field-break article,#field-break article *{touch-action:pan-y}
+#field-break:has(.sheet:not([hidden])) .park-tools{visibility:hidden}
+#field-break .grid button[data-do=look],#field-break .grid button[data-do=bomb]{background:#144674;border-color:#7bd3ff}
+#field-break .grid button[data-do=duet],#field-break .grid button[data-do=spin],#field-break .grid button[data-do=toss],#field-break .grid button[data-do=back]{background:#114b50;border-color:#52e9c4}
+@media(max-width:355px){#field-break .grid button{font-size:11px;padding:2px}}
 #field-break article nav{margin-bottom:8px;gap:3px}
 #field-break article nav button{flex:1;padding:4px;font-size:12px}
 #field-break .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
@@ -64,7 +75,7 @@ export function controls(signal,command){
  const panel=document.createElement('section');
  panel.id='field-break';
  panel.innerHTML=`<style>${css}</style><canvas class="fx"></canvas><span></span><span></span>
- <header>${button('exit','試合に戻る')}<b></b><nav>${button('reverse','視点反転')}${button('hide','撮影')}</nav></header>
+ <header>${button('exit','試合に戻る')}<div class="timer"><b></b>${button('extend','＋3分')}</div><nav>${button('reverse','視点反転')}${button('hide','撮影')}</nav></header>
  <output hidden></output><div class="guide" hidden></div><div class="quick"></div>
  <footer><i aria-label="移動"></i><div class="pad">${button('wheel','エモート')}${button('jump','ジャンプ')}${button('menu','アクション')}${button('dash','ダッシュ')}</div></footer>
  <div class="sheet" hidden><article></article></div>`;
@@ -179,6 +190,17 @@ export function controls(signal,command){
   if(s.kind){
    info=games[s.kind];
    if(s.kind==='tag')info+=(s.it===side?'　あなたが鬼':'　逃げろ！')+(s.cool>now?'　交代まで '+Math.ceil((s.cool-now)/1000)+'秒':'');
+   if(s.kind==='look'){
+    const score=s.points[side]+' − '+s.points[1-side];
+    const role=s.it===side?'指をさす':'顔を向ける';
+    info=score+'　'+(s.reveal?'指 '+arrows[s.show[s.it]]+'　顔 '+arrows[s.show[1-s.it]]:c.chosen?'相手を待っています':role+'　先に2点');
+    if(!c.chosen&&!s.reveal)html='<div class="arrows">'+directions.map((k,j)=>button(k,arrows[j])).join('')+'</div>';
+   }
+   if(s.kind==='bomb'&&!s.end){
+    info='爆弾パス　'+(s.ball===side?'あなた':'相手')+'　'+Math.max(0,(s.cool-now)/1000).toFixed(1)+'秒';
+    if(s.ball===side&&now>=s.land)html=button('throw','渡す！');
+   }
+   if(s.kind==='duet'){info+='　'+names[s.track];html=button('nextbeat','振付を変更');}
    if(s.kind==='rps'){
     if(s.end)info=throws[s.show[side]]+'　対　'+throws[s.show[1-side]];
     else if(c.chosen)info='相手の手を待っています';

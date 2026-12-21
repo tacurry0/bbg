@@ -1,5 +1,5 @@
 import {parkPlay} from './park-play.js?v=405.6';
-import {pose} from './field-stage.js?v=405.4';
+import {pose} from './field-stage.js?v=412';
 const duration=180000,teamLimit=20;
 const sides=['home','away'],other=s=>s==='home'?'away':'home';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);

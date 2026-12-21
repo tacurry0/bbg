@@ -30,37 +30,51 @@ export function stadiumFeed(renderer,g,reduced){
  return {key,batter:g.batter.name,pitcher:g.pitcher.name,count,speed,result,frames,index};
 }
 
+// Clip and scale the entire path, including deep home runs, into its own lane.
+export function paintReplay(c,x,y,w,h,frames,index){
+ if(!frames?.length||index<0)return;
+ const path=frames.slice(0,index+1);
+ const radius=Math.max(126,...frames.map(p=>Math.hypot(p.x,p.y)));
+ const scale=Math.min(w*.44/(radius*.82),h*.83/radius);
+ c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+ c.fillStyle='#071c30';c.fillRect(x,y,w,h);
+ c.translate(x+w/2,y+h*.92);c.scale(scale,scale);
+ const disk=(x,y,r,fill)=>{c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=fill;c.fill();};
+ c.lineWidth=1.3;
+ for(let j=0;j<8;j++){
+  c.beginPath();c.moveTo(0,0);c.arc(0,0,120-j*14,-Math.PI*.75,-Math.PI*.25);c.closePath();
+  c.fillStyle=j%2?'#11665e':'#0d5955';c.fill();
+  if(!j){c.strokeStyle='#a4f2df';c.stroke();}
+ }
+ c.beginPath();c.moveTo(0,0);c.lineTo(19,-19);c.lineTo(0,-38);c.lineTo(-19,-19);c.closePath();
+ c.fillStyle='#986347';c.fill();c.strokeStyle='#fff2d1';c.stroke();
+ for(const dx of [-19,0,19]){c.fillStyle='#fff';c.fillRect(dx-1.6,Math.abs(dx)-39.6,3.2,3.2);}
+ c.lineJoin='round';c.beginPath();c.moveTo(0,0);
+ for(const p of path)c.lineTo(p.x,-p.y);
+ c.strokeStyle='#ffba28';c.lineWidth=2.4;c.stroke();
+ const last=path.at(-1);
+ disk(last.x,-last.y,10,'#ffdc5850');disk(last.x,-last.y,4.5,'#fff');
+ c.restore();
+}
+
 export function paintFeed(canvas,feed){
  if(!feed)return;
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
- c.save();
- c.setTransform(1,0,0,1,0,0);
- const line=Math.min(w*.118,h*(w/h>4?.28:.19)),y=h-line;
- c.fillStyle='#031426';c.fillRect(0,y,w,line);
- c.fillStyle='#52d5cc';c.fillRect(0,y,w,Math.max(1,h*.006));
- c.textBaseline='middle';c.textAlign='left';
- const text=(value,x,width,color,size=.46)=>{
-  c.fillStyle=color;c.font='900 '+Math.min(line*size,w*.048)+'px system-ui,sans-serif';
-  c.fillText(String(value),x*w,y+line*.53,width*w);
+ c.save();c.setTransform(1,0,0,1,0,0);
+ const replay=feed.index>=0;
+ if(replay)paintReplay(c,w*.55,0,w*.45,h*.84,feed.frames,feed.index);
+ const line=h*.16,y=h-line;
+ c.fillStyle='#051629';c.fillRect(0,y,w,line);
+ c.fillStyle='#4fe6da';c.fillRect(0,y,w,Math.max(1,h*.007));
+ c.textBaseline='middle';c.textAlign='center';
+ const lane=(v,x,width,col)=>{
+  c.font='900 '+Math.min(line*.53,w*.045)+'px system-ui,sans-serif';c.fillStyle=col;
+  c.fillText(String(v),x*w,y+line*.53,width*w);
  };
- text('打 '+feed.batter,.018,.235,'#fff');
- text('投 '+feed.pitcher,.27,.222,'#aae5ff');
- text(feed.count+'球',.51,.106,'#fff');
- if(feed.speed)text(Math.round(feed.speed)+' km/h',.63,.16,'#ffda77');
- if(feed.result)text(feed.result,.805,.18,'#70f8c3');
- if(feed.index>=0){
-  const size=Math.min(y,w*.56),cx=w*.5,cy=y*.91;
-  c.fillStyle='#061c2d';c.fillRect(cx-size*.6,0,size*1.2,y);
-  c.textAlign='center';c.font='italic 900 '+size*.082+'px system-ui';
-  c.fillStyle='#ffe384';c.fillText('REPLAY',cx,y*.09);
-  c.translate(cx,cy);c.scale(size/190,size/190);
-  c.beginPath();c.moveTo(0,0);c.arc(0,0,120,-Math.PI*.75,-Math.PI*.25);c.closePath();
-  c.fillStyle='#13736a';c.fill();c.strokeStyle='#89ded5';c.lineWidth=2;c.stroke();
-  c.beginPath();c.moveTo(0,0);c.lineTo(19,-19);c.lineTo(0,-38);c.lineTo(-19,-19);c.closePath();c.stroke();
-  c.beginPath();
-  for(let i=0;i<=feed.index;i++){const p=feed.frames[i];c.lineTo(p.x,-p.y-p.z*.28);}
-  c.strokeStyle='#ffca46';c.lineWidth=3;c.stroke();
-  const p=feed.frames[feed.index];c.fillStyle='#fff';c.beginPath();c.arc(p.x,-p.y-p.z*.28,5,0,Math.PI*2);c.fill();
- }
+ lane(replay?'REPLAY':'打  '+feed.batter,.125,.23,replay?'#ffc656':'#fff');
+ lane(replay?feed.batter:'投  '+feed.pitcher,.375,.23,'#d3f1ff');
+ lane(feed.count+'球',.56,.11,'#fff');
+ if(feed.speed)lane(Math.round(feed.speed)+' km/h',.72,.17,'#ffda77');
+ if(feed.result)lane(feed.result,.905,.17,'#70f8c3');
  c.restore();
 }

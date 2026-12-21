@@ -1,7 +1,7 @@
 import { portrait } from './venue-vision.js?v=390';
 import * as T from './vendor/three.module.min.js';
 import { panels, venues } from './vision-panels.js?v=390';
-import { drawPanel, scenes, visionState } from './vision-display.js?v=410';
+import { drawPanel, scenes, visionState } from './vision-display.js?v=412';
 
 const roles = {
   main: 'メイン',
@@ -126,7 +126,7 @@ export function openVisionPreview({ renderer: r, clubs, settings, modal, modalTi
     seenRevision = r.visionRevision;
   }
   // Playing from the normal scoreboard walks through a short sequence of sample events.
-  const sequence = ['score', 'pitch', 'single', 'loaded', 'hr', 'strikeout', 'next', 'final'];
+  const sequence = ['score','pitch','duel','full','zone','walk','steal','steal-out','strikeout','relief','single','replay','defense','pinch-hit','double','triple','chance','sacfly','loaded','slam','next','last','walkoff','final'];
   let demo = false;
   function step() {
     if (closed) return;
