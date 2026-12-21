@@ -14,7 +14,7 @@ import {CinematicRender,applyPlayerFinish,warmMatchMaterials} from './cinematic-
 import './match-quality.js?v=406';
 import './field-visuals.js?v=348';
 import './play-feel.js?v=408';
-import {BallparkLife,polishPlayer} from './ballpark-life.js?v=408';
+import {BallparkLife,polishPlayer} from './ballpark-life.js?v=409';
 import { syncPlateUmpire } from './bbg-plate-umpire.js?v=401';
 import './match-polish.js?v=383';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
@@ -602,6 +602,9 @@ export class StadiumRenderer {
    if(this._arcTube){this._arcGroup.remove(this._arcTube);this._arcTube.geometry.dispose();this._arcTube=null;}
   }
   if(!path)return;
+  playerResources(()=>this.buildHomerPath(path));
+ }
+ buildHomerPath(path){
   if(!this._arcGroup){
    const group=this._arcGroup=new T.Group();group.userData.dynamic=true;this.scene.add(group);
    const mat=color=>new T.MeshBasicMaterial({color,depthTest:false,depthWrite:false,transparent:true,opacity:.92});
@@ -1734,7 +1737,7 @@ export class StadiumRenderer {
     // Sliding feet are free to trail the torso and are not planted in place.
     let floorOffset=-Infinity;
     for(const foot of actor.feet){const box=(this._presentationFootBox??=new T.Box3()).setFromObject(foot);scenePoint.copy(foot.position).applyMatrix4(actor.root.matrix);const restingSole=box.min.y-actor.root.position.y-(foot.position.y-baseY)*actor.root.scale.y;floorOffset=Math.max(floorOffset,floorAt(scenePoint.x,scenePoint.z,g.park)+.008-restingSole);}
-    if(Number.isFinite(floorOffset)&&Math.abs(floorOffset)<.5){actor.root.position.y+=floorOffset;actor.root.updateWorldMatrix(false,true);}
+    if(Number.isFinite(floorOffset)&&Math.abs(floorOffset)<.5){if(actor._surfacePose==='slide')actor.root.position.y=floorOffset;else actor.root.position.y+=floorOffset;actor.root.updateWorldMatrix(false,true);}
    }
    if(contact.some(Boolean)){
     // Only soles set the floor, never a swinging bat, shadow or glove.
