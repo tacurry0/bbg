@@ -10,16 +10,18 @@ function game(userHome=true,extras={}){
 const timing=NightGame.releaseTiming;
 for(const control of [35,55,75,95]){
  for(const fatigue of [0,.5,1]){
-  for(const ms of [540,1620,2700]){
-   const band=timing(ms,control,fatigue);
-   assert.equal(band.position,.5);assert.equal(band.grade,'nice');
+  const {travel,gold,halfWidth}=timing(0,control,fatigue);
+  for(const n of [.5,1.5,2.5]){
+   assert.equal(timing(n*travel,control,fatigue).grade,'nice');
    for(const sign of [-1,1]){
-    assert.equal(timing(ms+sign*(band.halfWidth*1080-1),control,fatigue).grade,'nice');
-    assert.equal(timing(ms+sign*(band.halfWidth*1080+1),control,fatigue).grade,'normal');
+    assert.equal(timing((n+sign*gold*.95)*travel,control,fatigue).grade,'nice');
+    assert.equal(timing((n+sign*(gold+.001))*travel,control,fatigue).grade,fatigue===1?'miss':'normal');
    }
   }
-  assert.equal(timing(55,control,fatigue).grade,'normal');
-  assert.equal(timing(1080,control,fatigue).grade,'miss');
+  assert.equal(halfWidth===gold,fatigue===1);
+  assert.equal(timing(40,control,fatigue).grade,'wild');
+  assert.equal(timing(.21*travel,control,fatigue).grade,'miss');
+  if(!fatigue)assert(travel>timing(0,control,1).travel);
  }
  assert(timing(540,control,0).halfWidth>timing(540,control,1).halfWidth);
 }
@@ -28,10 +30,11 @@ function tired(ms,remote=false){
  const g=game(!remote,{remoteSide:remote?'home':null});
  g.remotePitching=remote;g.pitcherRecord().workload=300;g.gameDraw=()=>.97;
  assert.equal(g.pitchFatigue(),1);
+ ms*=g.releaseTiming(0).travel;
  assert(remote?g.remoteThrowPitch(false,ms):g.throwPitch(null,ms));
  g.recordDelivery();assert.equal(g.remainingFor(g.pitcher),0);return g.pitch;
 }
-const nice=tired(540),normal=tired(50),miss=tired(1080),mirror=tired(540,true);
+const nice=tired(.5),normal=tired(.25),miss=tired(0),mirror=tired(.5,true);
 assert(nice.speed>normal.speed);assert(nice.targetX<normal.targetX&&normal.targetX<miss.targetX);
 assert.equal(nice.releaseWidth,mirror.releaseWidth);assert.equal(nice.targetX,mirror.targetX);
 assert.equal(nice.releasePosition,.5);

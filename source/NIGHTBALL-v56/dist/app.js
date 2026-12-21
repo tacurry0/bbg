@@ -10,7 +10,7 @@ import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,replayHighlightsHTML,halfBreakScoreHTML} from './results.js?v=383';
 import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=411';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=383';
-import { BallparkMusic, isRetiredSupporterTrack, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=415';
+import { BallparkMusic, isRetiredSupporterTrack, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=416';
  import {audienceProbe} from './foul-warning.js?v=389';
 import * as Desk from './7p-broadcast-desk.js?v=395';
 import {updateScoreCube,updatePlayerHUD,energyColor} from './game-hud.js?v=406';
@@ -1850,45 +1850,48 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
    return {p,i,current,used,unavailable,rank:used||unavailable?3:({RP:0,CP:1}[p.role]??2)};
   }).filter(row=>g.onPitchingRoster(side,row.i)).sort((a,b)=>a.rank-b.rank||a.i-b.i);
  }
+ function benchGrade(n){
+  const rank=Number.isFinite(n)?NightPlayers.grade(n):'–';
+  return `<b class="grade-${rank}" data-no-localize>${rank}</b>`;
+ }
+ function benchName(g,p,detail){
+  const form=Math.max(-2,Math.min(2,g.conditionFor(p)));
+  return `<span class="sub-name"><strong data-no-localize>${uiEscape(p.name)}</strong><small>#${p.no??'–'} · ${detail} <i aria-label="調子" style="color:${['#84bfff','#9adfff','#ddd','#ffcf60','#ff8993'][form+2]}">${['↓','↘','→','↗','↑'][form+2]}</i></small></span>`;
+ }
+ function batSkills(p){return [p.contact,p.power,p.run].map(benchGrade).join('');}
  function reliefPanel(g,side){
-  const order=g.lineups[g.side],first=(g.battingIndex[g.side]+Number(!!g.batFinished))%order.length;
-  const next=[0,1,2].map(n=>{
-   const slot=(first+n)%order.length,b=order[slot];
-   const hand={R:'右',L:'左',S:'両'}[b.hand]||'—';
-   return `<div><small>${slot+1}番 · ${hand}打</small><strong data-no-localize>${uiEscape(b.name)}</strong></div>`;
-  }).join('');
-  const staff=g.pitchingStaff[side],active=staff[g.homePitcherIndex],base=g.reliefRatings(active,side);
+  const staff=g.pitchingStaff[side];
   const rows=orderedPitchers(g,side,staff).filter(row=>!row.current).map(({p,i,used,unavailable})=>{
-   const pct=g.remainingFor(p,side),ratings=g.reliefRatings(p,side);
-   const status=used?'登板済':unavailable?'登板不可':pitchRole(p);
-   const pair=key=>`<span class="relief-pair"><em>${base[key]}</em>›<b data-diff="${Math.sign(ratings[key]-base[key])}">${ratings[key]}</b></span>`;
-   const pitchNames=p.pitches.map(id=>uiEscape(NightGame.pitchSpec(p,id).name)).join('・');
-   return `<button type="button" class="relief-row ${used?'retired':''}" data-bench-pitch="${i}" ${used||unavailable||!g.canChangePitcher()?'disabled':''}>
-    <span class="relief-name"><small>${status} · ${p.hand==='L'?'左':'右'}投</small><strong data-no-localize>${uiEscape(p.name)}</strong></span>
-    ${pair('velocity')}${pair('control')}${pair('movement')}
-    <span class="relief-value">${pct}%<i style="--fill:${pct}%;--energy:${energyColor(pct)}"></i></span>
-    <small class="relief-repertoire">${pitchNames}</small></button>`;
+   const pct=g.remainingFor(p,side),status=used?'登板済':unavailable?'登板不可':pitchRole(p);
+   return `<button type="button" class="sub-line arms" data-bench-pitch="${i}" ${used||unavailable||!g.canChangePitcher()?'disabled':''}>
+    ${benchName(g,p,status+' · '+(p.hand==='L'?'左':'右')+'投')}
+    <b>${p.velocity}</b>${benchGrade(p.control)}${benchGrade(p.stamina)}
+    <span class="sub-energy">${pct}%<i style="width:${pct}%;background:${energyColor(pct)}"></i></span></button>`;
   });
-  return `<section class="relief-panel"><h3>対戦打者</h3><div class="relief-order">${next}</div>
-   <div class="relief-active"><small>登板中 · ${g.pitchingLine(active,side)?.pitches||0}球 · 残体力 ${g.remainingFor(active,side)}% ${base.stress?' · 動揺中':''}</small>
-    <strong data-no-localize>${uiEscape(active.name)}</strong><small>現在 › 候補　疲労・動揺を反映した目安</small></div>
-   <div class="relief-head"><span>交代候補</span><span>球速</span><span>制球</span><span>変化</span><span>体力</span></div>
-   ${rows.join('')}</section>`;
+  return `<section class="sub-list"><div class="sub-line arms"><span>控え投手</span><span>球速</span><span>制球</span><span>スタミナ</span><span>残体力</span></div>${rows.join('')||'<p>控えなし</p>'}</section>`;
  }
  function benchModal(tab=game?.defending?'pitch':'hit'){
   if(!game?.isFixture)return;game.paused=true;benchTab=tab;
-  const g=game,side=g.userSide,club=g.teams[side],bench=g.bench(),current=club.pitchers[g.homePitcherIndex],record=g.pitcherRecord(current),can=g.substitutionWindow;
+  const g=game,side=g.userSide,can=g.substitutionWindow;
   if(!g.bases[runnerBase])runnerBase=Math.max(0,g.bases.findIndex(Boolean));
+  const defense=tab==='defense',run=tab==='run';
   let body='';
-  if(tab==='hit'||tab==='run'){
-   const target=tab==='run'?g.lineups[side].find(p=>p.id===g.baseIds[runnerBase]):g.nextUserBatter;
-   const metric=tab==='run'?'run':'contact',compare=p=>{const d=target?Math.round(p[metric]-target[metric]):0;return `<span class="bench-compare ${d>0?'better':d<0?'worse':''}"><small>${tab==='run'?'走力':'ミート'}</small><b>${NightPlayers.grade(p[metric])}</b>${target?`<em>${d>0?'+':''}${d}</em>`:''}</span>`;};
-   const ranked=bench.slice().sort((a,b)=>tab==='run'?b.run-a.run:(b.contact*.6+b.power*.4)-(a.contact*.6+a.power*.4));
-   const rows=g.lineups[side].map((p,i)=>{const base=g.baseIds.indexOf(p.id),target=tab==='run'?base===runnerBase&&base>=0:i===g.battingSlot,allowed=tab==='run'?base>=0&&!g.defending:target&&!g.defending;return `<div class="squad-starter-row"><b class="squad-slot">${i+1}</b>${playerTile(p,{club,slot:i,selected:target,disabled:!allowed,attrs:tab==='run'?`data-runner-base="${base}"`:''})}<span class="squad-position tone-${NightSquad.tone(p.fieldPos)}">${tab==='run'&&base>=0?(base+1)+'塁':NightSquad.label(p.fieldPos)}</span></div>`;}).join('');
-   body=`<p class="editor-hint">${g.defending?'攻撃時に起用できます':tab==='run'?'走者を選び、控えをタップ':'控えをタップして代打に起用'}</p><div class="squad-board"><section class="squad-column"><h3>${tab==='run'?'走者を選択':'スタメン'}</h3><div class="squad-list">${rows}</div></section><section class="squad-column reserves"><h3>控え <small>${target?'交代対象との能力差':''}</small></h3><div class="squad-list">${ranked.map(p=>`<div class="bench-reserve-row">${playerTile(p,{club,attrs:`data-bench-player="${p.id}" data-sub-kind="${tab==='run'?'run':'hit'}"`,disabled:tab==='run'?!g.canPinchRun(runnerBase):!g.canPinchHit()})}${compare(p)}</div>`).join('')||'<p>控えなし</p>'}</div></section></div>`;
-  }else if(tab==='pitch'){
-   body=g.regularPlay?reliefPanel(g,side):`<section class="editor-preview pitcher-preview"><div><strong>${current.name}</strong><small>登板中 · ${record.pitches}球 / ${Math.floor(record.outs/3)}.${record.outs%3}回</small></div><div class="bench-stamina"><i style="width:${g.stamina}%"></i></div><small>スタミナ ${Math.round(g.stamina)}%</small></section><h3 class="arcade-section-title">控え投手</h3><div class="editor-pitcher-grid">${orderedPitchers(g,side,club.pitchers).map(({p,i})=>`<button class="squad-player tone-pitcher ${i===g.homePitcherIndex?'chosen':''}" data-bench-pitch="${i}" ${g.usedPitchers.includes(i)||!g.canChangePitcher()?'disabled':''}>${fittedName(p.name)}<small>${g.usedPitchers.includes(i)?i===g.homePitcherIndex?'登板中':'登板済':`${p.velocity}km/h · ${pitchRole(p)}${p.pitchingEstimated?' · 推定':''}`}</small></button>`).join('')}</div>`;
-  }else body=`<p class="editor-hint">守備位置を選んで交換</p>${g.lineups[side].map((p,i)=>`<div class="squad-defense-row"><b class="squad-slot">${i+1}</b>${playerTile(p,{club,disabled:true})}<select class="squad-position tone-${NightSquad.tone(p.fieldPos)}" data-bench-position="${p.id}" aria-label="${p.name}の守備位置" ${!can?'disabled':''}>${positionOptions.map(pos=>`<option value="${pos}" ${pos===p.fieldPos?'selected':''}>${NightSquad.label(pos)}</option>`).join('')}</select></div>`).join('')}`;
+  if(tab==='pitch')body=reliefPanel(g,side);
+  else{
+   const list=defense?g.lineups[side]:g.bench().slice().sort((a,b)=>run?b.run-a.run:b.contact*.6+b.power*.4-a.contact*.6-a.power*.4);
+   const runners=g.baseIds.map((id,i)=>{
+    const p=g.lineups[side].find(b=>b.id===id);
+    return p&&g.bases[i]&&!g.defending?`<button data-runner-base="${i}" aria-pressed="${i===runnerBase}">${i+1}塁 ${uiEscape(p.name)}</button>`:'';
+   }).join('');
+   const hint=defense?'守備位置を選んで交換':g.defending?'攻撃時に起用できます':run?runners||'走者なし':'代打対象　'+uiEscape(g.nextUserBatter?.name||'—');
+   const rows=list.map((p,i)=>{
+    const name=benchName(g,p,NightSquad.label(p.fieldPos||p.pos)+' · '+({L:'左',R:'右',S:'両'}[p.hand]||'—')+'打');
+    if(defense)return `<div class="sub-line fielding">${name}${batSkills(p)}<select data-bench-position="${p.id}" aria-label="${uiEscape(p.name)}の守備位置" ${can?'':'disabled'}>${positionOptions.map(pos=>`<option value="${pos}" ${pos===p.fieldPos?'selected':''}>${NightSquad.label(pos)}</option>`).join('')}</select></div>`;
+    const allowed=run?g.canPinchRun(runnerBase):g.canPinchHit();
+    return `<button type="button" class="sub-line" data-bench-player="${p.id}" data-sub-kind="${tab}" ${allowed?'':'disabled'}>${name}${batSkills(p)}</button>`;
+   }).join('');
+   body=`<div class="sub-target">${hint}</div><section class="sub-list"><div class="sub-line ${defense?'fielding':''}"><span>${defense?'出場選手':'控え野手'}</span><span>ミート</span><span>パワー</span><span>走力</span>${defense?'<span>守備</span>':''}</div>${rows||'<p>控えなし</p>'}</section>`;
+  }
   modal(`${modalTitle('','選手交代')}<div class="bench-tabs">${[['hit','代打'],['run','代走'],['pitch','投手'],['defense','守備']].map(([id,label])=>`<button data-bench-tab="${id}" class="${tab===id?'selected':''}">${label}</button>`).join('')}</div>${!can?'<p class="bench-window-note">投球前に交代できます</p>':''}${body}<p class="bench-window-note">交代した選手は再出場できません</p>${g.substitutions.length?`<details class="substitution-log"><summary>交代履歴</summary>${g.substitutions.map(x=>`<p>${x.outName} → ${x.inName}</p>`).join('')}</details>`:''}<button class="primary-button" data-action="close">試合に戻る</button>`,'bench');
  }
  // v143 (settings-hub-consolidation): this one field is shared by every
@@ -4728,10 +4731,10 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=415;
+ const APP_BUILD_VERSION=416;
  // v383 peers must share the pitch curvature and event-time contact contract.
  // The transport codec remains v272; this is gameplay compatibility only.
- const ONLINE_SYNC_VERSION=412,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=416,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -6285,8 +6288,9 @@ const boardSaveKey='nightball.realBoard';
   const frozen=visible&&g.phase==='windup'&&g.pitch?.releaseGrade&&g.phaseTime<420;
   el.hidden=!holding&&!frozen;
   if(el.hidden)return;
-  const timing=holding?g.releaseTiming(ms):{grade:g.pitch.releaseGrade,position:g.pitch.releasePosition,halfWidth:g.pitch.releaseWidth};
-  el.dataset.grade=timing.grade;
+  const timing=holding?g.releaseTiming(ms):{grade:g.pitch.releaseGrade,position:g.pitch.releasePosition,halfWidth:g.pitch.releaseWidth,gold:g.pitch.releaseGold};
+  el.dataset.grade=holding?'aim':timing.grade;
+  el.style.setProperty('--gold',timing.gold*200+'%');
   el.style.setProperty('--band',timing.halfWidth*100+'%');
   el.style.setProperty('--mark',timing.position*100+'%');
  }
