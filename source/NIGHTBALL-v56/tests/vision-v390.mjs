@@ -150,7 +150,7 @@ try {
   await snap('batter');
   const checked = await page.evaluate(async () => {
     const { panels, venues } = await import('./vision-panels.js?v=390'),
-      { drawPanel, visionState, scenes } = await import('./vision-display.js?v=410');
+      { drawPanel, visionState, scenes } = await import('./vision-display.js?v=412');
     const c = document.createElement('canvas'),
       r = { clubImages: __rv.renderer.clubImages };
     let count = 0;
@@ -175,7 +175,7 @@ try {
     return count;
   });
   console.log('flat frames', checked, loads);
-  assert.equal(checked, 2000);
+  assert.equal(checked, 125 * 29);
   assert.equal(loads.length, 0);
   await pick('park', 'night');
   await pick('scene', 'score');
@@ -222,7 +222,18 @@ try {
     r.render(g, 0);
     await r.photoPending;
     r.render(g, 0);
-    const v = await import('./vision-display.js?v=410');
+    const v = await import('./vision-display.js?v=412');
+    const situations=[
+      {phase:'result',field:{outcome:'hr',homerCelebration:{runs:4}}},
+      {phase:'result',walkoffWin:true},{phase:'result',field:{outcome:'flyout',greatPlay:{confirmed:true}}},
+      {phase:'result',pitch:{paResult:'walk'}},{phase:'result',hit:{kind:'sacrificefly'}},
+      {phase:'result',pitch:{speed:141,targetX:.3,targetY:.1}},
+      ...['relief','pinch-hit','final-inning'].map(kind=>({phase:'cinematic',broadcastCut:{kind}})),
+      {phase:'aim',inning:2,balls:0,strikes:0},{phase:'aim',balls:3,strikes:2},
+      {phase:'aim',bases:[false,true,false]}, {phase:'field',replayView:true,field:{ball:{}}}
+    ];
+    const selected=situations.map(g=>v.sceneFor({regularPlay:true,...g}));
+    const privatePitch=v.visionState({regularPlay:true,phase:'pitch',balls:3,strikes:2,side:'home',pitcher:g.pitcher,batter:g.batter,pitch:{name:'secret',speed:140}});
     const main = r.realBoards.find((p) => p.role === 'main');
     r.camera.clearViewOffset();
     r.camera.position.set(0, 2, 5);
@@ -273,7 +284,7 @@ try {
       idle,
       flight,
       scenes,
-      speed,
+      speed, selected, privatePitch:privatePitch.pitch,
       detail: r.realBoards.state.mvp?.name,
       panels: r.realBoards.map((p) => [p.name, p.mesh.visible, p.canvas.width]),
       summary: !!document.querySelector('.vision-summary'),
@@ -282,6 +293,8 @@ try {
   });
   console.log('GAME', checks);
   await snap('break');
+  assert.deepEqual(checks.selected,['slam','walkoff','defense','walk','sacfly','zone','relief','pinch-hit','last','duel','full','chance','replay']);
+  assert.equal(checks.privatePitch,null);
   assert.equal(checks.start, checks.idle);
   assert.equal(checks.start, checks.flight);
   assert.equal(checks.speed, '134 km/h');
@@ -289,7 +302,7 @@ try {
   assert(checks.summary && checks.detail);
   assert(checks.panels.some(([name, visible, width]) => name === 'Live' && visible && width > 1));
   assert.deepEqual(errors, []);
-  console.log('PASS startup, 125 displays x 16 scenes, 3D views, pitch privacy and texture reuse');
+  console.log('PASS startup, 125 displays x 29 scenes, 3D views, pitch privacy and texture reuse');
 } finally {
   await browser.close();
   server.close();

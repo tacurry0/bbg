@@ -26,7 +26,7 @@ import {animateMomongaForm} from './momonga-model.js?v=405';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { prepareKitArt, bindKitArt, uniformArtId, closeKitArt, jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=391';
 import { plateClip, buildCustomPark, boardPlacement, CustomParkPreview } from './custom-park3d.js?v=401';
-import { prepareParkFrame, rememberOriginalGround, releaseVenueSigns, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=410';
+import { prepareParkFrame, rememberOriginalGround, releaseVenueSigns, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=412';
 import * as T from './vendor/three.module.min.js';
 import {addCrowdRow,sampleCrowdRows,crowdSeed} from './crowd-layout.js?v=375';
 import { CanvasSceneRenderer } from './canvas3d.js?v=401';
@@ -35,8 +35,8 @@ import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './op
 import { decorateProStadium, proOverview } from './pro-stadiums.js?v=390';
 import {startAtmosphere,attachAtmosphere,updateAtmosphere,retireAtmosphere} from './match-atmosphere.js?v=398';
 import { applyParkLighting, applyMatchWeather, applyBroadcastDusk, replayLighting, gameLightingMode, usesDayLight } from './game-lighting.js?v=398';
-import { paintVisible, playerPhoto } from './vision-display.js?v=410';
-import { stadiumFeed, paintFeed } from './live-vision.js?v=410';
+import { paintVisible, playerPhoto, drawPanel, visionState, sceneFor } from './vision-display.js?v=412';
+import { stadiumFeed, paintFeed } from './live-vision.js?v=412';
 import { drawVenueVision, venueVision } from './venue-vision.js?v=390';
 import { loadMatchModel } from './match-models.js?v=56';
 import { buildPremiumPark, decorateChibiPlayer } from './stadium-premium.js?v=396';
@@ -954,7 +954,18 @@ export class StadiumRenderer {
  drawBoard(g){
   if(this.realBoards)return;
   this.scene.userData.staticRevision=(this.scene.userData.staticRevision||0)+1;
-  if(this.proVision||VENUE_VISION_PARKS.has(this.parkKey)){
+  const special=g?.regularPlay&&!g.variety&&!g.realBoard&&!g.derby&&sceneFor(g);
+  const venue=this.proVision||VENUE_VISION_PARKS.has(this.parkKey);
+  if(special&&special!=='score'&&special!=='intro'&&!globalThis.NightIntro?.enabled(g)){
+   const board=venue?venueVision(this,this.parkKey):null;
+   const canvas=board?.canvas||this.boardCanvas;
+   const state=visionState(g);
+   state.tick=this._boardTick||0;
+   drawPanel(canvas,{role:'main',id:this.parkKey,aspect:canvas.width/canvas.height},state,this);
+   (board?.material.map||this.boardTexture).needsUpdate=true;
+   return;
+  }
+  if(venue){
    drawVenueVision(this,this.parkKey,g);
    if(this.liveFeed)paintFeed(venueVision(this,this.parkKey).canvas,this.liveFeed);
    return;
@@ -3145,7 +3156,9 @@ export class StadiumRenderer {
   updateTokyoDerbyCrowd(this,g);
   const score=g?.displayScore?.();
   this.liveFeed=stadiumFeed(this,g,motionReduced());
-  const boardKey=g?[this.liveFeed?.key,g.teams.home.name,g.teams.away.name,g.inning,g.half,score?.home,score?.away,
+  this._boardTick=!this.realBoards&&g?.regularPlay&&!motionReduced()&&!this.gl.isSoftwareRenderer&&
+    ['result','cinematic','change'].includes(g.phase)?Math.min(30,Math.floor((g.phaseTime||0)*.012)):0;
+  const boardKey=g?[this.liveFeed?.key,this._boardTick,!this.realBoards&&g.regularPlay?sceneFor(g):'',g.teams.home.name,g.teams.away.name,g.inning,g.half,score?.home,score?.away,
    g.homeHits,g.awayHits,g.homeErrors,g.awayErrors,g.home?.join(','),g.away?.join(','),g.park.id,g.derby?.turnHR,g.derby?.streak,g.derby?.enhanced&&g.phase==='result'&&g.hit?.kind==='hr'?Math.floor(g.phaseTime/200):0,
    ...((g.park.pro||VENUE_VISION_PARKS.has(g.park.id))?[g.balls,g.strikes,g.outs,g.batter.id,g.pitcher.id,g.batter.no,g.pitcher.no,g.teams.home.customModel,g.teams.away.customModel,globalThis.NightUniforms?.revision(),
     g.pitchingStats?.[g.pitcher.id]?.pitches,g.lineups.away.map(p=>p.id).join(','),g.lineups.home.map(p=>p.id).join(',')]:[])].join('/'):'hero';

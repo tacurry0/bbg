@@ -1,5 +1,5 @@
-import {gap,dances,linked,throws,walking} from './field-games.js?v=405.1';
-import {icons} from './field-controls.js?v=405.1';
+import {gap,dances,linked,throws,walking,arrows} from './field-games.js?v=412';
+import {icons} from './field-controls.js?v=412';
 import {mochiExpression} from './mochi-model.js?v=405';
 
 const {sin,cos,abs,PI}=Math;
@@ -9,9 +9,9 @@ const envelope=t=>Math.min(1,t*5,(1-t)*5);
 export function pose(r,a,p,s,i,now,restore){
  const k=s.kind,guest=i!==s.lead,age=Math.max(0,now-s.at);
  const u=unit((now-p.moveAt)/(p.span||1)),w=envelope(u),m=p.move;
- const dancing=k==='dance'||p.active&&dances(p.emote);
- const e=k==='dance'?s.track:p.active?p.emote:-1;
- const time=k==='dance'?age:now-p.at;
+ const dancing=k==='dance'||k==='duet'||p.active&&dances(p.emote);
+ const e=k==='dance'||k==='duet'?s.track:p.active?p.emote:-1;
+ const time=k==='dance'||k==='duet'?age:now-p.at;
  const t=unit(time/1800),v=envelope(t),phase=(Number.isFinite(time)?time:0)*PI/500;
  const beat=sin(phase),bounce=abs(beat),sw=sin(phase*2),side=guest?1:-1;
  const body=a.body,rot=body.rotation,head=a.head.rotation;
@@ -123,6 +123,36 @@ export function pose(r,a,p,s,i,now,restore){
    }
    body.scale.x*=1+.2*w;pair(.52,.76,.29);break;
  }
+ if(k==='back'){
+  face(true);rot.x=-.08;head.y=side*.51;
+  hand(guest?1:0,side*.52,1.36+.035*sin(age*.007),.22);
+  hand(guest?0:1,-side*.31,.63,.18);
+ }
+ if(k==='spin'){
+  face(true);pair(.25,.88,.57);rot.x=-.12;
+  for(let j=0;j<2;j++)foot(j,.12+.17*Math.max(0,sin(age*.016+j*PI)),.08+.21*cos(age*.016+j*PI),.22);
+ }
+ if(k==='toss'){
+  const cycle=(age%1200)/1200,lift=arc(unit((cycle-.16)/.84));
+  face(true);
+  if(guest){
+   rise=lift*3.25;rot.z=.34*lift;pair(.69,.9+lift*.55,.19);
+   for(let j=0;j<2;j++)foot(j,.12+lift*.28,.16+.21*lift);
+  }else{
+   const reach=sin(PI*unit(cycle/.66));
+   crouch(.31*Math.max(0,1-reach*2));pair(.24,.61+reach*.95,.54);
+  }
+ }
+ if(k==='look'&&!s.end){
+  const dir=s.show[i],dx=dir===1?1:dir===3?-1:0,dy=dir===0?1:dir===2?-1:0;
+  if(!s.reveal)hand(1,.29,.97+.16*sin(age*.012),.34);
+  else if(s.it===i)hand(dx<0?0:1,dx*.58,1.08+dy*.55,.49);
+  else{head.y=dx*1.1;head.x=-dy*.76;rot.z=-dx*.16;}
+ }
+ if(k==='bomb'&&!s.end){
+  const u=s.fly?unit((now-s.fly)/(s.land-s.fly)):1;
+  pair(.18,.95+(s.ball===i?.18:.37)*sin(u*PI),.54);rot.x=s.ball===i?-.1:.18;
+ }
  if(k==='five'){
   const tap=sin(unit(age/1600)*PI);
   hand(1,side*.13,1.04+.34*tap,.16+.4*tap);rise=.4*tap;face(true);
@@ -186,9 +216,9 @@ export function drawBreak(r,g,ui,ps,s,side,now,t){
  const photo=s.kind==='photo',duo=!!s.kind&&!walking(s.kind);
  const yaw=photo?0:ctrl.yaw,pitch=photo?.14:ctrl.pitch,fx=sin(yaw),fy=cos(yaw);
  const x=duo?s.x:me.x,y=duo?s.y:me.y;
- const radius=photo?Math.max(6,3.3/c.aspect):duo?Math.max(ctrl.zoom,(s.kind==='rps'?5.5:4.6)/c.aspect):
+ const radius=photo?Math.max(6,3.3/c.aspect):duo?Math.max(ctrl.zoom,(s.kind==='bomb'?7:s.kind==='rps'?5.5:4.6)/c.aspect):
   Math.max(ctrl.zoom,linked(s.kind)?10:me.size*5.1);
- const h=(s.kind==='head'?3.4:s.kind==='ride'?2.4:1.69*(!s.kind?me.size:1))+(ui.park?.height(side)||0),back=radius*cos(pitch);
+ const h=(s.kind==='toss'?3.1:s.kind==='head'?3.4:s.kind==='ride'?2.4:1.69*(!s.kind?me.size:1))+(ui.park?.height(side)||0),back=radius*cos(pitch);
  c.clearViewOffset();c.fov=54;
  c.position.set(x-fx*back,h+radius*sin(pitch),fy*back-y);
  r.cameraFocus.set(x,h,-y);c.lookAt(r.cameraFocus);c.updateProjectionMatrix();c.updateMatrixWorld(true);
@@ -217,7 +247,7 @@ export function drawBreak(r,g,ui,ps,s,side,now,t){
    const behind=(p.x-x)*fx+(p.y-y)*fy < -back;
    tag.hidden=photo||behind||point.x<0||point.x>r.width||point.y<20||point.y>r.height;
    tag.textContent=s.kind==='tag'&&s.it===i?'👹':s.kind==='rps'&&s.end?throws[s.show[i]]:
-     s.kind==='dance'?icons[s.track]:p.active?icons[p.emote]:i===side?'🔹':'🔶';
+     s.kind==='look'&&s.reveal?arrows[s.show[i]]:s.kind==='bomb'&&s.ball===i&&!s.end?'💣':['dance','duet'].includes(s.kind)?icons[s.track]:p.active?icons[p.emote]:i===side?'🔹':'🔶';
    tag.style.left=rect.left+point.x+'px';tag.style.top=rect.top+point.y+'px';
    const feet=r.project(p.x,.13,p.y);points.push({x:rect.left+feet.x,y:rect.top+feet.y});
    if(i!==side){
@@ -226,13 +256,13 @@ export function drawBreak(r,g,ui,ps,s,side,now,t){
     ui.guide.textContent=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(angle*4/PI)%8+8)%8]+' 相手 '+Math.round(gap(me,peer))+' m';
    }
   }
-  if(s.kind==='catch'){
-   const u=s.land>now?unit((now-s.fly)/(s.land-s.fly)):1;
+  if(s.kind==='catch'||s.kind==='bomb'&&!s.end){
+   const u=s.fly&&s.land>now?unit((now-s.fly)/(s.land-s.fly)):1;
    const a=ps[1-s.ball],b=ps[s.ball],d=gap(a,b);
    const f=Math.min(.32,.82/Math.max(d,1)),q=f+(1-2*f)*u;
    r.ball.position.set(a.x+(b.x-a.x)*q,1.95+arc(u)*(1+d*.12),a.y+(b.y-a.y)*q);
    const original=r.ball.scale.clone();restore.push(()=>r.ball.scale.copy(original));
-   r.ball.scale.setScalar(1.8);r.ball.visible=true;
+   r.ball.scale.setScalar(s.kind==='bomb'?3.8:1.8);r.ball.visible=true;
   }
   r.finishPlayerPresentation(g,t);
   for(const [a,roll] of rolls){
