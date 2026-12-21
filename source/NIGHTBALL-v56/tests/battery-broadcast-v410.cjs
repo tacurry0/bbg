@@ -3,7 +3,7 @@ global.window=global;
 const read=f=>fs.readFileSync(__dirname+'/../dist/'+f+'.js','utf8');
 for(const name of ['ratings-data','players','pennant','game','online-codec','match-quality'])vm.runInThisContext(read(name),{filename:name+'.js'});
 function game(userHome=true,opts={}){
- const g=new NightGame('match','standard',()=>{},{userHome,qualityMatch:true,innings:3,weather:'clear',conditionSeed:410,...opts});
+ const g=new NightGame('match','standard',()=>{},{userHome,qualityMatch:true,innings:3,weather:'clear',conditionSeed:'v410',...opts});
  g.phase='aim';g.startBlocked=false;g.gameDraw=()=>.8;
  return g;
 }
@@ -33,8 +33,9 @@ same.half='top';assert.equal(same.commandPenalty(),6);same.inning++;assert.equal
 const app=read('app'),extract=(from,to)=>vm.runInThisContext('('+app.slice(app.indexOf('function '+from),app.indexOf('function '+to))+')');
 const order=extract('orderedPitchers(','reliefPanel(');
 const staff=['SP','SP','CP','RP','RP','RP'].map((role,id)=>({role,id}));
-const rows=order({homePitcherIndex:0,usedPitchers:[0,3],pennantUnavailable:{home:[4]}},'home',staff);
-assert.deepEqual(rows.map(r=>r.i),[5,2,1,0,3,4]);
+const pen=game();pen.pitchingStaff.home=staff;pen.usedPitchers=[0,3];pen.pennantUnavailable={home:[4]};
+const rows=order(pen,'home',staff);
+assert.deepEqual(rows.map(r=>r.i),[5,2,0,3,4]);
 const state=extract('onlineState(g,o)','onlineTick(g,force');
 const host=game(false,{onlineMatch:true,remoteSide:'home'}),guest=game(true,{onlineMatch:true,remoteSide:'away'});
 guest.mirror=true;host.remotePitching=true;let packet;

@@ -65,7 +65,7 @@ export function renderRunnerMap(el,g,allowDefense=true){
     move.dataset.catchMove=kind;move.textContent=kind==='robbery'?'ジャンプ':'ダイブ';
    }
    if(kind){const p=g.field.fielders[g.field.chaser],b=g.field.ball;
-    move.classList.toggle('in-reach',!!p&&Math.hypot(p.x-b.x,p.y-b.y)<7&&b.z<(kind==='robbery'?7:3.5));}
+    move.classList.toggle('in-reach',kind==='dive'||!!p&&Math.hypot(p.x-b.x,p.y-b.y)<7&&b.z<(kind==='robbery'?7:3.5));}
   }
   for(const b of controls.querySelectorAll('[data-defense-base]')){
    const base=b.dataset.defenseBase==='relay'?'relay':Number(b.dataset.defenseBase),th=g.field.throw,active=queued!=null?base===queued:base===m?.defenseRun?.base||base===(th?.directedChoice??th?.continueBase??th?.base);
@@ -102,6 +102,7 @@ export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
   const move=e.target.closest?.('[data-catch-move]');
   if(move?.dataset.catchMove){
    e.preventDefault();e.stopPropagation();lastBase=null;
+   if(e.detail!==0&&performance.now()<(handled.get(move)||0))return;
    const g=getGame();
    if(!move.hidden&&canCommand()&&g?.canDirectDefense&&g.commandCatch(move.dataset.catchMove))onCommand();
    return;
@@ -118,7 +119,17 @@ export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)/b.width*224-12,y:(e.clientY-b.top)/b.height*224-12};};
  el.addEventListener('pointerdown',e=>{
   const g=getGame(),button=e.target?.closest?.('[data-defense-base]');
-  if(e.target?.closest?.('[data-catch-move]')?.dataset.catchMove){e.stopPropagation();return;}
+  const move=e.target?.closest?.('[data-catch-move]');
+  if(move?.dataset.catchMove){
+   e.stopPropagation();
+   // Commit while the option is visible, before a touch release or click
+   // can fall outside the opportunity. Keep keyboard activation via click.
+   if(move.dataset.catchMove==='dive'&&!move.hidden&&e.button===0&&e.isPrimary!==false&&canCommand()&&g?.canDirectDefense){
+    e.preventDefault();lastBase=null;handled.set(move,performance.now()+650);
+    if(g.commandCatch('dive'))onCommand();
+   }
+   return;
+  }
   if(button&&g?.canDirectDefense&&canCommand()&&e.button===0&&e.isPrimary!==false){defensePress={button,pointer:e.pointerId,game:g,field:g.field,at:e.timeStamp??performance.now(),x:e.clientX,y:e.clientY};button.classList.add('charging');return;}
   if(!g?.manualPlay||g.paused||gesture||e.button!==0||!canCommand())return;
   const p=point(e),hit=runnerMapState(g).filter(m=>m.controllable).map(m=>({m,d:Math.hypot(m.x-p.x,m.y-p.y)})).sort((a,b)=>a.d-b.d)[0];

@@ -56,12 +56,12 @@ for(const innings of [1,3,5,9]){
  const c=fresh(3,{pennantPlan:{mode:'focus',id:'gone'}});c.beginHalf();assert(c.fastForward&&!c.pennantPlan.live);
  const d=fresh(3,{pennantPlan:{mode:'focus',id:'comets-b1'}});d.beginHalf();assert(d.pennantPlan.live);assert.equal(restore(d).pennantPlan.key,d.pennantPlan.key);
  const pitcher=fresh(3,{userHome:true,pennantPlan:{mode:'focus',id:'op1'}});pitcher.beginHalf();
- assert(pitcher.pennantPlan.live);assert(pitcher.changePitcher(1));pitcher.endAtBat('groundout');pitcher.addOut();pitcher.prepare();assert(pitcher.fastForward);
+ assert(pitcher.pennantPlan.live);assert(pitcher.changePitcher(pitcher.pitchingStaff[pitcher.userSide].findIndex(p=>p.role==='RP')));pitcher.endAtBat('groundout');pitcher.addOut();pitcher.prepare();assert(pitcher.fastForward);
 }
 {
  const g=fresh(5,{pennantPlan:{mode:'manager'},userHome:true,dh:false});
  g.beginHalf();assert.equal(g.lineups.home[8].id,g.pitcher.id);
- assert(g.changePitcher(1));assert.equal(g.lineups.home[8].id,g.pitcher.id);
+ assert(g.changePitcher(g.pitchingStaff[g.userSide].findIndex(p=>p.role==='RP')));assert.equal(g.lineups.home[8].id,g.pitcher.id);
  assert(!g.pennantCommand('steal'));assert(!g.pennantCommand('bunt'));
  assert(g.pennantCommand('ibb'));assert(g.bases[0]);assert.equal(g.substitutions.length,1);
  assert.equal(g.basePitcherIds[0],g.pitcher.id);
