@@ -3,7 +3,7 @@ import {buildSections,syncSections} from './crowd-stands.js?v=400';
 import {enhanceCrowdMaterial} from './stadium-fx.js?v=391';
 import { decodeTokyoDome } from './tokyo-model.js';
 import * as T from './vendor/three.module.min.js';
-import { attachScoreboard } from './vision-display.js?v=394';
+import { attachScoreboard } from './vision-display.js?v=410';
 import { makeBackstopVisual, disposeBackstopVisual, makeVenueSigns } from './bbg-backstop-3d.js?v=396';
 
 // Instances are per renderer. A title-screen preview and a live game can coexist.

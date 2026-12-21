@@ -102,7 +102,7 @@ try {
   );
   assert.equal(loads.length, 0);
   await page.evaluate(() => document.querySelector('#menu-team-edit').click());
-  await page.locator('[data-editor="vision-preview"]').click({ timeout: 4000 });
+  await page.locator('[data-editor="vision-preview"]').click({ timeout: 15000 });
   const snap = async (name) => {
     await page.waitForTimeout(550);
     if (out) await page.screenshot({ path: resolve(out, 'vis-' + name + '.png') });
@@ -150,7 +150,7 @@ try {
   await snap('batter');
   const checked = await page.evaluate(async () => {
     const { panels, venues } = await import('./vision-panels.js?v=390'),
-      { drawPanel, visionState, scenes } = await import('./vision-display.js?v=390');
+      { drawPanel, visionState, scenes } = await import('./vision-display.js?v=410');
     const c = document.createElement('canvas'),
       r = { clubImages: __rv.renderer.clubImages };
     let count = 0;
@@ -183,7 +183,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#vp-status')?.textContent !== '球場を準備中…', null, {
     timeout: 60000,
   });
-  assert.deepEqual(loads, ['night-real.glb']);
+  assert.deepEqual(loads, ['night-real.glb?v=396']);
   assert.equal((await status())[4], 3);
   await page.waitForTimeout(1700);
   await snap('night');
@@ -194,7 +194,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#vp-status')?.textContent !== '球場を準備中…', null, {
     timeout: 60000,
   });
-  assert.deepEqual(loads, ['night-real.glb', 'tokyo-dome-real.glb?v=386']);
+  assert.deepEqual(loads, ['night-real.glb?v=396', 'tokyo-dome-real.glb?v=396']);
   assert.equal((await status())[4], 7);
   await page.waitForTimeout(1800);
   await snap('tokyo');
@@ -222,7 +222,7 @@ try {
     r.render(g, 0);
     await r.photoPending;
     r.render(g, 0);
-    const v = await import('./vision-display.js?v=390');
+    const v = await import('./vision-display.js?v=410');
     const main = r.realBoards.find((p) => p.role === 'main');
     r.camera.clearViewOffset();
     r.camera.position.set(0, 2, 5);

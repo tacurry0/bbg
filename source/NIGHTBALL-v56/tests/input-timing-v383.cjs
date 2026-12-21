@@ -13,7 +13,7 @@ global.settings={cursorShift:0,cursorLift:0,pitchCursorShift:32,pitchCursorLift:
 global.renderer={screenToAim:(x,y)=>({x,y})};
 global.addEventListener=(type,fn)=>(windowEvents[type]??=[]).push(fn);
 global.document={hidden:false,addEventListener:(type,fn)=>(documentEvents[type]??=[]).push(fn)};
-vm.runInThisContext(readFunction('swing(event)',' const types='));
+vm.runInThisContext(readFunction('swing(',' const types='));
 vm.runInThisContext(readFunction('bindFieldAim(el)',' bindFieldAim($(\'game-canvas\'))'));
 const handlers={};
 const el={addEventListener:(type,fn)=>handlers[type]=fn,setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0,width:480,height:540})};

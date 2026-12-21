@@ -26,7 +26,7 @@ import {animateMomongaForm} from './momonga-model.js?v=405';
 import { renderFestivalStage } from './festival-stage.js?v=279';
 import { prepareKitArt, bindKitArt, uniformArtId, closeKitArt, jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=391';
 import { plateClip, buildCustomPark, boardPlacement, CustomParkPreview } from './custom-park3d.js?v=401';
-import { prepareParkFrame, rememberOriginalGround, releaseVenueSigns, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=400';
+import { prepareParkFrame, rememberOriginalGround, releaseVenueSigns, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=410';
 import * as T from './vendor/three.module.min.js';
 import {addCrowdRow,sampleCrowdRows,crowdSeed} from './crowd-layout.js?v=375';
 import { CanvasSceneRenderer } from './canvas3d.js?v=401';
@@ -35,8 +35,9 @@ import { addReferenceBackstop, decorateOpenAirPark, OPEN_AIR_MODELS } from './op
 import { decorateProStadium, proOverview } from './pro-stadiums.js?v=390';
 import {startAtmosphere,attachAtmosphere,updateAtmosphere,retireAtmosphere} from './match-atmosphere.js?v=398';
 import { applyParkLighting, applyMatchWeather, applyBroadcastDusk, replayLighting, gameLightingMode, usesDayLight } from './game-lighting.js?v=398';
-import { paintVisible, playerPhoto } from './vision-display.js?v=394';
-import { drawVenueVision } from './venue-vision.js?v=390';
+import { paintVisible, playerPhoto } from './vision-display.js?v=410';
+import { stadiumFeed, paintFeed } from './live-vision.js?v=410';
+import { drawVenueVision, venueVision } from './venue-vision.js?v=390';
 import { loadMatchModel } from './match-models.js?v=56';
 import { buildPremiumPark, decorateChibiPlayer } from './stadium-premium.js?v=396';
 import {
@@ -624,14 +625,54 @@ export class StadiumRenderer {
  }
  // Only the nearest occupied seating block stands. Cache its instance
  // indices for the play and restore the exact seated transforms afterward.
+ buildCatchProps(){
+  const group=new T.Group(),arms=[];
+  const skin=new T.MeshBasicMaterial({color:0xffcea2});
+  const geometry=new T.CapsuleGeometry(.063,.55,3,6);
+  for(let i=0;i<12;i++){const arm=new T.Mesh(geometry,skin);arms.push(arm);group.add(arm);}
+  const ball=new T.Mesh(new T.SphereGeometry(.13,12,8),new T.MeshBasicMaterial({color:0xffffff}));
+  group.add(ball);this.scene.add(group);
+  return {group,arms,ball};
+ }
+ fanCatch(g,reaction,clock){
+  const props=this._catchProps??=playerResources(()=>this.buildCatchProps());
+  const {rows,f}=reaction,lead=rows[0],home=f.outcome==='hr',age=home?g.phaseTime*.001:clock-(f.landingTime??f.landing?.time??clock);
+  props.group.visible=age>-.55&&age<1.65&&['field','result'].includes(g.phase)&&!f.hrSkipped;
+  if(!props.group.visible)return;
+  const reach=T.MathUtils.smoothstep(age,-.55,.02),raise=T.MathUtils.smoothstep(age,.04,.56);
+  props.arms.forEach((arm,i)=>{
+   const row=rows[i>>1];arm.visible=!!row;
+   if(!row)return;
+   const {mesh,k}=row,m=mesh.instanceMatrix.array,sign=i%2?1:-1;
+   const wave=reach*(row===lead?1:1-raise*.65);
+   const lean=sign*(.68-wave*.41);
+   arm.rotation.z=-lean;arm.rotation.y=0;
+   arm.position.set(m[k+12]+sign*.23+Math.sin(lean)*.31,m[k+13]+m[k+5]*.85+wave*.35,m[k+14]);
+  });
+  props.ball.visible=home;
+  const hand=props.arms[1].position;
+  props.ball.position.set(hand.x+.08,hand.y+.33,hand.z);
+  if(home&&age<.94&&g.resultCutsEnabled&&!this.overviewMode){
+   const q=props.ball.position,d=Math.hypot(q.x,q.z)||1;
+   const goal=new T.Vector3(q.x,q.y-.52,-q.z);
+   const eye=new T.Vector3(q.x-5*q.x/d,q.y+.72,-q.z+5*q.z/d);
+   if(prepareFieldCamera(this).clearCamera(eye,goal)){
+    this.camera.position.copy(eye);this.camera.lookAt(goal);
+    this.camera.fov=this.camera.aspect<.85?50:37;
+    this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld(true);
+    this.cameraPlay=null;
+   }
+  }
+ }
  reactToStandBall(g){
-  const f=g?.regularPlay&&!g.replayView&&!g.fastForward?g.field:null;
+  if(this._catchProps)this._catchProps.group.visible=false;
+  const f=g?.regularPlay&&!g.replayView&&!g.fastForward&&!motionReduced()?g.field:null;
   const target=f&&(f.fanTarget||(f.overFence||f.outcome==='hr'||f.foul&&f.trajectory!=='ground'&&f.elapsed>.28?f.landing:null));
   let reaction=this._fanReaction;
-  const clock=f?f.elapsed+(f.resolved?(g.phaseTime||0)/1000:0):0;
+  const clock=f?f.elapsed+(f.resolved&&g.phase==='result'?(g.phaseTime||0)/1000:0):0;
   if(reaction&&(reaction.f!==f||!target||this.supporterKey!==reaction.key||this.supporterMeshes!==reaction.batches)){
    if(reaction.key===this.supporterKey&&reaction.batches===this.supporterMeshes)
-    for(const {mesh,k,y,h} of reaction.rows){const data=mesh.instanceMatrix;data.array[k+13]=y;data.array[k+5]=h;data.needsUpdate=true;}
+    for(const {mesh,k,x,y,z,h} of reaction.rows){const data=mesh.instanceMatrix;data.array[k+12]=x;data.array[k+14]=z;data.array[k+13]=y;data.array[k+5]=h;data.needsUpdate=true;}
    this._fanReaction=reaction=null;
   }
   if(!target||motionReduced()||!this.supporterMeshes?.length)return;
@@ -644,7 +685,7 @@ export class StadiumRenderer {
      const dx=m[k+12]-target.x,dz=m[k+14]-target.y;
      if(Math.abs(dx)>46||Math.abs(dz)>46)continue;
      const d=Math.hypot(dx,dz,(m[k+13]-(target.z||0))*.3);
-     if(d<46)rows.push({mesh,k,d,y:m[k+13],h:m[k+5]});
+     if(d<46)rows.push({mesh,k,d,x:m[k+12],y:m[k+13],z:m[k+14],h:m[k+5]});
     }
    }
    rows.sort((a,b)=>a.d-b.d);const limit=(rows[0]?.d||0)+10;
@@ -653,16 +694,25 @@ export class StadiumRenderer {
    for(const row of rows)row.d-=limit-10;
    reaction=this._fanReaction={f,rows,key:this.supporterKey,batches:this.supporterMeshes,at:Math.max(clock,(target.time??f.landingTime??clock)-.7)};
   }
-  if(reaction.done||clock<reaction.at)return;
-  for(const {mesh,k,d,y,h} of reaction.rows){
+  if(reaction.done||clock<reaction.at&&f.outcome!=='hr')return;
+  if(f.outcome==='hr'&&!reaction.caught){
+   reaction.caught=true;
+   reaction.at=f.elapsed-.54;
+  }
+  const homer=(f.overFence||f.outcome==='hr')&&reaction.rows.length;
+  for(const {mesh,k,d,x,y,z,h} of reaction.rows){
    const t=clock-reaction.at-d*.013-(k%7)*.016;
    const lift=clamp(t*5,0,1)*clamp((1.96-t)*2.6,0,1);
    const data=mesh.instanceMatrix;
-   data.array[k+13]=y+lift*(.29+.14*Math.sin(t*9+k));
+   const jump=homer?lift*Math.max(0,1-d/4):0;
+   data.array[k+12]=x+clamp(target.x-x,-1,1)*jump*.34;
+   data.array[k+14]=z+clamp(target.y-z,-1,1)*jump*.34;
+   data.array[k+13]=y+lift*(.29+.14*Math.sin(t*9+k))+jump*.24;
    data.array[k+5]=h*(1+.24*lift);data.needsUpdate=true;
   }
+  if(homer)this.fanCatch(g,reaction,clock);
   if(this.gl.isSoftwareRenderer&&reaction.rows.length)this.scene.userData.staticRevision=(this.scene.userData.staticRevision||0)+1;
-  reaction.done=clock-reaction.at>2.5;
+  reaction.done=clock-reaction.at>2.5&&(!homer||reaction.caught);
  }
  updateSupporters(g,force=false){
   if(!this.supporterMeshes?.length)return;
@@ -906,6 +956,7 @@ export class StadiumRenderer {
   this.scene.userData.staticRevision=(this.scene.userData.staticRevision||0)+1;
   if(this.proVision||VENUE_VISION_PARKS.has(this.parkKey)){
    drawVenueVision(this,this.parkKey,g);
+   if(this.liveFeed)paintFeed(venueVision(this,this.parkKey).canvas,this.liveFeed);
    return;
   }
   const c=this.boardCanvas.getContext('2d'),w=1024;
@@ -974,6 +1025,7 @@ export class StadiumRenderer {
   }else if(g?.pitch?.speed&&['pitch','miss','result','field'].includes(g.phase)){
    c.fillStyle='#9ec7df';c.font='bold 25px Arial';c.fillText(`${label(g.pitch.name||'PITCH')}  ${Math.round(g.pitch.speed)} km/h`,512,422);
   }
+  paintFeed(this.boardCanvas,this.liveFeed);
   // Subtle LED matrix scanline texture
   c.fillStyle='rgba(0, 6, 14, 0.17)';
   for(let y=0;y<448;y+=6)c.fillRect(0,y,w,2);
@@ -1877,6 +1929,21 @@ export class StadiumRenderer {
   const side=replay?(g.replayAngle===1?24:g.replayAngle===2?-30:replay==='infield'?20:broadcast?-26:-22):trot?(runner?.progress>2?-9:9):baseSide;
   const target=this.fieldFocus.set(x,plan?plan.focusHeight:Math.max(0,b.z*(aimLanding?.48:outfield?.82:.43)),-centerZ);
   const camera=this.fieldPosition.set(plan?x+plan.side:x*.91+side,plan?plan.height:height,-centerZ+(plan?plan.back:height*(infield?.84:aerial?.76:.63)));
+  // Move along the spray ray, then drop behind the ball near the actual
+  // fence. The normal projection fit, roof and obstacle checks still run.
+  if(g.regularPlay&&!motionReduced()&&!replay&&!returning&&!trot&&!f.foul&&outfield&&f.trajectory!=='ground'){
+   const depth=Math.hypot(b.x,b.y),wall=NightPlayers.wallDistance(park,Math.atan2(b.x,b.y));
+   const glide=T.MathUtils.smoothstep(depth,40,Math.max(64,wall-23));
+   const low=T.MathUtils.smoothstep(depth,wall-31,wall-3);
+   const nx=b.x/(depth||1),nz=b.y/(depth||1),back=36-low*13;
+   const eyeHeight=24+.42*b.z;
+   camera.x+=(b.x-nx*back+nz*5-camera.x)*glide;
+   camera.z+=(-b.y+nz*back+nx*5-camera.z)*glide;
+   camera.y+=(eyeHeight+(4.2+.12*b.z-eyeHeight)*low-camera.y)*glide;
+   target.x+=(b.x-target.x)*glide;
+   target.z+=(-b.y-target.z)*glide;
+   target.y+=(b.z*(.58+.26*low)+.6-target.y)*glide;
+  }
   const roofLimit=(position)=>domeCameraLimit(this, position, NightPlayers.roofSurface(park,position.x,-position.z)-3.5);
   const squeeze=Math.max(0,camera.y-roofLimit(camera));
   if(squeeze){
@@ -2274,10 +2341,32 @@ export class StadiumRenderer {
    this.poseArm(actor,i,[sign*.245,.94,0],hand);actor.head.rotation.y=-.12*sign;actor.body.rotation.y=.12*sign;
   }else if(['walkoff','walkoff-party'].includes(cut.kind)){
    x=tx=0;z=tz=3;wide=true;const a=this.runners[0];place(a,batter,0,3,Math.PI);
-   const teammates=g.lineups[cut.side].filter(b=>b.id!==batter.id).slice(0,5);
-   teammates.forEach((b,i)=>{const actor=this.fielders[i],a=(i-2)*.75,dist=6-3.6*p;place(actor,b,Math.sin(a)*dist,3+Math.cos(a)*dist,Math.PI+a,true);
-    for(let k=0;k<2;k++){const hand=[k?.36:-.36,1.28+.08*Math.sin(time*.01+i),.15];actor.hands[k].position.set(...hand);this.poseArm(actor,k,[k?.245:-.245,.94,0],hand);}
+   const celebrate=(actor,beat)=>{
+    for(let k=0;k<2;k++){
+     const hand=[k?.38:-.38,1.37+beat*.18,.15];
+     actor.hands[k].position.set(...hand);this.poseArm(actor,k,[k?.245:-.245,.94,0],hand);
+    }
+   };
+   celebrate(a,still?1:Math.sin(16*p));
+   const teammates=g.lineups[cut.side].filter(b=>b.id!==batter.id).slice(0,7);
+   teammates.forEach((b,i)=>{
+    const actor=this.fielders[i],angle=(i-3)*.88,dist=2.15+.18*(i%2);
+    const u=still?1:clamp((p-.026*i)/.64,0,1),ease=u*(2-u);
+    const endX=Math.sin(angle)*dist,endZ=3+Math.cos(angle)*dist;
+    const xx=endX+(12+i*.7-endX)*(1-ease),zz=endZ+(6+i*.72-endZ)*(1-ease)+Math.sin(Math.PI*u)*(i-3)*1.25;
+    place(actor,b,xx,zz,Math.atan2(-xx,3-zz),u<.92);
+    if(u>.74){
+     const jump=still?0:Math.max(0,Math.sin(24*p+i));
+     actor.root.position.y+=jump*.26;celebrate(actor,jump);
+    }
    });
+   const losers=cut.side==='home'?'away':'home';
+   for(let i=0;i<2;i++){
+    const actor=this.fielders[7+i],profile=i?g.lineups[losers][0]:g.pitcher;
+    this.styleGamePlayer(actor,g,losers,profile);
+    this.animatePlayer(actor,i?4.5:-4.5,8+i*2,i?Math.PI+.52:Math.PI-.52,0,false,0,0);
+    actor.head.rotation.x=.42;actor.body.rotation.x=.13;mochiExpression(this,actor,'sad');
+   }
   }else{
    const sequencePose=!still&&cut.kind==='homer'&&RoundTrip.cutPose(g,p);
    const hrPose=cut.kind==='homer'&&!g.derby?sequencePose||V.homerCutPose(cut.director||{style:V.celebration(batter,g,cut.tag)},p):null;
@@ -3055,7 +3144,8 @@ export class StadiumRenderer {
    for(let i=0;i<positions.length;i++){if(party&&(i===1||i>=4))continue;const profile=g.fielder(positions[i][0],def);this.styleGamePlayer(this.fielders[i],g,def,profile);if(!this.fielders[i].motionStyle)this.fielders[i].motionStyle=window.NightGame.movementStyle(profile);}}}
   updateTokyoDerbyCrowd(this,g);
   const score=g?.displayScore?.();
-  const boardKey=g?[g.teams.home.name,g.teams.away.name,g.inning,g.half,score?.home,score?.away,
+  this.liveFeed=stadiumFeed(this,g,motionReduced());
+  const boardKey=g?[this.liveFeed?.key,g.teams.home.name,g.teams.away.name,g.inning,g.half,score?.home,score?.away,
    g.homeHits,g.awayHits,g.homeErrors,g.awayErrors,g.home?.join(','),g.away?.join(','),g.park.id,g.derby?.turnHR,g.derby?.streak,g.derby?.enhanced&&g.phase==='result'&&g.hit?.kind==='hr'?Math.floor(g.phaseTime/200):0,
    ...((g.park.pro||VENUE_VISION_PARKS.has(g.park.id))?[g.balls,g.strikes,g.outs,g.batter.id,g.pitcher.id,g.batter.no,g.pitcher.no,g.teams.home.customModel,g.teams.away.customModel,globalThis.NightUniforms?.revision(),
     g.pitchingStats?.[g.pitcher.id]?.pitches,g.lineups.away.map(p=>p.id).join(','),g.lineups.home.map(p=>p.id).join(',')]:[])].join('/'):'hero';
