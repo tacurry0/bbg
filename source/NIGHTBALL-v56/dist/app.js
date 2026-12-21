@@ -3171,7 +3171,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
  function howto(){
   if(onlineMatchActive()&&!onlineOwnsMenu()){onlineRequestMenu('howto');return;}
   if(game&&screen==='game')game.paused=true;
-  modal(`${modalTitle('THUMB BASEBALL / VOL. 17','押して、狙って、離す。')}<div class="how-step"><span class="step-num">01</span><div><strong>右親指で、そのまま打つ</strong><p>球場を押したまま指を動かすと、指の左上に照準が出ます。ボールが来るコースへ合わせて、指を離すとスイング。下の操作パッドやスイングボタンを押す必要はありません。</p></div></div><div class="how-step"><span class="step-num">02</span><div><strong>リングが重なったら離す</strong><p>投球の後半に出る大きなリングが、ボールの到達位置の小さい円へ縮みます。リングが重なったら指を離そう。案内文字は表示しません。打撃アシストでは手前のボールが少しゆっくりになります。</p></div></div><div class="how-step"><span class="step-num">R</span><div><strong>親指でマニュアル走塁</strong><p>投球前に「走塁：手動」へ切替。ミニマップ上の走者をタップすると白い丸が付き、複数選択できます。再タップで解除し、進塁・帰塁ボタンで選択中の走者をまとめて操作します。従来のスワイプによる個別操作もできます。1回の指示で隣の塁まで走り、到着したら停止します。フライ捕球後は元の塁へ帰ってから進塁してください。</p></div></div><div class="how-step"><span class="step-num">B</span><div><strong>バントで走者を送る</strong><p>縦に並ぶボタンでバントを選び、投球中に指を離します。90%で走者が1つ進塁して打者アウト、5%で進塁せずアウト、5%で打者もセーフのヒット。2アウトでは、打者アウトによる得点は入りません。</p></div></div><div class="how-step"><span class="step-num">03</span><div><strong>親指に合わせて設定</strong><p>右上の設定で、照準を指から左・上へどれだけ離すか個別に変えられます。左親指で遊ぶときは、照準を右上に切り替えられます。</p></div></div><p>打者と反対側のボタンでミートと強振を切り替え。選手、投手交代、履歴や練習設定は一時停止メニューから開けます。投手操作も球場で直接狙い、指を離すと投球。球種は球場内のボタンで選びます。通常・オンライン対戦では「全力」を押すと次の1球の球速と球威が上がり、スタミナ消費は1.75倍になります。再タップで解除できます。守備回の自動進行は「守備を自動で進行」から開始。×1 / ×2で表示速度を切り替えられます。打球後の×1 / ×2も引き続き使えます。</p><button class="primary-button" data-action="close">プレイに戻る</button>`,'howto');
+  modal(`${modalTitle('THUMB BASEBALL / VOL. 17','押して、狙って、離す。')}<div class="how-step"><span class="step-num">01</span><div><strong>右親指で、そのまま打つ</strong><p>球場を押したまま指を動かすと、指の左上に照準が出ます。ボールが来るコースへ合わせて、指を離すとスイング。下の操作パッドやスイングボタンを押す必要はありません。</p></div></div><div class="how-step"><span class="step-num">02</span><div><strong>リングが重なったら離す</strong><p>投球の後半に出る大きなリングが、ボールの到達位置の小さい円へ縮みます。リングが重なったら指を離そう。案内文字は表示しません。打撃アシストでは手前のボールが少しゆっくりになります。</p></div></div><div class="how-step"><span class="step-num">R</span><div><strong>親指でマニュアル走塁</strong><p>投球前に「走塁：手動」へ切替。ミニマップ上の走者をタップすると白い丸が付き、複数選択できます。再タップで解除し、進塁・帰塁ボタンで選択中の走者をまとめて操作します。従来のスワイプによる個別操作もできます。1回の指示で隣の塁まで走り、到着したら停止します。フライ捕球後は元の塁へ帰ってから進塁してください。</p></div></div><div class="how-step"><span class="step-num">B</span><div><strong>バントで走者を送る</strong><p>縦に並ぶボタンでバントを選び、投球中に指を離します。90%で走者が1つ進塁して打者アウト、5%で進塁せずアウト、5%で打者もセーフのヒット。2アウトでは、打者アウトによる得点は入りません。</p></div></div><div class="how-step"><span class="step-num">03</span><div><strong>親指に合わせて設定</strong><p>右上の設定で、照準を指から左・上へどれだけ離すか個別に変えられます。左親指で遊ぶときは、照準を右上に切り替えられます。</p></div></div><p>打者と反対側のボタンでミートと強振を切り替え。選手、投手交代、履歴や練習設定は一時停止メニューから開けます。投手操作も球場で直接狙い、指を離すと投球。球種は球場内のボタンで選びます。通常・オンライン対戦では同じ球種をダブルタップすると、次の1球だけ全力投球になります。球速と球威が上がり、スタミナ消費は1.75倍です。もう一度ダブルタップするか、別の球種を選ぶと解除できます。守備回の自動進行は「守備を自動で進行」から開始。×1 / ×2で表示速度を切り替えられます。打球後の×1 / ×2も引き続き使えます。</p><button class="primary-button" data-action="close">プレイに戻る</button>`,'howto');
  }
  const ACHIEVEMENTS=[
   ['firstHit','◇','はじめの一打','初めてのヒットを記録'],
@@ -4571,12 +4571,6 @@ const boardSaveKey='nightball.realBoard';
    const readOnly=!def,hideOpponentDeck=readOnly&&g.qualityMatch&&!g.onlineGame&&!g.mirror;
    const showPitchDeck=!hideOpponentDeck&&!field&&!g.broadcastIntro&&!g.umpireMode&&!g.spectate&&!g.derby&&(def?g.phase==='aim'&&!g.autoDefense:['aim','windup','pitch','miss'].includes(g.phase)&&!g.autoBatting);
    $('pitch-deck').classList.toggle('opponent-repertoire',readOnly);$('pitch-deck').hidden=!showPitchDeck||halfDone;renderPitchDirections(g,!$('pitch-deck').hidden);$('bat-options').hidden=!!g.derby||halfDone||def||!!g.umpireMode||!!g.spectate||!!g.autoBatting;$('ibb').hidden=!g.canIntentionalWalk||onlineInputBlocked();$('bat-options').dataset.batterHand=g.battingHand;document.querySelector('.controls').classList.toggle('defending',def);
-   const effort=$('max-effort');
-   effort.hidden=!g.regularPlay||!def||!showPitchDeck||halfDone;
-   if(!effort.hidden){
-    effort.disabled=onlineInputBlocked()||g.remainingFor(g.pitcher)===0||!!g._mirrorThrew||!!g._mirrorIbbPending;
-    effort.setAttribute('aria-pressed',String(!!g.maxEffort));
-   }
    if(g.derby){g.power=true;g.bunt=false;}
    const power=!!g.power,bunt=!!g.bunt,styleLocked=def||g.phase!=='aim';$('contact').hidden=styleLocked;$('power').hidden=styleLocked;$('bunt').hidden=styleLocked||g.mode==='derby'||g.realBoard;for(const id of ['contact','power','bunt'])$(id).disabled=styleLocked;const stealable=!def&&g.stealAvailable;$('steal').hidden=!stealable;$('steal').classList.toggle('selected',!!g.steal);$('steal').setAttribute('aria-pressed',String(!!g.steal));$('bunt').classList.toggle('selected',bunt);$('bunt').setAttribute('aria-pressed',String(bunt));$('contact').classList.toggle('selected',!power&&!bunt);$('power').classList.toggle('selected',power);$('power').classList.toggle('power-mode',power);$('contact').setAttribute('aria-pressed',String(!power&&!bunt));$('power').setAttribute('aria-pressed',String(power));$('swing').classList.toggle('power-active',power&&!def);updatePad();
    updateRunningUI(g);updateDefenseShifts(g);
@@ -4699,10 +4693,10 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=406;
+ const APP_BUILD_VERSION=407;
  // v383 peers must share the pitch curvature and event-time contact contract.
  // The transport codec remains v272; this is gameplay compatibility only.
- const ONLINE_SYNC_VERSION=406,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=407,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -6223,12 +6217,6 @@ const boardSaveKey='nightball.realBoard';
    const input=g.defending?undefined:globalThis.NightInputTiming?.input(g,event,{blocked:document.hidden||!$('modal').hidden,epoch:online?.sync?.epoch});
    const done=g.defending?g.throwPitch():g.swing(input);if(done)$('swing').disabled=true;
  }
- $('max-effort').onclick=e=>{
-  e.stopPropagation();
-  if(!onlineInputBlocked()&&$('modal').hidden&&game?.toggleEffort()){
-   sound('tap');vibrate(8);updateUI();
-  }
- };
  const types=NightGame.TYPES;
  function updateCenterPitchHUD(g){const stage=$('stage'),active=!!g?.centerFieldView&&!g.field&&['aim','windup','pitch','miss','result','abs-call'].includes(g.phase)&&!g.broadcastIntro&&!g.pitch?.strikeCelebration&&!g.absCalledStrikeout&&!review.playback;stage.classList.toggle('center-pitch-stage',active);if(active){const phase=g.phase==='aim'?'aim':g.phase==='result'||g.phase==='abs-call'?'result':'flight';if(stage.dataset.centerPitchPhase!==phase)stage.dataset.centerPitchPhase=phase;}else if(stage.dataset.centerPitchPhase!==undefined)delete stage.dataset.centerPitchPhase;}
  function renderPitchDirections(g,show){
@@ -6237,7 +6225,16 @@ const boardSaveKey='nightball.realBoard';
   const controller=renderPitchDirections.controller??=NightPitchPicker.create({
    deck:$('pitch-deck'),types:$('pitch-types'),stage:$('stage'),spec:NightGame.pitchSpec,getAimBounds:g=>renderer.pitchLayoutBounds?.(g),
    isLive:(owner,readOnly)=>game===owner&&screen==='game'&&$('modal').hidden&&!owner.paused&&!owner.broadcastIntro&&!owner.startBlocked&&!owner.umpireMode&&!owner.spectate&&!onlineInputBlocked()&&(readOnly?!owner.defending&&['aim','windup','pitch','miss'].includes(owner.phase):owner.defending&&owner.phase==='aim'&&!owner.autoDefense),
-   onSelect:(owner,id)=>{if(game!==owner||onlineInputBlocked())return;owner.pitchType=id;sound('tap');updateUI();},
+   onSelect:(owner,id,toggle)=>{
+    if(game!==owner||onlineInputBlocked()||owner._mirrorThrew||owner._mirrorIbbPending)return;
+    if(owner.pitchType!==id)owner.maxEffort=false;
+    owner.pitchType=id;
+    if(toggle){
+     if(owner.toggleEffort())vibrate(owner.maxEffort?16:8);
+     else if(owner.remainingFor(owner.pitcher)===0)toast(resultReplayWord('スタミナ不足で全力投球できません','體力不足，無法全力投球','체력이 부족해 전력 투구를 할 수 없습니다'));
+    }
+    sound('tap');updateUI();
+   },
    onLongPress:()=>vibrate(12),onConfirm:()=>vibrate(8),translate:localize
   });
   controller.update(g,{show,readOnly:!g.defending,enabled:g.defending&&g.phase==='aim'&&!onlineInputBlocked()});

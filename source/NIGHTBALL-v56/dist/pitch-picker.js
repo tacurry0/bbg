@@ -66,6 +66,27 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
  let textFitKey='',lastBoundsKey='';
  const boundsKey=b=>b?[b.left,b.top,b.right,b.bottom].map(v=>Math.round((Number(v)||0)*4)).join('/'):'none';
  let lastAimBounds=null,lastCenterZone=null;let game=null,context='',phase='',readOnly=false,enabled=false,visible=false,model=[],memory=new Map(),selected='',signature='',press=null,suppress=null,menu=null,anchor=null,eatClick=null,suppressClick=false;
+ // Selecting a pitch can rebuild the grid after the first click. Pair
+ // activations by pitch ID and delivery, never by DOM identity or dblclick.
+ // A slow frame can queue both touch releases before either click.
+ let lastTap=null,contact=null,previous=null;
+ function resetTaps(){lastTap=null;contact=null;previous=null;}
+ function doubleTap(id,e){
+  const queued=previous&&previous.pointer===e?.pointerId;
+  const down=queued?previous:contact;
+  if(queued)previous=null;else contact=previous=null;
+  if(!canChoose()||!game.regularPlay||!e||down?.cancelled||
+     (down&&(down.id!==id||(down.up??e.timeStamp)-down.time>=250))){
+   resetTaps();return false;
+  }
+  const time=down?.time??e.timeStamp,plate=game.plateAppearanceKey;
+  const kind=down?.kind||e.pointerType||(e.sourceCapabilities?.firesTouchEvents?'touch':'key');
+  const count=game.pitchingStats?.[game.pitcher.id]?.pitches||0;
+  const pair=lastTap&&lastTap.id===id&&lastTap.plate===plate&&lastTap.count===count&&
+   lastTap.kind===kind&&time>=lastTap.time&&time-lastTap.time<=340;
+  lastTap=pair?null:{id,time,plate,count,kind};
+  return !!pair;
+ }
  const tr=s=>escape(translate(s)),find=slot=>model.find(g=>g.slot===slot);
  function displayName(p){return translate(p.name);}
  function fitLabels(){
@@ -92,14 +113,16 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
  function canChoose(){return live()&&!readOnly&&enabled;}
  function itemButton(p,group){
   const multiple=group.items.length>1,active=!readOnly&&p.id===selected;
-  const label=translate(p.name)+(p.level?' '+translate('変化量')+p.level:'')+(multiple?' / '+group.items.map(q=>translate(q.name)).join('・'):'');
-  return '<button type="button" class="pitch-type pitch-slot '+(p.id==='fast'?'straight':'breaking')+(active?' active':'')+'" data-direction="'+group.slot+'" data-count="'+group.items.length+'" data-pitch="'+escape(p.id)+'" aria-label="'+escape(label)+'"'+(readOnly?'':(' aria-pressed="'+active+'"'))+(multiple?' aria-haspopup="true" aria-expanded="false" aria-keyshortcuts="Alt+ArrowDown"':'')+(!readOnly&&!enabled?' disabled':'')+(readOnly&&!multiple?' aria-disabled="true" tabindex="-1"':'')+'><span class="pt-pill"><span class="pt-name">'+escape(displayName(p))+'</span>'+'</span>'+arrow(p)+'<small hidden>'+p.speed+'km/h</small></button>';
+  const effort=active&&game.regularPlay&&game.maxEffort;
+  const label=translate(p.name)+(effort?' · '+translate('全力'):'')+(p.level?' '+translate('変化量')+p.level:'')+(multiple?' / '+group.items.map(q=>translate(q.name)).join('・'):'');
+  return '<button type="button" class="pitch-type pitch-slot '+(p.id==='fast'?'straight':'breaking')+(active?' active':'')+(effort?' pitch-effort':'')+'" data-direction="'+group.slot+'" data-count="'+group.items.length+'" data-pitch="'+escape(p.id)+'" aria-label="'+escape(label)+'"'+(readOnly?'':(' aria-pressed="'+active+'"'))+(multiple?' aria-haspopup="true" aria-expanded="false" aria-keyshortcuts="Alt+ArrowDown"':'')+(!readOnly&&!enabled?' disabled':'')+(readOnly&&!multiple?' aria-disabled="true" tabindex="-1"':'')+'><span class="pt-pill"><span class="pt-name">'+escape(displayName(p))+'</span>'+'</span>'+arrow(p)+'<small hidden>'+p.speed+'km/h</small></button>';
  }
  function render(){
-  const sig=JSON.stringify([context,readOnly,enabled,model.map(g=>{const p=primary(g,memory.get(keyFor(g.slot)),selected,readOnly);return [g.slot,p.id,displayName(p),translate(p.name),p.speed,p.angle,p.level,g.items.length,!readOnly&&p.id===selected];})]);
+  const effort=!readOnly&&game.regularPlay&&!!game.maxEffort;
+  const sig=JSON.stringify([context,readOnly,enabled,effort,model.map(g=>{const p=primary(g,memory.get(keyFor(g.slot)),selected,readOnly);return [g.slot,p.id,displayName(p),translate(p.name),p.speed,p.angle,p.level,g.items.length,!readOnly&&p.id===selected];})]);
   if(sig===signature)return;
   close();clearPress();signature=sig;textFitKey='';
-  types.innerHTML='<div class="pitch-ball" aria-hidden="true"></div>'+model.map(g=>itemButton(primary(g,memory.get(keyFor(g.slot)),selected,readOnly),g)).join('');
+  types.innerHTML=(effort?'<div class="pitch-ball effort-mark" aria-hidden="true">'+tr('全力')+'</div>':'<div class="pitch-ball" aria-hidden="true"></div>')+model.map(g=>itemButton(primary(g,memory.get(keyFor(g.slot)),selected,readOnly),g)).join('');
  }
  function layout(){
   const r=stage.getBoundingClientRect();if(!r.width||!r.height)return;
@@ -144,13 +167,13 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
   fitLabels();
  }
  function update(g,{show,readOnly:ro,enabled:can}){
-  if(game!==g){close();clearPress();memory.clear();game=g;context='';signature='';}
+  if(game!==g){resetTaps();close();clearPress();memory.clear();game=g;context='';signature='';}
   visible=!!show;readOnly=!!ro;enabled=!!can;
-  if(!visible){close();clearPress();lastAimBounds=null;lastCenterZone=null;return;}
+  if(!visible){resetTaps();close();clearPress();lastAimBounds=null;lastCenterZone=null;return;}
   const p=g.pitcher,straight=!!(g.variety?.effects.straight||g.variantRules?.noBreaking);
   const viewSign=!readOnly&&g.centerFieldView?-1:1;
   const next=JSON.stringify([readOnly,p.id,p.hand,p.pitches,p.velocity,p.movement,p.pitchDetails,straight,viewSign]);
-  if(context!==next||phase!==g.phase||!live()){close();clearPress();}
+  if(context!==next||phase!==g.phase||!live()||(!readOnly&&!enabled)){resetTaps();close();clearPress();}
   if(context!==next){context=next;model=groups(p,spec,straight,viewSign);}
   phase=g.phase;selected=readOnly?'':g.pitchType;
   // A selected pitch from a saved game / external legal action is also the
@@ -160,17 +183,19 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
   deck.dataset.multiple=String(model.some(g=>g.items.length>1));
   if(!live()){close();clearPress();}
  }
- function choose(p,slot,fromMenu=false){
+ function choose(p,slot,fromMenu=false,event=null){
+  if(fromMenu)resetTaps();
   if(!live()||!find(slot)?.items.some(i=>i.id===p))return;
   if(readOnly){if(fromMenu){memory.set(keyFor(slot),p);close();render();}return;}
   if(!canChoose())return;
-  memory.set(keyFor(slot),p);close();selected=p;onSelect(game,p);render();
+  const toggle=!fromMenu&&doubleTap(p,event);
+  memory.set(keyFor(slot),p);close();selected=p;onSelect(game,p,toggle);render();
  }
  function open(b,drag=false){
   const group=find(b?.dataset.direction);
   if(!live()||!group||group.items.length<2||(!readOnly&&!enabled))return false;
   if(menu&&anchor===b)return true;
-  close();anchor=b;deck.classList.add('pitch-menu-open');b.setAttribute('aria-expanded','true');
+  resetTaps();close();anchor=b;deck.classList.add('pitch-menu-open');b.setAttribute('aria-expanded','true');
   menu=doc.createElement('div');menu.className='pitch-choice-menu'+(drag?' drag-choosing':'');menu.setAttribute('role','group');menu.setAttribute('aria-label',translate('同方向の球種'));
   menu.innerHTML='<div class="pitch-choice-list">'+group.items.map(p=>'<button type="button" data-pitch-choice="'+escape(p.id)+'" class="pitch-choice'+(!readOnly&&p.id===selected?' current':'')+'">'+arrow(p)+'<span>'+tr(p.name)+'</span><small>'+p.speed+' km/h</small></button>').join('')+'</div>';
   deck.append(menu);
@@ -197,8 +222,11 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
  }
  types.addEventListener('pointerdown',e=>{
   const b=button(e);if(!b||!live())return;
+  if(e.button!==0||e.isPrimary===false){resetTaps();return;}
+  previous=contact?.up!=null&&contact.pointer!==e.pointerId?contact:null;
+  contact={id:b.dataset.pitch,pointer:e.pointerId,kind:e.pointerType,time:e.timeStamp,x:e.clientX,y:e.clientY};
   if(press&&press.id!==e.pointerId)return;
-  suppress=null;clearPress();if(e.button!==0||find(b.dataset.direction)?.items.length<2||(!readOnly&&!enabled))return;
+  suppress=null;clearPress();if(find(b.dataset.direction)?.items.length<2||(!readOnly&&!enabled))return;
   press={id:e.pointerId,b,x:e.clientX,y:e.clientY,game,opened:false,moved:false,timer:win.setTimeout(()=>{
    if(press?.b!==b||press.game!==game||!b.isConnected||!live())return;
    if(open(b,true)){press.opened=true;suppress=b.dataset.direction;}
@@ -206,12 +234,16 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
   try{b.setPointerCapture(e.pointerId);}catch{}
  });
  types.addEventListener('pointermove',e=>{
+  if(contact?.pointer===e.pointerId&&Math.hypot(e.clientX-contact.x,e.clientY-contact.y)>14){
+   contact.cancelled=true;lastTap=null;
+  }
   if(press?.id!==e.pointerId)return;
   const moved=Math.hypot(e.clientX-press.x,e.clientY-press.y);
   if(press.opened){e.preventDefault();e.stopPropagation();if(moved>8)press.moved=true;highlight(e.clientX,e.clientY);}
   else if(moved>14){suppress=press.b.dataset.direction;clearPress();}
  });
  types.addEventListener('pointerup',e=>{
+  if(contact?.pointer===e.pointerId)contact.up=e.timeStamp;
   if(press?.id!==e.pointerId)return;
   const state=press,slot=state.b.dataset.direction;
   if(!state.opened){clearPress();return;}
@@ -221,8 +253,9 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
   else close();
  });
  for(const event of ['pointercancel','lostpointercapture'])types.addEventListener(event,e=>{
+  if(e.type==='pointercancel')resetTaps();
   if(press?.id!==e.pointerId)return;
-  suppress=press.b.dataset.direction;if(press.opened){close();suppressClick=true;}clearPress();
+  resetTaps();suppress=press.b.dataset.direction;if(press.opened){close();suppressClick=true;}clearPress();
  });
  types.addEventListener('contextmenu',e=>{const b=button(e);if(!b)return;e.preventDefault();e.stopPropagation();if(press||suppressClick)return;if(open(b))suppress=b.dataset.direction;});
  types.addEventListener('keydown',e=>{
@@ -237,11 +270,12 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
   const b=button(e);if(!b)return;e.preventDefault();e.stopPropagation();
   if(suppress===b.dataset.direction){suppress=null;return;}
   if(readOnly&&find(b.dataset.direction)?.items.length>1){open(b);return;}
-  if(menu){close();return;}choose(b.dataset.pitch,b.dataset.direction);
+  if(menu){close();return;}choose(b.dataset.pitch,b.dataset.direction,false,e);
  });
  // An outside tap only dismisses the chooser; it is never a pitch, swing
  // or other game action. The following independent tap works normally.
  doc.addEventListener('pointerdown',e=>{
+  if(!types.contains(e.target)||!button(e))resetTaps();
   eatClick=null;suppressClick=false;
   if(!menu||menu.contains(e.target))return;
   if(anchor?.contains(e.target)){return;}
@@ -255,9 +289,9 @@ function create({deck,types,stage,spec,onSelect,isLive,onLongPress,onConfirm,get
  // Key activation inside the menu must still reach the native button; stop
  // bubbling at the menu's parent, before the game's global Space handler.
  deck.addEventListener('keydown',e=>{if(menu?.contains(e.target)&&(e.key===' '||e.key==='Enter'))e.stopPropagation();});
- win.addEventListener('resize',()=>{close();clearPress();layout();});
- if(win.ResizeObserver){const observer=new win.ResizeObserver(layout);for(const el of [stage,stage.querySelector('.scoreboard'),stage.querySelector('.hud-pitcher'),stage.querySelector('.hud-batter')])if(el)observer.observe(el);}win.addEventListener('blur',()=>{close();clearPress();});
- doc.addEventListener('visibilitychange',()=>{if(doc.hidden){close();clearPress();}});
+ win.addEventListener('resize',()=>{resetTaps();close();clearPress();layout();});
+ if(win.ResizeObserver){const observer=new win.ResizeObserver(layout);for(const el of [stage,stage.querySelector('.scoreboard'),stage.querySelector('.hud-pitcher'),stage.querySelector('.hud-batter')])if(el)observer.observe(el);}win.addEventListener('blur',()=>{resetTaps();close();clearPress();});
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden){resetTaps();close();clearPress();}});
  doc.fonts?.ready?.then(()=>{textFitKey='';layout();});
  return {update,close,refreshLayout(){if(visible&&!readOnly&&game?.centerFieldView&&boundsKey(getAimBounds?.(game))!==lastBoundsKey&&!menu)layout();},isOpen:()=>!!menu,dismiss(){clearPress();close();}};
 }
