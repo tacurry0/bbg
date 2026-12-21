@@ -200,7 +200,7 @@ export class BallparkMusic{
   if(this.slots[slot]!==request||slot!=='preview'&&request.generation!==this.generation)return false;
   if(!buffer){delete this.slots[slot];return false;}
   const c=this.audio.context,source=c.createBufferSource(),gain=c.createGain();
-  Object.assign(request,{source,gain,factor:balance(buffer)});
+  Object.assign(request,{source,gain,factor:balance(buffer)*(kboSongs.some(song=>song.id===id)?0.4:1)});
   source.buffer=buffer;source.loop=loop;source.connect(gain);gain.connect(this.audio.master);
   gain.gain.setValueAtTime(0,c.currentTime);
   source.onended=()=>{
