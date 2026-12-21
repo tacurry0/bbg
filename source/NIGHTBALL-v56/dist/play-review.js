@@ -227,6 +227,20 @@ export class PlayReview {
   // The exhibition is eligible for player art, not for close-play rules.
   // Carry this only on the view: no new context, save or protocol fields.
   if(game.regularPlay&&game.competition==='apbc2026'&&!game.apbcFixtureId&&!game.worldFixture&&!game.onlineGame&&!game.mirror)projected.playerExhibition04=true;
+  // Derive the arc once from the recorded world positions, including online clips.
+  if((clip.hit?.kind==='hr'||frames?.at(-1)?.outcome==='hr')&&frames?.length>1){
+   const arc=[{x:0,y:0,z:1}];
+   for(const frame of frames){
+    const b=frame.ball;if(!b||!Number.isFinite(b.x+b.y+b.z))continue;
+    if(Math.hypot(b.x,b.y)<Math.hypot(arc.at(-1).x,arc.at(-1).y)-.3)break;
+    arc.push({x:b.x,y:b.y,z:Math.max(0,b.z)});
+    if(b.bounces||b.z<=0)break;
+   }
+   if(arc.length>2){
+    const apex=arc.reduce((a,b)=>a.z>b.z?a:b);
+    projected.homerPath={arc,apex,end:arc.at(-1)};
+   }
+  }
   Object.assign(projected,{phase:pitch?'pitch':'field',replayView:view,replayContact3D:copy(frames?.find(f=>f.contact3D?.point)?.contact3D)||null,replayCloseMoment:copy(clip.closeMoment)||null,replayChallenge:!!clip.challenge,replayHighlight:copy(clip.highlight)||null,hit:copy(clip.hit),field:pitch?null:copyField(frames[0],details),pitch:pitch?copy(pitch):copy(clip.leadIn?.pitch)||null,phaseTime:0,inning:clip.inning,half:clip.half,outs:clip.outs,homeScore:clip.homeScore,awayScore:clip.awayScore,bases:clip.bases.slice()});
   const span=pitch?0:frames.at(-1).elapsed-frames[0].elapsed;
   this.playback={clip,projected,details,clock:0,index:0,pitchIndex:0,wasPaused:game.paused,view,useLead,leadDuration:useLead?clip.leadIn.duration:0,rate:clip.challenge?.52:Math.max(.82,span/3.4)};

@@ -5,17 +5,17 @@ import { campaignHub } from './campaign-view.js?v=323';
 import { CustomParkPreview } from './custom-park3d.js?v=401';
 import { JapaneseDesk } from './pack-commentary-ja.js?v=394';
 import { AbsReview, absActorBounds } from './abs-review.js?v=3';
-import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=394';
+import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=408';
 import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,replayHighlightsHTML,halfBreakScoreHTML} from './results.js?v=383';
-import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=383';
+import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=408';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=383';
 import { BallparkMusic, isRetiredSupporterTrack, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=400';
  import {audienceProbe} from './foul-warning.js?v=389';
 import * as Desk from './7p-broadcast-desk.js?v=395';
 import {updateScoreCube,updatePlayerHUD,energyColor} from './game-hud.js?v=406';
 import {openVisionPreview,summaryPanel} from './vision-preview.js?v=391';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=406';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=408';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=398';
 (()=>{
  'use strict';
@@ -3171,7 +3171,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
  function howto(){
   if(onlineMatchActive()&&!onlineOwnsMenu()){onlineRequestMenu('howto');return;}
   if(game&&screen==='game')game.paused=true;
-  modal(`${modalTitle('THUMB BASEBALL / VOL. 17','押して、狙って、離す。')}<div class="how-step"><span class="step-num">01</span><div><strong>右親指で、そのまま打つ</strong><p>球場を押したまま指を動かすと、指の左上に照準が出ます。ボールが来るコースへ合わせて、指を離すとスイング。下の操作パッドやスイングボタンを押す必要はありません。</p></div></div><div class="how-step"><span class="step-num">02</span><div><strong>リングが重なったら離す</strong><p>投球の後半に出る大きなリングが、ボールの到達位置の小さい円へ縮みます。リングが重なったら指を離そう。案内文字は表示しません。打撃アシストでは手前のボールが少しゆっくりになります。</p></div></div><div class="how-step"><span class="step-num">R</span><div><strong>親指でマニュアル走塁</strong><p>投球前に「走塁：手動」へ切替。ミニマップ上の走者をタップすると白い丸が付き、複数選択できます。再タップで解除し、進塁・帰塁ボタンで選択中の走者をまとめて操作します。従来のスワイプによる個別操作もできます。1回の指示で隣の塁まで走り、到着したら停止します。フライ捕球後は元の塁へ帰ってから進塁してください。</p></div></div><div class="how-step"><span class="step-num">B</span><div><strong>バントで走者を送る</strong><p>縦に並ぶボタンでバントを選び、投球中に指を離します。90%で走者が1つ進塁して打者アウト、5%で進塁せずアウト、5%で打者もセーフのヒット。2アウトでは、打者アウトによる得点は入りません。</p></div></div><div class="how-step"><span class="step-num">03</span><div><strong>親指に合わせて設定</strong><p>右上の設定で、照準を指から左・上へどれだけ離すか個別に変えられます。左親指で遊ぶときは、照準を右上に切り替えられます。</p></div></div><p>打者と反対側のボタンでミートと強振を切り替え。選手、投手交代、履歴や練習設定は一時停止メニューから開けます。投手操作も球場で直接狙い、指を離すと投球。球種は球場内のボタンで選びます。通常・オンライン対戦では同じ球種をダブルタップすると、次の1球だけ全力投球になります。球速と球威が上がり、スタミナ消費は1.75倍です。もう一度ダブルタップするか、別の球種を選ぶと解除できます。守備回の自動進行は「守備を自動で進行」から開始。×1 / ×2で表示速度を切り替えられます。打球後の×1 / ×2も引き続き使えます。</p><button class="primary-button" data-action="close">プレイに戻る</button>`,'howto');
+  modal(`${modalTitle('THUMB BASEBALL / VOL. 17','押して、狙って、離す。')}<div class="how-step"><span class="step-num">01</span><div><strong>右親指で、そのまま打つ</strong><p>球場を押したまま指を動かすと、指の左上に照準が出ます。ボールが来るコースへ合わせて、指を離すとスイング。下の操作パッドやスイングボタンを押す必要はありません。</p></div></div><div class="how-step"><span class="step-num">02</span><div><strong>リングが重なったら離す</strong><p>投球の後半に出る大きなリングが、ボールの到達位置の小さい円へ縮みます。リングが重なったら指を離そう。案内文字は表示しません。打撃アシストでは手前のボールが少しゆっくりになります。</p></div></div><div class="how-step"><span class="step-num">R</span><div><strong>親指でマニュアル走塁</strong><p>投球前に「走塁：手動」へ切替。ミニマップ上の走者をタップすると白い丸が付き、複数選択できます。再タップで解除し、進塁・帰塁ボタンで選択中の走者をまとめて操作します。従来のスワイプによる個別操作もできます。1回の指示で隣の塁まで走り、到着したら停止します。フライ捕球後は元の塁へ帰ってから進塁してください。</p></div></div><div class="how-step"><span class="step-num">B</span><div><strong>バントで走者を送る</strong><p>縦に並ぶボタンでバントを選び、投球中に指を離します。90%で走者が1つ進塁して打者アウト、5%で進塁せずアウト、5%で打者もセーフのヒット。2アウトでは、打者アウトによる得点は入りません。</p></div></div><div class="how-step"><span class="step-num">03</span><div><strong>親指に合わせて設定</strong><p>右上の設定で、照準を指から左・上へどれだけ離すか個別に変えられます。左親指で遊ぶときは、照準を右上に切り替えられます。</p></div></div><p>打者と反対側のボタンでミートと強振を切り替え。選手、投手交代、履歴や練習設定は一時停止メニューから開けます。投手操作も球場で直接狙い、指を離すと投球。球種は球場内のボタンで選びます。通常・オンライン対戦では同じ球種をダブルタップすると、次の1球だけ全力投球になります。球速と球威が上がり、スタミナ消費は1.75倍です。連続使用すると制球が乱れます。もう一度ダブルタップするか、別の球種を選ぶと解除できます。守備では塁か中継をダブルタップで全力送球。打球が近づいたら「ダイブ」、フェンス際では「ジャンプ」で捕球に挑めます。守備回の自動進行は「守備を自動で進行」から開始。×1 / ×2で表示速度を切り替えられます。打球後の×1 / ×2も引き続き使えます。</p><button class="primary-button" data-action="close">プレイに戻る</button>`,'howto');
  }
  const ACHIEVEMENTS=[
   ['firstHit','◇','はじめの一打','初めてのヒットを記録'],
@@ -3921,6 +3921,15 @@ const boardSaveKey='nightball.realBoard';
  function replayChrome(){
   $('game').classList.add('replay-active');$('replay-label').textContent=resultReplaySession?resultReplayWord('ハイライト','精彩回放','하이라이트'):review.playback.clip.challenge?'CHALLENGE':review.playback.clip.highlight?'GREAT PLAY':'REPLAY';$('replay-label').hidden=false;updatePlaySkip();
   Desk.replay($('replay-label'),game,review.playback.clip,settings.language);
+  const arc=review.playback.projected?.homerPath;
+  if(arc){
+   const label=$('replay-label'),metrics=label.querySelector('.air-metrics');
+   const height=resultReplayWord('最高点','最高點','최고점'),value=arc.apex.z.toFixed(1)+' m';
+   if(metrics){
+    const cell=document.createElement('span'),k=document.createElement('small'),v=document.createElement('b');
+    k.textContent=height;v.textContent=value;cell.append(k,v);metrics.append(cell);
+   }else label.append(' · '+Math.round(Math.hypot(arc.end.x,arc.end.y))+' m · '+height+' '+value);
+  }
   if(review.playback.clip.challenge){$('umpire-call').hidden=true;playFeedback.callTime=0;hideStageBanner();}
   updatePlayTools();updateChallenge();syncAudio();
  }
@@ -4693,10 +4702,10 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=407;
+ const APP_BUILD_VERSION=408;
  // v383 peers must share the pitch curvature and event-time contact contract.
  // The transport codec remains v272; this is gameplay compatibility only.
- const ONLINE_SYNC_VERSION=407,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=408,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -5671,6 +5680,9 @@ const boardSaveKey='nightball.realBoard';
    if(m.pitchSeq!==o.pitchSeq)return;
    if(m.t==='defense-alignment'){
     if(m.atBat===g.plateAppearanceKey&&g.setDefenseAlignment(m.alignment,true)){onlineTick(g,true);updateUI();}return;
+   }
+   if(m.t==='defense-catch'){
+    if(m.fsq===o.fieldBaseSeq&&m.atBat===g.plateAppearanceKey&&g.commandCatch(m.kind,true)){onlineTick(g,true);updateUI();}return;
    }
    if(m.t==='defense-relay'){
     if(m.atBat===g.plateAppearanceKey&&g.commandDefenseRelay(true,m.power===true)){onlineTick(g,true);updateUI();}return;

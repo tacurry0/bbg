@@ -52,13 +52,22 @@ export function renderRunnerMap(el,g,allowDefense=true){
   controls=document.createElement('div');controls.className='defense-bases';
   controls.innerHTML=[1,2,3,4].map(base=>{
    const [x,y]=coords[base];return `<button type="button" data-defense-base="${base}" aria-label="${['','一塁','二塁','三塁','本塁'][base]}" aria-pressed="false" style="left:${(x+12)/224*100}%;top:${(y+12)/224*100}%"><span>${base===4?'H':base}</span></button>`;
-  }).join('')+`<button type="button" class="relay-button" data-defense-base="relay" aria-label="中継" aria-pressed="false" style="left:${((g.variety?.effects?.far?172:184)+12)/224*100}%;top:${((g.variety?.effects?.far?-1:5)+12)/224*100}%"><span>中継</span></button>`;el.append(controls);
+  }).join('')+`<button type="button" class="relay-button" data-defense-base="relay" aria-label="中継" aria-pressed="false" style="left:${((g.variety?.effects?.far?172:184)+12)/224*100}%;top:${((g.variety?.effects?.far?-1:5)+12)/224*100}%"><span>中継</span></button><button type="button" class="catch-move" data-catch-move hidden></button>`;el.append(controls);
  }
  if(controls){
   if(controls.hidden!==!defense)controls.hidden=!defense;
   const m=g.field.manual,preview=g._defensePreview;
   const queued=preview?.field===g.field&&preview.until>performance.now()?preview.base:m?.defenseTarget;
-  for(const b of controls.querySelectorAll('button')){
+  const move=controls.querySelector?.('[data-catch-move]'),kind=defense&&g.catchOption;
+  if(move){
+   move.hidden=!kind;
+   if(kind&&move.dataset.catchMove!==kind){
+    move.dataset.catchMove=kind;move.textContent=kind==='robbery'?'ジャンプ':'ダイブ';
+   }
+   if(kind){const p=g.field.fielders[g.field.chaser],b=g.field.ball;
+    move.classList.toggle('in-reach',!!p&&Math.hypot(p.x-b.x,p.y-b.y)<7&&b.z<(kind==='robbery'?7:3.5));}
+  }
+  for(const b of controls.querySelectorAll('[data-defense-base]')){
    const base=b.dataset.defenseBase==='relay'?'relay':Number(b.dataset.defenseBase),th=g.field.throw,active=queued!=null?base===queued:base===m?.defenseRun?.base||base===(th?.directedChoice??th?.continueBase??th?.base);
    const pressed=String(active);if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);b.classList.toggle('queued',base===queued);b.classList.toggle('power-throw',active&&((queued!=null?(preview?.field===g.field&&preview.until>performance.now()?preview.power:m?.defensePower):th?.power)===true));
   }
@@ -75,26 +84,42 @@ export function renderRunnerMap(el,g,allowDefense=true){
  const markers=runnerMapState(g),markup=markers.map(m=>`<g data-runner-id="${m.id}" data-own="${m.own}" data-motion="${m.moving?'moving':'stopped'}" data-status="${m.tag?'tag':m.reading?'read':m.returning?'return':'normal'}"><circle r="22" fill="transparent"/>${m.selected?'<circle r="14" fill="none" stroke="white" stroke-width="2"/>':''}${m.moving?`<path transform="rotate(${m.angle.toFixed(1)})" d="M0-11 9 9 0 4-9 9Z" fill="${m.tag?'#f26c68':m.returning?'#d4b0ff':m.own?'#1dbffe':'#ff8a26'}" stroke="#fff5be" stroke-width="2.8" stroke-linejoin="round"/>`:`<circle r="9" fill="${g.variety?.effects.super?.id===m.id?'#ffe753':m.own?'#32c9ff':'#ffad29'}" stroke="#fff6c6" stroke-width="3"/>`}${m.tag||m.reading?`<circle r="15" fill="none" stroke="${m.tag?'#ff7777':'#b4f4ff'}" stroke-width="2.5" stroke-dasharray="4 3"/>`:''}</g>`).join('');
  const markerRoot=el.querySelector('.runner-map-markers');if(el._markers!==markup){markerRoot.innerHTML=markup;el._markers=markup;}
  for(let i=0;i<markers.length;i++){const node=markerRoot.children?.[i],m=markers[i];setMapAttribute(node,'transform',`translate(${m.x.toFixed(2)} ${m.y.toFixed(2)})`);}
- const bases=g.variety?.effects.reverse?['本塁','三塁','二塁','一塁','本塁']:['本塁','一塁','二塁','三塁','本塁'];setMapAttribute(el,'aria-label',(defense?'送球先のベースまたは中継をタップ。':g.manualPlay?'走者をタップして選択・解除。':'走者の位置：')+(markers.map(m=>m.name+' '+(m.tag?'帰塁が必要':m.reading?'捕球を待機':m.moving?(bases[m.destination]+(m.returning?'へ帰塁中':'へ進塁中')):m.blocked?'前の走者を待機':'停止中')).join('、')||'走者なし'));
+ const bases=g.variety?.effects.reverse?['本塁','三塁','二塁','一塁','本塁']:['本塁','一塁','二塁','三塁','本塁'];setMapAttribute(el,'aria-label',(defense?'送球先をタップ。ダブルタップで全力送球。':g.manualPlay?'走者をタップして選択・解除。':'走者の位置：')+(markers.map(m=>m.name+' '+(m.tag?'帰塁が必要':m.reading?'捕球を待機':m.moving?(bases[m.destination]+(m.returning?'へ帰塁中':'へ進塁中')):m.blocked?'前の走者を待機':'停止中')).join('、')||'走者なし'));
 }
 export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
- let defensePress=null,suppressClick=null;
+ let defensePress=null,lastBase=null;
+ const handled=new WeakMap();
+ const activate=(button,g,held,stamp)=>{
+  const base=button.dataset.defenseBase;
+  const pair=!held&&lastBase&&lastBase.field===g.field&&lastBase.base===base&&stamp>=lastBase.stamp&&stamp-lastBase.stamp<=340;
+  lastBase=held||pair?null:{base,field:g.field,stamp};
+  return sendDefense(button,g,!!(held||pair));
+ };
  const sendDefense=(button,g,power)=>{if(!button||!canCommand()||!g?.canDirectDefense)return false;
   const ok=button.dataset.defenseBase==='relay'?g.commandDefenseRelay(false,power):g.commandDefenseBase(Number(button.dataset.defenseBase),false,power);
   if(ok)onCommand();return ok;};
  el.addEventListener('click',e=>{
+  const move=e.target.closest?.('[data-catch-move]');
+  if(move?.dataset.catchMove){
+   e.preventDefault();e.stopPropagation();lastBase=null;
+   const g=getGame();
+   if(!move.hidden&&canCommand()&&g?.canDirectDefense&&g.commandCatch(move.dataset.catchMove))onCommand();
+   return;
+  }
   const button=e.target.closest?.('[data-defense-base]'),g=getGame();
   if(!button||!canCommand()||!g?.canDirectDefense)return;
   e.preventDefault();e.stopPropagation();
-  if(suppressClick?.button===button&&performance.now()<suppressClick.until){suppressClick=null;return;}
-  sendDefense(button,g,false);
+  // Both touch releases can arrive before the browser synthesizes either click.
+  if(e.detail!==0&&performance.now()<(handled.get(button)||0))return;
+  activate(button,g,false,e.timeStamp);
  });
  el.addEventListener('contextmenu',e=>{if(e.target.closest?.('[data-defense-base]'))e.preventDefault();});
  let gesture=null;
  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)/b.width*224-12,y:(e.clientY-b.top)/b.height*224-12};};
  el.addEventListener('pointerdown',e=>{
   const g=getGame(),button=e.target?.closest?.('[data-defense-base]');
-  if(button&&g?.canDirectDefense&&canCommand()&&e.button===0){defensePress={button,pointer:e.pointerId,game:g,field:g.field,at:performance.now(),x:e.clientX,y:e.clientY};button.classList.add('charging');return;}
+  if(e.target?.closest?.('[data-catch-move]')?.dataset.catchMove){e.stopPropagation();return;}
+  if(button&&g?.canDirectDefense&&canCommand()&&e.button===0&&e.isPrimary!==false){defensePress={button,pointer:e.pointerId,game:g,field:g.field,at:e.timeStamp??performance.now(),x:e.clientX,y:e.clientY};button.classList.add('charging');return;}
   if(!g?.manualPlay||g.paused||gesture||e.button!==0||!canCommand())return;
   const p=point(e),hit=runnerMapState(g).filter(m=>m.controllable).map(m=>({m,d:Math.hypot(m.x-p.x,m.y-p.y)})).sort((a,b)=>a.d-b.d)[0];
   if(!hit||hit.d>27)return;e.preventDefault();e.stopPropagation();
@@ -106,7 +131,7 @@ export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
   if(defensePress&&e.pointerId===defensePress.pointer){
    const saved=defensePress;defensePress=null;saved.button.classList.remove('charging');
    const g=getGame(),button=e.target?.closest?.('[data-defense-base]');
-   if(button===saved.button&&g===saved.game&&g.field===saved.field&&Math.hypot(e.clientX-saved.x,e.clientY-saved.y)<28){sendDefense(button,g,performance.now()-saved.at>=320);suppressClick={button,until:performance.now()+700};e.preventDefault();e.stopPropagation();}
+   if(button===saved.button&&g===saved.game&&g.field===saved.field&&Math.hypot(e.clientX-saved.x,e.clientY-saved.y)<28){activate(button,g,(e.timeStamp??performance.now())-saved.at>=320,saved.at);handled.set(button,performance.now()+700);e.preventDefault();e.stopPropagation();}
    return;
   }
   if(!gesture||e.pointerId!==gesture.pointer)return;e.preventDefault();e.stopPropagation();const saved=gesture,p=point(e);clear();
@@ -118,5 +143,5 @@ export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
   const base=swipeDestination(marker,dx,dy);if(base!==null&&g.commandRunner(marker.id,base))onCommand();
  });
  const cancel=()=>{if(defensePress)defensePress.button.classList.remove('charging');defensePress=null;clear();};
- el.addEventListener('pointercancel',cancel);el.addEventListener('lostpointercapture',cancel);
+ el.addEventListener('pointercancel',()=>{lastBase=null;cancel();});el.addEventListener('lostpointercapture',cancel);
 }

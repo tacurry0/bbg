@@ -468,6 +468,9 @@
 .game-stage .run-actions>button.run-boost{box-shadow:inset 0 0 12px #b6ffbc55,0 0 9px #a1f4b455}
 
 /* v338: charged throw feedback without enlarging the base hit targets. */
+.defense-bases button.catch-move{top:12%;left:14%;width:54px;height:42px;touch-action:none;pointer-events:auto;font:900 11px/1 system-ui;color:white;border:1px solid #b9eaff;border-radius:15px;background:linear-gradient(#1467ab,#063466);box-shadow:0 2px 5px #0008}
+.defense-bases button.catch-move[hidden]{display:none}
+.defense-bases button.catch-move.in-reach{background:linear-gradient(#ef8126,#ad3108);border-color:#fff3af;box-shadow:0 0 8px #ffd054}
 .defense-bases button.charging{border-color:#91dcff;animation:nb-charge-throw .32s ease-out forwards}
 .defense-bases button.power-throw[aria-pressed=true]{border-color:#ffb36c;box-shadow:0 0 9px #ffb36c}
 .defense-bases button.power-throw[aria-pressed=true] span{background:#ffb36c;color:#182b35}
