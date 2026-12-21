@@ -10,7 +10,7 @@ import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,replayHighlightsHTML,halfBreakScoreHTML} from './results.js?v=383';
 import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=411';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=383';
-import { BallparkMusic, isRetiredSupporterTrack, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=400';
+import { BallparkMusic, isRetiredSupporterTrack, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=413';
  import {audienceProbe} from './foul-warning.js?v=389';
 import * as Desk from './7p-broadcast-desk.js?v=395';
 import {updateScoreCube,updatePlayerHUD,energyColor} from './game-hud.js?v=406';
@@ -2834,7 +2834,8 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
    const tracks=[...PRESETS,...importedTracks],saved=settingsMusic.assignments[key]?.[slot]||'',value=isRetiredSupporterTrack(saved)?'off':saved;
    if(value&&value!=='off'&&!tracks.some(t=>t.id===value))tracks.push({id:value,name:'保存済みの音源'});
    const resolved=musicTrack(slot,keys);
-   const inherited=person?'チームの設定を使う':slot==='chance'?'通常の応援歌を使う':slot==='thirdOut'?'通常の判定曲を使う':
+   const automatic=!person&&club?.startsWith('kbo-')&&['chance','cheer'].includes(slot)&&tracks.find(t=>t.id===defaultTeamCheer(club,slot==='chance'));
+   const inherited=automatic?'自動：'+automatic.name:person?'チームの設定を使う':slot==='chance'?'通常の応援歌を使う':slot==='thirdOut'?'通常の判定曲を使う':
     club==='world-career'?'所属チームの設定を使う':defaultTeamResult(club,slot)?'我們兄弟（安打）':'曲なし';
    const choices=option('',inherited,value==='')+option('off','曲を流さない',value==='off')+
     tracks.map(t=>option(t.id,t.name,t.id===value)).join('');
@@ -4727,7 +4728,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=412;
+ const APP_BUILD_VERSION=413;
  // v383 peers must share the pitch curvature and event-time contact contract.
  // The transport codec remains v272; this is gameplay compatibility only.
  const ONLINE_SYNC_VERSION=412,ONLINE_CHALLENGE_MS=3000;

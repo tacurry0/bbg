@@ -29,12 +29,33 @@ const CHARACTER_GAIN=Object.freeze({"preset:momonga-run":1.6,"preset:momonga-suc
 const voiceSlot=slot=>slot.startsWith('voice:');
 const CHARACTER_TRACKS=new Set([MOMONGA_CHEER,MOMONGA_CHANCE,...Object.values(CHARACTER_SOUNDS).flatMap(Object.values)]);
 const recordings={ ...Object.fromEntries(Object.entries(MIE_RECORDINGS).map(([name,id])=>[id,name+'.mp3'])),[NPB_TAIKO]:'npb-taiko.mp3',[BROTHERS_HIT]:'ctbc-brothers-hit.mp3',[MOMONGA_CHEER]:'momonga-cheer.mp3',[MOMONGA_CHANCE]:'momonga-chance.mp3','preset:momonga-chance-out':'momonga-chance-out.mp3','preset:momonga-run':'momonga-run.mp3','preset:momonga-success':'momonga-success.mp3','preset:momonga-out':'momonga-out.mp3','preset:momonga-ground':'momonga-ground.mp3','preset:momonga-fly':'momonga-fly.mp3','preset:momonga-praise':'momonga-praise.mp3','preset:momonga-score':'momonga-score.mp3','preset:momonga-oi1':'momonga-oi1.mp3','preset:momonga-oi2':'momonga-oi2.mp3','preset:momonga-gee':'momonga-gee.mp3','preset:momonga-gue':'momonga-gue.mp3','preset:momonga-pinch':'momonga-pinch.mp3','preset:momonga-enboo':'momonga-enboo.mp3','preset:momonga-conceded':'momonga-conceded.mp3','preset:momonga-inning-end':'momonga-inning-end.mp3','preset:momonga-sparkle1':'momonga-sparkle1.mp3','preset:momonga-sparkle2':'momonga-sparkle2.mp3' };
-export const PRESETS=[{id:NPB_TAIKO,name:'NPB 太鼓応援'},{id:BROTHERS_HIT,name:'我們兄弟（安打）'},{id:MOMONGA_CHEER,name:'モモンガ応援歌'},{id:MOMONGA_CHANCE,name:'飴モモンガ（チャンステーマ）'},...brass.map(({id,name})=>({id:'preset:'+id,name}))];
-// No ordinary league or career batting song is assigned automatically. Imported and
-// explicitly assigned songs still work; the ambient crowd and result cues
-// remain separate from music.
+const kboSongs=['ss','kt','lg','ob','ss-chance'].map((suffix,i)=>{
+ const id='preset:kbo-'+suffix;
+ recordings[id]='kbo-'+suffix+'.mp3';
+ return {id,name:['サムスン 安打','KT 安打','LG 安打','斗山 安打','サムスン チャンス'][i]};
+});
+export const PRESETS=[...kboSongs,{id:NPB_TAIKO,name:'NPB 太鼓応援'},{id:BROTHERS_HIT,name:'我們兄弟（安打）'},{id:MOMONGA_CHEER,name:'モモンガ応援歌'},{id:MOMONGA_CHANCE,name:'飴モモンガ（チャンステーマ）'},...brass.map(({id,name})=>({id:'preset:'+id,name}))];
 export const DEFAULT_CAREER_CHEER=null;
-export function defaultTeamCheer(id,chance=false){return id===MOMONGA_ID?(chance?MOMONGA_CHANCE:MOMONGA_CHEER):null;}
+const hasSong=id=>['kbo-ss','kbo-kt','kbo-lg','kbo-ob'].includes(id);
+export function defaultTeamCheer(id,chance=false){
+ if(hasSong(id))return 'preset:'+id+(id==='kbo-ss'&&chance?'-chance':'');
+ return id===MOMONGA_ID?(chance?MOMONGA_CHANCE:MOMONGA_CHEER):null;
+}
+// Decide once per rally, independently of the game's random stream.
+export function rallySong(state,g,id,chance){
+ if(!hasSong(id)||!(g.regularPlay||g.mode==='match'||g.mode==='pennant')||g.variety||g.derby||g.realBoard||g.worldMusic||g.fastForward)return null;
+ const half=[g.inning,g.half,id].join('/');
+ if(state.half!==half)Object.assign(state,{half,rolled:false,playing:false,track:null});
+ if(g.phase==='field')return state.track||null;
+ const final=(g.totalInnings>1||g.half==='bottom')&&g.inning>=g.totalInnings&&g[g.side+'Score']<=g[g.side==='home'?'awayScore':'homeScore'];
+ const urgent=final||g.bases.every(Boolean);
+ const eligible=chance||final||id==='kbo-ss'&&g.bases[0];
+ if(!eligible)state.playing=false;
+ else if(urgent||id==='kbo-ss'&&chance)state.playing=true;
+ else if(!state.rolled&&!state.playing)state.playing=Math.random()<.6;
+ if(eligible)state.rolled=true;
+ return state.track=state.playing?defaultTeamCheer(id,chance):null;
+}
 export function defaultTeamResult(id,kind){
  return kind==='hit'&&['owls','brothers'].includes(id)?BROTHERS_HIT:null;
 }
@@ -158,11 +179,12 @@ export class BallparkMusic{
   if(old)old.cut=true;
   if(!old?.source)return;
   const now=this.audio.context.currentTime;
-  old.gain.gain.setTargetAtTime(0,now,.028);
-  try{old.source.stop(now+.12);}catch{}
+  const fade=old.loop&&old.id.startsWith('preset:kbo-')?.19:.028;
+  old.gain.gain.setTargetAtTime(0,now,fade);
+  try{old.source.stop(now+fade*5);}catch{}
  }
  reset(){
-  this.generation++;this.game=null;this.atBat=null;this.atBatSide=null;this.pageActive=false;this.menuActive=false;
+  this.rally={};this.generation++;this.game=null;this.atBat=null;this.atBatSide=null;this.pageActive=false;this.menuActive=false;
   for(const slot of Object.keys(this.slots))if(slot!=='preview')this.stop(slot);
   this.mix();
  }
@@ -209,7 +231,9 @@ export class BallparkMusic{
    // Simultaneous voices share headroom while the existing master compressor
    // handles the combined signals from music, speech, crowd and effects.
    const voiceGain=voices>0?(CHARACTER_GAIN[request.id]??1)/Math.sqrt(voices):0;
-   const gain=amount*request.factor*paDuck*(voice?voiceGain:1);
+   const crowd=request.loop&&request.id.startsWith('preset:kbo-');
+   const playGain=crowd&&['field','result'].includes(this.game?.phase)?.35:1;
+   const gain=amount*playGain*request.factor*paDuck*(voice?voiceGain:1);
    if(!request.gain||request.volume===gain)continue;
    request.volume=gain;request.gain.gain.setTargetAtTime(gain,now,ducked&&audible?HIT_DUCK_TIME:.055);
   }
@@ -267,7 +291,7 @@ export class BallparkMusic{
    }
    const chance=game.phase==='field'&&game.field?.characterChanceBefore!==undefined?game.field.characterChanceBefore:!!(game.bases?.[1]||game.bases?.[2]);
    const clubId=eventClub(game,side,game.batter.id)?.id;
-   const fallback=defaultTeamCheer(clubId,chance)||(game.worldMusic&&side===game.userSide?DEFAULT_CAREER_CHEER:null);
+   const fallback=hasSong(clubId)?rallySong(this.rally??={},game,clubId,chance):defaultTeamCheer(clubId,chance)||(game.worldMusic&&side===game.userSide?DEFAULT_CAREER_CHEER:null);
    const track=trackForEvent(settings,chance?(clubId===MOMONGA_ID?['chance']:['chance','cheer']):['cheer'],gameMusicKeys(game,side,game.batter.id),fallback);
    this.atBat=key;this.atBatSide=side;
    if(!track)this.stop(side);
