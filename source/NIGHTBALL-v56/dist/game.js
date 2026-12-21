@@ -1182,7 +1182,9 @@ window.NightGame=class NightGame{
   if(f.foul)return false;
   const kind=ground?'stop':'dive';a.caught=true;f.pickupBy=a.i;
   this.fieldingAction(a.i,kind);p.action.time=a.at;
-  this.markGreat(a.i,kind,true);this.secureManualBall(a.i,!ground);return true;
+  this.secureManualBall(a.i,!ground);
+  if(!ground&&f.manual.outs.some(o=>o.type==='catch'))this.markGreat(a.i,'dive',true);
+  return true;
  }
  commandDefenseBase(base,remote=false,power=false){
   if(!Number.isInteger(base)||base<1||base>4)return false;
@@ -3767,7 +3769,7 @@ window.NightGame=class NightGame{
      if(f.fairStatus==='pending')markFair302(f,fairPosition(b)?'fair':'foul');
      if(f.foul&&f.fairStatus){this.finishBall('foul');return;}
      if(f.manual&&!f.foul){
-      if(!this.bobbleGrounder(i)){this.fieldingAction(i,diveStop?'stop':'pickup');if(diveStop)this.markGreat(i,'stop');this.secureManualBall(i);}
+      if(!this.bobbleGrounder(i)){this.fieldingAction(i,diveStop?'stop':'pickup');this.secureManualBall(i);}
       return;
      }
      f.pickupBy=i;
@@ -4073,11 +4075,11 @@ window.NightGame=class NightGame{
   if(r.batter&&r.furthest<1&&type!=='catch')type='batter';
   // A close throw is adjudicated before committing an out (see reviewBaseArrival).
   r.out=true;r.running=false;r.waiting=false;r.target=r.progress;r.scored=false;clearRunBoost(r);this.selectedRunnerIds();
-  const m=this.field.manual;const great=this.field.greatPlay,th=m.lastThrow;
+  const m=this.field.manual,th=m.lastThrow;
   const observe=closeObserver(this);
   if(observe&&!this._committingBaseReview&&['tag','batter','force'].includes(type))noteClose(observe,this,'contact',[base,this.field.elapsed,r.touchedAt?.[base],type,r,m.holder]);
   if(type==='tag'&&m.holder!=null){const p=this.field.fielders[m.holder];if(p&&dist(p,r)<1.6){r.taggedAt=this.field.elapsed;p.tagPose={time:this.field.elapsed,x:r.x,y:r.y};}}
-  if(type!=='catch'&&type!=='appeal'&&th&&th.runnerId===r.id&&th.base===base&&this.field.elapsed-th.time<2.5){if(great?.type==='stop'&&great.fielder===th.fromIndex)great.confirmed=true;else if(th.fromIndex>=6&&th.distance>=42&&th.armRating>=76&&r.start>0)this.markGreat(th.fromIndex,'laser',true);}
+  if(type!=='catch'&&type!=='appeal'&&th&&th.runnerId===r.id&&th.base===base&&this.field.elapsed-th.time<2.5){if(th.fromIndex!==m.groundDive&&th.fromIndex>=6&&th.distance>=42&&th.armRating>=76&&r.start>0)this.markGreat(th.fromIndex,'laser',true);}
   m.outs.push({id:r.id,type,time:this.field.elapsed});m.lastOut=m.outs.at(-1);
   this.playEvents.push({type:'out',runnerId:r.id,method:type,time:this.field.elapsed});if(this.inMatch)this.addOut();this.emit('sound','out');
   if(type!=='catch'&&!this._committingBaseReview)this.playCall('out',Number.isInteger(base)?base:null);
@@ -4321,6 +4323,7 @@ window.NightGame=class NightGame{
   const cover=this.secondBaseCover(index,f.ball);
   if(cover!==null)f.fielders[cover].target=this.baseCoords[2];
   const player=f.fielders[index],acrobatics=['dive','jump','wall','robbery','stop'].includes(player.action?.type);
+  if(!fly&&player.action?.type==='stop')m.groundDive=index;
   if(!fly){const cross=(player.moveX||0)*(f.ball.y-player.startY)-(player.moveY||0)*(f.ball.x-player.startX);player.pickupStyle=Math.abs(cross)>4?'backhand':player.moveY<-.5&&(player.moveSpeed||0)>player.speed*.65?'charge':'routine';}else player.pickupStyle='routine';
   captureThrowBalance(player,f.elapsed,player.action?.type||(fly?'catch':'pickup'));
   m.recovery=(fly?.28:m.outfield?(Math.hypot(f.landing.x,f.landing.y)>=57&&f.trajectory!=='ground'?1.1:.24):.24)+(70-(player.fieldRating??70))*.004+(acrobatics?.46:0)+(player.pickupStyle==='backhand'?.09:player.pickupStyle==='charge'?-.045:0)-clamp(player.condition||0,-2,2)*.012+(player.readRecovery??0)+(this.regularPlay?clamp((player.throwBalance?.pace||0)*.06+(acrobatics?.10:0),0,.16):0);m.recovery=Math.max(.12,m.recovery);m.fly=fly||m.fly;m.pickupAt=f.elapsed;m.defenseWaitUntil=f.elapsed+m.recovery+(this.remotePitching?1.05:.65)*this.fieldSpeed;
