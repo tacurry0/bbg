@@ -745,3 +745,43 @@
 @media(prefers-reduced-motion:reduce){
  #stage[data-air] :is(.lc-caption,.mi-club,.mi-playball strong,.mi-content>div){animation:none!important}
 }
+
+/* The pitcher plate follows the same measured bounds as the pitch picker. */
+#stage .hud-extra{display:flex;align-items:center;gap:4px;min-height:15px;padding:2px 4px;background:#05295c;border-radius:5px;color:#fff;font:800 clamp(10px,calc(11 * var(--hud-u)),14px)/1.15 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hud-energy i,.relief-value i{flex:1;display:block;min-width:12px;height:7px;background:linear-gradient(to right,var(--energy) var(--fill),#07152e var(--fill));border-radius:3px;box-shadow:0 0 0 1px #c5edff5c}
+#stage .hud-recent{justify-content:space-evenly;gap:1px;padding-inline:1px}
+.hud-recent .base-hit{color:#ffe186}
+#stage #max-effort{position:absolute;top:1px;left:0;z-index:2;width:24%;max-width:62px;height:calc(var(--pitch-row,44px) - 2px);pointer-events:auto;touch-action:manipulation;font-size:clamp(10px,3cqw,13px);font-weight:900;line-height:1;padding:0;border-radius:12px;color:#fff3d6;background:linear-gradient(#364a66,#162c48);border:1px solid #ffcc6a;box-shadow:inset 0 1px #fff4,0 2px 5px #00152c88}
+#stage #max-effort[aria-pressed=true]{background:linear-gradient(#ff8227,#c23213);border-color:#fff1ad;box-shadow:0 0 0 2px #ffcd65,0 0 11px #e85e00;color:white}
+#stage #max-effort:disabled{filter:grayscale(1);opacity:.6}
+#stage #max-effort[hidden]{display:none}
+.relief-panel{font-variant-numeric:tabular-nums;color:#eaf5ff;padding:10px;background:#0e2846;border-radius:12px;margin:10px 0}
+.relief-panel h3{color:#a5dfff;font-size:12px;margin:0 0 7px}
+.relief-order{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:12px}
+.relief-order>div{background:#21466c;padding:6px;border-radius:6px}
+.relief-order>div:first-child{border-left:3px solid #ffce68}
+.relief-panel small{font:600 11px/1.45 system-ui;color:#c4d9ed;display:block}
+.relief-panel strong{display:block;font:800 14px/1.3 system-ui;overflow-wrap:anywhere}
+.relief-head,.relief-panel button.relief-row{display:grid;grid-template-columns:minmax(0,1.9fr) 1fr .7fr .7fr 1.1fr;gap:4px;text-align:center;align-items:center;padding:7px 5px;width:100%;box-sizing:border-box}
+.relief-head{font-size:11px;font-weight:700;color:#c4d9ed}
+.relief-panel button.relief-row{background:#173a60;color:#fff;border:1px solid #3f6388;border-radius:8px;margin-top:4px;font:bold 14px/1.15 system-ui;box-shadow:none;height:auto}
+.relief-panel button.relief-row.current:disabled{opacity:1;filter:none;border-color:#f7cf69;background:#213e53}
+.relief-panel button.relief-row:enabled:is(:focus-visible,:hover){background:#225584;border-color:#8cdcff}
+.relief-panel button.relief-row.retired{opacity:.56}
+.relief-panel .relief-name,.relief-head span:first-child,.relief-panel .relief-repertoire{text-align:left}
+.relief-value i{margin:5px 2px 0}
+.relief-panel .relief-repertoire{grid-column:1/-1;white-space:normal;overflow-wrap:anywhere}
+/* Compact ratings leave room for the meter, pitcher controls and prior results. */
+@media(max-height:620px),(max-width:355px){
+ #stage .hud-player-card:has(.hud-extra) .hud-player-ratings>span{display:flex;flex-direction:row;justify-content:center;align-items:center;gap:3px;padding:2px 1px;font-size:9px}
+ #stage .hud-player-card:has(.hud-extra) .hud-rating-full{display:none}
+ #stage .hud-player-card:has(.hud-extra) .hud-rating-short{display:inline}
+ #stage .hud-player-card:has(.hud-extra) .hud-player-ratings b{font-size:12px}
+ #stage .hud-extra{min-height:13px;padding-block:1px}
+}
+@media(max-width:355px){
+ #stage .hud-batter:has(.hud-extra) .hud-player-ratings>span{flex-direction:column;gap:1px}
+}
+@media (orientation:portrait) and (max-width:355px){
+ #stage.center-pitch-stage:has(.hud-recent) .defense-shifts{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 80 * var(--hud-u) + 16px)}
+}

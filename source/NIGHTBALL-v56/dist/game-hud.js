@@ -208,6 +208,43 @@ export function updatePlayerHUD(batterCard,pitcherCard,g){
  const position=g.lineups[g.side].find(x=>x.id===b.id)?.fieldPos||b.pos;
  card(batterCard,b,position,battingOrder||1,NightGame.conditionInfo(g.conditionFor(b)),[['ミート',match.contact],['パワー',match.power],['走力',g.runnerRating(b)]],g.teams?.[g.side]);
  card(pitcherCard,p,'P','P',NightGame.conditionInfo(g.conditionFor(p)),[
-  ['コントロール',p.control+g.conditionFor(p)*3],['スタミナ',p.stamina*(1-fatigue)]
+  ['コントロール',p.control+g.conditionFor(p)*3],['スタミナ',g.regularPlay?p.stamina:p.stamina*(1-fatigue)]
  ],g.teams?.[g.side==='home'?'away':'home']);
+ updateBattery(batterCard,pitcherCard,g);
+}
+
+export function energyColor(pct){
+ return pct>60?'#5af48d':pct>40?'#ffdf52':pct>20?'#ff953c':pct>0?'#ff565a':'#9e1c34';
+}
+function resultLabel({kind,pos,spray}){
+ const direction=spray<-15?'左':spray>15?'右':'中';
+ const field={P:'投',C:'捕','1B':'一','2B':'二','3B':'三',SS:'遊',LF:'左',CF:'中',RF:'右'}[pos]||'';
+ return ({single:direction+'安',double:direction+'二',triple:direction+'三',hr:direction+'本',
+  groundout:field+'ゴ',flyout:field+'飛',strikeout:'三振',walk:'四球',hbp:'死球',doubleplay:'併殺',
+  forceout:'封殺',sacfly:'犠飛',sacrificefly:'犠飛',sacrifice:'犠打',error:'失策',buntsingle:'バ安',buntout:'バ失',fielderschoice:'野選'})[kind]||'アウト';
+}
+function updateExtras(el,kind,key,markup,label){
+ const prev=el.querySelector('.hud-extra');
+ if(!key){prev?.remove();return;}
+ if(prev?.dataset.state===key)return;
+ const extra=prev||document.createElement('span');
+ extra.className='hud-extra '+kind;extra.dataset.state=key;
+ extra.innerHTML=markup;
+ extra.id=el.id+'-extra';extra.setAttribute('aria-label',label);
+ if(!prev)el.append(extra);
+ el.setAttribute('aria-describedby',extra.id);
+}
+function updateBattery(batter,pitcher,g){
+ if(!g.regularPlay){
+  for(const el of [batter,pitcher]){el.querySelector('.hud-extra')?.remove();el.removeAttribute('aria-describedby');}
+  return;
+ }
+ const p=g.pitcher,left=g.remainingFor(p),count=g.pitchingLine(p)?.pitches||0;
+ updateExtras(pitcher,'hud-energy',left+'/'+count,
+  `<span>${count}球</span><i style="--fill:${left}%;--energy:${energyColor(left)}"></i><span>${left}%</span>`,
+  count+'球、スタミナ残り'+left+'%');
+ const recent=(g.box[g.batter.id]?.recent||[]).filter(play=>play.side===g.side),labels=recent.map(resultLabel);
+ updateExtras(batter,'hud-recent',labels.join('/'),labels.map((l,i)=>
+  `<span class="${['single','double','triple','hr','buntsingle'].includes(recent[i].kind)?'base-hit':''}">${l}</span>`).join(''),labels.join('、'));
+ if(!labels.length)batter.removeAttribute('aria-describedby');
 }
