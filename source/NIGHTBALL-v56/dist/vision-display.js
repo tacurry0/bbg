@@ -1,3 +1,4 @@
+import {paintFeed} from './live-vision.js?v=410';
 import {paintFrame} from './match-frames.js?v=391';
 import * as T from './vendor/three.module.min.js';
 import { logo, portrait } from './venue-vision.js?v=390';
@@ -537,6 +538,7 @@ export function paintVisible(r, g) {
   // expose a new panel, so still populate surfaces that have never been drawn.
   const frozen =
     !sample &&
+    !g.replayView &&
     ['windup', 'pitch'].includes(g.phase) &&
     boards.game === g &&
     ['score', 'loaded', 'derby'].includes(boards.state?.mode);
@@ -594,6 +596,7 @@ export function paintVisible(r, g) {
     }
     state.tick = beat;
     drawPanel(p.canvas, p, state, r);
+    if (large && !sample) paintFeed(p.canvas, r.liveFeed);
     dirty = true;
     p.map.needsUpdate = true;
     p.revision = boards.revision;
