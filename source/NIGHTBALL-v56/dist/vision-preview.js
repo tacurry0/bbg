@@ -1,3 +1,4 @@
+import { portrait } from './venue-vision.js?v=390';
 import * as T from './vendor/three.module.min.js';
 import { panels, venues } from './vision-panels.js?v=390';
 import { drawPanel, scenes, visionState } from './vision-display.js?v=410';
@@ -284,22 +285,44 @@ export function openVisionPreview({ renderer: r, clubs, settings, modal, modalTi
 }
 
 // The match loop stops during the inning break and the result dialog.
+// Each card uses the same model, helmet and kit as the stadium board.
+function drawDueUp(parent, r, g) {
+  const side = g.side, order = g.lineups[side], first = g.battingIndex[side];
+  const cards = [...parent.querySelectorAll('.due-model')].map((cell, i) => {
+    const player = order[(first + i) % order.length];
+    const canvas = document.createElement('canvas');
+    canvas.className = 'vision-summary';
+    canvas.width = canvas.height = 224;
+    canvas.setAttribute('aria-hidden', 'true');
+    cell.appendChild(canvas);
+    return { player, canvas };
+  });
+  function paint(left) {
+    if (!parent.isConnected || g.phase !== 'change') return;
+    for (const { player, canvas } of cards) {
+      const c = canvas.getContext('2d');
+      c.clearRect(0, 0, 224, 224);
+      const model = r.visionPhoto?.(g, side, player);
+      if (model) c.drawImage(model, 0, 0, 224, 224);
+      else if (!globalThis.NightDrawRosterCard?.(c, g, side, player, null, 'neutral', 0, 0, 224))
+        portrait(c, g.teams[side], player, 0, 0, 224, 224, side, g.uniformKits?.[side], true, g.conditionSeed);
+    }
+    // The shared studio allows only one pending GPU readback at a time.
+    if (left && r.photoPending) r.photoPending.then(() => paint(left - 1));
+  }
+  paint(4);
+}
+
 export function summaryPanel(parent, r, g, mode, hero) {
-  if (!parent || !venues[g.park?.id] || g.variety || g.realBoard) return;
+  if (!parent) return;
+  if (mode === 'next') return drawDueUp(parent, r, g);
+  if (!venues[g.park?.id] || g.variety || g.realBoard) return;
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 300;
   canvas.className = 'vision-summary';
   const state = visionState(g, { mode, hero });
-  canvas.setAttribute('aria-label', mode === 'final' ? '試合終了 ' + (state.mvp?.name || '') : '次の打者');
+  canvas.setAttribute('aria-label', '試合終了 ' + (state.mvp?.name || ''));
   parent.appendChild(canvas);
-  function refresh(left) {
-    if (!canvas.isConnected) return;
-    drawPanel(canvas, { role: 'summary', aspect: 3.6, id: g.park.id }, state, r);
-    if (left && r.photoPending)
-      r.photoPending.then(() => {
-        if (r.photoGame === g && g.phase === 'change') refresh(left - 1);
-      });
-  }
-  refresh(mode === 'next' ? 3 : 0);
+  drawPanel(canvas, { role: 'summary', aspect: 3.6, id: g.park.id }, state, r);
 }

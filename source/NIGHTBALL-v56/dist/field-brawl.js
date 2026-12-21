@@ -40,7 +40,7 @@ export function sanction(g,actor,target){
  if(side===target.side||log.events.some(e=>key(e.actor)===key(actor)||key(e.actor)===key(target)))return false;
  const {pitch,id}=actor,slot=g.lineups[side].findIndex(p=>p.id===id);
  const staff=g.pitchingStaff[side],i=staff.findIndex(p=>p.id===id),active=pitch?g[index(g,side)]===i:slot>=0;
- let sub=pitch?staff.find((p,j)=>j!==i&&!used(g,side).includes(j)):g.bench(side)[0];
+ let sub=pitch?staff.find((p,j)=>j!==i&&g.onPitchingRoster(side,j)&&!used(g,side).includes(j)):g.bench(side)[0];
  const e={actor,target};
  if(active&&!sub){
   const old=pitch?staff[i]:g.lineups[side][slot];
@@ -79,7 +79,7 @@ export function setup(g,side,base){
   const staff=g.pitchingStaff[s],i=g[index(g,s)];
   const first=players.length;
   const group=[[staff[i],true],...g.lineups[s].map(p=>[p,false])];
-  const bats=g.bench(s),arms=staff.filter((p,j)=>j!==i&&!used(g,s).includes(j));
+  const bats=g.bench(s),arms=staff.filter((p,j)=>j!==i&&g.onPitchingRoster(s,j)&&!used(g,s).includes(j));
   for(let j=0;j<Math.max(bats.length,arms.length);j++)group.push([bats[j],false],[arms[j],true]);
   for(const [p,pitch] of group){
    if(players.length-first>=teamLimit)break;

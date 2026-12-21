@@ -31,7 +31,9 @@ for(const userHome of [true,false]){
  assert.equal(g.inning,9);assert.equal(g.home.length,9);loaded(g);
  out(g);loaded(g);g.walk();g.checkEnd();assert.equal(g.next,'finish');assert.equal(g.homeScore,5);assert.equal(g.awayScore,4);g.finish();conclude(g);assert.equal(g.phase,'ended');
 }
-const g=fresh({userHome:false,homeTeamId:'foxes',awayTeamId:'mariners'});g.beginHalf();const snapshot=JSON.parse(JSON.stringify(g.snapshot())),restored=NightGame.restore(snapshot,emit);loaded(restored);assert.equal(restored.defending,false);assert.equal(restored.batter.id,'mariners-b1');out(restored);assert.equal(restored.changePitcher(1),true);assert.equal(restored.pitcher.id,'mariners-p2');assert.equal(restored.changePitcher(1),false);
+const g=fresh({userHome:false,homeTeamId:'foxes',awayTeamId:'mariners'});g.beginHalf();const snapshot=JSON.parse(JSON.stringify(g.snapshot())),restored=NightGame.restore(snapshot,emit);loaded(restored);assert.equal(restored.defending,false);assert.equal(restored.batter.id,'mariners-b1');out(restored);assert.equal(restored.changePitcher(1),false);
+const reliefIndex=restored.pitchingStaff.away.findIndex(p=>p.role==='RP');
+assert(restored.changePitcher(reliefIndex));assert.equal(restored.pitcher.id,restored.teams.away.pitchers[reliefIndex].id);assert(!restored.changePitcher(reliefIndex));
 const defeat=fresh({userHome:false});defeat.beginHalf();defeat.advance(4);out(defeat);defeat.addOut();defeat.changeHalf();assert.equal(defeat.phase,'ended');assert.equal(defeat.awayScore,4);
 // A normal match still begins empty and ends tied after its configured five innings.
 const normal=new NightGame('match','standard',emit,{innings:5});normal.beginHalf();assert.equal(normal.outs,0);assert.deepEqual(normal.bases,[false,false,false]);for(let i=0;i<10;i++){normal.outs=2;out(normal);}assert.equal(normal.phase,'ended');assert.equal(normal.inning,5);

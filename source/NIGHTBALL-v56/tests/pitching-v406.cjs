@@ -5,7 +5,7 @@ const read=f=>fs.readFileSync(__dirname+'/../dist/'+f+'.js','utf8');
 for(const f of ['ratings-data','players','pennant','game','online-codec','match-quality'])vm.runInThisContext(read(f),{filename:f+'.js'});
 const G=NightGame;
 function start(innings=3,userHome=true,opts={}){
- const g=new G('match','standard',()=>{},{userHome,innings,qualityMatch:true,weather:'clear',wind:0,conditionSeed:406,...opts});
+ const g=new G('match','standard',()=>{},{userHome,innings,qualityMatch:true,weather:'clear',wind:0,conditionSeed:'v406',...opts});
  g.phase='aim';g.startBlocked=false;g.bases=[false,false,false];g.gameDraw=()=>.5;
  return g;
 }
@@ -33,7 +33,7 @@ assert(hard.pitch.speed>fresh.pitch.speed);assert(hard.pitch.spinRpm>fresh.pitch
 assert(Math.abs(hard.pitcherRecord().workload/fresh.pitcherRecord().workload-1.75)<1e-8);
 hard.phase='aim';hard.pitcherRecord().workload=200;assert.equal(hard.pitchFatigue(),1);
 assert(!hard.toggleEffort());assert(hard.throwPitch());assert(!hard.pitch.maxEffort);
-hard.phase='aim';const old=hard.pitcher;assert(hard.changePitcher(1));assert.equal(hard.remainingFor(old),0);assert.equal(hard.remainingFor(hard.pitcher),100);
+hard.phase='aim';const old=hard.pitcher;assert(!hard.changePitcher(1));assert(hard.changePitcher(hard.pitchingStaff.home.findIndex(p=>p.role==='RP')));assert.equal(hard.remainingFor(old),0);assert.equal(hard.remainingFor(hard.pitcher),100);
 const cpu=start(3,false);cpu.inning=3;cpu.homeScore=1;cpu.pitcherRecord().workload=20;cpu.pitcherRecord().pitches=14;
 cpu.cpuRelief();assert.equal(cpu.usedCpuPitchers.length,2);assert.equal(cpu.pitcher.role,'CP');
 const efficient=start(3,false);efficient.inning=3;efficient.pitcherRecord().workload=7;efficient.pitcherRecord().pitches=6;efficient.cpuRelief();assert.equal(efficient.usedCpuPitchers.length,1);

@@ -45,7 +45,7 @@ for(const kind of ['groundout','flyout','doubleplay']){
  const {g:def,voices:d}=make(O,dream);def.characterDefenseVoice('ground');assert.equal(d[0]?.clubId,ID);assert.equal(d[0]?.playerId,def.pitcher.id);
 }
 {
- const ordinaryBatter=O.batters[0],ordinaryPitcher=O.pitchers[0];
+ const ordinaryBatter=O.batters[0],ordinaryPitcher=O.pitchers.find(p=>p.role==='RP');
  const dream={...M,id:'dream-custom',batters:[...M.batters,ordinaryBatter],pitchers:[...M.pitchers,ordinaryPitcher]};
  const {g,voices}=make(dream,O);
  g.setPhase('aim');assert(g.substitute(ordinaryBatter.id));g.characterVoice('run');assert.equal(voices.length,0);
