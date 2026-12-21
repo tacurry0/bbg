@@ -804,12 +804,33 @@
 .relief-pair b[data-diff="1"]{color:#79ffcc}
 .relief-pair b[data-diff="-1"]{color:#ffaca1}
 #release-timing{position:absolute;pointer-events:none;z-index:18;top:23%;left:50%;transform:translateX(-50%);width:min(55%,252px);padding:5px 7px;background:#061322ed;border:1px solid #d8ebff75;box-shadow:0 3px 8px #0006;border-radius:6px}
-#release-timing i{display:block;position:relative;height:10px;background:linear-gradient(90deg,#dc6455 18%,#6988a6 18% calc(50% - var(--band)),#34e891 calc(50% - var(--band)) calc(50% + var(--band)),#6988a6 calc(50% + var(--band)) 82%,#dc6455 82%);border-radius:2px}
-#release-timing i:before,#release-timing i:after{content:"";position:absolute;left:50%;width:2px;height:100%;background:#05664c;transform:translateX(-50%)}
+#release-timing i{display:block;position:relative;height:10px;background:linear-gradient(90deg,#dc6455 18%,#f29040 18% calc(50% - var(--band)),#34e891 calc(50% - var(--band)) calc(50% + var(--band)),#f29040 calc(50% + var(--band)) 82%,#dc6455 82%);border-radius:2px}
+#release-timing i:before,#release-timing i:after{content:"";position:absolute;left:50%;width:var(--gold);height:100%;background:#ffe058;box-shadow:0 0 0 1px #764500;transform:translateX(-50%)}
 #release-timing i:after{left:var(--mark);top:-5px;width:4px;height:20px;border-radius:1px;background:white;box-shadow:0 0 0 1px #061424,0 0 5px #000}
-#release-timing[data-grade="nice"]{border-color:#76ffbd;box-shadow:0 0 10px #24e69b88}
+#release-timing[data-grade="nice"]{border-color:#ffe058;box-shadow:0 0 14px #ffbd37}
 /* Give the release meter the space normally used by the pitch selection. */
 #stage:has(#release-timing:not([hidden])) #pitch-deck{visibility:hidden;pointer-events:none}
 @media(max-height:560px){
  #release-timing{top:38%;width:min(44%,195px)}
 }
+
+/* Substitution tables */
+.sub-target{font-weight:800;font-size:13px;margin:10px 0;display:flex;gap:4px;flex-wrap:wrap}
+.sub-target button{border:1px solid #8eb2cc;border-radius:7px;padding:8px;color:#123955;background:white}
+.sub-target button[aria-pressed=true]{background:#07508c;color:white}
+.sub-list{border-radius:12px;background:#0a2037;color:white;margin:10px 0;overflow:hidden;container-type:inline-size}
+.sub-list .sub-line{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,15%);align-items:center;gap:0;width:100%;min-width:0;box-sizing:border-box;margin:0;padding:6px 9px;border:0;border-radius:0;border-bottom:1px solid #ffffff20;background:transparent;color:#fff;box-shadow:none;text-align:center;min-height:49px}
+.sub-list .arms,.sub-list .fielding{grid-template-columns:minmax(0,1fr) 14% 13% 16% 16%}
+.sub-list .sub-line:first-child{background:#153958;font-size:clamp(9px,3.5cqw,13px);color:#cbe4fa;font-weight:800;min-height:31px;white-space:nowrap}
+.sub-list .sub-line>:first-child{text-align:left}
+.sub-list .sub-name{display:grid;min-width:0}
+.sub-list .sub-name strong{font-size:clamp(12px,4.5cqw,16px);line-height:1.25;overflow-wrap:anywhere}
+.sub-list .sub-name small{font-size:clamp(9px,3.5cqw,12px);color:#bdcfdf;margin-top:3px}
+.sub-name i{font-style:normal;font-weight:900}
+.sub-line>b{font:bold 20px/1.1 Arial,sans-serif}
+.sub-line.arms>b:first-of-type{font-size:16px}
+.sub-line select{min-width:0;width:100%;padding:4px 0;font-size:13px;border-radius:5px;color:#10243b;background:white}
+.sub-energy{font-size:12px;font-weight:bold;position:relative;padding-bottom:6px}
+.sub-energy i{position:absolute;bottom:0;left:0;height:3px;border-radius:2px}
+.sub-list button:disabled{opacity:.6}
+.sub-list button:enabled:is(:hover,:active,:focus-visible){background:#15566d}

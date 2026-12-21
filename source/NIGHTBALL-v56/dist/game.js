@@ -562,20 +562,26 @@ window.NightGame=class NightGame{
   return {velocity:Math.round(speed-Math.round(loss.velocityLoss)),control:Math.max(0,Math.round(spread<=.18?100-spread/.006:70-(spread-.18)/.01)),movement:Math.round(p.movement*loss.breakScale),stress};
  }
  // Shared by the HUD and the authoritative local/online throw. The
- // marker crosses centre at 540ms in both directions; only band width varies.
- static releaseTiming(ms,control=70,fatigue=0){
-  const halfWidth=(.052+.108*clamp((control-25)/74,0,1))*(1-.57*clamp(fatigue,0,1));
-  if(!Number.isFinite(ms)||ms<0||ms>60000)return {grade:'normal',position:0,halfWidth,scale:1};
-  const position=1-Math.abs(ms%2160-1080)/1080,offset=Math.abs(position-.5);
-  const grade=offset<=halfWidth?'nice':ms>=230&&offset>.32?'miss':'normal';
-  return {position,halfWidth,grade,scale:grade==='nice'?.42:grade==='miss'?1.65:1};
+ // same travel time drives the indicator and release judgement.
+ static releaseTiming(ms,control=70,fatigue=0,effort=false){
+  // G through S. Both rendering and adjudication use these half widths.
+  const i=clamp(Math.floor(control/10)-2,0,7),f=clamp(fatigue,0,1);
+  const gold=[2,2.5,3,3.5,4,4,5,6][i]/200;
+  const green=[8,12,18,24,30,36,42,48][i]/200;
+  const halfWidth=gold+green*(f>=.995?0:(1-f)*(1+.24*f));
+  const speed=[1.4,1.32,1.24,1.16,1.08,1,.92,.85][i]*(1+.75*f)*(effort?1.15:1);
+  const travel=Math.max(500,900/speed);
+  const valid=Number.isFinite(ms)&&ms>=0&&ms<=60000;
+  const position=valid?1-Math.abs(ms%(2*travel)/travel-1):0;
+  const offset=Math.abs(position-.5);
+  const grade=!valid?'normal':offset<=gold?'nice':offset<=halfWidth?'normal':offset<=.32?'miss':'wild';
+  return {position,halfWidth,gold,travel,grade,scale:{nice:.42,normal:1,miss:1.65,wild:2.5}[grade]};
  }
- releaseTiming(ms){
+ releaseTiming(ms,effort=this.maxEffort){
   const p=this.pitcher;
-  return NightGame.releaseTiming(ms,(p.control??70)+3*this.conditionFor(p)-this.commandPenalty(),this.pitchFatigue());
+  return NightGame.releaseTiming(ms,(p.control??70)+3*this.conditionFor(p)-this.commandPenalty(),this.pitchFatigue(),effort);
  }
- // Never renumber the club roster: saved lineups and online substitutions
- // reference original indices. Retain the starter and prior appearances.
+ // Keep original roster indices for saves and online substitutions.
  onPitchingRoster(side,index){
   const p=this.pitchingStaff[side]?.[index];
   if(!p)return false;
@@ -2455,7 +2461,7 @@ window.NightGame=class NightGame{
   const observedMax=pitcher.pitchDetails?.[type.id]?.measuredMax??(type.id==='fast'?pitcher.velocityEvidence?.fastMax:undefined);
   const boost=clamp(pitchAdj*.35,-3,2);
   const ceiling=Math.min(165,Number.isFinite(observedMax)?observedMax:spec.speed+(type.id==='fast'?3:2)+Math.max(0,boost));
-  const velocity=this.realBoard?spec.speed:this.derby?150:Math.round(Math.max(50,Math.min(ceiling,spec.speed+boost+boostKmh+this.gameRange(-1.6,1.6)-Math.round(this.regularPlay?fatigueProfile(deliveryFatigue).velocityLoss:Math.pow(this.pitchFatigue(),2)*6))));
+  const velocity=this.realBoard?spec.speed:this.derby?150:Math.round(Math.max(50,Math.min(ceiling,spec.speed+boost+boostKmh-(release?.grade==="wild"?5:release?.grade==="miss"?2:0)+this.gameRange(-1.6,1.6)-Math.round(this.regularPlay?fatigueProfile(deliveryFatigue).velocityLoss:Math.pow(this.pitchFatigue(),2)*6))));
   // Preserve the previous perceptual pace without inflating radar readings.
   const flightSpeed=this.derby?150:NightGame.stretchPitchSpeed(velocity);
   const flightPace=1+Math.max(0,flightSpeed-135)*.016;
@@ -2465,7 +2471,7 @@ window.NightGame=class NightGame{
    if(release){
     this.pitch.releaseGrade=release.grade;
     this.pitch.releasePosition=release.position;
-    this.pitch.releaseWidth=release.halfWidth;
+    this.pitch.releaseWidth=release.halfWidth;this.pitch.releaseGold=release.gold;
    }
    this.pitch.maxEffort=effort;this.pitch.effortRepeats=repeats;
    const factor=fatigueProfile(deliveryFatigue).breakScale*(effort?1.085:1);this.pitch.bx*=factor;this.pitch.by*=factor;this.pitch.spinRpm=Math.round((this.pitch.spinRpm||0)*factor);}
@@ -2725,6 +2731,7 @@ window.NightGame=class NightGame{
   const nice=release?.grade==='nice',scale=release?.scale??1;
   const error=(.03+(100-control)*.006+Math.max(0,70-control)*.004+lostCommand*(nice ? .08 : .4))*scale;
   const target={x:this.cursor.x+this.gameRange(-error,error),y:this.cursor.y+this.gameRange(-error,error)};
+  if(release?.grade==='wild'&&this.gameDraw()<.55)return {x:target.x*.32,y:target.y*.32};
   const missChance=nice?0:clamp(.01+(70-control)*.0045+lostCommand*.18,.005,.32)*scale;
   if(Math.abs(this.cursor.x)<=1.06&&Math.abs(this.cursor.y)<=1.06&&this.gameDraw()<missChance){
    const axis=Math.abs(this.cursor.x)>Math.abs(this.cursor.y)?'x':'y';
@@ -2756,7 +2763,7 @@ window.NightGame=class NightGame{
   if(this.variety?.effects.straight)this.pitchType='fast';
   const type=TYPES.find(t=>t.id===this.pitchType)||TYPES[0];
   const pressure=this.lateGame&&this.bases.some(Boolean)?(this.pitcher.careerPerks?.pressure||0)*5:0;
-  const release=this.regularPlay&&Number.isFinite(heldMs)?this.releaseTiming(heldMs):null;
+  const release=this.regularPlay&&Number.isFinite(heldMs)?this.releaseTiming(heldMs,requestEffort):null;
   const control=clamp(this.pitcher.control+pressure-this.commandPenalty()+this.conditionFor(this.pitcher)*3,0,99),fatigue=this.pitchFatigue(),lostCommand=this.regularPlay?fatigueProfile(fatigue).commandLoss:fatigue*fatigue;
   const target=this.deliveryTarget(control,lostCommand,release);
   if(this.variety)this.saveVarietyPitch();
