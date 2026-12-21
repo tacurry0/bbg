@@ -15,7 +15,7 @@ import { BallparkMusic, isRetiredSupporterTrack, CHARACTER_SOUNDS, SongVault, mu
 import * as Desk from './7p-broadcast-desk.js?v=395';
 import {updateScoreCube,updatePlayerHUD,energyColor} from './game-hud.js?v=406';
 import {openVisionPreview,summaryPanel} from './vision-preview.js?v=391';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=408';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=409';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=398';
 (()=>{
  'use strict';
@@ -4702,10 +4702,10 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=408;
+ const APP_BUILD_VERSION=409;
  // v383 peers must share the pitch curvature and event-time contact contract.
  // The transport codec remains v272; this is gameplay compatibility only.
- const ONLINE_SYNC_VERSION=408,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=409,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);

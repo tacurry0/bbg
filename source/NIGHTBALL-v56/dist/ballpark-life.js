@@ -145,13 +145,14 @@ export class BallparkLife{
   const id=actor.team+'/'+actor.profileId,d=Math.max(this.dirt.get(id)||0,this.stains.get(id)||0),key=actor.profileId+'/'+actor.styleKey+'/'+actor.pantsKey;
   if(actor.wearKey!==key){actor.wearKey=key;actor.wearLeg=new T.Color(actor.legMat.map?0xffffff:actor.uniformBasePants||0xffffff);actor.wearPants=new T.Color(actor.uniformBasePants||0xffffff);}
   if(!actor.wearLeg)return;
-  if(actor.wearApplied===d&&actor.wearAppliedKey===key)return;
+  const shirt=actor.normalJersey?.getObjectByName('Uniform')||actor.jerseyPlaceholder;
+  if(actor.wearApplied===d&&actor.wearAppliedKey===key&&actor.wearShirt===shirt)return;
+  actor.wearShirt=shirt;
   actor.wearApplied=d;actor.wearAppliedKey=key;
   // Only per-player materials are tinted. Never edit the shared kit atlas.
   actor.torsoMat.color.setHex(0xffffff).lerp(new T.Color(0xad7546),d*.48);
   if(actor.stainLayer)actor.stainLayer.visible=d>0;
   if(d&&actor.body&&typeof document!=='undefined'&&!this.r.gl?.isSoftwareRenderer){
-   const shirt=actor.normalJersey?.getObjectByName('Uniform')||actor.jerseyPlaceholder;
    if(shirt&&shirt!==actor.stainLayer?.parent){
     if(!this.stainMap){
      const c=document.createElement('canvas');c.width=256;c.height=128;
@@ -160,9 +161,9 @@ export class BallparkLife{
       const x=(j%2?62:193)+Math.cos(j*4.1)*(j%38),y=88+Math.sin(j*3.7)*(j%29);
       ctx.fillStyle=j%3?'#89512e84':'#a97741b0';ctx.beginPath();ctx.ellipse(x,y,1+j%8,.6+j%4,-.52,0,Math.PI*2);ctx.fill();
      }
-     this.stainMap=new T.CanvasTexture(c);this.stainMap.colorSpace=T.SRGBColorSpace;
+     this.stainMap=markResources(()=>new T.CanvasTexture(c));this.stainMap.colorSpace=T.SRGBColorSpace;
     }
-    const layer=actor.stainLayer??=new T.Mesh(shirt.geometry,new T.MeshBasicMaterial({map:this.stainMap,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+    const layer=actor.stainLayer??=markResources(()=>new T.Mesh(shirt.geometry,new T.MeshBasicMaterial({map:this.stainMap,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})));
     layer.geometry=shirt.geometry;layer.userData.dynamic=true;layer.renderOrder=2;shirt.add(layer);
    }
    if(actor.stainLayer)actor.stainLayer.material.opacity=d;
