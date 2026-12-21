@@ -783,5 +783,5 @@
  #stage .hud-batter:has(.hud-extra) .hud-player-ratings>span{flex-direction:column;gap:1px}
 }
 @media (orientation:portrait) and (max-width:355px){
- #stage.center-pitch-stage:has(.hud-recent) .defense-shifts{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 80 * var(--hud-u) + 16px)}
+ #stage.center-pitch-stage:has(.hud-recent){--shift-foot:calc(max(12px,env(safe-area-inset-bottom)) + max(80 * var(--hud-u),var(--hud-pitcher-bottom,0px) - 4px) + 16px)}
 }
