@@ -200,7 +200,7 @@ export class BallparkMusic{
   if(this.slots[slot]!==request||slot!=='preview'&&request.generation!==this.generation)return false;
   if(!buffer){delete this.slots[slot];return false;}
   const c=this.audio.context,source=c.createBufferSource(),gain=c.createGain();
-  Object.assign(request,{source,gain,factor:balance(buffer)*(kboSongs.some(song=>song.id===id)?0.4:1)});
+  Object.assign(request,{source,gain,factor:balance(buffer)*(kboSongs.some(song=>song.id===id)?0.3:1)});
   source.buffer=buffer;source.loop=loop;source.connect(gain);gain.connect(this.audio.master);
   gain.gain.setValueAtTime(0,c.currentTime);
   source.onended=()=>{
@@ -227,12 +227,13 @@ export class BallparkMusic{
    const amount=voice?this.characterVolume/100:preview?
     (this.enabled?s[battingMusic(this.previewKind)?'cheer':'results']/100*(this.previewQuiet?s.overlap/100:1):0):
     (momonga?characterAudible:audible)?s[request.loop?'cheer':'results']/100*(momonga?1:ducked?Math.min(overlap,HIT_DUCK_GAIN):overlap):0;
-   const paDuck=!voice&&!momonga&&this.announcing?(request.loop||preview&&battingMusic(this.previewKind)?.35:.5):1;
+   const kbo=request.id.startsWith('preset:kbo-');
+   const paDuck=!kbo&&!voice&&!momonga&&this.announcing?(request.loop||preview&&battingMusic(this.previewKind)?.35:.5):1;
    // Simultaneous voices share headroom while the existing master compressor
    // handles the combined signals from music, speech, crowd and effects.
    const voiceGain=voices>0?(CHARACTER_GAIN[request.id]??1)/Math.sqrt(voices):0;
-   const crowd=request.loop&&request.id.startsWith('preset:kbo-');
-   const playGain=crowd&&['field','result'].includes(this.game?.phase)?.35:1;
+   const crowd=request.loop&&kbo;
+   const playGain=crowd&&!!this.game?.field&&['field','result'].includes(this.game.phase)?.35:1;
    const gain=amount*playGain*request.factor*paDuck*(voice?voiceGain:1);
    if(!request.gain||request.volume===gain)continue;
    request.volume=gain;request.gain.gain.setTargetAtTime(gain,now,ducked&&audible?HIT_DUCK_TIME:.055);

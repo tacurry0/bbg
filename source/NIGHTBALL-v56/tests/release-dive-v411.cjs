@@ -55,6 +55,7 @@ for(const pressAt of [.22,.45,.65,.87]){
  const before=JSON.stringify(f);assert.equal(g.catchOption,'dive');assert.equal(JSON.stringify(f),before);
  assert(g.commandCatch('dive'));assert(!g.catchOption);
  for(let i=0;i<140&&!f.manual.secured;i++)g.updateField(1/120);
+ assert(f.greatPlay?.confirmed&&f.greatPlay.type==='dive');
  assert(f.catchMove.caught&&f.manual.fly,'press '+pressAt);
 }
 const g=field(),f=g.field;
@@ -69,3 +70,14 @@ const fly=game();fly.startField(38,32,0,true);
 while(fly.field.elapsed<1)fly.updateField(1/120);
 assert.equal(fly.catchOption,null);
 console.log('PASS v411 release width, fatigue recovery, mirror, active pitching staff, assisted catch and missed-dive recovery');
+
+for(const wall of [false,true]){
+ const g=field(),f=g.field;
+ while(f.elapsed<.5)g.updateField(1/120);
+ assert(g.commandCatch('dive'));
+ const a=f.catchMove,p=f.fielders[a.i];
+ f.elapsed=a.contact;f.wallHit=wall;
+ Object.assign(f.ball,{x:p.x,y:p.y,z:.2,bounces:wall?0:1});
+ assert(g.tryDive());assert(f.manual.secured&&!f.manual.fly);
+ assert(!f.greatPlay);assert.equal(f.manual.groundDive,a.i);
+}
