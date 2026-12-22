@@ -96,7 +96,7 @@ function plan(g,index=programIndex(g)){
  // Keep the existing maximum budget. A static field map needs less time
  // than nine individual arrivals, as do the five paired portraits.
  const defenseMs=def===2?7000:def===6?13500:DEFENSE_ENTRY_MS;
- specs.push({kind:'lineup',ms:mode==='standard'?Math.min(10800,defenseMs):defenseMs,side:field,lineupSide:field,lineupStyle:def,lineupRole:'defense',lineupRoleMotion:def===8});
+ specs.push({kind:'lineup',ms:mode==='standard'?Math.min(10800,defenseMs):defenseMs,side:field,lineupSide:field,lineupStyle:def,lineupRole:'defense',lineupRoleMotion:true});
  specs.push({kind:'lineup',ms:mode==='standard'?4000:ATTACK_BOARD_MS,side:bat,lineupSide:bat,lineupStyle:atk,lineupRole:'attack'});
  specs.push({kind:'playball',ms:mode==='standard'?800:READY_MS,side:field});
  }

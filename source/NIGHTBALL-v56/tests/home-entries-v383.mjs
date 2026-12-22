@@ -150,8 +150,27 @@ try{
  await page.locator('.nbsl-trio .nbsl-current').first().waitFor({state:'visible',timeout:7000});
  assert.equal(await page.locator('.nbsl-trio .nbsl-current').count(),3);
  await page.screenshot({path:resolve(out,'trio-420.png')});
+ // Hold the score and batter constant. Only the take changes.
+ const views=new Set();
+ for(const takeId of ['sky','charge','salute','wings','pump','hold']){
+  const view=await page.evaluate(async takeId=>{
+   const g=__homeQA.game,r=__homeQA.renderer;
+   g.phase='cinematic';g.phaseTime=1050;g.qualityMatch=true;g.touch=null;
+   g.hit={kind:'hr',distance:115,launchAngle:30};
+   const h={runs:1,level:1,distance:115,variant:'standard'};
+   h.director={...NightBroadcastVisuals.homerPlan(g,h),takeId};
+   g.field={resolved:true,outcome:'hr',homerCelebration:h,runners:[{id:g.batter.id,batter:true,progress:0,x:0,y:0}]};
+   g.broadcastCut={kind:'homer',id:'test-'+takeId,side:g.side,name:g.batter.name,playerId:g.batter.id,duration:1650,...h};
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+   return r.camera.position.toArray().map(n=>n.toFixed(1)).join(',');
+  },takeId);
+  views.add(view);
+  await page.screenshot({path:resolve(out,'homer-420-'+takeId+'.png')});
+ }
+ assert.equal(views.size,6,'Distinct live camera positions for the same home run');
+ console.log('PASS 420: six home run cameras');
  await page.evaluate(()=>{
-  const g=__homeQA.game;delete g._lineupPreviewPair;
+  const g=__homeQA.game;delete g._lineupPreviewPair;g.broadcastCut=null;
   g.phase='board-extension';g.phaseTime=790;g.field=g.hit=g.pitch=null;
   g.boardExtension={stage:'offer',winner:'away',loser:'home',id:'mobile',round:1,
    finale:{kind:'save',pitcher:g.introStarter('away').id,star:g.introStarter('away').id}};
