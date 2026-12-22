@@ -41,16 +41,29 @@
    b.throws&&b.bats&&hand[b.throws]+'投'+hand[b.bats]+'打',form(p)].filter(Boolean);
   const number=b.numberStatus==='not_applicable'?'該当なし':b.numberStatus==='unverified'?'未確認':
    b.number!=null&&String(p.no)!==String(b.number)?b.number+'（登録時期・所属別）':null;
-  const extra=[['登録番号',number],['背ネーム',b.back===''?'表記なし':b.back],['出身地',b.origin],['経歴',b.history],['ドラフト',b.draft],['初出場',b.debut],['受賞歴',b.awards]].filter(([,v])=>v);
+  const back=roster.korean(p)||roster.japanese(p)?roster.lettering(p):b.back;
+  const extra=[['登録番号',number],['背ネーム',back===''?'表記なし':back],['出身地',b.origin],['経歴',b.history],['ドラフト',b.draft],['初出場',b.debut],['受賞歴',b.awards]].filter(([,v])=>v);
   if(!facts.length&&!names.length&&!b.reading&&!extra.length)return '';
   return '<div class="nb26-bio" data-no-localize>'+
-   (b.reading?'<div class="nb26-reading">'+esc(b.reading)+(b.approximate?'（読みの候補）':'')+'</div>':'')+
+   (b.reading&&(!roster.korean(p)||b.approximate)?'<div class="nb26-reading">'+esc(b.reading)+(b.approximate?'（読みの候補）':'')+'</div>':'')+
    (names.length?'<div class="nb26-latin">'+names.map(esc).join(' · ')+'</div>':'')+
    '<div class="nb26-facts">'+facts.map(x=>'<span>'+x+'</span>').join('')+'</div>'+
    (extra.length?'<details><summary>プロフィール詳細</summary><dl>'+extra.map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl></details>':'')+'</div>';
  }
  // Match-only presentation. No changes to snapshots, the online stream or RNG.
- const history=new WeakMap(),timers=new WeakMap();
+ const history=new WeakMap(),cycles=new WeakMap(),period=3000;
+ function rotation(p){
+  const items=[],names=new Set();
+  function add(name,label,tone){
+   if(!name||name==='なし'||names.has(name))return;
+   items.push({name,label,tone});names.add(name);
+  }
+  for(const e of skills(p).sort((a,b)=>Number(a.mode==='CPU')-Number(b.mode==='CPU')||b.level-a.level))
+   add(title(e),e.mode==='CPU'?'CPU':'所持',weak(e.abilityId)?'down':e.mode==='CPU'?'cpu':'up');
+  for(const [id] of roster.info(p)?.tags||[])add(rules[id]?.[0],'特徴','type');
+  add(p.trait,'特徴','type');
+  return items;
+ }
  const weak=id=>['J03','J04','T08','P04','P05'].includes(id);
  const title=e=>rules[e.abilityId][0];
  function state(g){
@@ -86,32 +99,43 @@
   for(const [card,p] of [[bat,g.batter],[arm,g.pitcher]]){
    if(!card)continue;
    let row=card.querySelector('.nb26-strip');
-   const list=show&&p?skills(p).sort((a,b)=>Number(a.mode==='CPU')-Number(b.mode==='CPU')||b.level-a.level):[];
-   const recent=show&&state(g).recent.get(p.id);
-   const remaining=recent?recent.time+2100-Date.now():0;
-   const live=remaining>0;
-   if(!live&&!list.length&&(!show||!p?.trait||p.trait==='なし')){row?.remove();continue;}
+   let cycle=cycles.get(card);
+   if(cycle)clearTimeout(cycle.timer);
+   if(!show||!p){row?.remove();cycles.delete(card);continue;}
+   if(!cycle||cycle.game!==g||cycle.id!==p.id){
+    cycle={game:g,id:p.id,items:rotation(p),index:0,next:Date.now()+period};
+    cycles.set(card,cycle);
+   }
+   const now=Date.now(),list=cycle.items,recent=state(g).recent.get(p.id);
+   const remaining=recent?recent.time+2100-now:0,live=remaining>0;
+   if(!live&&!list.length){row?.remove();continue;}
+   // Do not restart the clock on every UI refresh or pitch. Brief activation
+   // notices interrupt the current item and then resume the same rotation.
+   if(!live&&list.length>1&&now>=cycle.next){
+    cycle.index=(cycle.index+1)%list.length;cycle.next=now+period;
+   }
    if(!row){
     row=document.createElement('span');row.className='nb26-strip';
-    row.setAttribute('aria-live','polite');row.setAttribute('aria-atomic','true');
-    card.append(row);
+    row.setAttribute('aria-atomic','true');card.append(row);
    }
-   const e=live?recent.e:list[(g.atBatPitches?.length||0)%Math.max(1,list.length)];
-   const name=e?title(e):p.trait;
-   const label=live?(recent.runner?'走者':e.mode==='CPU'?'CPU発動':'発動'):!e?'特徴':e.mode==='CPU'?'CPU':'所持';
+   const e=recent?.e,item=list[cycle.index];
+   const name=live?title(e):item.name;
+   const label=live?(recent.runner?'走者':e.mode==='CPU'?'CPU発動':'発動'):item.label;
    const count=(live?recent.ids.size:list.length)-1;
    const key=[p.id,label,name,count].join('/');
    if(row.dataset.view!==key){
     row.dataset.view=key;row.dataset.active=live?'yes':'no';
-    row.dataset.tone=!e?'type':weak(e.abilityId)?'down':e.mode==='CPU'?'cpu':'up';
+    row.dataset.tone=live?(weak(e.abilityId)?'down':e.mode==='CPU'?'cpu':'up'):item.tone;
+    row.setAttribute('aria-live',live?'polite':'off');
     row.innerHTML='<i>'+label+'</i><b>'+esc(name)+'</b>'+(count>0?'<em>+'+count+'</em>':'');
     row.setAttribute('aria-label',label+' '+name+(count>0?'、ほか'+count+'件':'')+'。タップで詳細');
-    card.title=p.name+' · '+(list.map(title).join(' / ')||name);
+    card.title=p.name+' · '+(list.map(item=>item.name).join(' / ')||name);
    }
-   clearTimeout(timers.get(row));
-   if(live)timers.set(row,setTimeout(()=>{
-    if(row.isConnected&&row.dataset.view===key)hud(g,bat,arm);
-   },remaining+10));
+   if((live||list.length>1)&&!g.paused&&g.phase!=='ended'){
+    cycle.timer=setTimeout(()=>{
+     if(row.isConnected&&cycles.get(card)===cycle&&!g.paused&&card.closest('#game')?.hidden!==true)hud(g,bat,arm);
+    },(live?remaining:cycle.next-now)+10);
+   }
   }
  }
  const help={
@@ -194,5 +218,5 @@
   const g={regularPlay:true,qualityMatch:true,teams:{home:club}};
   if(globalThis.NightDrawRosterCard?.(c.getContext('2d'),g,'home',p,null))c.hidden=false;
  }
- globalThis.NightCard26=Object.freeze({bioHTML,recordsHTML,search,portrait,form,skillHTML:(p,g)=>traitsHTML(p,roster.info(p),g),note,reveal,hud});
+ globalThis.NightCard26=Object.freeze({rotation,bioHTML,recordsHTML,search,portrait,form,skillHTML:(p,g)=>traitsHTML(p,roster.info(p),g),note,reveal,hud});
 })();

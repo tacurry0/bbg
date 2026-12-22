@@ -1180,7 +1180,7 @@ export class StadiumRenderer {
   if(p.simpleVariety){const key=team+'/'+no+'/'+club?.id;if(key!==p.styleKey){p.styleKey=key;p.no=no;p.team=team;p.kit.color.set(team==='home'?0xf4f4ed:club?.color||0x8db4e3);p.capMat.color.set(club?.color||0x3a5190);}return;}
   const model=club.customModel==='studio-ug'?'ug-'+NightCustomTeams.studioUGTypeFor(club,profile||{no}):club.customModel==='yosi'?'yosi-'+(club.yosiModels?.[no]||'rabbit'):club.customModel;
   const uniforms=globalThis.NightUniforms,rev=uniforms?.revision()||0;
-  const lettering=globalThis.NightRoster26?.info(profile)?.back??profile?.name;
+  const lettering=globalThis.NightRoster26?.lettering?.(profile)??profile?.name;
   if(p.playerLook04===profile?.style04&&p.kitEpoch===this.kitEpoch&&p.kitName===lettering&&p.styleClub===club&&p.styleSide===team&&p.styleNo===no&&p.styleRev===rev&&p.styleWire===wire&&p.styleForm===form&&p.styleModel===model&&p.styleProfile===String(profile?.id??no)&&p.styleHand===(profile?.hand||'R'))return;
   if(p.playerLook04!==profile?.style04){p.playerLook04=profile?.style04;p.polishKey=null;}
   p.styleProfile=String(profile?.id??no);p.styleHand=profile?.hand||'R';p.styleClub=club;p.styleSide=team;p.styleNo=no;p.styleRev=rev;p.styleWire=wire;p.styleForm=form;p.styleModel=model;p.styleKey=club.id+'/'+team+'/'+p.styleProfile+'/'+p.role+'/'+p.styleHand+'/'+no+'/'+rev+'/'+form;

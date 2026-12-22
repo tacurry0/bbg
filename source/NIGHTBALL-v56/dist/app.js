@@ -10,12 +10,12 @@ import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,replayHighlightsHTML,halfBreakScoreHTML} from './results.js?v=383';
 import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=411';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=383';
-import { BallparkMusic, isRetiredSupporterTrack, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=416';
+import { BallparkMusic, isRetiredSupporterTrack, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=419';
  import {audienceProbe} from './foul-warning.js?v=389';
 import * as Desk from './7p-broadcast-desk.js?v=395';
-import {updateScoreCube,updatePlayerHUD,energyColor} from './game-hud.js?v=406';
+import {updateScoreCube,updatePlayerHUD,energyColor} from './game-hud.js?v=419';
 import {openVisionPreview,summaryPanel} from './vision-preview.js?v=412';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=417';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=419';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=398';
 (()=>{
  'use strict';
@@ -182,7 +182,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
    if(name==='homer'&&own)vibrate([30,30,60]);
    else if((name==='hit'||name==='perfect')&&own)vibrate(F.contactSound(detail).vibration);
    else if((name==='great'||name==='catch')&&!own)vibrate(name==='great'?[18,20,22]:11);
-   else if(name==='pitch'&&!own&&view.phase==='pitch'&&!view.derby)vibrate(7);
+   else if(name==='pitch'&&!own&&view.phase==='pitch'&&!view.derby&&!view.pitch?.releaseGrade)vibrate(7);
  }
  function vibrate(v){if(settings.vibration&&navigator.vibrate)try{navigator.vibrate(v);}catch{}}
  function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').classList.remove('show');$('toast').textContent='';},2500);}
@@ -1866,7 +1866,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
    return `<button type="button" class="sub-line arms" data-bench-pitch="${i}" ${used||unavailable||!g.canChangePitcher()?'disabled':''}>
     ${benchName(g,p,status+' · '+(p.hand==='L'?'左':'右')+'投')}
     <b>${p.velocity}</b>${benchGrade(p.control)}${benchGrade(p.stamina)}
-    <span class="sub-energy">${pct}%<i style="width:${pct}%;background:${energyColor(pct)}"></i></span></button>`;
+    <span class="sub-energy">${g.pitchingLine(p,side)?.pitches||0}球<i style="width:${pct}%;background:${energyColor(pct)}"></i></span></button>`;
   });
   return `<section class="sub-list"><div class="sub-line arms"><span>控え投手</span><span>球速</span><span>制球</span><span>スタミナ</span><span>残体力</span></div>${rows.join('')||'<p>控えなし</p>'}</section>`;
  }
@@ -4529,7 +4529,7 @@ const boardSaveKey='nightball.realBoard';
     <strong data-no-localize>${uiEscape(b.name)}</strong><span>${stat}</span></div>`;
   }).join('');
   const summary=h.pa?`<div class="half-stats"><b>${h.runs}得点</b><span>${h.hits}安打</span><span>${h.walks}四死球</span><span>${h.k}三振</span></div>`:'';
-  return `${summary}<div class="half-duel"><b>DUE UP</b><span>vs <strong data-no-localize>${uiEscape(g.pitcher.name)}</strong>　${g.pitcher.hand==='L'?'左':'右'}投${g.regularPlay?' · 体力 '+g.remainingFor(g.pitcher)+'%':''}</span></div><div id="half-portraits">${next}</div>`;
+  return `${summary}<div class="half-duel"><b>DUE UP</b><span>vs <strong data-no-localize>${uiEscape(g.pitcher.name)}</strong>　${g.pitcher.hand==='L'?'左':'右'}投${g.regularPlay?' · '+(g.pitchingLine(g.pitcher)?.pitches||0)+'球':''}</span></div><div id="half-portraits">${next}</div>`;
  }
  function updateHalfBreak(g){
   const panel=$('half-break'),waiting=g.phase==='change'&&g.isFixture;panel.hidden=!waiting;
@@ -4783,10 +4783,10 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=418;
+ const APP_BUILD_VERSION=419;
  // Both peers must share the same registered players, attributes and pitch velocities.
  // The transport codec remains v272; this is gameplay compatibility only.
- const ONLINE_SYNC_VERSION=418,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=419,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);
@@ -6036,7 +6036,13 @@ const boardSaveKey='nightball.realBoard';
       if(!samePose||!skipField){o.lastPoseKey=keyPose;o.lastPoseStamp=s.stamp;}
       o.lastRemoteSeq=s.seq;o.remoteState=wire;o.lastLat=s.lat||0;o.lastRtt=s.rtt||0;
       g.networkJitter=Math.max(0,Math.min(150,o.session?.metrics?.jitter||0));g.networkRtt=s.rtt;
-      if(s.incidents)profiles(g,s.incidents);g.applyMirror(s,skipField);
+      if(s.incidents)profiles(g,s.incidents);
+      const newRelease=pendingRelease===g&&s.pitch&&s.pitchSeq!==g._mirrorPitchSeq;
+      g.applyMirror(s,skipField);
+      if(newRelease){
+       pendingRelease=null;
+       if(g.defending&&s.pitch.releaseGrade==='nice'&&!g.spectate&&!g.replayView)vibrate(12);
+      }
      o.remotePitchSeq=s.pitchSeq;o.sync.decision=s.decision;
      onlineApplyRemoteLock(s);
      const key=[s.epoch,s.lock?.id,s.lock?.releasing,s.decision?.id,s.phase,s.variety?.serial,s.variety?.window?.ready.home,s.variety?.window?.ready.away,s.variety?.window?.holding?.home,s.variety?.window?.holding?.away,s.boardExtension?.stage,s.inning,s.half,s.outs,s.balls,s.strikes,s.bases.join(''),+!!s.steal,s.hs,s.as,s.batId,s.pitId,s.absU,s.absCpu,s.playU,s.playCpu,s.baseCall?s.baseCall.base+'/'+s.baseCall.batSide:'',s.lu.home.map(x=>x[0]).join(','),s.lu.away.map(x=>x[0]).join(',')].join('|');
@@ -6303,12 +6309,19 @@ const boardSaveKey='nightball.realBoard';
   history.replaceState({nightball:'home'},'',location.href);
   renderMenuClubs();restorePageScroll(y);
  }
+ let pendingRelease=null;
  function swing(event,heldMs=null){if(renderPitchDirections.controller?.isOpen()){renderPitchDirections.controller.dismiss();return;}if(game?.broadcastIntro||game?.phase==='cinematic'||game?.inMatch&&game.outs>=game.outsNeeded)return;if(!game||game.paused||!$('modal').hidden||onlineInputBlocked()||game.umpireMode||game.spectate)return;
    const g=game;
    // Both sides are judged on the swing timing at the actual button press.
    // Guest input still travels to the authoritative host; no artificial host delay.
    const input=g.defending?undefined:globalThis.NightInputTiming?.input(g,event,{blocked:document.hidden||!$('modal').hidden,epoch:online?.sync?.epoch});
-   const done=g.defending?g.throwPitch(null,heldMs):g.swing(input);if(done)$('swing').disabled=true;
+   const done=g.defending?g.throwPitch(null,heldMs):g.swing(input);if(done){
+    $('swing').disabled=true;
+    if(g.defending&&g.regularPlay&&Number.isFinite(heldMs)){
+     if(g.mirror)pendingRelease=g;
+     else if(g.pitch?.releaseGrade==='nice')vibrate(12);
+    }
+   }
  }
  const types=NightGame.TYPES;
  function updateCenterPitchHUD(g){const stage=$('stage'),active=!!g?.centerFieldView&&!g.field&&['aim','windup','pitch','miss','result','abs-call'].includes(g.phase)&&!g.broadcastIntro&&!g.pitch?.strikeCelebration&&!g.absCalledStrikeout&&!review.playback;stage.classList.toggle('center-pitch-stage',active);if(active){const phase=g.phase==='aim'?'aim':g.phase==='result'||g.phase==='abs-call'?'result':'flight';if(stage.dataset.centerPitchPhase!==phase)stage.dataset.centerPitchPhase=phase;}else if(stage.dataset.centerPitchPhase!==undefined)delete stage.dataset.centerPitchPhase;}

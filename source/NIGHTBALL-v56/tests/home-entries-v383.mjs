@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright'),root=resolve(fileURLToPath(new URL('../dist/',import.meta.url))),out=resolve('work/home-entries-v383');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg','.mp4':'video/mp4','.woff':'font/woff'};
-const server=createServer(async(req,res)=>{const name=new URL(req.url,'http://local').pathname,path=resolve(root,'.'+(name==='/'?'/index.html':name));if(!path.startsWith(root+sep))return res.writeHead(403).end();try{let b=await readFile(path);if(path.endsWith('/app.js'))b=Buffer.from(b.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__homeQA={home,updateUI,get game(){return game},get screen(){return screen},get modalKind(){return modalKind},get renderer(){return renderer},get settings(){return settings},checkpoint};'));res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream'});res.end(b);}catch{res.writeHead(404).end();}});
+const server=createServer(async(req,res)=>{const name=new URL(req.url,'http://local').pathname,path=resolve(root,'.'+(name==='/'?'/index.html':name));if(!path.startsWith(root+sep))return res.writeHead(403).end();try{let b=await readFile(path);if(path.endsWith('/app.js'))b=Buffer.from(b.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__homeQA={home,updateUI,swing,get game(){return game},get screen(){return screen},get modalKind(){return modalKind},get renderer(){return renderer},get settings(){return settings},checkpoint};'));res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream'});res.end(b);}catch{res.writeHead(404).end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']}),report={destinations:[],errors:[]};
 try{
@@ -91,6 +91,26 @@ try{
  await page.locator('[data-action="ui-resume-match"]').tap();
  await page.waitForFunction(()=>__homeQA.screen==='game'&&__homeQA.game?.inning===4);
  assert.deepEqual(await page.evaluate(()=>[__homeQA.game.inning,__homeQA.game.half,__homeQA.game.awayScore,__homeQA.game.homeScore]),[4,'bottom',2,1]);
+ // Exercise held skills without throwing a pitch. Freeze only the simulation.
+ await page.evaluate(()=>{
+  const g=__homeQA.game;
+  g.update=()=>{};g.startBlocked=false;g.paused=false;g.broadcastIntro=null;g.phase='aim';g.pitch=null;
+  g.lineups[g.side][g.battingIndex[g.side]%9]={...NightTeams.get('kbo-ht').batters.find(p=>p.id==='kbo-ht-b-52605')};
+  window.originalPitcher={...g.pitcher};
+  Object.assign(g.pitcher,NightTeams.get('kbo-lg').pitchers.find(p=>p.id==='kbo-lg-p-55130'));
+  __homeQA.updateUI();
+ });
+ const reading=page.locator('#pitcher-card .hud-name-text');
+ assert.equal(await reading.innerText(),'アンダース・トルハースト');
+ assert(await reading.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.parentElement.clientHeight+1));
+ assert.match(await page.locator('.hud-energy').innerText(),/^\d+球$/);
+ assert(await page.locator('.hud-energy i').isVisible());
+ const rotator=page.locator('#player-card .nb26-strip b'),firstName=await rotator.innerText();
+ await page.screenshot({path:resolve(out,'player-ko-320.png')});
+ await page.waitForFunction(name=>document.querySelector('#player-card .nb26-strip b')?.innerText!==name,firstName,{timeout:6000});
+ assert.notEqual(await rotator.innerText(),firstName);
+ await page.evaluate(()=>Object.assign(__homeQA.game.pitcher,window.originalPitcher));
+ console.log('PASS 419: full Korean name, energy without percent and timed rotation');
  // Use a known two-strike matchup on the resumed game's normal HUD.
  await page.evaluate(()=>{
   const g=__homeQA.game;
