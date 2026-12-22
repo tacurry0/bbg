@@ -4584,6 +4584,7 @@ const boardSaveKey='nightball.realBoard';
   panel.classList.toggle('rb-final-only',!!e&&['offer','final'].includes(e.stage));
   const end=e?.finale&&['offer','final'].includes(e.stage)?e.finale:null;
   panel.classList.toggle('nb-finish',!!end);
+  $('game').classList.toggle('nb-final-active',!!end);
   if(!e){panel.dataset.key='';return;}
   const owns=side=>g.boardLocal||side===g.userSide;
   const key=[e.id,e.round,e.stage,end?.kind,g.userSide,+!!g.boardLocal,e.reason].join('/');

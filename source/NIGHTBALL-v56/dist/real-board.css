@@ -29,6 +29,9 @@
 .preflight .pf-choice.pf-innings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 
 /* Keep the plate and the winner's face visible above a compact final score. */
+/* Clear the live score, batter and pitcher while the final score owns the screen. */
+#game.nb-final-active #stage>:is(#scoreboard,#player-card,#pitcher-card,.pitch-meta-hud,.pitch-info,#role-tag,#atbat-chart,#runner-map,#hr-celebration,#last-count-fx),
+#game.nb-final-active .game-topline{display:none!important}
 #board-extension-overlay.nb-finish{background:linear-gradient(transparent 65%,#031224a3);padding-bottom:max(15px,env(safe-area-inset-bottom))}
 .nb-final-band{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:540px;width:100%;padding:10px 14px;pointer-events:none;color:white;text-align:left;
  background:linear-gradient(105deg,#092039f7,#0c2037ed);border-left:6px solid var(--finish-club);border-radius:3px;box-shadow:0 4px 20px #03112360;animation:nb-final-up .25s ease-out both}
