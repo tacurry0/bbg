@@ -91,10 +91,15 @@ function card(p,id,key,role){
 export function playerView(g,club,p){
  if(!p?.id||!playerMode(g)||club?.customModel&&club.customModel!=='normal'||!globalThis.NightGame)return p;
  const id=p.id,key=Object.hasOwn(aliases,id)?aliases[id]:id;
- if(!Object.hasOwn(roleKeys,key))return p;
+ // APBC reserve candidates are missing from the original style table.
+ let role=Object.hasOwn(roleKeys,key)?roleKeys[key]:null;
+ if(!role&&id.includes('-reserve-')&&globalThis.NightRoster26?.info(p)){
+  role=p.pos==='P'?(p.role==='SP'?'P':'R'):p.pos==='C'?'C':['OF','LF','CF','RF'].includes(p.pos)?'O':'I';
+ }
+ if(!role)return p;
  let row=cache.get(id);
  if(!row||row.hand!==p.hand||row.throwHand!==p.throwHand||row.battingForm!==p.battingForm||row.pitchingForm!==p.pitchingForm){
-  row=card(p,id,key,roleKeys[key]);cache.set(id,row);
+  row=card(p,id,key,role);cache.set(id,row);
  }
  const edit=p.portrait||p.equipment||p.motionIds;
  const signature=edit?JSON.stringify([p.portrait,p.equipment,p.motionIds]):'';

@@ -3,7 +3,7 @@ import * as RoundTrip from './7p-homer-sequence.js?v=394';
 import {closeBallPlan} from './close-ball.js?v=393';
 import {poseHome} from './close-home.js?v=393';
 import {poseInfield} from './close-infield.js?v=393';
-import {playerView,clearLite,useLite,fitLite} from './pack-player-styles.js?v=398';
+import {playerView,clearLite,useLite,fitLite} from './pack-player-styles.js?v=417';
 import {removePortrait,stylePortrait,fitPortrait,express} from './human-portraits.js?v=398';
 import {prepareGear,syncGear,poseGear,brokenGear} from './match-equipment.js?v=398';
 import * as Motion391 from './match-motion.js?v=391';
@@ -11,7 +11,7 @@ import {twoBoneIK,deliveryPose,contactHandoff,humanRig,visualSeed,graphicsQualit
 import {fitPitchLens,pitchLens} from './pitch-camera.js?v=395';
 import {guardFieldCamera,prepareFieldCamera,stabilizeFieldCamera,applyReplayCamera} from './field-camera.js?v=393';
 import {CinematicRender,applyPlayerFinish,warmMatchMaterials} from './cinematic-render.js?v=398';
-import './match-quality.js?v=406';
+import './match-quality.js?v=417';
 import './field-visuals.js?v=348';
 import './play-feel.js?v=408';
 import {BallparkLife,polishPlayer} from './ballpark-life.js?v=409';
@@ -1180,12 +1180,13 @@ export class StadiumRenderer {
   if(p.simpleVariety){const key=team+'/'+no+'/'+club?.id;if(key!==p.styleKey){p.styleKey=key;p.no=no;p.team=team;p.kit.color.set(team==='home'?0xf4f4ed:club?.color||0x8db4e3);p.capMat.color.set(club?.color||0x3a5190);}return;}
   const model=club.customModel==='studio-ug'?'ug-'+NightCustomTeams.studioUGTypeFor(club,profile||{no}):club.customModel==='yosi'?'yosi-'+(club.yosiModels?.[no]||'rabbit'):club.customModel;
   const uniforms=globalThis.NightUniforms,rev=uniforms?.revision()||0;
-  if(p.playerLook04===profile?.style04&&p.kitEpoch===this.kitEpoch&&p.kitName===profile?.name&&p.styleClub===club&&p.styleSide===team&&p.styleNo===no&&p.styleRev===rev&&p.styleWire===wire&&p.styleForm===form&&p.styleModel===model&&p.styleProfile===String(profile?.id??no)&&p.styleHand===(profile?.hand||'R'))return;
+  const lettering=globalThis.NightRoster26?.info(profile)?.back??profile?.name;
+  if(p.playerLook04===profile?.style04&&p.kitEpoch===this.kitEpoch&&p.kitName===lettering&&p.styleClub===club&&p.styleSide===team&&p.styleNo===no&&p.styleRev===rev&&p.styleWire===wire&&p.styleForm===form&&p.styleModel===model&&p.styleProfile===String(profile?.id??no)&&p.styleHand===(profile?.hand||'R'))return;
   if(p.playerLook04!==profile?.style04){p.playerLook04=profile?.style04;p.polishKey=null;}
   p.styleProfile=String(profile?.id??no);p.styleHand=profile?.hand||'R';p.styleClub=club;p.styleSide=team;p.styleNo=no;p.styleRev=rev;p.styleWire=wire;p.styleForm=form;p.styleModel=model;p.styleKey=club.id+'/'+team+'/'+p.styleProfile+'/'+p.role+'/'+p.styleHand+'/'+no+'/'+rev+'/'+form;
   const k=uniforms?.resolvedKit(club,team,wire)||{shirt:team==='home'?'#f5f5f3':club.color,pants:'#f5f5f3',cap:club.color,helmet:club.color,visor:club.color,trim:club.accent||club.color,letters:club.color,outline:'#ffffff',number:club.color,stripe:club.color,socks:club.color,wordmark:club.short||club.mark||'TEAM',capMark:club.mark||'T',pattern:'plain',frontNumber:true,font:'block'};
   this.uniformTextures??=new Map();
-  p.kitName=profile?.name;
+  p.kitName=lettering;
   const art=(profile||this.isUniformPreview)?uniformArtId(this,club,team,k):'';
   const textureKey=JSON.stringify([k,String(no),art,art&&p.kitName]);
   if(p.uniformTextureKey!==textureKey){
@@ -2491,7 +2492,7 @@ export class StadiumRenderer {
    this.styleGamePlayer(a,g,s,profile);a.motionStyle=NightGame.movementStyle(profile);a.liveGait=null;
    if(a.role==='pitcher'){a.throwHand=profile.hand||'R';a.pitchForm=NightGame.pitchingForm(profile);a.releaseProgress=null;a.fromSet=false;a.deliveryRhythm=null;a.deliveryLeg=null;}
    if(a.role==='batter'){a.batHand=profile.hand==='L'?'L':'R';a.batForm=NightGame.battingForm(profile);a.swingActive=swing>0;a.bunting=false;a.contactVisual=null;a.pitchProgress=0;a.missedSwing=false;a.powerSwing=false;}
-   this.animatePlayer(a,x,z,angle,t*clockRate+(a.no||0)*13,run&&!still,swing,pace,introMotion);
+   this.animatePlayer(a,x,z,angle,t*clockRate+posePhaseNumber(a)*13,run&&!still,swing,pace,introMotion);
    return a;
   };
   const gesture=(a,m,phase=u)=>{
@@ -2702,7 +2703,7 @@ export class StadiumRenderer {
        // camera. Do not reframe each jump, crouch or raised glove.
        const bounds=S.groupBounds(sel,rows)[S.groupFor(sel,rows)],duration=(f.duration||20000)*(bounds[1]-bounds[0]);
        const draw=v=>{
-        this.animatePlayer(actor,v.x,v.z,v.angle,v.progress*duration+(actor.no||0)*13,v.run&&!still,0,v.entry.pace,v.entry);
+        this.animatePlayer(actor,v.x,v.z,v.angle,v.progress*duration+posePhaseNumber(actor)*13,v.run&&!still,0,v.entry.pace,v.entry);
         arrivalPose(actor,v.entry,v.run,sign,row.player);
         return this.groundLineupActor(actor,g.park);
        };
