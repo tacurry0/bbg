@@ -24,7 +24,7 @@ import {poseFinish} from './mascot-finish.js?v=405';
 import {styleMochi,mochiExpression} from './mochi-model.js?v=405';
 import {animateMomongaForm} from './momonga-model.js?v=405';
 import { renderFestivalStage } from './festival-stage.js?v=279';
-import { prepareKitArt, bindKitArt, uniformArtId, closeKitArt, jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=391';
+import { prepareKitArt, bindKitArt, uniformArtId, closeKitArt, jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=419';
 import { plateClip, buildCustomPark, boardPlacement, CustomParkPreview } from './custom-park3d.js?v=401';
 import { prepareParkFrame, rememberOriginalGround, releaseVenueSigns, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=412';
 import * as T from './vendor/three.module.min.js';
@@ -1180,7 +1180,7 @@ export class StadiumRenderer {
   if(p.simpleVariety){const key=team+'/'+no+'/'+club?.id;if(key!==p.styleKey){p.styleKey=key;p.no=no;p.team=team;p.kit.color.set(team==='home'?0xf4f4ed:club?.color||0x8db4e3);p.capMat.color.set(club?.color||0x3a5190);}return;}
   const model=club.customModel==='studio-ug'?'ug-'+NightCustomTeams.studioUGTypeFor(club,profile||{no}):club.customModel==='yosi'?'yosi-'+(club.yosiModels?.[no]||'rabbit'):club.customModel;
   const uniforms=globalThis.NightUniforms,rev=uniforms?.revision()||0;
-  const lettering=globalThis.NightRoster26?.info(profile)?.back??profile?.name;
+  const lettering=globalThis.NightRoster26?.lettering?.(profile)??profile?.name;
   if(p.playerLook04===profile?.style04&&p.kitEpoch===this.kitEpoch&&p.kitName===lettering&&p.styleClub===club&&p.styleSide===team&&p.styleNo===no&&p.styleRev===rev&&p.styleWire===wire&&p.styleForm===form&&p.styleModel===model&&p.styleProfile===String(profile?.id??no)&&p.styleHand===(profile?.hand||'R'))return;
   if(p.playerLook04!==profile?.style04){p.playerLook04=profile?.style04;p.polishKey=null;}
   p.styleProfile=String(profile?.id??no);p.styleHand=profile?.hand||'R';p.styleClub=club;p.styleSide=team;p.styleNo=no;p.styleRev=rev;p.styleWire=wire;p.styleForm=form;p.styleModel=model;p.styleKey=club.id+'/'+team+'/'+p.styleProfile+'/'+p.role+'/'+p.styleHand+'/'+no+'/'+rev+'/'+form;
@@ -1188,11 +1188,14 @@ export class StadiumRenderer {
   this.uniformTextures??=new Map();
   p.kitName=lettering;
   const art=(profile||this.isUniformPreview)?uniformArtId(this,club,team,k):'';
-  const textureKey=JSON.stringify([k,String(no),art,art&&p.kitName]);
+  // Keep JP/KR lettering on software-rendered, custom and offline fallback kits.
+  const roster=globalThis.NightRoster26;
+  const fallbackName=roster?.korean(profile)||roster?.japanese(profile)?lettering:'';
+  const textureKey=JSON.stringify([k,String(no),art,art?p.kitName:fallbackName]);
   if(p.uniformTextureKey!==textureKey){
    const cache=this.uniformTextures,old=cache.get(p.uniformTextureKey);
    if(old)old.refs--;
-   let entry=cache.get(textureKey);if(!entry){entry={texture:uniformTexture(k,no),refs:0};cache.set(textureKey,entry);}
+   let entry=cache.get(textureKey);if(!entry){entry={texture:uniformTexture(k,no,fallbackName),refs:0};cache.set(textureKey,entry);}
    entry.refs++;p.uniformTextureKey=textureKey;p.torsoMat.map=entry.texture;p.torsoMat.userData.uniformBase=k.shirt;p.torsoMat.needsUpdate=true;
    if(cache.size>32)for(const [key,item] of cache){if(cache.size<=32)break;if(item.refs<=0){item.texture.dispose();cache.delete(key);}}
   }

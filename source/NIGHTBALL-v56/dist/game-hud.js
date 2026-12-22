@@ -158,10 +158,16 @@ function nameUnits(name){
  for(const ch of name)units+=/[ilI'., ]/.test(ch) ? .38 : /[a-z0-9]/.test(ch) ? .66 : /[A-Z]/.test(ch) ? .8 : 1;
  return units;
 }
-function labelName(node,full){
+function labelName(node,full,korean=false){
  const units=nameUnits(full);
  node.style.setProperty('--hud-name-units',units);
  node.title=full;
+ if(korean){
+  // Keep the complete name even on the narrowest name plate.
+  node.dataset.korean='';
+  node.textContent=full;
+  return;
+ }
  if(units<=5){node.textContent=full;return;}
  const plain=full.replace(/(?: #\d+)+$/u,'').trim();
  const words=plain.split(/[\s・]+/u);
@@ -199,7 +205,7 @@ function card(el,p,pos,order,condition,ratings,club){
   <span class="hud-player-ratings">${grades.map(([l,k])=>`<span><small class="hud-rating-label"><span class="hud-rating-full">${l}</span><span class="hud-rating-short" aria-hidden="true">${l==='コントロール'?'制球':l}</span></small><b data-hud-grade="${k}">${k}</b></span>`).join('')}</span>`;
  el.querySelector('[data-no-localize][hidden]').textContent=shownName;
  el.querySelector('[id$="-attributes"]').textContent=`調子 ${condition.label}、${grades.map(([l,g])=>l+' '+g).join('、')}。選手の能力を見る`;
- labelName(el.querySelector('.hud-name-text'),shownName);
+ labelName(el.querySelector('.hud-name-text'),shownName,globalThis.NightRoster26?.korean(p));
 }
 export function updatePlayerHUD(batterCard,pitcherCard,g){
  const b=g.batter,p=g.pitcher;
@@ -241,7 +247,7 @@ function updateBattery(batter,pitcher,g){
  }
  const p=g.pitcher,left=g.remainingFor(p),count=g.pitchingLine(p)?.pitches||0;
  updateExtras(pitcher,'hud-energy',left+'/'+count,
-  `<span>${count}球</span><i style="--fill:${left}%;--energy:${energyColor(left)}"></i><span>${left}%</span>`,
+  `<span>${count}球</span><i style="--fill:${left}%;--energy:${energyColor(left)}"></i>`,
   count+'球、スタミナ残り'+left+'%');
  const recent=(g.box[g.batter.id]?.recent||[]).filter(play=>play.side===g.side),labels=recent.map(resultLabel);
  updateExtras(batter,'hud-recent',labels.join('/'),labels.map((l,i)=>

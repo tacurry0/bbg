@@ -5,6 +5,21 @@
  const bios=globalThis.NightBios26, values=globalThis.NightValues26, records=globalThis.NightRecords26;
  if(!bios||!values||!records)return;
  const info=p=>bios[p?.id];
+ const korean=p=>/^(kbo-|apbc-korea-)/.test(p?.id);
+ const japanese=p=>/^(npb-|apbc-japan-)/.test(p?.id);
+ function lettering(p){
+  const b=info(p);
+  if(korean(p)&&b?.native)return b.native;
+  if(japanese(p)&&b?.latin){
+   const name=b.latin.trim();
+   // The NPB farm feed without commas uses GIVEN FAMILY in uppercase.
+   // APBC reserve lists are FAMILY GIVEN, including uppercase entries.
+   const family=name.includes(',')?name.split(',')[0]:
+    p.id.startsWith('npb-')&&name===name.toUpperCase()?name.split(/\s+/).at(-1):name.split(/\s+/)[0];
+   return family.toUpperCase();
+  }
+  return b?.back??p?.name;
+ }
  function history(p,kind){
   const key=info(p)?.key;
   return key&&records[key]?.[kind]||[];
@@ -91,6 +106,17 @@
    if(old&&values[p.id]?.no!=null)old.no=p.no;
   }
  }
- globalThis.NightRoster26=Object.freeze({info,history,league,stats,season});
+ // Reuse a club reading for a national reserve only when the person ID matches.
+ const readings=new Map(Object.entries(bios).filter(([id,b])=>id.startsWith('kbo-')&&b.key&&b.reading).map(([,b])=>[b.key,b.reading]));
+ for(const p of players){
+  if(!korean(p))continue;
+  const b=info(p),reading=b?.reading||readings.get(b?.key);
+  if(!reading)continue;
+  const old=p.name;
+  p.name=reading.normalize('NFKC').trim().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s·・]+/g,'・');
+  const aliases=globalThis.NightAPBCOfficialOverrides?.['apbc-korea'];
+  if(p.id.startsWith('apbc-korea-')&&aliases?.[old])aliases[p.name]=aliases[old];
+ }
+ globalThis.NightRoster26=Object.freeze({info,history,league,stats,season,korean,japanese,lettering});
  globalThis.NightHistorySkills?.build(players,globalThis.NightRoster26);
 })();

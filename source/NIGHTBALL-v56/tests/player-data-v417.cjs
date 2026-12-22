@@ -21,6 +21,29 @@ for(const f of ['match-polish','derby','game','squad','match-intro','match-quali
 const bio=NightBios26,values=NightValues26,fx=NightEffects26,traits=NightTraits26,roster=NightRoster26,card=NightCard26;
 assert.equal(players.length,1741);
 assert.deepEqual(Object.keys(byId).sort(),Object.keys(bio).sort());
+const korean=players.filter(roster.korean),japanese=players.filter(roster.japanese);
+assert.equal(korean.length,446);assert.equal(japanese.length,844);
+for(const p of korean){
+ assert.match(p.name,/^[ァ-ヿー]+・[ァ-ヿー]+$/u);
+ assert.match(roster.lettering(p),/^[가-힣]+$/u);
+ assert(card.search(p,roster.lettering(p)));
+}
+for(const p of japanese)assert.match(roster.lettering(p),/^[A-Z ]+$/);
+assert.equal(roster.lettering(byId['npb-g-b1']),'OHSHIRO');
+assert.equal(roster.lettering(byId['npb-a-b1']),'NAKAZAWA');
+assert.equal(roster.lettering(byId['kbo-ht-b-52605']),'김도영');
+assert.equal(byId['apbc-korea-reserve-bae-chanseung'].name,'ペ・チャンスン');
+for(const p of players){
+ if(!roster.korean(p)&&!roster.japanese(p)){
+  assert.equal(p.name,old[p.id].name);
+  assert.equal(roster.lettering(p),bio[p.id].back??old[p.id].name);
+ }
+ const names=card.rotation(p).map(t=>t.name);
+ assert.equal(new Set(names).size,names.length);
+ for(const [key] of bio[p.id].tags||[])assert(names.includes(traits.rules[key][0]));
+ for(const e of [...NightHistorySkills.get(p),...traits.effects[p.id]||[]])assert(names.includes(traits.rules[e.abilityId][0]));
+}
+console.log('PASS: 446 Korean and 844 Japanese registrations, unchanged Taiwan and complete skill rotation lists');
 const allTags=Object.values(bio).flatMap(b=>b.tags||[]);
 assert.equal(allTags.length,719);
 assert.equal(Object.values(bio).filter(b=>b.back==='').length,64);

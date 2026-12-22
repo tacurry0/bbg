@@ -38,7 +38,7 @@ export function drawText(ctx,word,x,y,maxWidth,size,fill,outline,font='block'){
  const width=ctx.measureText(word)?.width||maxWidth;ctx.scale(Math.min(1,maxWidth/Math.max(1,width)),1);
  ctx.lineWidth=4;ctx.strokeStyle=outline;ctx.strokeText(word,0,0);ctx.fillStyle=fill;ctx.fillText(word,0,0);ctx.restore();
 }
-export function uniformTexture(kit,no){
+export function uniformTexture(kit,no,name=''){
  const c=document.createElement('canvas');c.width=512;c.height=256;const ctx=c.getContext('2d');
  ctx.fillStyle=kit.shirt;ctx.fillRect(0,0,512,256);
  // Fabric shading and low-key seams; no pasted photograph or game artwork.
@@ -72,7 +72,11 @@ export function uniformTexture(kit,no){
  drawText(ctx,kit.wordmark,256,93,148,43,kit.letters,kit.outline,kit.font);
  if(kit.frontNumber)drawText(ctx,String(no),291,158,36,44,kit.number,kit.outline);
  // Text on both edges of the wrap, joined seamlessly on the back.
- for(const x of [0,512])drawText(ctx,String(no),x,121,115,124,kit.number,kit.outline);
+ const label=backName(name);
+ for(const x of [0,512]){
+  if(label)drawText(ctx,label,x,49,129,23,kit.number,kit.outline);
+  drawText(ctx,String(no),x,label?132:121,115,124,kit.number,kit.outline);
+ }
  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.wrapS=T.RepeatWrapping;texture.anisotropy=2;return texture;
 }
 export function helmetOrCap(role){return ['batter','runner','catcher'].includes(role)?'helmet':'cap';}

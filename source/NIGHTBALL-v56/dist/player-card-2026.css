@@ -1,4 +1,11 @@
-/* Player detail only. Keep the match HUD and compact substitution rows intact. */
+/* Longer Korean names wrap in the name plate instead of losing the given name. */
+#stage .hud-name:has([data-korean]){contain:inline-size;container-type:inline-size}
+#stage .hud-name-text[data-korean]{
+ white-space:normal;overflow-wrap:anywhere;text-wrap:balance;line-height:1.06;
+ font-size:clamp(10px,calc(98cqw / var(--hud-name-units,1)),1em)
+}
+#stage .nb26-strip b{font-size:clamp(9px,2.65vw,12px)}
+
 .ability-header:has(.nb26-portrait) {gap:10px; margin-bottom:6px}
 .ability-header:has(.nb26-portrait)>div {min-width:0;overflow-wrap:anywhere;flex:1}
 .ability-header .nb26-portrait {width:clamp(54px,18vw,86px);height:auto;flex:none;align-self:flex-end}

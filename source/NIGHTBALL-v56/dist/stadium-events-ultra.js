@@ -67,7 +67,7 @@ async function cue(options,k,who){
   const src=ctx.createBufferSource(),gain=ctx.createGain(),t=ctx.currentTime;
   const duration=Math.min(b.duration,who==='preview'?12:k==='start'?9:5.5);
   src.buffer=b;src.connect(gain);gain.connect(m.audio.master);
-  const amount=level(options,k);
+  const amount=level(options,k)*(fallback?1:m.taiwanGain?.(track)??1);
   gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(amount,t+Math.min(.05,duration/3));
   gain.gain.setValueAtTime(amount,t+Math.max(duration/2,duration-.5));gain.gain.linearRampToValueAtTime(0,t+duration);
   src.onended=()=>{if(channel?.src===src){channel=null;owner=null;}src.disconnect();gain.disconnect();};

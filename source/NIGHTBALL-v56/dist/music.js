@@ -188,10 +188,13 @@ export class BallparkMusic{
   for(const slot of Object.keys(this.slots))if(slot!=='preview')this.stop(slot);
   this.mix();
  }
- async start(slot,id,loop=false,atBat=null,resultKind=null){
+ taiwanGain(id){
+  return (id===BROTHERS_HIT||id==='preset:taiwan-rally')?0.3:1;
+ }
+ async start(slot,id,loop=false,atBat=null,resultKind=null,clubId=null){
   this.stop(slot);
   if(!id||isRetiredSupporterTrack(id)||!this.audio.context)return false;
-  const request={id,loop,atBat,resultKind,generation:this.generation};
+  const request={id,loop,atBat,resultKind,clubId,generation:this.generation};
   this.slots[slot]=request;
   let buffer=await this.buffer(id);
   // A missing optional recording must not silence the existing Momonga sounds.
@@ -200,7 +203,10 @@ export class BallparkMusic{
   if(this.slots[slot]!==request||slot!=='preview'&&request.generation!==this.generation)return false;
   if(!buffer){delete this.slots[slot];return false;}
   const c=this.audio.context,source=c.createBufferSource(),gain=c.createGain();
-  Object.assign(request,{source,gain,factor:balance(buffer)*(kboSongs.some(song=>song.id===id)?0.3:1)});
+  // CPBL batting/chance tracks include user assignments. Never attenuate twice.
+  const cpbl=loop&&['owls','foxes','falcons','mariners','wolves','comets','apbc-taipei','dream-cpbl'].includes(clubId);
+  const preset=kboSongs.some(song=>song.id===id)?0.3:this.taiwanGain(id);
+  Object.assign(request,{source,gain,factor:balance(buffer)*(cpbl?0.3:preset)});
   source.buffer=buffer;source.loop=loop;source.connect(gain);gain.connect(this.audio.master);
   gain.gain.setValueAtTime(0,c.currentTime);
   source.onended=()=>{
@@ -296,7 +302,7 @@ export class BallparkMusic{
    const track=trackForEvent(settings,chance?(clubId===MOMONGA_ID?['chance']:['chance','cheer']):['cheer'],gameMusicKeys(game,side,game.batter.id),fallback);
    this.atBat=key;this.atBatSide=side;
    if(!track)this.stop(side);
-   else if(enabled&&active&&this.slots[side]?.id!==track)void this.start(side,track,true,key);
+   else if(enabled&&active&&(this.slots[side]?.id!==track||this.slots[side]?.clubId!==clubId))void this.start(side,track,true,key,null,clubId);
   }else if(!game||['change','career-ready','board-extension','ended','derby-break'].includes(game.phase)){
    this.stop('home');this.stop('away');
    this.atBat=null;this.atBatSide=null;
