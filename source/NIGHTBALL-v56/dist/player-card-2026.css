@@ -50,3 +50,17 @@
 .modal .nb26-find span {font-weight:700;font-size:12px;color:#d4f9ff}
 .modal #nb26-filter {width:100%;max-width:100%;min-height:44px;margin-bottom:10px;font-size:16px}
 .modal .ui-directory-row .nb26-list-fx {color:#006559;font-weight:750;white-space:normal;line-height:1.4}
+
+/* The shared inline button normally occupies a full row. Here it sits beside
+   a badge and a team name, including at the narrowest mobile width. */
+.modal .directory-heading>.league-inline-button {width:auto;max-width:45%;padding:8px 10px;white-space:normal;line-height:1.35}
+.modal .directory-heading>strong,.modal .directory-heading>div {min-width:0;flex:1 1 0;overflow-wrap:anywhere}
+.modal .ui-player-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+.modal .ui-player-nav button {min-width:0}
+@media(max-width:360px){
+ .modal .directory-heading {gap:6px;padding:6px}
+ .modal .directory-heading>.league-inline-button {padding:7px}
+ .modal .directory-heading strong {font-size:13px}
+ .modal .ability-hero:has(.nb26-bio) {padding:12px 10px}
+ .modal .ability-header:has(.nb26-portrait) .jersey-number {min-width:40px}
+}
