@@ -155,7 +155,7 @@ try{
  for(const takeId of ['sky','charge','salute','wings','pump','hold']){
   const view=await page.evaluate(async takeId=>{
    const g=__homeQA.game,r=__homeQA.renderer;
-   g.phase='cinematic';g.phaseTime=1050;g.qualityMatch=true;g.touch=null;
+   g.phase='cinematic';g.phaseTime=1050;g.qualityMatchEnabled=true;g.touch=null;
    g.hit={kind:'hr',distance:115,launchAngle:30};
    const h={runs:1,level:1,distance:115,variant:'standard'};
    h.director={...NightBroadcastVisuals.homerPlan(g,h),takeId};
