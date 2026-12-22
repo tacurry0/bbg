@@ -22,6 +22,18 @@ prefs.vibration=true;game.mirror=true;game._mirrorPitchSeq=5;controls.throw();
 assert.equal(log.length,1);
 for(const pitchSeq of [5,6,6])controls.ack({pitchSeq,pitch:game.pitch});
 assert.deepEqual(log,[12,12]);
+// Both halves of the wrap must carry the same text, even without a kit atlas.
+const renderer=fs.readFileSync(path.join(__dirname,'../dist/uniform-render.js'),'utf8');
+const printed=[],canvas=new Proxy({
+ fillText:t=>printed.push(t),measureText:()=>({width:80}),createLinearGradient:()=>({addColorStop(){}})
+},{get:(o,k)=>o[k]??(()=>{})});
+const makeKit=new Function('document','T',renderer.slice(renderer.indexOf('export function drawText('),renderer.indexOf('function sewName(')).replaceAll('export function','function')+'\nreturn uniformTexture;')(
+ {createElement:()=>({getContext:()=>canvas})},{CanvasTexture:class{}});
+for(const back of ['김도영','OHSHIRO','']){
+ printed.length=0;
+ makeKit({wordmark:'CLUB'},5,back);
+ assert.deepEqual(printed,back?['CLUB',back,'5',back,'5']:['CLUB','5','5']);
+}
 (async()=>{
  const {BallparkMusic}=await import('../dist/music.js');
  const ctx={currentTime:1,createBufferSource:()=>({start(){},connect(){}}),

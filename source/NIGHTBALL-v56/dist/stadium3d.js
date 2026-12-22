@@ -24,7 +24,7 @@ import {poseFinish} from './mascot-finish.js?v=405';
 import {styleMochi,mochiExpression} from './mochi-model.js?v=405';
 import {animateMomongaForm} from './momonga-model.js?v=405';
 import { renderFestivalStage } from './festival-stage.js?v=279';
-import { prepareKitArt, bindKitArt, uniformArtId, closeKitArt, jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=391';
+import { prepareKitArt, bindKitArt, uniformArtId, closeKitArt, jerseyUV, torsoGeometry, pantsTexture, capGeometry, visorGeometry, uniformTexture, helmetOrCap, contrast } from './uniform-render.js?v=419';
 import { plateClip, buildCustomPark, boardPlacement, CustomParkPreview } from './custom-park3d.js?v=401';
 import { prepareParkFrame, rememberOriginalGround, releaseVenueSigns, leaveTokyoDome, showTokyoDome, domeCameraLimit, updateTokyoDerbyCrowd } from './tokyo-nightball.js?v=412';
 import * as T from './vendor/three.module.min.js';
@@ -1188,11 +1188,14 @@ export class StadiumRenderer {
   this.uniformTextures??=new Map();
   p.kitName=lettering;
   const art=(profile||this.isUniformPreview)?uniformArtId(this,club,team,k):'';
-  const textureKey=JSON.stringify([k,String(no),art,art&&p.kitName]);
+  // Keep JP/KR lettering on software-rendered, custom and offline fallback kits.
+  const roster=globalThis.NightRoster26;
+  const fallbackName=roster?.korean(profile)||roster?.japanese(profile)?lettering:'';
+  const textureKey=JSON.stringify([k,String(no),art,art?p.kitName:fallbackName]);
   if(p.uniformTextureKey!==textureKey){
    const cache=this.uniformTextures,old=cache.get(p.uniformTextureKey);
    if(old)old.refs--;
-   let entry=cache.get(textureKey);if(!entry){entry={texture:uniformTexture(k,no),refs:0};cache.set(textureKey,entry);}
+   let entry=cache.get(textureKey);if(!entry){entry={texture:uniformTexture(k,no,fallbackName),refs:0};cache.set(textureKey,entry);}
    entry.refs++;p.uniformTextureKey=textureKey;p.torsoMat.map=entry.texture;p.torsoMat.userData.uniformBase=k.shirt;p.torsoMat.needsUpdate=true;
    if(cache.size>32)for(const [key,item] of cache){if(cache.size<=32)break;if(item.refs<=0){item.texture.dispose();cache.delete(key);}}
   }
