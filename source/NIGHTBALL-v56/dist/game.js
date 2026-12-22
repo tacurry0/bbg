@@ -2368,7 +2368,7 @@ window.NightGame=class NightGame{
   return cumulative;
  }
  situationalControl(show=false){
-  const base=globalThis.NightEffects26?.control(this)??this.pitcher.control;
+  const base=globalThis.NightEffects26?.control(this,show)??this.pitcher.control;
   return globalThis.NightHistorySkills?.control(this,base,show)??base;
  }
  cpuPitchPlan(){
@@ -3098,6 +3098,8 @@ window.NightGame=class NightGame{
   const timeWindow=Math.max(.08,(cpu?baseWindow:baseWindow*.93)+batProfile.timing+(this.regularPlay?clamp(this.conditionFor(this.batter),-2,2)*.004:0))*(1-.40*reach.fraction)+(situational?.window??0);
   const missed=!reach.reachable||Math.abs(delta)>timeWindow||contactError>1.07;
   const cut=missed&&this.regularPlay&&this.strikes===2&&!power&&NightGame.protectiveCut(this.strikes,power,reach,contactError,delta/timeWindow,this.matchup().contact,this.gameDraw(),situational?.cut);
+  if(missed&&situational?.cut&&reach.reachable&&reach.fraction<=.68&&contactError<1.20&&Math.abs(delta/timeWindow)<1.14)
+   this.emit('career-skill',{id:this.batter.id,abilityId:'A03'});
   if(missed&&!cut){p.swingContact3D=this.batContact383?.(aim,power,delta,timeWindow,0,false);if(!cpu)this.emit('timing',{text:!reach.reachable?'バットが届かない':contactError>1.07?'カーソルが合っていない':delta<0?'振り出しが早い':'振り遅れ'});this.setPhase('miss');this.notify();return;}
   const timingOffset=clamp(delta/timeWindow,-1,1);
   const core=Math.min(clamp(1-contactError,0,1),1-.78*reach.fraction),timing=1-Math.abs(timingOffset),quality=core*.82+timing*.18;
@@ -4602,6 +4604,7 @@ window.NightGame=class NightGame{
    globalThis.NightLab?.capture(this,kind);
    this.rememberCpuPitch(kind);
    this.pitch.logged=true;
+   globalThis.NightCard26?.reveal(this);
    const goal=this.career?.trainingGoal;
    if(goal){
     const batting=!this.defending&&this.batter.id===this.career.playerId;

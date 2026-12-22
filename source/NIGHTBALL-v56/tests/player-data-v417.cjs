@@ -160,6 +160,25 @@ const scenario=(batter='comets-b4',pitcher='comets-p1')=>({
  balls:0,strikes:0,atBatPitches:[],pitch:{id:'fast',speed:151,isStrike:true,targetX:0,targetY:0,duration:850}
 });
 const g=scenario();
+// Presentation must reflect actual decisions, with CPU information withheld until resolution.
+{
+ const trial=scenario('comets-b2','comets-p1');
+ trial.plateAppearanceKey='first';
+ trial.emit=(kind,data)=>{if(kind==='career-skill')card.note(trial,data);};
+ fx.contact(trial,false,0);
+ assert.match(card.skillHTML(trial.batter,trial),/この打席で発動/);
+ assert(!card.skillHTML(trial.batter).includes('この打席で発動'));
+ trial.plateAppearanceKey='second';
+ assert(!card.skillHTML(trial.batter,trial).includes('この打席で発動'));
+ trial.batter=byId['comets-b4'];
+ fx.cpuBat(trial,.4,0);
+ assert(!card.skillHTML(trial.batter,trial).includes('この打席で発動'));
+ card.reveal(trial);
+ assert(card.skillHTML(trial.batter,trial).includes('この打席で発動'));
+ trial.plateAppearanceKey='third';trial.onlineGame=true;
+ fx.cpuBat(trial,.4,0);card.reveal(trial);
+ assert(!card.skillHTML(trial.batter,trial).includes('この打席で発動'));
+}
 const unchanged=JSON.stringify(g);
 assert(fx.cpuBat(g,.4,0).swing>.4);
 assert.equal(fx.cpuBat(g,.4,1.05).swing,.4);

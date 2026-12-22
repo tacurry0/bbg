@@ -2615,10 +2615,10 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
   const pitching=p.pos==='P',spec=pitching?[['平均球速',Math.round((p.velocity-110)*2),p.velocity+'km'],['制球',p.control],['体力',p.stamina],['球威・変化',p.movement]]:[['ミート',p.contact],['パワー',p.power],['走力',p.run],['守備',p.field],['肩',p.arm]];
   const stats=includeMatch?game?.box[p.id]:null;
   const card=globalThis.NightCard26,profile=globalThis.NightRoster26?.info(p);
-  const records=card?.recordsHTML(p),current=globalThis.NightRoster26?.season(p);
+  const records=card?.recordsHTML(p,false),panel=card?.skillHTML(p,includeMatch?game:null)||'',current=globalThis.NightRoster26?.season(p);
   const repeated=profile?.tags?.some(([key])=>globalThis.NightTraits26?.rules[key]?.[0]===p.trait);
   const legacyStats=!profile||(!current&&p.competition==='apbc2026');
-  return `<div class="ability-hero"><div class="ability-header"><span class="jersey-number">${uiEscape(p.no??'—')}</span><div><strong data-no-localize>${uiEscape(p.name)}</strong><small>${p.pos} · ${p.hand==='S'?'両':p.hand==='L'?'左':'右'}${pitching?'投':'打'}</small>${repeated?'':'<span class="trait-chip">'+uiEscape(p.trait)+'</span>'}${!profile&&!pitching&&p.stats?.pa>=150&&Number.isFinite(p.stats?.rbi)?(p.stats.rbi/p.stats.pa>=.155?'<span class="trait-chip">勝負強い</span>':p.stats.rbi/p.stats.pa<=.085?'<span class="trait-chip">チャンスに弱い</span>':''):''}${includeMatch&&game?.isFixture?`<span class="trait-chip">今日の調子：${['絶不調','不調','普通','好調','絶好調'][game.conditionFor(p)+2]}</span>`:''}</div>${profile&&!includeMatch?'<canvas hidden width="256" height="256" class="nb26-portrait" aria-hidden="true"></canvas>':''}</div>${card?.bioHTML(p)||''}<div class="ability-bars ${pitching?'pitching-abilities':''}">${spec.map(([l,n,val])=>`<div class="ability-row"><span>${l}</span><i><i style="width:${n}%"></i></i><b class="grade-${NightPlayers.grade(n)}">${val||NightPlayers.grade(n)}${val?'':`<small>${n}</small>`}</b></div>`).join('')}</div><p class="ability-description">${repeated?'':descriptions[p.trait]||''}</p>${records||''}${legacyStats?ratingEvidenceHTML(p):''}${matchupEvidenceHTML(p)}${pitching?`<div class="stat-line">球種：${p.pitches.map(id=>NightGame.pitchSpec(p,id).short).join(' / ')}</div>`:stats?`<div class="stat-line">この試合：${stats.pa}打席　${stats.ab}打数 ${stats.h}安打 ${stats.hr}本塁打 ${stats.rbi}打点</div>`:''}</div>`;
+  return `<div class="ability-hero"><div class="ability-header"><span class="jersey-number">${uiEscape(p.no??'—')}</span><div><strong data-no-localize>${uiEscape(p.name)}</strong><small>${p.pos} · ${p.hand==='S'?'両':p.hand==='L'?'左':'右'}${pitching?'投':'打'}</small>${repeated?'':'<span class="trait-chip">'+uiEscape(p.trait)+'</span>'}${!profile&&!pitching&&p.stats?.pa>=150&&Number.isFinite(p.stats?.rbi)?(p.stats.rbi/p.stats.pa>=.155?'<span class="trait-chip">勝負強い</span>':p.stats.rbi/p.stats.pa<=.085?'<span class="trait-chip">チャンスに弱い</span>':''):''}${includeMatch&&game?.isFixture?`<span class="trait-chip">今日の調子：${['絶不調','不調','普通','好調','絶好調'][game.conditionFor(p)+2]}</span>`:''}</div>${profile&&!includeMatch?'<canvas hidden width="256" height="256" class="nb26-portrait" aria-hidden="true"></canvas>':''}</div>${includeMatch?panel:''}${card?.bioHTML(p)||''}${includeMatch?'':panel}<div class="ability-bars ${pitching?'pitching-abilities':''}">${spec.map(([l,n,val])=>`<div class="ability-row"><span>${l}</span><i><i style="width:${n}%"></i></i><b class="grade-${NightPlayers.grade(n)}">${val||NightPlayers.grade(n)}${val?'':`<small>${n}</small>`}</b></div>`).join('')}</div><p class="ability-description">${repeated?'':descriptions[p.trait]||''}</p>${records||''}${legacyStats?ratingEvidenceHTML(p):''}${matchupEvidenceHTML(p)}${pitching?`<div class="stat-line">球種：${p.pitches.map(id=>NightGame.pitchSpec(p,id).short).join(' / ')}</div>`:stats?`<div class="stat-line">この試合：${stats.pa}打席　${stats.ab}打数 ${stats.h}安打 ${stats.hr}本塁打 ${stats.rbi}打点</div>`:''}</div>`;
  }
  function seasonGraphHTML(p,isPitcher){
    if(screen!=='pennant'||!league||typeof league.playerSeasonHistory!=='function')return '';
@@ -4407,19 +4407,7 @@ const boardSaveKey='nightball.realBoard';
  }
  function onEvent(type,data,wire){
    if(type==='career-skill'){
-    if(!game||review.playback||game.fastForward)return;
-    const pitcher=data.id===game.pitcher.id;
-    const card=$(pitcher?'pitcher-card':'player-card');
-    const row=card?.querySelector('.hud-player-ratings');
-    if(!row)return;
-    const prev=row.dataset.skillOwner===data.id&&row.dataset.skillTone===(data.negative?'down':'up')?row.dataset.skillName:'';
-    row.dataset.skillOwner=data.id;
-    row.dataset.skillName=prev&&prev!==data.name&&prev.length+data.name.length<=10?prev+'・'+data.name:data.name;
-    row.dataset.skillTone=data.negative?'down':'up';
-    clearTimeout(row.skillTimeout);
-    row.skillTimeout=setTimeout(()=>{
-     delete row.dataset.skillName;delete row.dataset.skillTone;delete row.dataset.skillOwner;
-    },1350);
+    if(game&&!review.playback&&!game.fastForward)globalThis.NightCard26?.note(game,data);
     return;
    }
    if(game&&(type==='hit'||type==='scoring-walk'))globalThis.NightParkEvents?.onEvent(game,type,data);
@@ -4678,6 +4666,7 @@ const boardSaveKey='nightball.realBoard';
    const auto=g.autoDefense&&def,speed=auto?g.defenseSpeed:g.fieldSpeed;$('field-speed').hidden=!!g.realBoard||!!g.derby||!!g.umpireMode;$('field-speed').textContent=`${auto?'自動守備':'打球後'} ×${speed}`;$('field-speed').classList.toggle('active',speed===2);$('field-speed').setAttribute('aria-pressed',String(speed===2));$('field-speed').setAttribute('aria-label',auto?'自動守備の速度を切り替え':'打球後の速度を切り替え');$('auto-defense').hidden=!!g.realBoard||!!g.onlineGame||!g.isFixture||!def||g.phase==='ended'||!!g.umpireMode;$('auto-defense').textContent=auto?'手動に戻す':'守備を自動で進行';$('auto-defense').setAttribute('aria-pressed',String(!!auto));$('game').classList.toggle('auto-defense',!!auto);document.querySelector('.controls').classList.toggle('left-handed',settings.leftHanded);
    $('game').classList.toggle('career-running-match',g.mode==='career-bat');
    updatePlayerHUD($('player-card'),$('pitcher-card'),derbyWatch?.game||g.onlineDerby&&online?.derbySpectator||g);
+   globalThis.NightCard26?.hud(g,$('player-card'),$('pitcher-card'));
    if(g.centerFieldView&&g.phase==='aim')renderPitchDirections.controller?.refreshLayout();
    $('game').classList.toggle('derby-active',!!g.derby);$('game').classList.toggle('derby-viewing',!!derbyWatch||!!(g.onlineDerby&&online?.derbyContest&&!onlineDerbyMyTurn()));
    $('practice-tool').hidden=!['practice','pitching'].includes(g.mode);$('practice-tool').disabled=g.phase==='field';$('tactics-tool').hidden=!!g.realBoard||!g.inMatch||!!g.umpireMode;updateAbsUI(g);checkpoint();

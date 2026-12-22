@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright'),root=resolve(fileURLToPath(new URL('../dist/',import.meta.url))),out=resolve('work/home-entries-v383');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg','.mp4':'video/mp4','.woff':'font/woff'};
-const server=createServer(async(req,res)=>{const name=new URL(req.url,'http://local').pathname,path=resolve(root,'.'+(name==='/'?'/index.html':name));if(!path.startsWith(root+sep))return res.writeHead(403).end();try{let b=await readFile(path);if(path.endsWith('/app.js'))b=Buffer.from(b.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__homeQA={home,get game(){return game},get screen(){return screen},get modalKind(){return modalKind},get renderer(){return renderer},get settings(){return settings},checkpoint};'));res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream'});res.end(b);}catch{res.writeHead(404).end();}});
+const server=createServer(async(req,res)=>{const name=new URL(req.url,'http://local').pathname,path=resolve(root,'.'+(name==='/'?'/index.html':name));if(!path.startsWith(root+sep))return res.writeHead(403).end();try{let b=await readFile(path);if(path.endsWith('/app.js'))b=Buffer.from(b.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__homeQA={home,updateUI,get game(){return game},get screen(){return screen},get modalKind(){return modalKind},get renderer(){return renderer},get settings(){return settings},checkpoint};'));res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream'});res.end(b);}catch{res.writeHead(404).end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']}),report={destinations:[],errors:[]};
 try{
@@ -40,8 +40,11 @@ try{
  assert.match(await page.locator('.nb26-bio').innerText(),/187 cm/);
  const detail=page.locator('.nb26-skills');
  assert.match(await detail.innerText(),/右腕に粘る/);
+ assert.match(await detail.locator('.nb26-value').first().innerText(),/タイミング許容幅.*9ミリ秒/);
+ await detail.locator('.nb26-effect details summary').first().tap();
  assert.match(await detail.locator('.nb26-source').first().innerText(),/右投 118\/556/);
  assert(await page.locator('#modal-content').evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+ await detail.scrollIntoViewIfNeeded();
  await page.screenshot({path:resolve(out,'player-bio-320.png')});
  await page.locator('#menu-home').tap();
  console.log('PASS 320px touch: ability filter, real player card, season table, back navigation and romanised name',card);
@@ -88,6 +91,33 @@ try{
  await page.locator('[data-action="ui-resume-match"]').tap();
  await page.waitForFunction(()=>__homeQA.screen==='game'&&__homeQA.game?.inning===4);
  assert.deepEqual(await page.evaluate(()=>[__homeQA.game.inning,__homeQA.game.half,__homeQA.game.awayScore,__homeQA.game.homeScore]),[4,'bottom',2,1]);
+ // Use a known two-strike matchup on the resumed game's normal HUD.
+ await page.evaluate(()=>{
+  const g=__homeQA.game;
+  const batter=NightTeams.get('npb-g').batters.find(p=>p.id==='npb-g-b1');
+  g.lineups[g.side][g.battingIndex[g.side]%9]={...batter};
+  g.pitcher.hand='R';g.strikes=2;g.paused=false;g.startBlocked=false;g.broadcastIntro=null;
+  g.phase='aim';g.autoDefense=g.autoBatting=false;g.pitch=null;
+  __homeQA.updateUI();
+ });
+ await page.locator('#player-card .nb26-strip').waitFor({state:'visible',timeout:5000});
+ assert.match(await page.locator('#player-card .nb26-strip').innerText(),/右腕に粘る/);
+ await page.evaluate(()=>{
+  const g=__homeQA.game;
+  NightCard26.note(g,{id:g.batter.id,abilityId:'X02'});
+  __homeQA.updateUI();
+ });
+ const strip=page.locator('#player-card .nb26-strip[data-active=yes]');
+ assert.match(await strip.innerText(),/発動/);
+ await page.screenshot({path:resolve(out,'skill-hud-320.png')});
+ await page.locator('#player-card').tap();
+ const fired=page.locator('.nb26-effect[data-fired=true]').first();
+ await fired.waitFor({state:'visible',timeout:5000});
+ assert.match(await fired.innerText(),/この打席で発動/);
+ assert.match(await fired.innerText(),/9ミリ秒/);
+ await fired.scrollIntoViewIfNeeded();
+ await page.screenshot({path:resolve(out,'skill-detail-320.png')});
+ console.log('PASS: in-match skill strip, highlight and player card');
  await page.evaluate(()=>{__homeQA.home();localStorage.removeItem('nightball.match');});await page.locator('[data-mode="match"]').tap();await page.locator('[data-action="spectate-start"]').tap();
  await page.waitForFunction(()=>__homeQA.game&&!__homeQA.game.startBlocked,null,{timeout:45000});
  assert(await page.evaluate(()=>__homeQA.game.spectate&&__homeQA.game.qualityMatch));

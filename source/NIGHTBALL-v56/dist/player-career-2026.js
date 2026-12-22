@@ -115,7 +115,7 @@
  const get=p=>entries[p?.id]||[];
  const enabled=g=>globalThis.NightEffects26?.enabled(g)&&!g.variety&&!g.realBoard&&!g.derby&&!g.challenge&&!g.career;
  function signal(g,p,e){
-  if(e)g.emit?.('career-skill',{id:p.id,name:registry.rules[e.abilityId][0],negative:['T08','P04','P05'].includes(e.abilityId)});
+  if(e)g.emit?.('career-skill',{id:p.id,abilityId:e.abilityId,name:registry.rules[e.abilityId][0],negative:['T08','P04','P05'].includes(e.abilityId)});
  }
  function control(g,base,show=false){
   if(!enabled(g))return base;
@@ -149,7 +149,8 @@
   const timeBat=two&&(power?choose(b,'T08'):choose(b,risp&&'X03',vs(g.pitcher.hand,'X01','X02'),'T02'));
   const timeArm=two&&choose(a,risp&&'X06',vs(g.batter.hand,'X04','X05'),'P01');
   if(!widthBat&&!widthArm&&!timeBat&&!timeArm)return prior;
-  signal(g,g.batter,timeBat||widthBat);signal(g,g.pitcher,timeArm||widthArm);
+  signal(g,g.batter,widthBat);signal(g,g.batter,timeBat);
+  signal(g,g.pitcher,widthArm);signal(g,g.pitcher,timeArm);
   const width=((widthBat?.amount||0)+(widthArm?.amount||0))/100;
   const time=(timeBat?.amount||0)+(timeArm?.amount||0);
   const adjust=v=>clamp((v??1)+width,.9,1.1);
