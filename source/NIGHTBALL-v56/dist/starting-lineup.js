@@ -24,12 +24,13 @@ const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCod
 function selection(frame){
  const progress=clamp(Number(frame?.progress)||0,0,1),explicit=frame?.lineupSide==='home'||frame?.lineupSide==='away',side=explicit?frame.lineupSide:progress<.5?'away':'home';
  const elapsed=explicit?progress:clamp(progress*2-(side==='home'?1:0),0,1);
- const style=styles[Number.isInteger(frame?.lineupStyle)?((frame.lineupStyle%styles.length)+styles.length)%styles.length:hash(frame?.seed)%styles.length];
+ const style=frame?.lineupRole==='attack'&&frame.lineupStyle===10?'trio':styles[Number.isInteger(frame?.lineupStyle)?((frame.lineupStyle%styles.length)+styles.length)%styles.length:hash(frame?.seed)%styles.length];
  return {style,side,elapsed,role:frame?.lineupRole||'',roleMotions:frame?.lineupRoleMotion===true,seed:frame?.seed??0,motionOverride:frame?.lineupPreviewMotion||''};
 }
 // Distinct shot grammars: pair portrait, solo hero, continuous bench entry and solo defense.
 const shotTypes=Object.freeze({'3d-team':'pair-portrait','3d-hero':'solo-hero','3d-entrance':'tracking-entry','3d-defense':'position-feature'});
 function groupCount(sel,rows){
+ if(sel.style==='trio')return Math.max(1,Math.ceil((rows?.length||9)/3));
  if(sel.style==='3d-entrance')return Math.max(1,rows?rows.length:10);
  if(sel.style==='3d-defense'&&sel.role==='defense')return (rows?rows.length:9)+1;
  const count=['3d-hero','3d-defense','spotlight','slide'].includes(sel.style)?10:['3d-team','catalog'].includes(sel.style)?5:4;
@@ -355,10 +356,15 @@ function makeBoard(g,sel,lang,rows){
   main.append(grid);if(starter)main.append(rowCard(g,side,starter,lang,'nbsl-starter'));
  }else if(style==='scoreboard'){
   const grid=el('div','nbsl-led-grid');rows.forEach(r=>grid.append(rowCard(g,side,r,lang,'nbsl-led-card')));main.append(grid);if(role==='attack')result.attackGrid=grid;
- }else if(style==='catalog'||style==='slide'){
+ }else if(style==='catalog'||style==='slide'||style==='trio'){
   const deck=el('div','nbsl-feature-deck');rows.forEach((r,i)=>{const card=rowCard(g,side,r,lang,'nbsl-feature-card');card.dataset.row=String(i);
+   if(style==='trio')card.style.setProperty('--lane',String(i%3));
    if(style==='catalog')card.querySelector('.nbsl-info').append(featureStats(r.player));deck.append(card);});
   main.append(deck);result.deck=deck;
+  if(style==='trio'){
+   result.chapter=el('span','nbsl-chapter');
+   header.insertBefore(result.chapter,mark);
+  }
  }else if(style==='spotlight'){
   const hero=el('div','nbsl-hero'),list=el('div','nbsl-list');rows.forEach(r=>list.append(rowCard(g,side,r,lang,'nbsl-list-card')));append(main,hero,list);result.hero=hero;result.list=list;
  }else if(style.startsWith('3d-')){
@@ -423,6 +429,7 @@ function render(root,g,frame,lang){
   const index=groupFor(sel,s.rows);
   if(index!==s.active){
    s.active=index;const members=membersFor(s.rows,sel),active=new Set(members);
+   if(s.chapter)s.chapter.textContent=String(members[0]+1).padStart(2,'0')+' – '+String(members.at(-1)+1).padStart(2,'0');
    for(const list of [s.names,s.fallback,s.deck].filter(Boolean)){
     list.style.setProperty('--nbsl-visible',String(members.length||1));Array.from(list.children).forEach((node,i)=>{node.classList.toggle('nbsl-current',active.has(i));node.style.order=String(members.indexOf(i));});
    }

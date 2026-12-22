@@ -91,6 +91,36 @@ try{
  await page.locator('[data-action="ui-resume-match"]').tap();
  await page.waitForFunction(()=>__homeQA.screen==='game'&&__homeQA.game?.inning===4);
  assert.deepEqual(await page.evaluate(()=>[__homeQA.game.inning,__homeQA.game.half,__homeQA.game.awayScore,__homeQA.game.homeScore]),[4,'bottom',2,1]);
+ // Freeze a resumed fixture for deterministic mobile presentation checks.
+ await page.evaluate(()=>{
+  const g=__homeQA.game;
+  __homeQA.settings.reduceMotion=false;
+  g.update=()=>{};g.startBlocked=g.paused=g.autoBatting=g.autoDefense=false;
+  g.phase='intro';g.presentationMode='full';g._lineupPreviewPair=[9,10];
+  const attack=NightIntro.plan(g).scenes.find(s=>s.lineupRole==='attack');
+  g.phaseTime=(attack.start+attack.end)/2;
+ });
+ await page.locator('.nbsl-trio .nbsl-current').first().waitFor({state:'visible',timeout:7000});
+ assert.equal(await page.locator('.nbsl-trio .nbsl-current').count(),3);
+ await page.screenshot({path:resolve(out,'trio-420.png')});
+ await page.evaluate(()=>{
+  const g=__homeQA.game;delete g._lineupPreviewPair;
+  g.phase='board-extension';g.phaseTime=790;g.field=g.hit=g.pitch=null;
+  g.boardExtension={stage:'offer',winner:'away',loser:'home',id:'mobile',round:1,
+   finale:{kind:'save',pitcher:g.introStarter('away').id,star:g.introStarter('away').id}};
+  __homeQA.updateUI();
+ });
+ for(const [t,key] of [[790,'opening'],[2220,'team'],[3910,'salute']]){
+  await page.evaluate(t=>__homeQA.game.phaseTime=t,t);
+  await page.waitForFunction(k=>document.querySelector('#game-canvas').dataset.finalShot==='save-'+k,key,{timeout:8000});
+  assert(await page.locator('#board-extension-overlay .nb-final-band').isVisible());
+  await page.screenshot({path:resolve(out,'finish-420-'+key+'.png')});
+ }
+ await page.evaluate(()=>{
+  const g=__homeQA.game;g.boardExtension=null;g.phase='aim';g.phaseTime=0;
+  __homeQA.settings.reduceMotion=true;__homeQA.updateUI();
+ });
+ console.log('PASS 420: live trio batting order and three full-time camera shots');
  // Exercise held skills without throwing a pitch. Freeze only the simulation.
  await page.evaluate(()=>{
   const g=__homeQA.game;

@@ -140,6 +140,30 @@ const throwCatchReach=player=>clamp(catchReach(player)+.10,.70,1.20);
 const canReceiveThrow=(player,to)=>!!player&&dist(player,to)<=throwCatchReach(player);
 const chaseSpeed=(p,i,target)=>p.speed*(i<6&&target.y>p.startY+2?.6:i>=6?1.15:1);
 const athleticReach=player=>clamp(((player.fieldRating??0)-25)/75,0,1);
+// Compose the result once on the host, before the play is cleared. Only IDs
+// travel with the existing extension window, including through reconnects.
+function finalCast(g,winner,draw){
+ if(draw)return {kind:'draw'};
+ const other=winner==='home'?'away':'home',club=g.teams[winner],pitcher=g.introStarter(winner);
+ const q=g.pitchingStats?.[pitcher?.id],outs=(g.inning||1)*3;
+ const shared=club.id===g.teams[other].id,zero=g[other+'Score']===0;
+ const complete=!shared&&g.totalInnings>=3&&q?.outs===outs&&
+  !g.substitutions?.some(s=>s.side===winner&&s.type==='pitch');
+ const noHits=zero&&g.totalInnings>=3&&g[other+'Hits']===0;
+ const perfect=noHits&&complete&&q.batters===outs&&!q.bb&&!q.hbp&&!g[winner+'Errors']&&g.inning<=g.totalInnings;
+ const margin=g[winner+'Score']-g[other+'Score'];
+ const kind=perfect?'perfect':noHits?'nohit':g.walkoffWin?'walkoff':
+  zero&&complete?'shutout':complete?'complete':margin===1?'save':margin>=5?'rout':'win';
+ const score=p=>{
+  const b=g.box?.[p.id],a=g.pitchingStats?.[p.id];
+  return Math.max(b?(b.rbi||0)*2+(b.h||0)+(b.hr||0)*2+(b.r||0)*.5:0,
+   a?(a.outs||0)*.35+(a.k||0)*.8-(a.runs||0)*1.7:0);
+ };
+ const ace=['perfect','nohit','shutout','complete'].includes(kind);
+ const star=ace?pitcher:kind==='walkoff'?g.batter:
+  [...club.batters,...club.pitchers].sort((a,b)=>score(b)-score(a))[0];
+ return {kind,pitcher:pitcher?.id,star:star?.id,finisher:g.walkoffWin?g.batter?.id:null};
+}
 const SPECIAL_LABELS={dive:['DIVING CATCH','ダイビングキャッチ'],jump:['JUMPING CATCH','ジャンピングキャッチ'],wall:['GREAT CATCH','フェンス際の好捕'],robbery:['HOME RUN ROBBERY','ホームラン阻止'],stop:['DIVING STOP','ダイビングストップ'],laser:['LASER BEAM','レーザービーム']};
 function specialFieldChance(p,difficulty=1,wet=false){
  const rating=clamp(p.fieldRating??70,0,100),tiers=[[0,.02],[20,.02],[30,.05],[40,.10],[50,.20],[60,.30],[70,.45],[80,.60],[90,.75],[100,.82]];
@@ -5175,7 +5199,7 @@ window.NightGame=class NightGame{
    if(bow&&this.boardEncorePending){this.boardEncorePending=false;if(this.gameDraw()<BOARD_ENCORE_CHANCE)round=2;}
    if(round&&this.variety?.config.bowRule==='card'){const loser=this.homeScore>this.awayScore?'away':'home';if(!NightVariety.inventory(this.variety,loser).includes('bow')||!this.variety.config.enabled.includes('bow')||(this.variety.usedMatch[loser].bow||0)>=this.variety.config.rules.bow.max)round=0;}
    const winner=this.homeScore>=this.awayScore?'home':'away';
-   this.boardExtension={id:this.inning+':'+this.homeScore+':'+this.awayScore,round,stage:round?'offer':'final',winner,loser:winner==='home'?'away':'home',draw};this.touch=null;this.field=null;this.hit=null;this.pitch=null;this.emit('clear');this.setPhase('board-extension');this.notify();return;
+   this.boardExtension={id:this.inning+':'+this.homeScore+':'+this.awayScore,round,stage:round?'offer':'final',winner,loser:winner==='home'?'away':'home',draw,...normal?{finale:finalCast(this,winner,draw)}:{}};this.touch=null;this.field=null;this.hit=null;this.pitch=null;this.emit('clear');this.setPhase('board-extension');this.notify();return;
   }
   if(!this._finalCeremonyDone&&this.liveCutsEnabled&&this.walkoffWin&&!this._walkoffCutDone&&this.startBroadcastCut('walkoff',{side:'home',playerId:this.batter.id,name:this.batter.name},2200))return;delete this.pendingWorldBatting;this.setPhase('ended');this.emit('end',this);
  }

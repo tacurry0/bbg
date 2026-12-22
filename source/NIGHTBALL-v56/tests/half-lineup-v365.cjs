@@ -7,6 +7,12 @@ const newGame=()=>{const g=new NightGame('match','standard',()=>{},{userHome:tru
 const g=newGame(),positions=NightGame.positions(g.park);
 for(const half of ['top','bottom']){
  g.half=half;
+ // Exercise the real entry + scoreboard combination in both roles.
+ for(let i=0;i<1000;i++){
+  g.conditionSeed='arrival-'+i;
+  const styles=I.plan(g).scenes.filter(s=>s.kind==='lineup').map(s=>s.lineupStyle);
+  if(styles.join('/')==='8/3')break;
+ }
  const before=JSON.stringify(g.snapshot()),plan=I.plan(g),field=half==='top'?'home':'away',bat=field==='home'?'away':'home',scenes=plan.scenes.filter(s=>s.kind==='lineup');
  assert.equal(plan.duration,half==='top'?34200:29000);
  assert.equal(scenes[0].start,half==='top'?5200:0);assert(!plan.scenes.some(s=>s.kind.endsWith('-pitcher')||s.kind==='detail'),'no duplicate pitcher introduction');
@@ -57,7 +63,7 @@ assert.equal(S.selection({lineupStyle:8,progress:.6}).style,'3d-entrance');
 const a=newGame();a.phase='intro';a.phaseTime=0;assert(a.broadcastIntro);assert(a.skipIntro());assert.equal(a.phase,'aim');
 a.awayScore=2;a.away[0]=2;a.outs=3;a.changeHalf();assert.equal(a.phase,'change');assert.equal(a.inning,1);assert.equal(a.half,'bottom');assert(I.canHalfIntro(a));
 let seeds=0;a.seedHalf=()=>{seeds++;};
-assert(a.acknowledgeHalf());assert.equal(a.phase,'intro');assert(a.broadcastIntro);assert.equal(a.introDuration,29000);assert.equal(a.awayScore,2);assert(!a.acknowledgeHalf());
+assert(a.acknowledgeHalf());assert.equal(a.phase,'intro');assert(a.broadcastIntro);assert.equal(a.introDuration,I.plan(a).duration);assert.equal(a.awayScore,2);assert(!a.acknowledgeHalf());
 assert(!a.skipIntro.call({...a,mirror:true,broadcastIntro:true}));a.phaseTime=1000;
 assert(a.skipIntro());assert.equal(a.phase,'aim');assert.equal(a.halfBreak,null);assert.equal(seeds,0);assert.equal(a.awayScore,2);
 a.outs=3;a.changeHalf();assert.equal(a.inning,2);assert(!I.canHalfIntro(a));assert(a.acknowledgeHalf());assert.equal(a.phase,'aim');
@@ -70,5 +76,8 @@ const app=read('app.js');assert(!app.includes("$('match-intro').addEventListener
 console.log('PASS v365: actual home/away defensive and batting rosters, weighted cuts, no DH in defense, nine-order scoreboard, deterministic online plans, first-bottom transition, skip, fast-forward and persisted break marker');
 
 const aHome=I.plan({...g,half:'top'}).scenes.filter(s=>s.kind==='lineup'),aAway=I.plan({...g,half:'bottom'}).scenes.filter(s=>s.kind==='lineup');
-assert.deepEqual(aHome.map(s=>[s.lineupStyle,s.lineupRole,s.end-s.start]),aAway.map(s=>[s.lineupStyle,s.lineupRole,s.end-s.start]));
-console.log('PASS v367: identical home/away lineup choreography and duration; no five-player opening cut');
+for(let i=0;i<2;i++){
+ assert.equal(aHome[i].lineupRole,aAway[i].lineupRole);
+ assert.notEqual(aHome[i].lineupStyle,aAway[i].lineupStyle);
+}
+console.log('PASS v420: different batting and defensive presentations across halves');

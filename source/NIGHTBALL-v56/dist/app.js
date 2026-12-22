@@ -15,7 +15,7 @@ import { BallparkMusic, isRetiredSupporterTrack, CHARACTER_SOUNDS, SongVault, mu
 import * as Desk from './7p-broadcast-desk.js?v=395';
 import {updateScoreCube,updatePlayerHUD,energyColor} from './game-hud.js?v=419';
 import {openVisionPreview,summaryPanel} from './vision-preview.js?v=412';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=419';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=420';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=398';
 (()=>{
  'use strict';
@@ -3092,6 +3092,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
    ${select('style','演出',lineupPreviewLabels.map((s,i)=>[i,(i+1)+'. '+s]),10,'nbsl-preview-style')}
    ${select('motion','入場パターン',[['auto','自動（全員）'],...NightStartingLineup.arrivalMotions.map(id=>[id,NightStartingLineup.arrivalProfiles[id].label])],'auto','nbsl-preview-style')}
    ${select('side','表示チーム',[['both','両チーム'],['away','先攻'],['home','後攻']],'both')}
+   ${select('pair','実戦の構成',[['8/3','入場 ＋ スコアボード'],['9/10','守備位置紹介 ＋ 打順トリオ'],['6/4','ペア ＋ 選手名鑑'],['7/0','選手紹介 ＋ カード'],['2/1','守備図 ＋ 注目選手'],['8/5','入場 ＋ スライド']],'8/3','nbsl-preview-style')}
    ${select('half','実戦の回',[['top','1回表 開始前'],['bottom','1回裏 開始前']],'top')}
    ${select('away','先攻チーム',teams,away.id)}
    ${select('home','後攻チーム',teams,home.id)}
@@ -3126,9 +3127,10 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
   const style=Number($('lp-style').value),side=$('lp-side').value;
   const integrated=style===10,requested=$('lp-motion').value,forced=style===8&&NightStartingLineup.arrivalMotions.includes(requested)?requested:'';
   $('lp-motion').closest('label').hidden=style!==8;
+  $('lp-pair').closest('label').hidden=!integrated;
   $('lp-half').closest('label').hidden=!integrated;$('lp-side').closest('label').hidden=integrated;
   g.conditionSeed=integrated?'lineup-preview-live':NightStartingLineup.previewSeed(g,style);
-  if(integrated)g.half=$('lp-half').value;else{g._lineupPreviewStyle=style;if(forced)g._lineupPreviewMotion=forced;}
+  if(integrated){g.half=$('lp-half').value;g._lineupPreviewPair=$('lp-pair').value.split('/').map(Number);}else{g._lineupPreviewStyle=style;if(forced)g._lineupPreviewMotion=forced;}
   const plan=NightIntro.plan(g),scenes=plan.scenes.filter(s=>s.kind==='lineup'),scene={start:scenes[0].start,end:scenes.at(-1).end};
   NightStartingLineup.clear(p.content);
   const total=scene.end-scene.start;
@@ -4580,15 +4582,32 @@ const boardSaveKey='nightball.realBoard';
   const panel=$('board-extension-overlay'),e=g?.phase==='board-extension'?g.boardExtension:null;
   panel.hidden=!e;$('game').classList.toggle('rb-extension-active',!!e);
   panel.classList.toggle('rb-final-only',!!e&&['offer','final'].includes(e.stage));
+  const end=e?.finale&&['offer','final'].includes(e.stage)?e.finale:null;
+  panel.classList.toggle('nb-finish',!!end);
   if(!e){panel.dataset.key='';return;}
   const owns=side=>g.boardLocal||side===g.userSide;
-  const key=[e.id,e.round,e.stage,g.userSide,+!!g.boardLocal,e.reason].join('/');
+  const key=[e.id,e.round,e.stage,end?.kind,g.userSide,+!!g.boardLocal,e.reason].join('/');
   if(panel.dataset.key!==key){
    panel.dataset.key=key;panel.dataset.sent='';hideStageBanner();hideImpact();
    const loser=g.teams[e.loser],winner=g.teams[e.winner];
    const btn=(action,accept,label,primary)=>`<button class="${primary?'rb-extra-primary':'rb-extra-secondary'}" data-extra="${action}" data-accept="${accept}">${label}</button>`;
    const score=`<div class="rb-extra-score">${clubBadge(g.teams.away.id)}<b>${g.awayScore} — ${g.homeScore}</b>${clubBadge(g.teams.home.id)}</div>`;
    let title,desc,actions='';const encore=e.round===2;
+   if(end){
+    const caption={
+     perfect:['完全試合','完全比賽','퍼펙트 게임'],nohit:['ノーヒットノーラン','無安打比賽','노히트 노런'],
+     walkoff:['サヨナラ勝利','再見勝利','끝내기 승리'],shutout:['完封勝利','完封勝','완봉승'],
+     complete:['完投勝利','完投勝','완투승'],save:['1点差で勝利','一分險勝','한 점 차 승리'],
+     rout:['大勝','大勝','대승'],win:['勝利','勝利','승리'],draw:['引き分け','和局','무승부']
+    }[end.kind]||['試合終了','比賽結束','경기 종료'];
+    const lang=globalThis.NightI18n?.language||settings.language;
+    const label=caption[/^ko/.test(lang)?2:/^zh/.test(lang)?1:0];
+    const tint=e.draw?'#b7ceec':/^#[0-9a-f]{6}$/i.test(winner.color)?winner.color:'#78cfff';
+    panel.style.setProperty('--finish-club',tint);
+    panel.innerHTML='<div class="nb-final-band"><div class="nb-final-info"><small>FINAL &nbsp; / &nbsp; '+g.inning+' INN</small><strong data-no-localize>'+uiEscape(e.draw?label:winner.name)+'</strong>'+
+     (e.draw?'':'<span>'+label+'</span>')+'</div>'+score+'</div>';
+    return;
+   }
    if(['offer','final'].includes(e.stage)){title='GAME SET';desc=e.draw?'引き分け':uiEscape(winner.name)+' WIN';}
    else if(e.stage==='request'){title=encore?'もう1イニングだけお願いします！':'延長1イニングお願いします！';desc=uiEscape(loser.name)+'から '+uiEscape(winner.name)+' へ';if(owns(e.winner))actions=btn('respond',true,encore?'再延長を受け入れる':'延長を受け入れる',true)+btn('respond',false,'受け入れない',false);else desc+=' · 返事を待っています…';}
    else if(e.stage==='accepted'){title=encore?'再延長決定！':'延長決定！';desc='もう1イニング、勝負！';}
@@ -4783,10 +4802,10 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=419;
+ const APP_BUILD_VERSION=420;
  // Both peers must share the same registered players, attributes and pitch velocities.
  // The transport codec remains v272; this is gameplay compatibility only.
- const ONLINE_SYNC_VERSION=419,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=420,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);

@@ -44,6 +44,15 @@ function choose(g,h){
  if(g.hit.launchAngle>=36)return 'highArc';
  return h.runs>1?'insurance':'solo';
 }
+// Camera offsets, first/second/home gestures, final cutaway and reception.
+const looks={
+ sky:    {eye:[2.4,1.04,5.6,43],gestures:['look','point','sky'],end:'pitcher',lane:'arc'},
+ charge: {eye:[-6.6,2.0,2.5,39],gestures:['punch','wave','punch'],end:'run',lane:'gate'},
+ salute: {eye:[-2.2,3.2,5.2,41],gestures:['salute','nod','salute'],end:'bench',lane:'line'},
+ wings:  {eye:[5.3,6.1,6.8,39],gestures:['spread','wave','spread'],end:'bench',lane:'gate'},
+ pump:   {eye:[-4.4,1.45,4.4,40],gestures:['fist','punch','lift'],end:'pitcher',lane:'arc'},
+ hold:   {eye:[3.1,2.5,4.6,43],gestures:['nod','look','tap'],end:'run',lane:'line'}
+};
 const directs=new WeakMap();
 export function sequence(g){
  if(!confirmed(g))return null;
@@ -57,7 +66,9 @@ export function sequence(g){
  for(const q of g.teams[g.side].batters||[])if(!all.some(b=>b.id===q.id)&&!g.removedPlayers?.[g.side]?.includes(q.id))add(q);
  for(const q of all)add(q);
  const unit=1+(g.characterClub?.(g.side,g.batter)?.customModel? .54:0);
- const p={id,open,one,two,plate,radius,up,yaw,delay,extras,seed,take:Math.abs(take),unit,reserves,
+ const takeId=h.director?.takeId||Object.keys(looks)[seed%6],look=looks[takeId]||looks.hold;
+ const p={id,open,one:look.gestures[0],two:look.gestures[1],plate:['walkoff','basesFull'].includes(id)?plate:look.gestures[2],
+  radius,up,yaw,delay,extras:Math.max(extras,look.lane==='gate'?4:look.lane==='arc'?3:2),seed,takeId,look,take:Math.abs(take),unit,reserves,
   leads:f.runners.filter(q=>!q.out&&!q.batter).sort((a,b)=>a.start-b.start)};
  directs.set(f,{h,home:g.homeScore,away:g.awayScore,p});return p;
 }
@@ -67,7 +78,15 @@ export function cutPose(g,t){
  if(p.id==='scrape'){pose.look=.74*between(t,.63,.97);pose.lean=.52*(1-between(t,.58,.94));}
  if(p.id==='deep'){pose.motion=between(t,.55,1)*.59;pose.running=t>.86;}
  if(p.id==='walkoff'||p.id==='basesFull')pose.jump=0;
- const [x,y,z,f]=pose.camera;pose.camera=[Math.abs(x)+.34*p.take,y+.22*p.take,z,f];return pose;
+ const [x,y,z,f]=p.look.eye,u=between(t,0,1);
+ pose.camera=[x+(p.takeId==='wings'?-4:1)*u,y+(p.takeId==='wings'?-2:.5)*u,z+(p.takeId==='hold'?-1:1)*u,f];
+ if(p.takeId==='sky'||p.takeId==='hold'){
+  const wait=p.takeId==='sky'?.48:.62;
+  pose.motion=between(t,wait,1);pose.running=t>wait;pose.travel=3;pose.look=.79*(1-pose.motion);
+ }else if(p.takeId==='charge'){
+  pose.motion=between(t,0,1);pose.running=true;pose.travel=7;pose.lean=.72;pose.jump=0;
+ }
+ return pose;
 }
 // Front/three-quarter orbit on one side of the running line. No frame-delta
 // integration or random rotations. At third and home include the greeting lane.
@@ -81,6 +100,21 @@ export function tracking(g,r,aspect){
  const range=((1-home)*(p.radius+coach*1.9+group*12)+(home*(width+1)))*Math.sqrt(portrait)*p.unit**.45;
  const lift=(p.up+coach*1.4+group*11)*(1-home)+(4.5+span*.59)*home;
  const cx=r.x-coach*.84+home*.20,cy=r.y-home*1.35;
+ // Cut on a base touch. Leave the third-base greeting and the final run
+ // unobstructed. The field camera still validates each pose against the roof.
+ if((n<1||n<2&&!team)){
+  const leg=n<1?0:1,u=n-leg;
+  const angle=leg===0?Math.PI/4:-Math.PI/4;
+  const presets={
+   sky:[.22,7,1.35],charge:[1.48,8,2.35],salute:[-1.08,8.5,3.6],
+   wings:[.54,12,11],pump:[-.37,6.7,1.95],hold:[2.65,8.5,4.8]
+  };
+  const [a,d,h]=presets[p.takeId]||presets.hold;
+  const theta=angle+(leg===1?-a:a)+.38*(u-.5);
+  const dist=d*Math.sqrt(portrait)*p.unit;
+  return {x:cx,z:-cy,y:1.56*p.unit,dx:Math.sin(theta)*dist,dz:-Math.cos(theta)*dist,
+   height:h*p.unit+(portrait-1)*.68,fov:aspect<.84?51:42,name:leg===1?'base':'side'};
+ }
  return {x:cx,z:-cy,y:1.67*p.unit,dx:Math.sin(heading)*range,dz:Math.cos(heading)*range,
    height:lift*p.unit+(portrait-1)*1.05,fov:(aspect<.84?55:45)+home*(aspect<.84?12:5)+group*7,
    name:home>.75?'home':coach>.6?'base':group>.55?'wide':'side'};
@@ -96,6 +130,8 @@ function gesture(r,a,kind,w,clock){
  if(!a||w<=0)return;
  a._faceMood=Math.max(a._faceMood||0,w);
  switch(kind){
+  case 'salute':arm(r,a,1,.30,1.27,.22,w);a.head.rotation.x+=.18*w;break;
+  case 'sky':arm(r,a,1,.30,1.46,.12,w);a.head.rotation.x-=.43*w;break;
   case 'look': a.head.rotation.y-=.77*w;a.head.rotation.x-=.32*w;break;
   case 'nod': a.head.rotation.x+=.27*w;a.body.rotation.x+=.12*w;break;
   case 'point':arm(r,a,1,.49,1.23,.28,w);a.head.rotation.x-=.18*w;break;
@@ -104,6 +140,15 @@ function gesture(r,a,kind,w,clock){
   case 'tap': for(let k=0;k<2;k++)arm(r,a,k,(k?1:-1)*(.095+Math.abs(Math.cos(clock*7))*.22),.96,.39,w);break;
   case 'lift':case 'spread': for(let k=0;k<2;k++)arm(r,a,k,(k?1:-1)*(kind==='lift'?.48:.68),kind==='lift'?1.24:.90,.17,w);break;
  }
+}
+// Apply the shot-specific finish after the player's personal swing track.
+export function finishSwing(r,g,actor,t){
+ const p=sequence(g);if(!p)return;
+ const u=between(t,.38,.69),w=u*(1-between(t,.86,1));
+ if(p.takeId==='hold'){actor.head.rotation.x-=.32*w;actor.body.rotation.y+=.46*w;}
+ else if(p.takeId==='pump')gesture(r,actor,'punch',bell(t,.32,.56,.79)+bell(t,.79,.9,1),t);
+ else if(p.takeId==='charge')actor.body.rotation.x+=.22*w;
+ else gesture(r,actor,p.one,w,t);
 }
 function pair(r,a,b,w){
  if(!a?.root.visible||!b?.root.visible||mascot(a)||mascot(b)||w<=0)return;
@@ -179,9 +224,16 @@ export function companions(r,g,time,happy){
    const approach=between(n,late?3.68+k*.043:3.47+k*.038,3.965);
    const advance=late?approach*.68+.32*between(age,k*.03,.4+k*.04):approach;
    const wait=1-advance,across=sign>0&&p.leads.length?rank+p.leads.length-1:rank;
-   const x=sign*(2.13+across*2.58+wait*(late?3.5:.9))*unit;
-   const z=-(sign>0?.65+across*.45:1.88+across*.86)*unit-wait*(late?1.98:.38);
-   const kind=['wave','lift','tap','punch','spread'][(k+p.take)%5];
+   let x=sign*(2.13+across*2.58+wait*(late?3.5:.9))*unit;
+   let z=-(sign>0?.65+across*.45:1.88+across*.86)*unit-wait*(late?1.98:.38);
+   // The first hand stays at the plate. Leave the approach from third free.
+   const lane=p.look.lane;
+   if(!late&&slot>0){
+    if(lane==='gate'){x=sign*(2.13+wait*.9)*unit;z=-(1.5+across*2.6)*unit;}
+    if(lane==='arc'){x=sign*(2.13+across*1.4+wait)*unit;z=-(1.6+across*2.34)*unit;}
+    if(lane==='line'){x=-(2.13+2.35*k+wait)*unit;z=-(1.7+.34*k)*unit;}
+   }
+   const kind=lane==='gate'?'lift':lane==='arc'?'wave':['tap','punch','spread'][(k+p.take)%3];
    const actor=place(r.fielders[8-k],p.reserves[1+k],x,z,k,kind,
      .56+.44*Math.cos(sec*7+k*1.3),late&&advance>.01&&advance<.98);
    if(!slot)greeter=actor;
@@ -195,7 +247,12 @@ export function companions(r,g,time,happy){
  runner.root.rotation.y=Math.PI-.95+.85*between(age,.58,.94);
  runner.head.rotation.y=-.42+.72*between(age,.45,.94);
  if(!mascot(runner))runner.root.position.y=0;
- gesture(r,runner,p.plate,between(age,.24,.59),sec);
+ const finish=between(age,.24,.59);
+ if(p.look.lane==='gate'&&!mascot(runner)){
+  const jump=bell(age,.28,.56,.87);
+  runner.root.position.y+=.32*jump;runner.body.rotation.y+=.6*finish;
+ }
+ gesture(r,runner,p.plate,finish,sec);
  pair(r,runner,greeter,greeter&&p.leads.length||!late?1-between(age,.08,.37):bell(age,.13,.55,.79));
  return true;
 }
@@ -207,6 +264,20 @@ export function bench(r,g,cut,t,place,clear){
  if(cut.kind!=='homer'||cut.duration<1550||t<.70)return false;
  const p=sequence(g),entry=globalThis.NightStartingLineup?.entryRoute;
  if(!p||!entry||p.reserves.length<2)return false;
+ if(p.look.end==='run')return false;
+ if(p.look.end==='pitcher'&&g.pitcher){
+  const side=g.side==='home'?'away':'home',u=sat((t-.70)/.30);
+  const goal=r.fieldFocus.set(0,1.55,-18.4),eye=r.fieldPosition.set(-3.2+u,2.65,-12.5);
+  if(!clear(eye,goal))return false;
+  for(const a of r.players)a.root.visible=a.shadow.visible=false;
+  const a=r.fielders[0];r.styleGamePlayer(a,g,side,g.pitcher);
+  r.animatePlayer(a,0,18.4,Math.PI-.55,g.time,false);
+  a.head.rotation.y+=.85*(1-between(u,.1,.8));a.head.rotation.x+=-.39+.91*between(u,.1,.95);
+  a.body.rotation.x+=.19*between(u,.18,1);a._faceMood=-1;
+  if(p.takeId==='pump')arm(r,a,1,.27,1.23,.32,between(u,.2,.68));
+  r.camera.position.copy(eye);r.camera.lookAt(goal);r.camera.fov=r.camera.aspect<.85?49:38;
+  r._cutFocus=goal;r.camera.updateProjectionMatrix();r.camera.updateMatrixWorld(true);return true;
+ }
  const plan=entry(g.park,g.side,p.unit>1),[x,z]=plan.from,u=sat((t-.70)/.30);
  const count=Math.min(p.reserves.length,p.extras>2?3:2),a=r.camera.aspect;
  const goal=r.fieldFocus.set(x,1.74*p.unit,-z);

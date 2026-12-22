@@ -1,5 +1,5 @@
 import {closePlayEnabled,closeReception,closePickup,closePresentationClock} from './close-play-state.js?v=393';
-import * as RoundTrip from './7p-homer-sequence.js?v=394';
+import * as RoundTrip from './7p-homer-sequence.js?v=420';
 import {closeBallPlan} from './close-ball.js?v=393';
 import {poseHome} from './close-home.js?v=393';
 import {poseInfield} from './close-infield.js?v=393';
@@ -18,7 +18,7 @@ import {BallparkLife,polishPlayer} from './ballpark-life.js?v=409';
 import { syncPlateUmpire } from './bbg-plate-umpire.js?v=401';
 import './match-polish.js?v=383';
 import {renderVarietyStage,varietyVisionCard,drawVarietyVision} from './variety-stage.js?v=290';
-import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=400';
+import {renderRealBoard,renderBoardCeremony} from './real-board-stage.js?v=420';
 import {syncYosiPose} from './yosi-model.js?v=303';
 import {poseFinish} from './mascot-finish.js?v=405';
 import {styleMochi,mochiExpression} from './mochi-model.js?v=405';
@@ -2394,7 +2394,10 @@ export class StadiumRenderer {
     const mascot=a.isMochi||a.isMomonga||a.isMie||a.isYosi,raise=hrPose?.raise??(.44*beat);
     const hand=[sign*(mascot?.34:.32+.14*beat),mascot?.78+Math.min(.28,raise):.87+raise,.20+.08*beat];a.hands[i].position.set(...hand);this.poseArm(a,i,[sign*.245,.94,0],hand);a.head.rotation.y=sign*(hrPose?.look??.35*beat);a.body.rotation.y+=sign*.12*beat;
     if(hrPose&&!still){a.body.rotation.x+=hrPose.lean*.22;a.root.position.y+=hrPose.jump*(mascot?.5:1);if(hrPose.celebrateBoth){const j=1-i,h=a.hands[j];h.position.set(-sign*.31,mascot?.85:.89+raise,.22);this.poseArm(a,j,[-sign*.245,.94,0],h.position.toArray());}}
-    if(!still)Motion391.eventMotion(this,a,'homer',p);
+    if(!still){
+     Motion391.eventMotion(this,a,'homer',p);
+     if(sequencePose)RoundTrip.finishSwing(this,g,a,p);
+    }
     if(!sequencePose&&['team','walkoff','grand-slam'].includes(style)){
      const mates=g.lineups[cut.side].filter(b=>b.id!==batter.id).slice(0,2);
      mates.forEach((b,i)=>{const mate=this.fielders[i],side=i?1:-1;place(mate,b,x+side*4.2,z+2.5,Math.PI+side*.6,true);this.posePlayReaction(mate,'hit',p*.72,.76);});wide=true;
@@ -3152,7 +3155,7 @@ export class StadiumRenderer {
   const targetHz=this.qualityBudget?.shadowHz||30;
   const shadowHz=critical?Math.min(targetHz,this.frameAvg>22?12:20):targetHz;
   const shadowTime=Number.isFinite(time)?time:0;if(this.gl.shadowMap&&!this._presentationPaused&&(shadowTime<this._shadowLast||shadowTime>=(this._shadowNext||0))){this.gl.shadowMap.needsUpdate=true;this._shadowNext=shadowTime+1000/shadowHz;}this._shadowLast=shadowTime;
-  this.resize();delete this.canvas.dataset.lineupReadyKey;delete this.canvas.dataset.lineupModelHeight;delete this.canvas.dataset.lineupTags;delete this.canvas.dataset.lineupLighting;delete this.canvas.dataset.lineupModelGap;delete this.canvas.dataset.lineupDirection;this._lineupReadyCandidate=null;this._lineupFocusDepth=null;if(!this.width||this.hero&&this.heroRendered)return;const introFrame=globalThis.NightIntro?.enabled(g)?NightIntro.frame(g):null,lineupFrame=introFrame?.kind==='lineup';if(this.batFragment)this.batFragment.visible=false;if(this.rosinBag)this.rosinBag.visible=!!g?.inMatch&&!g.realBoard&&!g.derby&&!g.variety;const field=!!g?.field&&['field','result','play-call','play-review'].includes(g.phase);if(g){this.derbyCrowdWanted=!!g.derby||!!g.realBoard;this.setPark(g.park,g.replayView&&g.replayLighting?gameLightingMode(g.replayLighting.mode):window.nightSettings?.gameLighting);applyMatchWeather(this,g.park,g.weather);if(this.parkDecor.visible){if(this.supporterDerby!==this.derbyCrowdWanted)this.prepareSupporters(this.derbyCrowdWanted);this.updateSupporters(g);}if(!lineupFrame){const atk=g.side,def=atk==='home'?'away':'home';this.styleGamePlayer(this.batter,g,atk,g.batter);const introSide=g.broadcastIntro&&!globalThis.NightIntro?.enabled(g)&&g.phaseTime>=4000&&g.phaseTime<7000?(g.phaseTime<5500?'away':'home'):null;const shownSide=introSide||def,shownPitcher=introSide?g.introStarter(introSide)||g.pitcher:g.pitcher;this.styleGamePlayer(this.pitcher,g,shownSide,shownPitcher);this.styleGamePlayer(this.catcher,g,def,g.fielder('C',def));const far=!!g.variety?.effects.far;for(const pad of this.basePads?.[0]||[]){pad.position.x=far?38.8:19.4;pad.position.z=far?38.8:19.4;}if(this.varietyDirt)this.varietyDirt.visible=far;if(this.varietyPath)this.varietyPath.visible=far;
+  this.resize();if(g?.phase!=='board-extension')delete this.canvas.dataset.finalShot;delete this.canvas.dataset.lineupReadyKey;delete this.canvas.dataset.lineupModelHeight;delete this.canvas.dataset.lineupTags;delete this.canvas.dataset.lineupLighting;delete this.canvas.dataset.lineupModelGap;delete this.canvas.dataset.lineupDirection;this._lineupReadyCandidate=null;this._lineupFocusDepth=null;if(!this.width||this.hero&&this.heroRendered)return;const introFrame=globalThis.NightIntro?.enabled(g)?NightIntro.frame(g):null,lineupFrame=introFrame?.kind==='lineup';if(this.batFragment)this.batFragment.visible=false;if(this.rosinBag)this.rosinBag.visible=!!g?.inMatch&&!g.realBoard&&!g.derby&&!g.variety;const field=!!g?.field&&['field','result','play-call','play-review'].includes(g.phase);if(g){this.derbyCrowdWanted=!!g.derby||!!g.realBoard;this.setPark(g.park,g.replayView&&g.replayLighting?gameLightingMode(g.replayLighting.mode):window.nightSettings?.gameLighting);applyMatchWeather(this,g.park,g.weather);if(this.parkDecor.visible){if(this.supporterDerby!==this.derbyCrowdWanted)this.prepareSupporters(this.derbyCrowdWanted);this.updateSupporters(g);}if(!lineupFrame){const atk=g.side,def=atk==='home'?'away':'home';this.styleGamePlayer(this.batter,g,atk,g.batter);const introSide=g.broadcastIntro&&!globalThis.NightIntro?.enabled(g)&&g.phaseTime>=4000&&g.phaseTime<7000?(g.phaseTime<5500?'away':'home'):null;const shownSide=introSide||def,shownPitcher=introSide?g.introStarter(introSide)||g.pitcher:g.pitcher;this.styleGamePlayer(this.pitcher,g,shownSide,shownPitcher);this.styleGamePlayer(this.catcher,g,def,g.fielder('C',def));const far=!!g.variety?.effects.far;for(const pad of this.basePads?.[0]||[]){pad.position.x=far?38.8:19.4;pad.position.z=far?38.8:19.4;}if(this.varietyDirt)this.varietyDirt.visible=far;if(this.varietyPath)this.varietyPath.visible=far;
    const positions=field?g.field.fielders.map(p=>[p.name]):g.defensiveFieldPositions||g.varietyFieldPositions||NightGame.positions(g.park);
    while(this.fielders.length<positions.length){const actor=this.makeVarietyFielder(this.fielders.length+1);this.fielders.push(actor);this.players.push(actor);}
    const party=field&&!motionReduced()&&RoundTrip.confirmed(g);
