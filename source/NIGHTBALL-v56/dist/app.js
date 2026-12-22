@@ -6037,10 +6037,10 @@ const boardSaveKey='nightball.realBoard';
       o.lastRemoteSeq=s.seq;o.remoteState=wire;o.lastLat=s.lat||0;o.lastRtt=s.rtt||0;
       g.networkJitter=Math.max(0,Math.min(150,o.session?.metrics?.jitter||0));g.networkRtt=s.rtt;
       if(s.incidents)profiles(g,s.incidents);
-      const newRelease=pendingRelease===g&&s.pitch&&s.pitchSeq!==g._mirrorPitchSeq;
+      const newRelease=g._pendingReleaseFeedback&&s.pitch&&s.pitchSeq!==g._mirrorPitchSeq;
       g.applyMirror(s,skipField);
       if(newRelease){
-       pendingRelease=null;
+       g._pendingReleaseFeedback=false;
        if(g.defending&&s.pitch.releaseGrade==='nice'&&!g.spectate&&!g.replayView)vibrate(12);
       }
      o.remotePitchSeq=s.pitchSeq;o.sync.decision=s.decision;
@@ -6309,7 +6309,6 @@ const boardSaveKey='nightball.realBoard';
   history.replaceState({nightball:'home'},'',location.href);
   renderMenuClubs();restorePageScroll(y);
  }
- let pendingRelease=null;
  function swing(event,heldMs=null){if(renderPitchDirections.controller?.isOpen()){renderPitchDirections.controller.dismiss();return;}if(game?.broadcastIntro||game?.phase==='cinematic'||game?.inMatch&&game.outs>=game.outsNeeded)return;if(!game||game.paused||!$('modal').hidden||onlineInputBlocked()||game.umpireMode||game.spectate)return;
    const g=game;
    // Both sides are judged on the swing timing at the actual button press.
@@ -6318,7 +6317,7 @@ const boardSaveKey='nightball.realBoard';
    const done=g.defending?g.throwPitch(null,heldMs):g.swing(input);if(done){
     $('swing').disabled=true;
     if(g.defending&&g.regularPlay&&Number.isFinite(heldMs)){
-     if(g.mirror)pendingRelease=g;
+     if(g.mirror)g._pendingReleaseFeedback=true;
      else if(g.pitch?.releaseGrade==='nice')vibrate(12);
     }
    }

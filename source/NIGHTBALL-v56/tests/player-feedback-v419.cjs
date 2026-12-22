@@ -5,7 +5,7 @@ const read=(a,b)=>app.slice(app.indexOf(a),app.indexOf(b,app.indexOf(a)));
 const feedback=new Function('game','navigator','settings',`
  const renderPitchDirections={},onlineInputBlocked=()=>false,$=()=>({hidden:true});
  ${read(' function vibrate(v)',' function toast(')}
- ${read(' let pendingRelease=null;', ' const types=NightGame.TYPES;')}
+ ${read(' function swing(event,heldMs=null)', ' const types=NightGame.TYPES;')}
  return {throw:()=>swing({},510),ack:(s)=>{const g=game,skipField=false;
  ${read('      const newRelease=', '     o.remotePitchSeq=')}
  }};
