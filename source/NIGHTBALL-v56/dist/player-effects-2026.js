@@ -25,13 +25,18 @@
   }
   return selected;
  }
- function control(g){
+ function signal(g,p,e){
+  if(e)g.emit?.('career-skill',{id:p.id,abilityId:e.abilityId,cpu:e.mode==='CPU',name:data.rules[e.abilityId][0]});
+ }
+ function control(g,show=false){
   const p=g.pitcher;
   if(!enabled(g)||!effects[p.id])return p.control;
   const list=choose(p,'PLAY',id=>id==='H02'&&g.balls===3||id==='H07'&&(g.bases[1]||g.bases[2])||
    id==='H09'&&g.battingHand==='R');
   const bonus=list.reduce((n,e)=>n+e.amount,0);
-  return clamp(p.control+clamp(bonus,-3,3),0,100);
+  const value=clamp(p.control+clamp(bonus,-3,3),0,100);
+  if(show&&value!==p.control)for(const e of list)signal(g,p,e);
+  return value;
  }
  function contact(g,power,delta){
   if(!enabled(g)||!effects[g.batter.id]||!safe(g))return;
@@ -50,6 +55,10 @@
    }
   });
   if(!list.length)return;
+  for(const e of list){
+   if(e.stat==='foulConversionProbability'||e.stat==='earlyAllowanceMs'&&delta>=0||e.stat==='lateAllowanceMs'&&delta<0)continue;
+   signal(g,g.batter,e);
+  }
   const a=Object.fromEntries(list.map(e=>[e.stat,e.amount]));
   const time=(a.timingWindowMs||0)+(delta<0?a.earlyAllowanceMs||0:a.lateAllowanceMs||0);
   return {x:1+clamp(a.sweetSpotWidth||a.horizontalContactWidth||0,-8,8)/100,
@@ -59,6 +68,7 @@
  function pitchAim(g,base,waste){
   if(!enabled(g))return base;
   const [e]=choose(g.pitcher,'CPU',id=>waste?id==='I16'&&g.strikes===2&&g.balls<3:id==='H01'&&first(g));
+  signal(g,g.pitcher,e);
   return e?bound(base,e.amount/100):base;
  }
  // Only one model per participant. Explicit abilities take precedence over KBO alternatives.
@@ -98,6 +108,7 @@
   }
   const total=sum(raw),next=sum(adjusted);if(!(total>0&&next>0))return weighted;
   const diff=raw.map((w,i)=>adjusted[i]/next-w/total);
+  if(e&&diff.some(x=>Math.abs(x)>1e-9))signal(g,p,e);
   const scale=Math.min(e?1:.20,.08/Math.max(...diff.map(Math.abs)));
   return weighted.map((x,i)=>({...x,weight:x.weight+total*scale*diff[i]}));
  }
@@ -117,6 +128,7 @@
    }
   });
   for(const e of list){
+   signal(g,b,e);
    if(e.stat==='swingProbability')result.swing=bound(base,e.amount/100);
    if(e.abilityId==='I04')result.pull=e.amount/100;
    if(e.abilityId==='I06')result.ground=e.amount/100;
@@ -128,6 +140,7 @@
    if(Number.isFinite(target))result.swing=bound(base,target-base);
   }
   const [timing]=choose(g.pitcher,'CPU',id=>id==='G16'&&contrast(g));
+  signal(g,g.pitcher,timing);
   if(timing)result.spread=1+clamp(timing.amount,-8,8)/100;
   return result;
  }
@@ -141,6 +154,7 @@
  function steal(g,runner,from,base){
   if(!enabled(g)||base<=0||from!==1||!g.bases[0]||g.bases[1]||!safe(g))return base;
   const [e]=choose(runner,'CPU',id=>id==='D10'||id==='D11');
+  signal(g,runner,e);
   return e?bound(base,e.amount/100):base;
  }
  // Role badges only break close selection decisions; they never increase attributes.

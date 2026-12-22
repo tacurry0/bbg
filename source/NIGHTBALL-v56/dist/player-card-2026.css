@@ -95,3 +95,40 @@
  display:flex;align-items:baseline;justify-content:center;line-height:1.2;font-size:20px!important
 }
 .modal .ability-hero:has(.nb26-bio) .ability-row>b small {font-size:11px}
+
+.nb26-effect .nb26-source{display:block;font-size:11px;color:#375971;margin-top:3px}
+/* Leave the grades, pitch count and stamina gauge readable while a skill fires. */
+#stage .nb26-strip {
+ display:flex;align-items:center;gap:3px;min-width:0;max-width:100%;box-sizing:border-box;
+ padding:2px 4px;border-radius:5px;background:#072951;color:#f6fcff;
+ line-height:1.25;font-size:clamp(10px,2.7vw,12px);font-weight:800;
+ font-variant-numeric:tabular-nums;pointer-events:none;letter-spacing:0
+}
+#stage .nb26-strip i,#stage .nb26-strip em {
+ font:800 9px/1.35 system-ui,sans-serif;flex:none;color:#80e4ff;white-space:nowrap
+}
+#stage .nb26-strip b {flex:1;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+#stage .nb26-strip[data-tone=down] i {color:#ffadac}
+#stage .nb26-strip[data-tone=type] i {color:#c6d9ed}
+#stage .nb26-strip[data-active=yes] {background:linear-gradient(110deg,#fff5bc,#ffcd48);color:#322208;box-shadow:inset 0 0 0 1px #fff2a9}
+#stage .nb26-strip[data-active=yes][data-tone=down]{background:#ffb3af;color:#5f101c;box-shadow:inset 0 0 0 1px #ffe0d5}
+#stage .nb26-strip[data-active=yes] :is(i,em){color:inherit}
+#game.in-play .hud-batter .nb26-strip[data-active=yes]{visibility:visible;pointer-events:none}
+@media(max-width:360px){
+ #stage .nb26-strip{gap:2px;padding:2px;font-size:10px}
+ #stage .nb26-strip i,#stage .nb26-strip em{font-size:9px}
+}
+.ability-hero .nb26-skills {margin:9px 0 15px;min-width:0}
+.ability-hero .nb26-skills h4 {margin-top:8px}
+.ability-hero .nb26-effect {--accent:#00695b;--wash:#e5f7f2;border-left:3px solid var(--accent);margin-bottom:8px;padding:9px 10px;color:#234568;font-size:12px}
+.ability-hero .nb26-effect[data-tone=cpu] {--accent:#195999;--wash:#e6f3ff}
+.ability-hero .nb26-effect[data-tone=down] {--accent:#a22a38;--wash:#fff0ee}
+.ability-hero .nb26-effect[data-fired] {border-color:#d59719;background:#fffdf3}
+.ability-hero .nb26-effect>div:first-child span {color:white;background:var(--accent);font-size:10px}
+.ability-hero .nb26-effect b {font-size:14px}
+.ability-hero .nb26-effect em {color:var(--accent);font-size:12px}
+.ability-hero .nb26-effect .nb26-value {display:block;font-size:13px;font-weight:850;line-height:1.45;color:var(--accent);background:var(--wash);padding:4px 7px;border-radius:5px;margin:5px 0}
+.ability-hero .nb26-effect .nb26-fired {display:block;color:#885000;font-size:11px}
+.ability-hero .nb26-effect .nb26-when {color:#38536e;line-height:1.4;margin-top:5px}
+.ability-hero .nb26-effect details {border-color:#d3e2ef}
+.ability-hero .nb26-effect summary {padding:6px 0 1px;font-size:11px}

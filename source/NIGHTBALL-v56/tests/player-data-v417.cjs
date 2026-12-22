@@ -12,7 +12,7 @@ const teams=[...NightTeams.all,...NightTeams.npb,...NightTeams.kbo,...NightTeams
 const players=teams.flatMap(t=>[...t.batters,...t.pitchers,...(t.reserveBatters||[]),...(t.reservePitchers||[]),...(NightAPBCCandidates[t.id]||[])]);
 const byId=Object.fromEntries(players.map(p=>[p.id,p])),old=structuredClone(byId);
 let last=html.indexOf('matchup-data.js?');
-for(const name of ['values','bios','traits','records','roster','effects','card']){
+for(const name of ['values','bios','traits','records','splits','career','roster','effects','card']){
  const file='player-'+name+'-2026',pin=html.match(new RegExp(file+'[.]js[?]v=[0-9]+'))?.[0];
  assert(pin&&sw.includes(pin)&&html.indexOf(pin)>last,file+' load order or offline build');last=html.indexOf(pin);load(file);
 }
@@ -92,7 +92,7 @@ for(const t of teams){
 }
 assert.equal(count,1741);
 dir.list(NightTeams.get('npb-g'),'おおしろ');assert(dir.query().includes('npb-g-b1'));
-assert.equal(dir.scout('PLAY').length,69);
+assert.deepEqual(new Set(dir.scout('PLAY').map(r=>r.p.id)),new Set(players.filter(p=>NightHistorySkills.get(p).length||traits.effects[p.id]?.some(e=>e.mode==='PLAY')).map(p=>p.id)));
 assert.equal(dir.scout('CPU').length,196);
 assert.equal(dir.scout('TAG').length,471);
 for(const key of Object.keys(traits.rules)){
@@ -160,6 +160,25 @@ const scenario=(batter='comets-b4',pitcher='comets-p1')=>({
  balls:0,strikes:0,atBatPitches:[],pitch:{id:'fast',speed:151,isStrike:true,targetX:0,targetY:0,duration:850}
 });
 const g=scenario();
+// Presentation must reflect actual decisions, with CPU information withheld until resolution.
+{
+ const trial=scenario('comets-b2','comets-p1');
+ trial.plateAppearanceKey='first';
+ trial.emit=(kind,data)=>{if(kind==='career-skill')card.note(trial,data);};
+ fx.contact(trial,false,0);
+ assert.match(card.skillHTML(trial.batter,trial),/この打席で発動/);
+ assert(!card.skillHTML(trial.batter).includes('この打席で発動'));
+ trial.plateAppearanceKey='second';
+ assert(!card.skillHTML(trial.batter,trial).includes('この打席で発動'));
+ trial.batter=byId['comets-b4'];
+ fx.cpuBat(trial,.4,0);
+ assert(!card.skillHTML(trial.batter,trial).includes('この打席で発動'));
+ card.reveal(trial);
+ assert(card.skillHTML(trial.batter,trial).includes('この打席で発動'));
+ trial.plateAppearanceKey='third';trial.onlineGame=true;
+ fx.cpuBat(trial,.4,0);card.reveal(trial);
+ assert(!card.skillHTML(trial.batter,trial).includes('この打席で発動'));
+}
 const unchanged=JSON.stringify(g);
 assert(fx.cpuBat(g,.4,0).swing>.4);
 assert.equal(fx.cpuBat(g,.4,1.05).swing,.4);
@@ -212,6 +231,69 @@ function game(){
  const instance=new NightGame('match','standard',()=>{},{qualityMatch:true,homeTeamId:'npb-g',awayTeamId:'comets',userHome:true,innings:3,conditionSeed:'v417'});
  instance.startBlocked=false;instance.phase='aim';instance.gameDraw=()=>.5;
  return instance;
+}
+// Re-run each observed assignment in isolation to catch dead or inverted effects.
+{
+ const history=NightHistorySkills, awards=history.entries, all=Object.values(awards).flat();
+ const inPlay=players.filter(p=>history.get(p).length||effects[p.id]?.some(e=>e.mode==='PLAY'));
+ assert.equal(inPlay.length,1003);
+ assert.equal(inPlay.filter(p=>p.id.startsWith('npb-')).length,499);
+ assert.equal(all.length,1887);
+ assert.equal(all.filter(e=>e.years>=2).length,1666);
+ assert.equal(all.filter(e=>e.abilityId.startsWith('X')).length,57);
+ assert.equal(new Set(all.map(e=>e.abilityId)).size,23);
+ for(const [id,list] of Object.entries(awards)){
+  const player=byId[id],pitching=player.pos==='P',text=card.recordsHTML(player);
+  assert.equal(new Set(list.map(e=>e.abilityId)).size,list.length);
+  for(const e of list){
+   const key=e.abilityId;
+   assert(text.includes(e.evidence)&&card.search(player,traits.rules[key][0]));
+   assert(e.level>=1&&e.level<=5&&e.amount!==0&&Number.isFinite(e.amount));
+   if(e.years===1||e.evidence.includes('二軍'))assert.equal(e.level,1);
+   const events=[];
+   const trial={...scenario(),inning:key==='P06'?9:6,totalInnings:9,homeScore:2,awayScore:1,side:'away',
+    batter:pitching?{id:'test-bat',hand:key==='X04'?'L':'R'}:player,
+    pitcher:pitching?{...player,control:60}:{id:'test-arm',hand:key==='X01'?'L':'R'},
+    strikes:2,balls:2,bases:[false,true,false],pitchFatigue:()=>.65,emit:(type,data)=>events.push([type,data])};
+   trial.pitch.targetX=.82;
+   const power=['T08','T03','P03','P05'].includes(key);
+   const measure=g=>{
+    if(e.stat==='control')return history.control(g,60,true)-60;
+    if(e.stat==='exit')return history.impact(g,power,.9,20,false);
+    if(['stealSuccess','running','sacrifice'].includes(e.stat))return history.bonus(g,player,key)*100;
+    const s=history.swing(g,power);
+    return e.unit==='ms'?(s?.window||0)*g.pitch.duration:((s?.x??1)-1)*100;
+   };
+   awards[id]=[e];
+   try{
+    assert(Math.abs(measure(trial)-e.amount)<1e-8,key+' '+id);
+    for(const mode of ['onlineGame','mirror','replayView','startBlocked','paused','substitution','variety','derby'])
+     assert.equal(measure({...trial,[mode]:true}),0,key+' '+mode);
+    assert.equal(events.length,1);
+    assert.equal(events[0][1].name,traits.rules[key][0]);
+   }finally{awards[id]=list;}
+  }
+ }
+ const split=scenario('npb-g-b1');split.pitcher={id:'test',hand:'R'};split.strikes=2;
+ assert.equal(history.swing(split,false).window,9/850);
+ split.pitcher.hand='L';assert(!history.swing(split,false));
+ const clash=scenario('npb-h-b6','npb-g-p1');clash.balls=clash.strikes=2;clash.pitch.targetX=.88;
+ const combined=history.swing(clash,false);
+ assert.equal(combined.x,1.06); // T05 replaces T01
+ assert.equal(combined.window,0); // T02 +2ms, P01 -2ms
+ assert.equal(history.control(clash,clash.pitcher.control),clash.pitcher.control+3);
+ const match=game();
+ match.lineups.away[match.battingIndex.away]=byId['npb-t-b4'];
+ match.pitchingStaff.home[match.homePitcherIndex]={...match.pitcher,id:'no-skill'};
+ match.pitch={targetX:0,targetY:0,isStrike:true,speed:145,duration:850,id:'fast'};
+ match.pitchBodyRisk=()=>0;match.batContact383=()=>null;
+ const exit=()=>{
+  let speed;match.startField=v=>{speed=v;};match.attempt({x:0,y:0},true,0,false);return speed;
+ };
+ const active=exit(), saved=awards[match.batter.id];
+ delete awards[match.batter.id];
+ try{assert(Math.abs(active-exit()-.9)<1e-7);}finally{awards[match.batter.id]=saved;}
+ console.log('PASS: 1,887 evidence-linked career skill assignments, real power swing, non-stacking and mode guards');
 }
 // Use the engine's real swing draw, with the same RNG stream at either side of an ability threshold.
 function offer(active){

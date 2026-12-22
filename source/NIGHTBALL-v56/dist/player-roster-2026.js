@@ -92,4 +92,5 @@
   }
  }
  globalThis.NightRoster26=Object.freeze({info,history,league,stats,season});
+ globalThis.NightHistorySkills?.build(players,globalThis.NightRoster26);
 })();
