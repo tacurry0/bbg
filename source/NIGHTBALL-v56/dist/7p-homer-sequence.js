@@ -48,9 +48,9 @@ function choose(g,h){
 const looks={
  sky:    {eye:[2.4,1.04,5.6,43],gestures:['look','point','sky'],end:'pitcher',lane:'arc'},
  charge: {eye:[-6.6,2.0,2.5,39],gestures:['punch','wave','punch'],end:'run',lane:'gate'},
- salute: {eye:[-2.2,3.2,5.2,41],gestures:['salute','nod','salute'],end:'bench',lane:'line'},
- wings:  {eye:[5.3,6.1,6.8,39],gestures:['spread','wave','spread'],end:'bench',lane:'gate'},
- pump:   {eye:[-4.4,1.45,4.4,40],gestures:['fist','punch','lift'],end:'pitcher',lane:'arc'},
+ salute: {eye:[3.2,2.5,-6.5,39],gestures:['salute','nod','salute'],end:'bench',lane:'line'},
+ wings:  {eye:[6.7,7.8,-5.4,36],gestures:['spread','wave','spread'],end:'bench',lane:'gate'},
+ pump:   {eye:[-5.8,1.72,-4.5,42],gestures:['fist','punch','lift'],end:'pitcher',lane:'arc'},
  hold:   {eye:[3.1,2.5,4.6,43],gestures:['nod','look','tap'],end:'run',lane:'line'}
 };
 const directs=new WeakMap();
@@ -146,8 +146,20 @@ export function finishSwing(r,g,actor,t){
  const p=sequence(g);if(!p)return;
  const u=between(t,.38,.69),w=u*(1-between(t,.86,1));
  if(p.takeId==='hold'){actor.head.rotation.x-=.32*w;actor.body.rotation.y+=.46*w;}
- else if(p.takeId==='pump')gesture(r,actor,'punch',bell(t,.32,.56,.79)+bell(t,.79,.9,1),t);
- else if(p.takeId==='charge')actor.body.rotation.x+=.22*w;
+ else if(p.takeId==='pump'){
+  const drive=bell(t,.23,.48,.7)+bell(t,.7,.83,.98);
+  arm(r,actor,1,.44,1.0+.5*drive,.36,w);
+  arm(r,actor,0,-.28,.72,.29,w);
+  actor.body.rotation.y-=.36*w;actor.body.rotation.x+=.17*(w-drive);
+ }
+ else if(p.takeId==='charge'){
+  const stride=Math.sin(t*22);
+  actor.body.rotation.x+=.22*w;
+  for(let i=0;i<2;i++){
+   const side=i?1:-1;
+   arm(r,actor,i,side*.32,.86+.24*side*stride,.38*side*stride,w);
+  }
+ }
  else gesture(r,actor,p.one,w,t);
 }
 function pair(r,a,b,w){
