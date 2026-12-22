@@ -15,6 +15,32 @@ try{
  const page=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true,serviceWorkers:'block'});page.on('pageerror',e=>report.errors.push(e.message));
  await page.addInitScript(()=>{localStorage.setItem('nightball.settings',JSON.stringify({sound:false,stadiumDJ:false,reduceMotion:true,presentationMode:'fast',innings:1}));const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /webgl/i.test(type)?null:get.call(this,type,...args);};});
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'load'});await page.waitForFunction(()=>!!globalThis.__homeQA);
+ // Exercise both entry points with real touch, selection, history and return navigation.
+ await page.locator('#clubhouse').tap();
+ await page.locator('[data-directory-club="skills-2026"]').tap();
+ await page.locator('#nb26-filter').selectOption('A02');
+ await page.locator('#ui-directory-search').fill('曾子祐');
+ await page.locator('[data-directory-player="comets-b2"]').tap();
+ assert.match(await page.locator('.nb26-skills').innerText(),/バットコントロール/);
+ assert(await page.locator('canvas.nb26-portrait').isVisible());
+ await page.locator('.nb26-records summary').first().tap();
+ const card=await page.locator('#modal-content').evaluate(root=>({
+  width:root.clientWidth,scrollWidth:root.scrollWidth,rows:root.querySelectorAll('.nb26-records[open] tbody tr').length
+ }));
+ assert(card.rows>0&&card.scrollWidth<=card.width+2,JSON.stringify(card));
+ await page.screenshot({path:resolve(out,'player-traits-320.png')});
+ await page.locator('.directory-heading [data-action="directory-roster"]').tap();
+ assert.equal(await page.locator('#nb26-filter').inputValue(),'A02');
+ assert.equal(await page.locator('#ui-directory-search').inputValue(),'曾子祐');
+ await page.locator('#clubhouse').tap();
+ await page.locator('[data-directory-group="NPB"]').tap();
+ await page.locator('[data-directory-club="npb-g"]').tap();
+ await page.locator('#ui-directory-search').fill('Ohshiro Takumi');
+ await page.locator('[data-directory-player="npb-g-b1"]').tap();
+ assert.match(await page.locator('.nb26-bio').innerText(),/187 cm/);
+ await page.screenshot({path:resolve(out,'player-bio-320.png')});
+ await page.locator('#menu-home').tap();
+ console.log('PASS 320px touch: ability filter, real player card, season table, back navigation and romanised name',card);
  const destinations=await page.locator('#home-mode-drawer [data-campaign-open],#home-mode-drawer [data-mode],#home-mode-drawer [data-mode-help],#menu-team-edit').evaluateAll(es=>es.map(e=>({id:e.id,mode:e.dataset.mode,campaign:e.dataset.campaignOpen,help:e.hasAttribute('data-mode-help'),label:e.textContent.trim()})));
  assert.equal(destinations.length,19);
  for(const d of destinations){

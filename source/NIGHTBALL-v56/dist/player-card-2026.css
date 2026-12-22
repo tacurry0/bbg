@@ -1,0 +1,97 @@
+/* Player detail only. Keep the match HUD and compact substitution rows intact. */
+.ability-header:has(.nb26-portrait) {gap:10px; margin-bottom:6px}
+.ability-header:has(.nb26-portrait)>div {min-width:0;overflow-wrap:anywhere;flex:1}
+.ability-header .nb26-portrait {width:clamp(54px,18vw,86px);height:auto;flex:none;align-self:flex-end}
+.nb26-bio,.nb26-record {font-weight:500;font-size:12px;line-height:1.55;color:#163e62;text-align:left;overflow-wrap:anywhere;min-width:0;font-variant-numeric:tabular-nums}
+.nb26-bio {margin:0 0 15px}
+.nb26-bio .nb26-reading {font-size:12px;letter-spacing:.05em;color:#3e647f}
+.nb26-bio .nb26-latin {font-size:14px;font-weight:800;color:#103e71;letter-spacing:.02em}
+.nb26-facts,.nb26-tags {display:flex;flex-wrap:wrap;gap:4px 6px;margin:6px 0}
+.nb26-facts span {font-size:12px;line-height:1.3;font-weight:700}
+.nb26-facts span+span {padding-left:6px;border-left:1px solid #9abdd2}
+.nb26-bio details,.nb26-record details {background:transparent;border:0;border-top:1px solid #acd1e4;padding:0;margin:6px 0 0}
+.nb26-bio summary,.nb26-record summary {font-size:12px;font-weight:800;color:#07588c;cursor:pointer;padding:9px 2px;text-align:left;line-height:1.4}
+.nb26-bio summary::marker,.nb26-record summary::marker {color:#0b89bd}
+.nb26-bio dl {display:grid;grid-template-columns:max-content 1fr;gap:6px 13px;margin:0 0 8px;font-size:12px;line-height:1.45}
+.nb26-bio dt {color:#416c8c}
+.nb26-bio dd {margin:0;font-weight:700}
+.nb26-record h4 {display:flex;gap:6px;flex-wrap:wrap;align-items:baseline;justify-content:space-between;font-size:15px;line-height:1.4;color:#103e71;margin:16px 0 8px}
+.nb26-record h4 small {font-size:10px;color:#476d89;font-weight:600}
+.nb26-effect {padding:7px 9px;border:1px solid #c6dfea;border-radius:8px;margin:5px 0;background:#ffffffec;font-size:11px;line-height:1.55}
+.nb26-effect>div:first-child {display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.nb26-effect b {font-size:13px;color:#153e67}
+.nb26-effect em {font-weight:900;color:#145e96;font-size:11px;font-style:normal;margin-left:auto;white-space:nowrap}
+.nb26-effect span {border-radius:4px;font:bold 10px/1.6 sans-serif;padding:0 5px;background:#1268a0;color:white}
+.nb26-effect .nb26-PLAY {background:#00775a}
+.nb26-tags {margin-bottom:0}
+.nb26-tags span {font-weight:800;font-size:11px;color:#155777;background:#e2f5fc;padding:4px 7px;border:1px solid #9ccce0;border-radius:5px}
+.nb26-tag-info,.nb26-metric,.nb26-note {font-size:11px;line-height:1.5;margin-bottom:5px}
+.nb26-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;border:1px solid #bddde9;border-radius:9px;overflow:hidden;background:#bddde9;margin-bottom:12px}
+.nb26-grid>div {display:flex;flex-direction:column;align-items:center;background:#f7fcff;padding:6px 1px}
+.nb26-grid span {font-size:11px;color:#396889;font-weight:700}
+.nb26-grid b {font-size:18px;font-weight:900;line-height:1.35;color:#143b60}
+.nb26-grid>div:first-child {background:#e2f6fd}
+.nb26-grid>div:first-child b {color:#00629c}
+.nb26-records>div[role] {max-width:100%;max-height:18rem;overflow:auto;overscroll-behavior:contain;border:1px solid #b0d3e1;border-radius:7px;background:#fff}
+.nb26-records table {border-collapse:separate;border-spacing:0;min-width:100%;white-space:nowrap;font-size:12px;line-height:1.5;text-align:right;color:#103e71}
+.nb26-records th,.nb26-records td {padding:6px 8px;border-bottom:1px solid #dae8ef;background:#fff}
+.nb26-records th:first-child {position:sticky;left:0;text-align:left;box-shadow:1px 0 #b0d3e1}
+.nb26-records th small {display:block;font-size:10px;color:inherit}
+.nb26-records thead th {position:sticky;top:0;background:#145888;color:white;z-index:1}
+.nb26-records thead th:first-child {z-index:2}
+.nb26-records tr.nb26-total>* {background:#e7f7fc;font-weight:800}
+.nb26-note {color:#406486;margin-top:5px}
+@media(max-width:400px){
+ .ability-header:has(.nb26-portrait) {gap:6px}
+ .ability-header:has(.nb26-portrait) .jersey-number {font-size:24px}
+ .ability-header:has(.nb26-portrait) strong {font-size:17px}
+}
+.modal .nb26-find {display:flex;align-items:center;justify-content:space-between;width:100%;min-height:46px;margin:0 0 12px;padding:10px 14px;background:linear-gradient(110deg,#134a84,#097da7);color:#fff;box-shadow:0 2px 0 #083a66;border:1px solid #0078a0;border-radius:10px;font-size:15px}
+.modal .nb26-find span {font-weight:700;font-size:12px;color:#d4f9ff}
+.modal #nb26-filter {width:100%;max-width:100%;min-height:44px;margin-bottom:10px;font-size:16px}
+.modal .ui-directory-row .nb26-list-fx {color:#006559;font-weight:750;white-space:normal;line-height:1.4}
+
+/* The shared inline button normally occupies a full row. Here it sits beside
+   a badge and a team name, including at the narrowest mobile width. */
+.modal .directory-heading>.league-inline-button {width:auto;max-width:45%;padding:8px 10px;white-space:normal;line-height:1.35}
+.modal .directory-heading>strong,.modal .directory-heading>div {min-width:0;flex:1 1 0;overflow-wrap:anywhere}
+.modal .ui-player-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+.modal .ui-player-nav button {min-width:0}
+@media(max-width:360px){
+ .modal .directory-heading {gap:6px;padding:6px}
+ .modal .directory-heading>.league-inline-button {padding:7px}
+ .modal .directory-heading strong {font-size:13px}
+ .modal .ability-hero:has(.nb26-bio) {padding:12px 10px}
+ .modal .ability-header:has(.nb26-portrait) .jersey-number {min-width:40px}
+}
+
+/* The directory uses one letter per tile, with its label outside the tile. */
+.modal .directory-heading>.league-inline-button {
+ background:#f7fcff;border:1px solid #87bad6;box-shadow:0 1px 2px #29618a1a;
+ color:#104c78!important;text-shadow:none;font-weight:800
+}
+.modal :is(.ui-directory-row,.ui-player-rating)>.rank-tile {
+ flex:0 0 35px;display:flex;align-items:center;justify-content:center;
+ width:35px;height:34px;padding:0;margin:0;background:#123965;border:1px solid #2c6396;border-radius:7px
+}
+.modal :is(.ui-directory-row,.ui-player-rating)>.rank-tile b {font-size:21px;line-height:1}
+.modal .ui-player-rating:has(+.ability-hero .nb26-bio) {
+ gap:8px;padding:8px 11px;margin-bottom:0;border:1px solid #81c9e4;
+ border-radius:12px 12px 0 0;background:linear-gradient(105deg,#e2f6ff,#f6fcff)
+}
+.modal .ui-player-rating:has(+.ability-hero .nb26-bio)>strong {
+ order:-1;flex:1;font-size:18px;line-height:1.3;letter-spacing:.02em
+}
+.modal .ui-player-rating+.ability-hero:has(.nb26-bio) {
+ margin-top:0;border-radius:0 0 12px 12px;border:1px solid #81c9e4;border-top:0;padding-top:8px
+}
+.modal .ui-player-rating+.ability-hero:has(.nb26-bio) .ability-header>div>strong {display:none}
+.modal .ui-player-rating+.ability-hero:has(.nb26-bio) .ability-header small {font-size:12px;font-weight:700;margin-top:0}
+.modal .ability-hero:has(.nb26-bio) .trait-chip {font-size:11px;margin:4px 4px 0 0}
+.modal .ability-hero:has(.nb26-bio) .ability-bars:not(.pitching-abilities) .ability-row {
+ grid-template-columns:48px minmax(0,1fr) 47px;font-size:11px;font-weight:700;min-width:0
+}
+.modal .ability-hero:has(.nb26-bio) .ability-bars:not(.pitching-abilities) .ability-row>b {
+ display:flex;align-items:baseline;justify-content:center;line-height:1.2;font-size:20px!important
+}
+.modal .ability-hero:has(.nb26-bio) .ability-row>b small {font-size:11px}

@@ -75,9 +75,9 @@ function benchChoice(lineup,bench,ctx){
  if(kind==='hit'&&(lead>0||!bases.some(Boolean)&&lead===0))return null;
  if(kind==='run'&&(lead>0||outs>=outsNeeded||!bases[1]&&!bases[2]))return null;
  if(kind==='defense'&&lead<=0)return null;
- const best=eligible.sort((a,b)=>grade(b)-grade(a))[0];
  const min=kind==='run'?17:kind==='defense'?15:12;
- return best&&grade(best)-grade(current)>=min?best:null;
+ const rank=p=>grade(p)+(ctx.preference?.(p,kind)??0);
+ return eligible.filter(p=>grade(p)-grade(current)>=min).sort((a,b)=>rank(b)-rank(a))[0]||null;
 }
 function crowdDetail(state,avg,ratio,ms){
  const s={level:state?.level??1,slow:state?.slow??0,good:state?.good??0};
