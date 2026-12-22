@@ -2671,7 +2671,8 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
   const groups=directoryGroups.filter(([key])=>['NPB','CPBL','KBO','APBC'].includes(key));
   scoutBook.rows=groups.flatMap(([league,clubs])=>clubs().flatMap(source=>directoryPlayers(source).map(row=>{
    const id=row.p.id;
-   const entries=[...(NightTraits26.effects[id]||[]).map(e=>[e.abilityId,e.mode,e.level]),
+   const skills=(NightTraits26.effects[id]||[]).concat(globalThis.NightHistorySkills?.get(row.p)||[]);
+   const entries=[...skills.map(e=>[e.abilityId,e.mode,e.level]),
     ...(NightBios26[id]?.tags||[]).map(([key,level])=>[key,'TAG',level])];
    return {...row,source,league,entries};
   }))).filter(row=>row.entries.length);
@@ -4405,6 +4406,22 @@ const boardSaveKey='nightball.realBoard';
    hideStageBanner();stageResultKey='';playFeedback.resultTime=0;
  }
  function onEvent(type,data,wire){
+   if(type==='career-skill'){
+    if(!game||review.playback||game.fastForward)return;
+    const pitcher=data.id===game.pitcher.id;
+    const card=$(pitcher?'pitcher-card':'player-card');
+    const row=card?.querySelector('.hud-player-ratings');
+    if(!row)return;
+    const prev=row.dataset.skillOwner===data.id&&row.dataset.skillTone===(data.negative?'down':'up')?row.dataset.skillName:'';
+    row.dataset.skillOwner=data.id;
+    row.dataset.skillName=prev&&prev!==data.name&&prev.length+data.name.length<=10?prev+'・'+data.name:data.name;
+    row.dataset.skillTone=data.negative?'down':'up';
+    clearTimeout(row.skillTimeout);
+    row.skillTimeout=setTimeout(()=>{
+     delete row.dataset.skillName;delete row.dataset.skillTone;delete row.dataset.skillOwner;
+    },1350);
+    return;
+   }
    if(game&&(type==='hit'||type==='scoring-walk'))globalThis.NightParkEvents?.onEvent(game,type,data);
    jpDesk.event(game,type,data,review.playback);
    if(type==='end'&&data?.onlineGame&&!data.onlineDerby&&online?.role==='host'){
@@ -4777,10 +4794,10 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=417;
+ const APP_BUILD_VERSION=418;
  // Both peers must share the same registered players, attributes and pitch velocities.
  // The transport codec remains v272; this is gameplay compatibility only.
- const ONLINE_SYNC_VERSION=417,ONLINE_CHALLENGE_MS=3000;
+ const ONLINE_SYNC_VERSION=418,ONLINE_CHALLENGE_MS=3000;
  const onlineMatchActive=()=>!!(online?.started&&online.sync&&game?.onlineGame&&!game.onlineDerby&&game.phase!=='ended');
  const onlineOwnsMenu=()=>onlineMatchActive()&&!online.sync.disconnected&&!online.sync.recovering&&online.sync.lock?.kind==='menu'&&online.sync.lock.owner===online.role&&!online.sync.lock.done?.[online.role]&&!online.sync.lock.releasing;
  const onlineInputBlocked=()=>!!game?.startBlocked||onlineMatchActive()&&(!!online.sync.lock||!!online.sync.disconnected||!!online.sync.recovering);

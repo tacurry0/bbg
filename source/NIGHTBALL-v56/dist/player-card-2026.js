@@ -7,7 +7,8 @@
  const hand={R:'右',L:'左',S:'両'};
  const forms={standard:'スタンダード',legkick:'足上げ',open:'オープン',closed:'クローズド',upright:'直立',nostride:'ノーステップ',
   overhand:'オーバースロー',threequarter:'スリークォーター',sidearm:'サイドスロー',submarine:'アンダースロー'};
- const labels={swingProbability:'スイング確率',control:'制球',pitchWeight:'球種の選択比重',stealAttemptProbability:'二盗の試行率',
+ const skills=p=>[...(effects[p.id]||[]),...(globalThis.NightHistorySkills?.get(p)||[])];
+ const labels={exit:'打球初速',rivalTime:'相手のタイミング許容幅',rivalWidth:'相手のミート範囲',running:'打者走者の速度',stealSuccess:'二盗成功率',sacrifice:'送りバント成功率',swingProbability:'スイング確率',control:'制球',pitchWeight:'球種の選択比重',stealAttemptProbability:'二盗の試行率',
   timingErrorWidth:'相手CPUのタイミング誤差',strikeAimProbability:'ストライク狙い',outsideAimProbability:'ボール狙い',
   pullIntentProbability:'引っ張り狙い',groundIntentProbability:'ゴロ狙い',sweetSpotWidth:'ミート範囲',
   verticalContactWidth:'縦のミート範囲',horizontalContactWidth:'横のミート範囲',foulConversionProbability:'ファウルにする確率',
@@ -29,7 +30,7 @@
   if(/^#?\d+$/.test(q))return String(p.no)===q.replace(/^#/,'')||String(b.number)===q.replace(/^#/,'');
   const needle=normal(q);
   return !!needle&&[p.name,b.name,b.native,b.reading,b.latin,p.englishName,b.back,form(p),p.trait,b.history,
-   ...(effects[p.id]||[]).map(e=>rules[e.abilityId][0]),...(b.tags||[]).map(([id])=>rules[id][0])]
+   ...skills(p).map(e=>rules[e.abilityId][0]),...(b.tags||[]).map(([id])=>rules[id][0])]
    .some(v=>normal(v).includes(needle));
  }
  function bioHTML(p){
@@ -49,15 +50,16 @@
    (extra.length?'<details><summary>プロフィール詳細</summary><dl>'+extra.map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl></details>':'')+'</div>';
  }
  function ability(e){
-  const [name,trigger]=rules[e.abilityId],unit={rating:'',ms:' ms',relative_pct:'%',pt:' pt'}[e.unit];
+  const [name,trigger]=rules[e.abilityId],unit={speed:' m/s',rating:'',ms:' ms',relative_pct:'%',pt:' pt'}[e.unit];
   const pitches=(e.groupIds||[]).map(id=>globalThis.NightGame?.TYPES.find(t=>t.id===id)?.short||id);
   const text=(pitches.length?pitches.join('・')+'の':'')+labels[e.stat]+' '+(e.amount>0?'+':'')+e.amount+unit;
   const when=['I01','I02'].includes(e.abilityId)?'初球がゾーン内':trigger;
-  return '<div class="nb26-effect"><div><span class="nb26-'+e.mode+'">'+(e.mode==='CPU'?'CPU':'試合')+'</span><b>'+esc(name)+'</b><em>Lv.'+e.level+
-   '</em></div><div>'+esc(when)+'　'+esc(text)+'</div></div>';
+  return '<div class="nb26-effect"><div><span class="nb26-'+e.mode+'">'+(e.mode==='CPU'?'CPU':e.evidence?'査定':'試合')+'</span><b>'+esc(name)+'</b><em>Lv.'+e.level+
+   '</em></div><div>'+esc(when)+'　'+esc(text)+'</div>'+
+   (e.evidence?'<small class="nb26-source">成績から査定 · '+esc(e.evidence)+'</small>':'')+'</div>';
  }
  function traitsHTML(p,b){
-  const fx=effects[p.id]||[],tags=b.tags||[];
+  const fx=skills(p),tags=b.tags||[];
   if(!fx.length&&!tags.length)return '';
   return '<section class="nb26-skills">'+(fx.length?'<h4>特殊能力<small>通常対戦 · オフライン</small></h4>'+fx.map(ability).join(''):'')+
    (tags.length?'<details><summary>2026年の特徴<span class="nb26-tags">'+tags.map(([id,level])=>'<span>'+esc(rules[id][0])+' Lv.'+level+'</span>').join('')+'</span></summary><div class="nb26-tag-info">同じリーグ・役割での評価。基本能力への再加算はありません。</div>'+

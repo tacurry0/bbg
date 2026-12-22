@@ -38,6 +38,10 @@ try{
  await page.locator('#ui-directory-search').fill('Ohshiro Takumi');
  await page.locator('[data-directory-player="npb-g-b1"]').tap();
  assert.match(await page.locator('.nb26-bio').innerText(),/187 cm/);
+ const detail=page.locator('.nb26-skills');
+ assert.match(await detail.innerText(),/右腕に粘る/);
+ assert.match(await detail.locator('.nb26-source').first().innerText(),/右投 118\/556/);
+ assert(await page.locator('#modal-content').evaluate(el=>el.scrollWidth<=el.clientWidth+2));
  await page.screenshot({path:resolve(out,'player-bio-320.png')});
  await page.locator('#menu-home').tap();
  console.log('PASS 320px touch: ability filter, real player card, season table, back navigation and romanised name',card);
