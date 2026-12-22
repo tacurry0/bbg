@@ -50,12 +50,13 @@ try{
   }
   for(const half of ['top','bottom']){
    const intro=await page.evaluate(half=>{
-    const {renderer:r,game:g,settings}=__rv;settings.reduceMotion=false;g.phase='intro';g.field=g.pitch=g.hit=null;g.presentationMode='full';g.broadcastIntro=true;g.half=half;const plan=NightIntro.plan(g),scene=plan.scenes.find(s=>s.lineupRole==='defense');g.phaseTime=scene.start+1;
+    // This probe measures nine 3D entrances, not the randomly chosen field map or paired portraits.
+    const {renderer:r,game:g,settings}=__rv;g._lineupPreviewPair=[8,3];settings.reduceMotion=false;g.phase='intro';g.field=g.pitch=g.hit=null;g.presentationMode='full';g.broadcastIntro=true;g.half=half;const plan=NightIntro.plan(g),scene=plan.scenes.find(s=>s.lineupRole==='defense');g.phaseTime=scene.start+1;
     const sel=NightStartingLineup.selection(NightIntro.frame(g)),rows=NightStartingLineup.roster(g,sel.side,sel.role),bounds=NightStartingLineup.groupBounds(sel,rows),out=[];
     bounds.forEach(([start,end],i)=>{g.phaseTime=scene.start+(scene.end-scene.start)*(start+(end-start)*.98);g.time=g.phaseTime;__rv.qaIntro(g);r.render(g,g.time);const content=document.querySelector('#match-intro .mi-content');NightStartingLineup.syncModels(content,r.canvas.dataset.lineupReadyKey);const a=r.players.find(a=>a.root.visible),row=rows[a?._lineupIndex],target=NightGame.positions(g.park).find(p=>p[0]===row?.pos);out.push({i,rows:rows.length,pos:row?.pos,model:a?.styleModel,id:a?.profileId,no:a?.no,actual:a?.root.position.toArray(),target:target?.slice(1),motion:a?._lineupEntry?.motion,error:a&&target?Math.hypot(a.root.position.x-target[1],a.root.position.z-target[2]):null,ready:!!r.canvas.dataset.lineupReadyKey,debug:a?undefined:{slot:content.querySelector('.nbsl-model-window')?.getBoundingClientRect().toJSON(),frame:NightIntro.frame(g),failed:r._lineupFailedKey,rejected:r._lineupCamera?.rejected,hero:r.hero,canvas:r.canvas.getBoundingClientRect().toJSON()}});});return {half,side:sel.side,rows:rows.map(x=>x.pos),out};
    },half);report.intros.push({family,...intro});check(family+' '+half+' nine defenders at real positions without DH',intro.rows.length===9&&!intro.rows.includes('DH')&&intro.out.length===9&&intro.out.every(x=>Number.isFinite(x.error)&&x.error<.06&&x.ready),intro);await page.locator('#stage').screenshot({path:resolve(out,family+'-intro-'+half+'.png'),timeout:90000});report.captures.push(family+'-intro-'+half);
   }
-  await page.evaluate(()=>{__rv.qaIntro(null);__rv.game.broadcastIntro=false;__rv.game.phase='aim';});
+  await page.evaluate(()=>{delete __rv.game._lineupPreviewPair;__rv.qaIntro(null);__rv.game.broadcastIntro=false;__rv.game.phase='aim';});
   console.log('PASS family',family);
  }
  if(!['forms','intro','recovery','crowd'].includes(process.env.VISUAL_ONLY)){

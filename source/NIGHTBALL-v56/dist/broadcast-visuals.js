@@ -40,8 +40,14 @@
   let first=seed%trotShots.length;const step=(seed&16)?1:5,openings=new Set(recent.slice(-2).map(p=>p.shots?.[0]));
   while(openings.has(trotShots[first]))first=(first+1)%trotShots.length;
   const shots=Array.from({length:4},(_,n)=>trotShots[(first+n*step)%trotShots.length]);
+  // Compose a take with the play's stakes. Avoid the previous three even
+  // on consecutive solo shots. No calls to the simulation's random stream.
+  const pool=['sky','charge','salute','wings','pump','hold'];
+  const available=pool.filter(id=>!recent.some(q=>q.takeId===id));
+  const preferred=h.walkoff?'wings':h.runs===4?'pump':h.variant==='deep'?'sky':h.variant==='liner'?'charge':null;
+  const takeId=available.includes(preferred)?preferred:available[(seed>>>13)%available.length];
   const gestures=['fist','wave','clap','point','quiet','salute'];
-  return {seed,style,shots,gestures:Array.from({length:4},(_,n)=>{let i=((seed>>>(n*5))>>>0)%gestures.length;if(recent.at(-1)?.gestures?.[n]===gestures[i])i=(i+1)%gestures.length;return gestures[i];}),cutMs:h.level===3?2700:h.level===2?2200:1650,holdMs:h.walkoff?2100:h.level===3?1600:950};
+  return {seed,style,shots,takeId,gestures:Array.from({length:4},(_,n)=>{let i=((seed>>>(n*5))>>>0)%gestures.length;if(recent.at(-1)?.gestures?.[n]===gestures[i])i=(i+1)%gestures.length;return gestures[i];}),cutMs:h.level===3?2700:h.level===2?2200:1650,holdMs:h.walkoff?2100:h.level===3?1600:950};
  }
  // Deliberately different silhouettes, pace and staging for each confirmed HR.
  const cutProfiles={

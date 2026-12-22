@@ -9,10 +9,11 @@ const original=Math.random;Math.random=()=>{throw Error('intro consumed simulati
 try{
  for(let i=0;i<10;i++){
   const preview=I.previewPlan(game,i);assert.equal(preview.duration,12000+I.lineupDuration(preview.lineupStyle));assert.equal(preview.scenes.length,6);
-  const p=I.plan(game,i);assert.equal(p.duration,34200);assert.equal(p.scenes.length,5);
+  const p=I.plan(game,i);const d=p.scenes[2].lineupStyle,a=p.scenes[3].lineupStyle,ms=d===2?7000:d===6?13500:20000;
+  assert([2,6,7,8,9].includes(d)&&[0,1,3,4,5,10].includes(a));assert.equal(p.duration,14200+ms);assert.equal(p.scenes.length,5);
   assert(['venue','field','crowd'].includes(p.scenes[0].kind));assert.deepEqual(p.scenes.slice(1).map(s=>s.kind),['versus','lineup','lineup','playball']);
-  assert.deepEqual(p.scenes.map(s=>s.end-s.start),[2600,2600,20000,7000,2000]);assert.equal(p.scenes[2].start,5200);
-  assert(!p.scenes.some(s=>s.kind.endsWith('-pitcher')||s.kind==='detail'));assert.equal(p.scenes[0].start,0);assert.equal(p.scenes.at(-1).end,p.duration);assert.equal(p.scenes.at(-1).kind,'playball');assert.deepEqual(p.scenes.filter(s=>s.kind==='lineup').map(s=>[s.lineupSide,s.lineupStyle,s.lineupRole,s.end-s.start]),[['home',8,'defense',20000],['away',3,'attack',7000]]);
+  assert.deepEqual(p.scenes.map(s=>s.end-s.start),[2600,2600,ms,7000,2000]);assert.equal(p.scenes[2].start,5200);
+  assert(!p.scenes.some(s=>s.kind.endsWith('-pitcher')||s.kind==='detail'));assert.equal(p.scenes[0].start,0);assert.equal(p.scenes.at(-1).end,p.duration);assert.equal(p.scenes.at(-1).kind,'playball');assert.deepEqual(p.scenes.filter(s=>s.kind==='lineup').map(s=>[s.lineupSide,s.lineupStyle,s.lineupRole,s.end-s.start]),[['home',d,'defense',ms],['away',a,'attack',7000]]);
   assert.deepEqual(p,I.plan({...game,userSide:'away',mirror:true},i));
   for(const s of p.scenes){for(const t of [s.start,s.end-1]){
    const f=I.frame({...game,phaseTime:t},i);assert.equal(f.index,s.index);assert(f.progress>=0&&f.progress<=1);

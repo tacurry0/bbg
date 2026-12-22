@@ -70,12 +70,20 @@ function previewPlan(g,index=programIndex(g)){
  return {id,index,seed,duration:at,lineupStyle,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes,preview:true};
 }
 function presentationMode(g){return !g?.onlineGame&&['standard','fast'].includes(g?.presentationMode)?g.presentationMode:'full';}
+// Use one match seed for both halves. Never let local UI settings or the
+// viewer's team change the draw on a second client or after restoring a save.
+function lineupPair(g,half,mode){
+ const key=hash([g.conditionSeed,g.park?.id,g.teams?.home?.id,g.teams?.away?.id,'lineup'].join('/'));
+ const back=half==='bottom',defense=[8,9,6,7,2],attack=mode==='standard'?[3,0,10,1]:[3,0,10,1,4,5];
+ return [defense[(key+(back?2:0))%defense.length],attack[((key>>>9)+(back?1:0))%attack.length]];
+}
 function plan(g,index=programIndex(g)){
  if(Number.isInteger(g?._lineupPreviewStyle))return previewPlan(g,index);
  index=((Number(index)||0)%programs.length+programs.length)%programs.length;
  const [id,kinds]=programs[index],half=g?.half==='bottom'?'bottom':'top',bat=half==='top'?'away':'home',field=bat==='away'?'home':'away';
  const seed=hash([g?.conditionSeed,g?.park?.id,g?.teams?.away?.id,g?.teams?.home?.id,id,halfKey(g)].join('/'));
  const specs=[],mode=presentationMode(g);
+ const [def,atk]=g._lineupPreviewPair||lineupPair(g,half,mode);
  if(mode==='fast'){
   if(half==='top')specs.push({kind:'versus',ms:800,side:field});
   specs.push({kind:'playball',ms:half==='top'?400:650,side:field});
@@ -85,13 +93,15 @@ function plan(g,index=programIndex(g)){
   // The pitcher is introduced once, in the nine-player defensive lineup.
   specs.push({kind:scenic,ms:mode==='standard'?1200:2600,side:field},{kind:'versus',ms:mode==='standard'?1200:2600,side:field});
  }
- // Both teams use the same entrance when they first take the field.
- specs.push({kind:'lineup',ms:mode==='standard'?10800:DEFENSE_ENTRY_MS,side:field,lineupSide:field,lineupStyle:8,lineupRole:'defense',lineupRoleMotion:true});
- specs.push({kind:'lineup',ms:mode==='standard'?4000:ATTACK_BOARD_MS,side:bat,lineupSide:bat,lineupStyle:3,lineupRole:'attack'});
+ // Keep the existing maximum budget. A static field map needs less time
+ // than nine individual arrivals, as do the five paired portraits.
+ const defenseMs=def===2?7000:def===6?13500:DEFENSE_ENTRY_MS;
+ specs.push({kind:'lineup',ms:mode==='standard'?Math.min(10800,defenseMs):defenseMs,side:field,lineupSide:field,lineupStyle:def,lineupRole:'defense',lineupRoleMotion:true});
+ specs.push({kind:'lineup',ms:mode==='standard'?4000:ATTACK_BOARD_MS,side:bat,lineupSide:bat,lineupStyle:atk,lineupRole:'attack'});
  specs.push({kind:'playball',ms:mode==='standard'?800:READY_MS,side:field});
  }
  let at=0;const scenes=specs.map(({ms,...spec},i)=>{const start=at,end=at+=ms,h=hash(seed+'/'+i);return {...spec,index:i,start,end,shot:shotGroups[spec.kind][h%2],wipe:(h>>>5)%6};});
- return {id,index,seed,half,bat,field,mode,duration:at,lineupStyle:8,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes};
+ return {id,index,seed,half,bat,field,mode,duration:at,lineupStyle:def,card:(seed>>>7)%5,playball:(seed>>>12)%5,scenes};
 }
 function frame(g,index){
  const p=plan(g,index),t=clamp(Number(g?.phaseTime)||0,0,p.duration),scene=p.scenes.find(s=>t<s.end)||p.scenes.at(-1);

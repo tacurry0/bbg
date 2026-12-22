@@ -74,7 +74,8 @@ try{
   for(let style=0;style<10;style++){
    const q=await page.evaluate(style=>{
     const {renderer:r,game:g,qaLineup}=__v341QA;g.phase='intro';g.field=null;g.pitch=null;g.broadcastCut=null;
-    let seed=0;do{g.conditionSeed='lineup358-'+style+'-'+seed++;}while(NightIntro.plan(g).lineupStyle!==style&&seed<1000);
+    // Use the editor preview for all ten legacy styles, including attack-only layouts.
+    g._lineupPreviewStyle=style;
     const plan=NightIntro.plan(g),scene=plan.scenes.find(s=>s.kind==='lineup'),results=[];
     for(const progress of [.06,.18,.31,.44,.56,.68,.81,.94]){
      g.phaseTime=scene.start+progress*(scene.end-scene.start);const ready=qaLineup(g);
@@ -83,7 +84,7 @@ try{
      results.push({style:plan.lineupStyle,mode:layer.dataset.lineupMode,ready,contained:!!br&&br.width>0&&br.height>0&&br.top>=mr.top-1&&br.bottom<=mr.bottom+1,rows:visible.length,slot:slot?.getBoundingClientRect().height||0,names:names?.children.length||0,paint:getComputedStyle(layer).backgroundImage,actors:r.players.filter(a=>a.root.visible).length,modelHeight:Number(r.canvas.dataset.lineupModelHeight||0),labelCount:names?.querySelectorAll('.nbsl-current').length||0,tagCount:JSON.parse(r.canvas.dataset.lineupTags||'[]').length,positioned:names?.dataset.positioned,lighting:r.canvas.dataset.lineupLighting,gap:r.canvas.dataset.lineupModelGap,direction:r.canvas.dataset.lineupDirection});
     }
     const layer=document.querySelector('#match-intro');NightStartingLineup.syncModels(layer.querySelector('.mi-content'),'old-frame');
-    return {results,stale:layer.dataset.lineupMode};
+    delete g._lineupPreviewStyle;return {results,stale:layer.dataset.lineupMode};
    },style);
    for(const s of q.results){
     assert.equal(s.style,style);assert(s.contained&&s.rows>0,JSON.stringify({w,h,...s}));

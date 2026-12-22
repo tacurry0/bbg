@@ -133,6 +133,140 @@ function updatePitchFeed(renderer,g,s){
  s.lamp.material.color.setHex(g.phase==='windup'||g.phase==='pitch'?0xf5c34e:0x66d58b);
 }
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+// The existing 4.5 s result window owns the clock and extension input.
+// Use the live actors, kit and park. No extra meshes, timers or physics.
+function renderFinal(r,g,e,expression){
+ const {kind,pitcher,star,finisher}=e.finale,win=e.winner,lose=e.loser;
+ const reduced=globalThis.nightSettings?.reduceMotion||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const t=reduced?2300:g.phaseTime,wide=t>=1375&&t<3100,draw=kind==='draw';
+ const club=g.teams[win],other=g.teams[lose],cam=r.camera;
+ const large=[club,other].some(c=>ceremonyMascot(c)||c.customModel||c.id==='dream-custom');
+ const unit=large?2.05:1,center=large?43:18.4,portrait=cam.aspect<.83;
+ const roster=g.lineups[win],opp=g.lineups[lose];
+ const find=id=>roster.find(p=>p.id===id)||club.pitchers.find(p=>p.id===id)||club.batters.find(p=>p.id===id);
+ const arm=find(pitcher)||roster[0],hero=find(star)||arm;
+ const catcher=roster.find(p=>(p.fieldPos||p.pos)==='C')||roster[1];
+ const walk=kind==='walkoff',record=kind==='perfect'||kind==='nohit';
+ const ace=record||kind==='shutout'||kind==='complete';
+ const u=reduced?.82:t<1375?t/1375:wide?(t-1375)/1725:(t-3100)/1400;
+ const clock=reduced?0:t;
+ const actors=r.fielders;
+ const place=(i,p,side,x,z,angle,run=false)=>{
+  const a=actors[i];if(!a||!p)return;
+  r.styleGamePlayer(a,g,side,p);a.motionStyle=globalThis.NightGame.movementStyle(p);
+  a.liveGait=null;r.animatePlayer(a,x*unit,center+z*unit,angle,clock+19*i,run&&!reduced,0,.85);
+  if(a.glove?.visible&&(draw||walk||side===lose||t>=3100||kind==='rout')){a._reactionGlove=true;a.glove.visible=false;}
+  const mood=draw?'neutral':side===win?'happy':'sad';expression(r,a,mood);
+  a._faceMood=draw?0:side===win?1:-1;
+  return a;
+ };
+ const raise=(a,k,h,x=.36,z=.21)=>{
+  if(!a||a.simpleVariety||!a.hands?.[k])return;
+  const s=k?1:-1,hand=[s*x,large?Math.min(1.06,h):h,z];
+  a.hands[k].position.set(...hand);r.poseArm(a,k,[s*.245,.94,0],hand);
+ };
+ const cheer=(a,i,w)=>{
+  if(!a)return;
+  raise(a,i%2,.81+.57*w,.36+.14*w);
+  if(i%3!==1)raise(a,1-i%2,.82+.52*w,.43);
+  a.body.rotation.z+=.08*w*(i%2?1:-1);
+ };
+ const eye=(width,height,drift,tilt=0)=>{
+  const fov=portrait?51:39;
+  const d=Math.max(6.4,width/(2*Math.tan(fov*Math.PI/360)*Math.min(1.52,cam.aspect))) *unit;
+  // At phone aspect ratios, widen the lens before reaching the backstop.
+  const range=Math.min(center+6,d);
+  cam.fov=Math.max(fov,Math.atan(width*unit/(2*range*cam.aspect))*360/Math.PI);
+  cam.position.set(drift*unit,height*unit+range*tilt,range-center);
+  cam.lookAt(0,(portrait?1.03:1.28)*unit,-center);
+  cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+ };
+ const rest=(lead,second)=>roster.filter(p=>p.id!==lead.id&&p.id!==second?.id);
+ if(draw){
+  // Both teams acknowledge each other, then the stands. No winning side.
+  const count=wide?4:2;
+  for(let i=0;i<count;i++){
+   for(const [j,side] of ['home','away'].entries()){
+    const sign=j?1:-1,person=g.lineups[side][i];
+    const a=place(i*2+j,person,side,sign*(1.1+i*1.94),1.45*(i%2),Math.PI+sign*(wide?.2:.91));
+    if(!a)continue;
+    const w=reduced?.24:Math.sin(Math.PI*smooth((u-i*.035)/.83));
+    if(t<3100){a.body.rotation.x+=.39*w;a.head.rotation.x+=.18*w;}
+    else raise(a,j,.91+.36*w,.36+.12*Math.sin(u*10));
+   }
+  }
+  eye(count*4.3,3.75,.8-u,wide?.12:.04);
+ }else if(t<1375){
+  if(walk||kind==='rout'){
+   const a=place(0,find(finisher)||hero,win,0,0,Math.PI-.25+.4*u);
+   cheer(a,0,smooth(u*2.25));if(a)a.root.position.y+=.29*Math.max(0,Math.sin((u-.26)*6));
+   eye(3.55,1.65,2.7-3.5*u);
+  }else{
+   // Pitcher and catcher close the gap before the rest of the infield arrives.
+   const arrive=smooth(u/.67),w=smooth((u-.4)/.32);
+   const a=place(0,arm,win,-1,0,Math.PI-.71);
+   const b=place(1,catcher,win,1+3*(1-arrive),-1.8*(1-arrive),Math.PI+.82,u<.62);
+   if(a&&b){
+    a.head.rotation.y-=.25*arrive;b.head.rotation.y+=.22*arrive;
+    raise(a,0,.79+.48*w,.46);raise(b,1,.79+.48*w,.46);
+    if(!large&&r.alignHand){
+     const meet=smooth((u-.46)/.26)*(1-smooth((u-.78)/.22));
+     r.alignHand(a,0,-.14,2.18,center,meet,1);
+     r.alignHand(b,1,.14,2.18,center,meet,1);
+    }
+    if(kind==='save'||ace)raise(a,1,.92+.46*Math.sin(Math.PI*u));
+   }
+   eye(5.9,2.1,1.45-2.7*u,.035);
+  }
+ }else if(wide){
+  if(record||walk||ace){
+   const lead=walk?find(finisher)||hero:arm,mates=rest(lead);
+   const main=place(0,lead,win,0,-.4,Math.PI);
+   cheer(main,0,1);
+   const n=record||walk?7:4;
+   for(let i=0;i<n;i++){
+    const angle=(i-(n-1)/2)*(n===7?.71:1.04),k=smooth((u-i*.025)/.64);
+    const d=3.14+3.7*(1-k);
+    const a=place(i+1,mates[i],win,Math.sin(angle)*d,Math.cos(angle)*d,
+     Math.atan2(-Math.sin(angle),-Math.cos(angle)),k<.91);
+    if(a&&k>.65){
+     cheer(a,i,.76+.24*Math.cos(clock*.011+i));
+     if(!reduced&&(walk||record))a.root.position.y+=.22*Math.max(0,Math.sin(clock*.012+i));
+    }
+   }
+   eye(11,5.1,reduced?0:4-8*u,.16);
+  }else if(kind==='rout'){
+   // Two rows, with the back row waving over the front.
+   for(let i=0;i<8;i++){
+    const a=place(i,roster[i],win,(i%4-1.5)*2.45+(i>=4?1.15:0)-.5,i>=4?2.45:0,Math.PI);
+    cheer(a,i,.7+.3*Math.cos(clock*.01+i));
+   }
+   eye(12.3,4.2,2-4*u,.085);
+  }else{
+   // Contrast the mound with the departing hitters, without changing sides
+   // according to which peer is viewing the play.
+   for(let i=0;i<2;i++){
+    const a=place(i,i?catcher:arm,win,-1-i*2,1+i*.9,Math.PI-.42);
+    cheer(a,i,.83+.16*Math.cos(clock*.008+i));
+    const b=place(2+i,opp[i],lose,1.2+i*2+.61*u,-.55+i*.68,Math.PI-.42,true);
+    if(b){b.head.rotation.x=.46;b.body.rotation.x+=.13;}
+   }
+   eye(11,3.36,1.8-u,.06);
+  }
+ }else{
+  const a=place(0,hero,win,0,0,Math.PI+.15-.36*u);
+  if(a){
+   const w=smooth(u*2.45);
+   if(walk||record){cheer(a,0,w);a.head.rotation.x-=.22*w;}
+   else if(ace||kind==='save'){raise(a,1,.77+.61*w,.37+.1*Math.sin(12*u));a.head.rotation.x+=.23*Math.sin(u*Math.PI);}
+   else{raise(a,1,.82+.5*w,.32+.18*Math.sin(11*u));raise(a,0,.87,.25,.26);}
+  }
+  eye(3.8,2.05,1.86-2.8*u);
+ }
+ r.canvas.dataset.cameraView='board-extension';
+ r.canvas.dataset.finalShot=kind+'-'+(wide?'team':t<1375?'opening':'salute');
+}
+
 export function renderBoardCeremony(renderer,g,expression){
  const e=g.boardExtension;if(!e||g.phase!=='board-extension')return;
  for(const p of renderer.players){p.root.visible=p.shadow.visible=false;}
@@ -143,6 +277,14 @@ export function renderBoardCeremony(renderer,g,expression){
  // Preserve the five-player line, but give the large bodies a fixed wider
  // lane (especially Momonga's oversized tail) throughout the bow animation.
  const mascot=ceremonyMascot(club)||club.id==='dream-custom';
+ if(final&&e.finale&&g.regularPlay){
+  // Retain the microphone interview for regular wins. Other finishes close
+  // with their own lead, including the pitcher who actually finished.
+  const interview=e.finale.kind==='win'&&!mascot&&t>=3100&&!globalThis.nightSettings?.reduceMotion&&
+   !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if(!interview)return renderFinal(renderer,g,e,expression);
+  renderer.canvas.dataset.finalShot='win-interview';
+ }else delete renderer.canvas.dataset.finalShot;
  // Stage wide mascot lineups on the field, rather than pushing the camera
  // behind the home-plate stands (or even outside the dome) on tall displays.
  const stageZ=mascot?52:2.2;

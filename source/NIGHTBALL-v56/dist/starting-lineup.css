@@ -433,3 +433,20 @@
  .nbsl .nbsl-logo{width:24px;height:24px}
  .nbsl .nbsl-team{font-size:clamp(12px,5.5cqh,20px)}
 }
+
+/* Live batting order, three consecutive hitters on each page. */
+.nbsl-chapter{font:900 clamp(10px,3cqw,18px)/1 system-ui;font-variant-numeric:tabular-nums;color:#ffdf85;white-space:nowrap}
+.nbsl-trio .nbsl-feature-card{position:relative;padding:0;border:1px solid #a4cce566;border-radius:6px;
+ background:linear-gradient(160deg,var(--nbsl-club) 0 37%,#05152b 37.2% 70%,#11233c 70.2%);animation-delay:calc(55ms * var(--lane))}
+.nbsl-trio .nbsl-feature-card .nbsl-face{align-self:center;justify-self:center;width:100%;height:100%;object-fit:contain;filter:drop-shadow(1px 5px 6px #00112799)}
+.nbsl-trio .nbsl-info{display:grid;grid-template-columns:1fr auto;align-content:center;gap:4px;padding:6px;background:#061626f5;border-top:3px solid var(--nbsl-accent)}
+.nbsl-trio .nbsl-info .nbsl-name{grid-column:1/-1;grid-row:2;font-size:clamp(11px,3.9cqw,23px);line-height:1.16;white-space:normal;overflow-wrap:anywhere;min-height:2.32em;color:#fff}
+.nbsl-trio .nbsl-info .nbsl-meta,.nbsl-trio .nbsl-info .nbsl-num{display:block;font-size:clamp(9px,3cqw,15px);color:#a9dfff}
+.nbsl-trio .nbsl-order-badge{display:block;position:absolute;left:0;top:0;padding:3px 7px;background:#ffdf85;color:#101f32;font:1000 italic clamp(14px,6cqw,36px)/1 system-ui;border-radius:0 0 7px 0}
+@media(orientation:portrait){
+ .nbsl-trio .nbsl-feature-deck{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr))}
+ .nbsl-trio .nbsl-feature-card{grid-template-columns:40% minmax(0,1fr);grid-template-rows:1fr}
+ .nbsl-trio .nbsl-info{border-top:0;border-left:3px solid var(--nbsl-accent);padding:7px}
+ .nbsl-trio .nbsl-info .nbsl-name{font-size:clamp(14px,5cqw,27px)}
+ .nbsl-trio .nbsl-order-badge{font-size:clamp(12px,4cqw,24px)}
+}

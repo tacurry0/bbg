@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright'),root=resolve(fileURLToPath(new URL('../dist/',import.meta.url))),out=resolve('work/home-entries-v383');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg','.mp4':'video/mp4','.woff':'font/woff'};
-const server=createServer(async(req,res)=>{const name=new URL(req.url,'http://local').pathname,path=resolve(root,'.'+(name==='/'?'/index.html':name));if(!path.startsWith(root+sep))return res.writeHead(403).end();try{let b=await readFile(path);if(path.endsWith('/app.js'))b=Buffer.from(b.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__homeQA={home,updateUI,swing,get game(){return game},get screen(){return screen},get modalKind(){return modalKind},get renderer(){return renderer},get settings(){return settings},checkpoint};'));res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream'});res.end(b);}catch{res.writeHead(404).end();}});
+const server=createServer(async(req,res)=>{const name=new URL(req.url,'http://local').pathname,path=resolve(root,'.'+(name==='/'?'/index.html':name));if(!path.startsWith(root+sep))return res.writeHead(403).end();try{let b=await readFile(path);if(path.endsWith('/app.js'))b=Buffer.from(b.toString().replace('globalThis.NightballAppVersion=APP_BUILD_VERSION;','globalThis.NightballAppVersion=APP_BUILD_VERSION;globalThis.__homeQA={home,closeModal,updateUI,swing,get game(){return game},get screen(){return screen},get modalKind(){return modalKind},get renderer(){return renderer},get settings(){return settings},checkpoint};'));res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream'});res.end(b);}catch{res.writeHead(404).end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']}),report={destinations:[],errors:[]};
 try{
@@ -138,6 +138,57 @@ try{
  await fired.scrollIntoViewIfNeeded();
  await page.screenshot({path:resolve(out,'skill-detail-320.png')});
  console.log('PASS: in-match skill strip, highlight and player card');
+ // Freeze a resumed fixture for deterministic mobile presentation checks.
+ await page.evaluate(()=>{
+  const g=__homeQA.game;
+  __homeQA.closeModal(false);__homeQA.settings.reduceMotion=false;
+  g.update=()=>{};g.startBlocked=g.paused=g.autoBatting=g.autoDefense=false;
+  g.phase='intro';g.presentationMode='full';g._lineupPreviewPair=[9,10];
+  const attack=NightIntro.plan(g).scenes.find(s=>s.lineupRole==='attack');
+  g.phaseTime=(attack.start+attack.end)/2;
+ });
+ await page.locator('.nbsl-trio .nbsl-current').first().waitFor({state:'visible',timeout:7000});
+ assert.equal(await page.locator('.nbsl-trio .nbsl-current').count(),3);
+ await page.screenshot({path:resolve(out,'trio-420.png')});
+ // Hold the score and batter constant. Only the take changes.
+ const views=new Set();
+ for(const takeId of ['sky','charge','salute','wings','pump','hold']){
+  const view=await page.evaluate(async takeId=>{
+   const g=__homeQA.game,r=__homeQA.renderer;
+   g.phase='cinematic';g.phaseTime=1050;g.qualityMatchEnabled=true;g.touch=null;
+   g.hit={kind:'hr',distance:115,launchAngle:30};
+   const h={runs:1,level:1,distance:115,variant:'standard'};
+   h.director={...NightBroadcastVisuals.homerPlan(g,h),takeId};
+   g.field={resolved:true,outcome:'hr',homerCelebration:h,runners:[{id:g.batter.id,batter:true,progress:0,x:0,y:0}]};
+   g.broadcastCut={kind:'homer',id:'test-'+takeId,side:g.side,name:g.batter.name,playerId:g.batter.id,duration:1650,...h};
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+   return r.camera.position.toArray().map(n=>n.toFixed(1)).join(',');
+  },takeId);
+  views.add(view);
+  await page.screenshot({path:resolve(out,'homer-420-'+takeId+'.png')});
+ }
+ assert.equal(views.size,6,'Distinct live camera positions for the same home run');
+ console.log('PASS 420: six home run cameras');
+ await page.evaluate(()=>{
+  const g=__homeQA.game;delete g._lineupPreviewPair;g.broadcastCut=null;
+  g.phase='board-extension';g.phaseTime=790;g.field=g.hit=g.pitch=null;
+  g.boardExtension={stage:'offer',winner:'away',loser:'home',id:'mobile',round:1,
+   finale:{kind:'save',pitcher:g.introStarter('away').id,star:g.introStarter('away').id}};
+  __homeQA.updateUI();
+ });
+ for(const [t,key] of [[790,'opening'],[2220,'team'],[3910,'salute']]){
+  await page.evaluate(t=>__homeQA.game.phaseTime=t,t);
+  await page.waitForFunction(k=>document.querySelector('#game-canvas').dataset.finalShot==='save-'+k,key,{timeout:8000});
+  assert(await page.locator('#board-extension-overlay .nb-final-band').isVisible());
+  for(const id of ['pitcher-card','player-card','scoreboard'])assert(await page.locator('#'+id).isHidden());
+  await page.screenshot({path:resolve(out,'finish-420-'+key+'.png')});
+ }
+ await page.evaluate(()=>{
+  const g=__homeQA.game;g.boardExtension=null;g.phase='aim';g.phaseTime=0;
+  __homeQA.settings.reduceMotion=true;__homeQA.updateUI();
+ });
+ await page.locator('#pitcher-card').waitFor({state:'visible',timeout:5000});
+ console.log('PASS 420: live trio batting order and three full-time camera shots');
  await page.evaluate(()=>{__homeQA.home();localStorage.removeItem('nightball.match');});await page.locator('[data-mode="match"]').tap();await page.locator('[data-action="spectate-start"]').tap();
  await page.waitForFunction(()=>__homeQA.game&&!__homeQA.game.startBlocked,null,{timeout:45000});
  assert(await page.evaluate(()=>__homeQA.game.spectate&&__homeQA.game.qualityMatch));
