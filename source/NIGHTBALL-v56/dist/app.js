@@ -8,14 +8,14 @@ import { AbsReview, absActorBounds } from './abs-review.js?v=3';
 import { PlayReview, CHALLENGES, challengeWon, hitReadout } from './play-review.js?v=408';
 import {playoffHTML} from './playoff-view.js?v=77';
 import {buildMatchReport,buildOnlineMatchEnd,readOnlineMatchReport,resultReportHTML,playerBoxHTML,lineScoreHTML,heroInterviewHTML,finalScoreCard,resultHighlightsHTML,replayHighlightsHTML,halfBreakScoreHTML} from './results.js?v=383';
-import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=427';
+import { renderRunnerMap, bindRunnerMap } from './runner-map.js?v=428';
 import {careerUsage, careerScoreboard, careerResult, careerSetup, careerDashboardHTML, updateCareerSetup} from './career-view.js?v=383';
 import { BallparkMusic, isRetiredSupporterTrack, CHARACTER_SOUNDS, SongVault, musicSettings, MUSIC_SLOTS, PRESETS, DEFAULT_CAREER_CHEER, defaultTeamCheer, defaultTeamResult, teamMusicKey, playerMusicKey, careerMusicKey, trackForEvent } from './music.js?v=419';
  import {audienceProbe} from './foul-warning.js?v=389';
 import * as Desk from './7p-broadcast-desk.js?v=395';
 import {updateScoreCube,updatePlayerHUD,energyColor} from './game-hud.js?v=419';
 import {openVisionPreview,summaryPanel} from './vision-preview.js?v=412';
-import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=427';
+import { StadiumRenderer, UniformPreview } from './stadium3d.js?v=428';
 import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=398';
 (()=>{
  'use strict';
@@ -3153,8 +3153,9 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
  }
  function onlineNameSetup(){
   globalThis.NightCommunity?.unmount();
-  modal(`${modalTitle('','ニックネーム設定')}${onlineNameFields(true)}<button class="secondary-button" data-action="close">戻る</button>`,'online-name');
+  modal(`${modalTitle('','ニックネーム設定')}${onlineNameFields(true)}<button id="online-restore-start" class="secondary-button">以前のフレンドコードから引き継ぐ</button><button class="secondary-button" data-action="close">戻る</button>`,'online-name');
   bindOnlineNameForm(true);
+  $('online-restore-start').onclick=()=>{globalThis.NightCommunity.openRecovery();onlineModal();};
  }
  function settingsModal(){
   const scope=settingsScope(),inGame=scope!=='home';
@@ -4948,7 +4949,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=427;
+ const APP_BUILD_VERSION=428;
  // Both peers must share the same registered players, attributes and pitch velocities.
  // The transport codec remains v272; this is gameplay compatibility only.
  const ONLINE_SYNC_VERSION=422,ONLINE_CHALLENGE_MS=3000;
@@ -5715,7 +5716,7 @@ const boardSaveKey='nightball.realBoard';
    }
    if(globalThis.NightCommunity){inner='<div id="online-community"></div><details data-ui-section="online-history"><summary>最近の部屋・対戦履歴</summary>'+onlineHistoryHTML()+recentRoomsHTML()+'</details><button class="secondary-button" data-action="close">閉じる</button>';}
    modal(`${modalTitle('','オンライン対戦')}${inner}`,'online');
-   if(!o&&globalThis.NightCommunity)globalThis.NightCommunity.mount($('online-community'),{invite:pendingInviteCode,host:(isPublic,cup)=>onlineCreateRoom(cup?.code,{publicRoom:isPublic,tournament:cup}),join:(code,cup)=>onlineJoinRoom(code,cup),copy:id=>copyText(id).then(ok=>toast(ok?'フレンドコードをコピーしました':'コピーできませんでした'))});
+   if(!o&&globalThis.NightCommunity)globalThis.NightCommunity.mount($('online-community'),{invite:pendingInviteCode,host:(isPublic,cup)=>onlineCreateRoom(cup?.code,{publicRoom:isPublic,tournament:cup}),join:(code,cup)=>onlineJoinRoom(code,cup),copy:id=>copyText(id).then(ok=>toast(ok?'フレンドコードをコピーしました':'コピーできませんでした')),restored:()=>{const history=document.querySelector('[data-ui-section="online-history"]');if(history)history.innerHTML='<summary>最近の部屋・対戦履歴</summary>'+onlineHistoryHTML()+recentRoomsHTML();}});
    if(!o&&pendingInviteCode){const input=$('online-code-input');if(input&&!input.value)input.value=pendingInviteCode;}
  }
  let pendingInviteCode='';

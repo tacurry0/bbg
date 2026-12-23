@@ -136,7 +136,7 @@ function finishMatch(match,hs,as,detail={}){
  if(myBox){stats.boxes++;for(const b of myBox.batters){stats.ab+=b.ab;stats.h+=b.h;stats.hr+=b.hr;}for(const p of myBox.pitchers){stats.k+=p.k;stats.outs+=p.outs;stats.earned+=p.earned;}}
  const r={id:match.id,opponentId:op.id,opponent:op.name,at:Date.now(),mode:matchMode(match.mode),result,rs:mine,ra:theirs,side,
    myClub:cleanName(myHome?detail.homeClub:detail.awayClub),opClub:cleanName(myHome?detail.awayClub:detail.homeClub),innings:count(detail.report?.innings||detail.innings),
-   rated:!!match.rated,before,after,delta:after-before,myBox,opBox};
+   rated:!!match.rated,before,after,delta:after-before,opBefore:op.rating,opAfter:match.rated&&matchMode(match.mode)==='match'?ratedResult(op,{rating:before},result==='win'?'loss':result==='loss'?'win':'draw').rating:op.rating,myBox,opBox};
  st.results.unshift(r);st.results=st.results.slice(0,200);
  if(match.tournament){
   const v={...match.tournament,game:match.id,aScore:match.hostHome?hs:as,bScore:match.hostHome?as:hs};
@@ -145,10 +145,178 @@ function finishMatch(match,hs,as,detail={}){
  persist();heartbeat();render();
  return {...r,w:stats.w,l:stats.l,d:stats.d};
 }
+// A lost account can be reconstructed from the surviving opponent's shared
+// match history. The friend ID is a lookup, not a server-side backup. Never
+// copy the other player's private profile, unrelated games or preferences.
+const RECOVERY_TTL=180000,RECOVERY_MAX=2*1024*1024,RECOVERY_CHUNK=12000;
+function recoveryRow(row,oldId){
+ if(!row||!validId(row.id)||row.opponentId!==oldId||!Number.isFinite(row.at)||row.at<=0||row.at>8640000000000000||!['home','away'].includes(row.side)||!['win','loss','draw'].includes(row.result)||![row.rs,row.ra].every(v=>Number.isInteger(v)&&v>=0&&v<=999))return null;
+ if(row.result!==(row.rs===row.ra?'draw':row.rs>row.ra?'win':'loss'))return null;
+ const out={id:row.id,opponentId:oldId,opponent:cleanName(row.opponent),at:row.at,mode:matchMode(row.mode),result:row.result,rs:row.rs,ra:row.ra,side:row.side,myClub:cleanName(row.myClub),opClub:cleanName(row.opClub),innings:count(row.innings),rated:row.rated===true,myBox:box(row.myBox),opBox:box(row.opBox)};
+ for(const k of ['before','after','opBefore','opAfter'])if(Number.isInteger(row[k])&&row[k]>=100&&row[k]<=4000)out[k]=row[k];
+ if(Number.isInteger(row.delta)&&Math.abs(row.delta)<=32)out.delta=row.delta;
+ return out;
+}
+function buildRecovery(st,oldId){
+ if(!validId(oldId)||!validId(st?.id)||oldId===st.id)return null;
+ const summary=playerRecords({[oldId]:st.byPlayer?.[oldId]})[oldId];
+ if(!summary||summary.w+summary.l+summary.d===0)return null;
+ const rows=[],seen=new Set();for(const row of st.results||[]){const r=recoveryRow(row,oldId);if(r&&!seen.has(r.id)){seen.add(r.id);rows.push(r);}}
+ rows.sort((a,b)=>b.at-a.at);
+ const payload={version:1,oldId,source:{id:st.id,name:cleanName(st.name)||defaultName(st.id)},name:cleanName(summary.name)||defaultName(oldId),summary,rows:rows.slice(0,200)};
+ // Keep lifetime totals even if the retained detailed rows exceed the limit.
+ while(JSON.stringify(payload).length>RECOVERY_MAX&&payload.rows.length)payload.rows.pop();
+ return payload;
+}
+function recoveredProfile(payload,oldId){
+ if(!payload||payload.version!==1||payload.oldId!==oldId||!validId(oldId)||!validId(payload.source?.id)||payload.source.id===oldId||!Array.isArray(payload.rows)||payload.rows.length>200)return null;
+ const source={id:payload.source.id,name:cleanName(payload.source.name)||defaultName(payload.source.id)};
+ const raw=payload.summary;
+ if(!raw||!['w','l','d','rs','ra'].every(k=>Number.isSafeInteger(raw[k])&&raw[k]>=0&&raw[k]<=1000000))return null;
+ const total=raw.w+raw.l+raw.d;if(!total||total>1000000)return null;
+ const rows=[],ids=new Set();
+ for(const item of payload.rows){const r=recoveryRow(item,oldId);if(!r||ids.has(r.id))return null;ids.add(r.id);rows.push(r);}
+ rows.sort((a,b)=>b.at-a.at).reverse(); // newest-first log, reverse equal-time entries too
+ const stats={...blank(),name:source.name,w:raw.l,l:raw.w,d:raw.d,rs:raw.ra,ra:raw.rs};
+ let rated={rating:1500,games:0,w:0,l:0,d:0,streak:0};
+ const counted={w:0,l:0,d:0,rs:0,ra:0};let ratingKnown=rows.length===total;
+ const records=[];
+ for(const r of rows){
+  const result=r.result==='draw'?'draw':r.result==='win'?'loss':'win';
+  counted[result==='win'?'w':result==='loss'?'l':'d']++;counted.rs+=r.ra;counted.ra+=r.rs;
+  const myBox=r.opBox,opBox=r.myBox;
+  if(myBox){stats.boxes++;for(const b of myBox.batters){stats.ab+=b.ab;stats.h+=b.h;stats.hr+=b.hr;}for(const p of myBox.pitchers){stats.k+=p.k;stats.outs+=p.outs;stats.earned+=p.earned;}}
+  const before=rated.rating;
+  if(r.rated&&r.mode==='match'){
+   if(Number.isInteger(r.opBefore)&&Number.isInteger(r.opAfter)){
+    if(ratingKnown&&before!==r.opBefore)ratingKnown=false;
+    rated={...ratedResult(rated,{rating:r.before??1500},result),rating:r.opAfter};
+   }else if(Number.isInteger(r.before)){
+    const inferred=ratedResult(rated,{rating:r.before},result);
+    // Verify the inverse rating change against the surviving result. The
+    // reconstructed rating remains explicitly marked as estimated.
+    if(Number.isInteger(r.delta)&&ratedResult({rating:r.before,games:0,w:0,l:0,d:0,streak:0},{rating:before},r.result).rating-r.before!==r.delta)ratingKnown=false;
+    rated=inferred;
+   }else{ratingKnown=false;rated=ratedResult(rated,{rating:1500},result);}
+  }
+  records.unshift({id:r.id,opponentId:source.id,opponent:source.name,at:r.at,mode:r.mode,result,rs:r.ra,ra:r.rs,side:r.side==='home'?'away':'home',myClub:r.opClub,opClub:r.myClub,innings:r.innings,rated:r.rated,before:r.rated?before:null,after:r.rated?rated.rating:null,delta:r.rated?rated.rating-before:null,myBox,opBox,recovered:true,ratingApproximate:r.rated&&(!Number.isInteger(r.opBefore)||!Number.isInteger(r.opAfter))});
+ }
+ if(['w','l','d','rs','ra'].some(k=>counted[k]>stats[k]))return null;
+ const complete=records.length===total&&['w','l','d','rs','ra'].every(k=>counted[k]===stats[k]);
+ ratingKnown=ratingKnown&&complete;
+ if(!ratingKnown){for(const r of records)if(r.rated){r.before=null;r.after=null;r.delta=null;r.ratingApproximate=true;}}
+ return {id:oldId,name:cleanName(payload.name)||defaultName(oldId),nameSet:true,...rated,rating:ratingKnown?rated.rating:1500,streak:ratingKnown?rated.streak:0,friends:[source],seen:records.map(r=>r.id),pending:[],byPlayer:{[source.id]:stats},results:records,recovery:{source:source.id,at:Date.now(),total,rows:records.length,boxes:stats.boxes,rating:ratingKnown?'estimated':'unavailable'}};
+}
+function legacyRecovery(next){
+ const out={byOpponent:{},history:[]};
+ for(const r of [...next.results].reverse()){
+  const label=r.opClub||r.opponent, key='recovered:'+label;
+  const summary=out.byOpponent[key]||(out.byOpponent[key]={w:0,l:0,d:0,streak:0});
+  if(r.result==='draw')summary.d++;else if(r.result==='win'){summary.w++;summary.streak=summary.streak>0?summary.streak+1:1;}else{summary.l++;summary.streak=summary.streak<0?summary.streak-1:-1;}
+  out.history.unshift({at:new Date(r.at).toISOString(),opp:key,oppName:label,hs:r.side==='home'?r.rs:r.ra,as:r.side==='away'?r.rs:r.ra,result:r.result});
+ }
+ out.history=out.history.slice(0,20);return out;
+}
+
 // Discovery leader election. Snapshot replicated to connected clients for best-effort migration.
 let peer=null,link=null,leader=false,opening=false,generation=0,started=false,retry=null,timer=null,snapshot={members:[],rooms:[],tournaments:[]},status='idle',room=null;
 let members=new Map(),connections=new Map(),tournaments=[],broadcastTimer=null,lastSnapshot=0,retryDelay=1200;
 let root=null,handlers=null,tab='rooms',watchSession=null,watchFrame=null,watchStatus='',watchCode='',message='';
+// The directory relays a small lookup only. The surviving player approves
+// sending just their shared games over a separate reliable peer channel.
+let recoveryPending=null,recoveryPreview=null;
+const recoveryOffers=new Map(),recoveryHandled=new Map();
+const peerIdOk=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
+const freshForRecovery=st=>!st.results.length&&!st.games&&!Object.values(st.byPlayer).some(r=>r.w+r.l+r.d>0);
+function recoveryMessage(m){
+ if(!m||m.type!=='restore-request'||!validId(m.request)||!validId(m.oldId)||!validId(m.requester)||!peerIdOk(m.peerId)||m.oldId===profile().id||m.requester===profile().id||room)return;
+ for(const [id,at] of recoveryHandled)if(Date.now()-at>RECOVERY_TTL)recoveryHandled.delete(id);
+ if(recoveryHandled.has(m.request))return;
+ const payload=buildRecovery(state(),m.oldId);if(!payload)return;
+ recoveryOffers.set(m.request,{request:m.request,oldId:m.oldId,requester:m.requester,requesterName:cleanName(m.requesterName),peerId:m.peerId,at:Date.now(),payload});
+ while(recoveryOffers.size>5)recoveryOffers.delete(recoveryOffers.keys().next().value);
+ render(true);
+}
+function openRecovery(){
+ if(!hasName())setName('引き継ぎ');
+ tab='friends';detailFriend=null;render(true);
+}
+function requestRecovery(value){
+ const oldId=String(value||'').trim().toLowerCase();
+ if(!validId(oldId)||oldId===profile().id){message='消す前の20桁のフレンドコードを入力してください';return false;}
+ if(!freshForRecovery(state())){message='現在の戦績を保護するため、戦績がない状態で引き継いでください';return false;}
+ if(room||status!=='ready'||!peer){message='試合を終了してロビーに接続してください';return false;}
+ if(snapshot.members.some(p=>p.id===oldId)){message='旧コードの端末が現在オンラインです。先に退出してください';return false;}
+ const request=token();recoveryPending={request,oldId,at:Date.now()};recoveryPreview=null;
+ if(!transmit({type:'restore-find',oldId,request})){recoveryPending=null;message='ロビーに再接続してください';return false;}
+ message='対戦相手に引き継ぎを依頼しました。相手がオンラインで「送る」を押すまでお待ちください。';
+ for(const delay of [2500,6000])setTimeout(()=>{if(recoveryPending?.request===request&&!recoveryPreview)transmit({type:'restore-find',oldId,request});},delay);
+ setTimeout(()=>{if(recoveryPending?.request===request&&!recoveryPreview){recoveryPending=null;message='引き継ぎ元が見つからないか、応答がありません。相手がロビーにいる状態で再度お試しください。';render(true);}},RECOVERY_TTL);
+ return true;
+}
+function relayRecoveryLookup(id,entry,m){
+ if(!validId(m.oldId)||!validId(m.request)||m.oldId===id||entry.room||members.has(m.oldId))return;
+ if(entry.recoveryAt&&Date.now()-entry.recoveryAt<1500)return;
+ const peerId=entry.conn?.peer||peer?.id;if(!peerIdOk(peerId))return;
+ entry.recoveryAt=Date.now();const request={type:'restore-request',oldId:m.oldId,request:m.request,requester:id,requesterName:entry.profile.name,peerId};
+ for(const [target,e] of members){if(target===id||e.room)continue;if(e.conn)safeSend(e.conn,request);else recoveryMessage(request);}
+}
+function sendRecovery(request){
+ const offer=recoveryOffers.get(request);if(!offer||Date.now()-offer.at>RECOVERY_TTL||!peer||room){message='引き継ぎ依頼の期限が切れました';return;}
+ recoveryOffers.delete(request);recoveryHandled.set(request,Date.now());
+ const payload=JSON.stringify(offer.payload),chunks=[];for(let i=0;i<payload.length;i+=RECOVERY_CHUNK)chunks.push(payload.slice(i,i+RECOVERY_CHUNK));
+ let c;try{c=peer.connect(offer.peerId,{reliable:true,metadata:{restore:428,request:offer.request,oldId:offer.oldId,donor:profile().id}});}catch{message='引き継ぎ先に接続できません';return;}
+ let closed=false,timer=null,part=0;const end=()=>{closed=true;clearTimeout(timer);};
+ const fail=()=>{if(closed)return;end();message='引き継ぎデータを送信できませんでした。再度依頼してください。';try{c.close();}catch{}render(true);};
+ timer=setTimeout(fail,RECOVERY_TTL);
+ c.on('error',fail);c.on('close',()=>{if(!closed)fail();});
+ c.on('data',m=>{if(m?.type==='restore-ack'&&m.request===request){end();message='引き継ぎデータを送りました。';try{c.close();}catch{}render(true);}});
+ c.on('open',()=>{
+  message='引き継ぎデータを送信中…';render(true);
+  const step=()=>{if(closed)return;if(!c.open){fail();return;}if(c.bufferSize||c.dataChannel?.bufferedAmount>65536){setTimeout(step,60);return;}
+   if(part>=chunks.length)return;
+   try{c.send({type:'restore-part',request,i:part,n:chunks.length,data:chunks[part]});part++;}catch{fail();return;}
+   if(part<chunks.length)setTimeout(step,12);
+  };step();
+ });
+}
+function acceptRecoveryChannel(c){
+ const m=c.metadata,pending=recoveryPending;
+ if(!pending||Date.now()-pending.at>RECOVERY_TTL||m?.restore!==428||m.request!==pending.request||m.oldId!==pending.oldId||!validId(m.donor)||m.donor===profile().id||recoveryPreview||room){try{c.close();}catch{}return;}
+ let parts=[],size=0,n=0,closed=false;
+ const end=()=>{closed=true;clearTimeout(timeout);};
+ const timeout=setTimeout(()=>{end();try{c.close();}catch{}},RECOVERY_TTL);
+ c.on('error',end);c.on('close',end);
+ c.on('data',part=>{
+  if(closed||recoveryPending!==pending||part?.type!=='restore-part'||part.request!==pending.request||part.i!==parts.length||!Number.isInteger(part.n)||part.n<1||part.n>Math.ceil(RECOVERY_MAX/RECOVERY_CHUNK)||typeof part.data!=='string'||part.data.length>RECOVERY_CHUNK||n&&n!==part.n){end();try{c.close();}catch{}return;}
+  n=part.n;size+=part.data.length;if(size>RECOVERY_MAX){end();try{c.close();}catch{}return;}parts.push(part.data);if(parts.length!==n)return;
+  try{const data=JSON.parse(parts.join(''));if(data.source?.id!==m.donor)throw Error('source');const next=recoveredProfile(data,pending.oldId);if(!next)throw Error('history');
+   recoveryPreview=next;message='対戦履歴を受信しました。内容を確認して「引き継ぐ」を押してください。';tab='friends';detailFriend=null;
+   c.send({type:'restore-ack',request:pending.request});end();render(true);
+  }catch{end();message='引き継ぎデータを確認できませんでした';render(true);try{c.close();}catch{}}
+ });
+}
+function applyRecovery(){
+ const next=recoveryPreview;if(!next||room||!freshForRecovery(state())||snapshot.members.some(p=>p.id===next.id)){message='現在のデータまたは接続状態を確認してください';return false;}
+ try{
+  // Preserve a snapshot of the fresh local identity before replacement.
+  const before=localStorage.getItem(KEY);if(before)localStorage.setItem(KEY+'.before-recovery',before);
+  localStorage.setItem(KEY,JSON.stringify(next));
+ }catch{message='端末に保存できませんでした。現在のデータは変更していません。';return false;}
+ try{const legacy=JSON.parse(localStorage.getItem('nightball.online')||'null');if(!legacy?.history?.length&&!Object.keys(legacy?.byOpponent||{}).length)localStorage.setItem('nightball.online',JSON.stringify(legacyRecovery(next)));}catch{}
+ memory=next;recoveryPreview=null;recoveryPending=null;recoveryOffers.clear();stop();message='引き継ぎました。旧フレンドコードと対戦成績を確認してください。';tab='friends';detailFriend=null;start();render(true);handlers?.restored?.();return true;
+}
+function recoveryPanel(){
+ let out='<section class="cl-recovery"><h3>データ引き継ぎ</h3><p class="cl-hint">以前のフレンドコードで、対戦相手に残っている共同の試合履歴を復元できます。相手もロビーを開いてください。</p><div class="cl-inline"><input id="cl-restore-code" placeholder="消す前のフレンドコード" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false">'+button('引き継ぎ依頼','restore-find','','primary',status!=='ready')+'</div>';
+ if(recoveryPending&&!recoveryPreview)out+='<p class="cl-hint">引き継ぎ元の応答待ち：'+esc(recoveryPending.oldId)+'</p>'+button('取消','restore-cancel');
+ if(recoveryPreview){const r=recoveryPreview.recovery;out+='<div class="cl-next"><b>'+esc(recoveryPreview.name)+'：'+r.total+'試合の通算戦績</b><small>詳細 '+r.rows+'試合 / 個人成績 '+r.boxes+'試合分。レート：'+(r.rating==='estimated'?'推定値':'未復元（暫定1500）')+'</small>'+button('引き継ぐ','restore-apply','','primary')+button('取消','restore-cancel')+'</div>';}
+ return out+'<p class="cl-hint">双方の保存データが消えている場合や、元の端末が保存していなかった試合は復元できません。</p></section>';
+}
+function recoveryNotices(){
+ const now=Date.now();for(const [id,o] of recoveryOffers)if(now-o.at>RECOVERY_TTL)recoveryOffers.delete(id);
+ return [...recoveryOffers.values()].map(o=>'<section class="cl-recovery cl-next"><b>戦績引き継ぎの依頼</b><small>'+esc(o.requesterName||o.requester)+' さんが旧コード '+esc(o.oldId)+' の復元を依頼しています。共同の試合履歴だけを送ります。</small><div class="cl-actions">'+button('送る','restore-send',o.request,'primary')+button('送らない','restore-decline',o.request)+'</div></section>').join('');
+}
+
 function setStatus(s){status=s;render();}
 function safeSend(c,v){try{if(c?.open&&!c.bufferSize&&!(c.dataChannel?.bufferedAmount>65536)){c.send(v);return true;}}catch{}return false;}
 function cancelNetwork(){
@@ -189,11 +357,13 @@ async function connect(){
     let c;try{c=p.connect(HUB,{reliable:true,metadata:{community:274}});}catch{fail(gen);return;}
     link=c;const wait=setTimeout(()=>{if(link===c&&status!=='ready')fail(gen);},9000);
     c.on('open',()=>{if(link===c){clearTimeout(wait);ready();}});
-    c.on('data',m=>{if(link!==c||m?.type!=='snapshot'||!Array.isArray(m.members)||!Array.isArray(m.rooms)||!Array.isArray(m.tournaments))return;lastSnapshot=Date.now();snapshot={members:m.members.slice(0,MAX_PEERS).map(safeProfile).filter(Boolean),rooms:m.rooms.slice(0,MAX_PEERS).map(r=>{const p=safeProfile({id:r.owner,name:r.host});return p?safeRoom(r,p):null;}).filter(Boolean),tournaments:m.tournaments.slice(0,10).map(safeTournament).filter(Boolean)};render();});
+    c.on('data',m=>{if(link!==c)return;if(m?.type==='restore-request'){recoveryMessage(m);return;}if(m?.type!=='snapshot'||!Array.isArray(m.members)||!Array.isArray(m.rooms)||!Array.isArray(m.tournaments))return;lastSnapshot=Date.now();snapshot={members:m.members.slice(0,MAX_PEERS).map(safeProfile).filter(Boolean),rooms:m.rooms.slice(0,MAX_PEERS).map(r=>{const p=safeProfile({id:r.owner,name:r.host});return p?safeRoom(r,p):null;}).filter(Boolean),tournaments:m.tournaments.slice(0,10).map(safeTournament).filter(Boolean)};render();});
     c.on('close',()=>{if(link===c){clearTimeout(wait);fail(gen);}});
     c.on('error',()=>{if(link===c){clearTimeout(wait);fail(gen);}});
    });
+   p.on('connection',c=>{if(peer===p&&c.metadata?.restore===428)acceptRecoveryChannel(c);});
    if(isLeader)p.on('connection',c=>{
+    if(c.metadata?.restore===428)return;
     if(peer!==p||c.metadata?.community!==274||connections.size>=MAX_PEERS){try{c.close();}catch{}return;}
     connections.set(c,null);let idle=setTimeout(()=>{if(!connections.get(c))try{c.close();}catch{}},10000);
     c.on('data',m=>{if(peer!==p||!connections.has(c))return;receive(c,m);});
@@ -231,6 +401,7 @@ function receive(c,m){
   members.set(p.id,{profile:p,room:safeRoom(m.room,p),at:Date.now(),conn:c});queueBroadcast();return;
  }
  const id=c?connections.get(c):profile().id,entry=members.get(id);if(!entry||entry.conn!==c)return;
+ if(m.type==='restore-find'){relayRecoveryLookup(id,entry,m);return;}
  const active=()=>tournaments.some(x=>x.status!=='done'&&x.players.some(p=>p.id===id));
  let cup=tournaments.find(x=>x.id===m.tournament);
  if(m.type==='create'&&!active()&&tournaments.filter(x=>x.status!=='done').length<8){
@@ -296,23 +467,23 @@ function resultHTML(r){
  const label=r.result==='win'?'勝利':r.result==='loss'?'敗戦':'引分',date=new Date(r.at);
  const table=(b,pitch)=>!b?'':(''+(pitch?b.pitchers:b.batters).map(p=>'<div class="cl-history-player"><b>'+esc(p.name)+'</b><span>'+(pitch?Math.floor(p.outs/3)+'.'+p.outs%3+'回 / '+p.k+'K / '+p.runs+'失点':p.ab+'打数 '+p.h+'安打 '+p.hr+'本塁打 '+p.rbi+'打点')+'</span></div>').join(''));
  const boxHTML=(b,name)=>b?'<h4>'+esc(name)+'</h4><p class="cl-hint">イニング別：'+b.line.map(x=>x??'－').join(' | ')+'</p>'+table(b,false)+table(b,true):'';
- return '<details class="cl-history"><summary><b>'+label+' '+r.rs+' — '+r.ra+'</b><span>'+esc(r.myClub||'—')+' vs '+esc(r.opClub||'—')+' · '+(r.mode==='draft'?'ドラフト':r.mode==='board'?'野球盤':r.mode==='variety'?'バラエティ':r.mode==='derby'?'HR':'通常')+' · '+(r.innings?r.innings+'回 · ':'')+esc(Number.isFinite(date.getTime())?date.toLocaleString('ja-JP'):'')+'</span></summary><p class="cl-hint">'+(r.rated?'レート '+r.before+' → '+r.after+' ('+(r.delta>=0?'+':'')+r.delta+')':'レート対象外')+'</p>'+boxHTML(r.myBox,r.myClub)+boxHTML(r.opBox,r.opClub)+(r.myBox?'':'<p class="cl-hint">個人成績なし</p>')+'</details>';
+ return '<details class="cl-history"><summary><b>'+label+' '+r.rs+' — '+r.ra+'</b><span>'+esc(r.myClub||'—')+' vs '+esc(r.opClub||'—')+' · '+(r.mode==='draft'?'ドラフト':r.mode==='board'?'野球盤':r.mode==='variety'?'バラエティ':r.mode==='derby'?'HR':'通常')+' · '+(r.innings?r.innings+'回 · ':'')+esc(Number.isFinite(date.getTime())?date.toLocaleString('ja-JP'):'')+'</span></summary><p class="cl-hint">'+(r.rated?(r.before==null||r.after==null?'レート未取得':(r.ratingApproximate?'推定レート ':'レート ')+r.before+' → '+r.after+' ('+(r.delta>=0?'+':'')+r.delta+')'):'レート対象外')+'</p>'+boxHTML(r.myBox,r.myClub)+boxHTML(r.opBox,r.opClub)+(r.myBox?'':'<p class="cl-hint">個人成績なし</p>')+'</details>';
 }
 function renderFriendDetail(id){
  const {summary:s,history}=friendRecord(id),name=state().friends.find(f=>f.id===id)?.name||s.name||defaultName(id),games=s.w+s.l+s.d;
- return button('フレンド一覧へ戻る','friend-back')+'<h3>'+esc(name)+' との対戦成績</h3><div class="cl-rating"><div><small>通算 '+games+'試合</small><strong>'+s.w+'勝 '+s.l+'敗 '+s.d+'分</strong></div><div><small>勝率（引分除く）</small><b>'+(s.w+s.l?(100*s.w/(s.w+s.l)).toFixed(1)+'%':'—')+'</b></div></div><div class="cl-history-stats"><span>得点 / 失点 <b>'+s.rs+' / '+s.ra+'</b></span><span>打率 <b>'+(s.ab?(s.h/s.ab).toFixed(3):'—')+'</b></span><span>本塁打 <b>'+s.hr+'</b></span><span>奪三振 <b>'+s.k+'</b></span><span>防御率 <b>'+(s.outs?(s.earned*27/s.outs).toFixed(2):'—')+'</b></span></div><h3>試合履歴</h3>'+(history.length?history.map(resultHTML).join(''):empty('まだこのプレイヤーとの対戦履歴はありません'));
+ return button('フレンド一覧へ戻る','friend-back')+'<h3>'+esc(name)+' との対戦成績</h3><div class="cl-rating"><div><small>通算 '+games+'試合</small><strong>'+s.w+'勝 '+s.l+'敗 '+s.d+'分</strong></div><div><small>勝率（引分除く）</small><b>'+(s.w+s.l?(100*s.w/(s.w+s.l)).toFixed(1)+'%':'—')+'</b></div></div><div class="cl-history-stats"><span>得点 / 失点 <b>'+s.rs+' / '+s.ra+'</b></span><span>打率 <b>'+(s.ab?(s.h/s.ab).toFixed(3):'—')+'</b></span><span>本塁打 <b>'+s.hr+'</b></span><span>奪三振 <b>'+s.k+'</b></span><span>防御率 <b>'+(s.outs?(s.earned*27/s.outs).toFixed(2):'—')+'</b></span></div>'+(state().recovery?.source===id?'<p class="cl-hint">引き継ぎ：通算 '+games+'試合、詳細 '+history.length+'試合、個人成績 '+s.boxes+'試合分。</p>':'')+'<h3>試合履歴</h3>'+(history.length?history.map(resultHTML).join(''):empty('まだこのプレイヤーとの対戦履歴はありません'));
 }
 function renderFriends(){
  if(detailFriend)return renderFriendDetail(detailFriend);
  const me=state(),onlineMap=new Map(snapshot.members.map(p=>[p.id,p]));
  const list=me.friends.map(f=>{const p=onlineMap.get(f.id),r=snapshot.rooms.find(r=>r.owner===f.id);return '<article class="cl-row"><div><b>'+esc(p?.name||f.name)+'</b><small>'+t(p?'オンライン':'オフライン')+' · '+esc(f.id)+'</small></div><div class="cl-actions">'+(r&&r.status==='waiting'?button('参加','join-room',r.code,'primary'):r?.watch&&r.status==='playing'?button('観戦','watch',r.code,'primary'):'') +button('戦績','friend-detail',f.id)+button('解除','remove-friend',f.id)+'</div></article>';}).join('');
  const others=snapshot.members.filter(p=>p.id!==me.id&&!me.friends.some(f=>f.id===p.id));
- return '<div class="cl-id"><small>'+t('あなたのフレンドコード')+'</small><b>'+esc(me.id)+'</b>'+button('コピー','copy-id')+'</div><div class="cl-inline"><input id="cl-friend" placeholder="'+t('フレンドコード')+'" maxlength="20" autocomplete="off">'+button('登録','add-by-code','','primary')+'</div><h3>'+t('フレンド')+'</h3>'+(list||empty('フレンドがいません'))+'<h3>'+t('オンラインのプレイヤー')+'</h3>'+(others.length?others.map(p=>'<article class="cl-row"><div><b>'+esc(p.name)+'</b><small>'+esc(p.id)+'</small></div>'+button('登録','add-friend',p.id)+'</article>').join(''):empty('他のプレイヤーはまだいません'));
+ return '<div class="cl-id"><small>'+t('あなたのフレンドコード')+'</small><b>'+esc(me.id)+'</b>'+button('コピー','copy-id')+'</div><div class="cl-inline"><input id="cl-friend" placeholder="'+t('フレンドコード')+'" maxlength="20" autocomplete="off">'+button('登録','add-by-code','','primary')+'</div>'+recoveryPanel()+'<h3>'+t('フレンド')+'</h3>'+(list||empty('フレンドがいません'))+'<h3>'+t('オンラインのプレイヤー')+'</h3>'+(others.length?others.map(p=>'<article class="cl-row"><div><b>'+esc(p.name)+'</b><small>'+esc(p.id)+'</small></div>'+button('登録','add-friend',p.id)+'</article>').join(''):empty('他のプレイヤーはまだいません'));
 }
 function renderRanking(){
  const me=profile(),rows=[...snapshot.members];if(!rows.some(p=>p.id===me.id))rows.push(me);
  rows.sort((a,b)=>b.rating-a.rating||b.games-a.games||a.id.localeCompare(b.id));
- return '<div class="cl-rating"><div><small>'+t('あなたのレート')+'</small><strong>'+me.rating+'</strong></div><div><small>'+t('勝 / 敗 / 分')+'</small><b>'+me.w+' / '+me.l+' / '+me.d+'</b><small>'+t('連勝')+' '+Math.max(0,me.streak)+'</small></div></div><p class="cl-hint">'+t('公開・非公開・フレンドの通常対戦のEloレート。戦績は端末に保存されます。ランキングは現在接続中のプレイヤーのみで、公式の認証付きランキングではありません。')+'</p><h3>'+t('オンラインランキング')+'</h3>'+rows.map((p,i)=>'<article class="cl-row"><div><b>'+ (i+1)+'. '+esc(p.name)+(p.id===me.id?' (YOU)':'')+'</b><small>'+p.w+' W · '+p.l+' L · '+p.d+' D</small></div><strong>'+p.rating+'</strong></article>').join('');
+ return '<div class="cl-rating"><div><small>'+t('あなたのレート')+'</small><strong>'+me.rating+'</strong>'+(state().recovery?'<small>'+t(state().recovery.rating==='estimated'?'推定レート':'暫定レート')+'</small>':'')+'</div><div><small>'+t('勝 / 敗 / 分')+'</small><b>'+me.w+' / '+me.l+' / '+me.d+'</b><small>'+t('連勝')+' '+Math.max(0,me.streak)+'</small></div></div><p class="cl-hint">'+t('公開・非公開・フレンドの通常対戦のEloレート。戦績は端末に保存されます。ランキングは現在接続中のプレイヤーのみで、公式の認証付きランキングではありません。')+'</p><h3>'+t('オンラインランキング')+'</h3>'+rows.map((p,i)=>'<article class="cl-row"><div><b>'+ (i+1)+'. '+esc(p.name)+(p.id===me.id?' (YOU)':'')+'</b><small>'+p.w+' W · '+p.l+' L · '+p.d+' D</small></div><strong>'+p.rating+'</strong></article>').join('');
 }
 function renderCups(){
  const me=profile().id,cups=snapshot.tournaments;
@@ -341,7 +512,7 @@ function render(force=false){
  if(!force&&root.contains(document.activeElement)&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))return;
  const code=root.querySelector('#online-code-input')?.value||handlers?.invite||'';
  const tabs=[['rooms','ルーム'],['friends','フレンド'],['cups','大会'],['ranking','ランキング']];
- root.innerHTML='<section class="cl-shell"><header class="cl-header"><span>'+t('ONLINE COMMUNITY')+'</span><small class="'+(status==='ready'?'connected':'')+'">'+t(status==='ready'?'ロビー接続済み':status==='idle'?'未接続':status==='retry'?'再接続中':'接続準備中')+'</small></header>'+(tab==='watch'?renderWatch():'<div class="cl-profile-summary"><small>'+t('ニックネーム')+'</small><b data-no-localize>'+esc(profile().name)+'</b><small>RATE '+profile().rating+' · '+profile().w+'勝 '+profile().l+'敗 '+profile().d+'分</small></div><nav class="cl-tabs">'+tabs.map(([id,label])=>button(label,'tab',id,tab===id?'selected':'')).join('')+'</nav>'+(message?'<p class="cl-message" role="status">'+t(message)+'</p>':'')+(tab==='friends'?renderFriends():tab==='cups'?renderCups():tab==='ranking'?renderRanking():renderRooms())+'<p class="cl-hint">'+t('ニックネーム・レートはオンライン中のみ公開。ロビーは接続中の端末が管理するため、全員の退出や通信状態により一覧・大会が消えることがあります。')+'</p>')+'</section>';
+ root.innerHTML='<section class="cl-shell"><header class="cl-header"><span>'+t('ONLINE COMMUNITY')+'</span><small class="'+(status==='ready'?'connected':'')+'">'+t(status==='ready'?'ロビー接続済み':status==='idle'?'未接続':status==='retry'?'再接続中':'接続準備中')+'</small></header>'+(tab==='watch'?renderWatch():'<div class="cl-profile-summary"><small>'+t('ニックネーム')+'</small><b data-no-localize>'+esc(profile().name)+'</b><small>RATE '+profile().rating+(state().recovery?.rating==='unavailable'?'（暫定）':state().recovery?.rating==='estimated'?'（推定）':'')+' · '+profile().w+'勝 '+profile().l+'敗 '+profile().d+'分</small></div><nav class="cl-tabs">'+tabs.map(([id,label])=>button(label,'tab',id,tab===id?'selected':'')).join('')+'</nav>'+(message?'<p class="cl-message" role="status">'+t(message)+'</p>':'')+recoveryNotices()+(tab==='friends'?renderFriends():tab==='cups'?renderCups():tab==='ranking'?renderRanking():renderRooms())+'<p class="cl-hint">'+t('ニックネーム・レートはオンライン中のみ公開。ロビーは接続中の端末が管理するため、全員の退出や通信状態により一覧・大会が消えることがあります。')+'</p>')+'</section>';
  const el=root.querySelector('#online-code-input');if(el&&code)el.value=code;
 }
 function mount(el,callbacks){
@@ -357,6 +528,11 @@ function mount(el,callbacks){
   else if(action==='copy-id'){handlers.copy(profile().id);return;}
   else if(action==='add-friend'||action==='add-by-code'){message=addFriend(action==='add-friend'?id:read('cl-friend').trim().toLowerCase())?'フレンドを登録しました':'コードを確認してください';}
   else if(action==='remove-friend'){removeFriend(id);}
+  else if(action==='restore-find'){requestRecovery(read('cl-restore-code'));}
+  else if(action==='restore-send'){sendRecovery(id);}
+  else if(action==='restore-decline'){recoveryOffers.delete(id);recoveryHandled.set(id,Date.now());message='引き継ぎ依頼を閉じました';}
+  else if(action==='restore-cancel'){recoveryPending=null;recoveryPreview=null;message='引き継ぎを中止しました';}
+  else if(action==='restore-apply'){applyRecovery();}
   else if(action==='create-cup'){if(!transmit({type:'create',title:read('cl-cup-name'),size:Number(read('cl-cup-size'))}))message='ロビーに再接続してください';}
   else if(action==='cancel-cup'){if(G.confirm?.(tr('大会を中止しますか？')))transmit({type:'cancel',tournament:id});}
   else if(['join-cup','leave-cup','start-cup'].includes(action)){if(!transmit({type:action.split('-')[0],tournament:id}))message='ロビーに再接続してください';}
@@ -368,5 +544,5 @@ function mount(el,callbacks){
  render(true);
 }
 function unmount(){root=null;handlers=null;endWatch();if(tab==='watch')tab='rooms';}
-G.NightCommunity={profile,friendRecord,hasName,setName,safeProfile,safeRoom,safeTournament,ratedResult,newTournament,enroll,drawBracket,reportTournament,assignment,beginMatch,acceptMatch,finishMatch,findAssignmentFor,fieldFrame,start,stop,setRoom,mount,unmount,render,leaveIfIdle,getSnapshot:()=>JSON.parse(JSON.stringify(snapshot)),command:transmit};
+G.NightCommunity={profile,friendRecord,buildRecovery,recoveredProfile,openRecovery,requestRecovery,applyRecovery,hasName,setName,safeProfile,safeRoom,safeTournament,ratedResult,newTournament,enroll,drawBracket,reportTournament,assignment,beginMatch,acceptMatch,finishMatch,findAssignmentFor,fieldFrame,start,stop,setRoom,mount,unmount,render,leaveIfIdle,getSnapshot:()=>JSON.parse(JSON.stringify(snapshot)),command:transmit};
 })();

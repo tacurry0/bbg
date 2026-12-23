@@ -27,3 +27,5 @@
 .cl-history-stats span,.cl-history-player{display:flex;justify-content:space-between;gap:8px;font-size:12px;overflow-wrap:anywhere}
 .cl-history-player{padding:4px 0;border-bottom:1px solid #9bb8cb33}
 .cl-history h4{margin:8px 0 5px}
+
+.cl-recovery{display:grid;gap:7px;padding:10px;border:1px solid #9cc2e7;background:#e9f5ff;border-radius:10px;min-width:0}.cl-recovery h3{margin:0}.cl-recovery .cl-inline input{flex:1 1 150px}.cl-recovery .cl-actions .cl-btn{min-width:100px}
