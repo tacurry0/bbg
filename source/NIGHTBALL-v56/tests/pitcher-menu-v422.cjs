@@ -1,0 +1,15 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');global.window=global;
+for(const f of ['ratings-data','players','pennant','squad','game'])vm.runInThisContext(fs.readFileSync(__dirname+'/../dist/'+f+'.js','utf8'));
+const app=fs.readFileSync(__dirname+'/../dist/app.js','utf8');
+const a=app.indexOf(' function reliefPregame('),b=app.indexOf(' function refreshReliefPregame(',a);
+const ctx={NightGame,NightPlayers,NightSquad,settings:{innings:9},online:{role:'guest',config:{innings:3}},uiEscape:s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'),lineupConditionFace:(seed,p)=>'<i class="condition">'+NightGame.conditionInfo(NightGame.conditionForSeed(seed,p)).label+'</i>',pitchRole:p=>p.role};
+vm.createContext(ctx);vm.runInContext(app.slice(a,b),ctx);const club=NightTeams.get('owls'),config={pitcher:0};
+const guest=ctx.reliefPregame('online',club,config,'seed');
+assert.equal((guest.match(/data-relief-slot=/g)||[]).length,2);assert(guest.includes('3回制'));assert(guest.includes('控え投手'));
+const normal=ctx.reliefPregame('match',club,config,'seed');assert.equal((normal.match(/data-relief-slot=/g)||[]).length,6);assert(normal.includes('9回制'));
+assert.equal((normal.match(/<option[^>]+selected/g)||[]).length,6);
+const ids=NightGame.reliefSelections(club,0,9);
+for(const id of ids)assert(normal.includes('value="'+id+'" selected'));
+assert(!normal.includes('value="'+club.pitchers[0].id+'"'));
+assert.equal(ctx.reliefPregame('league',club,config,'seed'),'');
+console.log('PASS actual pregame HTML generator: host innings on guest, selected IDs, options, condition labels, excludes starter and unrelated modes.');

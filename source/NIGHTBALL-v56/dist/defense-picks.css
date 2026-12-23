@@ -16,3 +16,35 @@
 .def-confirm{width:100%;margin-top:6px;min-height:40px;border:1px solid #53dbaf;background:#135445;color:white;border-radius:8px}
 .def-confirm:disabled{opacity:.68;background:#17263c;border-color:#526782}
 .def-row small::before{content:attr(data-mark);color:var(--fit);margin-right:2px}
+
+
+/* Closed lineup position chip is deliberately one glyph. The real HTML
+   select covers the chip and retains the platform's full native picker. */
+.squad-position.squad-position-wrap{position:relative;box-sizing:border-box;overflow:visible;align-self:center}
+.squad-position-label{display:grid;place-items:center;width:100%;height:100%;line-height:1;pointer-events:none}
+.squad-position-wrap>.squad-position-native{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;
+ opacity:0!important;cursor:pointer;z-index:2;box-sizing:border-box;
+}
+.squad-position-wrap>.squad-position-native option{color:#15446b;background:#fff}
+.squad-position-wrap:focus-within{outline:3px solid #0067d9;outline-offset:1px}
+/* Selection is blue, fit-full green and fit-partial yellow. Keep the
+   original tile background: it still denotes the player's position group. */
+#modal-content .squad-player.chosen[data-editor-player],
+.squad-player.chosen[data-editor-player]{
+ outline:3px solid #0056c9!important;outline-offset:1px;
+ box-shadow:0 0 0 5px #79baff,0 3px #164d8b!important;
+ filter:none;
+}
+.squad-player.chosen[data-editor-player]::after{background:#0056c9;color:#fff}
+
+
+/* Pregame bullpen slots: preserve the existing lineup layout; keep the
+   form/name readable independently of the native selection control. */
+.relief-pregame .setting-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,46%);align-items:center;gap:6px;padding:8px 4px}
+.relief-pregame .setting-row>div{min-width:0;display:block;overflow:hidden}
+.relief-pregame .setting-row strong{font-size:13px;overflow-wrap:anywhere}
+.relief-pregame .setting-row small{display:block;font-size:10px;line-height:1.35}
+.relief-pregame .setting-row .field-select{width:100%;max-width:100%;min-width:0;font-size:12px;text-overflow:ellipsis}
+.relief-pregame .secondary-button{margin-top:6px}

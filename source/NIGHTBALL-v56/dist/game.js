@@ -606,9 +606,25 @@ window.NightGame=class NightGame{
   return NightGame.releaseTiming(ms,(p.control??70)+3*this.conditionFor(p)-this.commandPenalty(),this.pitchFatigue(),effort);
  }
  // Keep original roster indices for saves and online substitutions.
+ // The scheduled regulation length fixes the reserve limit for the whole game.
+ static reliefLimit(innings){
+  return [1,1,2,2,3,4,5,5,6][Math.max(0,Math.min(8,Math.floor(Number(innings)||1)-1))];
+ }
+ static reliefSelections(club,starter,innings,preferred=[]){
+  const staff=club?.pitchers||[],limit=NightGame.reliefLimit(innings);
+  const rank=p=>(Number(p.control)||65)*.35+(Number(p.movement)||65)*.35+(Number(p.stamina)||65)*.20+((Number(p.velocity)||140)-100)*.20;
+  const entries=staff.map((p,i)=>({p,i})).filter(({p,i})=>i!==starter&&p.role!=='SP').sort((a,b)=>rank(b.p)-rank(a.p)||a.i-b.i);
+  const ids=entries.map(({p})=>p.id),selected=[];
+  // Persist player identity rather than array position; stale or duplicate IDs don't consume slots.
+  for(const id of Array.isArray(preferred)?preferred.slice(0,limit):[])if(ids.includes(id)&&!selected.includes(id))selected.push(id);
+  if(!selected.length&&limit>=2){const closer=entries.find(({p})=>p.role==='CP');if(closer)selected.push(closer.p.id);}
+  for(const id of ids)if(selected.length<limit&&!selected.includes(id))selected.push(id);
+  return selected;
+ }
  onPitchingRoster(side,index){
   const p=this.pitchingStaff[side]?.[index];
   if(!p)return false;
+  if(this.reliefRoster?.[side])return (side===this.userSide?this.usedPitchers:this.usedCpuPitchers).includes(index)||this.reliefRoster[side].includes(p.id);
   if(!this.isFixture||p.role!=='SP')return true;
   return (side===this.userSide?this.usedPitchers:this.usedCpuPitchers).includes(index);
  }
@@ -893,6 +909,13 @@ window.NightGame=class NightGame{
      if(i>=0){this[key]=i;this[side===this.userSide?'usedPitchers':'usedCpuPitchers']=[i];}
     }
     if(!this.pennantDH)this.syncPennantPitcher(side,true);
+   }
+  }
+  if(options.reliefRosterEnabled===true&&this.regularPlay){
+   this.reliefRoster={};
+   for(const side of ['home','away']){
+    const own=side===this.userSide,index=own?this.homePitcherIndex:this.awayPitcherIndex;
+    this.reliefRoster[side]=NightGame.reliefSelections(this.teams[side],index,this.totalInnings,own?options.reliefPitchers:options.opponentReliefPitchers);
    }
   }
   if(this.variety){this.boardScheduledInnings=this.totalInnings;NightVariety.begin(this);}
