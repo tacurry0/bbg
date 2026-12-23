@@ -4,7 +4,7 @@ const read=f=>fs.readFileSync(__dirname+'/../dist/'+f,'utf8');
 for(const f of ['ratings-data','pitching-expansion-2026','batting-expansion-2026','players','pro-parks','stadium-editor','pennant','npb-data','npb-rosters','kbo-data','kbo-rosters','opening-lineups-2026','uniform-editor','custom-teams','real-board','variety','game','squad','dream-teams','random-roster','online-draft'])vm.runInThisContext(read(f+'.js'),{filename:f+'.js'});
 const D=NightOnlineDraft;
 for(const id of NightDream.ids()){
- const club=NightDream.get(id),received=D.receiveClub(id,null,D.dreamWire(club));assert(received);assert.deepEqual(received.batters.map(p=>p.id),club.batters.map(p=>p.id));assert.deepEqual(received.pitchers.map(p=>p.id),club.pitchers.map(p=>p.id));
+ const club=NightDream.get(id);assert(club.name.endsWith(' オールスター'));assert.equal(club.short,'オールスター');assert.equal(club.logo,'./assets/clubs/all-star.svg');assert.equal(club.scoreMark,null);assert.equal(club.mark,'★');const received=D.receiveClub(id,null,D.dreamWire(club));assert(received);assert.deepEqual(received.batters.map(p=>p.id),club.batters.map(p=>p.id));assert.deepEqual(received.pitchers.map(p=>p.id),club.pitchers.map(p=>p.id));
 }
 let checkedMascot=false,checkedHuman=false;
 for(let i=1;i<=50;i++){

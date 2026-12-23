@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+ <circle cx="128" cy="128" r="118" fill="#532a93" stroke="#221238" stroke-width="6"/>
+ <circle cx="128" cy="128" r="105" fill="#281749" stroke="#e1b65c" stroke-width="3"/>
+ <path d="M128 30 153 97 223 99 169 145 188 214 128 175 68 214 87 145 33 99 103 97Z" fill="#784cc4" stroke="#eac76c" stroke-width="4" stroke-linejoin="round"/>
+ <path d="M31 150H225L212 193H44Z" fill="#281749" stroke="#f7ca67" stroke-width="3"/>
+ <path d="M128 47 146 87 191 89 158 117 168 162 128 137 88 162 98 117 65 89 110 87Z" fill="#f9d577" stroke="#fff4c2" stroke-width="4" stroke-linejoin="round"/>
+ <circle cx="128" cy="106" r="26" fill="#fff9e7" stroke="#462872" stroke-width="3"/>
+ <path d="M111 87Q125 106 111 125M145 87Q131 106 145 125" stroke="#b74b72" fill="none" stroke-width="3" stroke-dasharray="3 3"/>
+ <text x="128" y="182" fill="#fff" font-family="Arial,sans-serif" font-weight="900" font-size="23" text-anchor="middle" letter-spacing="1">ALL STAR</text>
+</svg>
