@@ -1702,7 +1702,7 @@ export class StadiumRenderer {
    }
   }
   if(!receiving&&!holding&&(!chasing||distance>3)&&(!action||age>.22))return;
-  const release=holding&&th?clamp(th.t/Math.max(.07,th.release||.28),0,1):0;
+  const release=holding&&th?NightGame.fieldThrowPoseProgress(th):0;
   const ready=receiving?clamp(1-(th.duration-th.t)*3.1,0,1):0;
   if(holding&&th&&release<1){
    player._braceFoot=0;

@@ -445,6 +445,15 @@ window.NightGame=class NightGame{
   const n=(h>>>0),kind=n%3,run=clamp(Number(player?.run)||65,0,100),field=clamp(Number(player?.field)||65,0,100);
   return {cadence:[1.15,1,.89][kind],stride:[.86,1,1.14][kind],arm:[1.16,1,.87][kind],lean:.12+run*.001,ready:.035+field*.001,phase:(n%97)/97*Math.PI*2,slide:(n>>>5)%2?'head':'feet',celebration:['fist','point','clap','quiet'][(n>>>8)%4]};
  }
+ // The current windup can be redirected or charged without rewinding the arm.
+ // Gameplay keeps its own elapsed/release clock and the actual ball release.
+ static fieldThrowPoseProgress(th){
+  if(!th)return 0;
+  const release=Math.max(.07,th.release||.28),start=th.visualWindupStart||0;
+  const floor=clamp(th.visualWindupFloor||0,0,1);
+  if(th.t>=release)return 1;
+  return floor+(1-floor)*clamp((th.t-start)/Math.max(.000001,release-start),0,1);
+ }
  static actionEnvelope(age,duration){
   if(!Number.isFinite(age)||age<0||age>=duration||duration<=0)return 0;
   return Math.sin(Math.PI*age/duration);
@@ -1260,7 +1269,20 @@ window.NightGame=class NightGame{
   // Until physical release the last destination replaces the windup.
   const th=f.throw;
   if(th?.pendingPrepare&&th.t<(th.release||0)){
-   if(th.directedChoice===base&&!!th.power===power){m.defenseTarget=null;this.notify();return true;}
+   if(th.directedChoice===base&&(!!th.power===power||this.onlineGame&&th.power)){
+    if(m.defenseTarget!=null){m.defenseTarget=null;this.notify();}return true;
+   }
+   // A real online host immediately replaces only the planned destination,
+   // not the already-started windup. A double tap upgrades to power once;
+   // a late duplicate normal tap cannot cancel or restart that charge.
+   if(this.onlineGame&&!this.variety&&m.secured&&th.fromIndex===m.holder){
+    const route=base==='relay'?{plan:this.directedRelayPlan()}:this.directedThrowPlan(base);
+    if(!route.plan&&!route.run)return false;
+    m.defenseTarget=null;m.defensePower=false;m.defenseRun=null;m.bag=null;
+    if(route.run){f.throw=null;m.defenseRun={base,runnerId:route.runnerId,appeal:route.appeal};}
+    else this.stageDirectedThrow(route.plan,base,power,th);
+    this.notify();return true;
+   }
    f.throw=null;m.defenseRun=null;m.defenseTarget=base;m.defensePower=power;this.notify();return true;
   }
   if(m.defenseRun&&m.defenseRun.base!==base)m.defenseRun=null;
@@ -1285,7 +1307,7 @@ window.NightGame=class NightGame{
   const extra=Math.max(0,eta+.03-first.duration);
   return {...first,release:first.release+extra,duration:first.duration+extra,from:{x:holder.x,y:holder.y},t:0,manual:true,manualRelay:true};
  }
- stageDirectedThrow(plan,choice,power=false){
+ stageDirectedThrow(plan,choice,power=false,prior=null){
   // A charged throw has a longer gather and faster flight. Ensure the
   // receiver can still cover; the existing error roll occurs at release.
   if(power&&plan.receiver!=null){
@@ -1295,6 +1317,16 @@ window.NightGame=class NightGame{
    const eta=fielderETA(receiver,plan.to,receiver.speed)+Math.max(0,Math.max(receiver.reaction||0,receiver.recoverAt||0)-f.elapsed);
    const release=Math.max(plan.release+.10+.04*(100-rating)/80,eta+.03-flight);
    plan={...plan,...profile,throwStyle:profile.throwStyle||plan.throwStyle,release,duration:release+flight,power:true};
+  }
+  if(prior&&prior.fromIndex===plan.fromIndex&&prior.pendingPrepare&&prior.t<prior.release){
+   const f=this.field,receiver=f.fielders[plan.receiver],flight=plan.duration-plan.release;
+   const cover=receiver?fielderETA(receiver,plan.to,receiver.speed)+Math.max(0,Math.max(receiver.reaction||0,receiver.recoverAt||0)-f.elapsed):0;
+   // Carry preparation already spent. A different receiver still has time
+   // to reach the new target; never release in the past or roll errors twice.
+   const remaining=Math.max(.04,plan.release-prior.t,cover+.03-flight);
+   const release=prior.t+remaining;
+   plan={...plan,t:prior.t,release,duration:release+flight,
+    visualWindupStart:prior.t,visualWindupFloor:NightGame.fieldThrowPoseProgress(prior)};
   }
   this.field.throw={...plan,directedChoice:choice,pendingPrepare:true,soundAtRelease:true};
  }
