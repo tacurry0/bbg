@@ -4948,7 +4948,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=425;
+ const APP_BUILD_VERSION=426;
  // Both peers must share the same registered players, attributes and pitch velocities.
  // The transport codec remains v272; this is gameplay compatibility only.
  const ONLINE_SYNC_VERSION=422,ONLINE_CHALLENGE_MS=3000;
@@ -6074,7 +6074,7 @@ const boardSaveKey='nightball.realBoard';
   if(g.phase==='ended'&&o.lastEnd&&!o.endSent)o.endSent=o.session.send(o.lastEnd);
   if(g.pitch&&g.pitch!==o.lastPitchObj){o.lastPitchObj=g.pitch;o.pitchSeq=(o.pitchSeq||0)+1;}
   const now=performance.now(),sync=o.sync;
-  const stateKey=[sync?.epoch,!!sync?.recovering,sync?.lock?.id,sync?.lock?.releasing,sync?.decision?.id,g.phase,g.variety?.serial,g.variety?.window?.ready.home,g.variety?.window?.ready.away,g.variety?.window?.holding?.home,g.variety?.window?.holding?.away,g.boardExtension?.stage,+!!g.boardExtension?.response,o.pitchSeq,g.inning,g.half,g.outs,g.balls,g.strikes,g.homeScore,g.awayScore,g.baseIds.join(','),+!!g.steal,g.activeDefenseAlignment,g.field?.manual?.defenseTarget,g.field?.manual?.defenseRun?.base,g.field?.throw?.base,g.field?.resolved,g.field?.runners?.map(r=>[r.id,+!!r.out,+!!r.scored,r.base,r.command].join(':')).join(',')].join('|');
+  const stateKey=[sync?.epoch,!!sync?.recovering,sync?.lock?.id,sync?.lock?.releasing,sync?.decision?.id,g.phase,g.variety?.serial,g.variety?.window?.ready.home,g.variety?.window?.ready.away,g.variety?.window?.holding?.home,g.variety?.window?.holding?.away,g.boardExtension?.stage,+!!g.boardExtension?.response,o.pitchSeq,g.inning,g.half,g.outs,g.balls,g.strikes,g.homeScore,g.awayScore,g.baseIds.join(','),+!!g.steal,g.activeDefenseAlignment,g.field?.manual?.defenseTarget,g.field?.manual?.defenseRun?.base,g.field?.throw?.base,g.field?.throw?.fromIndex,g.field?.throw?.receiver,!!g.field?.throw?.pendingPrepare,!!(g.field?.throw&&g.field.throw.t>=g.field.throw.release),g.field?.resolved,g.field?.runners?.map(r=>[r.id,+!!r.out,+!!r.scored,r.base,r.command].join(':')).join(',')].join('|');
   const changed=stateKey!==o.lastStateKey||g.phase==='field'&&g.field&&o._ofield!==g.field;
   const playing=g.phase==='field',fast=o.session.poseOpen&&!sync?.lock&&!sync?.recovering;
   const congestion=Math.max(o.peerJitter||0,o.session.metrics?.jitter||0);

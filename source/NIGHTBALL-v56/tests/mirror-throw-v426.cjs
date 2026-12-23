@@ -1,0 +1,30 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+let now=0;const ctx=vm.createContext({window:{},performance:{now:()=>now}});
+for(const f of ['game.js','online-codec.js'])vm.runInContext(fs.readFileSync(__dirname+'/../dist/'+f,'utf8'),ctx);
+const g=Object.create(ctx.window.NightGame.prototype),codec=ctx.NightOnlineCodec;g.selectedRunnerIds=()=>[];g.initialBatterSelection=()=>[];
+const host={elapsed:0,ball:{x:0,y:0},fielders:[],runners:[],throw:{fromIndex:1,receiver:3,base:1,t:0,release:.18,duration:1,pendingPrepare:true}};
+const stamp=(ms,t,options={})=>{now=ms;host.elapsed=t+.1;if(host.throw)host.throw.t=t;
+ const field=codec.fieldWire(host);const packed=JSON.parse(JSON.stringify(field));g.applyMirrorField({stamp:ms,fsq:1,field:packed,lock:options.lock},options.samePhase!==false);return packed;};
+const render=(ms,jitter=0)=>{now=ms;g.networkJitter=jitter;g.mirrorTick(0);return g.field?.throw?.t;};
+const seen=[];
+for(let i=0;i<8;i++){const ms=i*40;const packet=stamp(ms,i*.04);assert.equal(packet.throw.visualThrowId,1);const n=render(ms+25,i%2?100:0);if(Number.isFinite(n))seen.push(n);}
+assert(seen.every((n,i)=>!i||n>=seen[i-1]),'jitter rewinds arm');
+const original=host.throw;
+host.throw={...original,pendingPrepare:false,wild:true,duration:1.2};const atRelease=stamp(320,.32);assert.equal(atRelease.throw.visualThrowId,1,'release replacement must retain id');
+const t0=render(410);
+const stale={...atRelease,throw:{...atRelease.throw,t:.04}};now=420;g.applyMirrorField({stamp:120,fsq:1,field:stale,lock:{id:5}},false);
+assert(render(420,125)>=t0,'a stale full/lock packet restarted windup');
+const resumed=stamp(440,.37,{lock:{id:5},samePhase:false});assert.equal(resumed.throw.visualThrowId,1);assert(render(460,125)>=t0,'new full frame restarted windup');
+const held=render(465,0);assert(render(470,120)>=held);
+host.throw=null;stamp(600,.5);render(800);assert.equal(g.field.throw,null);
+g.applyMirrorField({stamp:450,fsq:1,field:resumed,lock:{id:6}},false);
+assert.equal(render(840),undefined,'completed throw resurrected');
+host.throw={fromIndex:3,receiver:1,base:2,t:.01,release:.18,duration:1};const relay=stamp(860,.01);assert.equal(relay.throw.visualThrowId,2);
+assert(render(920)<.1,'new legitimate relay animation must start from its own t');
+assert.equal(host.throw.visualThrowId,undefined,'host physics mutated');
+const sparse={elapsed:1,ball:{x:0,y:0},fielders:[],runners:[],throw:{fromIndex:1,receiver:3,base:1,t:0,release:.18,duration:1,pendingPrepare:true}};
+assert.equal(codec.fieldWire(sparse).throw.visualThrowId,1);
+sparse.elapsed=1.18;sparse.throw={...sparse.throw,t:.18,pendingPrepare:false};
+assert.equal(codec.fieldWire(sparse).throw.visualThrowId,1,'first packet at t0 then replacement on release');
+
+console.log('PASS v426 throw IDs, monotonic windup, reordered lock and completed throw, real relay restarts');
