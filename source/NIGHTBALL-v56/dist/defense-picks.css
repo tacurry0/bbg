@@ -77,3 +77,23 @@
 #modal-content .squad-player.inspecting:not(.chosen){
  outline:3px solid #ff7300;outline-offset:-2px;box-shadow:inset 0 0 0 2px #ff7300!important;
 }
+
+/* Unified pitcher roster: compact cards, original drag gesture and role tone. */
+.relief-pregame .relief-row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:3px;align-items:stretch;min-width:0;border-radius:7px}
+.relief-pregame .relief-starter{padding:5px;margin-bottom:4px}
+.relief-pregame .relief-row .ui-drag-handle{width:100%;min-height:40px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.relief-pregame .relief-card{min-height:40px;padding:3px 4px}
+.relief-pregame .relief-card.pitch-role-sp{background:#e984ac;color:#641539}
+.relief-pregame .relief-card.pitch-role-rp{background:#f7c8da;color:#641539}
+.relief-pregame .relief-identity{display:flex;align-items:center;gap:3px;min-width:0}
+.relief-pregame .relief-identity .squad-name{flex:1;min-width:0}
+.relief-pregame .relief-metrics{display:flex;align-items:center;justify-content:center;gap:5px;line-height:1;font-size:13px}
+.relief-pregame .relief-metrics b{min-width:16px;text-align:center}
+.relief-pregame .relief-metrics b:first-child{color:#5e1734}
+.relief-pregame .ui-drop-target{outline:2px solid #0879b7;outline-offset:1px;box-shadow:0 0 0 3px #98dcff;background:#d1f2ff!important}
+.relief-pregame .ui-drag-source{opacity:.4}
+@media(max-width:350px){.relief-pregame .relief-row{grid-template-columns:19px minmax(0,1fr);gap:2px}.relief-pregame .relief-metrics{gap:3px;font-size:12px}}
+/* Role hue must override the shared pitcher gradient. */
+#modal-content .relief-card.pitch-role-sp{background:linear-gradient(#f5b0ca,#e47fa7)!important;color:#4e1030!important}
+#modal-content .relief-card.pitch-role-rp{background:linear-gradient(#fff4f8,#f7d3e1)!important;color:#4e1030!important}
+#modal-content .relief-metrics b:not(:first-child){background:#183958;border-radius:3px;min-width:16px;padding:1px 2px;font-size:12px;line-height:1.05}
