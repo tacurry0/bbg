@@ -29,15 +29,17 @@
 }
 .squad-position-wrap>.squad-position-native option{color:#15446b;background:#fff}
 .squad-position-wrap:focus-within{outline:3px solid #0067d9;outline-offset:1px}
-/* Selection is blue, fit-full green and fit-partial yellow. Keep the
-   original tile background: it still denotes the player's position group. */
-#modal-content .squad-player.chosen[data-editor-player],
-.squad-player.chosen[data-editor-player]{
- outline:3px solid #0056c9!important;outline-offset:1px;
- box-shadow:0 0 0 5px #79baff,0 3px #164d8b!important;
- filter:none;
+/* The selected player keeps the original orange badge/ring. Only the
+   opposite-side compatibility hint changes. Use hue AND line style so
+   infield yellow / outfield green cannot conceal the aptitude highlight. */
+#modal-content .squad-player[data-editor-player].fit-full:not(.chosen){
+ --fit:#035ed6;outline:3px solid #035ed6;outline-offset:-2px;
+ box-shadow:inset 0 0 0 3px #035ed6,0 0 0 2px #83bdff,0 0 10px #1976ff8c!important;
 }
-.squad-player.chosen[data-editor-player]::after{background:#0056c9;color:#fff}
+#modal-content .squad-player[data-editor-player].fit-partial:not(.chosen){
+ --fit:#035ed6;outline:3px dashed #035ed6;outline-offset:-2px;
+ box-shadow:inset 0 0 12px #83bdff66,0 0 0 1px #83bdff!important;
+}
 
 
 /* Pregame bullpen slots: preserve the existing lineup layout; keep the
@@ -48,3 +50,30 @@
 .relief-pregame .setting-row small{display:block;font-size:10px;line-height:1.35}
 .relief-pregame .setting-row .field-select{width:100%;max-width:100%;min-width:0;font-size:12px;text-overflow:ellipsis}
 .relief-pregame .secondary-button{margin-top:6px}
+
+/* Pitcher pregame: use the same two-column player cards as batting order. */
+.relief-pregame .relief-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.relief-pregame .squad-column{min-width:0}
+.relief-pregame .squad-list{max-height:min(46dvh,420px);padding:5px;gap:6px}
+.relief-pregame .relief-card{width:100%;min-height:48px;padding:4px 5px;gap:4px}
+.relief-pregame .relief-card-body{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.relief-pregame .relief-card-body .squad-name{width:100%;text-align:center}
+.relief-pregame .relief-card-body small{display:block;font-size:10px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#123b59}
+.relief-pregame .lineup-condition-face{display:block;width:17px;height:17px;flex:none}
+#modal-content .relief-pregame .squad-player.relief-target{outline:2px solid #0067df;outline-offset:1px;box-shadow:0 0 0 3px #9ee5ff,0 2px 0 #0754b3;filter:none;z-index:1}
+@media(max-width:360px){.relief-pregame .relief-card{padding:4px 2px;gap:2px}.relief-pregame .relief-card-body small{font-size:9px}.relief-pregame .squad-rank{width:17px;font-size:15px}.relief-pregame .lineup-condition-face{width:14px;height:14px}.relief-pregame .squad-list{padding:4px}}
+
+
+/* The preview lists every evidenced position without taking over the screen.
+   One position glyph and one compact rank, with the existing role colors. */
+#modal-content .lineup-pos-strip .compact-pos{display:inline-flex;align-items:center;justify-content:center;min-width:23px;min-height:24px;padding:2px 4px!important;font-size:13px;line-height:1;white-space:nowrap}
+#modal-content .lineup-pos-strip .aptitude-tile{display:flex;flex-direction:column;align-items:stretch;justify-content:center;width:27px;min-width:27px;min-height:41px;padding:0!important;gap:0;overflow:hidden}
+#modal-content .lineup-pos-strip .position-symbol{display:flex;align-items:center;justify-content:center;min-height:22px;font-weight:900;line-height:1}
+#modal-content :is(.lineup-pos-strip,.position-evidence) .aptitude-grade{display:inline-flex;justify-content:center;align-items:center;min-width:17px;height:19px;padding:0 2px;border-radius:3px;background:#153b66;color:#fff;font-weight:900;font-size:14px;line-height:1;flex:none}
+#modal-content .lineup-pos-strip .aptitude-tile .aptitude-grade{width:100%;border-radius:0}
+#modal-content .lineup-pos-strip{flex-wrap:wrap;gap:4px}
+@media(max-width:360px){#modal-content .lineup-pos-strip .aptitude-tile{width:24px;min-width:24px}}
+/* First tap previews only; a second tap on the same player enables exchange. */
+#modal-content .squad-player.inspecting:not(.chosen){
+ outline:3px solid #ff7300;outline-offset:-2px;box-shadow:inset 0 0 0 2px #ff7300!important;
+}
