@@ -1,0 +1,18 @@
+#modal-content button.fit-full,#modal-content button.fit-partial{
+ --fit:#51f7bc;
+ box-shadow:inset 0 0 0 2px var(--fit),inset 0 0 16px #51f7bc38,0 0 6px #51f7bc50!important;
+}
+#modal-content button.fit-partial{--fit:#ffc85b;box-shadow:inset 0 0 0 2px var(--fit),inset 0 0 12px #ffc85b29!important}
+.def-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.def-picks h4{margin:4px;text-align:center;font-size:13px}
+.def-col{overflow:auto;max-height:min(42dvh,420px);padding:4px;display:grid;gap:5px}
+.def-row{display:flex;align-items:center;gap:3px;min-width:0}
+.def-row button,.def-row select{color:#fff;background:#122943;border:1px solid #536781;border-radius:7px;min-height:46px;padding:5px;font-size:12px}
+.def-row button{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.def-row button[aria-pressed=true]{background:#214f94;box-shadow:inset 0 0 0 2px #a1d4ff}
+.def-row button small{display:block;color:#c2d6ec;font-size:10px}
+.def-row select{width:44px;padding:1px}
+.def-row button:disabled{opacity:.5}
+.def-confirm{width:100%;margin-top:6px;min-height:40px;border:1px solid #53dbaf;background:#135445;color:white;border-radius:8px}
+.def-confirm:disabled{opacity:.68;background:#17263c;border-color:#526782}
+.def-row small::before{content:attr(data-mark);color:var(--fit);margin-right:2px}

@@ -1605,13 +1605,22 @@ window.NightGame=class NightGame{
   if(this.phase==='result'&&this.field){this.field=null;this.hit=null;}
   this.notify();return true;
  }
+ changeFielder(outId,id){
+  if(this.mirror||this.umpireMode||!this.defending||!this.substitutionWindow||this.phase==='windup')return false;
+  const slot=this.lineups[this.userSide].findIndex(p=>p.id===outId);
+  return this.replaceDefender(slot,id);
+ }
  replacePennantFielder(slot,id){
+  if(this.mode!=='pennant'||!this.pennantPlan?.awaiting)return false;
+  return this.replaceDefender(slot,id);
+ }
+ replaceDefender(slot,id){
   // Defensive replacements, unlike a position swap, consume a bench
   // player and retire the outgoing player for the rest of this game.
-  if(this.mode!=='pennant'||!this.defending||!this.substitutionWindow||!this.pennantPlan?.awaiting||!Number.isInteger(slot))return false;
+  if(!this.defending||!this.substitutionWindow||!Number.isInteger(slot))return false;
   const old=this.lineups[this.userSide][slot],player=this.bench().find(p=>p.id===id);
   if(!old||!player||['P','DH'].includes(old.fieldPos||old.pos))return false;
-  if((old.fieldPos||old.pos)==='C'&&player.pos!=='C'&&!player.positions?.includes('C'))return false;
+  if((old.fieldPos||old.pos)==='C'&&player.pos!=='C'&&!player.positions?.includes('C')&&!globalThis.NightPositions26?.full(player,'C'))return false;
   this.replaceBatter(slot,player,'defense');
   this.notify();return true;
  }
@@ -1634,8 +1643,14 @@ window.NightGame=class NightGame{
 
   if(pos==='P')return {...this.pitcher,run:58,field:74,arm:this.pitcher.velocity-65};
   const p=this.lineups[side].find(p=>(p.fieldPos||p.pos)===pos)||this.lineups[side][0];
-  const fits=p.pos===pos||(p.positions||[]).includes(pos),factor=fits?1:pos==='C'?.55:.74;
-  return {...p,field:Math.round(p.field*factor),arm:Math.round(p.arm*(fits?1:.85))};
+  // Keep established fits intact. Experience recovers a fraction of the
+  // existing out-of-position penalty, never a bonus above the base skill.
+  const map=globalThis.NightPositions26;
+  const fits=map?map.full(p,pos):p.pos===pos||p.positions?.includes(pos);
+  const familiarity=fits?1:(map?.get(p)?.[pos]??0)/100;
+  const floor=pos==='C'?.55:.74;
+  const factor=floor+(1-floor)*familiarity;
+  return {...p,field:Math.round(p.field*factor),arm:Math.round(p.arm*(.85+.15*familiarity))};
  }
  pitcherRecord(p=this.pitcher){return this.pitchingStats[p.id] ||= {pitches:0,batters:0,outs:0,runs:0,k:0,bb:0,h:0};}
  canChangePitcher(){return !this.realBoard&&this.substitutionWindow&&this.defending&&this.phase!=='windup';}
@@ -2883,7 +2898,7 @@ window.NightGame=class NightGame{
     const previous=buffer.at(-1);
     if(previous&&stamp<=previous.stamp)return;
     if(previous){const gap=stamp-previous.stamp;if(gap>0&&gap<300)this._mirrorFrameGap=(this._mirrorFrameGap||40)*.9+gap*.1;}
-    if(previous&&t<=previous.t)buffer.pop();
+
    buffer.push({t,stamp,f:s.field,fs:s.fs||1,fsq:s.fsq});
    while(buffer.length>12)buffer.shift();
    this._fieldCurr=buffer.at(-1);
@@ -2903,15 +2918,20 @@ window.NightGame=class NightGame{
   // Keep a short buffer for jitter; extrapolate for at most 25 ms.
   let cur=latest,prev=null;
   const delay=Math.max(50,Math.min(155,(this._mirrorFrameGap||40)+10+(this.networkJitter||0)*1.3));
-   const target=now-delay;
+  // Jitter can increase faster than the render clock. Hold the last
+  // host time instead of replaying the previous pickup or windup.
+  const desired=now-delay-this._mirrorOffset;
+  const floor=buffer.renderStamp??buffer[0].stamp;
+  const target=Math.max(floor,Math.min(desired,latest.stamp+(latest.f.resolved?0:25)));
+  buffer.renderStamp=this.paused?latest.stamp:target;
   if(!this.paused&&buffer.length>1){
-   const i=buffer.findIndex(v=>v.t>=target);
+   const i=buffer.findIndex(v=>v.stamp>=target);
    if(i===0){cur=buffer[0];}
    else if(i>0){cur=buffer[i];prev=buffer[i-1];}
    else{cur=latest;prev=buffer[buffer.length-2];}
   }
-  const cf=cur.f,span=prev?Math.max(1,cur.t-prev.t):0;
-  const a=prev?Math.max(0,Math.min(1+(cf.resolved?0:25/span),(target-prev.t)/span)):1,lerp=(p,c)=>p+(c-p)*a;
+  const cf=cur.f,span=prev?Math.max(1,cur.stamp-prev.stamp):0;
+  const a=prev?Math.max(0,Math.min(1+(cf.resolved?0:25/span),(target-prev.stamp)/span)):1,lerp=(p,c)=>p+(c-p)*a;
   if(this._mirrorFseq!==cur.fsq||!this.field){
    // New play: fresh field objects exactly once. The 3D camera resets and
    // re-aims whenever the field object identity changes, so identity must
@@ -2957,6 +2977,13 @@ window.NightGame=class NightGame{
    if(this._pendingRunnerCommands)for(const [id,c] of this._pendingRunnerCommands){
     const r=F.runners.find(x=>x.id===id);
     if(!r||r.out||r.scored||r.command===c.base||now>=c.until||this.paused)this._pendingRunnerCommands.delete(id);
+   }
+   // Interpolate only within one throw. Never edit a buffered snapshot
+   // or predict a release before the host confirms it.
+   const th=cf.throw,prior=prev?.f.throw;
+   if(th&&prior&&th.fromIndex===prior.fromIndex&&th.receiver===prior.receiver&&
+      th.base===prior.base&&th.release===prior.release&&th.t>=prior.t){
+    F.throw={...th,t:prior.t+(th.t-prior.t)*Math.min(a,1)};
    }
    F.elapsed=prev?lerp(prev.f.elapsed,cf.elapsed):cf.elapsed;
   F.trail.push({x:F.ball.x,y:F.ball.y,z:F.ball.z});if(F.trail.length>40)F.trail.shift();

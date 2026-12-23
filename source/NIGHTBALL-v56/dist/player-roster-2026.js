@@ -98,7 +98,7 @@
  const teams=[...NightTeams.all,...NightTeams.npb,...NightTeams.kbo,...NightTeams.international];
  const players=new Set(teams.flatMap(t=>[...t.batters,...t.pitchers,...(t.reserveBatters||[]),...(t.reservePitchers||[])]));
  for(const p of Object.values(globalThis.NightAPBCCandidates||{}).flat())players.add(p);
- for(const p of players)apply(p);
+ for(const p of players){apply(p);globalThis.NightPositions26?.apply(p);}
  // The APBC picker merges its original number after reading the roster.
  for(const t of NightTeams.international){
   for(const p of [...t.batters,...t.pitchers]){
