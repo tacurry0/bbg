@@ -24,7 +24,7 @@ function get(id,override){
  const order=[lead,...selected.filter(p=>p!==lead).sort((a,b)=>(b.contact+b.power*.8)-(a.contact+a.power*.8))];
  const sp=pitchers.find(p=>p.role==='SP')||pitchers[0];
  const staff=distinct([sp,...['RP','CL'].flatMap(role=>pitchers.filter(p=>p.role===role).slice(0,2)),...pitchers]).slice(0,10);
- const club={id:'dream-'+g,name:labels[g]+' ドリームチーム',short:'ドリーム',park:'tokyo-dome',color:'#7a5cff',accent:'#ffd34d',scoreMark:'夢',logo:null,batters:distinct([...selected,...batters]).slice(0,24),pitchers:staff,startingPitcherId:sp.id,startingOrder:order.map(p=>p.id),startingFielding:fielding};
+ const club={id:'dream-'+g,name:labels[g]+' オールスター',short:'オールスター',park:'tokyo-dome',color:'#7a5cff',accent:'#ffd34d',scoreMark:null,mark:'★',logo:'./assets/clubs/all-star.svg',batters:distinct([...selected,...batters]).slice(0,24),pitchers:staff,startingPitcherId:sp.id,startingOrder:order.map(p=>p.id),startingFielding:fielding};
  if(!override)cache.set(g,{pool:pool.slice(),club});return club;
 }
 const prior=NightTeams.get.bind(NightTeams);

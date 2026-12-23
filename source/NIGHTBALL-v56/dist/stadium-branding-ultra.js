@@ -8,7 +8,7 @@ const counts={home:2,dug1:1,dug3:1,first:2,third:2,lf:2,lc:2,cf:2,rc:2,rf:2,uppe
 const slots=Object.entries(counts).flatMap(([z,n])=>Array.from({length:n},(_,i)=>z+':'+i));
 const modes={team:'チーム中心',real:'実在広告',custom:'自分の素材',minimal:'少なめ',off:'なし'};
 const parts={seatColor:'客席',wallColor:'フェンス',railColor:'手すり',dugoutColor:'ベンチ',adColor:'看板',eyeColor:'中堅の壁'};
-const logoFiles=['brothers.png','dragons.png','guardians.png','hawks.png','lions.png','miichan.svg','mochi-lions.svg','momonga.png','momonga.webp','monkeys.png','monkeys-thumb-v383.webp','studio-ug.svg','yosistamp.svg'];
+const logoFiles=['all-star.svg','brothers.png','dragons.png','guardians.png','hawks.png','lions.png','miichan.svg','mochi-lions.svg','momonga.png','momonga.webp','monkeys.png','monkeys-thumb-v383.webp','studio-ug.svg','yosistamp.svg'];
 const leagueFiles=['g','db','t','c','d','s','h','f','e','m','b','l','a','v'].map(x=>'npb-'+x+'.png')
  .concat(['ht','ss','lg','ob','kt','sk','lt','hh','nc','wo'].map(x=>'kbo-'+x+'.png'));
 const realId='./assets/real-ads/tokyo-dome/boards.webp';
