@@ -1611,7 +1611,7 @@ window.NightGame=class NightGame{
   if(this.mode!=='pennant'||!this.defending||!this.substitutionWindow||!this.pennantPlan?.awaiting||!Number.isInteger(slot))return false;
   const old=this.lineups[this.userSide][slot],player=this.bench().find(p=>p.id===id);
   if(!old||!player||['P','DH'].includes(old.fieldPos||old.pos))return false;
-  if((old.fieldPos||old.pos)==='C'&&player.pos!=='C'&&!player.positions?.includes('C'))return false;
+  if((old.fieldPos||old.pos)==='C'&&player.pos!=='C'&&!player.positions?.includes('C')&&!globalThis.NightPositions26?.full(player,'C'))return false;
   this.replaceBatter(slot,player,'defense');
   this.notify();return true;
  }
@@ -1634,8 +1634,14 @@ window.NightGame=class NightGame{
 
   if(pos==='P')return {...this.pitcher,run:58,field:74,arm:this.pitcher.velocity-65};
   const p=this.lineups[side].find(p=>(p.fieldPos||p.pos)===pos)||this.lineups[side][0];
-  const fits=p.pos===pos||(p.positions||[]).includes(pos),factor=fits?1:pos==='C'?.55:.74;
-  return {...p,field:Math.round(p.field*factor),arm:Math.round(p.arm*(fits?1:.85))};
+  // Keep established fits intact. Experience recovers a fraction of the
+  // existing out-of-position penalty, never a bonus above the base skill.
+  const map=globalThis.NightPositions26;
+  const fits=map?map.full(p,pos):p.pos===pos||p.positions?.includes(pos);
+  const familiarity=fits?1:(map?.get(p)?.[pos]??0)/100;
+  const floor=pos==='C'?.55:.74;
+  const factor=floor+(1-floor)*familiarity;
+  return {...p,field:Math.round(p.field*factor),arm:Math.round(p.arm*(.85+.15*familiarity))};
  }
  pitcherRecord(p=this.pitcher){return this.pitchingStats[p.id] ||= {pitches:0,batters:0,outs:0,runs:0,k:0,bb:0,h:0};}
  canChangePitcher(){return !this.realBoard&&this.substitutionWindow&&this.defending&&this.phase!=='windup';}
