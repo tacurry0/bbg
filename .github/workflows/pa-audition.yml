@@ -1,0 +1,36 @@
+name: NIGHTBALL expressive PA audition
+on:
+  push:
+    branches: [audio/pa-expression-demo]
+    paths: ['.github/workflows/pa-audition.yml','source/NIGHTBALL-v56/scripts/pa-audition.py']
+permissions:
+  contents: read
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    env:
+      HF_HUB_DISABLE_XET: '1'
+      HF_HUB_DOWNLOAD_TIMEOUT: '180'
+      OMP_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: source/NIGHTBALL-v56/scripts/pa-audition.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq sox libsox-fmt-all lame
+          pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q qwen-tts==0.1.1
+      - run: python -u source/NIGHTBALL-v56/scripts/pa-audition.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PA-audition
+          path: audition/
+          retention-days: 2
