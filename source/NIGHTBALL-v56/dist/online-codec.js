@@ -52,13 +52,28 @@
   for(const d of wire.deltas)frames.push(decode(frames.at(-1),d));
   const {codec,base,deltas,...meta}=wire;return {...meta,frames};
  }
+ // Presentation IDs follow actual throws across the release-time plan
+ // replacement. This is wire-only; host simulation and random draws stay intact.
+ const throwTracks=new WeakMap();
+ function throwWire(field){
+  let state=throwTracks.get(field);if(!state)throwTracks.set(field,state={serial:0,active:null});
+  const th=field.throw;
+  if(!th){state.active=null;return th;}
+  const t=Number(th.t)||0,elapsed=Number(field.elapsed)||0,start=elapsed-t;
+  const key=[th.fromIndex,th.receiver,th.base,th.directedChoice].join('/');
+  const old=state.active;
+  const same=old&&old.key===key&&t>=old.t-1e-5&&(old.ref===th||Math.abs(start-old.start)<=.06&&t>old.t+1e-5);
+  const id=same?old.id:++state.serial;
+  state.active={id,key,ref:th,t,start:same?old.start:start};
+  return {...th,visualThrowId:id};
+ }
  // Compact live ticks with bounded precision only for visual coordinates.
  // The host keeps full precision for physics, catches, timing and challenges.
  function fieldWire(field){
   if(!field)return null;
   const quant=(n,scale)=>typeof n==='number'&&Number.isFinite(n)?Math.round(n*scale)/scale:n;
   const pos=p=>{const q={...p};for(const k of ['x','y','z'])if(k in q)q[k]=quant(q[k],100);return q;};
-  return {...field,trail:undefined,manual:field.manual?{...field.manual,selection:undefined,closeCall:undefined}:field.manual,ball:pos(field.ball),fielders:field.fielders.map(pos),runners:field.runners.map(pos)};
+  return {...field,throw:throwWire(field),trail:undefined,manual:field.manual?{...field.manual,selection:undefined,closeCall:undefined}:field.manual,ball:pos(field.ball),fielders:field.fielders.map(pos),runners:field.runners.map(pos)};
  }
  // Worker is optional (older PWA/browser); codec always has a main-thread fallback.
  let worker=null,serial=0;const pending=new Map();

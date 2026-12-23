@@ -2916,16 +2916,23 @@ window.NightGame=class NightGame{
    const observed=now-stamp;
    this._mirrorOffset=this._mirrorOffset==null?observed:Math.min(observed,this._mirrorOffset+.15);
    let buffer=this._fieldFrames;
-   if(!buffer||buffer.at(-1)?.fsq!==s.fsq||!samePhase||s.lock)buffer=this._fieldFrames=[];
+   const last=buffer?.at(-1),samePlay=last?.fsq===s.fsq;
+   // Reliable full/keyframes and lock transitions can arrive behind a live
+   // pose. Reject older packets before resetting the interpolation buffer.
+   if(samePlay&&stamp<=last.stamp)return;
+   if(!buffer||!samePlay||!samePhase||s.lock){
+    const renderStamp=samePlay?buffer.renderStamp:undefined;
+    buffer=this._fieldFrames=[];
+    if(Number.isFinite(renderStamp))buffer.renderStamp=renderStamp;
+   }
    const t=stamp+this._mirrorOffset;
     const previous=buffer.at(-1);
-    if(previous&&stamp<=previous.stamp)return;
     if(previous){const gap=stamp-previous.stamp;if(gap>0&&gap<300)this._mirrorFrameGap=(this._mirrorFrameGap||40)*.9+gap*.1;}
 
    buffer.push({t,stamp,f:s.field,fs:s.fs||1,fsq:s.fsq});
    while(buffer.length>12)buffer.shift();
    this._fieldCurr=buffer.at(-1);
-  }else{this._fieldFrames=[];this._fieldCurr=null;}
+  }else{this._fieldFrames=[];this._fieldCurr=null;this._mirrorThrowVisual=null;}
  }
  mirrorTick(dt){
   if(this.startBlocked)return;
@@ -2936,7 +2943,7 @@ window.NightGame=class NightGame{
    if(this.phase==='pitch'&&this.pitch)this.pitch.progress=Math.min(1.24,this.phaseTime/this.pitch.duration);
   }
   const buffer=this._fieldFrames||[],latest=buffer.at(-1);
-  if(!latest){this.field=null;this._mirrorFseq=-1;return;}
+  if(!latest){this.field=null;this._mirrorFseq=-1;this._mirrorThrowVisual=null;return;}
   // Interpolate on the host's packet timestamps rather than arrival gaps.
   // Keep a short buffer for jitter; extrapolate for at most 25 ms.
   let cur=latest,prev=null;
@@ -2960,7 +2967,7 @@ window.NightGame=class NightGame{
    // re-aims whenever the field object identity changes, so identity must
    // stay stable for the whole play or the camera jitters and never
    // follows the ball.
-   this._mirrorFseq=cur.fsq;
+   this._mirrorFseq=cur.fsq;this._mirrorThrowVisual=null;
    this.field={...cf,manual:cf.manual?{...cf.manual,selection:this.initialBatterSelection(cf)}:cf.manual,ball:{...cf.ball,wetField:!NightGame.isIndoorPark(this.park)&&!!cf.ball.wetField},fielders:cf.fielders.map(p=>({...p})),runners:cf.runners.map(r=>({...r})),trail:[]};
    this._mirrorRunners=new Map(this.field.runners.map(r=>[r.id,r]));this._mirrorMetaFrame=cur;this._pendingRunnerCommands=new Map();
   }else{
@@ -3004,9 +3011,25 @@ window.NightGame=class NightGame{
    // Interpolate only within one throw. Never edit a buffered snapshot
    // or predict a release before the host confirms it.
    const th=cf.throw,prior=prev?.f.throw;
-   if(th&&prior&&th.fromIndex===prior.fromIndex&&th.receiver===prior.receiver&&
-      th.base===prior.base&&th.release===prior.release&&th.t>=prior.t){
-    F.throw={...th,t:prior.t+(th.t-prior.t)*Math.min(a,1)};
+   const id=th?.visualThrowId,hasId=Number.isSafeInteger(id)&&id>0;
+   const sameThrow=th&&prior&&(hasId?prior.visualThrowId===id:
+    th.fromIndex===prior.fromIndex&&th.receiver===prior.receiver&&th.base===prior.base&&th.release===prior.release)&&th.t>=prior.t;
+   // The clock of a single physical throw never runs backwards even
+   // after a full snapshot or a different interpolation bracket. No
+   // prediction before the host confirms release.
+   if(th){
+    let t=sameThrow?prior.t+(th.t-prior.t)*Math.min(a,1):th.t;
+    const visual=this._mirrorThrowVisual;
+    if(hasId&&visual?.fsq===cur.fsq&&visual.id===id)t=Math.max(visual.t,t);
+    if(hasId&&visual?.fsq===cur.fsq&&(id<visual.id||id===visual.id&&visual.ended)){
+     F.throw=null;
+    }else{
+     F.throw={...th,t};
+     if(hasId)this._mirrorThrowVisual={fsq:cur.fsq,id,t,ended:false};
+    }
+   }else{
+    F.throw=null;
+    if(this._mirrorThrowVisual?.fsq===cur.fsq)this._mirrorThrowVisual.ended=true;
    }
    F.elapsed=prev?lerp(prev.f.elapsed,cf.elapsed):cf.elapsed;
   F.trail.push({x:F.ball.x,y:F.ball.y,z:F.ball.z});if(F.trail.length>40)F.trail.shift();
