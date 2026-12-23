@@ -1758,17 +1758,47 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
   if(!Number.isInteger(config.pitcher)||!club.pitchers[config.pitcher])config.pitcher=0;
   return {club,config,players};
  }
- function reliefPregame(kind,club,config,seed){
-  if(!['match','online'].includes(kind)||kind==='online'&&(online?.realBoard||online?.variety||online?.draftEnabled))return '';
+ let reliefSelection=null;
+ function reliefPregameState(kind,club,config){
   const innings=kind==='online'&&online?.role==='guest'?online.config?.innings||settings.innings:settings.innings;
   const limit=NightGame.reliefLimit(innings),staff=club.pitchers,ids=NightGame.reliefSelections(club,config.pitcher,innings,config.reliefPitchers);
   const eligible=staff.filter((p,i)=>i!==config.pitcher&&p.role!=='SP');
-  const condition=p=>seed==null?'':NightGame.conditionInfo(NightGame.conditionForSeed(seed,p)).label;
-  return `<section class="setup-section relief-pregame"><h3 class="pf-section-label">控え投手　${ids.length}/${limit}人（先発を除く）</h3><p class="modal-note">${innings}回制・延長でも人数は固定。中継ぎ・抑えを選択できます。</p>${ids.map((id,i)=>{const p=staff.find(q=>q.id===id);return `<div class="setting-row"><div>${lineupConditionFace(seed,p)}<strong>${uiEscape(p.name)}</strong><small>${pitchRole(p)} · ${p.velocity}km/h · 制球${p.control} · スタミナ${p.stamina}</small></div><select class="field-select" data-relief-slot="${i}" data-relief-kind="${kind}" aria-label="控え投手${i+1}">${eligible.filter(q=>q.id===id||!ids.includes(q.id)).map(q=>`<option value="${uiEscape(q.id)}" ${q.id===id?'selected':''}>${uiEscape(q.name)} · ${pitchRole(q)} · ${condition(q)} · ${NightPlayers.grade(NightSquad.overall(q))}</option>`).join('')}</select></div>`;}).join('')}<button type="button" class="secondary-button" data-relief-auto="${kind}">控え投手をおまかせ</button></section>`;
+  return {innings,limit,ids,eligible,key:JSON.stringify([kind,club.id,config.pitcher,innings])};
+ }
+ function reliefPregame(kind,club,config,seed){
+  if(!['match','online'].includes(kind)||kind==='online'&&(online?.realBoard||online?.variety||online?.draftEnabled))return '';
+  const {innings,limit,ids,eligible,key}=reliefPregameState(kind,club,config);
+  const picked=reliefSelection?.key===key?eligible.find(p=>p.id===reliefSelection.id):null;
+  const card=(p)=>{
+   const grade=NightPlayers.grade(NightSquad.overall(p)),inspecting=picked?.id===p.id,selected=inspecting&&reliefSelection.armed,target=picked&&reliefSelection.armed&&ids.includes(picked.id)!==ids.includes(p.id);
+   return `<button type="button" class="squad-player tone-pitcher relief-card ${selected?'chosen':inspecting?'inspecting':''} ${target?'relief-target':''}" data-relief-id="${uiEscape(p.id)}" data-relief-kind="${kind}" aria-pressed="${selected}" aria-label="${uiEscape(p.name)}・${pitchRole(p)}・総合${grade}">
+    <span class="squad-rank grade-${grade}">${grade}</span><span class="relief-card-body">${fittedName(p.name)}<small>${pitchRole(p)} · ${p.velocity}km/h · #${uiEscape(p.no??'—')}</small></span>${lineupConditionFace(seed,p)}
+   </button>`;
+  };
+  const bench=ids.map(id=>eligible.find(p=>p.id===id)).filter(Boolean),outside=eligible.filter(p=>!ids.includes(p.id));
+  return `<section class="setup-section relief-pregame"><h3 class="pf-section-label">控え投手　${ids.length}/${limit}人（先発を除く）</h3><p class="editor-hint relief-hint" role="status">${picked&&reliefSelection.armed?`${uiEscape(picked.name)}を選択中`:'投手を選択'}</p><div class="squad-board relief-board"><section class="squad-column"><h3>ベンチ入り <small>${bench.length}人</small></h3><div class="squad-list" data-relief-column="in">${bench.map(card).join('')||'<p class="modal-note">該当なし</p>'}</div></section><section class="squad-column reserves"><h3>ベンチ外 <small>${outside.length}人</small></h3><div class="squad-list" data-relief-column="out">${outside.map(card).join('')||'<p class="modal-note">該当なし</p>'}</div></section></div><p class="modal-note">${innings}回制・延長でも人数は固定。中継ぎ・抑えから選べます。</p><button type="button" class="secondary-button" data-relief-auto="${kind}">控え投手をおまかせ</button></section>`;
  }
  function refreshReliefPregame(kind){
+  const root=$('modal-content'),outer=(root.querySelector('.pf-body')||root).scrollTop,saved=Object.fromEntries([...root.querySelectorAll('[data-relief-column]')].map(e=>[e.dataset.reliefColumn,e.scrollTop]));
   if(modalKind==='match-pitchers'||modalKind==='online-pitchers')matchPitchers(kind);
-  else lineupModal(kind,null,$('modal-content').scrollTop);
+  else lineupModal(kind,null,root.scrollTop);
+  for(const e of root.querySelectorAll('[data-relief-column]'))e.scrollTop=saved[e.dataset.reliefColumn]||0;
+  (root.querySelector('.pf-body')||root).scrollTop=outer;
+ }
+ function reliefPick(kind,id){
+  if(!['match','online'].includes(kind)||kind==='online'&&(online?.realBoard||online?.variety||online?.draftEnabled))return;
+  const {club,config}=lineupConfig(kind),{innings,ids,eligible,key}=reliefPregameState(kind,club,config);
+  if(!eligible.some(p=>p.id===id))return;
+  const first=reliefSelection?.key===key&&eligible.some(p=>p.id===reliefSelection.id)?reliefSelection.id:null;
+  editorDetail=id;editorSelection=null;editorInspection=null;
+  if(first===id){reliefSelection={key,id,armed:!reliefSelection.armed};refreshReliefPregame(kind);return;}
+  if(first&&reliefSelection.armed&&ids.includes(first)!==ids.includes(id)){
+   const inside=ids.includes(first)?first:id,outside=inside===first?id:first;
+   ids[ids.indexOf(inside)]=outside;
+   config.reliefPitchers=NightGame.reliefSelections(club,config.pitcher,innings,ids);
+   reliefSelection={key,id,armed:false};if(kind==='online')onlineBeginEdit();saveLineup(kind);
+  }else reliefSelection={key,id,armed:false};
+  refreshReliefPregame(kind);
  }
  function saveLineup(kind){if(kind==='online'){online.myPitcher=lineupConfig('online').config.pitcher;onlineSendClub();return;}if(kind==='match'&&settings.randomRoster&&randomMatch)return;if(kind==='league')saveLeague();else if(kind==='apbc-cup')saveTournament();else if(kind==='apbc')save();else{const {club,config}=lineupConfig('match');if(club.id==='owls'){settings.order=config.order.slice();settings.pitcher=config.pitcher;}save();}}
  // Draw each pending fixture once; changing a lineup or reopening it
@@ -1798,7 +1828,26 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
   return `<svg class="lineup-condition-face" data-condition="${level}" role="img" aria-label="${info.label}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6" fill="${info.color}" stroke="#173452" stroke-width=".7"/><circle cx="8.4" cy="9.6" r="1.35" fill="#18243b"/><circle cx="15.6" cy="9.6" r="1.35" fill="#18243b"/><path d="${info.mouth}" fill="${level>=2?'#18243b':'none'}" stroke="#18243b" stroke-width="1.6" stroke-linecap="round"/></svg>`;
  }
  const positionNames={P:'投手',C:'捕手','1B':'一塁手','2B':'二塁手','3B':'三塁手',SS:'遊撃手',LF:'左翼手',CF:'中堅手',RF:'右翼手',DH:'指名打者'};
- const positionBadge=pos=>`<span class="lineup-pos-badge tone-${NightSquad.tone(pos)}">${positionNames[pos]||NightSquad.label(pos)}</span>`;
+ // Keep underlying 0–100 values and full-position membership unchanged.
+ // The visible label uses the Round 3 aptitude thresholds, not raw numbers.
+ function positionGrade(n){
+  if(!Number.isFinite(n))return '?';
+  if(n<=0)return '－';
+  return n>=90?'S':n>=80?'A':n>=70?'B':n>=60?'C':n>=50?'D':n>=40?'E':n>=20?'F':'G';
+ }
+ function positionSuitabilityList(p){
+  const map=globalThis.NightPositions26,values=map?.get(p)||{};
+  return Object.keys(positionNames).filter(pos=>p.pos===pos||p.positions?.includes(pos)||map?.full(p,pos)||Number.isFinite(values[pos])&&values[pos]>0);
+ }
+ function positionSuitabilityRank(p,pos){
+  const n=globalThis.NightPositions26?.get(p)?.[pos];
+  if(pos==='DH'&&!Number.isFinite(n))return '';
+  return positionGrade(n);
+ }
+ function positionBadge(pos,p=null){
+  const rank=p?positionSuitabilityRank(p,pos):'';
+  return `<span class="lineup-pos-badge compact-pos ${p?'aptitude-tile':''} tone-${NightSquad.tone(pos)}" aria-label="${positionNames[pos]||NightSquad.label(pos)}${rank?' '+rank:''}"><span class="position-symbol">${NightSquad.label(pos)}</span>${p?`<b class="aptitude-grade grade-${rank||'unknown'}">${rank||'－'}</b>`:''}</span>`;
+ }
  function showLineupAbility(){
   const details=$('modal-content').querySelector('.editor-player-detail');
   if(!details||$('lineup-ability'))return;
@@ -1820,9 +1869,9 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
   const pitcher=p.pos==='P',info=seed==null?null:NightGame.conditionInfo(NightGame.conditionForSeed(seed,p));
   const ratings=pitcher?rankTile('制球',p.control)+rankTile('スタミナ',p.stamina)+rankTile('変化量',p.movement):batRatings(p);
   const club=NightTeams.get(p.teamId),portrait=club?.customModel==='momonga'?'<img src="'+uiEscape(club.logo)+'" alt="" width="27" height="27" style="object-fit:contain;flex-shrink:0">':'';
-  return `<section class="editor-preview lineup-live-preview" data-preview-player="${uiEscape(p.id)}" aria-live="polite"><div class="lineup-preview-heading"><span class="lineup-preview-identity">${portrait}${lineupConditionFace(seed,p)}${fittedName(p.name,'strong','editor-selected-name')}${info?`<small class="lineup-condition-label">${info.label}</small>`:''}</span><small class="lineup-preview-number">#${p.no} · ${p.hand==='S'?'両':p.hand==='L'?'左':'右'}${pitcher?'投':'打'}${pitcher?' '+p.velocity+'km/h':''}</small></div><div class="lineup-pos-strip">${assigned?`<span class="lineup-pos-caption">守備位置</span>${positionBadge(assigned)}`:''}<span class="lineup-pos-caption">${assigned?'本職':'適性'}</span>${positionBadge(p.pos)}${[...new Set(p.positions||[])].filter(pos=>pos!==p.pos&&positionNames[pos]).map(positionBadge).join('')}<button type="button" data-lineup-ability aria-haspopup="dialog">${homeWord('能力詳細','能力詳情','능력 상세')} ›</button></div><span class="rating-tiles">${ratings}</span></section>`;
+  return `<section class="editor-preview lineup-live-preview" data-preview-player="${uiEscape(p.id)}" aria-live="polite"><div class="lineup-preview-heading"><span class="lineup-preview-identity">${portrait}${lineupConditionFace(seed,p)}${fittedName(p.name,'strong','editor-selected-name')}${info?`<small class="lineup-condition-label">${info.label}</small>`:''}</span><small class="lineup-preview-number">#${p.no} · ${p.hand==='S'?'両':p.hand==='L'?'左':'右'}${pitcher?'投':'打'}${pitcher?' '+p.velocity+'km/h':''}</small></div><div class="lineup-pos-strip">${assigned?`<span class="lineup-pos-caption">守備位置</span>${positionBadge(assigned)}`:''}<span class="lineup-pos-caption">適性</span>${positionSuitabilityList(p).map(pos=>positionBadge(pos,p)).join('')}<button type="button" data-lineup-ability aria-haspopup="dialog">${homeWord('能力詳細','能力詳情','능력 상세')} ›</button></div><span class="rating-tiles">${ratings}</span></section>`;
  }
- let editorSelection=null,editorDetail=null;
+ let editorSelection=null,editorDetail=null,editorInspection=null;
  function fittedName(name,tag='span',className='squad-name'){
   const units=Array.from(name).reduce((sum,ch)=>sum+(/[MW@%]/u.test(ch)?1.08:/[\u0000-\u007f]/u.test(ch)?.83:1),.28);
   return `<${tag} class="${className} fit-player-name"><span style="--player-name-units:${units}">${name}</span></${tag}>`;
@@ -1843,7 +1892,7 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
    const select=out?`<select data-bench-position="${uiEscape(p.id)}" aria-label="${uiEscape(p.name)}の守備位置" ${!can||pos==='P'?'disabled':''}>${(pos==='P'?['P']:positionOptions).map(k=>`<option value="${k}" ${k===pos?'selected':''}>${positionOption(p,k)}</option>`).join('')}</select>`:'';
    return `<div class="def-row"><button type="button" data-def-pick="${uiEscape(p.id)}" data-out="${out}" aria-pressed="false" ${disabled?'disabled':''}>${uiEscape(p.name)}<small>${out?'':NightSquad.label(pos)+' · '}${batSkills(p)}</small></button>${select}</div>`;
   }).join('');
-  return `<p class="bench-window-note">${g.defending?'緑 ◎ 減点なし　黄 △ 経験あり':'守備時に交代できます'}　｜　ミート・パワー・走力</p><div class="def-picks"><section><h4>出場中</h4><div class="def-col">${column(active,true)}</div></section><section><h4>控え</h4><div class="def-col">${column(bench,false)||'控えなし'}</div></section></div><button type="button" class="def-confirm" data-def-confirm disabled>出場中と控えから1人ずつ選択</button>`;
+  return `<p class="bench-window-note">${g.defending?'選手を2人タップ':'守備時に交代できます'}　｜　ミート・パワー・走力</p><div class="def-picks"><section><h4>出場中</h4><div class="def-col">${column(active,true)}</div></section><section><h4>控え</h4><div class="def-col">${column(bench,false)||'控えなし'}</div></section></div><button type="button" class="def-confirm" data-def-confirm disabled>出場中と控えから1人ずつ選択</button>`;
  }
  function defensePick(b){
   const root=$('modal-content'),buttons=[...root.querySelectorAll('[data-def-pick]')];
@@ -1863,17 +1912,17 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
   confirm.dataset.outId=a?.id||'';confirm.dataset.inId=r?.id||'';
   confirm.textContent=!a||!r?'出場中と控えから1人ずつ選択':confirm.disabled?'捕手適性が必要です':`${a.name} → ${r.name}　${fit==='fit-full'?'':fit?'△ ': '適性外 '}交代する`;
  }
- function playerTile(p,{club,slot=null,pos=p.fieldPos||p.pos,selected=false,fit='',attrs='',disabled=false,conditionSeed=null}={}){
+ function playerTile(p,{club,slot=null,pos=p.fieldPos||p.pos,selected=false,inspecting=false,fit='',attrs='',disabled=false,conditionSeed=null}={}){
   const grade=NightPlayers.grade(NightSquad.overall(p)),momo=club?.custom&&club.uniformBaseId==='npb-g',displayName=momo?'モモンガ':p.name;
-  return `<button class="squad-player tone-${NightSquad.tone(pos)} ${fit} ${selected?'chosen':''}" ${attrs} ${disabled?'disabled':''} ${selected?'aria-pressed="true"':'aria-pressed="false"'} aria-label="${slot!=null?slot+1+'番 ':''}${uiEscape(displayName)} ${NightSquad.label(pos)} 総合${grade}" title="総合ランク ${grade}${fit?fit==='fit-full'?' ◎':' △':''}"><span class="squad-rank grade-${grade}">${grade}</span>${fittedName(displayName)}${lineupConditionFace(conditionSeed,p)}${slot==null&&!momo?`<small class="squad-number">#${p.no}</small>`:''}</button>`;
+  return `<button class="squad-player tone-${NightSquad.tone(pos)} ${fit} ${selected?'chosen':inspecting?'inspecting':''}" ${attrs} ${disabled?'disabled':''} ${selected?'aria-pressed="true"':'aria-pressed="false"'} aria-label="${slot!=null?slot+1+'番 ':''}${uiEscape(displayName)} ${NightSquad.label(pos)} 総合${grade}" title="総合ランク ${grade}${fit?fit==='fit-full'?' ◎':' △':''}"><span class="squad-rank grade-${grade}">${grade}</span>${fittedName(displayName)}${lineupConditionFace(conditionSeed,p)}${slot==null&&!momo?`<small class="squad-number">#${p.no}</small>`:''}</button>`;
  }
  function editorPick(id){
   const {club,config}=lineupConfig(lineupContext),scroll=$('modal-content').scrollTop;
-  editorDetail=id;
-  if(!editorSelection){editorSelection=id;lineupModal(lineupContext,id,scroll);return;}
-  if(editorSelection===id)editorSelection=null;
-  else if(NightSquad.swap(club,config,editorSelection,id)){editorSelection=null;saveLineup(lineupContext);sound('tap');}
-  else {editorSelection=id;toast('入れ替えるスタメンを選んでください');}
+  editorDetail=id;reliefSelection=null;
+  if(!editorSelection){if(editorInspection===id){editorSelection=id;editorInspection=null;}else editorInspection=id;}
+  else if(editorSelection===id){editorSelection=null;editorInspection=id;}
+  else if(NightSquad.swap(club,config,editorSelection,id)){editorSelection=null;editorInspection=id;saveLineup(lineupContext);sound('tap');}
+  else {editorSelection=null;editorInspection=id;}
   lineupModal(lineupContext,id,scroll);
  }
  // Keep the native picker (and every aptitude label) intact. Only the
@@ -1884,13 +1933,13 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
  }
  function lineupModal(kind='match',selectedId=null,scroll=null){
   const listScroll=modalKind==='lineup'?[...$('modal-content').querySelectorAll('.squad-list')].map(e=>e.scrollTop):[];
-  if(modalKind!=='lineup'||lineupContext!==kind){editorSelection=null;editorDetail=null;}
+  if(modalKind!=='lineup'||lineupContext!==kind){editorSelection=null;editorDetail=null;editorInspection=null;}
   lineupContext=kind;const shared=kind==='match'||kind==='online',done=kind==='online'?'online-lineup-done':'ui-lineup-done';const {club,config,players}=lineupConfig(kind),starter=club.pitchers[config.pitcher],bench=club.batters.filter(p=>!config.order.includes(p.id));
   const seed=lineupConditionSeed(kind),selected=[...club.batters,...club.pitchers].find(p=>p.id===(selectedId||editorDetail||editorSelection))||players[0];editorDetail=selected.id;
   const preview=lineupPreview(selected,seed,players.find(p=>p.id===selected.id)?.fieldPos);
   const pickedStarter=players.find(p=>p.id===editorSelection),pickedBench=bench.find(p=>p.id===editorSelection);
-  const rows=players.map((p,i)=>`<div class="squad-starter-row"><span class="ui-order-grip" data-editor-handle="${p.id}" aria-label="${i+1}番の選手を移動"><b class="squad-slot">${i+1}</b><span class="ui-drag-handle" aria-hidden="true">⠿</span></span>${playerTile(p,{club,fit:defensiveFit(pickedBench,p),slot:i,conditionSeed:seed,selected:editorSelection===p.id,attrs:`data-editor-player="${p.id}" draggable="false"`})}${lineupPositionControl(p)}</div>`).join('');
-  const lineupBody=`<div class="editor-toolbar">${kind==='edit'?`<select id="editor-club" class="field-select" aria-label="編成する球団">${NightTeams.matchTeams.map(c=>`<option value="${c.id}" ${c.id===club.id?'selected':''}>${c.short}</option>`).join('')}</select>`:`<span class="editor-club">${clubBadge(club.id,true)}<b>${club.short}</b></span>`}<button class="arcade-go" data-action="${kind==='edit'?'editor-done':shared?done:'lineup-play'}">${kind==='edit'||shared?'決定':'試合開始'}</button></div>${kind==='apbc'?`<p class="apbc-roster-status">${club.rosterStatus}</p>`:''}<p class="editor-hint" role="status">${editorSelection?`${([...players,...bench].find(p=>p.id===editorSelection)?.name||'選択した選手')}を選択中　緑：減点なし　黄：経験あり` :'選手を2人タップ、またはつまみをドラッグして交換'}</p><div class="squad-board"><section class="squad-column"><h3>スタメン</h3><div class="squad-list">${rows}</div></section><section class="squad-column reserves"><h3>控え <small>${bench.length}人</small></h3><div class="squad-list">${bench.map(p=>`<div class="ui-bench-row"><span class="ui-drag-handle" data-editor-handle="${p.id}" aria-hidden="true">⠿</span>${playerTile(p,{club,fit:defensiveFit(p,pickedStarter),conditionSeed:seed,selected:editorSelection===p.id,attrs:`data-editor-player="${p.id}" draggable="false"`})}</div>`).join('')}</div></section></div><div class="editor-actions"><button data-editor-auto>おまかせ</button><button data-editor-reset>リセット</button></div><details class="editor-pitchers" data-ui-section="pitchers"><summary>先発投手 ${lineupConditionFace(seed,starter)}${fittedName(starter.name,'b','editor-starter-name')}<span>${starter.velocity}km/h　▼</span></summary><div class="editor-pitcher-grid">${club.pitchers.map((p,i)=>`<button class="squad-player tone-pitcher ${config.pitcher===i?'chosen':''}" data-lineup-pitcher="${i}" aria-pressed="${config.pitcher===i}"><span class="lineup-pitcher-name">${lineupConditionFace(seed,p)}${fittedName(p.name)}</span><small>${p.velocity}km/h · ${pitchRole(p)}${p.pitchingEstimated?' · 推定':''}</small></button>`).join('')}</div></details>${reliefPregame(kind,club,config,seed)}<details class="editor-player-detail" data-ui-section="player-detail"><summary>${fittedName(selected.name+'の能力','span','editor-detail-name')}</summary>${abilityHTML(selected,false)}</details>${shared?'':'<button class="secondary-button" data-action="lineup-back">戻る</button>'}`;
+  const rows=players.map((p,i)=>`<div class="squad-starter-row"><span class="ui-order-grip" data-editor-handle="${p.id}" aria-label="${i+1}番の選手を移動"><b class="squad-slot">${i+1}</b><span class="ui-drag-handle" aria-hidden="true">⠿</span></span>${playerTile(p,{club,fit:defensiveFit(pickedBench,p),slot:i,conditionSeed:seed,selected:editorSelection===p.id,inspecting:editorInspection===p.id&&!editorSelection,attrs:`data-editor-player="${p.id}" draggable="false"`})}${lineupPositionControl(p)}</div>`).join('');
+  const lineupBody=`<div class="editor-toolbar">${kind==='edit'?`<select id="editor-club" class="field-select" aria-label="編成する球団">${NightTeams.matchTeams.map(c=>`<option value="${c.id}" ${c.id===club.id?'selected':''}>${c.short}</option>`).join('')}</select>`:`<span class="editor-club">${clubBadge(club.id,true)}<b>${club.short}</b></span>`}<button class="arcade-go" data-action="${kind==='edit'?'editor-done':shared?done:'lineup-play'}">${kind==='edit'||shared?'決定':'試合開始'}</button></div>${kind==='apbc'?`<p class="apbc-roster-status">${club.rosterStatus}</p>`:''}<p class="editor-hint" role="status">${editorSelection?`${([...players,...bench].find(p=>p.id===editorSelection)?.name||'選択した選手')}を選択中` :'つまみをドラッグして交換'}</p><div class="squad-board"><section class="squad-column"><h3>スタメン</h3><div class="squad-list">${rows}</div></section><section class="squad-column reserves"><h3>控え <small>${bench.length}人</small></h3><div class="squad-list">${bench.map(p=>`<div class="ui-bench-row"><span class="ui-drag-handle" data-editor-handle="${p.id}" aria-hidden="true">⠿</span>${playerTile(p,{club,fit:defensiveFit(p,pickedStarter),conditionSeed:seed,selected:editorSelection===p.id,inspecting:editorInspection===p.id&&!editorSelection,attrs:`data-editor-player="${p.id}" draggable="false"`})}</div>`).join('')}</div></section></div><div class="editor-actions"><button data-editor-auto>おまかせ</button><button data-editor-reset>リセット</button></div><details class="editor-pitchers" data-ui-section="pitchers"><summary>先発投手 ${lineupConditionFace(seed,starter)}${fittedName(starter.name,'b','editor-starter-name')}<span>${starter.velocity}km/h　▼</span></summary><div class="editor-pitcher-grid">${club.pitchers.map((p,i)=>`<button class="squad-player tone-pitcher ${config.pitcher===i?'chosen':''}" data-lineup-pitcher="${i}" aria-pressed="${config.pitcher===i}"><span class="lineup-pitcher-name">${lineupConditionFace(seed,p)}${fittedName(p.name)}</span><small>${p.velocity}km/h · ${pitchRole(p)}${p.pitchingEstimated?' · 推定':''}</small></button>`).join('')}</div></details>${reliefPregame(kind,club,config,seed)}<details class="editor-player-detail" data-ui-section="player-detail"><summary>${fittedName(selected.name+'の能力','span','editor-detail-name')}</summary>${abilityHTML(selected,false)}</details>${shared?'':'<button class="secondary-button" data-action="lineup-back">戻る</button>'}`;
   if(shared)pfScreen('オーダー編成',lineupBody,'lineup',`<button class="pf-primary pf-wide" data-action="${done}">決定</button>`,done,`<div class="lineup-preview-fixed">${preview}</div>`);else modal(modalTitle('',kind.startsWith('apbc')?'APBC オーダー編成':'オーダー編成')+preview+lineupBody,'lineup');
   if(scroll!==null&&!shared)$('modal-content').scrollTop=scroll;
   $('modal-content').querySelectorAll('.squad-list').forEach((e,i)=>e.scrollTop=listScroll[i]||0);
@@ -2589,8 +2638,9 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
  }
  function matchPitchers(kind='match'){
   const isOnline=kind==='online',{club,config}=lineupConfig(kind),seed=lineupConditionSeed(kind);
-  const selected=club.pitchers[config.pitcher]||club.pitchers[0];
-  const summary=selected?`<div class="pf-pitch-selected"><span class="pf-pitch-selected-label">選択中の先発投手</span><div class="pf-pitch-selected-name">${lineupConditionFace(seed,selected)}<strong>${uiEscape(selected.name)}</strong><b>#${uiEscape(selected.no??'—')}</b></div><div class="pf-pitch-selected-stats"><span><small>球速</small><b>${selected.velocity??'—'} <i>km/h</i></b></span>${pitcherMetric('制球',selected.control)}${pitcherMetric('スタミナ',selected.stamina)}${pitcherMetric('変化量',selected.movement)}</div></div>`:'';
+  const {key,eligible}=reliefPregameState(kind,club,config),inspected=reliefSelection?.key===key?eligible.find(p=>p.id===reliefSelection.id):null;
+  const selected=inspected||club.pitchers[config.pitcher]||club.pitchers[0];
+  const summary=selected?`<div class="pf-pitch-selected"><span class="pf-pitch-selected-label">${inspected?"投手詳細":"選択中の先発投手"}</span><div class="pf-pitch-selected-name">${lineupConditionFace(seed,selected)}<strong>${uiEscape(selected.name)}</strong><b>#${uiEscape(selected.no??'—')}</b></div><div class="pf-pitch-selected-stats"><span><small>球速</small><b>${selected.velocity??'—'} <i>km/h</i></b></span>${pitcherMetric('制球',selected.control)}${pitcherMetric('スタミナ',selected.stamina)}${pitcherMetric('変化量',selected.movement)}</div></div>`:'';
   const row=(p,i)=>`<button type="button" class="pf-pitcher-row pf-pitch-card ${config.pitcher===i?'selected':''}" data-${isOnline?'online':'ui'}-pitcher="${i}" aria-pressed="${config.pitcher===i}"><span class="pf-pitcher-no">${uiEscape(p.no??'—')}</span><span class="pf-pitcher-name"><b>${uiEscape(p.name)}</b><small>${p.hand==='L'?'左投':'右投'} · ${pitchRole(p)}</small></span>${lineupConditionFace(seed,p)}<span class="pf-pitcher-speed"><b>${p.velocity??'—'}</b><small>km/h</small></span><span class="pf-pitcher-grade grade-${NightPlayers.grade(NightSquad.overall(p))}">${NightPlayers.grade(NightSquad.overall(p))}</span><span class="pf-pitcher-check">${config.pitcher===i?pfIcon('check'):''}</span><span class="pf-pitch-card-metrics">${pitcherMetric('制球',p.control)}${pitcherMetric('スタミナ',p.stamina)}${pitcherMetric('変化量',p.movement)}</span></button>`;
   const groups=[['先発',p=>p.role==='SP'||!['RP','CP'].includes(p.role)],['中継ぎ',p=>p.role==='RP'],['抑え',p=>p.role==='CP']];
   const done=isOnline?'online-lobby-back':'ui-park-back';
@@ -2658,17 +2708,19 @@ import { GAME_LIGHTING_OPTIONS, gameLightingMode } from './game-lighting.js?v=39
   return `<section class="rating-evidence"><div class="rating-evidence-heading"><b>実績から能力を換算</b><span>2026 / 3.28 − 10.06</span></div><div class="source-stats">${facts.map(([label,value])=>`<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div><p class="estimate-note">${thrower?'変化量・未計測の球種別球速は推定':'守備・肩は守備位置と受賞実績からの推定'}</p>${thrower?`<p class="speed-evidence">${p.speedEstimated?'設定球速（推定）':'速球平均'} <b>${fixed(v.fastAvg||p.velocity,1)} km/h</b>${v.fastMax?` / 最高 ${fixed(v.fastMax,1)}`:''}<small>${v.speedBasis||'ゲーム用の推定値'}${v.fastSamples?`・${v.fastSamples}球`:''}</small></p>`:''}${small?'<p class="sample-note">出場数が少ないため、リーグ平均で補正しています。</p>':''}<details class="rating-basis"><summary>能力の根拠・出典</summary><p>${thrower?'制球はBB/9、体力は登板数と投球回、球威・変化はK/9・被本塁打・防御率をもとに換算。持ち球は確認できた報道・資料を参照し、資料がない追加選手の球種はゲーム用に推定しています。個々の変化量と未計測の球種別球速も推定です。':'ミートは打率と三振率、パワーは純長打率と本塁打率、走力は盗塁企図率・三塁打などから換算。少数サンプルは平均へ補正しています。守備・肩は本職の守備位置と確認できた金手套賞などをもとにした推定です。'}${p.defenseEvidence?.winner?'<br>2026年金手套賞を守備評価に反映。':''}</p><div class="evidence-links"><a href="${p.sourceUrl}" target="_blank" rel="noopener noreferrer">Live成績 ↗</a>${thrower?`${v.speedSource||v.trackingUrl?`<a href="${v.speedSource||v.trackingUrl}" target="_blank" rel="noopener noreferrer">球速・選手資料 ↗</a>`:''}${v.repertoireSource?`<a href="${v.repertoireSource}" target="_blank" rel="noopener noreferrer">持ち球の資料 ↗</a>`:''}`:p.defenseSource?`<a href="${p.defenseSource}" target="_blank" rel="noopener noreferrer">守備評価の資料 ↗</a>`:''}</div><small>取得：2026/11/4　能力は本ゲーム独自の換算値です。</small></details></section>`;
  }
  function positionExperienceHTML(p){
-  const map=globalThis.NightPositions26,values=map?.get(p);
-  if(!values)return '';
-  const rows=Object.keys(positionNames).filter(pos=>Number.isFinite(values[pos]))
-   .sort((a,b)=>values[b]-values[a]).map(pos=>
-    `<span>${positionNames[pos]} <b>${values[pos]}</b>${map.full(p,pos)?' ◎':''}</span>`);
-  return `<section class="position-evidence"><h4>守備適性（100点満点）</h4><div>${rows.join('')}</div><small>過年度を含む出場実績から推定。◎は守備力・肩力の減点なし。未査定の位置は従来通り。<a href="./position-credits.txt" target="_blank" rel="noopener">出典</a></small></section>`;
+  const map=globalThis.NightPositions26,positions=positionSuitabilityList(p);
+  if(!positions.length)return '';
+  const rows=positions.map(pos=>{
+   const rank=positionSuitabilityRank(p,pos);
+   return `<span>${positionNames[pos]} ${rank?`<b class="aptitude-grade grade-${rank}">${rank}</b>`:''}${pos!=='DH'&&map?.full(p,pos)?' ◎':''}</span>`;
+  });
+  return `<section class="position-evidence"><h4>守備適性ランク</h4><div>${rows.join('')}</div><small>過年度を含む出場実績から推定。<a href="./position-credits.txt" target="_blank" rel="noopener">出典</a></small></section>`;
  }
  function positionOption(p,pos){
   const label=NightSquad.label(pos),map=globalThis.NightPositions26,n=map?.get(p)?.[pos];
-  if(pos==='DH'||!map)return label;
-  return label+(map.full(p,pos)?' ◎':'')+(Number.isFinite(n)?' '+n:'');
+  if(pos==='DH')return label;
+  const full=map?.full(p,pos)||p.pos===pos||p.positions?.includes(pos);
+  return label+(full?' ◎':'')+(Number.isFinite(n)?' '+positionGrade(n):full?' ?':'');
  }
  function matchupEvidenceHTML(p){
   const e=p.matchupEvidence,positions=p.positionEvidence?.appearances,thrower=p.pos==='P';
@@ -4870,7 +4922,7 @@ const boardSaveKey='nightball.realBoard';
  let online=null;
  // v218: the host owns all transitions; a lock carries a monotonic
  // epoch so late inputs and delayed host controls cannot cross a stop.
- const APP_BUILD_VERSION=422;
+ const APP_BUILD_VERSION=423;
  // Both peers must share the same registered players, attributes and pitch velocities.
  // The transport codec remains v272; this is gameplay compatibility only.
  const ONLINE_SYNC_VERSION=422,ONLINE_CHALLENGE_MS=3000;
@@ -6658,8 +6710,9 @@ const boardSaveKey='nightball.realBoard';
    if(b.dataset.action==='apbc-roster'){rosterModal(null,'home');return;}
    if(b.hasAttribute('data-lineup-ability')){showLineupAbility();return}
    if(b.dataset.editorPlayer){editorPick(b.dataset.editorPlayer);return;}
-   if(b.dataset.reliefAuto){const kind=b.dataset.reliefAuto,{config}=lineupConfig(kind);delete config.reliefPitchers;if(kind==='online')onlineBeginEdit();saveLineup(kind);refreshReliefPregame(kind);return;}
-   if(b.hasAttribute('data-editor-auto')||b.hasAttribute('data-editor-reset')){const {club,config}=lineupConfig(lineupContext);NightSquad[b.hasAttribute('data-editor-auto')?'auto':'reset'](club,config);delete config.reliefPitchers;editorSelection=null;saveLineup(lineupContext);lineupModal(lineupContext,null,$('modal-content').scrollTop);return;}
+   if(b.dataset.reliefId){reliefPick(b.dataset.reliefKind,b.dataset.reliefId);return;}
+   if(b.dataset.reliefAuto){const kind=b.dataset.reliefAuto,{config}=lineupConfig(kind);delete config.reliefPitchers;reliefSelection=null;if(kind==='online')onlineBeginEdit();saveLineup(kind);refreshReliefPregame(kind);return;}
+   if(b.hasAttribute('data-editor-auto')||b.hasAttribute('data-editor-reset')){const {club,config}=lineupConfig(lineupContext);NightSquad[b.hasAttribute('data-editor-auto')?'auto':'reset'](club,config);delete config.reliefPitchers;reliefSelection=null;editorSelection=null;editorInspection=null;saveLineup(lineupContext);lineupModal(lineupContext,null,$('modal-content').scrollTop);return;}
    if(Object.hasOwn(CHALLENGES,b.dataset.challenge||'')){start('practice',b.dataset.challenge);return;}
    if(b.dataset.matchPreset){applyMatchPreset(b.dataset.matchPreset);return;}
    if(b.dataset.uiPitcher!==undefined){const {club,config}=lineupConfig('match'),n=Number(b.dataset.uiPitcher);if(Number.isInteger(n)&&club.pitchers[n]){config.pitcher=n;saveLineup('match');matchPitchers('match');}return;}
@@ -6713,7 +6766,7 @@ const boardSaveKey='nightball.realBoard';
    if(b.dataset.lineupReserve){const {config}=lineupConfig(lineupContext),slot=config.order.indexOf(pregameTarget);if(slot>=0&&!config.order.includes(b.dataset.lineupReserve)){const old=config.order[slot];config.order[slot]=b.dataset.lineupReserve;for(const pos of positionOptions)if(config.fielding[pos]===old)config.fielding[pos]=b.dataset.lineupReserve;pregameTarget=b.dataset.lineupReserve;lineupModal(lineupContext,b.dataset.lineupReserve,$('modal-content').scrollTop);}return;}
    if(b.dataset.lineupMove){const {config}=lineupConfig(lineupContext),i=config.order.indexOf(b.dataset.lineupMove),j=i+Number(b.dataset.dir),scroll=$('modal-content').scrollTop;if(j>=0&&j<9)[config.order[i],config.order[j]]=[config.order[j],config.order[i]];lineupModal(lineupContext,b.dataset.lineupMove,scroll);return;}
    if(b.dataset.lineupPreset){const {club,config,players}=lineupConfig(lineupContext),key=b.dataset.lineupPreset;config.order=(key==='default'?NightGame.arrangeLineup(club):players.slice().sort((a,c)=>c[key]-a[key])).map(p=>p.id);if(key==='default'){config.fielding={...(club.startingFielding||{})};config.pitcher=NightPlayers.defaultPitcherIndex?.(club)??0;}lineupModal(lineupContext,null,$('modal-content').scrollTop);return;}
-   if(b.dataset.lineupPitcher!==undefined){const {club,config}=lineupConfig(lineupContext),n=Number(b.dataset.lineupPitcher);if(!club.pitchers[n])return;config.pitcher=n;editorSelection=null;saveLineup(lineupContext);lineupModal(lineupContext,club.pitchers[n].id,$('modal-content').scrollTop);return;}
+   if(b.dataset.lineupPitcher!==undefined){const {club,config}=lineupConfig(lineupContext),n=Number(b.dataset.lineupPitcher);if(!club.pitchers[n])return;config.pitcher=n;editorSelection=null;editorInspection=null;reliefSelection=null;saveLineup(lineupContext);lineupModal(lineupContext,club.pitchers[n].id,$('modal-content').scrollTop);return;}
    if(b.dataset.lineupPlayer){lineupModal(lineupContext,b.dataset.lineupPlayer);$('modal-content').querySelector('.lineup-ability').open=true;return;}
    if(b.dataset.festKind){settings.festivalKind=b.dataset.festKind;save();setupFestival();return;}
    if(b.dataset.festForm){settings.festivalForm=b.dataset.festForm;save();setupFestival();return;}
@@ -7072,7 +7125,7 @@ const boardSaveKey='nightball.realBoard';
    save();
   }
  });
- $('modal-content').addEventListener('change',e=>{if(e.target.id==='apbc-club-filter'){apbcSelection.clubFilter=e.target.value;apbcSelectionModal();$('apbc-club-filter').focus({preventScroll:true});return;}if(e.target.id==='editor-club'){settings.matchTeam=e.target.value;if(settings.matchOpponent===settings.matchTeam)settings.matchOpponent=NightTeams.matchTeams.find(c=>c.id!==settings.matchTeam).id;editorSelection=null;editorDetail=null;save();lineupModal('edit');return;}if(e.target.dataset.reliefSlot!==undefined){const kind=e.target.dataset.reliefKind,{club,config}=lineupConfig(kind),innings=kind==='online'&&online?.role==='guest'?online.config?.innings||settings.innings:settings.innings,ids=NightGame.reliefSelections(club,config.pitcher,innings,config.reliefPitchers),slot=Number(e.target.dataset.reliefSlot);if(slot>=0&&slot<ids.length&&!ids.includes(e.target.value)){ids[slot]=e.target.value;config.reliefPitchers=NightGame.reliefSelections(club,config.pitcher,innings,ids);if(kind==='online')onlineBeginEdit();saveLineup(kind);}refreshReliefPregame(kind);return;}if(e.target.dataset.editorPosition){editorSelection=null;const {club,config}=lineupConfig(lineupContext);NightSquad.position(club,config,e.target.dataset.editorPosition,e.target.value);saveLineup(lineupContext);lineupModal(lineupContext,e.target.dataset.editorPosition,$('modal-content').scrollTop);return;}if(e.target.id==='lineup-replace-target'){pregameTarget=e.target.value;}if(e.target.dataset.lineupPosition){const {config}=lineupConfig(lineupContext),id=e.target.dataset.lineupPosition,previous=positionOptions.find(pos=>config.fielding[pos]===id),other=config.fielding[e.target.value];config.fielding[previous]=other;config.fielding[e.target.value]=id;lineupModal(lineupContext,id,$('modal-content').scrollTop);}if(e.target.dataset.benchPosition){if(game.mirror){onlineRequestSub({kind:'defense',id:e.target.dataset.benchPosition,pos:e.target.value});}else{game.swapFieldPosition(e.target.dataset.benchPosition,e.target.value);checkpoint();benchModal('defense');}}if(e.target.id==='derby-pick-club'){settings.derbyPickClub=e.target.value;setupDerby();return;}if(e.target.id==='online-derby-batter'){if(online){online.myDerbyBatter=e.target.value;online.myReady=false;onlineSendClub();onlineModal();}return;}if(e.target.id==='derby-park'){settings.derbyPark=e.target.value;save();setupDerby();return;}if(e.target.id==='derby-club'){settings.derbyClub=e.target.value;settings.derbyBatter=null;settings.derbyEntrants=[];save();derbyPlayerSelect();return;}if(e.target.id==='park-select'){settings.park=e.target.value;save();$('match-park-dimensions').innerHTML=parkDimensions(NightPlayers.parks.find(p=>p.id===settings.park));const wf=document.querySelector('[data-weather-forecast]');if(wf)wf.outerHTML=weatherForecastHTML(ensureMatchForecast());}if(e.target.id==='starter-select'){lineupConfig('match').config.pitcher=Number(e.target.value);saveLineup('match');}if(e.target.id==='match-team'){settings.matchTeam=e.target.value;if(settings.matchOpponent===settings.matchTeam)settings.matchOpponent=NightTeams.all.find(c=>c.id!==settings.matchTeam).id;settings.park=NightTeams.get(settings.matchUserHome?settings.matchTeam:settings.matchOpponent).park;lineupConfig('match');save();setupMatchTeams();}if(e.target.id==='match-opponent'){settings.matchOpponent=e.target.value;save();setupMatchTeams();}});
+ $('modal-content').addEventListener('change',e=>{if(e.target.id==='apbc-club-filter'){apbcSelection.clubFilter=e.target.value;apbcSelectionModal();$('apbc-club-filter').focus({preventScroll:true});return;}if(e.target.id==='editor-club'){settings.matchTeam=e.target.value;if(settings.matchOpponent===settings.matchTeam)settings.matchOpponent=NightTeams.matchTeams.find(c=>c.id!==settings.matchTeam).id;editorSelection=null;editorDetail=null;editorInspection=null;save();lineupModal('edit');return;}if(e.target.dataset.editorPosition){editorSelection=null;editorInspection=null;const {club,config}=lineupConfig(lineupContext);NightSquad.position(club,config,e.target.dataset.editorPosition,e.target.value);saveLineup(lineupContext);lineupModal(lineupContext,e.target.dataset.editorPosition,$('modal-content').scrollTop);return;}if(e.target.id==='lineup-replace-target'){pregameTarget=e.target.value;}if(e.target.dataset.lineupPosition){const {config}=lineupConfig(lineupContext),id=e.target.dataset.lineupPosition,previous=positionOptions.find(pos=>config.fielding[pos]===id),other=config.fielding[e.target.value];config.fielding[previous]=other;config.fielding[e.target.value]=id;lineupModal(lineupContext,id,$('modal-content').scrollTop);}if(e.target.dataset.benchPosition){if(game.mirror){onlineRequestSub({kind:'defense',id:e.target.dataset.benchPosition,pos:e.target.value});}else{game.swapFieldPosition(e.target.dataset.benchPosition,e.target.value);checkpoint();benchModal('defense');}}if(e.target.id==='derby-pick-club'){settings.derbyPickClub=e.target.value;setupDerby();return;}if(e.target.id==='online-derby-batter'){if(online){online.myDerbyBatter=e.target.value;online.myReady=false;onlineSendClub();onlineModal();}return;}if(e.target.id==='derby-park'){settings.derbyPark=e.target.value;save();setupDerby();return;}if(e.target.id==='derby-club'){settings.derbyClub=e.target.value;settings.derbyBatter=null;settings.derbyEntrants=[];save();derbyPlayerSelect();return;}if(e.target.id==='park-select'){settings.park=e.target.value;save();$('match-park-dimensions').innerHTML=parkDimensions(NightPlayers.parks.find(p=>p.id===settings.park));const wf=document.querySelector('[data-weather-forecast]');if(wf)wf.outerHTML=weatherForecastHTML(ensureMatchForecast());}if(e.target.id==='starter-select'){lineupConfig('match').config.pitcher=Number(e.target.value);saveLineup('match');}if(e.target.id==='match-team'){settings.matchTeam=e.target.value;if(settings.matchOpponent===settings.matchTeam)settings.matchOpponent=NightTeams.all.find(c=>c.id!==settings.matchTeam).id;settings.park=NightTeams.get(settings.matchUserHome?settings.matchTeam:settings.matchOpponent).park;lineupConfig('match');save();setupMatchTeams();}if(e.target.id==='match-opponent'){settings.matchOpponent=e.target.value;save();setupMatchTeams();}});
  $('modal-content').addEventListener('input',e=>{if(e.target.id==='ui-directory-search'){directoryQuery=e.target.value;refreshDirectoryRows();}});
  $('modal-content').addEventListener('change',e=>{if(e.target.id==='ui-directory-sort'){directorySort=e.target.value;refreshDirectoryRows();}if(e.target.id==='nb26-filter'){scoutFilter=e.target.value;refreshDirectoryRows();}});
  // One pointer-based drag system for mouse, pen and touch. Handles capture
@@ -7143,7 +7196,7 @@ const boardSaveKey='nightball.realBoard';
   clearEditorTouch();
   if(!active||modalKind!=='lineup'||!target||target===from)return;
   const {club,config}=lineupConfig(lineupContext);
-  if(NightSquad.swap(club,config,from,target)){editorSelection=null;saveLineup(lineupContext);sound('tap');lineupModal(lineupContext,target,editorContent.scrollTop);}
+  if(NightSquad.swap(club,config,from,target)){editorSelection=null;editorInspection=null;reliefSelection=null;saveLineup(lineupContext);sound('tap');lineupModal(lineupContext,target,editorContent.scrollTop);}
  });
  editorContent.addEventListener('pointercancel',clearEditorTouch);
  editorContent.addEventListener('lostpointercapture',clearEditorTouch);
