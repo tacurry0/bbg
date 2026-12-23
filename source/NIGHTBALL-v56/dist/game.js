@@ -1605,10 +1605,19 @@ window.NightGame=class NightGame{
   if(this.phase==='result'&&this.field){this.field=null;this.hit=null;}
   this.notify();return true;
  }
+ changeFielder(outId,id){
+  if(this.mirror||this.umpireMode||!this.defending||!this.substitutionWindow||this.phase==='windup')return false;
+  const slot=this.lineups[this.userSide].findIndex(p=>p.id===outId);
+  return this.replaceDefender(slot,id);
+ }
  replacePennantFielder(slot,id){
+  if(this.mode!=='pennant'||!this.pennantPlan?.awaiting)return false;
+  return this.replaceDefender(slot,id);
+ }
+ replaceDefender(slot,id){
   // Defensive replacements, unlike a position swap, consume a bench
   // player and retire the outgoing player for the rest of this game.
-  if(this.mode!=='pennant'||!this.defending||!this.substitutionWindow||!this.pennantPlan?.awaiting||!Number.isInteger(slot))return false;
+  if(!this.defending||!this.substitutionWindow||!Number.isInteger(slot))return false;
   const old=this.lineups[this.userSide][slot],player=this.bench().find(p=>p.id===id);
   if(!old||!player||['P','DH'].includes(old.fieldPos||old.pos))return false;
   if((old.fieldPos||old.pos)==='C'&&player.pos!=='C'&&!player.positions?.includes('C')&&!globalThis.NightPositions26?.full(player,'C'))return false;
