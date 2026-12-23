@@ -20,9 +20,12 @@ check(q,'C',61,87);
 check({id:'unknown',pos:'LF'},'C',55,85);
 const html=src('index.html'),sw=src('sw.js');
 assert(html.indexOf('position-ratings-2026.js')<html.indexOf('player-roster-2026.js'));
-for(const file of ['position-ratings-2026','player-roster-2026','app','game','release-notes']){
+for(const file of ['position-ratings-2026','player-roster-2026']){
  for(const s of [html,sw])assert(s.includes(file+'.js?v=421'));
 }
+const current=Number(src('app.js').match(/\bAPP_BUILD_VERSION\s*=\s*(\d+)/)?.[1]);
+assert(current>=421);
+for(const file of ['app','game','release-notes'])for(const s of [html,sw])assert(s.includes(file+'.js?v='+current));
 if(process.argv[2]){
  const slots=JSON.parse(fs.readFileSync(process.argv[2]));
  const team={pitchers:[],batters:slots};
