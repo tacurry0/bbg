@@ -62,9 +62,11 @@
   const t=Number(th.t)||0,elapsed=Number(field.elapsed)||0,start=elapsed-t;
   const key=[th.fromIndex,th.receiver,th.base,th.directedChoice].join('/');
   const old=state.active;
-  const same=old&&old.key===key&&t>=old.t-1e-5&&(old.ref===th||Math.abs(start-old.start)<=.06&&t>old.t+1e-5);
+  const retarget=old&&old.pending&&th.pendingPrepare&&Number.isFinite(th.visualWindupStart)&&
+   old.fromIndex===th.fromIndex&&t>=old.t-1e-5&&Math.abs(start-old.start)<=.06;
+  const same=old&&(retarget||old.key===key&&t>=old.t-1e-5&&(old.ref===th||Math.abs(start-old.start)<=.06&&t>old.t+1e-5));
   const id=same?old.id:++state.serial;
-  state.active={id,key,ref:th,t,start:same?old.start:start};
+  state.active={id,key,ref:th,t,start:same?old.start:start,pending:!!th.pendingPrepare,fromIndex:th.fromIndex};
   return {...th,visualThrowId:id};
  }
  // Compact live ticks with bounded precision only for visual coordinates.

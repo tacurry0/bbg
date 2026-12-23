@@ -102,7 +102,7 @@ export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
   const move=e.target.closest?.('[data-catch-move]');
   if(move?.dataset.catchMove){
    e.preventDefault();e.stopPropagation();lastBase=null;
-   if(e.detail!==0&&performance.now()<(handled.get(move)||0))return;
+   if((e.detail!==0||e.pointerType||e.sourceCapabilities?.firesTouchEvents)&&performance.now()<(handled.get(move)||0))return;
    const g=getGame();
    if(!move.hidden&&canCommand()&&g?.canDirectDefense&&g.commandCatch(move.dataset.catchMove))onCommand();
    return;
@@ -111,7 +111,7 @@ export function bindRunnerMap(el,getGame,onCommand=()=>{},canCommand=()=>true){
   if(!button||!canCommand()||!g?.canDirectDefense)return;
   e.preventDefault();e.stopPropagation();
   // Both touch releases can arrive before the browser synthesizes either click.
-  if(e.detail!==0&&performance.now()<(handled.get(button)||0))return;
+  if((e.detail!==0||e.pointerType||e.sourceCapabilities?.firesTouchEvents)&&performance.now()<(handled.get(button)||0))return;
   activate(button,g,false,e.timeStamp);
  });
  el.addEventListener('contextmenu',e=>{if(e.target.closest?.('[data-defense-base]'))e.preventDefault();});
